@@ -706,7 +706,7 @@ export function CompendiumDrawer({
                       {clan.name}
                     </h3>
                     {isCurrent ? (
-                      <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-foreground)]">
                         Seu Clã
                       </span>
                     ) : null}
@@ -757,7 +757,7 @@ export function CompendiumDrawer({
                       {pred.name}
                     </h3>
                     {isCurrent ? (
-                      <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-foreground)]">
                         Seu Predador
                       </span>
                     ) : null}

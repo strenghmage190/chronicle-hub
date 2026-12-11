@@ -36,7 +36,7 @@ Deixe nomes longos quebrarem dentro de áreas de conteúdo; preserve o valor e o
 
 ## 3. Sistemas, paletas e assets
 
-As amostras abaixo são fundo/acento do catálogo de campanhas. Leia as cores efetivas em `src/app/globals.css`.
+As amostras abaixo são fundo/acento do catálogo de campanhas. Leia as cores efetivas nos módulos de `src/styles/` importados por `src/app/globals.css` (e nas folhas dedicadas por sistema: `v5-hunger-sheet.css`, `v20-codex-sheet.css`, `ordem-sheet.css`, `assim-sheet.css`, `generic-sheet.css`).
 Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
 
 | Sistema | data-theme | Amostras de catálogo | Acervo e assinatura |
@@ -65,7 +65,7 @@ A campanha seleciona o tema pelo catálogo. A ficha pode variar a apresentação
 | Beyonders | Grimório astronômico vitoriano, com tarô, latão, constelações e névoa prateada. | Em cenas de corrupção ou perda de controle, reserve glifos e lua carmesim às margens. Mantenha legíveis o Caminho, a Sequência e o efeito negativo do artefato equipado. |
 | Assimilação | Diário de campo pós-colapso, com papel reciclado, musgo, ferrugem e âmbar. | Conforme avança a Assimilação, aumente raízes e nervuras na moldura. Preserve os dois valores do cabo de guerra e a leitura imediata dos símbolos na bandeja. |
 
-Em modo foco, mantenha o valor, o rótulo e as ações de jogo com a ornamentação reduzida. Respeite `prefers-reduced-motion` e ofereça controle de volume para som ambiente e efeitos. Uma mudança de Fome, Membrana ou Assimilação deve continuar compreensível com movimento e áudio desligados.
+Em modo foco (`data-fx="off"`), mantenha o valor, o rótulo e as ações de jogo com a ornamentação e animações contínuas desligadas. Respeite `prefers-reduced-motion` e ofereça controle de volume para som ambiente e efeitos. Uma mudança de Fome, Membrana ou Assimilação deve continuar compreensível com movimento e áudio desligados. Use `.chronicle-scroll` em painéis roláveis e `.chronicle-progress` com `role="progressbar"` no lugar de `<progress>` nativo.
 
 ## 4. Camadas e mobile
 
@@ -142,4 +142,4 @@ Use a aba Código para identificar o arquivo importado e a aba Tokens para inspe
 9. Guarde segredos e estatísticas privadas nas áreas protegidas `secrets` / `npcStatblocks`; verifique as regras de leitura. Em projeções e TV (`/display`), force `isStoryteller = false` e preserve a Névoa de Guerra, os `npcDetails` ocultos e os `npcStatblocks` privados.
 10. Use `loading="lazy"` e dimensões previsíveis nas imagens de galerias com 20 ou mais peças.
 
-Rode `npx vitest run src/lib/designGuard.test.ts` para UUID, tipografia e cor de Assimilação.
+Rode `npx vitest run src/lib/designGuard.test.ts` para UUID, tipografia, contraste, `<progress>`, `background-attachment: fixed` e cor de Assimilação.

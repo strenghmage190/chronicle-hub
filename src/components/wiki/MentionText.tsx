@@ -361,7 +361,7 @@ export const MentionText = memo(function MentionText({
                       onSpotlightImage(lightbox.url, lightbox.alt);
                       setLightbox(null);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)]"
                   >
                     <Radio className="h-3.5 w-3.5" />
                     Projetar na Mesa

@@ -372,7 +372,7 @@ export function StructuredTreeCanvas({
               type="button"
               data-tree-interactive="true"
               onClick={onAddRootMember}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-foreground)] shadow-sm hover:opacity-90"
             >
               <UserPlus className="h-4 w-4" />
               Adicionar Primeiro Membro

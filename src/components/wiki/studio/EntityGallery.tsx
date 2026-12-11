@@ -108,7 +108,7 @@ export function EntityGallery({
               <button
                 type="button"
                 onClick={handleAdd}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-white"
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-foreground)]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Adicionar
@@ -151,7 +151,7 @@ export function EntityGallery({
                       onSpotlightImage(lightbox.url, lightbox.caption);
                       setLightbox(null);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)]"
                   >
                     <Radio className="h-3.5 w-3.5" />
                     Projetar na Mesa

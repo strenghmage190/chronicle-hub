@@ -597,7 +597,7 @@ export function FamilyTreesHub() {
                   onClick={() => setEditMode(false)}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
                     !editMode
-                      ? "bg-[var(--accent)] text-white"
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -609,7 +609,7 @@ export function FamilyTreesHub() {
                   onClick={() => setEditMode(true)}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
                     editMode
-                      ? "bg-[var(--accent)] text-white"
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
@@ -627,7 +627,7 @@ export function FamilyTreesHub() {
                 setNewTreeCharId(ownCharacters[0]?.id ?? "");
                 setNewTreeOpen(true);
               }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 text-xs font-semibold text-white shadow-sm hover:opacity-90"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-foreground)] shadow-sm hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
               Nova Árvore
@@ -801,7 +801,7 @@ export function FamilyTreesHub() {
               setNewTreeCharId(ownCharacters[0]?.id ?? "");
               setNewTreeOpen(true);
             }}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:opacity-90"
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-foreground)] hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
             Criar Primeira Árvore
@@ -919,7 +919,7 @@ export function FamilyTreesHub() {
             <button
               type="submit"
               disabled={creatingTree || !newTreeName.trim()}
-              className="min-h-[42px] rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="min-h-[42px] rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-foreground)] hover:opacity-90 disabled:opacity-50"
             >
               {creatingTree ? "Criando..." : "Criar Árvore"}
             </button>
@@ -1023,7 +1023,7 @@ export function FamilyTreesHub() {
                     });
                     pushToast({ title: "Spotlight enviado para a mesa", variant: "success" });
                   }}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:opacity-90"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-foreground)] hover:opacity-90"
                 >
                   <Radio className="h-3.5 w-3.5" />
                   Spotlight

@@ -245,7 +245,7 @@ export function CharacterTreeShortcut({ characterId }: { characterId: string }) 
               type="button"
               disabled={creating}
               onClick={handleCreate}
-              className="min-h-[40px] rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="min-h-[40px] rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-foreground)] hover:opacity-90 disabled:opacity-50"
             >
               {creating ? "Criando..." : "Criar e Abrir"}
             </button>

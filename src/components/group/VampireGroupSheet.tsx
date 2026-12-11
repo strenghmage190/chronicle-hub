@@ -400,7 +400,7 @@ export function VampireGroupSheet({
                   await handleSaveTenets([...activeTenets, clean]);
                   setNewTenet("");
                 }}
-                className="rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-foreground)] disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -668,7 +668,7 @@ export function VampireGroupSheet({
               type="button"
               disabled={!mfName.trim()}
               onClick={handleAddMeritFlaw}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)] disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               Adicionar
@@ -776,7 +776,7 @@ export function VampireGroupSheet({
               type="button"
               disabled={!newDebtor.trim() || !newCreditor.trim()}
               onClick={handleAddBoon}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)] disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               Registrar
