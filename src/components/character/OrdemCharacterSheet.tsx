@@ -22,12 +22,15 @@ import {
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { ritualPeOptions } from "@/lib/systems/ordem";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  OrdemCompendiumDrawer,
-  type OrdemCompendiumTab,
-} from "@/components/character/OrdemCompendiumDrawer";
+import type { OrdemCompendiumTab } from "@/components/character/OrdemCompendiumDrawer";
+
+const OrdemCompendiumDrawer = dynamic(
+  () => import("@/components/character/OrdemCompendiumDrawer").then((m) => m.OrdemCompendiumDrawer),
+  { ssr: false }
+);
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { OrdemAttributeSigil } from "@/components/character/OrdemAttributeSigil";
 import {
@@ -69,6 +72,7 @@ import {
   ORDEM_PATENTES,
   ORDEM_SKILL_ATTRIBUTE,
   ORDEM_TRAINED_ONLY_SKILLS,
+  applyOrdemResourceDelta,
   getOrdemCategoryLimits,
   getOrdemExposureSteps,
   ORDEM_SKILLS,
@@ -351,9 +355,22 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   const handleAdjustResource = (field: "pv" | "san" | "pe" | "pd" | "nex", delta: number) => {
     if (!canEdit) return;
-    void adjustOrdemResource(campaign.id, character.id, field, delta).catch(err => pushToast({
-      title: "Erro ao atualizar recurso", description: formatFirebaseError(err), variant: "error",
-    }));
+    setCharacter((prev) => {
+      if (!prev) return prev;
+      const nextOrdem = applyOrdemResourceDelta(normalizeOrdemData(prev.systemData), field, delta);
+      return {
+        ...prev,
+        systemData: nextOrdem as unknown as Record<string, unknown>,
+      };
+    });
+    void adjustOrdemResource(campaign.id, character.id, field, delta).catch((err) => {
+      if (prevRef.current) setCharacter(prevRef.current);
+      pushToast({
+        title: "Erro ao atualizar recurso",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    });
   };
 
   const executeDirectOrdemRoll = (opts: {
@@ -932,7 +949,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const centerColumn = (
     <div className="ordem-dossier-surface flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 shadow-xl">
       {/* Abas com underline aceso */}
-      <div className="no-print sticky top-0 z-20 flex flex-wrap items-center gap-1 border-b border-[var(--border)] bg-[var(--bg-surface)]/95 px-3 pt-2 backdrop-blur-md">
+      <div className="no-print sticky top-0 z-20 flex flex-wrap items-center gap-1 border-b border-[var(--border)] bg-[var(--bg-surface)] px-3 pt-2">
         {(
           [
             { id: "rituals", label: `Rituais (${ordem.rituals.length})`, icon: Flame },
@@ -2093,50 +2110,52 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       centerColumn={centerColumn}
       rightColumn={rightColumn}
       dialogs={
-        <OrdemCompendiumDrawer
-          open={compendiumOpen}
-          onClose={() => setCompendiumOpen(false)}
-          initialTab={compendiumTab}
-          ownedRitualNames={ordem.rituals.map((r) => r.name)}
-          ownedAbilityNames={ordem.abilities.map((a) => a.name)}
-          canEdit={canEdit}
-          onAddRitual={(ritual) => {
-            updateOrdem(
-              {
-                rituals: [
-                  ...ordem.rituals,
-                  {
-                    id: makeId(),
-                    ...ritual,
-                  },
-                ],
-              },
-              true
-            );
-            pushToast({
-              title: `${ritual.name} adicionado`,
-              variant: "success",
-            });
-          }}
-          onAddAbility={(ability) => {
-            updateOrdem(
-              {
-                abilities: [
-                  ...ordem.abilities,
-                  {
-                    id: makeId(),
-                    ...ability,
-                  },
-                ],
-              },
-              true
-            );
-            pushToast({
-              title: `${ability.name} adicionado`,
-              variant: "success",
-            });
-          }}
-        />
+        compendiumOpen ? (
+          <OrdemCompendiumDrawer
+            open={compendiumOpen}
+            onClose={() => setCompendiumOpen(false)}
+            initialTab={compendiumTab}
+            ownedRitualNames={ordem.rituals.map((r) => r.name)}
+            ownedAbilityNames={ordem.abilities.map((a) => a.name)}
+            canEdit={canEdit}
+            onAddRitual={(ritual) => {
+              updateOrdem(
+                {
+                  rituals: [
+                    ...ordem.rituals,
+                    {
+                      id: makeId(),
+                      ...ritual,
+                    },
+                  ],
+                },
+                true
+              );
+              pushToast({
+                title: `${ritual.name} adicionado`,
+                variant: "success",
+              });
+            }}
+            onAddAbility={(ability) => {
+              updateOrdem(
+                {
+                  abilities: [
+                    ...ordem.abilities,
+                    {
+                      id: makeId(),
+                      ...ability,
+                    },
+                  ],
+                },
+                true
+              );
+              pushToast({
+                title: `${ability.name} adicionado`,
+                variant: "success",
+              });
+            }}
+          />
+        ) : null
       }
     />
     <OrdemModifierPopover

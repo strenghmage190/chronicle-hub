@@ -52,6 +52,8 @@ import {
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
+  applyV20ResourceDelta,
+  cycleV20HealthBox,
   getV20GenerationRules,
   getV20WoundPenalty,
   normalizeV20Data,
@@ -289,12 +291,36 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     delta: number
   ) => {
     if (!canEdit) return;
-    void adjustV20Resource(campaign.id, character.id, field, delta).catch(reportCombatError);
+    setCharacter((prev) => {
+      if (!prev) return prev;
+      const v20Data = normalizeV20Data(prev.systemData, prev.generation);
+      const nextV20 = applyV20ResourceDelta(v20Data, field, delta);
+      return {
+        ...prev,
+        systemData: nextV20 as unknown as Record<string, unknown>,
+      };
+    });
+    void adjustV20Resource(campaign.id, character.id, field, delta).catch((err) => {
+      if (prevRef.current) setCharacter(prevRef.current);
+      reportCombatError(err);
+    });
   };
 
   const handleCycleHealth = (boxIndex: number) => {
     if (!canEdit) return;
-    void cycleV20Health(campaign.id, character.id, boxIndex).catch(reportCombatError);
+    setCharacter((prev) => {
+      if (!prev) return prev;
+      const v20Data = normalizeV20Data(prev.systemData, prev.generation);
+      const nextBoxes = cycleV20HealthBox(v20Data.healthBoxes, boxIndex);
+      return {
+        ...prev,
+        systemData: { ...v20Data, healthBoxes: nextBoxes } as unknown as Record<string, unknown>,
+      };
+    });
+    void cycleV20Health(campaign.id, character.id, boxIndex).catch((err) => {
+      if (prevRef.current) setCharacter(prevRef.current);
+      reportCombatError(err);
+    });
   };
 
   const handleDelete = async () => {

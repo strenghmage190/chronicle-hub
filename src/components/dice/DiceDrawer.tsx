@@ -1,10 +1,15 @@
 "use client";
 
 import { Dices } from "lucide-react";
-import { DiceDrawerPanel } from "./DiceDrawerPanel";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { QueuedDiceRollRequest } from "@/components/dice/DiceDrawerPanel";
+
+const DiceDrawerPanel = dynamic(
+  () => import("./DiceDrawerPanel").then((m) => m.DiceDrawerPanel),
+  { ssr: false }
+);
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { DICE_REQUEST_EVENT, type DiceRollRequest } from "@/lib/dice/dispatch";

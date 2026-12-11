@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { memo, useId, useState, type ReactNode } from "react";
 import { RotateCw } from "lucide-react";
 import "./arcana.css";
 
@@ -15,18 +15,20 @@ interface CardProps {
   subtitle?: string;
   inscription?: string;
   art: ReactNode;
+  meta?: ReactNode;
   cost?: ReactNode;
   children: ReactNode;
   actions?: ReactNode;
   initiallyRevealed?: boolean;
 }
 
-export function CollectibleArcanaCard({
+export const CollectibleArcanaCard = memo(function CollectibleArcanaCard({
   theme,
   title,
   subtitle,
   inscription,
   art,
+  meta,
   cost,
   children,
   actions,
@@ -61,12 +63,13 @@ export function CollectibleArcanaCard({
         </span>
         <strong>{title}</strong>
         {subtitle && <em>{subtitle}</em>}
+        {meta && <span className="arcana-meta">{meta}</span>}
         {cost && <span className="arcana-cost">{cost}</span>}
       </button>
       <div id={id} hidden={!revealed} className="arcana-rules">
-        {children}
+        {revealed ? children : null}
       </div>
       {actions && <div className="arcana-actions">{actions}</div>}
     </article>
   );
-}
+});
