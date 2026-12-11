@@ -194,6 +194,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
   const [specLabel, setSpecLabel] = useState("");
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [disciplinesEditorOpen, setDisciplinesEditorOpen] = useState(false);
   const [portraitEditorOpen, setPortraitEditorOpen] = useState(false);
   const [clanPickerOpen, setClanPickerOpen] = useState(false);
   const [predatorPickerOpen, setPredatorPickerOpen] = useState(false);
@@ -1206,26 +1207,47 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         })}
       </div>
 
-      {activeTab === "disciplines" && !effectiveCanEdit && <BloodTree character={character} canEdit={canEdit}
-        onRoll={(disc, name, pool) => rollDisciplinePower(character, disc, name, pool)}
-        onRouse={(label) => void runQuickRouse("rouse", label)}
-        onCompendium={() => setCompendium({open:true, mode:"powers"})}/>}
-      {activeTab === "disciplines" && effectiveCanEdit ? (
-        <DisciplinesTab
-          character={character}
-          disciplines={character.disciplines}
-          canEdit={effectiveCanEdit}
-          onChange={(disciplines) => queuePatch({ disciplines }, true)}
-          onOpenCompendium={(disciplineName, level) =>
-            setCompendium({
-              open: true,
-              mode: "powers",
-              initialDiscipline: disciplineName,
-              maxLevel: level,
-            })
-          }
-        />
-      ) : null}
+      {activeTab === "disciplines" && (
+        <div className="space-y-3">
+          {effectiveCanEdit ? (
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDisciplinesEditorOpen((v) => !v)}
+                className="btn-ghost-glass inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[11px] font-medium"
+              >
+                <Pencil className="h-3 w-3" />
+                {disciplinesEditorOpen ? "Voltar à Árvore de Sangue" : "Editar disciplinas e poderes"}
+              </button>
+            </div>
+          ) : null}
+
+          {!effectiveCanEdit || !disciplinesEditorOpen ? (
+            <BloodTree
+              character={character}
+              canEdit={canEdit}
+              onRoll={(disc, name, pool) => rollDisciplinePower(character, disc, name, pool)}
+              onRouse={(label) => void runQuickRouse("rouse", label)}
+              onCompendium={() => setCompendium({ open: true, mode: "powers" })}
+            />
+          ) : (
+            <DisciplinesTab
+              character={character}
+              disciplines={character.disciplines}
+              canEdit={effectiveCanEdit}
+              onChange={(disciplines) => queuePatch({ disciplines }, true)}
+              onOpenCompendium={(disciplineName, level) =>
+                setCompendium({
+                  open: true,
+                  mode: "powers",
+                  initialDiscipline: disciplineName,
+                  maxLevel: level,
+                })
+              }
+            />
+          )}
+        </div>
+      )}
 
       {activeTab === "blood_web" && (
         <BloodWebBoard
@@ -2530,7 +2552,7 @@ function DisciplinesTab({
                   <PowerAccordionRow
                     key={power.id}
                     editorial
-                    icon={<WodSymbol src={getDisciplineSymbolSrc(disc.name)} />}
+                    icon={<WodSymbol src={getDisciplineSymbolSrc(disc.name)} className="h-5 w-5 shrink-0" />}
                     inscription={disc.name}
                     level={power.level}
                     name={power.name}
