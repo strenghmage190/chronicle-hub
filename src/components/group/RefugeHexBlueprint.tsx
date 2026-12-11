@@ -29,7 +29,6 @@ import {
 } from "@/lib/systems/groupSheet";
 import { REFUGE_TERRAINS, refugeRoadAccess, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
 import { REFUGE_HEX_SIZE as HEX_SIZE, RefugeSectorArt } from "./RefugeSectorArt";
-import { RefugeBtnCorners } from "./RefugeBtnCorners";
 import { refugeAdjacency } from "@/lib/systems/refugeCycle";
 import { REFUGE_ROLES } from "@/lib/systems/refugeWorkers";
 import { cn } from "@/lib/utils";
@@ -539,17 +538,18 @@ export function RefugeHexBlueprint({
         onSelectPin={() => {}} onSelectZone={() => {}} onPinMove={() => {}} onMapClick={() => {}}
       />
       <div className="refuge-map-zoom refuge-map-panel">
-        {[-1, 1].map((delta) => (
-          <button
-            key={delta}
-            type="button"
-            className="refuge-btn min-w-11 px-0"
-            aria-label={delta > 0 ? "Aproximar mapa" : "Afastar mapa"}
-            onClick={() => setZoomCommand((last) => ({ delta, seq: (last?.seq ?? 0) + 1 }))}
-          >
-            <RefugeBtnCorners />
-            {delta > 0 ? <Plus size={16} aria-hidden /> : <Minus size={16} aria-hidden />}
-          </button>
+        {[-1, 1].map((delta, index) => (
+          <div key={delta} className="flex items-center gap-1">
+            {index > 0 && <span className="h-4 w-px bg-[var(--border)]" aria-hidden />}
+            <button
+              type="button"
+              className="refuge-btn min-w-9 px-0"
+              aria-label={delta > 0 ? "Aproximar mapa" : "Afastar mapa"}
+              onClick={() => setZoomCommand((last) => ({ delta, seq: (last?.seq ?? 0) + 1 }))}
+            >
+              {delta > 0 ? <Plus size={14} aria-hidden /> : <Minus size={14} aria-hidden />}
+            </button>
+          </div>
         ))}
       </div>
       {((inspecting || showBuildings) && !paint && !drawing && !movingBuildingId) && (
@@ -560,12 +560,11 @@ export function RefugeHexBlueprint({
             </strong>
             <button
               type="button"
-              className="refuge-btn min-w-11 px-0"
+              className="refuge-btn min-w-9 px-0"
               aria-label="Fechar"
               onClick={() => { setInspecting(false); onCloseBuildings(); }}
             >
-              <RefugeBtnCorners />
-              <X size={15} aria-hidden />
+              <X size={14} aria-hidden />
             </button>
           </div>
           {selectedKey === "0_0" ? (

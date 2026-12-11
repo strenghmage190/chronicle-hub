@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Clock3, Eye, EyeOff, Maximize, Minimize, Trash2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, Clock3, Eye, EyeOff, Maximize, Minimize, Trash2, Undo2, Users } from "lucide-react";
 import { RefugeHexBlueprint } from "@/components/group/RefugeHexBlueprint";
 import { RefugeBuildDock, type RefugeTool } from "@/components/group/RefugeBuildDock";
-import { RefugeBtnCorners } from "@/components/group/RefugeBtnCorners";
 import { RefugeCyclePanel } from "@/components/group/RefugeCyclePanel";
 import { RefugeWorkerDialog, RefugeWorkersPanel, type RefugeWorkerRequest } from "@/components/group/RefugeWorkersPanel";
 import { RefugeShopModal } from "@/components/group/RefugeShopModal";
@@ -146,11 +145,11 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
     <main className={`refuge-map-shell isolate overflow-hidden bg-[var(--bg-base)] ${fullscreen ? "fixed inset-0 z-40 h-dvh" : "relative h-full w-full"}`}>
         <nav aria-label="Caminho do mapa" className="refuge-map-nav refuge-map-panel">
           <Link className={actionClass} href={`/c/${campaignId}/map${hasPlayerMap ? "?map=player_map" : ""}`}>
-            <RefugeBtnCorners />
-            {hasPlayerMap ? "Mapa dos Jogadores" : "Mapa de Territórios"}
+            <ArrowLeft size={14} aria-hidden />
+            <span>{hasPlayerMap ? "Mapa dos Jogadores" : "Mapa de Territórios"}</span>
           </Link>
-          <ChevronRight size={15} className="shrink-0 text-[var(--text-muted)]" aria-hidden />
-          <span className="min-w-0 truncate font-display text-sm font-semibold tracking-wide text-[var(--text-primary)]" aria-current="page">{sheet?.name || "Refúgio"}</span>
+          <span className="h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden />
+          <span className="min-w-0 truncate px-1.5 font-display text-xs font-semibold tracking-wide text-[var(--text-primary)]" aria-current="page">{sheet?.name || "Refúgio"}</span>
         </nav>
 
         {loadError ? <p className="p-4 pt-20" role="alert">{loadError}</p> : !sheet ? <p className="p-4 pt-20" role="status">Carregando ficha do Refúgio…</p> : (
@@ -163,13 +162,12 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                 aria-controls="refuge-production"
                 onClick={() => setPanel(panel === "production" ? null : "production")}
               >
-                <RefugeBtnCorners active={panel === "production"} />
-                <Clock3 size={15} aria-hidden />
+                <Clock3 size={14} aria-hidden />
                 <span className="font-mono-num">Produção · Dia {(sheet.assimilacao.refugeDay ?? 0) + 1}</span>
               </button>
-              <button type="button" className={`${actionClass} px-2.5`} aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} aria-pressed={fullscreen} onClick={() => setFullscreen(!fullscreen)}>
-                <RefugeBtnCorners />
-                {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+              <span className="h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden />
+              <button type="button" className={`${actionClass} px-2`} aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} aria-pressed={fullscreen} onClick={() => setFullscreen(!fullscreen)}>
+                {fullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
               </button>
             </div>
             <div id="refuge-production" hidden={panel !== "production"} className="refuge-map-popover refuge-production refuge-map-panel chronicle-scroll">
@@ -195,21 +193,22 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                 aria-controls="refuge-workers"
                 onClick={() => setPanel(panel === "workers" ? null : "workers")}
               >
-                <RefugeBtnCorners active={panel === "workers"} />
-                <Users size={15} aria-hidden />
+                <Users size={14} aria-hidden />
                 <span>Moradores (<span className="font-mono-num">{sheet.assimilacao.workers?.length ?? 0}</span>)</span>
               </button>
               {!drawing && (
-                <button
-                  type="button"
-                  className={showAnnotations ? activeActionClass : actionClass}
-                  aria-pressed={showAnnotations}
-                  onClick={() => setShowAnnotations((visible) => !visible)}
-                >
-                  <RefugeBtnCorners active={showAnnotations} />
-                  {showAnnotations ? <Eye size={15} aria-hidden /> : <EyeOff size={15} aria-hidden />}
-                  <span>Anotações</span>
-                </button>
+                <>
+                  <span className="h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden />
+                  <button
+                    type="button"
+                    className={showAnnotations ? `${actionClass} refuge-btn--subtle` : actionClass}
+                    aria-pressed={showAnnotations}
+                    onClick={() => setShowAnnotations((visible) => !visible)}
+                  >
+                    {showAnnotations ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
+                    <span>Anotações</span>
+                  </button>
+                </>
               )}
             </div>
             <div hidden={panel !== "workers"} id="refuge-workers" className="refuge-map-popover refuge-workers refuge-map-panel chronicle-scroll">
