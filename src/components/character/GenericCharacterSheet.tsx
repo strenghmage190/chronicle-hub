@@ -294,7 +294,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   };
 
   return (
-    <div data-edition="generic" className="system-surface edition-sheet mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
+    <div data-edition="generic" className="system-surface edition-sheet mx-auto max-w-6xl space-y-5 overflow-x-hidden px-4 py-5 pb-24 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}
@@ -562,10 +562,10 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         </div>
 
         {activeTab === "stats" ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Custom Attributes */}
-            <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-              <div className="flex items-center justify-between">
+            <div className="min-w-0 space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-display text-base font-semibold text-zinc-200">
                   Atributos
                 </h4>
@@ -583,7 +583,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                         true
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-100"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-100"
                   >
                     <Plus className="h-3.5 w-3.5" /> Atributo
                   </button>
@@ -591,7 +591,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               </div>
               <div className="space-y-2">
                 {generic.attributes.map((attr) => (
-                  <div key={attr.id} className="flex items-center gap-2">
+                  <div key={attr.id} className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <input
                       type="text"
                       disabled={!canEdit}
@@ -616,7 +616,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="font-mono-num w-20 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-center text-sm font-bold text-zinc-100"
+                      className="font-mono-num w-16 shrink-0 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2 py-1.5 text-center text-sm font-bold text-zinc-100 sm:w-20"
                     />
                     {canEdit ? (
                       <button
@@ -631,7 +631,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                             true
                           )
                         }
-                        className="text-zinc-500 hover:text-red-400"
+                        className="shrink-0 p-1 text-zinc-500 hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -642,8 +642,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             </div>
 
             {/* Custom Skills */}
-            <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-              <div className="flex items-center justify-between">
+            <div className="min-w-0 space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-display text-base font-semibold text-zinc-200">
                   Perícias & Testes
                 </h4>
@@ -661,7 +661,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                         true
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-100"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-100"
                   >
                     <Plus className="h-3.5 w-3.5" /> Perícia
                   </button>
@@ -669,7 +669,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               </div>
               <div className="space-y-2">
                 {generic.skills.map((sk) => (
-                  <div key={sk.id} className="flex items-center gap-2">
+                  <div key={sk.id} className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <input
                       type="text"
                       disabled={!canEdit}
@@ -694,7 +694,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="font-mono-num w-20 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-center text-sm font-bold text-zinc-100"
+                      className="font-mono-num w-16 shrink-0 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2 py-1.5 text-center text-sm font-bold text-zinc-100 sm:w-20"
                     />
                     {canEdit ? (
                       <button
@@ -707,7 +707,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                             true
                           )
                         }
-                        className="text-zinc-500 hover:text-red-400"
+                        className="shrink-0 p-1 text-zinc-500 hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -720,8 +720,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         ) : null}
 
         {activeTab === "abilities" ? (
-          <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-            <div className="flex items-center justify-between">
+          <div className="min-w-0 space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-display text-base font-semibold text-zinc-200">
                 Poderes, Talentos & Habilidades
               </h4>
@@ -739,19 +739,19 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                       true
                     )
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-white"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" /> Poder
                 </button>
               ) : null}
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid min-w-0 gap-3 md:grid-cols-2">
               {generic.abilities.map((ab) => (
                 <div
                   key={ab.id}
-                  className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3"
+                  className="min-w-0 space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-2">
                     <input
                       type="text"
                       disabled={!canEdit}
@@ -763,7 +763,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="flex-1 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs font-semibold text-zinc-100"
+                      className="min-w-0 flex-1 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs font-semibold text-zinc-100"
                     />
                     <input
                       type="text"
@@ -777,7 +777,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="w-24 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-zinc-300"
+                      className="w-20 shrink-0 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-zinc-300 sm:w-24"
                     />
                     {canEdit ? (
                       <button
@@ -790,7 +790,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                             true
                           )
                         }
-                        className="text-zinc-500 hover:text-red-400"
+                        className="shrink-0 p-1 text-zinc-500 hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

@@ -5,12 +5,12 @@ import { GenericGauge } from "./GenericGauge";
 import { safeUuid } from "@/lib/utils";
 import type { GenericResourceBar, GenericResourceColor } from "@/lib/systems/generic";
 
-const colors: Record<GenericResourceColor, string> = {
-  red: "Vermelho",
-  blue: "Ciano",
-  purple: "Roxo",
-  emerald: "Verde",
-  amber: "Âmbar",
+const colors: Record<GenericResourceColor, { label: string; dot: string }> = {
+  red: { label: "Vermelho", dot: "bg-rose-500" },
+  blue: { label: "Ciano", dot: "bg-cyan-400" },
+  purple: { label: "Roxo", dot: "bg-violet-500" },
+  emerald: { label: "Verde", dot: "bg-emerald-500" },
+  amber: { label: "Âmbar", dot: "bg-amber-400" },
 };
 
 export function GenericResources({ resources, canEdit, onChange, onAdjust }: {
@@ -43,10 +43,28 @@ export function GenericResources({ resources, canEdit, onChange, onAdjust }: {
                 onChange={(event) => patch(res.id, { label: event.target.value })}
                 className="input-dark min-h-11 min-w-0 flex-1 rounded-md px-2 text-xs font-semibold" />
               {canEdit && (
-                <select aria-label={`Cor de ${res.label}`} value={res.color} className="input-dark min-h-11 rounded-md px-2 text-xs"
-                  onChange={(event) => patch(res.id, { color: event.target.value as GenericResourceColor }, true)}>
-                  {Object.entries(colors).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
+                <div className="flex items-center gap-1.5" role="group" aria-label={`Cor de ${res.label}`}>
+                  {(Object.entries(colors) as [GenericResourceColor, { label: string; dot: string }][]).map(([value, meta]) => {
+                    const active = res.color === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        title={meta.label}
+                        aria-label={`Cor ${meta.label} para ${res.label}`}
+                        aria-pressed={active}
+                        onClick={() => patch(res.id, { color: value }, true)}
+                        className={`grid size-7 place-items-center rounded-full border transition ${
+                          active
+                            ? "border-[var(--text-primary)] ring-2 ring-[var(--accent)]/60 scale-110"
+                            : "border-white/20 opacity-70 hover:opacity-100"
+                        }`}
+                      >
+                        <span className={`size-3.5 rounded-full ${meta.dot}`} />
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
             <GenericGauge res={res} />
