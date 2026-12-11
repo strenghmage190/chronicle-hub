@@ -42,6 +42,43 @@ interface RawCompendiumJsonEntry {
   pagina: string;
 }
 
+function buildStaticCompendiumItem(
+  partial: Partial<CompendiumItem> & Pick<CompendiumItem, "id" | "nome" | "sistema" | "categoria">
+): CompendiumItem {
+  return {
+    origem: "oficial",
+    subcategoria: "",
+    icone: "Sparkles",
+    imagemUrl: "",
+    nivelOuCirculo: "",
+    raridade: "Comum",
+    prerequisitos: "",
+    tags: [],
+    descricao: "",
+    livro_fonte: "Homebrew da Campanha",
+    pagina: "Custom",
+    rolagem: {
+      exigeTeste: false,
+      modoRolagem: "formula",
+      atributo: "",
+      pericia: "",
+      bonusFixo: 0,
+      formulaDados: "",
+      margemCritico: 20,
+      multiplicadorCritico: 2,
+    },
+    instanciasDanoCura: [],
+    acao: "padrao",
+    custos: [],
+    alcance: "",
+    alvoOuArea: "",
+    duracao: "",
+    usosPorCenaOuDescanso: "",
+    modificadores: [],
+    ...partial,
+  };
+}
+
 function mapRawEntry(
   raw: RawCompendiumJsonEntry,
   sistema: CampaignSystem,
@@ -50,7 +87,7 @@ function mapRawEntry(
 ): CompendiumItem {
   const preset = SYSTEM_PRESETS[sistema];
   const categoria = categoryOverride ?? raw.categoria;
-  return CompendiumItemSchema.parse({
+  return buildStaticCompendiumItem({
     id: `of-${sistema}-${raw.id}`,
     nome: raw.nome,
     sistema,
@@ -58,10 +95,7 @@ function mapRawEntry(
     categoria,
     subcategoria: raw.categoria !== categoria ? raw.categoria : "",
     icone: "BookOpen",
-    imagemUrl: "",
-    nivelOuCirculo: "",
     raridade: preset.rarities[0] ?? "Comum",
-    prerequisitos: "",
     tags: extraTags,
     descricao: raw.descricao,
     livro_fonte: raw.livro_fonte,
@@ -76,14 +110,7 @@ function mapRawEntry(
       margemCritico: 20,
       multiplicadorCritico: 2,
     },
-    instanciasDanoCura: [],
     acao: "passivo",
-    custos: [],
-    alcance: "",
-    alvoOuArea: "",
-    duracao: "",
-    usosPorCenaOuDescanso: "",
-    modificadores: [],
   });
 }
 
@@ -251,8 +278,11 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
       ),
     ];
   } else if (system === "ordem_paranormal") {
-    const ritualDescriptions = new Map(ordemFoundry.filter(entry => entry.categoria === "Ritual")
-      .map(entry => [ritualKey(entry.livro_fonte, entry.subcategoria ?? "", entry.nome), entry.descricao]));
+    const ritualFoundryMap = new Map(
+      ordemFoundry
+        .filter((entry) => entry.categoria === "Ritual")
+        .map((entry) => [ritualKey(entry.livro_fonte, entry.subcategoria ?? "", entry.nome), entry])
+    );
     result = [
       ...(ordemClassesJson as RawCompendiumJsonEntry[]).map((e) =>
         mapRawEntry(e, "ordem_paranormal", "Classe / Trilha")
@@ -268,24 +298,37 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
         const item = mapRawEntry(entry, "ordem_paranormal");
         if (!entry.circulo) return item;
         const source = entry.livro_fonte.includes("Sobrevivendo ao Horror") ? "Sobrevivendo ao Horror" : "Livro de Regras";
-        const description = ritualDescriptions.get(ritualKey(source, entry.elemento, entry.nome));
+        const foundryRitual = ritualFoundryMap.get(ritualKey(source, entry.elemento, entry.nome));
+        const foundryAction = foundryRitual && "acao" in foundryRitual ? (foundryRitual.acao as CompendiumItem["acao"]) : undefined;
+        const foundryAlvo = foundryRitual && "alvoOuArea" in foundryRitual ? String((foundryRitual as Record<string, unknown>).alvoOuArea ?? "") : "";
         return {
-          ...item, descricao: description || item.descricao, subcategoria: entry.elemento, nivelOuCirculo: `${entry.circulo}º Círculo`,
-          prerequisitos: entry.prerequisitos, acao: "padrao" as const,
+          ...item,
+          descricao: foundryRitual?.descricao || item.descricao,
+          subcategoria: entry.elemento,
+          nivelOuCirculo: `${entry.circulo}º Círculo`,
+          prerequisitos: entry.prerequisitos,
+          acao: foundryAction ?? ("padrao" as const),
+          alcance: foundryRitual?.alcance || item.alcance,
+          alvoOuArea: foundryAlvo || item.alvoOuArea,
+          duracao: foundryRitual?.duracao || item.duracao,
           custos: [{ id: "pe", recurso: "PE", quantidade: entry.circulo * (entry.circulo + 1) / 2, porUsoOuTurno: "uso" as const }],
         };
       }),
       ...(ordemRegrasJson as RawCompendiumJsonEntry[]).map((e) =>
         mapRawEntry(e, "ordem_paranormal", "Regra Oficial", ["Regra"])
       ),
-      ...ordemFoundry.map(entry => ordemEquipment(CompendiumItemSchema.parse({
-        acao: "passivo",
-        ...entry,
-        id: `of-ordem_paranormal-${entry.id}`,
-        sistema: "ordem_paranormal",
-        origem: "oficial",
-        pagina: "",
-      }))),
+      ...ordemFoundry.map((entry) =>
+        ordemEquipment(
+          buildStaticCompendiumItem({
+            acao: "passivo",
+            ...(entry as unknown as Partial<CompendiumItem> & Pick<CompendiumItem, "nome" | "categoria">),
+            id: `of-ordem_paranormal-${entry.id}`,
+            sistema: "ordem_paranormal",
+            origem: "oficial",
+            pagina: "",
+          })
+        )
+      ),
     ];
   } else if (system === "vtm_v20") {
     result = buildV20OfficialItems();
