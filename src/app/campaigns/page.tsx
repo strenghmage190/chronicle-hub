@@ -78,7 +78,7 @@ export default function CampaignsLobbyPage() {
 }
 
 function CampaignsLobbyContent() {
-  const inviteParam = useSearchParams().get("invite")?.trim() || "";
+  const inviteParam = useSearchParams()?.get("invite")?.trim() || "";
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const { pushToast } = useToast();

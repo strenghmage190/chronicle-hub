@@ -17,7 +17,7 @@ export default function LoginPage() {
 }
 
 function LoginContent() {
-  const inviteParam = useSearchParams().get("invite")?.trim() || "";
+  const inviteParam = useSearchParams()?.get("invite")?.trim() || "";
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");

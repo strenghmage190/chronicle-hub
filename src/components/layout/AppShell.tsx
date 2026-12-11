@@ -97,7 +97,7 @@ const BeyondersChallengeListener = dynamic(() => import("@/components/storytelle
 const GROUPS_STORAGE_KEY = "chronicle:sidebar-groups";
 
 export function AppShell(props: AppShellProps) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   if (pathname?.endsWith("/characters/new")) {
     return <div data-theme={normalizeCampaignTheme(props.campaign.theme)}>{props.children}</div>;
   }
@@ -105,7 +105,7 @@ export function AppShell(props: AppShellProps) {
 }
 
 function CampaignShell({ campaign, member, children }: AppShellProps) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const router = useRouter();
   const { user } = useAuth();
 

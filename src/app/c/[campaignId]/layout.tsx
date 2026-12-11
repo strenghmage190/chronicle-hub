@@ -38,7 +38,7 @@ const SECTION_TITLES: Record<string, string> = {
 };
 
 function CampaignTitleSync({ campaign }: { campaign: Campaign }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
 
   useEffect(() => {
     const base = `/c/${campaign.id}`;
@@ -66,7 +66,7 @@ function CampaignTitleSync({ campaign }: { campaign: Campaign }) {
 
 export default function CampaignLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ campaignId: string }>();
-  const campaignId = params.campaignId;
+  const campaignId = params?.campaignId ?? "";
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 

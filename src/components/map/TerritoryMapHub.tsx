@@ -590,11 +590,11 @@ export function TerritoryMapHub() {
     return locations.filter((l) => !pinnedLocationIds.has(l.id));
   }, [locations, pins]);
 
-  const paramPin = searchParams.get("pin");
-  const paramLocation = searchParams.get("location");
-  const paramPlaceLocation = searchParams.get("placeLocation");
+  const paramPin = searchParams?.get("pin");
+  const paramLocation = searchParams?.get("location");
+  const paramPlaceLocation = searchParams?.get("placeLocation");
 
-  const mapParam = searchParams.get("map");
+  const mapParam = searchParams?.get("map");
   useEffect(() => {
     if (mapParam) setActiveMapId(normalizeMapId(mapParam));
   }, [mapParam]);

@@ -140,8 +140,8 @@ export function FamilyTreesHub() {
 
   // Sync deep link params (?tree=...&focus=...)
   useEffect(() => {
-    const paramTree = searchParams.get("tree");
-    const paramFocus = searchParams.get("focus");
+    const paramTree = searchParams?.get("tree");
+    const paramFocus = searchParams?.get("focus");
     if (paramTree && trees.some((t) => t.id === paramTree)) {
       setActiveTreeId(paramTree);
     } else if (!activeTreeId && trees.length > 0) {

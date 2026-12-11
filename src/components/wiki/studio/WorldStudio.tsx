@@ -41,8 +41,8 @@ function Studio({kind}: {kind:Kind}) {
   const world=useWorldData(campaign.id,gm,user?.uid ?? "",error);
   const params=useSearchParams();
   const router=useRouter();
-  const selected=params.get("selected");
-  const [editor,setEditor]=useState<{id:string; patch:Partial<Article>}|null>(()=>gm && selected && params.get("edit")==="1" ? {id:selected,patch:{}} : null);
+  const selected=params?.get("selected");
+  const [editor,setEditor]=useState<{id:string; patch:Partial<Article>}|null>(()=>gm && selected && params?.get("edit")==="1" ? {id:selected,patch:{}} : null);
   const [busy,setBusy]=useState(false);
   const [forge,setForge]=useState<ForgeSeed | true | null>(null);
   const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate}|null>(null);
