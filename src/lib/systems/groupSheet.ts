@@ -113,6 +113,8 @@ export interface AssimilacaoBuilding {
   built: boolean;
   appliedBonus?: number;
   notes?: string;
+  hexQ?: number;
+  hexR?: number;
 }
 
 export interface AssimilacaoGroupData {
@@ -480,6 +482,94 @@ export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, actio
     infrastructure, buildings: data.buildings.filter(b => b.id !== id)};
 }
 
+export function refugeRingRadius(populationCurrent: number, buildingsCount: number): number {
+  if (populationCurrent >= 9 || buildingsCount >= 18) return 3;
+  if (populationCurrent >= 5 || buildingsCount >= 6) return 2;
+  return 1;
+}
+
+export function generateRefugeHexCoords(
+  radius: number
+): Array<{ q: number; r: number; key: string }> {
+  const coords: Array<{ q: number; r: number; key: string }> = [];
+  for (let q = -radius; q <= radius; q++) {
+    const r1 = Math.max(-radius, -q - radius);
+    const r2 = Math.min(radius, -q + radius);
+    for (let r = r1; r <= r2; r++) {
+      coords.push({
+        q: q === 0 ? 0 : q,
+        r: r === 0 ? 0 : r,
+        key: `${q === 0 ? 0 : q}_${r === 0 ? 0 : r}`,
+      });
+    }
+  }
+  return coords;
+}
+
+export function resolveRefugeHexAssignments(
+  buildings: AssimilacaoBuilding[],
+  coords: Array<{ q: number; r: number; key: string }>
+): Map<string, AssimilacaoBuilding> {
+  const result = new Map<string, AssimilacaoBuilding>();
+  const validKeys = new Set(coords.map((c) => c.key));
+  const unplaced: AssimilacaoBuilding[] = [];
+
+  for (const b of buildings) {
+    if (
+      typeof b.hexQ === "number" &&
+      typeof b.hexR === "number" &&
+      Number.isInteger(b.hexQ) &&
+      Number.isInteger(b.hexR)
+    ) {
+      const k = `${b.hexQ}_${b.hexR}`;
+      if (k !== "0_0" && validKeys.has(k) && !result.has(k)) {
+        result.set(k, b);
+        continue;
+      }
+    }
+    unplaced.push(b);
+  }
+
+  const freeSlots = coords.filter((c) => c.key !== "0_0" && !result.has(c.key));
+  for (let i = 0; i < unplaced.length && i < freeSlots.length; i++) {
+    result.set(freeSlots[i].key, unplaced[i]);
+  }
+  return result;
+}
+
+export function placeRefugeBuilding(
+  data: AssimilacaoGroupData,
+  buildingId: string,
+  q: number,
+  r: number
+): AssimilacaoGroupData {
+  const safeQ = Math.max(-4, Math.min(4, Math.trunc(q))) || 0;
+  const safeR = Math.max(-4, Math.min(4, Math.trunc(r))) || 0;
+  if (safeQ === 0 && safeR === 0) {
+    throw new Error("O hexágono central pertence ao Núcleo do Refúgio.");
+  }
+  const target = data.buildings.find((b) => b.id === buildingId);
+  if (!target) {
+    throw new Error("Construção não encontrada.");
+  }
+  const occupant = data.buildings.find(
+    (b) => b.id !== buildingId && b.hexQ === safeQ && b.hexR === safeR
+  );
+  const buildings = data.buildings.map((b) => {
+    if (b.id === buildingId) return { ...b, hexQ: safeQ, hexR: safeR };
+    if (occupant && b.id === occupant.id) {
+      return {
+        ...b,
+        ...(typeof target.hexQ === "number" && typeof target.hexR === "number"
+          ? { hexQ: target.hexQ, hexR: target.hexR }
+          : {}),
+      };
+    }
+    return b;
+  });
+  return { ...data, buildings };
+}
+
 export function remainingGroupHealth(total: number, damage: number) {
   return clampGroupMetric(total - damage, 0, total);
 }
@@ -777,6 +867,12 @@ export function normalizeGroupSheet(
               built: Boolean(b.built),
               ...(b.appliedBonus ? {appliedBonus: b.appliedBonus} : {}),
               ...(typeof b.notes === "string" ? { notes: b.notes } : {}),
+              ...(typeof b.hexQ === "number" && Number.isFinite(b.hexQ)
+                ? { hexQ: clampGroupMetric(b.hexQ, -4, 4) }
+                : {}),
+              ...(typeof b.hexR === "number" && Number.isFinite(b.hexR)
+                ? { hexR: clampGroupMetric(b.hexR, -4, 4) }
+                : {}),
             }))
           : [],
         population: legacyPop,
