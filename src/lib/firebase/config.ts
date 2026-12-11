@@ -1,4 +1,4 @@
-import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+import { initializeAppCheck, getToken, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import {
@@ -24,18 +24,24 @@ export const isFirebaseConfigured = Boolean(
     firebaseConfig.appId
 );
 
-let appCheckInitialized = false;
+let appCheck: AppCheck | null = null;
 let cachedDb: Firestore | null = null;
 
 export function getFirebaseApp(): FirebaseApp | null {
   if (!isFirebaseConfigured) return null;
   const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   const key = process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY;
-  if (typeof window !== "undefined" && key && !appCheckInitialized) {
-    initializeAppCheck(app, {provider: new ReCaptchaV3Provider(key), isTokenAutoRefreshEnabled: true});
-    appCheckInitialized = true;
+  if (typeof window !== "undefined" && key && !appCheck) {
+    appCheck = initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider(key), isTokenAutoRefreshEnabled: true});
   }
   return app;
+}
+
+export async function appCheckHeaders(): Promise<Record<string, string>> {
+  getFirebaseApp();
+  if (!appCheck) return {};
+  const { token } = await getToken(appCheck);
+  return { "X-Firebase-AppCheck": token };
 }
 
 export function getFirebaseAuth(): Auth | null {

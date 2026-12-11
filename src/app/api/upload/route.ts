@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!(await consumeApiQuota(idToken, uid, "upload"))) return NextResponse.json({error:"Limite de envios atingido. Aguarde um minuto."}, {status:429});
+  if (!(await consumeApiQuota(idToken, uid, "upload", request.headers.get("X-Firebase-AppCheck")))) return NextResponse.json({error:"Limite de envios atingido. Aguarde um minuto."}, {status:429});
   const bodyLimit = MAX_BYTES + 64 * 1024;
   if (Number(request.headers.get("content-length")) > bodyLimit) return new Response(null, {status:413});
   const reader = request.body?.getReader();

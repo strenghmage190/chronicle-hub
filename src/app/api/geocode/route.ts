@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Sessão inválida ou expirada." }, { status: 401 });
   }
 
-  if (!(await consumeApiQuota(idToken, uid, "geocode"))) {
+  if (!(await consumeApiQuota(idToken, uid, "geocode", req.headers.get("X-Firebase-AppCheck")))) {
     return NextResponse.json({ error: "Muitas buscas em sequência. Aguarde um momento." }, { status: 429 });
   }
 

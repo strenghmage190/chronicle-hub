@@ -1,4 +1,4 @@
-import { getFirebaseAuth } from "@/lib/firebase/config";
+import { appCheckHeaders, getFirebaseAuth } from "@/lib/firebase/config";
 
 const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "";
 
@@ -42,6 +42,7 @@ export async function uploadImageToCloudinary(file: File): Promise<string> {
   const response = await fetch("/api/upload", {
     method: "POST",
     headers: {
+      ...await appCheckHeaders(),
       Authorization: `Bearer ${idToken}`,
     },
     body: formData,

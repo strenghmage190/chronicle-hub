@@ -55,6 +55,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent } from "react";
+import { appCheckHeaders } from "@/lib/firebase/config";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -918,7 +919,7 @@ export function TerritoryMapHub() {
     try {
       const token = await user?.getIdToken();
       const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers: token ? { ...await appCheckHeaders(), Authorization: `Bearer ${token}` } : undefined,
       });
       if (!res.ok) {
         setCityResults([]);
