@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Dices, Edit3, Eye, GitBranch, Printer } from "lucide-react";
+import { ArrowLeft, BookOpen, Dices, GitBranch, Printer } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -107,20 +107,6 @@ export function SheetCockpitLayout({
             >
               <GitBranch className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Relações da campanha</span>
-            </button>
-          ) : null}
-
-          {canEdit && onToggleEditMode ? (
-            <button
-              type="button"
-              onClick={onToggleEditMode}
-              className={cn(
-                "inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold",
-                isEditMode ? "btn-accent" : "btn-ghost-glass"
-              )}
-            >
-              {isEditMode ? <Edit3 className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              <span>{isEditMode ? "Edição" : "Jogo"}</span>
             </button>
           ) : null}
 

@@ -13,13 +13,11 @@ import {
   Check,
   Dices,
   Droplet,
-  Eye,
   Flame,
   Heart,
   Loader2,
   Lock,
   Minus,
-  Pencil,
   Plus,
   Printer,
   Shield,
@@ -91,7 +89,6 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const [loading, setLoading] = useState(true);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [activeTab, setActiveTab] = useState<V20Tab>("traits");
-  const [editMode, setEditMode] = useState(false);
   const [compendium, setCompendium] = useState<{
     open: boolean;
     mode: CompendiumMode;
@@ -356,8 +353,8 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Arsenal characterId={characterId} canEdit={canEdit}/>
-          {isStoryteller && members.length > 0 && editMode ? (
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
+          {isStoryteller && members.length > 0 ? (
+            <label className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
               <span>Dono:</span>
               <select
                 value={character.userId}
@@ -393,55 +390,20 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </span>
           ) : null}
 
-          {canEdit ? (
-            <div
-              role="group"
-              aria-label="Modo da ficha"
-              className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-0.5"
-            >
-              <button
-                type="button"
-                onClick={() => setEditMode(false)}
-                className={cn(
-                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition",
-                  !editMode
-                    ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                )}
-              >
-                <Eye className="h-3.5 w-3.5" />
-                Jogo
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditMode(true)}
-                className={cn(
-                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition",
-                  editMode
-                    ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                )}
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                Edição
-              </button>
-            </div>
-          ) : null}
-
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
             title="Imprimir ou salvar ficha como PDF"
           >
             <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
           </button>
 
-          {canEdit && editMode ? (
+          {canEdit ? (
             <button
               type="button"
               onClick={handleDelete}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-red-800 hover:text-red-300"
+              className="btn-danger inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
             >
               <Trash2 className="h-3.5 w-3.5" /> Excluir
             </button>
@@ -507,7 +469,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 disabled={!canEdit}
                 value={character.name}
                 onChange={(e) => queuePatch({ name: e.target.value })}
-                className="font-display w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
+                className="font-display w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
               />
             </div>
 
@@ -520,7 +482,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 disabled={!canEdit}
                 value={character.playerName}
                 onChange={(e) => queuePatch({ playerName: e.target.value })}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
 
@@ -532,7 +494,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 disabled={!canEdit}
                 value={character.clan}
                 onChange={(e) => queuePatch({ clan: e.target.value }, true)}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 {V20_CLANS.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -552,7 +514,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 value={v20.nature}
                 onChange={(e) => updateV20({ nature: e.target.value })}
                 placeholder="Ex.: Sobrevivente, Juiz..."
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
 
@@ -566,7 +528,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 value={v20.demeanor}
                 onChange={(e) => updateV20({ demeanor: e.target.value })}
                 placeholder="Ex.: Galante, Solitário..."
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
 
@@ -582,7 +544,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   disabled={!canEdit}
                   value={character.generation}
                   onChange={(e) => handleGenerationChange(Number(e.target.value))}
-                  className="font-mono-num w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm font-bold text-[var(--accent-muted)]"
+                  className="font-mono-num w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm font-bold text-[var(--accent-muted)]"
                 />
               </div>
               <div className="space-y-1">
@@ -594,7 +556,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   disabled={!canEdit}
                   value={character.sire}
                   onChange={(e) => queuePatch({ sire: e.target.value })}
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm text-[var(--text-primary)]"
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm text-[var(--text-primary)]"
                 />
               </div>
             </div>
@@ -610,7 +572,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   value={character.concept}
                   onChange={(e) => queuePatch({ concept: e.target.value })}
                   placeholder="Conceito do personagem..."
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 />
                 <input
                   type="text"
@@ -618,7 +580,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   value={v20.weakness || clanInfo?.weakness || ""}
                   onChange={(e) => updateV20({ weakness: e.target.value })}
                   placeholder="Fraqueza de Clã..."
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-secondary)]"
                 />
               </div>
             </div>
@@ -628,7 +590,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         {/* Core V20 Trackers */}
         <section className="grid gap-4 lg:grid-cols-3">
           {/* Blood Pool */}
-          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
+          <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
                 <Droplet className="h-4 w-4" /> Parada de Sangue
@@ -675,14 +637,14 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   <button
                     type="button"
                     onClick={() => void handleAdjustV20("blood", -1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-zinc-200"
+                    className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleAdjustV20("blood", 1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-800/70 bg-red-950/60 text-red-200"
+                    className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-red-800/70 bg-red-950/60 text-red-200"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
@@ -692,9 +654,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           </div>
 
           {/* 7 Health Levels */}
-          <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                 <Heart className="h-4 w-4 text-red-400" /> Vitalidade (7 Níveis)
               </span>
               <span className="font-mono-num text-[11px] font-semibold text-amber-300">
@@ -712,7 +674,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           </div>
 
           {/* Willpower, Humanity/Path, Virtues & XP */}
-          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
+          <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
             <div>
               <div className="mb-1 flex items-center justify-between text-xs">
                 <span className="flex items-center gap-1.5 font-semibold text-violet-300">
@@ -743,14 +705,14 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     <button
                       type="button"
                       onClick={() => void handleAdjustV20("willpowerTemp", -1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-xs"
+                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-xs"
                     >
                       -
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleAdjustV20("willpowerTemp", 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-violet-700/60 bg-violet-950/60 text-xs text-violet-200"
+                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-violet-700/60 bg-violet-950/60 text-xs text-violet-200"
                     >
                       +
                     </button>
@@ -807,7 +769,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 onChange={(e) =>
                   queuePatch({ xpCurrent: Math.max(0, Number(e.target.value) || 0) })
                 }
-                className="font-mono-num w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-right text-xs font-bold text-amber-300"
+                className="font-mono-num w-20 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-right text-xs font-bold text-amber-300"
               />
             </div>
           </div>
@@ -850,7 +812,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               {(["physical", "social", "mental"] as const).map((cat) => (
                 <div
                   key={cat}
-                  className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
+                  className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
                 >
                   <h3 className="font-display text-sm font-semibold text-[var(--accent-muted)] uppercase">
                     {cat === "physical" ? "Físicos" : cat === "social" ? "Sociais" : "Mentais"}
@@ -893,7 +855,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               ).map(({ cat, title }) => (
                 <div
                   key={cat}
-                  className="min-w-0 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
+                  className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
                 >
                   <h3 className="font-display text-sm font-semibold text-[var(--text-primary)] uppercase">
                     {title}
@@ -943,7 +905,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </div>
 
             {/* Virtues */}
-            <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4 sm:grid-cols-3">
+            <div className="grid gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <select
                   disabled={!canEdit}
@@ -1028,7 +990,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         {activeTab === "disciplines" ? (
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Disciplines */}
-            <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+            <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
                   Disciplinas V20
@@ -1050,7 +1012,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                       };
                       queuePatch({ disciplines: [...character.disciplines, nextDisc] }, true);
                     }}
-                    className="btn-accent inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                    className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
                   >
                     <Plus className="h-3.5 w-3.5" /> Disciplina
                   </button>
@@ -1072,7 +1034,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     return (
                       <div
                         key={disc.id}
-                        className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
+                        className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
                       >
                         <div className="flex items-center gap-2">
                           <WodSymbol
@@ -1121,7 +1083,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                                   true
                                 )
                               }
-                              className="text-zinc-500 hover:text-red-400"
+                              className="text-[var(--text-muted)] hover:text-red-400"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -1138,7 +1100,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                                 cost={pow.cost}
                                 dicePool={pow.dicePool}
                                 description={pow.description}
-                                isEditMode={canEdit && editMode}
+                                isEditMode={canEdit}
                                 onRemove={() =>
                                   queuePatch(
                                     {
@@ -1170,7 +1132,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                                 maxLevel: disc.level,
                               })
                             }
-                            className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                            className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                           >
                             <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
                             Compêndio de {disc.name}
@@ -1220,7 +1182,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               />
             </div>
 
-            <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+            <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
               <div className="flex items-center gap-2">
                 <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
                 <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
@@ -1234,7 +1196,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 value={character.personalNotes}
                 onChange={(e) => queuePatch({ personalNotes: e.target.value })}
                 placeholder="Refúgio, contatos, aliados mortais, história pessoal..."
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)]"
+                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)]"
               />
             </div>
           </div>
@@ -1342,7 +1304,7 @@ function V20TabBtn({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
+        "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-semibold transition",
         active
           ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
           : "border-transparent bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -1373,7 +1335,7 @@ function V20TraitListBox({
 }) {
   const listId = suggestions ? `v20-list-${title}` : undefined;
   return (
-    <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+    <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
       <div className="flex items-center justify-between">
         <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
           {title}
@@ -1388,7 +1350,7 @@ function V20TraitListBox({
                 (existingNames.has(defaultName.toLowerCase()) ? `${defaultName} ${items.length + 1}` : defaultName);
               onChange([...items, { id: makeId(), name: nextName, rating: 1, notes: "" }]);
             }}
-            className="btn-accent inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold"
+            className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
           >
             <Plus className="h-3.5 w-3.5" /> Adicionar
           </button>
@@ -1410,7 +1372,7 @@ function V20TraitListBox({
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5 sm:flex-nowrap"
+              className="flex min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-2.5 sm:flex-nowrap"
             >
               <input
                 type="text"
@@ -1447,7 +1409,7 @@ function V20TraitListBox({
                 <button
                   type="button"
                   onClick={() => onChange(items.filter((it) => it.id !== item.id))}
-                  className="text-zinc-500 hover:text-red-400"
+                  className="text-[var(--text-muted)] hover:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
