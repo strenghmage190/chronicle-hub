@@ -17,7 +17,7 @@
 }
 .world-choice svg, .world-shortcut svg { flex-shrink: 0; }
 .world-choice small { display: block; font-size: .75rem; line-height: 1.35; }
-.world-choice:hover, .world-shortcut:hover { background: var(--bg-raised); }
+.world-choice:hover, .world-shortcut:hover { background: var(--bg-surface-elevated); }
 .world-choice[aria-pressed="true"] { background: var(--accent-soft); color: var(--text-primary); }
 .world-shortcut { border: 1px solid var(--border); min-height: 40px; }
 .world-create label :is(input, select) { margin-top: .25rem; }

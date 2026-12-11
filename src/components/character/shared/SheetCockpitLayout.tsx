@@ -70,7 +70,7 @@ export function SheetCockpitLayout({
       )}
     >
       {/* Topbar única de 48px */}
-      <header className="no-print sticky top-0 z-40 flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-3 py-1.5 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-[var(--z-sticky)] flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-3 py-1.5 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <Link
             href={backHref}
@@ -81,7 +81,14 @@ export function SheetCockpitLayout({
           </Link>
           <span className="h-3.5 w-px bg-[var(--border)]" aria-hidden="true" />
           <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                /salvando|pendente/i.test(saveStatusText)
+                  ? "animate-pulse bg-[var(--accent)]"
+                  : "bg-[var(--accent-muted)]"
+              )}
+            />
             {saveStatusText}
           </span>
           {headerStatus}
@@ -132,7 +139,7 @@ export function SheetCockpitLayout({
           <button
             type="button"
             onClick={onOpenDice}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white transition hover:opacity-90"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-foreground)] transition hover:opacity-90"
           >
             <Dices className="h-3.5 w-3.5" />
             <span>Dados</span>
@@ -164,7 +171,7 @@ export function SheetCockpitLayout({
               className={cn(
                 "min-h-[44px] rounded-lg px-2 text-xs font-semibold transition",
                 active
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               )}
             >
@@ -184,7 +191,7 @@ export function SheetCockpitLayout({
         <aside
           className={cn(
             "min-w-0 space-y-3",
-            lockDesktopViewport && "vtm-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
+            lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
             mobilePane !== "vitals" && "hidden lg:block"
           )}
         >
@@ -194,7 +201,7 @@ export function SheetCockpitLayout({
         <main
           className={cn(
             "min-w-0 space-y-3",
-            lockDesktopViewport && "vtm-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
+            lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
             mobilePane !== "center" && "hidden lg:block"
           )}
         >
@@ -204,7 +211,7 @@ export function SheetCockpitLayout({
         <aside
           className={cn(
             "min-w-0 space-y-3",
-            lockDesktopViewport && "vtm-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
+            lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
             mobilePane !== "skills" && "hidden lg:block"
           )}
         >

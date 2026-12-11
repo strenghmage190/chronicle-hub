@@ -659,4 +659,4 @@
 .ritual-belongings .pact-dots { display:grid; min-width:0; align-content:start; margin:0; gap:.35rem; }
 .ritual-belongings .pact-dots button { display:flex; align-items:center; justify-content:space-between; gap:.65rem; min-height:44px; text-align:start; }
 .ritual-belongings .pact-dots small { text-align:end; }
-.ritual-belongings .pact-dots button[aria-pressed=true] { background:var(--bg-secondary); border-inline-start:4px solid currentColor; }
+.ritual-belongings .pact-dots button[aria-pressed=true] { background:var(--bg-surface); border-inline-start:4px solid currentColor; }

@@ -81,7 +81,19 @@ function Results({ r }: { r: SimulationResult }) {
             className="grid grid-cols-[6rem_1fr_7rem] items-center gap-2"
           >
             <span>{b.label}</span>
-            <progress aria-label={b.label} value={b.percentage} max={100} />
+            <div
+              role="progressbar"
+              aria-label={b.label}
+              aria-valuenow={b.percentage}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="chronicle-progress"
+            >
+              <span
+                className="chronicle-progress-fill"
+                style={{ width: `${Math.min(100, Math.max(0, b.percentage))}%` }}
+              />
+            </div>
             <span>
               {b.percentage}% ({b.count})
             </span>
@@ -437,8 +449,23 @@ export function BeyondersStressTestPanel({
         </section>
       </fieldset>
       {runner.running ? (
-        <div role="status">
-          <progress value={runner.progress} max={100} /> {runner.progress}%{" "}
+        <div role="status" className="grid gap-2">
+          <div className="flex items-center gap-2">
+            <div
+              role="progressbar"
+              aria-label="Progresso da simulação"
+              aria-valuenow={runner.progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="chronicle-progress flex-1"
+            >
+              <span
+                className="chronicle-progress-fill"
+                style={{ width: `${Math.min(100, Math.max(0, runner.progress))}%` }}
+              />
+            </div>
+            <span>{runner.progress}%</span>
+          </div>
           <button onClick={runner.cancel}>Cancelar simulação</button>
         </div>
       ) : (

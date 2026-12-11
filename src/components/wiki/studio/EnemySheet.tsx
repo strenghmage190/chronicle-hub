@@ -602,12 +602,19 @@ export function EnemyCard({
         b.hpCurrent + "/" + b.hpMax,
         vampire ? [] : b.system === "assimilacao" ? [-1, 1] : [-5, -1, 1, 5],
       )}
-      <progress
+      <div
+        role="progressbar"
         aria-label="Saúde restante"
-        className="block h-2 w-full accent-[var(--accent)]"
-        max={b.hpMax}
-        value={b.hpCurrent}
-      />
+        aria-valuenow={b.hpCurrent}
+        aria-valuemin={0}
+        aria-valuemax={Math.max(1, b.hpMax)}
+        className="chronicle-progress"
+      >
+        <span
+          className="chronicle-progress-fill"
+          style={{ width: `${Math.min(100, Math.max(0, (b.hpCurrent / Math.max(1, b.hpMax)) * 100))}%` }}
+        />
+      </div>
       {vampire && (
         <>
           {track("Superficial", "sup", String(b.hpSuperficial), [-1, 1])}
@@ -692,15 +699,22 @@ export function EnemyCard({
         </span>
       ))}
       {b.resources.map((r, i) => (
-        <p key={i}>
-          {r.name} · {r.current}/{r.max}
-          <progress
+        <div key={i} className="grid gap-1">
+          <span>{r.name} · {r.current}/{r.max}</span>
+          <div
+            role="progressbar"
             aria-label={r.name || "Recurso"}
-            className="block h-2 w-full accent-[var(--accent)]"
-            max={Math.max(1, r.max)}
-            value={r.current}
-          />
-        </p>
+            aria-valuenow={r.current}
+            aria-valuemin={0}
+            aria-valuemax={Math.max(1, r.max)}
+            className="chronicle-progress"
+          >
+            <span
+              className="chronicle-progress-fill"
+              style={{ width: `${Math.min(100, Math.max(0, (r.current / Math.max(1, r.max)) * 100))}%` }}
+            />
+          </div>
+        </div>
       ))}
       {b.attacks.map((a) => (
         <div

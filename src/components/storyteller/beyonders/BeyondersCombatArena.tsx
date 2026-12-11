@@ -397,8 +397,22 @@ export default function BeyondersCombatArena({
                   disabled={busy || session.status!=="active"} onClick={()=>run(()=>change(s=>({...s,combatants:s.combatants.map(row=>row.internalId===c.internalId?{...row,
                     conditions:i?row.conditions:row.conditions.filter(x=>x!==d.label),deadlines:(row.deadlines??[]).filter(x=>x.label!==d.label)}:row)})))}>{label}</button>)}</div></div>))}
               {phaseActors.length > 0 && <div className="ws-phase-progress">
-                <label>Agiram nesta fase <strong>{acted} / {phaseActors.length}</strong>
-                  <progress value={acted} max={phaseActors.length} /></label>
+                <div className="grid gap-1">
+                  <span>Agiram nesta fase <strong>{acted} / {phaseActors.length}</strong></span>
+                  <div
+                    role="progressbar"
+                    aria-label="Agiram nesta fase"
+                    aria-valuenow={acted}
+                    aria-valuemin={0}
+                    aria-valuemax={phaseActors.length}
+                    className="chronicle-progress"
+                  >
+                    <span
+                      className="chronicle-progress-fill"
+                      style={{ width: `${Math.min(100, Math.max(0, (acted / Math.max(1, phaseActors.length)) * 100))}%` }}
+                    />
+                  </div>
+                </div>
               </div>}
               {roster}
             </>} inspector={inspector} echo={echoPanel} echoRequest={echoRequest}

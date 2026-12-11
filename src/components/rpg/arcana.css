@@ -444,7 +444,7 @@
 
 .arcana[data-system="assimilacao"] .arcana-art .assim-card-corner {
   position:absolute; right:.6rem; bottom:.5rem; height:auto;
-  transform:rotate(180deg); font:600 .68rem/1 var(--font-mono),monospace;
+  transform:rotate(180deg); font:600 .68rem/1 var(--font-jetbrains),monospace;
 }
 .arcana[data-system="assimilacao"] .arcana-cover { padding-inline:1.3rem; }
 .arcana[data-system="assimilacao"] .arcana-cover::before {

@@ -373,7 +373,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 className={cn(
                   "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition",
                   !editMode
-                    ? "bg-[var(--accent)] text-white shadow"
+                    ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 )}
               >
@@ -386,7 +386,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 className={cn(
                   "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition",
                   editMode
-                    ? "bg-[var(--accent)] text-white shadow"
+                    ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 )}
               >
