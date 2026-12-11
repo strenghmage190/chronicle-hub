@@ -30,6 +30,7 @@ import {
   clampTugOfWar,
   createDefaultAssimilacaoData,
   getHealthPerLevel,
+  type AssimilacaoAnatomyBody,
   type AssimilacaoMutationItem,
 } from "@/lib/systems/assimilacao";
 import { ASSIMILACAO_MUTATIONS_CATALOG } from "@/lib/compendium/assimilacao";
@@ -40,6 +41,7 @@ const previewRegions = ["head", "arms", "head", "torso", "head", "skin", "head"]
 function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
   const stress = useStress();
   const [open, setOpen] = useState(false);
+  const [anatomyBody, setAnatomyBody] = useState<AssimilacaoAnatomyBody>("a");
   const [mutations, setMutations] = useState<AssimilacaoMutationItem[]>(() => {
     if (stress === "Vazio") return [];
     return ASSIMILACAO_MUTATIONS_CATALOG.slice(0, previewRegions.length).map((card, index) => ({
@@ -48,6 +50,7 @@ function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
       rank: 1,
       acquiredLevels: [1],
       anatomicalZone: previewRegions[index],
+      appearanceNote: index === 0 ? "Veios escuros junto à têmpora." : "",
       pressures: stress === "Alerta Crítico" && index === 0 ? 9 : 0,
     }));
   });
@@ -59,6 +62,16 @@ function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
       <MutationMap
         open={open}
         close={() => setOpen(false)}
+        specimen={{
+          name: stress === "Texto Longo" ? longName : "Íris da Várzea",
+          avatarUrl: stress === "Vazio" ? null : "/images/assimilacao/infectados/infectado-01.webp",
+          generation: "Pós-Colapso",
+        }}
+        anatomyBody={anatomyBody}
+        onChangeBody={setAnatomyBody}
+        onChangeAppearance={(id, appearanceNote) => setMutations((previous) => previous.map((mutation) =>
+          mutation.id === id ? { ...mutation, appearanceNote } : mutation
+        ))}
         assimilationLevel={assimilationLevel}
         mutations={mutations}
         pendingCards={stress === "Alerta Crítico" ? 3 : 0}

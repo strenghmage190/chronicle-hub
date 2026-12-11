@@ -344,6 +344,14 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     }
   };
 
+  const patchMutationAnatomy = (
+    id: string,
+    fields: Partial<Pick<AssimilacaoMutationItem, "anatomicalZone" | "appearanceNote">>,
+  ) => patchData((previous) => ({
+    ...previous,
+    mutations: previous.mutations.map((mutation) => mutation.id === id ? { ...mutation, ...fields } : mutation),
+  }));
+
   const levelAction = (code: string, level: number) => {
     const card = mutationByCode.get(code);
     const ability = card?.levels[level-1];
@@ -1707,10 +1715,18 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       <MutationMap
         open={mapOpen}
         close={() => setMapOpen(false)}
+        specimen={{
+          name: character.name,
+          avatarUrl: character.avatarUrl,
+          generation: data.geracao || "Pós-Colapso",
+        }}
+        anatomyBody={data.anatomyBody}
         mutations={data.mutations}
         assimilationLevel={data.assimilationLevel}
         pendingCards={totalPendingDraws}
         hasHand={data.mutationHand.length > 0}
+        onChangeBody={canEdit ? (anatomyBody) => patchData((previous) => ({ ...previous, anatomyBody })) : undefined}
+        onChangeAppearance={canEdit ? (id, appearanceNote) => patchMutationAnatomy(id, { appearanceNote }) : undefined}
         onAdjustPressure={canEdit ? async (id, delta) => {
           try {
             await adjustAssimilacaoPressureInSession(campaign.id, characterId, id, delta);
@@ -1722,12 +1738,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             });
           }
         } : undefined}
-        onMoveMutation={canEdit ? (id, anatomicalZone) => patchData((previous) => ({
-          ...previous,
-          mutations: previous.mutations.map((mutation) =>
-            mutation.id === id ? { ...mutation, anatomicalZone } : mutation
-          ),
-        })) : undefined}
+        onMoveMutation={canEdit ? (id, anatomicalZone) => patchMutationAnatomy(id, { anatomicalZone }) : undefined}
         onOpenMutations={canEdit ? () => {
           setMapOpen(false);
           setTab("mutacoes");

@@ -15,6 +15,7 @@ import {
   rollAssimilacaoPool,
 } from "@/lib/dice/engine";
 import {
+  ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH,
   applyAssimilacaoMutationPressure,
   applyAssimilacaoResourceDelta,
   applyDeterminationLoss,
@@ -264,12 +265,18 @@ describe("Assimilação RPG system & dice", () => {
 });
 
 describe("manifestação por habilidade", () => {
-  it("preserva a região escolhida e o estágio legado ao evoluir em ambos os fluxos", () => {
+  it("preserva a região, a aparência e o estágio legado ao evoluir em ambos os fluxos", () => {
     const card = ASSIMILACAO_MUTATIONS_CATALOG.find((entry) => entry.cardCode === "A♥")!;
     const sheet = {
       ...createDefaultAssimilacaoData(),
       mutationBudget: { A: 3, B: 0, C: 0 },
-      mutations: [{ ...card, rank: 2, pressures: 0, anatomicalZone: "legs" as const }],
+      mutations: [{
+        ...card,
+        rank: 2,
+        pressures: 0,
+        anatomicalZone: "legs" as const,
+        appearanceNote: "Veios escuros atrás do joelho",
+      }],
     };
     expect(resolveManifestation(sheet, { type: "acquire", code: card.cardCode, level: 1 })).toBe(sheet);
 
@@ -279,10 +286,26 @@ describe("manifestação por habilidade", () => {
     for (const result of [manifestation, symbiosis]) {
       expect(normalizeAssimilacaoData(result).mutations[0]).toMatchObject({
         anatomicalZone: "legs",
+        appearanceNote: "Veios escuros atrás do joelho",
         acquiredLevels: [1, 2, 3],
         rank: 3,
       });
     }
+  });
+
+  it("abre fichas antigas no Corpo A e normaliza notas curtas por mutação", () => {
+    expect(normalizeAssimilacaoData({}).anatomyBody).toBe("a");
+    expect(normalizeAssimilacaoData({ anatomyBody: "beta" }).anatomyBody).toBe("a");
+    const result = normalizeAssimilacaoData({
+      anatomyBody: "b",
+      mutations: [
+        { name: "Garras", description: "", appearanceNote: "a".repeat(200) },
+        { name: "Olhos", description: "", appearanceNote: 42 },
+      ],
+    });
+    expect(result.anatomyBody).toBe("b");
+    expect(result.mutations[0].appearanceNote).toHaveLength(ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH);
+    expect(result.mutations[1]).not.toHaveProperty("appearanceNote");
   });
 
   it("preserva a mão ao recarregar e aceita uma habilidade independente apenas uma vez", () => {

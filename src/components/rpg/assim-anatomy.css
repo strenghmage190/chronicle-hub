@@ -96,6 +96,68 @@
   background-size: 100% 100%, 19px 19px, 19px 19px, 100% 100%;
 }
 
+.assim-anatomy-dossier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.assim-anatomy-stamp {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.assim-anatomy-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--anatomy-moss);
+  border-radius: var(--radius-control);
+  background: var(--bg-base);
+  color: var(--anatomy-moss);
+}
+
+.assim-anatomy-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.assim-anatomy-stamp-label {
+  color: var(--anatomy-amber);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.assim-anatomy-bodies {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.assim-anatomy-bodies button {
+  min-height: 44px;
+  padding-inline: 0.65rem;
+  border-radius: var(--radius-control);
+  font-size: 0.75rem;
+}
+
+.assim-anatomy-bodies [aria-pressed="true"] {
+  border-color: var(--anatomy-moss);
+  color: var(--anatomy-moss);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--anatomy-moss) 22%, transparent);
+}
+
 .assim-anatomy-plate {
   position: relative;
   display: grid;
@@ -331,6 +393,25 @@
   gap: 0.35rem;
 }
 
+.assim-anatomy-appearance {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.65rem;
+  color: var(--text-secondary);
+}
+
+.assim-anatomy-appearance textarea {
+  min-height: 44px;
+  padding: 0.45rem 0.55rem;
+  font-size: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .assim-anatomy-appearance textarea {
+    font-size: 0.75rem;
+  }
+}
+
 @keyframes assim-anatomy-breathe {
   0%, 100% { opacity: 0.5; }
   50% { opacity: 0.9; }
@@ -364,6 +445,11 @@
 }
 
 @media (min-width: 64rem) {
+  .assim-anatomy-scanner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .assim-anatomy-figure {
     width: 100%;
   }
@@ -372,9 +458,13 @@
     display: initial;
   }
 
+  .assim-anatomy-plate,
   .assim-anatomy-zones {
-    position: absolute;
-    inset: 0;
+    grid-area: 2 / 1;
+  }
+
+  .assim-anatomy-zones {
+    position: relative;
     padding: 0;
     border: 0;
     background: transparent;

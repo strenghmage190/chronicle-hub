@@ -145,6 +145,8 @@ export interface AssimilacaoTraitItem {
 }
 
 export type AnatomicalZoneId = "head" | "torso" | "arms" | "legs" | "skin";
+export type AssimilacaoAnatomyBody = "a" | "b";
+export const ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH = 160;
 
 export interface AssimilacaoMutationItem {
   id: string;
@@ -153,6 +155,7 @@ export interface AssimilacaoMutationItem {
   cardCode: string;
   acquiredLevels?: number[];
   anatomicalZone?: AnatomicalZoneId | null;
+  appearanceNote?: string;
   rank: number; // 1..6 (A to AAAAAA)
   pressures: number; // Accumulated Pressões (especially for Inoportunas; 10 = permanent loss)
   description: string;
@@ -196,6 +199,7 @@ export function getTotalPendingDraws(draws: AssimilacaoPendingDraws): number {
 
 export interface AssimilacaoSheetData {
   geracao: string;
+  anatomyBody: AssimilacaoAnatomyBody;
   refugio: string;
   eventoMarcante: string;
   eventoMarcanteUsado: boolean;
@@ -260,6 +264,7 @@ export function getAccumulatedMutationPressures(mutations: AssimilacaoMutationIt
 export function createDefaultAssimilacaoData(): AssimilacaoSheetData {
   return {
     geracao: "Pós-Colapso",
+    anatomyBody: "a",
     refugio: "",
     eventoMarcante: "",
     eventoMarcanteUsado: false,
@@ -384,6 +389,7 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
 
   return {
     geracao: typeof r.geracao === "string" ? r.geracao : base.geracao,
+    anatomyBody: r.anatomyBody === "b" ? "b" : base.anatomyBody,
     refugio: typeof r.refugio === "string" ? r.refugio : "",
     eventoMarcante: typeof r.eventoMarcante === "string" ? r.eventoMarcante : "",
     eventoMarcanteUsado: Boolean(r.eventoMarcanteUsado),
@@ -403,10 +409,17 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
     passedMutationCards: Array.isArray(r.passedMutationCards) ? r.passedMutationCards.filter((v): v is string => typeof v === "string") : [],
     mutationHand: Array.isArray(r.mutationHand) ? [...new Set(r.mutationHand.filter((code): code is string => typeof code === "string" && mutationByCode.has(code)))] : [],
     mutationBudget: { A: toNonNegInt(budget.A), B: toNonNegInt(budget.B), C: toNonNegInt(budget.C) },
-    mutations: mutations.filter(m => m && typeof m.name === "string").map(m => {
+    mutations: mutations.filter(m => m && typeof m.name === "string").map(({ appearanceNote, ...m }) => {
       const official = mutationByCode.get(m.cardCode);
       const description = official?.name === m.name ? official.description : sanitizeMutationText(m.description);
-      return { ...m, description, acquiredLevels: getAcquiredMutationLevels(m) };
+      return {
+        ...m,
+        description,
+        acquiredLevels: getAcquiredMutationLevels(m),
+        ...(typeof appearanceNote === "string" && {
+          appearanceNote: appearanceNote.slice(0, ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH),
+        }),
+      };
     }),
     pendingAssimilationDraws,
     lostToAssimilation,

@@ -50,15 +50,18 @@ import {
   TreeDeciduous,
   Trees,
   Turtle,
+  UserRound,
   Waves,
   Wheat,
   Wind,
   Worm,
 } from "lucide-react";
 import {
+  ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH,
   getAccumulatedMutationPressures,
   getAcquiredMutationLevels,
   type AnatomicalZoneId,
+  type AssimilacaoAnatomyBody,
   type AssimilacaoMutationItem,
 } from "@/lib/systems/assimilacao";
 import { mutationByCode } from "@/lib/compendium/assimilacao";
@@ -66,7 +69,7 @@ import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { MutationAbilities } from "./MutationCard";
-import { ASSIMILACAO_ANATOMY_SCAN } from "@/lib/systems/assimilacaoArt";
+import { ASSIMILACAO_ANATOMY_SCANS } from "@/lib/systems/assimilacaoArt";
 import "./assim-anatomy.css";
 
 const ranks = [
@@ -349,10 +352,14 @@ function MutationPressureControls({ mutation, onAdjustPressure }: {
 export function MutationMap({
   open,
   close,
+  specimen,
+  anatomyBody,
   mutations,
   assimilationLevel = 0,
   pendingCards = 0,
   hasHand = false,
+  onChangeBody,
+  onChangeAppearance,
   onAdjustPressure,
   onOpenMutations,
   onMoveMutation,
@@ -360,10 +367,14 @@ export function MutationMap({
 }: {
   open: boolean;
   close: () => void;
+  specimen: { name: string; avatarUrl?: string | null; generation: string };
+  anatomyBody: AssimilacaoAnatomyBody;
   mutations: AssimilacaoMutationItem[];
   assimilationLevel?: number;
   pendingCards?: number;
   hasHand?: boolean;
+  onChangeBody?: (body: AssimilacaoAnatomyBody) => void;
+  onChangeAppearance?: (id: string, note: string) => void;
   onAdjustPressure?: PressureAdjustment;
   onOpenMutations?: () => void;
   onMoveMutation?: (id: string, zone: AnatomicalZoneId | null) => void;
@@ -444,9 +455,46 @@ export function MutationMap({
       </div>
       <div className="assim-anatomy-layout">
         <div className="assim-anatomy-scanner" data-phase={level >= 7 ? "high" : level >= 4 ? "mid" : "low"}>
+          <div className="assim-anatomy-dossier">
+            <div className="assim-anatomy-stamp">
+              <div className="assim-anatomy-avatar">
+                {specimen.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={specimen.avatarUrl} alt="" width="44" height="44" />
+                ) : <UserRound className="size-5" aria-hidden="true" />}
+              </div>
+              <div className="min-w-0">
+                <p className="assim-anatomy-stamp-label font-mono-num">Prontuário</p>
+                <p className="font-display font-semibold [overflow-wrap:anywhere]">{specimen.name}</p>
+                <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                  Geração · {specimen.generation}
+                </p>
+              </div>
+            </div>
+            <div className="assim-anatomy-bodies" role="group" aria-label="Silhueta do espécime">
+              <button
+                type="button"
+                className="btn-ghost-glass"
+                aria-pressed={anatomyBody === "a"}
+                disabled={!onChangeBody}
+                onClick={() => onChangeBody?.("a")}
+              >
+                Corpo A
+              </button>
+              <button
+                type="button"
+                className="btn-ghost-glass"
+                aria-pressed={anatomyBody === "b"}
+                disabled={!onChangeBody}
+                onClick={() => onChangeBody?.("b")}
+              >
+                Corpo B
+              </button>
+            </div>
+          </div>
           <div className="assim-anatomy-plate">
             <svg viewBox="0 0 300 205" aria-hidden="true" className="assim-anatomy-figure" fill="none">
-              <image href={ASSIMILACAO_ANATOMY_SCAN} x="70" width="160" height="205" />
+              <image href={ASSIMILACAO_ANATOMY_SCANS[anatomyBody]} x="70" width="160" height="205" />
               {grouped.map(({ zone, items, pressures: regionPressures }) => {
                 const active = items.length > 0;
                 const selected = !showAll && current.zone.id === zone.id;
@@ -639,6 +687,26 @@ export function MutationMap({
                               {levels ? "Último estágio alcançado." : "Sem próximo estágio no compêndio."}
                             </p>
                           )}
+
+                          {onChangeAppearance ? (
+                            <label className="assim-anatomy-appearance">
+                              <span>Nota de aparência</span>
+                              <textarea
+                                className="input-dark w-full rounded-[var(--radius-control)]"
+                                aria-label={`Nota de aparência de ${mutation.name}`}
+                                rows={2}
+                                maxLength={ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH}
+                                value={mutation.appearanceNote ?? ""}
+                                placeholder="Ex.: veias escuras no antebraço"
+                                onChange={(event) => onChangeAppearance(mutation.id, event.target.value)}
+                              />
+                            </label>
+                          ) : mutation.appearanceNote?.trim() ? (
+                            <div className="assim-anatomy-appearance">
+                              <span>Nota de aparência</span>
+                              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{mutation.appearanceNote}</p>
+                            </div>
+                          ) : null}
 
                           {onMoveMutation && (
                             <label className="mt-2 flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">

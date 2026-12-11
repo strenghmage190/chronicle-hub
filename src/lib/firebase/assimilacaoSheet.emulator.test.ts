@@ -2,7 +2,7 @@ import { safeUuid } from "@/lib/utils";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, terminate, updateDoc, type Firestore } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { adjustAssimilacaoPressureInSession, createCharacter, manifestAssimilation, recordAssimilationTestResult, spendAssimilacaoRollPoints, updateAssimilacaoFields } from "./characters";
+import { adjustAssimilacaoPressureInSession, createCharacter, manifestAssimilation, recordAssimilationTestResult, spendAssimilacaoRollPoints, updateAssimilacaoFields, updateCharacter } from "./characters";
 import { saveHomebrewItem, subscribeHomebrewItems, type StoredHomebrewItem } from "./homebrew";
 import { createEmptyHomebrewItem } from "../compendium/schema";
 import { normalizeAssimilacaoData } from "../systems/assimilacao";
@@ -72,20 +72,29 @@ it.skipIf(!host)("preserva os dados da ficha durante rolagem, manifestação e a
     expect(saved.mutationHand).toHaveLength(0);
 
     const mutationId = saved.mutations[0].id;
+    const appearanceNote = "Pupila fendida sob a luz";
     await updateDoc(ref, { "systemData.testFixture": "preservado" });
     await Promise.all([
       adjustAssimilacaoPressureInSession(campaignId, id, mutationId, 1),
       adjustAssimilacaoPressureInSession(campaignId, id, mutationId, 1),
+      updateCharacter(campaignId, id, {
+        systemDataPatch: { anatomyBody: "b" },
+        mutationEdits: {
+          before: saved.mutations,
+          after: [{ ...saved.mutations[0], appearanceNote }],
+        },
+      }),
     ]);
-    expect((await read()).mutations[0].pressures).toBe(2);
+    expect(await read()).toMatchObject({ anatomyBody: "b", mutations: [{ appearanceNote, pressures: 2 }] });
     await adjustAssimilacaoPressureInSession(campaignId, id, mutationId, 8);
     expect(await read()).toMatchObject({ lostToAssimilation: true, mutations: [{ pressures: 10 }] });
     await adjustAssimilacaoPressureInSession(campaignId, id, mutationId, -1);
     expect((await getDocFromServer(ref)).data()?.systemData).toMatchObject({
       notes: "Repouso",
+      anatomyBody: "b",
       testFixture: "preservado",
       lostToAssimilation: true,
-      mutations: [{ id: mutationId, pressures: 9 }],
+      mutations: [{ id: mutationId, appearanceNote, pressures: 9 }],
     });
   } finally {
     await Promise.all([terminate(player), terminate(gm)]);
