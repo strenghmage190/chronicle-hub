@@ -459,6 +459,51 @@
 .assim-ability small { display:block; color:var(--ink); }
 .assim-ability button { margin-top:.3rem; min-height:2.75rem; padding:.3rem .6rem; }
 
+.assim-ability-sealed {
+  border-top-style: dashed;
+  opacity: 0.92;
+}
+.assim-sealed-blur {
+  margin-top: .25rem;
+  font-size: .7rem;
+  filter: blur(3.5px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.assim-hold-btn {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: var(--radius-control, 0.375rem);
+  border: 1px dashed var(--assim-moss, #52b788);
+  background: color-mix(in srgb, var(--assim-moss, #52b788) 12%, transparent);
+  color: inherit;
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.assim-hold-btn:hover,
+.assim-hold-btn[data-holding="true"] {
+  border-style: solid;
+  background: color-mix(in srgb, var(--assim-moss, #52b788) 24%, transparent);
+}
+@keyframes assim-pressure-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.24; }
+  50% { transform: scale(1.16); opacity: 0.45; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assim-pressure-node {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: assim-pressure-pulse 2.2s ease-in-out infinite;
+  }
+}
+[data-fx="off"] .assim-pressure-node {
+  animation: none !important;
+}
+
 .arcana[data-system="assimilacao"] .arcana-art .assim-card-corner {
   position:absolute; right:.6rem; bottom:.5rem; height:auto;
   transform:rotate(180deg); font:600 .68rem/1 var(--font-jetbrains),monospace;

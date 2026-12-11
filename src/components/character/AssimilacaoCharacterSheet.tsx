@@ -1126,7 +1126,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 const card = mutationByCode.get(code);
                 if (!card || data.passedMutationCards.includes(code)) return null;
                 const acquiredLevels = data.mutations.find(m => m.cardCode === code && m.name === card.name)?.acquiredLevels;
-                return <MutationCard key={code} mutation={{...card, acquiredLevels}} levelAction={n => levelAction(code,n)}
+                return <MutationCard key={code} mutation={{...card, acquiredLevels}} progressiveReveal levelAction={n => levelAction(code,n)}
                   actions={canEdit && <button className="btn-ghost-glass" disabled={manifesting} onClick={() => manifest({type:"pass",code})}>Passar carta</button>}/>;
               })}
             </div>
@@ -1144,7 +1144,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           ) : (
             <div className="arcana-grid">
               {activeMutations.map((m) => (
-                <MutationCard key={m.id} mutation={m} levelAction={n => levelAction(m.cardCode,n)} actions={<>
+                <MutationCard key={m.id} mutation={m} progressiveReveal levelAction={n => levelAction(m.cardCode,n)} actions={<>
                     {canEdit ? (
                       <button
                         type="button"
@@ -1648,7 +1648,13 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           rightColumn={skills}
         />
       </div>
-      <MutationMap open={mapOpen} close={() => setMapOpen(false)} mutations={data.mutations}/>
+      <MutationMap
+        open={mapOpen}
+        close={() => setMapOpen(false)}
+        mutations={data.mutations}
+        assimilationLevel={data.assimilationLevel}
+        levelAction={levelAction}
+      />
       <AssimilacaoCompendiumDrawer
         key={compendiumMode}
         open={compendiumOpen}
