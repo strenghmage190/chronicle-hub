@@ -25,7 +25,13 @@ import {
   HealthBands,
   TugOfWar,
 } from "@/components/character/shared/AssimilationTrackers";
-import { clampTugOfWar, getHealthPerLevel, type AssimilacaoMutationItem } from "@/lib/systems/assimilacao";
+import {
+  applyAssimilacaoMutationPressure,
+  clampTugOfWar,
+  createDefaultAssimilacaoData,
+  getHealthPerLevel,
+  type AssimilacaoMutationItem,
+} from "@/lib/systems/assimilacao";
 import { ASSIMILACAO_MUTATIONS_CATALOG } from "@/lib/compendium/assimilacao";
 import { MutationMap } from "@/components/rpg/MutationSpecimen";
 
@@ -56,6 +62,9 @@ function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
         assimilationLevel={assimilationLevel}
         mutations={mutations}
         pendingCards={stress === "Alerta Crítico" ? 3 : 0}
+        onAdjustPressure={(id, delta) => setMutations((previous) =>
+          applyAssimilacaoMutationPressure({ ...createDefaultAssimilacaoData(), mutations: previous }, id, delta).mutations
+        )}
         onOpenMutations={() => setOpen(false)}
         onMoveMutation={(id, anatomicalZone) => setMutations((previous) => previous.map((mutation) =>
           mutation.id === id ? { ...mutation, anatomicalZone } : mutation

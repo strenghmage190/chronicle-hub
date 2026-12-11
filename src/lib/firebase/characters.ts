@@ -751,9 +751,11 @@ export async function adjustAssimilacaoPressureInSession(
     if (!snap.exists()) throw new Error("Ficha não encontrada.");
     const current = snap.data() as CharacterData;
     const assimData = normalizeAssimilacaoData(current.systemData);
+    if (!assimData.mutations.some((mutation) => mutation.id === mutationId)) return;
     const nextAssim = applyAssimilacaoMutationPressure(assimData, mutationId, delta);
     transaction.update(charRef, {
-      systemData: nextAssim as unknown as Record<string, unknown>,
+      "systemData.mutations": nextAssim.mutations,
+      "systemData.lostToAssimilation": nextAssim.lostToAssimilation,
       updatedAt: serverTimestamp(),
     });
   });

@@ -1,8 +1,8 @@
 import { safeUuid } from "@/lib/utils";
 import { deleteApp, initializeApp } from "firebase/app";
-import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, terminate, type Firestore } from "firebase/firestore";
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, terminate, updateDoc, type Firestore } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { createCharacter, manifestAssimilation, recordAssimilationTestResult, spendAssimilacaoRollPoints, updateAssimilacaoFields } from "./characters";
+import { adjustAssimilacaoPressureInSession, createCharacter, manifestAssimilation, recordAssimilationTestResult, spendAssimilacaoRollPoints, updateAssimilacaoFields } from "./characters";
 import { saveHomebrewItem, subscribeHomebrewItems, type StoredHomebrewItem } from "./homebrew";
 import { createEmptyHomebrewItem } from "../compendium/schema";
 import { normalizeAssimilacaoData } from "../systems/assimilacao";
@@ -12,7 +12,7 @@ let db: Firestore;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db }));
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
-it.skipIf(!host)("mantém o gasto do rolador ao adicionar uma característica compartilhada", async () => {
+it.skipIf(!host)("preserva os dados da ficha durante rolagem, manifestação e ajustes de Pressão", async () => {
   const projectId = "demo-vampiras-qa";
   const campaignId = safeUuid();
   const campaign = await fetch(`http://${host}/v1/projects/${projectId}/databases/(default)/documents/campaigns/${campaignId}`, {
@@ -70,6 +70,23 @@ it.skipIf(!host)("mantém o gasto do rolador ao adicionar uma característica co
     expect(saved.mutations.map(m => m.acquiredLevels)).toEqual([[3]]);
     expect(saved.mutationBudget.A).toBe(0);
     expect(saved.mutationHand).toHaveLength(0);
+
+    const mutationId = saved.mutations[0].id;
+    await updateDoc(ref, { "systemData.testFixture": "preservado" });
+    await Promise.all([
+      adjustAssimilacaoPressureInSession(campaignId, id, mutationId, 1),
+      adjustAssimilacaoPressureInSession(campaignId, id, mutationId, 1),
+    ]);
+    expect((await read()).mutations[0].pressures).toBe(2);
+    await adjustAssimilacaoPressureInSession(campaignId, id, mutationId, 8);
+    expect(await read()).toMatchObject({ lostToAssimilation: true, mutations: [{ pressures: 10 }] });
+    await adjustAssimilacaoPressureInSession(campaignId, id, mutationId, -1);
+    expect((await getDocFromServer(ref)).data()?.systemData).toMatchObject({
+      notes: "Repouso",
+      testFixture: "preservado",
+      lostToAssimilation: true,
+      mutations: [{ id: mutationId, pressures: 9 }],
+    });
   } finally {
     await Promise.all([terminate(player), terminate(gm)]);
     await Promise.all(apps.map(deleteApp));

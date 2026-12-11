@@ -52,6 +52,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
+  adjustAssimilacaoPressureInSession,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
@@ -1710,6 +1711,17 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         assimilationLevel={data.assimilationLevel}
         pendingCards={totalPendingDraws}
         hasHand={data.mutationHand.length > 0}
+        onAdjustPressure={canEdit ? async (id, delta) => {
+          try {
+            await adjustAssimilacaoPressureInSession(campaign.id, characterId, id, delta);
+          } catch (error) {
+            pushToast({
+              title: "Erro ao ajustar Pressão",
+              description: formatFirebaseError(error),
+              variant: "error",
+            });
+          }
+        } : undefined}
         onMoveMutation={canEdit ? (id, anatomicalZone) => patchData((previous) => ({
           ...previous,
           mutations: previous.mutations.map((mutation) =>
