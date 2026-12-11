@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { createCharacterSaveQueue } from "./characterSaveQueue";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { updateCharacter } from "@/lib/firebase/characters";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
@@ -33,11 +34,18 @@ export function useCharacterAutoSave({
   pushToast,
   debounceMs = 250,
 }: UseCharacterAutoSaveOptions) {
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const queue = useMemo(() => createCharacterSaveQueue(async patch => {
+    if (!characterId) throw new Error("Ficha indisponível");
+    try {
+      await updateCharacter(campaignId, characterId, patch);
+    } catch (error) {
+      pushToast({ title: "Falha ao salvar alteração", description: formatFirebaseError(error), variant: "error" });
+      throw error;
+    }
+  }), [campaignId, characterId, pushToast]);
+  const saveState = useSyncExternalStore(queue.subscribe, queue.getState, queue.getState);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<Partial<CharacterData>>({});
-  const pendingSystemRef = useRef<Record<string, unknown>>({});
   const latestSystemDataRef = useRef<Record<string, unknown> | undefined>(currentSystemData);
   latestSystemDataRef.current = currentSystemData;
 
@@ -46,43 +54,14 @@ export function useCharacterAutoSave({
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    if (!characterId) return;
-    const keys = Object.keys(pendingRef.current);
-    const sysKeys = Object.keys(pendingSystemRef.current);
-    if (keys.length === 0 && sysKeys.length === 0) return;
-
-    const toSave = {
-      ...pendingRef.current,
-      ...(sysKeys.length > 0 ? { systemDataPatch: { ...pendingSystemRef.current } } : {}),
-    };
-    pendingRef.current = {};
-    pendingSystemRef.current = {};
-
-    void updateCharacter(campaignId, characterId, toSave)
-      .then(() => {
-        setSaveState("saved");
-        if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-        idleTimerRef.current = setTimeout(() => setSaveState("idle"), 1500);
-      })
-      .catch((err) => {
-        setSaveState("idle");
-        pushToast({
-          title: "Falha ao salvar alteração",
-          description: formatFirebaseError(err),
-          variant: "error",
-        });
-      });
-  }, [campaignId, characterId, pushToast]);
+    void queue.flush();
+  }, [queue]);
 
   useEffect(() => {
     const detach = attachTabHideFlush(flushPending);
     return () => {
       detach();
       flushPending();
-      if (idleTimerRef.current) {
-        clearTimeout(idleTimerRef.current);
-        idleTimerRef.current = null;
-      }
     };
   }, [flushPending]);
 
@@ -90,19 +69,20 @@ export function useCharacterAutoSave({
     (patch: Partial<CharacterData>, immediate = false) => {
       if (!characterId || !canEdit) return;
       const { systemData: nextSysData, ...restPatch } = patch;
+      const changed: Record<string, unknown> = {};
       if (nextSysData && typeof nextSysData === "object") {
         const prevSys = latestSystemDataRef.current ?? {};
         const nextSys = nextSysData as Record<string, unknown>;
         for (const key of Object.keys(nextSys)) {
           if (nextSys[key] !== prevSys[key]) {
-            pendingSystemRef.current[key] = nextSys[key];
+            changed[key] = nextSys[key];
           }
         }
         latestSystemDataRef.current = nextSys;
       }
       onOptimisticPatch(patch);
-      pendingRef.current = { ...pendingRef.current, ...restPatch };
-      setSaveState("saving");
+      if (!Object.keys(restPatch).length && !Object.keys(changed).length) return;
+      queue.add({ ...restPatch, ...(Object.keys(changed).length > 0 && { systemDataPatch: changed }) });
 
       if (timerRef.current) {
         clearTimeout(timerRef.current);
@@ -115,8 +95,8 @@ export function useCharacterAutoSave({
         timerRef.current = setTimeout(flushPending, debounceMs);
       }
     },
-    [canEdit, characterId, debounceMs, flushPending, onOptimisticPatch]
+    [canEdit, characterId, debounceMs, flushPending, onOptimisticPatch, queue]
   );
 
-  return { saveState, queuePatch, flushPending, pendingRef };
+  return { saveState, queuePatch, flushPending, overlay: queue.overlay, pendingRef };
 }
