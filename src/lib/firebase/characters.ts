@@ -491,7 +491,8 @@ export async function manifestAssimilation(campaignId: string, characterId: stri
 export async function recordAssimilationTestResult(
   campaignId: string,
   characterId: string,
-  roll: { sucesso: number; adaptacao: number; pressao: number }
+  roll: { sucesso: number; adaptacao: number; pressao: number },
+  options?: { useClarity?: boolean }
 ) {
   const db = requireFirebaseDb();
   const ref = doc(db, "campaigns", campaignId, "characters", characterId);
@@ -500,11 +501,25 @@ export async function recordAssimilationTestResult(
     if (!snapshot.exists()) throw new Error("Ficha não encontrada.");
     const sheet = normalizeAssimilacaoData(snapshot.data().systemData);
     const outcome = resolveAssimilationTestOutcome(sheet, roll);
-    tx.update(ref, {
+    const updateFields: Record<string, unknown> = {
       "systemData.pendingAssimilationDraws": outcome.nextData.pendingAssimilationDraws,
       "systemData.lostToAssimilation": outcome.lostToAssimilation,
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (options?.useClarity) {
+      let marked = false;
+      const nextPurposes = sheet.purposes.map((p) => {
+        if (!marked && p.state === "ativo") {
+          marked = true;
+          return { ...p, state: "clareza" as const };
+        }
+        return p;
+      });
+      if (marked) {
+        updateFields["systemData.purposes"] = nextPurposes;
+      }
+    }
+    tx.update(ref, updateFields);
     return {
       addedDraws: outcome.addedDraws,
       projectedPressures: outcome.projectedPressures,

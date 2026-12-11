@@ -811,7 +811,7 @@ function StandardDiceDrawer({
             sucesso: kept.sucesso,
             adaptacao: kept.adaptacao,
             pressao: pressure,
-          });
+          }, { useClarity: !!trayResult.clarity });
           setTrayResult({ ...trayResult, testOutcome });
         }
         const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
@@ -2042,10 +2042,27 @@ function StandardDiceDrawer({
                           )}
                           {trayResult.isAssimilationTest && (
                             <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 text-xs space-y-2">
-                              {rolledPressure > 0 && !trayResult.confirmed && <button type="button" className="btn-ghost-glass" disabled={rolling || !!trayResult.testOutcome}
-                                aria-pressed={!!trayResult.clarity} onClick={() => setTrayResult({...trayResult, clarity: !trayResult.clarity})}>
-                                {trayResult.clarity ? "✓ Clareza aplicada" : "Aplicar Clareza"} · anula as Corujas desta cena
-                              </button>}
+                              {rolledPressure > 0 && !trayResult.confirmed && (() => {
+                                const hasActivePurpose = !sheet || sheet.data.purposes.some((p) => p.state === "ativo");
+                                return (
+                                  <button
+                                    type="button"
+                                    className={cn(
+                                      "btn-ghost-glass w-full justify-start rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold",
+                                      trayResult.clarity && "border-amber-400/70 bg-amber-500/20 text-amber-100"
+                                    )}
+                                    disabled={rolling || !!trayResult.testOutcome || (!trayResult.clarity && !hasActivePurpose)}
+                                    aria-pressed={!!trayResult.clarity}
+                                    onClick={() => setTrayResult({ ...trayResult, clarity: !trayResult.clarity })}
+                                  >
+                                    {trayResult.clarity
+                                      ? "✓ Clareza de Propósito Aplicada (Corujas Anuladas)"
+                                      : hasActivePurpose
+                                        ? "✦ Usar Clareza de Propósito (Anular Corujas)"
+                                        : "Sem Propósito ativo disponível para Clareza"}
+                                  </button>
+                                );
+                              })()}
                               <p className="font-semibold text-amber-200">
                                 {trayResult.confirmed
                                   ? "Cartas adicionadas às pendências da ficha (Repouso):"

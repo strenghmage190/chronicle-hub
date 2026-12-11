@@ -3,6 +3,8 @@
 import { AlertTriangle, Check, Plus, Search, Shield, Sparkles, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
+import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
+import { Specimen } from "@/components/rpg/MutationSpecimen";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ASSIMILACAO_TRAITS_CATALOG } from "@/lib/compendium/assimilacao";
@@ -462,22 +464,41 @@ export function AssimilacaoWizardSteps({
     ASSIMILACAO_ART_GALLERY.find((asset) => asset.category === "artes")?.src ??
     "/images/themes/assimilacao.jpg";
 
-  const renderAptitudeUpgrade = (key: AssimilacaoAptitudeKey, label: string, base: number) => (
-    <select
-      aria-label={`Melhorar ${label} com XP`}
-      className="input-dark rounded-lg px-1.5 py-1 text-[11px]"
-      value={aptitudeUpgrades[key] ?? 0}
-      onChange={(event) => {
-        const dots = Number(event.target.value);
-        setAptitudeUpgrades((previous) => ({ ...previous, [key]: dots }));
-      }}
-    >
-      <option value={0}>Sem melhoria</option>
-      {Array.from({ length: 5 - base }, (_, index) => index + 1).map((dots) => (
-        <option key={dots} value={dots}>{base + dots} ◆ · {getAssimilacaoAptitudeXp(base, dots)} XP</option>
-      ))}
-    </select>
-  );
+  const renderAptitudeUpgrade = (key: AssimilacaoAptitudeKey, label: string, base: number) => {
+    const current = aptitudeUpgrades[key] ?? 0;
+    const maxExtra = Math.max(0, 5 - base);
+    if (maxExtra === 0) return null;
+    return (
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Melhorar ${label} com XP`}>
+        {Array.from({ length: maxExtra }, (_, index) => index + 1).map((dots) => {
+          const active = current === dots;
+          const xp = getAssimilacaoAptitudeXp(base, dots);
+          return (
+            <button
+              key={dots}
+              type="button"
+              aria-pressed={active}
+              title={`Elevar ${label} para ${base + dots} ◆ (${xp} XP)`}
+              onClick={() =>
+                setAptitudeUpgrades((previous) => ({
+                  ...previous,
+                  [key]: active ? 0 : dots,
+                }))
+              }
+              className={cn(
+                "font-mono-num rounded-lg border px-2 py-0.5 text-[10px] font-semibold transition",
+                active
+                  ? "border-amber-400 bg-amber-500/25 text-amber-100 shadow-[0_0_8px_rgba(217,155,38,0.28)]"
+                  : "border-white/15 bg-black/40 text-[var(--text-secondary)] hover:border-amber-400/50 hover:text-[var(--text-primary)]"
+              )}
+            >
+              +{dots} ({xp} XP)
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
 
   const assimilacaoLivePreview = (
     <div className="space-y-3 text-xs">
@@ -1112,15 +1133,40 @@ export function AssimilacaoWizardSteps({
               </div>
             </div>
 
-            <div className="flex h-4 overflow-hidden rounded-full border border-white/15 bg-black/50">
+            {/* Corda Trançada (⋈⋈⋈) */}
+            <div className="relative my-2 px-1">
               <div
-                className="bg-sky-500 transition-all"
-                style={{ width: `${tugOfWar.determinationLevel * 10}%` }}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-2 top-1/2 h-[2px] -translate-y-1/2 rounded-full opacity-60"
+                style={{
+                  background: `linear-gradient(90deg, #d99b26 0%, #d99b26 ${tugOfWar.determinationLevel * 10}%, #52b788 ${tugOfWar.determinationLevel * 10}%, #52b788 100%)`,
+                }}
               />
+              <div className="relative grid grid-cols-10 gap-0.5">
+                {Array.from({ length: 10 }, (_, idx) => {
+                  const isHuman = idx < tugOfWar.determinationLevel;
+                  return (
+                    <div key={idx} className="flex h-7 items-center justify-center">
+                      <svg viewBox="0 0 36 24" className="h-6 w-full overflow-visible" aria-hidden="true">
+                        <path
+                          d="M2,4 C9,4 14,10 18,12 C22,10 27,4 34,4 L34,20 C27,20 22,14 18,12 C14,14 9,20 2,20 Z"
+                          fill={isHuman ? "#D99B26" : "#52B788"}
+                          stroke={isHuman ? "#f3c874" : "#84cc16"}
+                          strokeWidth="1.5"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
+                  );
+                })}
+              </div>
               <div
-                className="bg-purple-600 transition-all"
-                style={{ width: `${tugOfWar.assimilationLevel * 10}%` }}
-              />
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-300"
+                style={{ left: `calc(0.25rem + (100% - 0.5rem) * ${tugOfWar.determinationLevel / 10})` }}
+              >
+                <div className="flex h-8 w-3 items-center justify-center rounded-full border-2 border-[#090e0b] bg-gradient-to-b from-[#f3ebd8] via-[#d8cbb0] to-[#9b8d72] shadow-[0_0_10px_rgba(230,223,204,0.7)]" />
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -1151,6 +1197,44 @@ export function AssimilacaoWizardSteps({
                 Antes de jogar, faça o Teste de Assimilação na ficha para definir as mutações iniciais.
               </p>
             )}
+          </div>
+
+          {/* Cartas Botânicas de Assimilação */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                Cartas Botânicas de Assimilação
+              </h3>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                Sorteadas na ficha conforme os resultados do Teste de Assimilação ({tugOfWar.assimilationLevel}d12)
+              </span>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {(
+                [
+                  { suit: "hearts", code: "A♥", title: "Evolutiva", desc: "Sucessos (Joaninha) geram adaptações orgânicas estáveis." },
+                  { suit: "diamonds", code: "A♦", title: "Adaptativa", desc: "Adaptações (Cervo) moldam o corpo ao ambiente hostil." },
+                  { suit: "spades", code: "A♠", title: "Inoportuna", desc: "Pressões (Coruja) despertam mutações instáveis — 10 Pressões = perda." },
+                  { suit: "clubs", code: "A♣", title: "Singular", desc: "Expressão rara do micélio fora dos padrões comuns." },
+                ] as const
+              ).map((c) => (
+                <CollectibleArcanaCard
+                  key={c.code}
+                  title={c.title}
+                  subtitle="Baralho Botânico"
+                  inscription={c.code}
+                  theme={{ system: "assimilacao", suit: c.suit }}
+                  art={
+                    <>
+                      <Specimen code={c.code} />
+                      <span className="assim-card-corner">{c.code}</span>
+                    </>
+                  }
+                >
+                  <p>{c.desc}</p>
+                </CollectibleArcanaCard>
+              ))}
+            </div>
           </div>
 
           {/* 3 Health Bands */}
