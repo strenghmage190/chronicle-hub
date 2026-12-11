@@ -21,7 +21,7 @@ export default async function localAppCheck(req: NextApiRequest, res: NextApiRes
   try {
     const response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Referer: `http://${host}/` },
       body: JSON.stringify({ debugToken: secret }),
     });
     if (response.ok) {
