@@ -27,7 +27,7 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
 import { LiveWorldBar } from "@/components/live/LiveWorldBar";
@@ -793,7 +793,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
           userName={member.displayName || user?.displayName || "Jogador"}
           isStoryteller={isStoryteller}
         />
-        {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : children}
+        {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : <Fragment key="campaign-page">{children}</Fragment>}
       </main>
 
       <div id="campaign-modal-root" className="contents" />
