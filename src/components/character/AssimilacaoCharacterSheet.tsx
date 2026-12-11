@@ -1,6 +1,6 @@
 "use client";
 
-import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+import { Arsenal } from "@/components/compendium/Arsenal";
 
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
@@ -33,7 +33,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
-  ASSIMILACAO_MUTATIONS_CATALOG,
+  mutationByCode,
   type AssimilacaoMutationCatalogEntry,
   type AssimilacaoTraitCatalogEntry,
 } from "@/lib/compendium/assimilacao";
@@ -44,19 +44,21 @@ import {
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
+  manifestAssimilation,
   updateAssimilacaoFields,
 } from "@/lib/firebase/characters";
 import {
+
   ASSIMILACAO_EQUIPMENT_PACKAGES,
   ASSIMILACAO_HEALTH_LEVELS,
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
   ASSIMILACAO_PRACTICES,
   applyDeterminationLoss,
-  applyDrawnMutation,
+
   clampTugOfWar,
   createEmptyPendingDraws,
-  drawAssimilacaoCard,
+
   formatMutationDescription,
   getAccumulatedMutationPressures,
   getHealthPerLevel,
@@ -69,6 +71,8 @@ import {
   type AssimilacaoMutationItem,
   type AssimilacaoSheetData,
 } from "@/lib/systems/assimilacao";
+import { remainingSymbols, type ManifestationAction } from "@/lib/systems/assimilacaoManifestation";
+import { MutationMap } from "@/components/rpg/MutationSpecimen";
 import { MutationCard } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { readAptitude, type Aptitude } from "@/components/dice/AssimilacaoPoolSelector";
@@ -96,7 +100,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const [tab, setTab] = useState<AssimTab>("traits");
   const [isEditMode, setIsEditMode] = useState(false);
   const [organicEffects, setOrganicEffects] = useState(true);
-  const [pkgMenuOpen, setPkgMenuOpen] = useState(false);
+
 
   // Dice builder selection
   const [selInstinct, setSelInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
@@ -107,15 +111,15 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const [compendiumMode, setCompendiumMode] =
     useState<AssimilacaoCompendiumMode>("traits");
 
-  // Equipment input
+  const [pkgMenuOpen, setPkgMenuOpen] = useState(false);
   const [newEquipName, setNewEquipName] = useState("");
   const [newEquipNotes, setNewEquipNotes] = useState("");
 
-  // Recent drawn mutations summary
-  const [recentDraws, setRecentDraws] = useState<
-    { mutation: AssimilacaoMutationItem; upgraded: boolean }[]
-  >([]);
 
+
+  const [mapOpen, setMapOpen] = useState(false);
+  const [manifesting, setManifesting] = useState(false);
+  const manifestLock = useRef(false);
   const mutationBaseRef = useRef<AssimilacaoMutationItem[] | null>(null);
   const draftRef = useRef<AssimilacaoSheetData | null>(null);
   const flushRef = useRef<(() => void) | null>(null);
@@ -312,42 +316,33 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     }
   };
 
-  const handleDrawPendingMutations = (category?: AssimilacaoMutationCategory) => {
-    if (!canEdit) return;
-    const categories: AssimilacaoMutationCategory[] = category
-      ? [category]
-      : (["evolutiva", "adaptativa", "inoportuna", "singular"] as AssimilacaoMutationCategory[]);
-
-    let working = data;
-    const drawnList: { mutation: AssimilacaoMutationItem; upgraded: boolean }[] = [];
-
-    for (const cat of categories) {
-      const count = working.pendingAssimilationDraws?.[cat] || 0;
-      for (let i = 0; i < count; i++) {
-        const pick = drawAssimilacaoCard(cat, ASSIMILACAO_MUTATIONS_CATALOG, working.mutations);
-        if (!pick) break;
-        const applied = applyDrawnMutation(
-          working,
-          pick.card,
-          true,
-          `${Date.now()}-${drawnList.length}`
-        );
-        working = applied.nextData;
-        drawnList.push({ mutation: applied.mutation, upgraded: applied.upgraded });
-      }
+  const manifest = async (action: ManifestationAction) => {
+    if (!canEdit || manifestLock.current) return;
+    manifestLock.current = true;
+    setManifesting(true);
+    try {
+      await manifestAssimilation(campaign.id, characterId, action);
+    } catch (error) {
+      pushToast({title: "Erro ao atualizar a mão", description: formatFirebaseError(error), variant: "error"});
+    } finally {
+      manifestLock.current = false;
+      setManifesting(false);
     }
+  };
 
-    if (drawnList.length === 0) return;
-
-    patchData(() => working);
-    setRecentDraws(drawnList);
-    pushToast({
-      title:
-        drawnList.length === 1
-          ? `${drawnList[0].mutation.name} (${drawnList[0].mutation.cardCode}) manifestada!`
-          : `${drawnList.length} Assimilações manifestadas!`,
-      variant: "success",
-    });
+  const levelAction = (code: string, level: number) => {
+    const card = mutationByCode.get(code);
+    const ability = card?.levels[level-1];
+    if (!ability) return null;
+    const owned = data.mutations.find(m => m.cardCode === code && m.name === card?.name)?.acquiredLevels?.includes(level);
+    if (owned) return <button type="button" disabled={!canEdit} className="btn-ghost-glass" onClick={() =>
+      requestDiceRoll({label: ability.name, characterId, characterName: character.name, assimD6: 0, assimD10: 0, assimD12: 1, assimKeep: 1})}>✓ Adquirido · Rolar d12</button>;
+    const meetsLevel = data.assimilationLevel >= ability.minimum;
+    const canPay = remainingSymbols(data.mutationBudget, ability.cost) !== null;
+    return <button type="button" className="btn-accent" disabled={!canEdit || manifesting || !meetsLevel || !canPay}
+      onClick={() => manifest({type: "acquire", code, level})}>
+      {!meetsLevel ? `Requer Assimilação ${ability.minimum}` : !canPay ? "Símbolos insuficientes" : "Adquirir"}
+    </button>;
   };
 
   const handleAddTraitFromCompendium = (t: AssimilacaoTraitCatalogEntry) => {
@@ -403,7 +398,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const identity = (
     <>
       {/* Identidade: Compacta no Modo Jogo, Completa no Modo Edição */}
-      <section className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3.5">
+      <section className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3">
         {isEditMode && canEdit ? (
           <div className="flex flex-col gap-3">
             <div className="assim-portrait w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2">
@@ -616,7 +611,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       />
 
       {/* Instintos (d6) */}
-      <section className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3.5">
+      <section className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3">
         <div className="mb-2.5 flex items-center justify-between">
           <h3 className="text-xs font-bold tracking-wider text-amber-300 uppercase">
             Instintos (d6)
@@ -625,7 +620,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             {isEditMode ? "Ajuste pontos" : "Clique p/ selecionar"}
           </span>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {ASSIMILACAO_INSTINCTS.map(({ key, label }) => {
             const val = data.instincts[key];
             const isSelected = selInstinct === key;
@@ -633,7 +628,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <div
                 key={key}
                 className={cn(
-                  "flex items-center justify-between rounded-xl border border-l-2 px-2.5 py-1.5 transition",
+                  "flex items-center justify-between rounded-xl border border-l-2 px-2.5 py-1 transition",
                   isSelected
                     ? "border-amber-400/70 border-l-amber-400 bg-amber-950/25"
                     : "border-[var(--border)] border-l-amber-500/40 bg-[var(--bg-base)]/65 hover:border-[var(--border-strong)]"
@@ -743,25 +738,15 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             </button>
             <button
               type="button"
-              disabled={!canEdit || (restRecovery === 0 && totalPendingDraws === 0)}
-              title={restRecovery > 0
-                ? `Após 8 horas de repouso em boas condições, recupera ${restRecovery} ponto(s) de saúde.`
-                : "O repouso permite acessar as cartas pendentes."}
+              disabled={!canEdit || (restRecovery === 0 && totalPendingDraws === 0 && data.determinationPoints >= data.determinationLevel)}
+              title={`Em boas condições, recupera até ${1 + data.instincts.resolucao} de Determinação e ${restRecovery} de Saúde.`}
               onClick={() => {
-                if (restRecovery > 0) {
-                  patchData((p) => ({
-                    ...p,
-                    healthDamage: p.healthDamage - getNaturalRecoveryAmount(p, "rest"),
-                  }));
-                }
-                if (totalPendingDraws > 0) {
-                  setTab("mutacoes");
-                  pushToast({
-                    title: `${totalPendingDraws} carta(s) pendente(s) no Repouso`,
-                    description: "Use o painel de Cartas Pendentes para sortear suas Assimilações.",
-                    variant: "info",
-                  });
-                }
+                patchData(p => ({
+                  ...p,
+                  healthDamage: p.healthDamage - getNaturalRecoveryAmount(p, "rest"),
+                  determinationPoints: Math.min(p.determinationLevel, p.determinationPoints + 1 + p.instincts.resolucao),
+                }));
+                if (totalPendingDraws) setTab("mutacoes");
               }}
               className={cn(
                 "rounded-lg border px-2 py-1 text-[11px] disabled:opacity-40",
@@ -770,7 +755,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
               )}
             >
-              Repouso de 8 h{totalPendingDraws > 0 ? ` (+${totalPendingDraws})` : ""}
+              Repouso de 8 h
             </button>
             {weeklyRecovery > 0 && (
               <button
@@ -798,16 +783,16 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         ) : null}
       </section>
       {/* Navigation Tabs */}
-      <div className="assim-tabs no-print flex flex-wrap gap-1">
+      <div className="assim-tabs no-print flex flex-nowrap gap-1">
         {(
           [
-            { id: "traits", label: `Características (${data.traits.length})` },
+            { id: "traits", label: "Características" },
             { id: "propositos", label: "Propósitos" },
             {
               id: "mutacoes",
-              label: `Assimilações (${data.mutations.length})${totalPendingDraws > 0 ? ` · +${totalPendingDraws}` : ""}`,
+              label: "Assimilações",
             },
-            { id: "equipamentos", label: `Equipamentos (${data.equipment.length})` },
+            { id: "equipamentos", label: "Equipamentos" },
             { id: "secrets", label: "Segredos" },
           ] as { id: AssimTab; label: string }[]
         ).map((t) => (
@@ -838,6 +823,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 Propósitos (2 Pessoais + 1 Coletivo)
               </h3>
             </div>
+            <p className="text-xs">Clareza antes do fim da cena anula as Corujas do Teste de Assimilação.</p>
             {data.purposes.map((purp, idx) => (
               <div
                 key={purp.id}
@@ -851,8 +837,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     {(
                       [
                         { value: "ativo", label: "Ativo" },
-                        { value: "clareza", label: "Clareza" },
-                        { value: "inerte", label: "Inerte" },
+                        { value: "clareza", label: "Cumprido" },
+                        { value: "inerte", label: "Rompido" },
                       ] as const
                     ).map((opt) => {
                       const active = purp.state === opt.value;
@@ -995,22 +981,15 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                       : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
                 )}
               >
-                Pressões Inoportunas: {accumulatedPressures} / 10
+                Pressões Inoportunas: {accumulatedPressures} / 10{accumulatedPressures >= 10 ? " · Perda de controle" : accumulatedPressures >= 7 ? " · Risco crítico" : ""}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {isStoryteller && canEdit ? (
                 <button
                   type="button"
-                  onClick={() =>
-                    patchData((p) => ({
-                      ...p,
-                      pendingAssimilationDraws: {
-                        ...(p.pendingAssimilationDraws ?? createEmptyPendingDraws()),
-                        singular: (p.pendingAssimilationDraws?.singular || 0) + 1,
-                      },
-                    }))
-                  }
+                  disabled={manifesting}
+                  onClick={() => manifest({type: "grant"})}
                   className="rounded-lg border border-[var(--assim-moss)]/45 bg-[var(--assim-moss)]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--assim-moss)]/25"
                 >
                   +1 Singular ♣ (Mestre)
@@ -1034,7 +1013,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold text-amber-200">
-                    Cartas Pendentes para Manifestação ({totalPendingDraws})
+                    {totalPendingDraws} {totalPendingDraws === 1 ? "carta pendente" : "cartas pendentes"} para manifestação
                   </p>
                   <p className="text-[11px] text-[var(--text-muted)]">
                     Puxe no próximo Repouso (ou imediatamente) conforme os símbolos do Teste de Assimilação.
@@ -1043,7 +1022,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 {canEdit ? (
                   <button
                     type="button"
-                    onClick={() => handleDrawPendingMutations()}
+                    disabled={manifesting} onClick={() => manifest({type: "draw"})}
                     className="btn-accent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold"
                   >
                     <Dices className="h-3.5 w-3.5" /> Sortear Todas ({totalPendingDraws})
@@ -1081,7 +1060,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     <div
                       key={cat}
                       className={cn(
-                        "flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-[11px]",
+                        "flex min-w-0 flex-col items-stretch gap-2 rounded-lg border px-2 py-2 text-[11px]",
                         count > 0 ? tone : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)]"
                       )}
                     >
@@ -1092,7 +1071,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                       {canEdit && count > 0 ? (
                         <button
                           type="button"
-                          onClick={() => handleDrawPendingMutations(cat)}
+                          disabled={manifesting} onClick={() => manifest({type: "draw", category: cat})}
                           className="rounded border border-current/40 px-2 py-1 text-[10px] font-bold hover:bg-white/10"
                         >
                           Sortear
@@ -1105,44 +1084,21 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             </div>
           ) : null}
 
-          {recentDraws.length > 0 ? (
-            <div className="rounded-xl border border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/20 p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[var(--text-secondary)]">
-                  Últimas Cartas Sorteadas ({recentDraws.length})
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setRecentDraws([])}
-                  className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                >
-                  Fechar resumo
-                </button>
-              </div>
-              <div className="space-y-1.5">
-                {recentDraws.map(({ mutation, upgraded }, i) => (
-                  <div
-                    key={`${mutation.id}-${i}`}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/80 px-2.5 py-2 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold">
-                        {mutation.cardCode}
-                      </span>
-                      <span className="font-bold text-[var(--text-primary)]">{mutation.name}</span>
-                      <span className="rounded bg-[var(--assim-moss,#74804c)]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
-                        {upgraded ? `Evoluiu Nível ${mutation.rank}` : "Nova"}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                      <AssimilationRuleText text={mutation.description} />
-                    </p>
-                  </div>
-                ))}
-              </div>
+          {data.mutationHand.length > 0 && <>
+            <h3>Mão de cartas</h3>
+            <p className="text-xs">Símbolos disponíveis · Sucessos {data.mutationBudget.A} · Adaptações {data.mutationBudget.B} · Pressões {data.mutationBudget.C}</p>
+            <div className="arcana-grid">
+              {data.mutationHand.map(code => {
+                const card = mutationByCode.get(code);
+                if (!card || data.passedMutationCards.includes(code)) return null;
+                const acquiredLevels = data.mutations.find(m => m.cardCode === code && m.name === card.name)?.acquiredLevels;
+                return <MutationCard key={code} mutation={{...card, acquiredLevels}} levelAction={n => levelAction(code,n)}
+                  actions={canEdit && <button className="btn-ghost-glass" disabled={manifesting} onClick={() => manifest({type:"pass",code})}>Passar carta</button>}/>;
+              })}
             </div>
-          ) : null}
-
+            {data.passedMutationCards.map(code => <button key={code} className="btn-ghost-glass" disabled={!canEdit || manifesting} onClick={() => manifest({type:"restore",code})}>Retomar {code}</button>)}
+          </>}
+          <h3>Mutações adquiridas</h3>
           {data.mutations.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
               Nenhuma Assimilação manifestada ainda.
@@ -1150,7 +1106,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           ) : (
             <div className="arcana-grid">
               {data.mutations.map((m) => (
-                <MutationCard key={m.id} mutation={m} actions={<>
+                <MutationCard key={m.id} mutation={m} levelAction={n => levelAction(m.cardCode,n)} actions={<>
                     {canEdit ? (
                       <button
                         type="button"
@@ -1166,7 +1122,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     ) : null}
-                    <div className="flex items-center gap-1.5">
+                    {(m.category === "inoportuna" || m.pressures > 0) && <div className="flex items-center gap-1.5">
                       <span className="text-[var(--text-muted)]">Pressões:</span>
                       <input
                         aria-label={`Pressões de ${m.name}`}
@@ -1182,7 +1138,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                               item.id === m.id
                                 ? {
                                     ...item,
-                                    pressures: Math.max(0, Number(e.target.value) || 0),
+                                    pressures: Math.min(10, Math.max(0, Math.trunc(Number(e.target.value) || 0))),
                                   }
                                 : item
                             ),
@@ -1190,7 +1146,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         }
                         className="font-mono-num w-12 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-center text-xs text-rose-300"
                       />
-                    </div>
+                    </div>}
                 </>}/>
               ))}
             </div>
@@ -1200,7 +1156,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       {/* Equipamentos e notas */}
       {tab === "equipamentos" ? (
         <div className="grid gap-4">
-          <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
+          <Arsenal label="+ Abrir Arsenal & Forja" characterId={characterId} canEdit={canEdit}/>
           <section className="assim-paper-surface rounded-2xl border border-[var(--border)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1209,7 +1165,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   Equipamentos & Artefatos
                 </h3>
               </div>
-              {canEdit ? (
+              {isEditMode && canEdit ? (
                 <button
                   type="button"
                   onClick={() => setPkgMenuOpen((v) => !v)}
@@ -1221,7 +1177,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               ) : null}
             </div>
 
-            {canEdit && pkgMenuOpen ? (
+            {isEditMode && canEdit && pkgMenuOpen ? (
               <div className="flex flex-wrap gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5">
                 {ASSIMILACAO_EQUIPMENT_PACKAGES.map((pkg) => (
                   <button
@@ -1251,7 +1207,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               </div>
             ) : null}
 
-            {canEdit ? (
+            {isEditMode && canEdit ? (
               <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
@@ -1293,6 +1249,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               </div>
             ) : null}
 
+            {!data.equipment.length && <p className="text-sm">Nenhum item equipado.</p>}
             <div className="space-y-2">
               {data.equipment.map((eq) => (
                 <div
@@ -1301,6 +1258,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 >
                   <div>
                     <span className="font-semibold text-[var(--text-primary)]">{eq.name}</span>
+                    {eq.perfilArsenal?.tags?.length ? <p className="text-xs">{eq.perfilArsenal.tags.join(" · ")}</p> : null}
                     {eq.notes ? (
                       <span className="ml-2 text-[11px] text-[var(--text-muted)]">
                         ({eq.notes})
@@ -1313,7 +1271,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         const active = eq.quality === q;
                         return (
                           <button
-                            key={q}
+                            key={q} title={q} aria-label={active ? "● " + q : "○"}
                             type="button"
                             disabled={!canEdit}
                             aria-pressed={active}
@@ -1428,7 +1386,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       </div>
 
       {/* Conhecimentos (d10) — Filete Âmbar */}
-      <div className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3.5">
+      <div className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3">
         <div className="mb-2.5 flex items-center justify-between">
           <h3 className="text-xs font-bold tracking-wider text-amber-300 uppercase">
             Conhecimentos (d10)
@@ -1445,7 +1403,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <div
                 key={key}
                 className={cn(
-                  "flex items-center justify-between gap-1.5 rounded-xl border border-l-2 px-2.5 py-1.5 transition",
+                  "flex items-center justify-between gap-1.5 rounded-xl border border-l-2 px-2.5 py-1 transition",
                   isSelected
                     ? "border-amber-400/70 border-l-amber-400 bg-amber-950/25"
                     : "border-[var(--border)] border-l-amber-500/50 bg-[var(--bg-base)]/65 hover:border-[var(--border-strong)]",
@@ -1514,7 +1472,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       </div>
 
       {/* Práticas (d10) — Filete Verde Esporo */}
-      <div className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3.5">
+      <div className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3">
         <div className="mb-2.5 flex items-center justify-between">
           <h3 className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--assim-moss)" }}>
             Práticas (d10)
@@ -1531,7 +1489,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <div
                 key={key}
                 className={cn(
-                  "flex items-center justify-between gap-1.5 rounded-xl border border-l-2 px-2.5 py-1.5 transition",
+                  "flex items-center justify-between gap-1.5 rounded-xl border border-l-2 px-2.5 py-1 transition",
                   isSelected
                     ? "border-[var(--assim-moss)]/75 border-l-[var(--assim-spore)] bg-[var(--assim-moss)]/15"
                     : "border-[var(--border)] border-l-[var(--assim-moss)]/55 bg-[var(--bg-base)]/65 hover:border-[var(--border-strong)]",
@@ -1644,7 +1602,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           isEditMode={isEditMode}
           onToggleEditMode={() => setIsEditMode((v) => !v)}
           mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}
-          onOpenTree={() => router.push(`/c/${campaign.id}/relations`)}
+          onOpenTree={() => setMapOpen(true)}
           onOpenDice={() => handleRollSelectedPool(false)}
           onOpenCompendium={() => setCompendiumOpen(true)}
           onPrint={() => window.print()}
@@ -1653,6 +1611,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           rightColumn={skills}
         />
       </div>
+      <MutationMap open={mapOpen} close={() => setMapOpen(false)} mutations={data.mutations}/>
       <AssimilacaoCompendiumDrawer
         key={compendiumMode}
         open={compendiumOpen}

@@ -39,6 +39,11 @@ export function AssimilationGlyph({ kind }: { kind: keyof typeof glyphs }) {
 
 // Only replace result tokens in rule phrases. A is also a Portuguese article.
 export function AssimilationRuleText({ text }: { text: string }) {
+  if (/\[(?:Sucesso|Adaptação|Pressão)\]/u.test(text)) {
+    const kinds = { "[Sucesso]": "sucesso", "[Adaptação]": "adaptacao", "[Pressão]": "pressao" } as const;
+    return <>{text.split(/(\[(?:Sucesso|Adaptação|Pressão)\])/gu).map((part, i) =>
+      part in kinds ? <AssimilationGlyph key={i} kind={kinds[part as keyof typeof kinds]}/> : part)}</>;
+  }
   const tokens = text.split(/(\bB\b|\bC{1,2}\b|(?<=\b(?:em|um|ou|e|Perde) )A\b)/gu);
   return <>{tokens.map((token, index) => {
     if (token === "CC") return <span key={index}><AssimilationGlyph kind="pressao" /><AssimilationGlyph kind="pressao" /></span>;

@@ -15,7 +15,7 @@ interface CardProps {
   subtitle?: string;
   inscription?: string;
   art: ReactNode;
-  cost?: string;
+  cost?: ReactNode;
   children: ReactNode;
   actions?: ReactNode;
   initiallyRevealed?: boolean;

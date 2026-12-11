@@ -92,7 +92,7 @@ export function AssimilationTugOfWarCard({
       data-det-low={detLow ? "true" : undefined}
       data-det-zero={detZero ? "true" : undefined}
       className={cn(
-        "assim-paper-surface rounded-2xl border border-[var(--border)] p-3.5 transition-shadow duration-500",
+        "assim-paper-surface rounded-2xl border border-[var(--border)] p-3 transition-shadow duration-500",
         detLow && "assim-det-low-card",
         detZero && "border-[var(--assim-moss)]/55",
         pulseBurst && "assim-pulse-burst"
@@ -117,7 +117,7 @@ export function AssimilationTugOfWarCard({
       </p>
 
       {/* Barra Física Unificada de 10 Segmentos + Nó Central de Tensão */}
-      <div className="relative my-3">
+      <div className="relative my-2">
         <div
           className="grid grid-cols-10 gap-1"
           role="group"

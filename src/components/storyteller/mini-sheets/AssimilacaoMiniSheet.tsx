@@ -173,7 +173,7 @@ export function AssimilacaoMiniSheet({
                       key={m.id}
                       className="rounded-md border border-white/[0.08] bg-black/50 px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
                     >
-                      {m.name} ({m.category.slice(0, 4)} · R{m.rank})
+                      {m.name} ({m.category.slice(0, 4)} · Nv. {(m.acquiredLevels ?? [m.rank]).join(", ")})
                     </span>
                   ))}
                 </div>

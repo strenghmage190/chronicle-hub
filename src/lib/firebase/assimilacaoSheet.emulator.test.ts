@@ -2,7 +2,7 @@ import { safeUuid } from "@/lib/utils";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, terminate, type Firestore } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { createCharacter, spendAssimilacaoRollPoints, updateAssimilacaoFields } from "./characters";
+import { createCharacter, manifestAssimilation, recordAssimilationTestResult, spendAssimilacaoRollPoints, updateAssimilacaoFields } from "./characters";
 import { saveHomebrewItem, subscribeHomebrewItems, type StoredHomebrewItem } from "./homebrew";
 import { createEmptyHomebrewItem } from "../compendium/schema";
 import { normalizeAssimilacaoData } from "../systems/assimilacao";
@@ -55,6 +55,21 @@ it.skipIf(!host)("mantém o gasto do rolador ao adicionar uma característica co
     expect((await getDocFromServer(ref)).data()?.systemData).toMatchObject({
       notes: "Repouso", determinationPoints: initial.determinationPoints - 1, traits: [{ name: "Tato" }],
     });
+
+    await recordAssimilationTestResult(campaignId, id, {sucesso:3, adaptacao:0, pressao:0});
+    await Promise.all([1,2].map(() => manifestAssimilation(campaignId, id, {type:"draw"})));
+    const read = async () => normalizeAssimilacaoData((await getDocFromServer(ref)).data()?.systemData);
+    const hand = await read();
+    expect(hand.mutationHand).toHaveLength(3);
+    expect(hand.mutationBudget.A).toBe(3);
+    expect(hand.mutations).toHaveLength(0);
+    await Promise.all([1,2].map(() => manifestAssimilation(campaignId, id, {
+      type:"acquire", code:hand.mutationHand[0], level:3
+    })));
+    const saved = await read();
+    expect(saved.mutations.map(m => m.acquiredLevels)).toEqual([[3]]);
+    expect(saved.mutationBudget.A).toBe(0);
+    expect(saved.mutationHand).toHaveLength(0);
   } finally {
     await Promise.all([terminate(player), terminate(gm)]);
     await Promise.all(apps.map(deleteApp));

@@ -1,3 +1,4 @@
+import { resolveManifestation } from "./assimilacaoManifestation";
 import { describe, expect, it } from "vitest";
 import {
   ASSIMILACAO_MUTATIONS_CATALOG,
@@ -253,5 +254,41 @@ describe("Assimilação RPG system & dice", () => {
     expect(data.mutations[0].pressures).toBe(5);
     data = applyAssimilacaoMutationPressure(data, "mut-1", -20);
     expect(data.mutations[0].pressures).toBe(0);
+  });
+});
+
+describe("manifestação por habilidade", () => {
+  it("preserva a mão ao recarregar e aceita uma habilidade independente apenas uma vez", () => {
+    const sheet = createDefaultAssimilacaoData();
+    const pending = resolveAssimilationTestOutcome(sheet, {sucesso: 3, adaptacao: 1, pressao: 0}).nextData;
+    const hand = normalizeAssimilacaoData(resolveManifestation(pending, {type:"draw"}, () => 0));
+    expect(hand.mutations).toEqual([]);
+    expect(hand.mutationHand).toHaveLength(4);
+    expect(hand.mutationBudget).toEqual({A:3,B:1,C:0});
+    const acquired = resolveManifestation(hand, {type:"acquire",code:"A♥",level:3});
+    expect(acquired.mutations[0].acquiredLevels).toEqual([3]);
+    expect(acquired.mutationBudget).toEqual({A:0,B:1,C:0});
+    expect(resolveManifestation(acquired, {type:"acquire",code:"A♥",level:3})).toBe(acquired);
+    const passed = resolveManifestation(acquired, {type:"pass",code:"A♦"});
+    expect(passed.passedMutationCards).toContain("A♦");
+    expect(resolveManifestation(passed, {type:"restore",code:"A♦"}).passedMutationCards).toEqual([]);
+  });
+
+  it("exige o nível mínimo e os símbolos exatos, inclusive nas Singulares", () => {
+    const sheet = {...createDefaultAssimilacaoData(), assimilationLevel:2, mutationHand:["A♥","A♣"], mutationBudget:{A:4,B:0,C:0}};
+    expect(resolveManifestation(sheet, {type:"acquire",code:"A♥",level:4})).toBe(sheet);
+    expect(resolveManifestation(sheet, {type:"acquire",code:"A♣",level:1})).toBe(sheet);
+    const ready = {...sheet, mutationBudget:{A:1,B:1,C:0}};
+    const acquired = resolveManifestation(ready, {type:"acquire",code:"A♣",level:1});
+    expect(acquired.mutationBudget).toEqual({A:0,B:0,C:0});
+    expect(acquired.mutationHand).toEqual([]);
+  });
+
+  it("mantém o catálogo completo e livre de resíduos de licenciamento", () => {
+    expect(ASSIMILACAO_MUTATIONS_CATALOG.flatMap(card => card.levels)).toHaveLength(273);
+    for (const card of ASSIMILACAO_MUTATIONS_CATALOG) {
+      expect(card.levels).toHaveLength(card.category === "singular" ? 3 : 6);
+      expect(JSON.stringify(card)).not.toMatch(/@|(?:liberado|licenciado) para|PÁGINA\s*\d|---|dO\(a\)/);
+    }
   });
 });

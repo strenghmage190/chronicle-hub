@@ -156,6 +156,7 @@ export interface AssimilacaoMutationItem {
 }
 
 export interface AssimilacaoEquipmentItem {
+  perfilArsenal?: { tags?: string[] };
   id: string;
   name: string;
   quality: "Intacto" | "Desgastado" | "Danificado" | "Quebrado";
@@ -202,6 +203,7 @@ export interface AssimilacaoSheetData {
   healthDamage: number;
   purposes: AssimilacaoPurpose[];
   traits: AssimilacaoTraitItem[];
+  passedMutationCards: string[];
   mutationHand: string[];
   mutationBudget: { A: number; B: number; C: number };
   mutations: AssimilacaoMutationItem[];
@@ -288,6 +290,7 @@ export function createDefaultAssimilacaoData(): AssimilacaoSheetData {
       { id: "c1", text: "", type: "coletivo", state: "ativo" },
     ],
     traits: [],
+    passedMutationCards: [],
     mutationHand: [],
     mutationBudget: { A: 0, B: 0, C: 0 },
     mutations: [],
@@ -386,6 +389,7 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
     healthDamage,
     purposes: Array.isArray(r.purposes) ? (r.purposes as AssimilacaoPurpose[]) : base.purposes,
     traits: Array.isArray(r.traits) ? (r.traits as AssimilacaoTraitItem[]) : [],
+    passedMutationCards: Array.isArray(r.passedMutationCards) ? r.passedMutationCards.filter((v): v is string => typeof v === "string") : [],
     mutationHand: Array.isArray(r.mutationHand) ? [...new Set(r.mutationHand.filter((code): code is string => typeof code === "string" && mutationByCode.has(code)))] : [],
     mutationBudget: { A: toNonNegInt(budget.A), B: toNonNegInt(budget.B), C: toNonNegInt(budget.C) },
     mutations: mutations.filter(m => m && typeof m.name === "string").map(m => {
@@ -557,7 +561,7 @@ export function resolveAssimilationTestOutcome(
   };
 
   const currentPressures = getAccumulatedMutationPressures(data.mutations);
-  const projectedPressures = currentPressures + addedDraws.inoportuna;
+  const projectedPressures = currentPressures + data.pendingAssimilationDraws.inoportuna + data.mutationBudget.C + addedDraws.inoportuna;
   const lostToAssimilation = data.lostToAssimilation || projectedPressures >= 10;
 
   return {
