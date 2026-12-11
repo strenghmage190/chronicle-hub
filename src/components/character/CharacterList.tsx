@@ -1,5 +1,7 @@
 "use client";
 
+import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
+import { requireFirebaseDb } from "@/lib/firebase/config";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -44,6 +46,33 @@ export function CharacterList() {
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [exporting, setExporting] = useState(false);
+  async function downloadMySheets() {
+    if (!user || exporting) return;
+    setExporting(true);
+    try {
+      const ref = collection(requireFirebaseDb(), "campaigns", campaign.id, "characters");
+      const owned = await getDocs(query(ref, where("userId", "==", user.uid)));
+      const sheets = await Promise.all(owned.docs.map(async snapshot => {
+        const data = snapshot.data();
+        const sheet = (data.system ?? campaignSystem) === "beyonders"
+          ? await getDoc(doc(snapshot.ref, "beyonders", "sheet")) : null;
+        return { ...data, id: snapshot.id, ...(sheet?.exists() && { beyondersSheet: sheet.data() }) };
+      }));
+      const backup = { campaignId: campaign.id, exportedAt: new Date().toISOString(), sheets };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `minhas-fichas-${campaign.id}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      pushToast({title: "Falha ao exportar fichas", description: formatFirebaseError(error), variant: "error"});
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const [createOpen, setCreateOpen] = useState(false);
 
   useEffect(() => {
@@ -81,6 +110,13 @@ export function CharacterList() {
         epigraph={`Sincronização em tempo real para ${sysMeta.name}.`}
         stats={stats}
         actions={
+          <div className="flex flex-wrap gap-2">
+          {user && characters.some(character => character.userId === user.uid) && (
+            <button type="button" className="btn-ghost-glass h-10 rounded-xl px-4 text-xs font-semibold"
+              disabled={exporting} onClick={downloadMySheets}>
+              {exporting ? "Exportando…" : "Exportar minhas fichas"}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => (campaignSystem === "beyonders" || campaignSystem === "vtm_v5") ? router.push(`/c/${campaign.id}/characters/new`) : setCreateOpen(true)}
@@ -89,6 +125,7 @@ export function CharacterList() {
             <Plus className="h-4 w-4" strokeWidth={2} />
             Nova Ficha
           </button>
+          </div>
         }
       />
 
