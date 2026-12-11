@@ -185,9 +185,35 @@
 }
 
 .chronicle-hex-highlight {
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55));
+  filter: drop-shadow(0 0 8px var(--map-resource-glow, rgba(251, 191, 36, 0.55)));
 }
 
 [data-fx="off"] .chronicle-hex-highlight {
   filter: none;
+}
+
+.chronicle-map[data-theme="assimilacao-overgrown"] {
+  --map-control: #3e5938;
+  --map-control-hover: #52744b;
+  --map-resource-glow: color-mix(in srgb, var(--assim-moss) 55%, transparent);
+  --map-emphasis: var(--accent-muted);
+  --color-rose-100: var(--text-primary);
+  --color-rose-200: var(--accent-muted);
+  --color-rose-300: var(--accent-muted);
+  --color-rose-400: var(--assim-amber);
+  --color-rose-500: var(--assim-moss);
+  --color-rose-600: var(--map-control);
+  --color-rose-900: var(--map-control-hover);
+  --color-rose-950: var(--map-control);
+}
+
+.chronicle-map[data-theme="assimilacao-overgrown"] .chronicle-hex-highlight {
+  stroke: var(--assim-moss);
+}
+
+.chronicle-map[data-theme="assimilacao-overgrown"] .chronicle-hex-selected {
+  stroke: var(--accent-muted);
+  stroke-opacity: 1;
+  fill: var(--map-control-hover);
+  fill-opacity: 0.48;
 }
