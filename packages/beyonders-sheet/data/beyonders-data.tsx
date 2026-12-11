@@ -37,7 +37,13 @@ function withBookPowers(path: PathwayData, id: string): PathwayData {
 
         primaryRanks.add(rank);
         const [nome, bookPage, desc] = record;
-        return { seq: power.seq, nome, bookPage, desc };
+        return {
+            seq: power.seq,
+            nome,
+            bookPage,
+            desc,
+            sheetSummary: { bonus: power.bonus, burden: power.burden },
+        };
     });
     for (const [rank, [nome, bookPage, desc]] of Object.entries(book.innates)) {
         if (!primaryRanks.has(rank)) poderesInatos.push({ seq: rank, nome, bookPage, desc });
