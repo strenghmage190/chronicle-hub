@@ -560,6 +560,9 @@
   --text-muted: #929c86;
   --font-display: var(--font-cormorant), Georgia, serif;
   --display-tracking: .01em;
+  --radius-card: 4px 12px 6px 10px;
+  --radius-control: 3px 8px 4px 6px;
+  --radius-badge: 3px 8px 4px 6px;
   --bg-pattern: radial-gradient(ellipse at 50% 22%, rgb(217 155 38 / 6%), transparent 60%);
 }
 

@@ -70,11 +70,11 @@ export function SheetCockpitLayout({
       )}
     >
       {/* Topbar única de 48px */}
-      <header className="no-print sticky top-0 z-[var(--z-sticky)] flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-3 py-1.5 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-[var(--z-sticky)] flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/95 px-3 py-1.5 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <Link
             href={backHref}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{backLabel}</span>
@@ -100,7 +100,7 @@ export function SheetCockpitLayout({
               type="button"
               aria-label="Árvore"
               onClick={onOpenTree}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
             >
               <GitBranch className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Árvore</span>
@@ -112,10 +112,8 @@ export function SheetCockpitLayout({
               type="button"
               onClick={onToggleEditMode}
               className={cn(
-                "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition",
-                isEditMode
-                  ? "border-amber-500/60 bg-amber-950/50 text-amber-200"
-                  : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                "inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold",
+                isEditMode ? "btn-accent" : "btn-ghost-glass"
               )}
             >
               {isEditMode ? <Edit3 className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -124,12 +122,19 @@ export function SheetCockpitLayout({
           ) : null}
 
           {arsenalAction}
-          {weaponsHref && <Link className="codex-filter" href={weaponsHref}>Armas</Link>}
+          {weaponsHref && (
+            <Link
+              className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+              href={weaponsHref}
+            >
+              Armas
+            </Link>
+          )}
           {onOpenCompendium ? (
             <button
               type="button"
               onClick={onOpenCompendium}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)]/50 hover:text-[var(--text-primary)]"
+              className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Compêndio</span>
@@ -139,7 +144,7 @@ export function SheetCockpitLayout({
           <button
             type="button"
             onClick={onOpenDice}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-foreground)] transition hover:opacity-90"
+            className="btn-accent inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
           >
             <Dices className="h-3.5 w-3.5" />
             <span>Dados</span>
@@ -150,7 +155,7 @@ export function SheetCockpitLayout({
               type="button"
               onClick={onPrint}
               aria-label="Imprimir PDF"
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+              className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
             >
               <Printer className="h-3.5 w-3.5" />
               <span className="hidden md:inline">PDF</span>
@@ -160,7 +165,7 @@ export function SheetCockpitLayout({
       </header>
 
       {/* Mobile (< lg): barra segmentada fixa no topo alternando as 3 colunas */}
-      <div className="no-print grid grid-cols-3 gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden">
+      <div className="no-print grid grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden">
         {(["vitals", "center", "skills"] as const).map((pane) => {
           const active = mobilePane === pane;
           return (
@@ -169,7 +174,7 @@ export function SheetCockpitLayout({
               type="button"
               onClick={() => setMobilePane(pane)}
               className={cn(
-                "min-h-[44px] rounded-lg px-2 text-xs font-semibold transition",
+                "min-h-[44px] rounded-[var(--radius-control)] px-2 text-xs font-semibold transition",
                 active
                   ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

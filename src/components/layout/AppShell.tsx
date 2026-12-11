@@ -414,7 +414,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                           type="button"
                           onClick={item.onClick}
                           className={cn(
-                            "flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-[13px] font-medium transition",
+                            "flex w-full items-center gap-2.5 rounded-[var(--radius-control)] border px-2.5 py-2 text-[13px] font-medium transition",
                             item.active
                               ? "border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--text-primary)]"
                               : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
@@ -451,7 +451,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                           if (isMobileDrawer) setMobileMenuOpen(false);
                         }}
                         className={cn(
-                          "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-[13px] font-medium transition",
+                          "flex items-center justify-between gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-[13px] font-medium transition",
                           active
                             ? "border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--text-primary)]"
                             : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
@@ -494,7 +494,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
               if (isMobileDrawer) setMobileMenuOpen(false);
               setAppearanceOpen(true);
             }}
-            className="flex h-9 w-full items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
+            className="flex h-9 w-full items-center gap-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/80 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
           >
             <Palette className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" strokeWidth={1.75} />
             <span className="truncate">Aparência da Campanha</span>
@@ -639,7 +639,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                 onClick={() => setSidebarCollapsed(false)}
                 title="Expandir menu lateral"
                 aria-label="Expandir menu lateral"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
@@ -657,7 +657,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                         title={item.label}
                         aria-label={item.label}
                         className={cn(
-                          "flex h-10 w-10 items-center justify-center rounded-xl border transition",
+                          "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border transition",
                           item.active
                             ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--text-primary)]"
                             : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
@@ -676,7 +676,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                       title={item.label}
                       aria-label={item.label}
                       className={cn(
-                        "flex h-10 w-10 items-center justify-center rounded-xl border transition",
+                        "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border transition",
                         active
                           ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--text-primary)]"
                           : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
@@ -692,7 +692,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
               onClick={handleOpenAppearance}
               title="Aparência da Crônica"
               aria-label="Aparência da Crônica"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+              className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
             >
               <Palette className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -720,7 +720,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Abrir menu da campanha"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
           >
             <Menu className="h-5 w-5" strokeWidth={1.75} />
           </button>
@@ -740,7 +740,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Busca rápida"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+            className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
           >
             <Search className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -749,7 +749,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
               type="button"
               onClick={() => setAppearanceOpen(true)}
               aria-label="Aparência da campanha"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--accent-muted)]"
+              className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--accent-muted)]"
             >
               <Palette className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -813,7 +813,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                 type="button"
                 onClick={item.onClick}
                 className={cn(
-                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition",
+                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-[10px] font-medium transition",
                   item.active
                     ? "bg-[var(--accent-soft)] text-[var(--accent-muted)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -837,7 +837,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                 }
               }}
               className={cn(
-                "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition",
+                "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-[10px] font-medium transition",
                 active
                   ? "bg-[var(--accent-soft)] text-[var(--accent-muted)]"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -853,7 +853,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
           type="button"
           onClick={() => setMobileMenuOpen(true)}
           className={cn(
-            "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition",
+            "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-[10px] font-medium transition",
             mobileMenuOpen
               ? "bg-[var(--accent-soft)] text-[var(--accent-muted)]"
               : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
