@@ -572,10 +572,113 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .bv-stage[data-live="true"]:not([data-fx="off"] *) {
-    .bv-budget .bv-trail g { transition: opacity 160ms; }
-    .bv-eyes { animation: bv-peek 500ms steps(6, end); }
+    .bv-budget .bv-trail g {
+      transition: opacity 160ms;
+    }
+    .bv-eyes {
+      animation: bv-peek 500ms steps(6, end);
+    }
   }
 }
 @keyframes bv-peek {
-  from { transform: translateY(85%); }
+  from {
+    transform: translateY(85%);
+  }
+}
+
+/* O Ofício continua nas duas abas de Formação. */
+.ritual-studio[data-edition="etmos"] .bv-stage {
+  .bv-trades button {
+    --cut-ink: var(--coal);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    &[aria-pressed="true"] {
+      --cut-ink: var(--sun);
+    }
+    &:focus-visible {
+      outline: 2px solid white;
+    }
+  }
+  .bv-trade-print {
+    width: clamp(26px, 5cqi, 42px);
+    flex: none;
+  }
+  .print-picker[data-trade] {
+    .print-stickers button {
+      min-width: 0;
+      padding-block: 12px;
+      & span {
+        min-width: 0;
+        hyphens: auto;
+      }
+      &:focus-visible {
+        box-shadow: inset 0 0 0 4px var(--spray);
+      }
+    }
+    .bv-copies {
+      margin-left: auto;
+      flex: none;
+      color: var(--paper);
+      background: var(--coal);
+      padding: 3px 5px;
+      font: 400 17px/1 var(--display);
+      transform: rotate(-4deg);
+    }
+  }
+  .print-picker[data-trade="practice"] .print-stickers button {
+    background-image:
+      radial-gradient(circle at 6px 6px, #352434 1.5px, transparent 2px),
+      radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #352434 1.5px, transparent 2px);
+    border-bottom: 3px solid #9b522a;
+  }
+  .print-picker[data-trade="theory"] .print-stickers {
+    row-gap: 18px;
+    padding-top: 12px;
+    overflow: hidden;
+    & button {
+      clip-path: none;
+      border-bottom: 3px double var(--coal);
+      &::before {
+        content: "";
+        position: absolute;
+        inset: -4px -6px auto;
+        border-top: 2px solid #cdad78;
+        pointer-events: none;
+      }
+      &::after {
+        content: "";
+        position: absolute;
+        top: -10px;
+        left: 24%;
+        width: 7px;
+        height: 17px;
+        transform: rotate(7deg);
+        background: linear-gradient(90deg, #a35728 35%, #ffc781 35% 85%, #7e3c1f 85%);
+        box-shadow: 1px 2px #30162670;
+        pointer-events: none;
+      }
+      &:enabled:is(:hover, :focus-visible) {
+        transform: none;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-stage[data-live="true"]:not([data-fx="off"] *) {
+    .bv-copies {
+      animation: bv-stamp 200ms ease-out;
+    }
+    .print-picker[data-trade="theory"] .print-stickers {
+      animation: bv-hang 240ms ease-out;
+      transform-origin: top;
+    }
+  }
+}
+@keyframes bv-hang {
+  from {
+    transform: translateY(-5px) skewX(-1deg);
+  }
 }

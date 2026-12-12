@@ -1,5 +1,5 @@
 "use client";
-import { CurupiraTrail, Relic } from "./Cordel";
+import { CurupiraTrail, Relic, TradePrint } from "./Cordel";
 import { PrintChoices } from "./Mural";
 import { useState } from "react";
 import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
@@ -120,6 +120,7 @@ export function Editor({
           {...{ terms, selected, update, label, count, cap, house }}
           repeat={repeatable}
           roots={key === "origins"}
+          trade={key === "practice" || key === "theory" ? key : undefined}
           deck={step === 2}
         />
       );
@@ -242,7 +243,7 @@ export function Editor({
             </>
           ) : (
             <>
-              <div className="print-tabs print-fixed">
+              <div className="print-tabs print-fixed bv-trades">
                 {(["practice", "theory"] as const).map((k, i) => (
                   <button
                     type="button"
@@ -253,6 +254,7 @@ export function Editor({
                       e.currentTarget.closest(".studio-main")?.scrollTo(0, 0);
                     }}
                   >
+                    <TradePrint theory={k === "theory"} />
                     {labels[k]} · {d[k].length}/{quotas(d)[k]}
                   </button>
                 ))}

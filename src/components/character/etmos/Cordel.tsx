@@ -83,8 +83,12 @@ export function CurupiraTrail({ total, used }: { total: number; used: number }) 
   return (
     <svg className="bv-trail" aria-hidden="true" viewBox={`0 0 ${total * 22} 36`}>
       {Array.from({ length: total }, (_, i) => (
-        <g key={i} transform={`translate(${i * 22 + 12} ${i % 2 ? 25 : 11}) scale(1 ${i % 2 ? -1 : 1})`}
-          fill="currentColor" opacity={i < used ? 1 : 0.24}>
+        <g
+          key={i}
+          transform={`translate(${i * 22 + 12} ${i % 2 ? 25 : 11}) scale(1 ${i % 2 ? -1 : 1})`}
+          fill="currentColor"
+          opacity={i < used ? 1 : 0.24}
+        >
           <path d="M-6-3Q-2-6 2-3C6-1 9-5 10 0S5 5 2 4Q-9 7-6-3Z" />
           <circle cx="-9" cy="-3" r="2.1" />
           <circle cx="-9" cy="1.5" r="1.5" />
@@ -98,10 +102,41 @@ export function CurupiraTrail({ total, used }: { total: number; used: number }) 
 export function ForestEyes() {
   return (
     <svg className="bv-eyes" viewBox="0 0 110 52" aria-hidden="true">
-      <path fill="#100b1c" d="m0 52 8-16 11 7-5-26 18 15L25 5l27 16L67 0l-2 20L91 6 79 31l23-13-9 24 17-5v15Z" />
+      <path
+        fill="#100b1c"
+        d="m0 52 8-16 11 7-5-26 18 15L25 5l27 16L67 0l-2 20L91 6 79 31l23-13-9 24 17-5v15Z"
+      />
       <path fill="#ffda69" d="M32 26q20 2 19 11-13 0-19-11Zm48-1Q60 27 59 37q14-2 21-12Z" />
       <path fill="#100b1c" d="m41 27 5 1-1 9Zm25 0h5l-5 10Z" />
       <path stroke="#80edb7" strokeWidth="1.5" d="m18 44 6 5m2-10 4 7m49 0 8-10m-1 12 10-6" />
+    </svg>
+  );
+}
+
+export function TradePrint({ theory }: { theory: boolean }) {
+  return (
+    <svg className="bv-trade-print" viewBox="0 0 64 44" aria-hidden="true" fill="currentColor">
+      {theory ? (
+        <>
+          <path d="M1 39 20 22Q25 5 45 6l-5-5 12 5-2 4 14 5-13 2Q46 36 25 31L8 43l6-10Z" />
+          <path fill="var(--cut-ink)" d="m12 32 10-10 15-6-5 8Zm7-5 18-7-7 7Z" />
+          <circle cx="44" cy="12" r="2.4" fill="var(--cut-ink)" />
+          <path
+            stroke="currentColor"
+            strokeWidth="2"
+            d="m31 29 3 7m4-8 2 8M19 39l39-5M8 9l7 5m1-13 4 9M4 17l8 2"
+          />
+        </>
+      ) : (
+        <>
+          <path d="M3 3Q-2 22 19 20l5 15 8 6 9-6 5-15Q66 22 61 3q-5 13-17 10L32 5l-12 8Q9 17 3 3ZM2 22l15 1 3 9Zm60 0-15 1-3 9Z" />
+          <path
+            fill="var(--cut-ink)"
+            d="m32 10 2 5 6 1-5 3 1 6-4-4-5 4 2-6-5-3 6-1ZM20 22l7 3-3 3Zm24 0-7 3 3 3ZM26 32q6-5 12 0l-6 5Z"
+          />
+          <path stroke="var(--bv-mark)" strokeWidth="3" d="M9 27v10m6-7v12m40-15v10m-6-7v12" />
+        </>
+      )}
     </svg>
   );
 }

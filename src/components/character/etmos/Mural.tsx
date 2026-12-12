@@ -77,6 +77,7 @@ export function PrintChoices({
   count,
   deck,
   roots,
+  trade,
   repeat,
   cap,
 }: {
@@ -88,6 +89,7 @@ export function PrintChoices({
   count: number;
   deck: boolean;
   roots: boolean;
+  trade?: "practice" | "theory";
   repeat: string[];
   cap: (term: string) => number;
 }) {
@@ -95,7 +97,7 @@ export function PrintChoices({
   const visible = terms.filter((term) => fold(term).includes(fold(query)));
   const remove = (i: number) => update(selected.filter((_, j) => j !== i));
   return (
-    <section className="print-picker" data-roots={roots || undefined} aria-label={label}>
+    <section className="print-picker" data-roots={roots || undefined} data-trade={trade} aria-label={label}>
       <div className="print-tools">
         <strong aria-live="polite">
           {label} · {selected.length}/{count}
@@ -126,7 +128,8 @@ export function PrintChoices({
       <div className={deck ? "print-deck" : "print-stickers"}>
         {visible.map((term) => {
           const n = selected.filter((t) => t === term).length;
-          const canRepeat = repeat.includes(term) && n < cap(term);
+          const repeatable = repeat.includes(term);
+          const canRepeat = repeatable && n < cap(term);
           const full = !house && selected.length >= count;
           const toggle = n > 0 && (!canRepeat || full);
           const Icon = n
@@ -161,9 +164,10 @@ export function PrintChoices({
                 <Icon size={18} />
               )}
               <span>{term}</span>
-              {!!n && canRepeat && (
-                <b>
-                  ×{n} {!full && "+"}
+              {!!n && (trade ? repeatable : canRepeat) && (
+                <b key={n} className={trade ? "bv-copies" : undefined}>
+                  ×{n}
+                  {canRepeat && !full ? " +" : ""}
                 </b>
               )}
             </button>
