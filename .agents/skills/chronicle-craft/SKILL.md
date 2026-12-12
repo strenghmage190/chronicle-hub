@@ -12,6 +12,8 @@ description: Planejar direção de arte, composição, gestos e referências do 
 
 Parta da [identidade em jogo](../../../DESIGN.md#identidade-em-jogo) e do [gesto e leitura](../../../DESIGN.md#gesto-único-e-leitura). Para tokens, TSX, acessibilidade e integração, use [chronicle-ui](../chronicle-ui/SKILL.md).
 
+Para a criação e a ficha de Etmos, consulte [Brasil-Verso](references/brasil-verso.md) antes de propor a composição. A referência liga cada cena ao componente e à interação da mesa.
+
 ## 1. Acervo e referências
 
 1. **Acervo local.** Antes do CSS ou SVG, consulte [DESIGN.md](../../../DESIGN.md#identidade-em-jogo), [assets.ts](../../../src/app/devkit/assets.ts) e [Gestos de mesa](../../../docs/veu/botoes.html). Use o [mapa do acervo](../../../docs/veu/acervo.md) para localizar a textura ou símbolo no sistema ativo. Confira a prévia em `public/images/` ou no Asset Browser.

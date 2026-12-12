@@ -1,0 +1,21 @@
+# Brasil-Verso · Etmos
+
+Use na criação guiada e na evolução visual da ficha de Etmos. Confira primeiro o que já existe em [Wizard](../../../../src/components/character/etmos/Wizard.tsx). O número da cena é narrativo. O índice do [Editor](../../../../src/components/character/etmos/Editor.tsx) também atende à edição de fichas e segue outra sequência. Ao dividir um ato, confira navegação direta, Voltar, revisão e criação rápida.
+
+## Rua e encantaria
+
+- Combine um lugar brasileiro e uma aparição ligada à ação. No Becão o vento do Saci atravessa os fios. Na parede de origens a cobra de fogo acompanha os cartazes. Para novas cenas, procure gestos próprios, como as pegadas invertidas do Curupira conduzindo uma escolha de trilha. Evite transformar uma figura folclórica em bônus, linhagem ou escolha de regra sem respaldo na edição.
+- Reuse [BrasilVerso](../../../../src/components/character/etmos/BrasilVerso.tsx), as gravuras autorais de [Cordel](../../../../src/components/character/etmos/Cordel.tsx) e os [tokens locais](../../../../src/components/character/etmos/brasil-verso.css). No Mundano, papel pardo, sol de ipê e asfalto. No Fantástico, noite violeta, tinta verde e fogo rosado. Preserve o recorte de xilogravura em miniatura. Retícula e ruído nas margens, texto e foco limpos.
+- Use Staatliches nos títulos, Permanent Marker no grafite e Space Grotesk nas instruções. Reserve o traço a 12 quadros por segundo para um gesto breve. Mesa Leve, modo foco e movimento reduzido preservam a cena estática com o mesmo conteúdo e ações.
+
+## Continuidade da criação
+
+- Cenas 0 e 1 · Nome no muro, Encruzilhada e Cartaz. Escolher o mesmo mundo preserva os traços. Mudar de mundo limpa origens e extras juntos. Preserve nome, retrato e conceito.
+- Cena 2 · [PrintChoices e Poster](../../../../src/components/character/etmos/Mural.tsx) compartilham a ordem das escolhas. Os carimbos acompanham remoções. Preserve linhagens da campanha, extras associados a cada traço e Regras da Casa. O entalhe repete o texto do Totem sem gravar uma cópia.
+- Cena 3 · Experimente três matrizes de xilogravura para Corpo, Mente e Alma. Mostre valores e saldo ao mesmo tempo. Use o orçamento calculado por quotas e mantenha o zero selecionável.
+- Cena 4 · Diferencie Prática e Teórica pelo gesto de colar e pelo rótulo. Teste repetições, limites, especialidades e habilidades concedidas.
+- Cena 5 · Preserve a arte das cartas, a busca por sílaba e a ordem Função, Objeto e Característica. Separe aprender palavras na criação de conjurar na mesa.
+- Cena 6 · Reúna mochila, revisão e pendências no cartaz. A confirmação existente controla o salvamento. Faça o carimbo de conclusão responder ao sucesso da operação.
+- Ficha jogável · Explore Mural e Abas com os mesmos blocos e a mesma fonte de dados. Mantenha uma alternativa de teclado e toque para reorganizar. Trate ordem e recolhimento como preferências visuais e respeite o público de cada bloco.
+
+Estas direções orientam as próximas partes conforme o pedido. Atualize a referência ao consolidar cada cena. Confira o [motor do Etmos](../../../../src/lib/systems/etmos.ts) e a [edição adotada](../../../../docs/veu/livros.md#etmos--oficina-do-atlas) antes de apresentar valores.
