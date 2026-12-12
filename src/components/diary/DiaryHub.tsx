@@ -89,6 +89,9 @@ import {
   createSessionEntry,
   deleteSessionEntry,
   subscribeCampaignSessions,
+  subscribeExpeditionDrafts,
+  saveExpeditionDraftAsSession,
+  type ExpeditionDiaryDraft,
   updateSessionEntry,
 } from "@/lib/firebase/diary";
 import {
@@ -160,6 +163,8 @@ function DiaryWorkspace({
   const { pushToast } = useToast();
 
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
+  const [expeditionDrafts, setExpeditionDrafts] = useState<ExpeditionDiaryDraft[]>([]);
+  const [activeExpeditionDraft, setActiveExpeditionDraft] = useState<string | null>(null);
   const [eventLimit, setEventLimit] = useState(40);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
@@ -393,7 +398,16 @@ function DiaryWorkspace({
   const today = useMemo(() => ({
     year: worldCalendar.currentYear, monthIndex: worldCalendar.currentMonth, day: worldCalendar.currentDay,
   }), [worldCalendar]);
+
+  useEffect(() => {
+    if (!isStoryteller || campaign.system !== "assimilacao") return;
+    return subscribeExpeditionDrafts(campaign.id, setExpeditionDrafts, (error) => pushToast({
+      title: "Erro ao carregar rascunhos de expedição", description: formatFirebaseError(error), variant: "error",
+    }));
+  }, [campaign.id, campaign.system, isStoryteller, pushToast]);
+
   const openCreateSession = () => {
+    setActiveExpeditionDraft(null);
     const nextNum =
       sessions.length > 0 ? Math.max(...sessions.map((s) => s.sessionNumber)) + 1 : 1;
     setEditingSession(null);
@@ -412,7 +426,17 @@ function DiaryWorkspace({
     setSessionEditorOpen(true);
   };
 
+  const openExpeditionDraft = (draft: ExpeditionDiaryDraft) => {
+    openCreateSession();
+    setActiveExpeditionDraft(draft.id);
+    setSessionTitle(draft.title);
+    setSessionSummary(draft.summary);
+    if (draft.createdAt) setRealDate(draft.createdAt.toDate().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }));
+    setIsPublished(false);
+  };
+
   const openEditSession = (entry: SessionEntry) => {
+    setActiveExpeditionDraft(null);
     setEditingSession(entry);
     setSessionNumber(entry.sessionNumber);
     setSessionEra(entry.era ?? "");
@@ -473,7 +497,8 @@ function DiaryWorkspace({
         setSavingSession(false);
         return;
       }
-      await createSessionEntry(campaign.id, payload);
+      if (activeExpeditionDraft) await saveExpeditionDraftAsSession(campaign.id, activeExpeditionDraft, payload);
+      else await createSessionEntry(campaign.id, payload);
       pushToast({ title: "Sessão registrada na Timeline!", variant: "success" });
       setSessionEditorOpen(false);
     } catch (err) {
@@ -700,6 +725,21 @@ function DiaryWorkspace({
       {activeView !== "quill" && activeView !== "moments" && (events.length >= eventLimit && (isStoryteller || events.filter(e=>e.isVisible).length >= eventLimit || events.filter(e=>e.recipientUid).length >= eventLimit)) && (
         <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>
       )}
+      {activeView === "timeline" && isStoryteller && campaign.system === "assimilacao" && expeditionDrafts.length > 0 && (
+        <section id="expedition-drafts" aria-labelledby="expedition-drafts-heading" className="scroll-mt-20 space-y-2">
+          <h2 id="expedition-drafts-heading" className="font-display text-xl">Rascunhos de expedições</h2>
+          <ul className="space-y-2">
+            {expeditionDrafts.map((draft) => (
+              <li key={draft.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+                <strong className="min-w-0 break-words font-display">{draft.title}</strong>
+                <button type="button" className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-sm"
+                  onClick={() => openExpeditionDraft(draft)}>Revisar rascunho</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {activeView === "timeline" ? (
         <CampaignHero
           fieldCover="diary"
@@ -821,6 +861,21 @@ function DiaryWorkspace({
       ) : null}
 
       {selected && !loading && !focusedSession && <p role="status">Sessão indisponível.</p>}
+      {activeView === "timeline" && isStoryteller && campaign.system === "assimilacao" && expeditionDrafts.length > 0 && (
+        <section id="expedition-drafts" aria-labelledby="expedition-drafts-heading" className="scroll-mt-20 space-y-2">
+          <h2 id="expedition-drafts-heading" className="font-display text-xl">Rascunhos de expedições</h2>
+          <ul className="space-y-2">
+            {expeditionDrafts.map((draft) => (
+              <li key={draft.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+                <strong className="min-w-0 break-words font-display">{draft.title}</strong>
+                <button type="button" className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-sm"
+                  onClick={() => openExpeditionDraft(draft)}>Revisar rascunho</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {activeView === "timeline" ? (
         <>
           {/* Filters & Facets */}
@@ -1342,7 +1397,7 @@ function DiaryWorkspace({
         title={
           editingSession
             ? `Editar Sessão #${editingSession.sessionNumber}`
-            : "Nova Entrada no Diário"
+            : activeExpeditionDraft ? "Revisar rascunho da expedição" : "Nova Entrada no Diário"
         }
         maxWidthClass="max-w-3xl"
         footer={

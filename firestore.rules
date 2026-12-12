@@ -3887,10 +3887,48 @@ service cloud.firestore {
           && boundedText(request.resource.data.title,120) && request.resource.data.party is list
           && request.resource.data.party.size() > 0 && request.resource.data.party.size() <= 100
           && validCargo(request.resource.data.carried) && request.resource.data.status == 'away' && request.resource.data.updatedAt == request.time);
-        allow update: if canWriteCampaign() && (canManageTrip() && resource.data.status == 'away' && request.resource.data.status == 'returned'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','consumed','found','wounds','updatedAt'])
-          && validCargo(request.resource.data.consumed) && validCargo(request.resource.data.found)
-          && boundedText(request.resource.data.wounds,2000) && request.resource.data.updatedAt == request.time);
+        function validStop(stop) {
+          return stop is map && stop.keys().hasOnly(['id', 'title', 'consumed', 'found', 'wounds']) &&
+            isValidString(stop.id, 1, 64) && isValidString(stop.title, 1, 120) &&
+            validCargo(stop.consumed) && validCargo(stop.found) && boundedText(stop.wounds, 500);
+        }
+        function addsStop() {
+          let d = request.resource.data;
+          let previous = resource.data.get('stops', []);
+          let index = previous.size();
+          return d.diff(resource.data).affectedKeys().hasOnly(['stops', 'updatedAt']) &&
+            index < 20 && d.stops is list && d.stops.size() == index + 1 &&
+            validStop(d.stops[index]) && d.stops == previous.concat([d.stops[index]]);
+        }
+        function recordsReturn() {
+          let d = request.resource.data;
+          let draftId = sheetId + '_' + tripId;
+          return d.diff(resource.data).affectedKeys().hasOnly(['status','consumed','found','wounds','updatedAt']) &&
+            validCargo(d.consumed) && validCargo(d.found) && boundedText(d.wounds, 2000) &&
+            (resource.data.get('stops', []).size() == 0 ||
+              existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/expeditionDrafts/$(draftId)));
+        }
+        allow update: if canWriteCampaign() && canManageTrip() && resource.data.status == 'away' &&
+          request.resource.data.updatedAt == request.time &&
+          ((request.resource.data.status == 'away' && addsStop()) ||
+            (request.resource.data.status == 'returned' && recordsReturn()));
+      }
+      match /expeditionDrafts/{draftId} {
+        function draftMatchesReturn() {
+          let d = request.resource.data;
+          let group = /databases/$(database)/documents/campaigns/$(campaignId)/groupSheets/$(d.sheetId);
+          let trip = /databases/$(database)/documents/campaigns/$(campaignId)/groupSheets/$(d.sheetId)/expeditions/$(d.tripId);
+          return d.keys().hasOnly(['sheetId','tripId','title','summary','createdAt']) &&
+            isValidString(d.sheetId, 1, 120) && isValidString(d.tripId, 1, 120) &&
+            draftId == d.sheetId + '_' + d.tripId &&
+            isValidString(d.title, 1, 160) && isValidString(d.summary, 1, 20000) && d.createdAt == request.time &&
+            (isStoryteller(campaignId) || (isCampaignMember(campaignId) && getAfter(group).data.allowPlayerEdit == true)) &&
+            get(trip).data.status == 'away' && getAfter(trip).data.status == 'returned' &&
+            getAfter(trip).data.updatedAt == request.time;
+        }
+        allow read: if isStoryteller(campaignId);
+        allow create: if canWriteCampaign() && draftMatchesReturn();
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
       }
       match /groupSheets/{sheetId}/refugeCycles/{dayId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);

@@ -7,7 +7,8 @@ import { saveGroupSheetSection } from "./groupSheet";
 import { advanceRefugeCycle, refugeForecastKey, saveRefugeWorker } from "./refugeCycle";
 import { upsertMapHex, normalizeMapHexDocument } from "./map";
 import { paintRefugeSectors } from "./refugeMap";
-import { recordExpedition } from "./expeditions";
+import { appendExpeditionStop, recordExpedition } from "./expeditions";
+import { saveExpeditionDraftAsSession } from "./diary";
 import { emptyCargo } from "@/lib/systems/expedition";
 import { normalizeGroupSheet, type AssimilacaoBuilding } from "@/lib/systems/groupSheet";
 import { simulateRefugeCycle } from "@/lib/systems/refugeCycle";
@@ -52,8 +53,39 @@ it.skipIf(!host)("grava o ciclo, o relógio e a coleta juntos, uma vez e com per
   await recordExpedition(id, "main", player.user.uid, trip);
   expect((await readGroup()).assimilacao.workers?.[0].expeditionId).toBe(trip.id);
   expect(simulateRefugeCycle(await readGroup(), {}, [await readSector()]).production.animals).toBe(0);
-  await recordExpedition(id, "main", player.user.uid, trip, { consumed: emptyCargo(), found: emptyCargo(), wounds: "" });
+  const beforeWater = (await readGroup()).assimilacao.reserveBreakdown.water;
+  const stop = { id: "spring", title: "Nascente", consumed: emptyCargo(),
+    found: { ...emptyCargo(), water: 4 }, wounds: "Gael torceu o tornozelo." };
+  await Promise.all([
+    appendExpeditionStop(id, "main", trip.id, stop),
+    appendExpeditionStop(id, "main", trip.id, { ...stop, id: "hut", title: "Cabana", found: emptyCargo(), wounds: "" }),
+  ]);
+  await appendExpeditionStop(id, "main", trip.id, stop);
+  const spent = { ...emptyCargo(), water: 1 };
+  const report = { consumed: spent, found: emptyCargo(), wounds: "Chegou mancando." };
+  const returns = await Promise.allSettled([1, 2].map(() => recordExpedition(id, "main", player.user.uid, trip, report)));
+  expect(returns.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+  const returned = (await getDocFromServer(doc(db, "campaigns", id, "groupSheets", "main", "expeditions", trip.id))).data();
+  expect(returned?.stops).toHaveLength(2);
+  expect(returned).toMatchObject({ status: "returned", consumed: spent, found: stop.found });
   expect((await readGroup()).assimilacao.workers?.[0].expeditionId).toBeNull();
+  expect((await readGroup()).assimilacao.reserveBreakdown.water).toBe(beforeWater + 3);
+  const draftId = "main_" + trip.id;
+  await expect(getDocFromServer(doc(db, "campaigns", id, "expeditionDrafts", draftId)))
+    .rejects.toMatchObject({ code: "permission-denied" });
+  db = master.connection;
+  const draftRef = doc(db, "campaigns", id, "expeditionDrafts", draftId);
+  const draft = (await getDocFromServer(draftRef)).data()!;
+  expect(draft.summary).toContain("Nascente");
+  expect(draft.summary).toContain("Gael torceu o tornozelo.");
+  expect(draft.summary).toContain("Chegou mancando.");
+  const sessionId = await saveExpeditionDraftAsSession(id, draftId, {
+    sessionNumber: 1, title: draft.title, summary: draft.summary, realDate: "", inGameDate: "", activeQuests: [], isPublished: false,
+  });
+  expect((await getDocFromServer(draftRef)).exists()).toBe(false);
+  expect((await getDocFromServer(doc(db, "campaigns", id, "sessions", sessionId))).get("isPublished")).toBe(false);
+  db = player.connection;
+  await expect(getDocFromServer(doc(db, "campaigns", id, "sessions", sessionId))).rejects.toMatchObject({ code: "permission-denied" });
   const forecast = refugeForecastKey(simulateRefugeCycle(await readGroup(), {}, [await readSector()]));
   await expect(advanceRefugeCycle(id, "main", player.user.uid, 1, forecast, {}, false)).rejects.toMatchObject({ code: "permission-denied" });
   await expect(updateDoc(doc(db, "campaigns", id, "groupSheets", "main"), { "assimilacao.refugeDay": 9 })).rejects.toMatchObject({ code: "permission-denied" });

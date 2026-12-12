@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { ExpeditionLog } from "@/components/session/ExpeditionLog";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { recordExpedition } from "@/lib/firebase/expeditions";
@@ -43,9 +44,8 @@ export function QuickExpeditionModal({
   const { pushToast } = useToast();
   const availableParty = [...characters, ...refugeExpeditionParty(groupSheet.assimilacao.workers)];
   const awayExpeditions = expeditions.filter((e) => e.status === "away");
-  const [tab, setTab] = useState<"new" | "away">(
-    awayExpeditions.length > 0 && !initialDestination ? "away" : "new"
-  );
+  const [pickedTab, setTab] = useState<"new" | "away">();
+  const tab = pickedTab ?? (awayExpeditions.length > 0 && !initialDestination ? "away" : "new");
   const [title, setTitle] = useState(initialDestination);
   const [selectedParty, setSelectedParty] = useState<string[]>([]);
   const [carried, setCarried] = useState(emptyCargo);
@@ -58,9 +58,9 @@ export function QuickExpeditionModal({
       setSelectedParty([]);
       setCarried(emptyCargo());
       setReturnedHexPrompt(false);
-      setTab(awayExpeditions.length > 0 && !initialDestination ? "away" : "new");
+      setTab(undefined);
     }
-  }, [open, initialDestination, awayExpeditions.length]);
+  }, [open, initialDestination]);
 
   const toggleMember = (id: string) => {
     setSelectedParty((prev) =>
@@ -105,42 +105,10 @@ export function QuickExpeditionModal({
     }
   };
 
-  const handleReturn = async (trip: Expedition, e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!userId || !canEdit || busy) return;
-    const f = new FormData(e.currentTarget);
-    const consumed = emptyCargo();
-    const found = emptyCargo();
-    for (const { key } of REFUGIO_RESERVE_TYPE_META) {
-      consumed[key] = Math.max(0, Number(f.get(`used_${key}`) ?? 0));
-      found[key] = Math.max(0, Number(f.get(`found_${key}`) ?? 0));
-    }
-    const wounds = String(f.get("wounds") ?? "").trim();
-
-    setBusy(true);
-    try {
-      await recordExpedition(campaignId, groupSheet.id, userId, trip, {
-        consumed,
-        found,
-        wounds,
-      });
-      pushToast({
-        title: `Retorno de "${trip.title}" registrado no Refúgio`,
-        variant: "success",
-      });
-      if (targetHex && onMarkTargetHex) {
-        setReturnedHexPrompt(true);
-      } else {
-        onClose();
-      }
-    } catch (err) {
-      pushToast({
-        title: err instanceof Error ? err.message : "Erro ao registrar retorno",
-        variant: "error",
-      });
-    } finally {
-      setBusy(false);
-    }
+  const handleReturned = () => {
+    pushToast({ title: "Retorno registrado no Refúgio", variant: "success" });
+    if (targetHex && onMarkTargetHex) setReturnedHexPrompt(true);
+    else onClose();
   };
 
   return (
@@ -345,70 +313,11 @@ export function QuickExpeditionModal({
         ) : (
           <div className="space-y-3">
             {awayExpeditions.map((trip) => (
-              <form
-                key={trip.id}
-                onSubmit={(e) => void handleReturn(trip, e)}
-                className="space-y-2.5 rounded-xl border border-[var(--border)] bg-black/25 p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <strong className="font-display text-xs text-[var(--text-primary)]">
-                    {trip.title}
-                  </strong>
-                  <span className="text-[10px] text-[var(--text-muted)]">
-                    {trip.party.map((p) => p.name).join(", ")}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 text-[10px] text-[var(--text-secondary)]">
-                  <span>Reserva</span>
-                  <span>Consumiu</span>
-                  <span>Encontrou</span>
-                  {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
-                    <div key={key} className="col-span-3 grid grid-cols-3 items-center gap-1.5">
-                      <span className="text-[11px]">
-                        {label} (levou {trip.carried[key]})
-                      </span>
-                      <input
-                        type="number"
-                        name={`used_${key}`}
-                        min={0}
-                        max={trip.carried[key]}
-                        defaultValue={0}
-                        disabled={!canEdit}
-                        className="input-dark rounded px-2 py-1 text-xs"
-                      />
-                      <input
-                        type="number"
-                        name={`found_${key}`}
-                        min={0}
-                        max={999}
-                        defaultValue={0}
-                        disabled={!canEdit}
-                        className="input-dark rounded px-2 py-1 text-xs"
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                <textarea
-                  name="wounds"
-                  rows={2}
-                  maxLength={2000}
-                  disabled={!canEdit}
-                  placeholder="Ferimentos, descobertas e ocorrências..."
-                  className="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs"
-                />
-
-                {canEdit ? (
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="btn-accent w-full rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
-                  >
-                    {busy ? "Atualizando..." : "Confirmar Retorno & Atualizar Reservas"}
-                  </button>
-                ) : null}
-              </form>
+              <section key={trip.id} className="space-y-2">
+                <h3 className="font-display break-words text-sm">{trip.title}</h3>
+                <ExpeditionLog trip={trip} campaignId={campaignId} sheetId={groupSheet.id}
+                  uid={canEdit ? userId ?? undefined : undefined} onReturned={handleReturned} />
+              </section>
             ))}
           </div>
         )}

@@ -7,6 +7,8 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
+  type Timestamp,
   serverTimestamp,
   updateDoc,
   where,
@@ -54,12 +56,17 @@ async function checkSchedule(c:string,id:string){
   try { await (await import("./wikiStudio")).publishDueWiki(c,id); } catch(err){ console.warn("Publicação da Wiki pendente",err) }
 }
 
-export async function createSessionEntry(
-  campaignId: string,
-  input: Omit<SessionEntry, "id" | "campaignId" | "createdAt" | "updatedAt">
-): Promise<string> {
-  const db = requireFirebaseDb();
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "sessions"), {
+type SessionDraftInput = Omit<SessionEntry, "id" | "campaignId" | "createdAt" | "updatedAt">;
+
+export interface ExpeditionDiaryDraft {
+  id: string;
+  title: string;
+  summary: string;
+  createdAt: Timestamp | null;
+}
+
+function newSessionData(campaignId: string, input: SessionDraftInput) {
+  return {
     campaignId,
     sessionNumber: Math.max(1, Math.min(9999, Math.trunc(input.sessionNumber))),
     era: (input.era ?? "").trim().slice(0, 100),
@@ -76,9 +83,40 @@ export async function createSessionEntry(
     isPublished: input.isPublished,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  });
-  if(input.isPublished) await checkSchedule(campaignId,ref.id);
+  };
+}
+
+export async function createSessionEntry(campaignId: string, input: SessionDraftInput): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(collection(db, "campaigns", campaignId, "sessions"), newSessionData(campaignId, input));
+  if (input.isPublished) await checkSchedule(campaignId, ref.id);
   return ref.id;
+}
+
+export function subscribeExpeditionDrafts(campaignId: string, onData: (drafts: ExpeditionDiaryDraft[]) => void, onError: (error: Error) => void) {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+  return onSnapshot(collection(db, "campaigns", campaignId, "expeditionDrafts"), (snapshot) => {
+    onData(snapshot.docs.map((draft) => ({ ...draft.data(), id: draft.id }) as ExpeditionDiaryDraft)
+      .sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0)));
+  }, onError);
+}
+
+export async function saveExpeditionDraftAsSession(campaignId: string, draftId: string, input: SessionDraftInput) {
+  const db = requireFirebaseDb();
+  const draft = doc(db, "campaigns", campaignId, "expeditionDrafts", draftId);
+  const session = doc(collection(db, "campaigns", campaignId, "sessions"));
+  await runTransaction(db, async (tx) => {
+    const saved = await tx.get(draft);
+    if (!saved.exists()) throw new Error("O rascunho já foi tratado em outra janela.");
+    tx.set(session, newSessionData(campaignId, input));
+    tx.delete(draft);
+  });
+  if (input.isPublished) await checkSchedule(campaignId, session.id);
+  return session.id;
 }
 
 export async function updateSessionEntry(

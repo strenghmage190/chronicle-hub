@@ -3,7 +3,7 @@ import { nextDeadline, markDue } from "./conditionTurns";
 import { snapshotEncounter, instantiateEncounter } from "./encounterTemplates";
 import { prepareInitiative, resolveOrdemTies } from "./sceneInitiative";
 import { createDefaultCharacterPayload } from "@/lib/v5/rules";
-import { emptyCargo, reconcileCargo } from "./expedition";
+import { emptyCargo, reconcileCargo, tallyExpedition, type Expedition } from "./expedition";
 import type { InitiativeEntry } from "@/lib/v5/types";
 
 const pc: InitiativeEntry = {
@@ -79,6 +79,20 @@ describe("condições e preparação de cenas", () => {
     expect(prepareInitiative([pc], [character], "vtm_v20", "sheet")[0].initiative).toBe(10);
     expect(prepareInitiative([pc], [character], "vtm_v20", "roll", () => 0)[0].initiative).toBe(5);
     expect(prepareInitiative([pc], [character], "generic", "sheet")[0].initiative).toBe(pc.initiative);
+  });
+  it("usa achados anteriores nas próximas paradas, sem permitir gasto antecipado", () => {
+    const trip: Expedition = {
+      id: "trip", title: "Trilha", status: "away", party: [],
+      carried: { ...emptyCargo(), water: 1 },
+      stops: [
+        { id: "poço", title: "Poço", consumed: emptyCargo(), found: { ...emptyCargo(), water: 3 }, wounds: "" },
+        { id: "ponte", title: "Ponte", consumed: { ...emptyCargo(), water: 2 }, found: emptyCargo(), wounds: "Corte" },
+      ],
+    };
+    const total = tallyExpedition(trip);
+    expect(total.remaining.water).toBe(2);
+    expect(reconcileCargo(emptyCargo(), trip.carried, total).water).toBe(2);
+    expect(() => tallyExpedition({ ...trip, stops: [...trip.stops!].reverse() })).toThrow();
   });
   it("conserva o estoque durante a ida e o retorno e recusa consumo impossível", () => {
     const stock = { ...emptyCargo(), water: 9 },

@@ -1,4 +1,5 @@
 "use client";
+import { ExpeditionLog } from "./ExpeditionLog";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { refugeExpeditionParty } from "@/lib/systems/refugeWorkers";
@@ -42,74 +43,7 @@ export function Expeditions({
           .map((r) => (
             <details key={r.id}>
               <summary>{r.title} · em campo</summary>
-              <p>{r.party.map((p) => p.name).join(", ")}</p>
-              <form
-                className="scene-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!user) return;
-                  const f = new FormData(e.currentTarget);
-                  void run(() =>
-                    recordExpedition(sheet.campaignId, sheet.id, user.uid, r, {
-                      consumed: cargo(f, "used"),
-                      found: cargo(f, "found"),
-                      wounds: String(f.get("wounds") ?? "").trim(),
-                    }),
-                  );
-                }}
-              >
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Suprimento</th>
-                      <th>Levou</th>
-                      <th>Consumiu</th>
-                      <th>Achou</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
-                      <tr key={key}>
-                        <th>{label}</th>
-                        <td>{r.carried[key]}</td>
-                        <td>
-                          <input
-                            type="number"
-                            aria-label={label + " consumido"}
-                            name={"used" + key}
-                            min={0}
-                            max={r.carried[key]}
-                            defaultValue={0}
-                            disabled={!canEdit}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            aria-label={label + " encontrado"}
-                            name={"found" + key}
-                            min={0}
-                            max={999}
-                            defaultValue={0}
-                            disabled={!canEdit}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {canEdit && (
-                  <>
-                    <label>
-                      Ferimentos e ocorrências
-                      <textarea name="wounds" maxLength={2000} />
-                    </label>
-                    <button className="btn-accent" disabled={busy}>
-                      Confirmar retorno e atualizar reservas
-                    </button>
-                  </>
-                )}
-              </form>
+              <ExpeditionLog trip={r} campaignId={sheet.campaignId} sheetId={sheet.id} uid={canEdit ? user?.uid : undefined} />
             </details>
           ))}
         {canEdit && (
@@ -168,7 +102,7 @@ export function Expeditions({
                   </label>
                 ))}
               </fieldset>
-              <button className="btn-accent" disabled={busy || !characters.length}>
+              <button className="btn-accent" disabled={busy || !availableParty.length}>
                 Registrar saída
               </button>
             </form>
@@ -180,19 +114,10 @@ export function Expeditions({
             {rows
               .filter((r) => r.status === "returned")
               .map((r) => (
-                <article key={r.id}>
-                  <h3>{r.title}</h3>
-                  <small>{r.party.map((p) => p.name).join(", ")}</small>
-                  <p>
-                    {REFUGIO_RESERVE_TYPE_META.filter(({ key }) => r.consumed?.[key] || r.found?.[key])
-                      .map(
-                        ({ key, label }) =>
-                          `${label}: ${r.consumed?.[key] ?? 0} consumido, ${r.found?.[key] ?? 0} encontrado`,
-                      )
-                      .join(" · ")}
-                  </p>
-                  <p>{r.wounds}</p>
-                </article>
+                <details key={r.id}>
+                  <summary>{r.title}</summary>
+                  <ExpeditionLog trip={r} campaignId={sheet.campaignId} sheetId={sheet.id} />
+                </details>
               ))}
           </details>
         )}
