@@ -130,6 +130,36 @@ Deixe shell, navegação e contexto persistentes. Anime só a região que chega.
 - Em troca de campanha ou permissão, retire os dados anteriores imediatamente, inclusive em capturas de transição. Exiba uma base neutra até a nova autorização. Não use sobreposição entre públicos.
 - Com movimento reduzido, aplique o estado final sem deslocamento. Em modo foco, retire ornamentos mantendo foco, mensagem de erro, valor e seleção. Nada funcional depende de `animationend`.
 
+## Telas de alta densidade
+
+Use os [recortes de listas e tabelas](livros.md#listas-e-tabelas-densas) para escolher margens, hierarquia e ritmo. Teste a maior combinação de rótulos e ações permitida ao mesmo usuário.
+
+- **Mapa e refúgio** (`TerritoryMapHub`, `RefugeMapView`). No máximo uma barra por borda do canvas. Produção, Moradores e Névoa começam recolhidos em cantos com espaço reservado. Abra um painel por vez, devolva o foco ao fechar e deixe a área de arraste livre. A 1280 e 375 px, confira os quatro cantos com zoom, seleção e painel aberto. Se faltar espaço, reúna os acionadores antes que as pílulas se toquem.
+- **Escudo e minifichas** (`SessionDashboard`). Mantenha valor e ajuste juntos. Use botões neutros escuros para −3, −1, +1 e +3, com tinta de papel no modo Manila. Acima de três botões na barra, deixe −1 e +1 visíveis e mova os saltos maiores para **Ações ▾**. Identifique o recurso e o personagem no nome acessível de cada comando.
+- **Perícias, Arsenal e Compêndios**. Simule o nome mais longo e dano com modificador. Quando o conteúdo não couber, passe de quatro colunas para duas ou ponha a métrica na segunda linha. Preserve nome, custo e dano sem reticências, inclusive com o Inspector aberto.
+- **Leitura e edição**. Mostre nome, conceito e retrato em leitura. Em **Editar**, revele os campos e a URL, com Salvar e Cancelar próximos. Preserve rolagem e foco ao voltar. Gastar pontos e rolar dados continuam disponíveis na leitura conforme as permissões.
+
+## Carregamento, vazio e avisos
+
+Mantenha navegação e barra lateral no lugar. Reserve o espaço da região pendente com `aria-busy` e linhas estáticas de tamanho plausível. Execute o gesto uma vez e deixe o símbolo imóvel enquanto aguarda. Só declare vazio após uma resposta autorizada. Se falhar, preserve o rascunho e ofereça **Tentar novamente** junto ao erro.
+
+| Sistema | Gesto de carga | Vazio e ação quando permitida | Aviso após confirmação |
+|---|---|---|---|
+| Assimilação | Broto abre na margem | Nenhuma amostra · Registrar amostra | Etiqueta de campo · Amostra salva |
+| Beyonders | Estrela completa um arco | Nenhuma âncora · Adicionar âncora | Filete de latão · Âncora salva |
+| Ordem | Carretel avança um trecho | Nenhuma pista · Anexar pista | Carimbo · Pista anexada |
+| V5 | Lacre ganha um corte de luz | Nenhum vínculo · Criar vínculo | Tarja diagonal · Vínculo criado |
+| V20 | Filigrana fecha o canto | Nenhuma disciplina · Adicionar disciplina | Margem do códice · Disciplina adicionada |
+| Livre | Traço do tema marca a régua | Nenhum recurso · Criar recurso | Marca do tema · Recurso criado |
+
+Adapte o exemplo ao fluxo existente. Anuncie uma confirmação com `role="status"` sem roubar foco. Erro que exige correção fica junto ao campo, associado por `aria-describedby`, mesmo após o aviso temporário sumir. Guarde nomes de serviços, variáveis e rastros de erro no diagnóstico interno. Sem efeitos, preserve texto e símbolo.
+
+## Do papel à mesa
+
+- **Assimilação**. Na bancada, tinta escura sobre papel `#e5e5ca`. Sobre a mesa `#090e0b`, clareie texto e nervuras, preserve ferrugem na marca de desgaste e use tinta escura apenas em recortes claros. Os valores identificam superfícies de referência. Use os tokens efetivos no componente.
+- **Ordem**. O verde de estudo `#cdd7ce` não define a ficha. Em Ardósia, use texto claro e marca de treino clara. Em `[data-paper="manila"]`, use tinta escura e carimbo de contorno. Preserve o símbolo e a indicação “Treinada” nos dois modos. Confira foco, seleção, autofill e o tema herdado por popovers e modais em portais.
+- **Livre**. Em `generic`, alterne o seletor da bancada mantendo o mesmo recurso. Para `data-theme="obsidian"`, experimente hierarquia editorial e bronze discreto. Para `dark-fantasy`, pergaminho e filetes de ferro. Para `cyber-noir`, radar ciano e marcas de HUD. Travessia é um exemplo. Em produção, derive cor e geometria do tema da mesa e preserve unidade, valor e edição na troca.
+
 ## Ensaio antes de entregar
 
 Teste a 375 e 1280 px, com teclado e toque. Interrompa uma troca de vista, altere a vida duas vezes, abra e feche o detalhe por Escape, volte ao campo e confira o rascunho. Repita com movimento reduzido e modo foco. Examine também ausência de arte, dados lentos, erro de gravação e estado crítico quando o fluxo real permitir. A bancada serve para experimentar o movimento. Valide a integração na tela de produção alterada.

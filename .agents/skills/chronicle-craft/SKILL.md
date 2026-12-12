@@ -1,29 +1,17 @@
 ---
 name: chronicle-craft
-description: Planeja, projeta e implementa telas, fichas, Escudo do Mestre, modais, barras de recurso, temas e CSS do Chronicle Hub com composição, paleta e controles próprios de cada RPG, reutilizando os componentes e assets oficiais de DESIGN.md e /devkit.
+description: Define a direção de arte, composição, materiais, gestos e referências de telas, fichas, mapas e componentes do Chronicle Hub por sistema de RPG.
 ---
 
 # Chronicle Craft
 
-Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN.md](../../../DESIGN.md) é a fonte única da verdade para o contrato visual, `src/styles/` define os tokens reais importados por `src/app/globals.css`, as fichas têm folhas dedicadas (`v5-hunger-sheet.css`, `v20-codex-sheet.css`, `ordem-sheet.css`, `assim-sheet.css`, `generic-sheet.css`) e `/devkit` mostra o contrato aplicado ao vivo.
+Parta da [identidade em jogo](../../../DESIGN.md#identidade-em-jogo) e do [gesto e leitura](../../../DESIGN.md#gesto-único-e-leitura). Para tokens, TSX, acessibilidade e integração, use [chronicle-ui](../chronicle-ui/SKILL.md).
 
-## Antes de criar ou redesenhar uma peça
+## 1. Acervo e referências
 
-1. **Acervo local.** Antes do CSS ou SVG, consulte [DESIGN.md](../../../DESIGN.md#identidade-em-jogo), [assets.ts](../../../src/app/devkit/assets.ts) e [Gestos de mesa](../../../docs/veu/botoes.html). Use o [mapa do acervo](../../../docs/veu/acervo.md) para localizar a textura ou símbolo no sistema ativo. Confira a prévia em `public/images/` ou no Asset Browser. Confira `--bg-base`, `--bg-surface`, `--accent` e `--border` em `src/styles/tokens-themes.css`. Não fixe cores de outro sistema.
+1. **Acervo local.** Antes do CSS ou SVG, consulte [DESIGN.md](../../../DESIGN.md#identidade-em-jogo), [assets.ts](../../../src/app/devkit/assets.ts) e [Gestos de mesa](../../../docs/veu/botoes.html). Use o [mapa do acervo](../../../docs/veu/acervo.md) para localizar a textura ou símbolo no sistema ativo. Confira a prévia em `public/images/` ou no Asset Browser.
 2. **Pesquisa visual.** Compare a [edição da mesa](../../../docs/veu/livros.md) com uma referência da [lista de obras-irmãs por tarefa](../../../docs/veu/obras.md). Extraia uma decisão de composição e um gesto. Priorize fontes oficiais e confira termos das wikis no material adotado.
 3. **Execução original.** Implemente em CSS e SVG próprios sobre os assets autorizados. Mantenha fanarts sem licença e textos de livros ou wikis fora do código. Para arquivos novos, siga a [verificação de origem](../../../docs/veu/acervo.md#3-implemente-e-confira-a-origem).
-
-## Identidade, gesto e leitura
-
-- Aplique o material, o gesto e as proibições da [linha do sistema](../../../DESIGN.md#identidade-em-jogo). Diferencie V5 e V20 pelo sistema ativo, mesmo quando compartilham o tema.
-- Um gesto por interação e depois repouso. Só repita em estado crítico autorizado. Pare ao normalizar, fechar, ativar modo foco ou reduzir movimento.
-- No máximo uma ação forte por bloco ou tela. Ajustes repetidos ficam neutros. Separe leitura de **Editar**, preserve ações de jogo e reorganize a grade antes de truncar dados. Mantenha diagnósticos técnicos fora da interface.
-
-## 1. Inventário rápido (antes de inventar)
-
-1. Siga o [AGENTS.md](../../../AGENTS.md): crie uma branch a partir da `main` antes de editar e consulte `CONTEXTO.md`.
-2. Consulte a seção 5 de `DESIGN.md` (Mapa de reuso) e localize as peças em `graphify-out/GRAPH_REPORT.md` / `graphify-out/graph.json`. Abra apenas os arquivos relevantes.
-3. Cheque riscos de dados/segurança do módulo: updates granulares (nunca sobrescrever `systemData` inteiro), isolamento de `secrets` / `npcStatblocks` / `npcDetails` e `isStoryteller = false` em telas de projeção/TV (`/display`).
 
 ## 2. Direção de arte a partir da cena
 
@@ -60,56 +48,19 @@ Para cada [recurso da ficha](../../../docs/veu/componentes.md#outros-recursos-da
 
 Escolha o que fica imóvel e qual objeto conduz o olhar. Na seleção de uma pista, a foto ganha definição, o laudo abre e o índice conserva a posição. Se o jogador recebe dano enquanto lê o laudo, atualize só o marcador. Diferencie o gesto local, a confirmação persistida e o evento vindo da mesa. Em ações frequentes, encurte o movimento e reduza ornamentos.
 
-## 3. Execução em CSS
+## 3. Composição e hierarquia
 
-- **Composição responsiva.** Explore `grid-template-areas` para aproximar ações de seus objetos, `clamp()` para escala tipográfica e `@container` quando a mesma peça vive na ficha e no Inspector. Em uma coluna, mantenha ação e valor juntos e preserve a ordem de leitura e de foco.
+Em [telas de alta densidade](../../../docs/veu/componentes.md#telas-de-alta-densidade), compare duas entradas dos [recortes dos livros](../../../docs/veu/livros.md#listas-e-tabelas-densas) e escolha o alinhamento que permite comparar valores.
+
 - **Material e profundidade.** Use luz localizada, recorte de imagem ou textura em pseudo-elemento com `pointer-events: none` onde ajude a separar planos. Mantenha texto e foco fora de máscaras. Evite repetir vidro, halos, cápsulas e molduras em toda seção.
 - **Movimento com identidade.** Para botões expressivos, consulte [Botões vivos](../../../docs/veu/README.md#botões-vivos) e experimente [Gestos de mesa](../../../docs/veu/botoes.html). Escolha um gesto ligado ao objeto. Uma vinha pode abrir folhas em sequência, uma constelação pode se desenhar entre pontos. Dê resposta imediata, deixe a transformação terminar em repouso e recolha ao sair. Reserve a sequência longa para ações de destaque.
 - **Ações.** Siga a seção 3 de `DESIGN.md`. Exemplo de combate com várias linhas de iniciativa — marque o turno atual por uma faixa e um símbolo, integre a rolagem à reserva de cada linha e dê destaque a “Encerrar turno” apenas para quem pode agir. Evite uma coluna de botões dourados repetidos.
 
-- **Geometria dirigida por tema:** use `rounded-[var(--radius-card)]`, `rounded-[var(--radius-control)]` e `rounded-[var(--radius-badge)]` (definidos por `[data-theme]` em `src/styles/tokens-themes.css`). **Proibido `rounded-2xl` genérico** em Ordem, Vampiro, Assimilação e Cyber-Noir.
-- **Tipografia estrita:** `.font-display` em títulos/nomes, `font-sans` em controles, `.font-mono-num` em números/frações/dados (usando `var(--font-jetbrains)` — **proibido `var(--font-mono)`**) e `.rpg-prose` em textos narrativos. **Proibido `font-serif` genérico.**
-- **Controles RPG reais e contratos globais:** importe as barras e trackers reais da seção 5 (`StatusBar`, `ResourceBar`, `TugOfWar`, `HealthBands`, `ThreeStateTracker`, `HungerTracker`, `HumanityTracker`). Use `.chronicle-scroll` em painéis roláveis e `.chronicle-progress` (`role="progressbar"`) para barras de progresso. **Proibido `<input type="range">` em recursos RPG, `<progress>` nativo, `background-attachment: fixed`, `crypto.randomUUID()` (use `safeUuid` de `@/lib/utils`) e dados fake hardcoded no `value` (use `placeholder`).**
-- **Ergonomia de layout:** agrupe ações por finalidade, preserve rótulos inteiros e mantenha um título por bloco e uma única instância de cada ação na barra. Em modais, use `Modal.tsx` com `max-h-[90vh] flex flex-col` e corpo `flex-1 min-h-0 overflow-y-auto` para não cortar em telas `720px`.
-- **Mobile (`375px`) e Modo Foco:** `min-w-0` em filhos flex/grid com texto variável, alvos `>= 44×44px`, `pb-24` onde FAB/nav fixa cobrir o rodapé, `loading="lazy"` + dimensões reservadas em galerias com 20+ imagens, transições funcionais curtas (até 300 ms) e ornamentos opcionais mais lentos respeitando `prefers-reduced-motion` e o contrato global `[data-fx="off"]`.
+- Identifique primeiro a regra, a unidade e o componente real. Qual objeto do universo mede esse recurso? Consulte [objetos e referências editoriais](../../../docs/veu/obras.md#objetos-reais-e-referências-editoriais). Em Beyonders 0.982S use a [Balança da Alma](../../../docs/veu/componentes.md#balança-da-alma) no lugar de Sanidade genérica. Agrupe Humanidade com Vontade e Divindade com Sussurros sob os respectivos pratos. Diferencie ajustes do limite e dos pontos disponíveis. Mantenha os dois lados visíveis juntos no celular.
+- Reserve 1 a 1,5 rem entre grupos de dados e ao redor de títulos. Mantenha controles da mesma operação próximos. Em papel claro, confira contraste das legendas e do rodapé.
 
 ## 4. Revisão visual
 
 Oculte mentalmente o título e os botões. O que ainda identifica a cena? Se a mesma grade servir para todos os sistemas trocando apenas a cor, reveja a composição. Em escala de cinza, confira se a seleção e a ação principal continuam reconhecíveis. Em cores, confira se a atmosfera chega ao conteúdo ou ficou restrita aos controles.
 
-Valide na tela real e, quando houver preview, exercite **Normal**, **Texto Longo**, **Vazio**, **Desabilitado** e **Alerta Crítico** a `1280px` e `375px` em `/devkit`. Para modais, confira também se a última ação continua acessível em 1280×720 e 1366×768. Revise contra a Lista Negra da seção 6 de `DESIGN.md` e rode na raiz:
-
-```sh
-npx vitest run src/lib/designGuard.test.ts
-npm run typecheck
-```
-
-O `designGuard.test.ts` valida automaticamente as **7 regras** (UUID, `font-serif`, `emerald-*` em Assimilação, `var(--font-mono)`, `<progress>`, `background-attachment: fixed` e `bg-[var(--accent)]` + `text-white`). Quando alterar a lógica ou a atualização de dados de um sistema, execute também `npx vitest run <teste-do-modulo>` com o caminho do teste afetado.
-
-## Referências do Projeto
-
-Caminhos relativos à raiz do repositório.
-
-- Tokens, módulos CSS e folhas por ficha — `src/styles/*`, `src/components/character/ordem-sheet.css`, `v5-hunger-sheet.css`, `v20-codex-sheet.css`, `assim-sheet.css`, `generic-sheet.css`.
-- Galeria e previews interativos — `src/app/devkit/page.tsx` e `src/components/devkit/*`.
-- Diálogos, tokens e classes canônicas — `src/components/ui/Modal.tsx` e `src/styles/controls-modals.css`.
-- Criação de personagem Beyonders — em `packages/beyonders-sheet/components/characterCreation/`, consulte `LiveCardSummary.tsx`, `steps/Step5Bloodline.tsx`, `TotemTable.tsx` e `steps/Step9Anchors.tsx`.
-- Combate e barras de recurso — `src/components/storyteller/beyonders/BeyondersCombatArena.tsx` e `src/components/live/CombatRoster.tsx`.
-- Trackers de Assimilação e composição de ficha — `src/components/character/shared/AssimilationTrackers.tsx` e `src/components/character/shared/SheetCockpitLayout.tsx`.
-
-## Instrumentos e laboratório
-
-- Identifique primeiro a regra, a unidade e o componente real. Qual objeto do universo mede esse recurso? Consulte [objetos e referências editoriais](../../../docs/veu/obras.md#objetos-reais-e-referências-editoriais). Em Beyonders 0.982S use a [Balança da Alma](../../../docs/veu/componentes.md#balança-da-alma) no lugar de Sanidade genérica. Agrupe Humanidade com Vontade e Divindade com Sussurros sob os respectivos pratos. Diferencie ajustes do limite e dos pontos disponíveis. Mantenha os dois lados visíveis juntos no celular.
-- Em cards e modais, desenhe o traço SVG de 1 a 1,5 px com `stroke-dashoffset` em 450–700 ms uma vez por entrada. Preserve o desenho estático com modo foco ou movimento reduzido. Faça o botão Fechar acompanhar a geometria do tema.
-- Reserve 1 a 1,5 rem entre grupos de dados e ao redor de títulos. Mantenha controles da mesma operação próximos. Em papel claro, confira contraste das legendas e do rodapé.
-- Antes de conectar um gesto, tracker ou modal novo ao Firestore ou ao `SheetCockpitLayout`, exercite a peça isolada com dados locais no DevKit ou no [laboratório](../../../docs/veu/componentes.html). Teste texto longo, celular, modo foco, limites e edição direta por teclado e toque.
-
-## Checklist final obrigatório
-
-Aplique os [cinco testes visuais](../../../DESIGN.md#checklist-visual-de-entrega) nas vistas afetadas.
-
-1. 1280 e 375 px sem colisões ou cortes.
-2. Ordem em Ardósia e Manila, incluindo autofill, popovers e modais.
-3. V20 sem carmesim de V5 nas abas e bordas.
-4. Assimilação sem `emerald-*`, neon ou azul elétrico.
-5. Vazio, texto longo, foco, movimento reduzido, repouso e alvos móveis de 44 × 44 px ou mais.
+Conclua com o [checklist visual obrigatório](../../../DESIGN.md#checklist-visual-de-entrega).
