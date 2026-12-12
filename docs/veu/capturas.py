@@ -17,6 +17,14 @@ samples = [
     ("v20-grade", "Vampire The Masquerade - 20th Anniversary Edition_compressed.pdf", 99, 0, 265),
     ("v5-mancha", "Vampire the Masquerade.pdf", 54, 900, 565),
     ("v5-colagem", "Vampire the Masquerade.pdf", 149, 600, 680),
+    # Listas e tabelas, sem cabeçalhos de licença ou rodapés.
+    ("assim-lista", "Assimilação Livro Base.pdf", 155, 300, 618),
+    ("bey-tabela", "Beyonders 0.982S.pdf", 92, 140, 620),
+    ("grimorio-lista", "LIVRO II O GRIMÓRIO DOS 22 CAMINHOS (pronto).pdf", 25, 382, 648),
+    ("ordem-rituais", "OP - Livro Básico 1.3.pdf", 135, 95, 745),
+    ("horror-itens", "OP - Sobrevivendo ao Horror.pdf", 40, 310, 700),
+    ("v20-disciplinas", "Vampire The Masquerade - 20th Anniversary Edition_compressed.pdf", 138, 262, 625),
+    ("v5-disciplinas", "Vampire the Masquerade.pdf", 256, 385, 735),
 ]
 if __name__ == "__main__":
     target = root / "atlas"

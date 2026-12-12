@@ -33,3 +33,17 @@ Use o número da **página do PDF** para abrir o trecho, pois a paginação impr
 **20th Anniversary Edition, PDF 1 e 99.** Veja `v20-capa.png` e `v20-grade.png`. A capa combina pedra verde escura e ankh central em relevo. A página interna usa moldura de ferro, pontas verticais e duas colunas serifadas.
 
 **Aplicação.** Filigrana dourada. O ouro antigo é uma escolha do atlas para interpretar o relevo. Use mármore esmeralda em painéis e abas, folha de ouro em linhas finas e rubi nas gotas de sangue. Para disciplinas, alinhe o nível à margem e abra o texto como uma glosa. Limite as variantes ao sistema V20, pois o tema padrão é compartilhado com V5.
+
+## Listas e tabelas densas
+
+Compare o início de duas entradas consecutivas. Identifique o que se repete, o que distingue cada opção e o que precisa ficar visível com o detalhe fechado. Os nomes abaixo são relativos a `pdfs/atlas/`.
+
+| Livro e página do PDF | Recorte privado | Decisão para a interface |
+|---|---|---|
+| Assimilação · 155 | `assim-lista.png` | A coluna começa com símbolo e título em negrito. Alinhe o nome da mutação à marca e recue a descrição para deixar a margem livre. |
+| Beyonders 0.982S · 92 | `bey-tabela.png` | A moldura envolve a tabela inteira. Alinhe valores comparáveis em colunas e, no celular, repita o rótulo de cada valor ao quebrar a linha. |
+| Grimório dos 22 Caminhos · 25 | `grimorio-lista.png` | Os recuos distinguem ramos e requisitos. Mantenha a habilidade sob o ramo correspondente, com custo e pré-requisito legíveis sem abrir o texto. |
+| Ordem Básico · 135 | `ordem-rituais.png` | Um filete inicia cada ritual. Reserve uma margem para o símbolo e alinhe os atributos curtos abaixo do nome, em vez de dar uma moldura a cada atributo. |
+| Sobrevivendo ao Horror · 40 | `horror-itens.png` | Nomes em destaque iniciam parágrafos compactos. Reserve a tarja de contraste para a exceção que afeta o grupo de itens. |
+| V20 · 138 | `v20-disciplinas.png` | Pontos antecedem o título e uma pequena tabela alinha resultados. Preserve a escala à esquerda do poder e abra a referência sob a mesma linha. |
+| V5 · 256 | `v5-disciplinas.png` | Nível e poder em tinta vermelha organizam colunas estreitas. Agrupe por nível e use marcadores discretos nos detalhes de custo e duração. |
