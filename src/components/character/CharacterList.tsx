@@ -156,7 +156,7 @@ export function CharacterList() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {active.map((char) => (
             <CharacterListCard key={char.id} char={char} campaignId={campaign.id}
-              campaignSystem={campaignSystem} isMine={char.userId === user?.uid} />
+              campaignSystem={campaignSystem} proezas={campaign.etmosProezas} isMine={char.userId === user?.uid} />
           ))}
         </div>
       )}
@@ -167,7 +167,7 @@ export function CharacterList() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {memorials.map((char) => (
               <CharacterListCard key={char.id} char={char} campaignId={campaign.id}
-                campaignSystem={campaignSystem} isMine={char.userId === user?.uid} />
+                campaignSystem={campaignSystem} proezas={campaign.etmosProezas} isMine={char.userId === user?.uid} />
             ))}
           </div>
         </section>
@@ -188,10 +188,11 @@ export function CharacterList() {
   );
 }
 
-export function CharacterListCard({ char, campaignId, campaignSystem, isMine, beyondersPathway }: {
+export function CharacterListCard({ char, campaignId, campaignSystem, proezas, isMine, beyondersPathway }: {
   char: CharacterData;
   campaignId: string;
   campaignSystem: CampaignSystem;
+  proezas?: boolean;
   isMine: boolean;
   beyondersPathway?: string;
 }) {
@@ -441,7 +442,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2 text-center">
-            {charSystem === "etmos" && <span className="col-span-3 text-xs">{etmosSummary(normalizeEtmos(char.systemData))}</span>}
+            {charSystem === "etmos" && <span className="col-span-3 text-xs">{etmosSummary(normalizeEtmos(char.systemData),proezas)}</span>}
             {(genericData?.resources ?? []).slice(0, 3).map((res) => (
               <div
                 key={res.id}

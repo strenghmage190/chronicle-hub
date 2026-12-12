@@ -19,6 +19,7 @@ const d = { ...initialEtmos(), ...sampleEtmos };
 it("criação e escolhas de origem", () => {
   expect(creationErrors(d)).toEqual([]);
   expect(creationErrors({ ...d, Corpo: 5 })).not.toEqual([]);
+  expect(limits(d,true)).toEqual({wounds:6,stress:8});
   expect(limits(d)).toEqual({ wounds: 6, stress: 6 });
   expect(quotas({ ...d, level: 6 })).toMatchObject({
     actions: 5,
@@ -51,7 +52,7 @@ it("complexidade, teto, estresse e proeza composta", () => {
   expect(d.stress).toBe(0);
 });
 it("fadiga aplica penalidades na fronteira correta", () => {
-  expect([6, 7, 11, 12, 14, 15].map((stress) => fatigue({ ...d, stress }, true))).toEqual([
+  expect([8, 9, 13, 14, 16, 17].map((stress) => fatigue({ ...d, stress }, true))).toEqual([
     "",
     "Cansado",
     "Cansado",

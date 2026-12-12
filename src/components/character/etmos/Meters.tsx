@@ -10,7 +10,7 @@ export function Meters({
   onAdjust?: Adjust;
   proezas?: boolean;
 }) {
-  const max = limits(d);
+  const max = limits(d,proezas);
   const condition = d.dead ? "Morte" : d.wounds > max.wounds ? "Inconsciente" : "";
   return (
     <div className="et-meters">

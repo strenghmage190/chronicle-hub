@@ -69,7 +69,7 @@ const QUICK_CONDITIONS_BY_SYSTEM: Record<CampaignSystem, string[]> = {
   generic: ["Ferido", "Sangrando", "Atordoado", "Vulnerável", "Caído", "Incapacitado"],
 };
 
-function getCharacterLiveBadge(char: CharacterData, sys: CampaignSystem): string | null {
+function getCharacterLiveBadge(char: CharacterData, sys: CampaignSystem, proezas=false): string | null {
   if (sys === "vtm_v5") {
     const vit = Math.max(0, char.healthMax - char.healthSuperficial - char.healthAggravated);
     return `Vit ${vit}/${char.healthMax} · FdV ${Math.max(0,char.willpowerMax-char.willpowerAggravated-char.willpowerSuperficial)} · Fome ${char.hunger}`;
@@ -89,13 +89,14 @@ function getCharacterLiveBadge(char: CharacterData, sys: CampaignSystem): string
     const cur = Math.max(0, total - assim.healthDamage);
     return `Saúde ${cur}/${total} · Det ${assim.determinationPoints} · Assim ${assim.assimilationPoints}`;
   }
-  if (sys === "etmos") return etmosSummary(normalizeEtmos(char.systemData));
+  if (sys === "etmos") return etmosSummary(normalizeEtmos(char.systemData),proezas);
   const gen = normalizeGenericData(char.systemData);
   const first = gen.resources[0];
   return first ? `${first.label} ${first.current}/${first.max}` : null;
 }
 
-function InitiativeBadge({ character, campaignId, system, className }: {
+function InitiativeBadge({ character, campaignId, system, proezas, className }: {
+  proezas?: boolean;
   character?: CharacterData;
   campaignId: string;
   system: CampaignSystem;
@@ -106,7 +107,7 @@ function InitiativeBadge({ character, campaignId, system, className }: {
     return <BeyondersSheetBadge campaignId={campaignId} characterId={character.id}
       ownerId={character.userId} field="vitality" className={className} />;
   }
-  const label = getCharacterLiveBadge(character, character.system ?? system);
+  const label = getCharacterLiveBadge(character, character.system ?? system,proezas);
   return label ? <span className={className}>{label}</span> : null;
 }
 
@@ -118,6 +119,7 @@ export function InitiativeTracker({
   campaignId,
   isStoryteller,
   system = "vtm_v5",
+  proezas,
   characters = [],
   npcs = [],
   compact = false,
@@ -127,6 +129,7 @@ export function InitiativeTracker({
   campaignId: string;
   isStoryteller: boolean;
   system?: CampaignSystem;
+  proezas?: boolean;
   characters?: CharacterData[];
   npcs?: NpcPublic[];
   compact?: boolean;
@@ -214,7 +217,7 @@ export function InitiativeTracker({
               >
                 <span className="font-mono-num mr-1.5 font-semibold">{entry.initiative}</span>
                 <span className="font-medium">{entry.name}</span>
-                <InitiativeBadge character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]" />
+                <InitiativeBadge proezas={proezas} character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]" />
                 {entry.conditions.length > 0 ? (
                   <span className="ml-1.5 text-[10px] text-amber-300">
                     ({entry.conditions.join(", ")})
@@ -471,7 +474,7 @@ export function InitiativeTracker({
             return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
               portrait: char?.avatarUrl ?? npc?.avatarUrl,
               summary: <>
-                {entry.sceneResources ? entry.sceneResources.map(r=>`${r.label} ${r.current}/${r.max}`).join(" · ") : <InitiativeBadge character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>}
+                {entry.sceneResources ? entry.sceneResources.map(r=>`${r.label} ${r.current}/${r.max}`).join(" · ") : <InitiativeBadge proezas={proezas} character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>}
                 {entry.conditions.length > 0 && <span className="encounter-row-conditions">{entry.conditions.join(" · ")}</span>}
               </>};
           })} editInitiative={(id,value) => replaceEntries(state.entries.map(e => e.id === id ? {...e,initiative:value} : e))}

@@ -184,9 +184,9 @@ export function normalizeEtmos(input: unknown): Etmos {
   }
   return result;
 }
-export function limits(d: Etmos) {
+export function limits(d: Etmos,proezas=false) {
   return {
-    stress: 4 + Number(d.meal === "Estresse") + d.Alma + (d.origins.includes("Espírito forte") ? 2 : 0),
+    stress: (proezas?6:4) + Number(d.meal === "Estresse") + d.Alma + (d.origins.includes("Espírito forte") ? 2 : 0),
     wounds:
       4 +
       Number(d.meal === "Ferimentos") +
@@ -195,7 +195,7 @@ export function limits(d: Etmos) {
   };
 }
 export function fatigue(d: Etmos, proezas = false) {
-  const excess = d.stress - limits(d).stress;
+  const excess = d.stress - limits(d,proezas).stress;
   return excess >= 9
     ? "Esgotado"
     : excess >= 6
@@ -333,8 +333,8 @@ export function advance(d: Etmos) {
     throw Error("Conclua as três categorias e o ano letivo.");
   return { ...d, level: d.level + 1, bonuses: [], Físico: 0, Mental: 0, Emocional: 0 };
 }
-export function etmosSummary(d: Etmos) {
-  const max = limits(d);
+export function etmosSummary(d: Etmos,proezas=false) {
+  const max = limits(d,proezas);
   return (
     "Ferimentos " +
     d.wounds +

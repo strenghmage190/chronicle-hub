@@ -161,12 +161,12 @@ export default function EtmosScene({
                 <>
                   <strong>Após aplicar</strong>
                   <p>
-                    {from?.name} · {etmosSummary(next.actor)}
+                    {from?.name} · {etmosSummary(next.actor,campaign.etmosProezas)}
                     {next.actor.interaction && !a.interaction ? " · interação usada" : ""}
                     {next.actor.items !== a.items ? " · −1 carga" : ""}
                   </p>
                   <p>
-                    {to?.name} · {etmosSummary(next.target)}
+                    {to?.name} · {etmosSummary(next.target,campaign.etmosProezas)}
                     {next.target.meal ? " · refeição " + next.target.meal : ""}
                     {next.target.dead ? " · morte" : ""}
                   </p>

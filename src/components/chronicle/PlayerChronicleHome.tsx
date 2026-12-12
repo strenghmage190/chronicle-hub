@@ -198,7 +198,7 @@ export function PlayerChronicleHome() {
                               ? `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax} · PE ${ordem.peCurrent}/${ordem.peMax}`
                               : charSystem === "assimilacao" && assim
                                 ? `Saúde ${Math.max(0, getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao) - assim.healthDamage)}/${getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao)} · Det ${assim.determinationPoints}/${assim.determinationLevel} · Assim ${assim.assimilationPoints}/${assim.assimilationLevel}`
-                                : orador?etmosSummary(orador): `XP disp.: ${char.xpCurrent}`}
+                                : orador?etmosSummary(orador,campaign.etmosProezas): `XP disp.: ${char.xpCurrent}`}
                       </p>
                     </div>
                     <ArrowRight className="h-5 w-5 shrink-0 text-[var(--accent-muted)]" />

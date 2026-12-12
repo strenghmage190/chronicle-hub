@@ -798,7 +798,7 @@ export function SessionDashboard() {
           <div hidden={tableTab !== "Combate & iniciativa"}>
             <VisitedPanel active={tableTab === "Combate & iniciativa"}>
               {!occult &&
-              <InitiativeTracker
+              <InitiativeTracker proezas={campaign.etmosProezas}
                 campaignId={campaign.id}
                 isStoryteller={isStoryteller}
                 system={campaignSystem}

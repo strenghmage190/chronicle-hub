@@ -11,6 +11,7 @@ import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData } from "@/lib/v5/types";
 
 interface TeamGroupSheetProps {
+  proezas?: boolean;
   system: CampaignSystem;
   sheet: GroupSheetData;
   draft: GroupSheetData;
@@ -22,6 +23,7 @@ interface TeamGroupSheetProps {
 }
 
 export function TeamGroupSheet({
+  proezas,
   system,
   sheet,
   draft,
@@ -227,7 +229,7 @@ export function TeamGroupSheet({
           )}
         </RpgPanel>
 
-        <GroupMembers characters={characters} campaignId={sheet.campaignId} system={system} />
+        <GroupMembers proezas={proezas} characters={characters} campaignId={sheet.campaignId} system={system} />
       </div>
     </div>
   );

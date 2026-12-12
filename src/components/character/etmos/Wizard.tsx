@@ -77,7 +77,7 @@ export default function Wizard(p: {
       </p>
       <p>{attributes.map((k) => k + " " + d[k]).join(" · ")}</p>
       <p>
-        Ferimentos 0/{limits(d).wounds} · Estresse 0/{limits(d).stress}
+        Ferimentos 0/{limits(d,proezas).wounds} · Estresse 0/{limits(d,proezas).stress}
       </p>
       <p>{[...d.practice, ...d.theory, ...d.rudiments].join(" · ")}</p>
       <p>{[...d.actions, ...d.objects, ...d.traits].join(" · ")}</p>

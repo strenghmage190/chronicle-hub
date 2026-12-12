@@ -557,7 +557,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       )}
 
       {(system === "ordem_paranormal" || system === "generic" || system === "etmos") && (
-        <TeamGroupSheet
+        <TeamGroupSheet proezas={campaign.etmosProezas}
           system={system}
           sheet={activeSheet}
           draft={draft}

@@ -11,7 +11,7 @@ import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assim
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData } from "@/lib/v5/types";
 
-function memberDetails(character: CharacterData, system: CampaignSystem) {
+function memberDetails(character: CharacterData, system: CampaignSystem, proezas=false) {
   if (system === "ordem_paranormal") {
     const data = normalizeOrdemData(character.systemData);
     return { detail: data.classe, state: `NEX ${data.nex}% · PV ${data.pvCurrent}/${data.pvMax}` };
@@ -21,7 +21,7 @@ function memberDetails(character: CharacterData, system: CampaignSystem) {
     const max = getTotalHealthMax(data.instincts.potencia, data.instincts.resolucao);
     return { detail: data.geracao, state: `Saúde ${remainingGroupHealth(max, data.healthDamage)}/${max}` };
   }
-  if (system === "etmos") { const d=normalizeEtmos(character.systemData); return {detail:d.world+" · Nível "+d.level,state:etmosSummary(d)}; }
+  if (system === "etmos") { const d=normalizeEtmos(character.systemData); return {detail:d.world+" · Nível "+d.level,state:etmosSummary(d,proezas)}; }
   if (system === "generic") {
     const data = normalizeGenericData(character.systemData);
     const resource = data.resources[0];
@@ -38,7 +38,8 @@ function memberDetails(character: CharacterData, system: CampaignSystem) {
   };
 }
 
-export function GroupMembers({ characters, campaignId, system }: {
+export function GroupMembers({ characters, campaignId, system, proezas }: {
+  proezas?: boolean;
   characters: CharacterData[];
   campaignId: string;
   system: CampaignSystem;
@@ -49,7 +50,7 @@ export function GroupMembers({ characters, campaignId, system }: {
       {!characters.length && <p className="text-sm text-[var(--text-muted)]">Nenhum membro nesta ficha.</p>}
       <div className="group-members">
         {characters.map((character) => {
-          const { detail, symbol, state } = memberDetails(character, system);
+          const { detail, symbol, state } = memberDetails(character, system, proezas);
           return (
             <Link className="group-member" key={character.id} href={`/c/${campaignId}/characters/${character.id}`}>
               <span className="group-portrait" aria-hidden="true">

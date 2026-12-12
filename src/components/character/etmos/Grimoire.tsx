@@ -548,7 +548,7 @@ export function Grimoire({
                 " Estresse · saldo " +
                 (d.stress + rule.cost) +
                 "/" +
-                limits(d).stress +
+                limits(d,proezas).stress +
                 (rule.exceed ? " · Exceder os limites" : "")
             : rule.blocked
               ? "Confira o vínculo e a proteção no Mundano"
@@ -565,7 +565,7 @@ export function Grimoire({
                 !!variant.error ||
                 !rule.allowed ||
                 d.dead ||
-                d.wounds > limits(d).wounds
+                d.wounds > limits(d,proezas).wounds
               }
               onClick={() => setConfirm(true)}
             >
