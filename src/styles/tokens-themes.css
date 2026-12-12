@@ -348,7 +348,7 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   border-radius: inherit;
   pointer-events: none;
 }
-[data-fx="off"] .resource-fill { animation: none; }
+.resource-fill > .chronicle-progress-fill { transition: none; }
 .resource-fill > span,
 .resource-fill::before {
   display: block;

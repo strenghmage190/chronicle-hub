@@ -48,7 +48,7 @@ export function OrdemBar({
       </div>
 
       <div className="h-2 overflow-hidden rounded-full bg-zinc-900" role="progressbar" aria-label={label}
-        aria-valuemin={0} aria-valuemax={Math.max(1, max)} aria-valuenow={current}>
+        aria-valuemin={0} aria-valuemax={Math.max(1, max)} aria-valuenow={Math.max(0, Math.min(current, max))}>
         <ResourceFill current={current} max={max} className={barClass} />
       </div>
 

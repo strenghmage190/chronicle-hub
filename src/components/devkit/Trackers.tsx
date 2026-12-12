@@ -42,7 +42,7 @@ import type { CampaignSpotlight } from "@/lib/v5/types";
 import { AssimilacaoPocket } from "@/components/character/AssimilacaoPocket";
 import { readAptitude } from "@/components/dice/AssimilacaoPoolSelector";
 
-function PocketPreview({ damage, determination }: { damage: number; determination: number }) {
+function PocketPreview({ damage, determination, balance }: { damage: number; determination: number; balance: number }) {
   const stress = useStress();
   const [lastRoll, setLastRoll] = useState("");
   const critical = stress === "Alerta Crítico";
@@ -56,6 +56,7 @@ function PocketPreview({ damage, determination }: { damage: number; determinatio
   const defaults = createDefaultAssimilacaoData();
   const data = {
     ...defaults,
+    ...clampTugOfWar(balance),
     instincts: { ...defaults.instincts, potencia: 1, resolucao: 1 },
     healthDamage: damage,
     determinationPoints: determination,
@@ -205,7 +206,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
     return (
       <>
         <p className="dk-empty">Nenhum recurso registrado.</p>
-        {system === "assimilacao" && <><AnatomyPreview assimilationLevel={1} /><PocketPreview damage={damage} determination={determinationPoints} /></>}
+        {system === "assimilacao" && <><AnatomyPreview assimilationLevel={1} /><PocketPreview balance={balance} damage={damage} determination={determinationPoints} /></>}
       </>
     );
   if (system === "vtm_v5")
@@ -318,7 +319,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
           onDamage={setDamage}
         />
         <AnatomyPreview assimilationLevel={10 - balance} />
-        <PocketPreview damage={damage} determination={determinationPoints} />
+        <PocketPreview balance={balance} damage={damage} determination={determinationPoints} />
       </div>
     );
   if (system === "ordem_paranormal")
