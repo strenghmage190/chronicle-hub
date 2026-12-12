@@ -24,6 +24,7 @@ export interface TreeMemberSavePayload {
 }
 
 interface TreeMemberModalProps {
+  etmos?: boolean;
   open: boolean;
   onClose: () => void;
   title: string;
@@ -40,6 +41,7 @@ interface TreeMemberModalProps {
 }
 
 export function TreeMemberModal({
+  etmos = false,
   open,
   onClose,
   title,
@@ -201,6 +203,7 @@ export function TreeMemberModal({
         <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
           <button
             type="button"
+            aria-pressed={tab === "link"}
             onClick={() => setTab("link")}
             className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition ${
               tab === "link"
@@ -213,6 +216,7 @@ export function TreeMemberModal({
           </button>
           <button
             type="button"
+            aria-pressed={tab === "custom"}
             onClick={() => {
               setTab("custom");
               if (!initialMember) {
@@ -300,7 +304,7 @@ export function TreeMemberModal({
               maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: Augusto Moretti"
+              placeholder={etmos ? "Ex: Rosa da Mata" : "Ex: Augusto Moretti"}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             />
           </label>
@@ -313,7 +317,7 @@ export function TreeMemberModal({
               maxLength={80}
               value={roleLabel}
               onChange={(e) => setRoleLabel(e.target.value)}
-              placeholder="Ex: Patriarca, 1920–1988"
+              placeholder={etmos ? "Ex: Guardiã do Santuário" : "Ex: Patriarca, 1920–1988"}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             />
           </label>
@@ -328,7 +332,7 @@ export function TreeMemberModal({
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             >
               <option value="alive">Vivo</option>
-              <option value="dead">Morto / Morte Final</option>
+              <option value="dead">{etmos ? "Morto" : "Morto / Morte Final"}</option>
               <option value="torpor">Torpor</option>
               <option value="missing">Desaparecido</option>
               <option value="unknown">Desconhecido</option>
@@ -359,7 +363,7 @@ export function TreeMemberModal({
               maxLength={48}
               value={relationTag}
               onChange={(e) => setRelationTag(e.target.value)}
-              placeholder="Ex: Adotado, Bastardo"
+              placeholder={etmos ? "Ex: Afilhada, aprendiz" : "Ex: Adotado, Bastardo"}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             />
           </label>

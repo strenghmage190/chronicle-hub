@@ -29,4 +29,6 @@ Na criação, preserve a composição aprovada de sete etapas, o nome grafitado,
 
 - Controles externos · No menu e no Escudo, use [etmos-controls.css](../../../../src/styles/etmos-controls.css) dentro de `[data-etmos-shell]`. Use os SVGs de cordel de [Stamp](../../../../src/components/character/etmos/Stamp.tsx) junto aos rótulos. Preserve a aba ativa em amarelo, foco visível, títulos em Staatliches e texto de leitura sem serifa. Em Combate, deixe os recursos quebrarem linha antes da iniciativa.
 
+- **Relações da campanha** usa o mesmo mural na rota e dentro da ficha. Preserve a arte do Boitatá no cabeçalho, os selos de leitura e edição, o Saci na árvore vazia e os cartões de papel. Diferencie o ramo secreto por cadeado e tracejado, além da cor. Confira busca, zoom e ações na largura real do painel.
+
 Estas direções orientam as próximas partes conforme o pedido. Atualize a referência ao consolidar cada cena. Confira o [motor do Etmos](../../../../src/lib/systems/etmos.ts) e a [edição adotada](../../../../docs/veu/livros.md#etmos--oficina-do-atlas) antes de apresentar valores.

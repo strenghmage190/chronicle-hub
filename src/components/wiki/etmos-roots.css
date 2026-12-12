@@ -1,0 +1,242 @@
+.bv-roots {
+  --bv-key: var(--street-sun);
+  --bv-mark: #ff5435;
+  --accent: var(--street-sun);
+  --accent-foreground: var(--street-ink);
+  --text-primary: var(--street-paper);
+  --text-secondary: #f1dfc6;
+  --text-muted: #c8c9da;
+  --bg-base: var(--street-ink);
+  --bg-surface: var(--street-panel);
+  --bg-raised: #302544;
+  --border: #75647a;
+  color: var(--street-paper);
+
+  .roots-banner {
+    display: flex;
+    position: relative;
+    container: roots / inline-size;
+    isolation: isolate;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px;
+    background: radial-gradient(#0b0c18 1px, transparent 1.4px) 0 0 / 5px 5px, linear-gradient(108deg, #182336 42%, #462951 42%);
+    border-block: 3px solid var(--street-sun);
+    box-shadow: 5px 5px #090918;
+
+    & > div:first-child > span {
+      display: inline-block;
+      transform: rotate(-3deg);
+      background: var(--street-mint);
+      color: var(--street-ink);
+      padding: 3px 10px;
+      font: 800 12px/1.3 monospace;
+      text-transform: uppercase;
+      letter-spacing: .13em;
+    }
+
+    h1 {
+      margin-top: 6px;
+      font: 400 clamp(32px, 4vw, 48px)/1 var(--street-title);
+      text-shadow: 2px 3px #100d19, 4px 5px #c53827;
+    }
+
+    & > div:last-child > div {
+      background: var(--street-ink);
+      border-radius: 0;
+      border-color: var(--street-paper);
+    }
+  }
+
+  .roots-print {
+    position: absolute;
+    inset: 0 380px 0 auto;
+    width: min(100cqi - 780px, 300px);
+    overflow: hidden;
+    z-index: -1;
+    pointer-events: none;
+
+    svg {
+      position: absolute;
+      width: 100%;
+      bottom: 0;
+    }
+
+    .bv-serpent { bottom: -14%; }
+  }
+
+  :is(.roots-banner, [data-trees], [data-tree-info], [data-roots-empty], [data-tree-actions], form) button {
+    border: 1px solid var(--street-paper);
+    border-radius: 0;
+    background: var(--street-ink);
+    color: var(--street-paper);
+    font: 400 18px/1.1 var(--street-title);
+    min-height: 40px;
+    padding: 7px 11px;
+    box-shadow: 3px 3px #090918;
+
+    &.text-red-400, &[title="Apagar esta árvore"] { color: #ff9688; border-color: currentColor; }
+
+    &[aria-pressed="true"], &[type="submit"] {
+      color: var(--street-ink);
+      background: var(--street-sun);
+      border-color: var(--street-sun);
+    }
+
+    &:enabled:hover { background: var(--street-mint); color: var(--street-ink); }
+    &:is(:hover, [aria-pressed="true"]) svg { color: currentColor; }
+  }
+
+  :is(.roots-banner > div:last-child, [data-roots-empty]) > button {
+    background: var(--street-sun);
+    color: var(--street-ink);
+    clip-path: var(--street-cut);
+    border: 0;
+    min-height: 44px;
+  }
+
+  .rpg-cover {
+    min-height: 218px;
+    border-bottom: 4px solid var(--street-sun);
+    h2 { font-size: 34px; text-shadow: 3px 3px var(--street-ink); }
+  }
+
+  [data-member-links] :is(a,button), [data-tree-search] > div, [data-tree-canvas] button[title] {
+    background: var(--street-ink);
+    color: var(--street-paper);
+    border: 1px solid var(--street-sun);
+    border-radius: 0;
+  }
+
+  [data-member-links] :is(a,button) {
+    font: 400 17px/1.1 var(--street-title);
+    &:hover { background: var(--street-sun); color: var(--street-ink); }
+  }
+
+  [data-trees] {
+    padding: 5px 4px 7px;
+    &:empty { display: none; }
+    button[aria-pressed="true"] {
+      background: var(--street-mint);
+      border-color: var(--street-mint);
+      transform: rotate(-1deg);
+    }
+  }
+
+  [data-tree-info], [data-tree-actions], .rpg-modal-frame, [role="dialog"] > aside {
+    background: var(--street-panel);
+    border-radius: 0;
+    border: 1px solid var(--street-paper);
+    border-left: 5px solid var(--street-mint);
+    box-shadow: 4px 5px #090918;
+    overflow-wrap: anywhere;
+  }
+
+  [data-tree-info] h2, [data-roots-empty] h3, [role="dialog"] :is(h1,h2,h3) {
+    color: var(--street-paper);
+    font: 400 27px/1.05 var(--street-title);
+  }
+
+  .rpg-modal-head { background: var(--street-ink); border-bottom: 3px solid var(--street-sun); }
+  form :is(input:not([type=checkbox],[type=radio],[type=file]), textarea, select) {
+    background: var(--street-ink);
+    border-radius: 0;
+    border-left: 4px solid var(--street-sun);
+    color: var(--street-paper);
+  }
+
+  [data-tree-canvas], [data-roots-empty] {
+    border-radius: 0;
+    border: 2px solid #67517b;
+    background: radial-gradient(#09091885 1px, transparent 1.5px) 0 0 / 6px 6px, linear-gradient(115deg, #182638 10%, #241938 76%, #392042);
+  }
+
+  .bv-saci { position: static; width: 105px; }
+  .bv-eyes { position: absolute; bottom: 0; right: 8%; width: 104px; pointer-events: none; }
+  [data-link] { stroke: var(--street-mint); }
+  [data-link="union-link"] { stroke: var(--street-sun); }
+  [data-link="secret"], [data-link="divorced"] { stroke: #ff81c6; }
+
+  [data-tree-card] {
+    --text-primary: #151124;
+    --text-secondary: #3b2840;
+    --accent: #832519;
+    background: var(--street-paper);
+    border: 2px solid #100e1c;
+    border-top: 6px solid #f85c39;
+    border-radius: 0;
+    box-shadow: 5px 5px #090918;
+
+    &::before {
+      content: "";
+      position: absolute;
+      width: 54px;
+      height: 14px;
+      top: -10px;
+      right: 14px;
+      background: #efd19fd9;
+      transform: rotate(6deg);
+      pointer-events: none;
+    }
+
+    &[data-secret] {
+      --text-primary: #fff0cb;
+      --text-secondary: #f5dafa;
+      --accent: #ff99de;
+      background: #39284f;
+      border: 2px dashed #ff81c6;
+    }
+
+    &:is(:hover, :focus-within, [data-selected]) { outline: 3px solid var(--street-sun); }
+    [role="button"] > div:first-child > :first-child {
+      color: var(--street-mint);
+      border-radius: 0;
+      border: 2px solid var(--street-ink);
+      box-shadow: 3px 3px #d4412a;
+      transform: rotate(-4deg);
+      font: 400 24px/1 var(--street-title);
+    }
+
+    div > p.text-sm { font: 400 21px/1.14 var(--street-title); }
+    .mt-1 { flex-wrap: nowrap; }
+    .mt-1 span { color: var(--street-paper); background: var(--street-ink); }
+    button, span[title] { color: var(--street-sun); background: var(--street-ink); }
+  }
+
+  [data-tree-search] { max-width: calc(100% - 84px); }
+  [data-tree-search] > div { width: 256px; max-width: 100%; }
+  [data-tree-search] input { min-width: 0; }
+  [data-tree-actions] { flex-wrap: wrap; max-width: calc(100% - 16px); }
+  [data-tree-actions] button { font-size: 16px; padding: 6px; }
+  [data-tree-canvas] button:not([data-tree-card] button) { border-radius: 0; }
+  :focus-visible { outline: 3px solid var(--street-mint); outline-offset: 2px; }
+}
+
+@container roots (max-width: 970px) {
+  .bv-roots .roots-banner {
+    h1 { font-size: clamp(28px, 4.4cqi, 40px); }
+    .roots-print { right: 380px; width: min(32cqi - 95px, 205px); }
+  }
+}
+
+@container roots (max-width: 865px) {
+  .bv-roots .roots-banner {
+    & > div:first-child { width: 100%; }
+    .roots-print { right: 0; width: min(44%, 265px); }
+    h1 { font-size: 36px; }
+  }
+}
+
+@container roots (max-width: 580px) {
+  .bv-roots .roots-banner {
+    h1 { max-width: 52%; font-size: 30px; }
+    .roots-print { width: 46%; height: 90px; }
+    button { padding: 6px; font-size: 16px; gap: 2px; }
+  }
+}
+
+@media (max-width: 560px) {
+  .bv-roots .roots-banner { padding: 14px 10px; }
+}

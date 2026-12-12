@@ -1,5 +1,9 @@
 "use client";
 
+import { RedCap } from "@/components/character/etmos/Cordel";
+import { Stamp } from "@/components/character/etmos/Stamp";
+import { EtmosRootsHeader } from "./EtmosRootsHeader";
+import "./etmos-roots.css";
 import { safeUuid } from "@/lib/utils";
 import {
   BookOpen,
@@ -30,6 +34,7 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   StructuredTreeCanvas,
+  STATUS_BADGE,
   type ResolvedMemberDisplay,
   type TreeQuickActionDirection,
 } from "@/components/wiki/StructuredTreeCanvas";
@@ -79,6 +84,14 @@ function makeLocalId(prefix: string): string {
 export function FamilyTreesHub() {
   const { campaign, member } = useCampaign();
   const { user } = useAuth();
+  return <TreesView key={JSON.stringify([campaign.id, user?.uid ?? member.uid, isCampaignStoryteller(campaign, member)])} />;
+}
+
+function TreesView() {
+  const { campaign, member } = useCampaign();
+  const { user } = useAuth();
+  const etmos = campaign.system === "etmos";
+  const Header = etmos ? EtmosRootsHeader : PageHeroHeader;
   const { pushToast } = useToast();
   const searchParams = useSearchParams();
   const isStoryteller = isCampaignStoryteller(campaign, member);
@@ -586,8 +599,8 @@ export function FamilyTreesHub() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
-      <PageHeroHeader
+    <div className={`mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-6 ${etmos ? "bv-roots" : ""}`}>
+      <Header
         title="Árvores & Linhagens"
         subtitle="Monte árvores genealógicas com múltiplos casamentos, linhagens de sangue por geração ou hierarquias de facção."
         actions={
@@ -596,6 +609,7 @@ export function FamilyTreesHub() {
               <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
                 <button
                   type="button"
+                  aria-pressed={!editMode}
                   onClick={() => setEditMode(false)}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
                     !editMode
@@ -603,11 +617,12 @@ export function FamilyTreesHub() {
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <BookOpen className="h-3.5 w-3.5" />
+                  {etmos ? <Stamp kind="livro" /> : <BookOpen className="h-3.5 w-3.5" />}
                   Leitura
                 </button>
                 <button
                   type="button"
+                  aria-pressed={editMode}
                   onClick={() => setEditMode(true)}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
                     editMode
@@ -615,7 +630,7 @@ export function FamilyTreesHub() {
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <Edit3 className="h-3.5 w-3.5" />
+                  {etmos ? <Stamp kind="pena" /> : <Edit3 className="h-3.5 w-3.5" />}
                   Edição
                 </button>
               </div>
@@ -639,12 +654,13 @@ export function FamilyTreesHub() {
       />
 
       {/* Horizontal Scrollable Tree Selector */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div data-trees className="flex items-center gap-2 overflow-x-auto pb-1">
         {campaignTrees.map((t) => {
           const active = t.id === activeTree?.id;
           return (
             <button
               key={t.id}
+              aria-pressed={active}
               type="button"
               onClick={() => {
                 setActiveTreeId(t.id);
@@ -656,7 +672,7 @@ export function FamilyTreesHub() {
                   : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <GitFork className="h-3.5 w-3.5 text-[var(--accent)]" />
+              {etmos ? <Stamp kind="turma" /> : <GitFork className="h-3.5 w-3.5 text-[var(--accent)]" />}
               <span>{t.name}</span>
               {!t.isVisible && <Lock className="h-3 w-3 text-[var(--text-muted)]" />}
             </button>
@@ -668,6 +684,7 @@ export function FamilyTreesHub() {
           return (
             <button
               key={t.id}
+              aria-pressed={active}
               type="button"
               onClick={() => {
                 setActiveTreeId(t.id);
@@ -679,7 +696,7 @@ export function FamilyTreesHub() {
                   : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <User className="h-3.5 w-3.5 text-sky-400" />
+              {etmos ? <Stamp kind="saci" /> : <User className="h-3.5 w-3.5 text-sky-400" />}
               <span>{t.name}</span>
               {!t.isVisible && <Lock className="h-3 w-3 text-[var(--text-muted)]" />}
             </button>
@@ -690,23 +707,23 @@ export function FamilyTreesHub() {
       {/* Active Tree Info & Controls Bar */}
       {activeTree ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 px-3 py-2.5">
+          <div data-tree-info className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 px-3 py-2.5">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">
                   {activeTree.name}
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
-                  {activeTree.mode === "bloodline" ? (
+                  {!etmos && activeTree.mode === "bloodline" ? (
                     <WodSymbol
                       src={WOD_LOGOS.vtmAnkhWhite}
                       className="h-3 w-3 text-[var(--accent-muted)]"
                     />
                   ) : null}
-                  {MODE_LABELS[activeTree.mode]}
+                  {etmos && activeTree.mode === "bloodline" ? "Linhagem" : MODE_LABELS[activeTree.mode]}
                 </span>
                 <span className="text-[11px] text-[var(--text-muted)]">
-                  {mergedTree.members.length} membro(s)
+                  {mergedTree.members.length} {mergedTree.members.length === 1 ? "membro" : "membros"}
                 </span>
               </div>
               {activeTree.description && (
@@ -764,6 +781,8 @@ export function FamilyTreesHub() {
           </div>
 
           <StructuredTreeCanvas
+            key={etmos ? activeTree.id : undefined}
+            etmos={etmos}
             members={mergedTree.members}
             unions={mergedTree.unions}
             mode={activeTree.mode}
@@ -787,13 +806,13 @@ export function FamilyTreesHub() {
           />
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
-          <Users className="h-10 w-10 text-[var(--text-muted)]" />
+        <div data-roots-empty className="flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
+          {etmos ? <RedCap /> : <Users className="h-10 w-10 text-[var(--text-muted)]" />}
           <h3 className="mt-3 text-base font-semibold text-[var(--text-primary)]">
             Nenhuma árvore criada ainda
           </h3>
           <p className="mt-1 max-w-md text-xs text-[var(--text-secondary)]">
-            Crie a primeira árvore genealógica, linhagem vampírica ou organograma da campanha. Jogadores também podem montar a árvore de seus personagens.
+            {etmos ? "Ligue os membros de uma família, linhagem ou grupo de Brasilis." : "Crie a primeira árvore genealógica, linhagem vampírica ou organograma da campanha."} Jogadores também podem montar a árvore de seus personagens.
           </p>
           <button
             type="button"
@@ -829,7 +848,7 @@ export function FamilyTreesHub() {
               maxLength={120}
               value={newTreeName}
               onChange={(e) => setNewTreeName(e.target.value)}
-              placeholder="Ex: Família Moretti ou Linhagem do Príncipe"
+              placeholder={etmos ? "Ex: Guardiões da Mata" : "Ex: Família Moretti ou Linhagem do Príncipe"}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             />
           </label>
@@ -842,7 +861,7 @@ export function FamilyTreesHub() {
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             >
               <option value="family">Família (Casais, múltiplos casamentos e filhos)</option>
-              <option value="bloodline">Linhagem de Sangue (Senhor → Crias por Geração)</option>
+              <option value="bloodline">{etmos ? "Linhagem por geração" : "Linhagem de Sangue (Senhor → Crias por Geração)"}</option>
               {isStoryteller && (
                 <option value="hierarchy">Hierarquia / Organograma de Facção</option>
               )}
@@ -932,6 +951,7 @@ export function FamilyTreesHub() {
       {/* Add / Edit Member Modal */}
       {activeTree && (
         <TreeMemberModal
+          etmos={etmos}
           open={memberModalState.open}
           onClose={() => setMemberModalState({ open: false, kind: "root" })}
           title={
@@ -941,7 +961,7 @@ export function FamilyTreesHub() {
                 ? activeTree.mode === "family"
                   ? "Adicionar Pai / Mãe"
                   : activeTree.mode === "bloodline"
-                    ? "Adicionar Senhor"
+                    ? (etmos ? "Adicionar Antecessor" : "Adicionar Senhor")
                     : "Adicionar Superior"
                 : memberModalState.kind === "partner"
                   ? "Adicionar Parceiro(a)"
@@ -949,7 +969,7 @@ export function FamilyTreesHub() {
                     ? activeTree.mode === "family"
                       ? "Adicionar Filho(a)"
                       : activeTree.mode === "bloodline"
-                        ? "Adicionar Cria"
+                        ? (etmos ? "Adicionar Sucessor" : "Adicionar Cria")
                         : "Adicionar Subordinado"
                     : "Adicionar Membro Raiz"
           }
@@ -980,15 +1000,17 @@ export function FamilyTreesHub() {
           (inspectedMember ? resolveDisplay(inspectedMember).subtitle : undefined)
         }
         coverUrl={inspectedMember ? resolveDisplay(inspectedMember).avatarUrl : null}
+        coverFallbackIcon={etmos ? <RedCap /> : undefined}
         seed={inspectedMember?.id}
         headerActions={
           inspectedMember && (
-            <div className="flex flex-wrap gap-2">
+            <div data-member-links className="flex flex-wrap gap-2">
               {inspectedMember.linkedType === "character" && inspectedMember.linkedId && (
                 <Link
                   href={`/c/${campaign.id}/characters/${inspectedMember.linkedId}`}
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-raised)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
+                  {etmos && <Stamp kind="livro" />}
                   Abrir Ficha
                 </Link>
               )}
@@ -997,6 +1019,7 @@ export function FamilyTreesHub() {
                   href={`/c/${campaign.id}/npcs`}
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-raised)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
+                  {etmos && <Stamp kind="turma" />}
                   Ver nos NPCs
                 </Link>
               )}
@@ -1037,7 +1060,9 @@ export function FamilyTreesHub() {
         infobox={
           inspectedMember && (
             <>
-              <InfoboxRow label="Status">{inspectedMember.status}</InfoboxRow>
+              <InfoboxRow label="Status">
+                {STATUS_BADGE[inspectedMember.status]?.label ?? inspectedMember.status}
+              </InfoboxRow>
               {inspectedMember.generation && (
                 <InfoboxRow label="Geração">{inspectedMember.generation}ª Geração</InfoboxRow>
               )}

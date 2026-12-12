@@ -308,7 +308,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           {
             type: "link",
             href: `${base}/relations`,
-            label: "Árvores & Linhagens",
+            label: campaign.system === "etmos" ? "Relações da campanha" : "Árvores & Linhagens",
             icon: Network,
           },
           {
@@ -342,7 +342,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         ],
       },
     ];
-  }, [base, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel]);
+  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel]);
 
   const handleLogout = async () => {
     await logoutUser();
