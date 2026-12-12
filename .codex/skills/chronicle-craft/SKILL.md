@@ -16,6 +16,8 @@ Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN
 
 ## 2. Direção de arte a partir da cena
 
+Aplique a direção camaleônica do Véu em `DESIGN.md`, seção 3. No lobby, mantenha a base neutra e antecipe cada universo na própria capa. Dentro da mesa, parta de um gesto real. Se duas telas usam o mesmo grafo, por exemplo, V5 pode privilegiar o vínculo entre pessoas e Ordem pode privilegiar o exame de uma pista. Reuse o motor e desenhe a interação certa para cada caso.
+
 Em criações e redesenhos, compare mentalmente duas composições com hierarquias diferentes. Escolha pela tarefa mais frequente e pelo conteúdo real. Em ajustes pontuais, preserve a composição que já funciona.
 
 - Defina o primeiro olhar, a próxima ação e o que pode ficar no Inspector ou no Modo Edição. Em uma lista densa, explore alinhamento, recuo e ritmo entre linhas antes de encaixotar cada item.

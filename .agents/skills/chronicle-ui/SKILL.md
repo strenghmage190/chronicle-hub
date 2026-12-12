@@ -14,7 +14,16 @@ Para um sistema específico, use Copiar spec e procure o símbolo no Asset Brows
 - Exemplo de índice de capítulos em uma Wiki com capa azul. A aba atual pode usar uma barra azul na margem, título em peso maior e `aria-current="page"` no link da página. Reserve o preenchimento forte para uma decisão como publicar. Confira o contraste do marcador nos fundos reais.
 - Preserve `--radius-card`, `--radius-control`, `--radius-badge`, `.chronicle-scroll`, `.chronicle-progress` e `[data-fx="off"]`. Use `text-[var(--accent-foreground)]` sobre `bg-[var(--accent)]`.
 
+## Estado visual do Véu
+
+- Resolva o sistema pelo catálogo e use o `data-theme` efetivo. V5 e V20 compartilham `crimson-gothic`. Restrinja efeitos específicos à raiz da ficha ou ferramenta. Em componentes compartilhados, consuma tokens semânticos e deixe o tema fornecer as cores.
+- Derive a reação de dados autorizados já presentes na vista. Reuse o seletor local existente ou exponha um estado discreto como `data-mood` no componente. Evite gravar estado visual derivado no Firebase ou colocar o humor de uma ficha no HTML global. Sem dados, use a aparência neutra.
+- Mude uma propriedade localizada, como a opacidade de uma vinheta ou a extensão de uma nervura. Preserve dimensões, leitura e alvos. Em modo foco desligue a decoração. Com movimento reduzido mostre o estado final sem pulso ou transição.
+
 ## Verificação
+
+Para vistas reativas, compare repouso, intensidade alta e retorno ao repouso. Confira duas fichas lado a lado, troca de campanha e modo foco. Verifique se a projeção revela algum estado privado por cor, animação, áudio ou atributos do DOM.
+
 
 Confira repouso, hover, foco por teclado, pressionado, selecionado e desabilitado quando aplicáveis. Mantenha ações descobríveis no toque. Verifique contraste de texto comum de pelo menos 4,5:1 e indicadores essenciais de 3:1 contra áreas adjacentes, inclusive nas extremidades de gradientes.
 Confira a lista negra do `DESIGN.md`. Valide o componente a 375 px, com foco por teclado e nos estados relevantes do seletor de estresse.

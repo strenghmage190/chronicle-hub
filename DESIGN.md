@@ -64,6 +64,21 @@ Escolha o que merece o primeiro olhar. Na ficha pode ser o valor que mudou, na W
 - **Ações por importância.** Em geral, destaque uma ação por decisão. Use controles integrados à linha para editar, texto para voltar e abas com marcador para navegar. Preserve a área clicável e dê nome acessível aos ícones. Ações equivalentes podem compartilhar o mesmo peso visual.
 - **Variantes locais são bem-vindas.** Reutilize comportamento e semântica. Escolha entre classes existentes, como `.btn-accent`, `.btn-ghost-glass`, `.btn-danger`, `.ordem-tactical-btn` e `.v5-ritual-btn`, ou uma variante CSS do módulo. Reserve `.lotm-btn-gold` para um destaque intencional de Beyonders. Defina cores novas em propriedades locais com pares de fundo e texto testados nos temas suportados. Sobre `--accent`, use `--accent-foreground`.
 
+### Véu · um núcleo, vários universos
+
+**No lobby**, use obsidiana e prata como base neutra. Deixe cada campanha anunciar seu mundo pela capa, símbolo e nome do sistema. Ao passar o ponteiro ou focar pelo teclado, revele a cor da mesa na margem da capa. No toque, mantenha a identificação visível em repouso. Limite essa prévia ao item para que campanhas vizinhas conservem suas cores.
+
+**Dentro da campanha**, compartilhe navegação, permissões e comportamento dos shells. Deixe o RPG decidir qual objeto o jogador manipula, como o resultado aparece e que parte da composição reage. Consulte [Sistemas e extensões](docs/sistemas-e-extensoes.md) para distinguir propostas de ferramentas disponíveis. Exemplos para orientar a criação quando o fluxo estiver no escopo da tarefa:
+
+| Universo | Gesto e retorno visível |
+|---|---|
+| V5 | Na Teia de Sangue, selecionar um vínculo destaca o fio e abre a relação na margem. A Fome pertence à ficha de quem a vê. |
+| Ordem | Na mesa de investigação, reproduzir uma fita move os carretéis junto ao tempo decorrido. Mantenha pausa e transcrição acessíveis no dossiê. Evite transformar a mesa em um terminal CRT. |
+| Beyonders | No astrolábio, acompanhe a digestão pelo arco graduado e pelo percentual escrito. A seleção de um marco revela o registro de atuação correspondente. |
+| Assimilação | Ao manter um dado, marque a face na bandeja e atualize os totais por símbolo e nome. Mantenha a ordem dos dados para facilitar desfazer a escolha. |
+| V20 | Ao marcar dano, atualize a trilha de sete níveis e destaque a linha afetada no códice. |
+| Livre | Deixe a configuração da mesa decidir entre contador, escala ou segmentos. Preserve nome, unidade e valor durante a troca de tema. |
+
 ### Identidade em jogo
 
 A campanha seleciona o tema pelo catálogo. A ficha pode variar a apresentação conforme o estado do personagem ou da cena. Derive esse estado dos dados já autorizados para a vista atual. Mantenha os controles na mesma posição durante a transição.
