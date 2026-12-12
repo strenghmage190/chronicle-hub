@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { clearCharacterCounts, getCampaignCharacterCount, rememberCharacterCount } from "./characterCounts";
+import { clearCharacterCounts, rememberCharacterCount } from "./characterCountCache";
+import { getCampaignCharacterCount } from "./characterCounts";
 
 const count = vi.hoisted(() => vi.fn());
 vi.mock("firebase/firestore", () => ({ collection: vi.fn(), getCountFromServer: count }));

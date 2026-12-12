@@ -70,7 +70,7 @@ import type {
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { getCachedSnapshot, subscribeCached } from "./liveStore";
 
-import { rememberCharacterCount } from "./characterCounts";
+import { rememberCharacterCount } from "./characterCountCache";
 
 export async function createCharacter(params: {
   campaignId: string;

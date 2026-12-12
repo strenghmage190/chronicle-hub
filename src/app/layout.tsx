@@ -23,6 +23,7 @@ const cormorant = localFont({
   src: "../../node_modules/@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2",
   variable: "--font-cormorant",
   weight: "300 700",
+  preload: false,
   display: "swap",
 });
 
@@ -30,6 +31,7 @@ const fraunces = localFont({
   src: "../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2",
   variable: "--font-fraunces",
   weight: "100 900",
+  preload: false,
   display: "swap",
 });
 
@@ -37,6 +39,7 @@ const newsreader = localFont({
   src: "../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2",
   variable: "--font-newsreader",
   weight: "200 800",
+  preload: false,
   display: "swap",
 });
 
@@ -44,6 +47,7 @@ const spaceGrotesk = localFont({
   src: "../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
   variable: "--font-space-grotesk",
   weight: "300 700",
+  preload: false,
   display: "swap",
 });
 
@@ -51,6 +55,7 @@ const jetbrainsMono = localFont({
   src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
   variable: "--font-jetbrains",
   weight: "100 800",
+  preload: false,
   display: "swap",
 });
 
@@ -58,6 +63,7 @@ const specialElite = localFont({
   src: "../../node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2",
   variable: "--font-typewriter",
   weight: "400",
+  preload: false,
   display: "swap",
 });
 
@@ -65,6 +71,7 @@ const caveat = localFont({
   src: "../../node_modules/@fontsource/caveat/files/caveat-latin-600-normal.woff2",
   variable: "--font-signature",
   weight: "600",
+  preload: false,
   display: "swap",
 });
 

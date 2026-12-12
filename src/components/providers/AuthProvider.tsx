@@ -2,8 +2,8 @@
 
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/config";
-import { clearCharacterCounts } from "@/lib/firebase/characterCounts";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/clientApp";
+import { clearCharacterCounts } from "@/lib/firebase/characterCountCache";
 import { clearLiveStore } from "@/lib/firebase/liveStore";
 
 interface AuthContextValue {

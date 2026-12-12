@@ -6,8 +6,7 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { requireFirebaseAuth, requireFirebaseDb } from "./config";
+import { requireFirebaseAuth } from "./clientApp";
 import { clearLiveStore } from "./liveStore";
 
 export async function registerWithEmail(
@@ -16,7 +15,8 @@ export async function registerWithEmail(
   displayName: string
 ): Promise<User> {
   const auth = requireFirebaseAuth();
-  const db = requireFirebaseDb();
+  const { profileStore } = await import("./profileStore");
+  const { db, doc, setDoc, serverTimestamp } = profileStore();
   const cleanName = displayName.trim();
   const cleanEmail = email.trim();
 
@@ -49,7 +49,8 @@ export async function updateUserProfile(
   user: User,
   input: { displayName: string; avatarUrl?: string | null }
 ): Promise<void> {
-  const db = requireFirebaseDb();
+  const { profileStore } = await import("./profileStore");
+  const { db, doc, setDoc, serverTimestamp } = profileStore();
   const cleanName = input.displayName.trim().slice(0, 80);
   if (!cleanName) {
     throw new Error("O nome de exibição não pode ficar vazio.");
