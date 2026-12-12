@@ -9,12 +9,17 @@ import {
   Save,
   Unlock,
 } from "lucide-react";
+import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
+import { applySheetFields } from "@/lib/systems/sheetPatch";
+import { createPatchQueue } from "../character/characterSaveQueue";
+import { editableFields, mergeGroupPatch, type GroupPatch } from "./groupAutosave";
+import { useGroupCounters } from "./useGroupCounters";
 import { GroupSheetPicker } from "./GroupSheetPicker";
 import { GroupImageEditor } from "./GroupImageEditor";
 import { GroupHero } from "./GroupHero";
 import { GroupMembers } from "./GroupMembers";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { AssimilacaoGroupSheet } from "@/components/group/AssimilacaoGroupSheet";
 import { TeamGroupSheet } from "@/components/group/TeamGroupSheet";
@@ -41,7 +46,7 @@ import {
 import { subscribeCampaignLocations, subscribeNpcDirectory } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import {
-  createDefaultGroupSheet,
+  applyNumericDelta,applyRefugioStatDelta,createDefaultGroupSheet,
   type GroupSheetData,
   type RefugioReserveTypeKey,
   type RefugioStatKey,
@@ -49,8 +54,8 @@ import {
 import type { CampaignLocation, CharacterData, NpcPublic } from "@/lib/v5/types";
 
 export function GroupSheetHub() {
-  const { campaign } = useCampaign();
-  return <CampaignGroup key={campaign.id} />;
+  const { campaign,member,isStoryteller } = useCampaign();
+  return <CampaignGroup key={JSON.stringify([campaign.id,campaign.system,member.uid,isStoryteller])} />;
 }
 
 function CampaignGroup() {
@@ -66,7 +71,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   const system = campaign.system ?? "vtm_v5";
   const sysMeta = getSystemMeta(system);
 
-  const [sheet, setSheet] = useState<GroupSheetData>(() =>
+  const [remote, setSheet] = useState<GroupSheetData>(() =>
     createDefaultGroupSheet(campaign.id, system, sheetId)
   );
   const [draft, setDraft] = useState<GroupSheetData>(() =>
@@ -76,11 +81,28 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   const [loadError, setLoadError] = useState("");
   const [retry, setRetry] = useState(0);
   const [editMode, setEditMode] = useState(false);
-  const initialBoons = useRef(sheet.vampire.boons);
-  const initialDomain = useRef(sheet.vampire.domain);
+  const baseline=useRef(remote);
+  const queue=useMemo(()=>createPatchQueue(async (patch:GroupPatch)=>{
+    if(!user)throw Error("Entre na campanha para editar.");
+    try {
+      await saveGroupSheetSection(campaign.id,user.uid,patch.fields,system,sheetId,patch.before);
+    } catch (err) {
+      pushToast({title:"Erro ao salvar ficha coletiva",description:formatFirebaseError(err),variant:"error"});
+      throw err;
+    }
+  },mergeGroupPatch),[campaign.id,sheetId,system,user?.uid,pushToast]);
+  useSyncExternalStore(queue.subscribe,queue.getVersion,queue.getVersion);
+  const status=queue.getState();
+  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  const {sheet,adjust,pending}=useGroupCounters(applySheetFields(remote,queue.getPatch().fields??{}) as unknown as GroupSheetData);
+  useEffect(()=>{
+    const flush=()=>{clearTimeout(timer.current);void queue.flush()};
+    const detach=attachTabHideFlush(flush);
+    return ()=>{detach();flush()};
+  },[queue]);
   const [focusImage, setFocusImage] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
-  const [saving, setSaving] = useState(false);
+
 
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
@@ -94,7 +116,11 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       system,
       (next) => {
         setSheet(next);
-        setDraft((prev) => (editMode ? prev : next));
+        if(!isStoryteller && !next.allowPlayerEdit){
+          queue.discard();
+          setEditMode(false);
+          setDraft(next);
+        }
         setLoading(false);
       },
       (err) => {
@@ -122,11 +148,12 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       unsubLocs();
       unsubNpcs();
     };
-  }, [campaign.id, system, isStoryteller, editMode, pushToast, sheetId, retry]);
+  }, [campaign.id, system, isStoryteller, queue, pushToast, sheetId, retry]);
 
   const canEdit = Boolean(user) && (isStoryteller || sheet.allowPlayerEdit);
   const activeSheet = editMode ? {
     ...draft,
+    team:{...draft.team,resources:sheet.team.resources},
     vampire: { ...draft.vampire, havenDots: sheet.vampire.havenDots },
     assimilacao: {
       ...draft.assimilacao,
@@ -177,16 +204,10 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   ) => {
     if (!user || !canEdit) return;
     try {
-      await adjustGroupNumericField(
-        campaign.id,
-        user.uid,
-        fieldPath,
-        delta,
-        min,
-        max,
-        system,
-        sheetId
-      );
+      const current = fieldPath === "vampire.havenDots" ? sheet.vampire.havenDots
+        : sheet.vampire.domain[fieldPath.split(".").at(-1) as keyof typeof sheet.vampire.domain];
+      await adjust(fieldPath,current,v=>applyNumericDelta(v,delta,min,max),
+        ()=>adjustGroupNumericField(campaign.id,user.uid,fieldPath,delta,min,max,system,sheetId));
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar valor",
@@ -213,7 +234,9 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   const handleResourceStep = async (barId: string, delta: number) => {
     if (!user || !canEdit) return;
     try {
-      await adjustGroupResourceBar(campaign.id, user.uid, barId, delta, system, sheetId);
+      await adjust("team.resources",sheet.team.resources,
+        bars=>bars.map(bar=>bar.id===barId?{...bar,current:applyNumericDelta(bar.current,delta,0,bar.max)}:bar),
+        ()=>adjustGroupResourceBar(campaign.id,user.uid,barId,delta,system,sheetId));
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar recurso",
@@ -230,7 +253,9 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   ) => {
     if (!user || !canEdit) return;
     try {
-      await adjustAssimilacaoStat(campaign.id, user.uid, statKey, bound, delta, system, sheetId);
+      await adjust("assimilacao.stats",sheet.assimilacao.stats,
+        stats=>applyRefugioStatDelta(stats,statKey,bound,delta),
+        ()=>adjustAssimilacaoStat(campaign.id,user.uid,statKey,bound,delta,system,sheetId));
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar característica",
@@ -246,7 +271,9 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   ) => {
     if (!user || !canEdit) return;
     try {
-      await adjustAssimilacaoReserveType(campaign.id, user.uid, resourceKey, delta, system, sheetId);
+      await adjust("assimilacao.reserveBreakdown."+resourceKey,sheet.assimilacao.reserveBreakdown[resourceKey],
+        value=>applyNumericDelta(value,delta,0,999),
+        ()=>adjustAssimilacaoReserveType(campaign.id,user.uid,resourceKey,delta,system,sheetId));
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar reserva",
@@ -256,74 +283,30 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
     }
   };
 
-  const handleSaveFields = async (fields: Record<string, unknown>) => {
-    if (!user || !canEdit) return;
-    setSaving(true);
-    try {
-      await saveGroupSheetSection(campaign.id, user.uid, fields, system, sheetId, sheet.vampire.boons);
-      pushToast({ title: "Ficha coletiva salva", variant: "success" });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao salvar",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setSaving(false);
-    }
+  const handleSaveFields = async (fields:Record<string,unknown>)=>{
+    if(!user || !canEdit)return;
+    queue.add({fields,before:fields["vampire.boons"]?sheet.vampire.boons:undefined});
+    void queue.flush();
   };
-
-  const handleCommitEditMode = async () => {
-    if (!user || !canEdit) return;
-    setSaving(true);
-    try {
-      const payload: Record<string, unknown> = {
-        name: draft.name.trim() || sheet.name,
-        subtitle: draft.subtitle,
-        imageUrl: draft.imageUrl,
-        locationId: draft.locationId,
-        notes: draft.notes,
-      };
-      if (membersEdited.current) payload.memberIds = draft.memberIds;
-      if (system === "vtm_v5" || system === "vtm_v20") {
-        for (const key of ["chasse", "lien", "portillon"] as const) {
-          if (draft.vampire.domain[key] !== initialDomain.current[key]) {
-            payload[`vampire.domain.${key}`] = draft.vampire.domain[key];
-          }
-        }
-        payload["vampire.coterieType"] = draft.vampire.coterieType;
-        payload["vampire.coteriePointsTotal"] = draft.vampire.coteriePointsTotal;
-        payload["vampire.backgrounds"] = draft.vampire.backgrounds;
-        payload["vampire.meritsAndFlaws"] = draft.vampire.meritsAndFlaws;
-        if(JSON.stringify(initialBoons.current)!==JSON.stringify(draft.vampire.boons)) payload["vampire.boons"] = draft.vampire.boons;
-      } else if (system === "assimilacao") {
-        payload["assimilacao.residentNpcIds"] = draft.assimilacao.residentNpcIds;
-        payload["assimilacao.threats"] = draft.assimilacao.threats;
-        payload["assimilacao.stockpile"] = draft.assimilacao.stockpile;
-      } else {
-        payload["team.rankOrTier"] = draft.team.rankOrTier;
-        payload["team.resources"] = draft.team.resources;
-        payload["team.inventory"] = draft.team.inventory;
-        payload["team.contactsAndLeads"] = draft.team.contactsAndLeads;
-      }
-
-      await saveGroupSheetSection(campaign.id, user.uid, payload, system, sheetId, initialBoons.current);
-      setEditMode(false);
-      pushToast({ title: "Alterações salvas", variant: "success" });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao salvar ficha coletiva",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
+  useEffect(()=>{
+    if (!editMode || !canEdit || imageUploading) return;
+    const previous=baseline.current;
+    const fields=editableFields(previous,draft,system,membersEdited.current);
+    if(!Object.keys(fields).length)return;
+    baseline.current=draft;
+    queue.add({fields,before:fields["vampire.boons"]?previous.vampire.boons:undefined});
+    clearTimeout(timer.current);
+    timer.current=setTimeout(()=>void queue.flush(),400);
+  },[draft,editMode,canEdit,imageUploading,system,queue]);
+  function handleCommitEditMode(){
+    clearTimeout(timer.current);
+    void queue.flush();
+    setEditMode(false);
+  }
 
   function startEditing(image: boolean) {
     membersEdited.current = false;
-    initialDomain.current = sheet.vampire.domain; initialBoons.current = sheet.vampire.boons;
+    baseline.current=sheet;
     setFocusImage(image);
     setImageUploading(false);
     setDraft(sheet);
@@ -352,7 +335,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
     <div className="group-sheet mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-24 sm:px-6"
       data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : (system === "generic" || system === "etmos") ? campaign.theme : "crimson-gothic"}>
       <GroupSheetPicker campaignId={campaign.id} system={system} selected={sheet} onSelect={selectSheet}
-        locked={editMode || saving} canCreate={isStoryteller} />
+        locked={editMode} canCreate={isStoryteller} />
       <GroupHero campaign={campaign} sheet={activeSheet} label={sysMeta.groupSheetLabel}>
           {linkedLocation && (
             <>
@@ -397,28 +380,23 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
               )}
             </button>
 
+          {canEdit && <span role="status">
+            {status==="error"?<>
+              <button onClick={()=>void queue.flush()}>Falha ao salvar · Tentar novamente</button>
+              <button onClick={()=>{queue.discard();setEditMode(false);}}>Descartar pendências</button>
+            </> :pending||status==="saving"?"Salvando…":editMode?"Salvamento automático":status==="saved"?"Salvo":null}
+          </span>}
           {canEdit ? (
             editMode ? (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={saving || imageUploading}
-                  onClick={() => {
-                    setDraft(sheet);
-                    setEditMode(false);
-                  }}
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={saving || imageUploading}
+                  disabled={imageUploading}
                   onClick={handleCommitEditMode}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-foreground)] hover:opacity-90 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {saving ? "Salvando..." : "Salvar"}
+                  Concluir
                 </button>
               </div>
             ) : (
@@ -447,7 +425,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       </GroupHero>
 
       {editMode && (
-        <GroupImageEditor value={draft.imageUrl} focus={focusImage} disabled={saving}
+        <GroupImageEditor value={draft.imageUrl} focus={focusImage} disabled={!canEdit}
           onUploadingChange={setImageUploading}
           onChange={(imageUrl) => setDraft((prev) => ({ ...prev, imageUrl }))} />
       )}

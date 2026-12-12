@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -13,7 +13,9 @@ import { EtmosModal } from "./EtmosModal";
 import { Board, useBoard } from "./Board";
 import { Evolution, rewards } from "./Evolution";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { subscribeCharacter, updateCharacter, deleteCharacter } from "@/lib/firebase/characters";
+import { subscribeCharacter, deleteCharacter } from "@/lib/firebase/characters";
+import { liveChanges } from "./liveChanges";
+import { useCharacterWrites } from "../useCharacterAutoSave";
 import { commitEtmos } from "@/lib/firebase/etmos";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { setActiveCharacter, clearActiveCharacter } from "@/lib/dice/activeCharacter";
@@ -27,6 +29,7 @@ import {
   rest,
   attributes,
   normalizeEtmos,
+  packEtmos,
   tracks,
   type Etmos,
 } from "@/lib/systems/etmos";
@@ -69,7 +72,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   const cid = campaign.id,
     proezas = !!campaign.etmosProezas,
     base = "/c/" + cid;
-  const [char, setChar] = useState<CharacterData | null>(),
+  const [source, setChar] = useState<CharacterData | null>(),
     [error, setError] = useState("");
   const [draft, setDraft] = useState<Etmos | null>(null),
     [name, setName] = useState(""),
@@ -87,9 +90,63 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   const [effect, setEffect] = useState("");
   const [ask, setAsk] = useState(""),
     [secrets, setSecrets] = useState(false);
-  const original = useRef<Etmos | null>(null);
-  useEffect(() => subscribeCharacter(cid, id, setChar, (e) => setError(formatFirebaseError(e))), [cid, id]);
-  const editable = !!user && (isStoryteller || char?.userId === user.uid);
+  const original = useRef<{ data: Etmos; name: string; concept: string; avatar: string | null } | null>(null);
+  const [live, setLive] = useState<Etmos>();
+  const [pending, setPending] = useState(false);
+  const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(cid, id, pushToast, 450);
+  const [sync] = useState(() =>
+    liveChanges(
+      (fn) => commitEtmos(cid, id, fn),
+      (value, waiting) => {
+        setLive(value);
+        setPending(waiting);
+      },
+      (e) =>
+        pushToast({
+          title: "A alteração não foi aplicada",
+          description: e instanceof Error && !("code" in e) ? e.message : formatFirebaseError(e),
+          variant: "error",
+        }),
+    ),
+  );
+  useEffect(
+    () =>
+      subscribeCharacter(
+        cid,
+        id,
+        (incoming) => {
+          if (!incoming || (!isStoryteller && incoming.userId !== user?.uid)) {
+            discard();
+            sync.discard();
+            setDraft(null);
+            setPending(false);
+          }
+          if (incoming) sync.receive(normalizeEtmos(incoming.systemData));
+          setChar(incoming);
+        },
+        (e) => setError(formatFirebaseError(e)),
+      ),
+    [cid, id, sync, discard, user?.uid, isStoryteller],
+  );
+  const editable = !!user && (isStoryteller || source?.userId === user.uid);
+  const char = useMemo(() => source && overlay(source), [source, overlay, saveState, draft]);
+  useEffect(() => {
+    const prev = original.current;
+    if (!prev || !draft || !editable || !name.trim() || upload) return;
+    const patch: Record<string, unknown> = {};
+    for (const k of Object.keys(draft) as (keyof Etmos)[]) {
+      if (JSON.stringify(prev.data[k]) !== JSON.stringify(draft[k]))
+        patch[isSceneField(k) ? "scene." + k : k] = draft[k];
+    }
+    enqueue({
+      ...(prev.name !== name && { name }),
+      ...(prev.concept !== concept && { concept }),
+      ...(prev.avatar !== avatar && { avatarUrl: avatar }),
+      ...(prev.data.world !== draft.world && { clan: draft.world }),
+      ...(Object.keys(patch).length && { systemDataPatch: patch }),
+    });
+    original.current = { data: draft, name, concept, avatar };
+  }, [draft, editable, name, concept, avatar, upload, enqueue]);
   useEffect(() => {
     if (!char || !editable) return;
     setActiveCharacter({ id, campaignId: cid, name: char.name, system: "etmos" });
@@ -98,12 +155,16 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   if (error || char === null || (char && char.system !== "etmos"))
     return <p role="alert">{error || "Orador indisponível."}</p>;
   if (!char || !user) return <p role="status">Abrindo o grimório…</p>;
-  const d = normalizeEtmos(char.systemData);
+  const d =
+    live && saveState !== "idle" && saveState !== "saved"
+      ? normalizeEtmos(overlay({ ...char, systemData: packEtmos(live) }).systemData)
+      : (live ?? normalizeEtmos(char.systemData));
   async function run(task: () => Promise<void>) {
     if (saving.current || !editable) return;
     saving.current = true;
     setBusy(true);
     try {
+      await sync.flush();
       await task();
     } catch (e) {
       pushToast({
@@ -116,7 +177,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
       saving.current = false;
     }
   }
-  const change = (fn: (v: Etmos) => Etmos) => run(() => commitEtmos(cid, id, fn));
+  const change = (fn: (v: Etmos) => Etmos, group?: string) => editable && sync.add(fn, group);
   function roll(kind: string, label = "", etmosDifficulty?: number, etmosMagic = false, autoRoll = false) {
     requestDiceRoll({
       label,
@@ -131,23 +192,16 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     });
   }
   function save() {
-    if (!draft || !original.current) return;
-    const patch: Record<string, unknown> = {};
-    for (const k of Object.keys(draft) as (keyof Etmos)[]) {
-      if (JSON.stringify(original.current[k]) !== JSON.stringify(draft[k]))
-        patch[isSceneField(k) ? "scene." + k : k] = draft[k];
-    }
-    run(async () => {
-      await updateCharacter(cid, id, {
-        name,
-        concept,
-        avatarUrl: avatar,
-        clan: draft.world,
-        systemDataPatch: patch,
-      });
-      setDraft(null);
-    });
+    if (!name.trim() || upload) return;
+    flushPending();
+    setDraft(null);
   }
+  const savingText =
+    saveState === "error"
+      ? "Falha ao salvar"
+      : pending || busy || saveState === "saving"
+        ? "Salvando…"
+        : "Etmos";
   const { state } = fatigueInfo(d, proezas);
   const speaker = (
     <div className="et-studio">
@@ -178,8 +232,10 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
       <Meters
         d={d}
         proezas={proezas}
-        onStress={editable ? (target) => change((v) => adjust(v, "stress", target - v.stress)) : undefined}
-        onAdjust={editable ? (k, n) => change((v) => adjust(v, k, n)) : undefined}
+        onStress={
+          editable ? (target) => change((v) => adjust(v, "stress", target - v.stress), "stress") : undefined
+        }
+        onAdjust={editable ? (k, n) => change((v) => adjust(v, k, n), k) : undefined}
       />
       {editable && (
         <>
@@ -283,7 +339,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                     (d[k] === 25 && n > 0) ||
                     (d[k] === 25 && n < 0 && tracks.filter((t) => d[t] === 25).length <= d.bonuses.length)
                   }
-                  onClick={() => change((v) => ({ ...v, [k]: Math.min(25, Math.max(0, v[k] + n)) }))}
+                  onClick={() => change((v) => ({ ...v, [k]: Math.min(25, Math.max(0, v[k] + n)) }), k)}
                 >
                   {n === 5 ? "+1 ponto" : "Corrigir −1 marco"}
                 </button>
@@ -363,7 +419,8 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         backHref={base + "/characters"}
         backLabel="Oradores"
         treeLabel="Relações"
-        saveStatusText={busy ? "Salvando…" : "Etmos"}
+        saveStatusText={savingText}
+        onRetrySave={editable && saveState === "error" ? flushPending : undefined}
         headerStatus={
           <>
             {view.controls}
@@ -371,7 +428,12 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
               <button
                 className="btn-ghost-glass min-h-11 px-3"
                 onClick={() => {
-                  original.current = d;
+                  original.current = {
+                    data: d,
+                    name: char.name,
+                    avatar: char.avatarUrl ?? null,
+                    concept: char.concept || "",
+                  };
                   setDraft(d);
                   setName(char.name);
                   setAvatar(char.avatarUrl ?? null);
@@ -561,12 +623,9 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                 proezas={proezas}
                 busy={busy}
                 close={() => choose(undefined)}
-                commit={(apply) =>
-                  run(async () => {
-                    await commitEtmos(cid, id, apply);
-                    choose(undefined);
-                  })
-                }
+                commit={(apply) => {
+                  if (change(apply)) choose(undefined);
+                }}
               />
             )}
             {panel === "relations" && (
@@ -599,11 +658,20 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
               open={editable && !!draft}
               title="Editar orador"
               size="lg"
-              onClose={() => setDraft(null)}
+              onClose={save}
               footer={
-                <button className="et-mark" disabled={!name.trim() || busy || upload} onClick={save}>
-                  Salvar ficha
-                </button>
+                <>
+                  <span role="status">
+                    {!name.trim()
+                      ? "Preencha o nome"
+                      : savingText === "Etmos"
+                        ? "Salvamento automático"
+                        : savingText}
+                  </span>
+                  <button className="et-mark" disabled={!name.trim() || upload} onClick={save}>
+                    Concluir
+                  </button>
+                </>
               }
             >
               {draft && (

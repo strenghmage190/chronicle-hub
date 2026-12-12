@@ -19,7 +19,7 @@ export async function commitEtmos(
   const event = log
     ? doc(collection(db, "campaigns", campaign, secret ? "secretDiceLogs" : "diceLogs"))
     : null;
-  await runTransaction(db, async (tx) => {
+  return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     if (snap.data()?.system !== "etmos") throw Error("Orador indisponível.");
     const current = normalizeEtmos(snap.data()?.systemData);
@@ -29,6 +29,7 @@ export async function commitEtmos(
       markRoll(tx, log.rollerUid, event);
       tx.set(event, publicRollData(campaign, log));
     }
+    return { current, next };
   });
 }
 

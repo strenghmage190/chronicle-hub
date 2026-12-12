@@ -46,7 +46,13 @@ const GenericCharacterSheet = dynamic(
 );
 
 export function SystemCharacterSheet({ characterId }: { characterId: string }) {
-  const { campaign } = useCampaign();
+  const { campaign, member, isStoryteller } = useCampaign();
+  const scope = JSON.stringify([campaign.id, campaign.system, characterId, member.uid, isStoryteller]);
+  return <ScopedSheet key={scope} characterId={characterId} />;
+}
+
+function ScopedSheet({characterId}:{characterId:string}) {
+  const {campaign} = useCampaign();
   const system = campaign.system ?? "vtm_v5";
 
   if (system === "beyonders") {

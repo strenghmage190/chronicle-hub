@@ -41,7 +41,11 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   const openDiceRequested = params?.get("dados") === "1";
   const sheetRef = useMemo(() => doc(requireFirebaseDb(), "campaigns", campaign.id,
     "characters", characterId, "beyonders", "sheet"), [campaign.id, characterId]);
-  const [agent, setAgent] = useState<SheetProps["agent"] | null>(null);
+  type Agent = SheetProps["agent"];
+  const [snapshotAgent, setAgent] = useState<Agent | null>(null);
+  const [local, setLocal] = useState<Array<(value: Agent) => Agent>>([]);
+  const agent = useMemo(() => snapshotAgent && local.reduce((value, apply) => apply(value), snapshotAgent), [snapshotAgent, local]);
+  const inventoryWrites = useRef(Promise.resolve());
   const [secretRoll, setSecretRoll] = useState(false);
   useEffect(() => {
     if (!agent) return;
@@ -53,7 +57,17 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   const [saveStatus, setSaveStatus] = useState<SheetProps["saveStatus"]>("idle");
   const [permissions, setPermissions] = useState<Record<string, unknown>>({});
   const isMainStoryteller = campaign.storytellerId === member.uid;
-  const lastWrite = useRef(0);
+  const outstanding = useRef(0);
+  const failed = useRef(false);
+  const track = useCallback((apply: (value: Agent) => Agent, write: Promise<unknown>) => {
+    if (!outstanding.current++) failed.current = false;
+    setLocal(current => [...current, apply]);
+    setSaveStatus("saving");
+    void write.catch(() => { failed.current = true; }).finally(() => {
+      setLocal(current => current.filter(item => item !== apply));
+      if (!--outstanding.current) setSaveStatus(failed.current ? "error" : "saved");
+    });
+  }, []);
 
   useEffect(() => onSnapshot(sheetRef, (snapshot) => {
     if (!snapshot.exists()) {
@@ -107,8 +121,6 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   const writeFields = useCallback((prefix: string[], patch: Record<string, unknown>) => {
     const fields = Object.entries(patch).filter(([, value]) => value !== undefined);
     if (!fields.length) return;
-    const write = ++lastWrite.current;
-    setSaveStatus("saving");
     const [[first, value], ...rest] = fields;
     const args = rest.flatMap(([key, val]) =>
       [new FieldPath(...prefix, key), cleanSheetValue(val)]);
@@ -122,19 +134,18 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
       if (typeof patch.avatarUrl === "string" && patch.avatarUrl.length <= 1000) summary.avatarUrl = patch.avatarUrl;
       if (Object.keys(summary).length) batch.update(characterRef, { ...summary, updatedAt: serverTimestamp() });
     }
-    void batch.commit()
-      .then(() => { if (write === lastWrite.current) setSaveStatus("saved"); })
-      .catch(() => { setSaveStatus("error"); });
-  }, [sheetRef]);
+    const values = Object.fromEntries(fields);
+    track(current => prefix.length === 1
+      ? { ...current, ...values }
+      : { ...current, character: { ...current.character, ...values } }, batch.commit());
+  }, [sheetRef, track]);
 
   const updateAgent = useCallback((patch: Record<string, unknown>) => writeFields(["agent"], patch), [writeFields]);
   const updateCharacter = useCallback((patch: Record<string, unknown>) => {
     if (!patch.inventory || !agent) return writeFields(["agent", "character"], patch);
     const inventory = patch.inventory as Record<string, unknown>;
     const previousInventory = agent.character?.inventory ?? {};
-    const revision = ++lastWrite.current;
-    setSaveStatus("saving");
-    void runTransaction(requireFirebaseDb(), async tx => {
+    const write = inventoryWrites.current.then(() => runTransaction(requireFirebaseDb(), async tx => {
       const snap = await tx.get(sheetRef);
       if (!snap.exists()) throw new Error("Ficha indisponível.");
       const latest = snap.get("agent");
@@ -153,13 +164,18 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
       if (sheetRef.parent.parent && typeof patch.name === "string") {
         tx.update(sheetRef.parent.parent, { name: patch.name, updatedAt: serverTimestamp() });
       }
-    }).then(() => { if (revision === lastWrite.current) setSaveStatus("saved"); })
-      .catch(() => { if (revision === lastWrite.current) setSaveStatus("error"); });
-  }, [agent, sheetRef, writeFields]);
+    }));
+    inventoryWrites.current = write.catch(() => {});
+    track(current => ({
+      ...current,
+      character: { ...current.character, ...patch, inventory: { ...current.character?.inventory, ...inventory } },
+    }), write);
+  }, [agent, sheetRef, writeFields, track]);
   const saveNow = async () => {
     try {
+      await inventoryWrites.current;
       await waitForPendingWrites(requireFirebaseDb());
-      setSaveStatus(status => status === "error" ? status : "saved");
+      if (!outstanding.current) setSaveStatus(failed.current ? "error" : "saved");
     } catch { setSaveStatus("error"); }
   };
 

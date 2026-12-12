@@ -3,7 +3,8 @@
 import { Arsenal } from "@/components/compendium/Arsenal";
 import "./assim-sheet.css";
 
-import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
+import { useCharacterWrites } from "./useCharacterAutoSave";
+import { changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
   ArrowLeft,
@@ -58,7 +59,6 @@ import {
   adjustAssimilacaoPressureInSession,
   deleteCharacter,
   subscribeCharacter,
-  updateCharacter,
   manifestAssimilation,
   setAssimilacaoFavoriteRoll,
   updateAssimilacaoFields,
@@ -117,7 +117,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [data, setData] = useState<AssimilacaoSheetData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(campaign.id, characterId, pushToast);
   const [tab, setTab] = useState<AssimTab>("traits");
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [organicEffects, setOrganicEffects] = useState(true);
@@ -144,30 +144,17 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const [projectingAppearance, setProjectingAppearance] = useState(false);
   const [manifesting, setManifesting] = useState(false);
   const manifestLock = useRef(false);
-  const mutationBaseRef = useRef<AssimilacaoMutationItem[] | null>(null);
   const draftRef = useRef<AssimilacaoSheetData | null>(null);
-  const flushRef = useRef<(() => void) | null>(null);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingSystemPatchRef = useRef<Record<string, unknown>>({});
-  const pendingMetaRef = useRef<Partial<CharacterData>>({});
-
   useEffect(() => {
     setLoading(true);
-    setSaving(false);
     const unsub = subscribeCharacter(
       campaign.id,
       characterId,
       (doc) => {
-        setCharacter(doc);
-        if (doc?.assimilationMemorialAt) {
-          if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-          pendingSystemPatchRef.current = {};
-          pendingMetaRef.current = {};
-          mutationBaseRef.current = null;
-          flushRef.current = null;
-          setSaving(false);
-        }
-        draftRef.current = doc ? normalizeAssimilacaoData(applySheetFields(doc.systemData ?? {}, pendingSystemPatchRef.current)) : null;
+        if (!doc || doc.assimilationMemorialAt || (!isStoryteller && doc.userId !== user?.uid)) discard();
+        const current = doc && overlay(doc);
+        setCharacter(current);
+        draftRef.current = current ? normalizeAssimilacaoData(current.systemData) : null;
         setData(draftRef.current);
         setLoading(false);
       },
@@ -182,51 +169,12 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     );
     return () => {
       unsub();
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      flushRef.current?.();
     };
-  }, [campaign.id, characterId, pushToast]);
+  }, [campaign.id, characterId, pushToast, overlay, discard, user?.uid, isStoryteller]);
 
   const memorial = Boolean(character?.assimilationMemorialAt);
   const canEdit = Boolean(
     !memorial && character && user && (isStoryteller || character.userId === user.uid)
-  );
-
-  const persist = useCallback(
-    (fields: Record<string, unknown>, meta?: Partial<CharacterData>) => {
-      if (!canEdit) return;
-      Object.assign(pendingSystemPatchRef.current, fields);
-      if (meta) Object.assign(pendingMetaRef.current, meta);
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      setSaving(true);
-      const flush = async () => {
-        flushRef.current = null;
-        const systemDataPatch = { ...pendingSystemPatchRef.current };
-        const mutationBase = mutationBaseRef.current;
-        mutationBaseRef.current = null;
-        const metaPatch = { ...pendingMetaRef.current };
-        pendingSystemPatchRef.current = {};
-        pendingMetaRef.current = {};
-        try {
-          await updateCharacter(campaign.id, characterId, {
-            ...metaPatch,
-            ...(mutationBase && { mutationEdits: { before: mutationBase, after: systemDataPatch.mutations as AssimilacaoMutationItem[] } }),
-            ...(Object.keys(systemDataPatch).length > 0 ? { systemDataPatch } : {}),
-          });
-        } catch (err) {
-          pushToast({
-            title: "Erro ao salvar ficha",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
-        } finally {
-          setSaving(false);
-        }
-      };
-      flushRef.current = flush;
-      saveTimerRef.current = setTimeout(flush, 320);
-    },
-    [campaign.id, canEdit, characterId, pushToast]
   );
 
   const patchData = useCallback(
@@ -237,10 +185,14 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       draftRef.current = next;
       setData(next);
       const fields = changedSheetFields(prev, next);
-      if (fields.mutations) mutationBaseRef.current ??= prev.mutations;
-      persist(fields, meta);
+      if (meta) setCharacter(current => current && { ...current, ...meta });
+      enqueue({
+        ...meta,
+        ...(!!fields.mutations && {mutationEdits: {before: prev.mutations, after: next.mutations}}),
+        ...(Object.keys(fields).length && {systemDataPatch: fields}),
+      });
     },
-    [canEdit, persist]
+    [canEdit, enqueue]
   );
 
   const handleDelete = async () => {
@@ -503,7 +455,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 label="Retrato do infectado"
                 value={character.avatarUrl ?? null}
                 onChange={(url) => {
-                  void updateCharacter(campaign.id, character.id, { avatarUrl: url });
+                  patchData(d => d, { avatarUrl: url });
                 }}
               />
             </div>
@@ -516,10 +468,10 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 <input
                   type="text"
                   defaultValue={character.name}
-                  onBlur={(e) => {
+                  onChange={(e) => {
                     const v = e.target.value.trim();
                     if (v && v !== character.name) {
-                      void updateCharacter(campaign.id, character.id, { name: v });
+                      patchData(d => d, { name: v });
                     }
                   }}
                   className="input-dark mt-1 w-full rounded-[var(--radius-control)] px-3 py-1.5 text-sm font-bold"
@@ -1740,7 +1692,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           lockDesktopViewport
           arsenalAction={!memorial && <Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
-          saveStatusText={memorial ? "Memorial · Somente leitura" : saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
+          onRetrySave={canEdit && saveState === "error" ? flushPending : undefined}
+          saveStatusText={saveState === "error" ? "Falha ao salvar" : memorial ? "Memorial · Somente leitura" : saveState === "saving" ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
           toolbar={canEdit && <AssimilacaoFavoriteRolls
             data={data}
             onRoll={rollFavorite}

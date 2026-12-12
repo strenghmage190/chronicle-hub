@@ -3,6 +3,7 @@
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
 import "./ordem-sheet.css";
 
+import { useCharacterWrites } from "./useCharacterAutoSave";
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
@@ -57,13 +58,11 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { rollOrdemCheck } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
-import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   adjustOrdemResource,
   deleteCharacter,
   subscribeCharacter,
-  updateCharacter,
 } from "@/lib/firebase/characters";
 import {
   ORDEM_ATTRIBUTES,
@@ -123,7 +122,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(campaign.id, characterId, pushToast);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [centerTab, setCenterTab] = useState<OrdemCenterTab>("rituals");
@@ -167,11 +166,6 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [castingRitualId, setCastingRitualId] = useState<string | null>(null);
 
   const prevRef = useRef<CharacterData | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRef = useRef<Partial<CharacterData>>({});
-  const flushRef = useRef<(() => void) | null>(null);
-  const pendingSystemRef = useRef<Record<string, unknown>>({});
-
   useEffect(() => {
     setLoading(true);
     const unsub = subscribeCharacter(
@@ -180,6 +174,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       (incoming) => {
         setLoading(false);
         if (!incoming) {
+          discard();
           setCharacter(null);
           return;
         }
@@ -203,10 +198,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           }
         }
         prevRef.current = incoming;
-        setCharacter({
-          ...incoming, ...pendingRef.current,
-          systemData: applySheetFields(incoming.systemData ?? {}, pendingSystemRef.current),
-        });
+        if (!isStoryteller && incoming.userId !== user?.uid) discard();
+        setCharacter(overlay(incoming));
       },
       (err) => {
         setLoading(false);
@@ -224,10 +217,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     return () => {
       unsub();
       unsubMembers();
-      if (timerRef.current) clearTimeout(timerRef.current);
-      flushRef.current?.();
     };
-  }, [campaign.id, characterId, isStoryteller, pushToast]);
+  }, [campaign.id, characterId, isStoryteller, pushToast, overlay, discard, user?.uid]);
 
   const canEdit = Boolean(
     character && (isStoryteller || (user && character.userId === user.uid))
@@ -254,45 +245,17 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const queuePatch = useCallback(
     (restPatch: Partial<CharacterData>, immediate = false, fields: Record<string, unknown> = {}) => {
       if (!character || !canEdit) return;
-      Object.assign(pendingSystemRef.current, fields);
       setCharacter((prev) => prev && ({
         ...prev,
         ...restPatch,
         systemData: applySheetFields(prev.systemData ?? {}, fields),
       }));
-      pendingRef.current = { ...pendingRef.current, ...restPatch };
-      setSaveState("saving");
-      if (timerRef.current) clearTimeout(timerRef.current);
-
-      const flush = async () => {
-        flushRef.current = null;
-        const toSave = {
-          ...pendingRef.current,
-          ...(Object.keys(pendingSystemRef.current).length > 0
-            ? { systemDataPatch: { ...pendingSystemRef.current } }
-            : {}),
-        };
-        pendingRef.current = {};
-        pendingSystemRef.current = {};
-        try {
-          await updateCharacter(campaign.id, character.id, toSave);
-          setSaveState("saved");
-          setTimeout(() => setSaveState("idle"), 1500);
-        } catch (err) {
-          setSaveState("idle");
-          pushToast({
-            title: "Erro ao salvar",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
-        }
-      };
-
-      flushRef.current = flush;
-      if (immediate) void flush();
-      else timerRef.current = setTimeout(() => void flush(), 550);
+      enqueue({
+        ...restPatch,
+        ...(Object.keys(fields).length && {systemDataPatch:fields}),
+      },immediate);
     },
-    [campaign.id, canEdit, character, pushToast]
+    [canEdit, character, enqueue]
   );
 
   const filteredSkills = useMemo(() => {
@@ -333,7 +296,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     );
   }
 
-  const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
+  const currentCharacter = character;
   const ordem = normalizeOrdemData(currentCharacter.systemData);
   const updateOrdem = (patch: Partial<OrdemSystemData>, immediate = false) => {
     queuePatch({}, immediate, changedSheetFields(ordem, patch));
@@ -2032,7 +1995,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
       backHref={`/c/${campaign.id}/characters`}
       backLabel="Fichas"
-      saveStatusText={canEdit ? saveStatusText : "Somente leitura"}
+      onRetrySave={canEdit && saveState==="error" ? flushPending : undefined}
+      saveStatusText={saveState==="error" ? "Falha ao salvar" : canEdit ? saveStatusText : "Somente leitura"}
       headerStatus={
         <button
           type="button"

@@ -1,14 +1,13 @@
 "use client";
 
 import { EyeOff, Lock, Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useRef, useSyncExternalStore } from "react";
+import { createPatchQueue } from "./characterSaveQueue";
+import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import {
-  saveStorytellerSecret,
-  subscribeStorytellerSecret,
-} from "@/lib/firebase/characters";
+import { saveStorytellerSecret, subscribeStorytellerSecret } from "@/lib/firebase/characters";
 import type { SecretEntityType } from "@/lib/v5/types";
 
 interface SecretNotesPanelProps {
@@ -18,77 +17,130 @@ interface SecretNotesPanelProps {
   entityTitle?: string;
 }
 
-export function SecretNotesPanel({
+export function SecretNotesPanel(props: SecretNotesPanelProps) {
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <ScopedNotes
+      key={JSON.stringify([user.uid, props.campaignId, props.entityType, props.entityId])}
+      {...props}
+      uid={user.uid}
+    />
+  );
+}
+
+function ScopedNotes({
   campaignId,
   entityType,
   entityId,
   entityTitle,
-}: SecretNotesPanelProps) {
-  const { user } = useAuth();
+  uid,
+}: SecretNotesPanelProps & { uid: string }) {
   const { pushToast } = useToast();
-  const [content, setContent] = useState("");
-  const [savedContent, setSavedContent] = useState("");
+  const [manual, setManual] = useState<string>();
+  const [saved, setSaved] = useState("");
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const automatic = entityType === "character" || entityType === "group";
+  const queue = useMemo(
+    () =>
+      createPatchQueue(
+        async ({ content }: { content: string }) => {
+          try {
+            await saveStorytellerSecret({ campaignId, entityType, entityId, content, updatedBy: uid });
+          } catch (err) {
+            pushToast({
+              title: "Erro ao salvar segredos",
+              description: formatFirebaseError(err),
+              variant: "error",
+            });
+            throw err;
+          }
+        },
+        (_, next) => next,
+      ),
+    [campaignId, entityType, entityId, uid, pushToast],
+  );
+  useSyncExternalStore(queue.subscribe, queue.getVersion, queue.getVersion);
+  const pending = queue.getPatch().content;
   useEffect(() => {
     setLoading(true);
-    const unsub = subscribeStorytellerSecret(
+    setError("");
+    return subscribeStorytellerSecret(
       campaignId,
       entityType,
       entityId,
       (secret) => {
-        const next = secret?.content ?? "";
-        setContent(next);
-        setSavedContent(next);
+        setSaved(secret?.content ?? "");
         setLoading(false);
       },
       (err) => {
+        queue.discard();
+        setManual(undefined);
+        setSaved("");
+        setError(formatFirebaseError(err));
         setLoading(false);
-        pushToast({
-          title: "Erro ao carregar segredos",
-          description: formatFirebaseError(err),
-          variant: "error",
-        });
-      }
+      },
     );
-    return () => unsub();
-  }, [campaignId, entityType, entityId, pushToast]);
-
-  const isDirty = content !== savedContent;
-
-  const handleSave = async () => {
-    if (!user) return;
-    setSaving(true);
-    try {
-      await saveStorytellerSecret({
-        campaignId,
-        entityType,
-        entityId,
-        content,
-        updatedBy: user.uid,
-      });
-      setSavedContent(content);
-      pushToast({
-        title: "Segredos do Mestre salvos",
-        variant: "success",
-      });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao salvar segredos",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return <SecretNotesView entityTitle={entityTitle} content={content} loading={loading}
-    saving={saving} isDirty={isDirty} onChange={setContent} onSave={handleSave} />;
+  }, [campaignId, entityType, entityId, queue, retry]);
+  useEffect(() => {
+    if (!automatic) return;
+    const flush = () => {
+      clearTimeout(timer.current);
+      void queue.flush();
+    };
+    const detach = attachTabHideFlush(flush);
+    return () => {
+      detach();
+      flush();
+    };
+  }, [queue, automatic]);
+  if (error)
+    return (
+      <div role="alert">
+        {error} <button onClick={() => setRetry((n) => n + 1)}>Tentar novamente</button>
+      </div>
+    );
+  return (
+    <SecretNotesView
+      entityTitle={entityTitle}
+      content={manual ?? pending ?? saved}
+      loading={loading}
+      saving={queue.getState() === "saving"}
+      isDirty={manual !== undefined || pending !== undefined}
+      onChange={(content) => {
+        if (!automatic) {
+          setManual(content);
+          return;
+        }
+        queue.add({ content });
+        if (automatic) {
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => void queue.flush(), 450);
+        }
+      }}
+      onSave={() => {
+        if (manual !== undefined) {
+          queue.add({ content: manual });
+          setManual(undefined);
+        }
+        void queue.flush();
+      }}
+    />
+  );
 }
 
-export function SecretNotesView({ entityTitle, content, loading = false, saving = false, isDirty, onChange, onSave }: {
+export function SecretNotesView({
+  entityTitle,
+  content,
+  loading = false,
+  saving = false,
+  isDirty,
+  onChange,
+  onSave,
+}: {
   entityTitle?: string;
   content: string;
   loading?: boolean;
@@ -127,7 +179,7 @@ export function SecretNotesView({ entityTitle, content, loading = false, saving 
           />
           <div className="flex items-center justify-between">
             <span className="text-xs text-[var(--text-muted)]">
-              {isDirty ? "Alterações não salvas" : "Sincronizado"}
+              {saving ? "Salvando…" : isDirty ? "Alterações não salvas" : "Sincronizado"}
             </span>
             <button
               type="button"

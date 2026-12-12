@@ -3,6 +3,7 @@
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
 import "./generic-sheet.css";
 
+import { useCharacterWrites } from "./useCharacterAutoSave";
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
@@ -29,13 +30,10 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers, updateCampaignSettings } from "@/lib/firebase/campaigns";
 import {
-  adjustGenericResource,
   deleteCharacter,
   subscribeCharacter,
-  updateCharacter,
 } from "@/lib/firebase/characters";
 import {
   applyGenericResourceDelta,
@@ -62,17 +60,11 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(campaign.id, characterId, pushToast);
   const [activeTab, setActiveTab] = useState<GenericTab>("stats");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
   const prevRef = useRef<CharacterData | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRef = useRef<Partial<CharacterData>>({});
-  const resourceBaseRef = useRef<GenericSystemData["resources"] | null>(null);
-  const flushRef = useRef<(() => void) | null>(null);
-  const pendingSystemRef = useRef<Record<string, unknown>>({});
-
   useEffect(() => {
     setLoading(true);
     const unsub = subscribeCharacter(
@@ -81,6 +73,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
       (incoming) => {
         setLoading(false);
         if (!incoming) {
+          discard();
           setCharacter(null);
           return;
         }
@@ -109,10 +102,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           }
         }
         prevRef.current = incoming;
-        setCharacter({
-          ...incoming, ...pendingRef.current,
-          systemData: applySheetFields(incoming.systemData ?? {}, pendingSystemRef.current),
-        });
+        if (!isStoryteller && incoming.userId !== user?.uid) discard();
+        setCharacter(overlay(incoming));
       },
       (err) => {
         setLoading(false);
@@ -129,10 +120,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
     return () => {
       unsub();
       unsubMembers();
-      if (timerRef.current) clearTimeout(timerRef.current);
-      flushRef.current?.();
     };
-  }, [campaign.id, characterId, isStoryteller, pushToast]);
+  }, [campaign.id, characterId, isStoryteller, pushToast, overlay, discard, user?.uid]);
 
   const canEdit = Boolean(
     character && (isStoryteller || (user && character.userId === user.uid))
@@ -157,52 +146,18 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   const queuePatch = useCallback(
     (restPatch: Partial<CharacterData>, immediate = false, fields: Record<string, unknown> = {}) => {
       if (!character || !canEdit) return;
-      Object.assign(pendingSystemRef.current, fields);
       setCharacter((prev) => prev && ({
         ...prev,
         ...restPatch,
         systemData: applySheetFields(prev.systemData ?? {}, fields),
       }));
-      pendingRef.current = { ...pendingRef.current, ...restPatch };
-      setSaveState("saving");
-      if (timerRef.current) clearTimeout(timerRef.current);
-
-      const flush = async () => {
-        flushRef.current = null;
-        const toSave = {
-          ...pendingRef.current,
-          ...(resourceBaseRef.current && {
-            resourceEdits: {
-              before: resourceBaseRef.current,
-              after: pendingSystemRef.current.resources as GenericSystemData["resources"],
-            },
-          }),
-          ...(Object.keys(pendingSystemRef.current).length > 0
-            ? { systemDataPatch: { ...pendingSystemRef.current } }
-            : {}),
-        };
-        resourceBaseRef.current = null;
-        pendingRef.current = {};
-        pendingSystemRef.current = {};
-        try {
-          await updateCharacter(campaign.id, character.id, toSave);
-          setSaveState("saved");
-          setTimeout(() => setSaveState("idle"), 1500);
-        } catch (err) {
-          setSaveState("idle");
-          pushToast({
-            title: "Erro ao salvar",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
-        }
-      };
-
-      flushRef.current = flush;
-      if (immediate) void flush();
-      else timerRef.current = setTimeout(() => void flush(), 550);
+      enqueue({
+        ...restPatch,
+        ...(!!fields.resources && {resourceEdits:[{before:normalizeGenericData(character.systemData).resources,after:fields.resources as GenericSystemData["resources"]}]}),
+        ...(Object.keys(fields).length && {systemDataPatch:fields}),
+      },immediate);
     },
-    [campaign.id, canEdit, character, pushToast]
+    [canEdit, character, enqueue]
   );
 
   if (loading) {
@@ -229,11 +184,10 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   }
 
   // Include not-yet-saved patches so rapid +/- clicks build on the latest values.
-  const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
+  const currentCharacter = character;
   const generic = normalizeGenericData(currentCharacter.systemData);
   const updateGeneric = (patch: Partial<GenericSystemData>, immediate = false) => {
     const fields = changedSheetFields(generic, patch);
-    if (fields.resources) resourceBaseRef.current ??= generic.resources;
     queuePatch({}, immediate, fields);
   };
 
@@ -248,13 +202,9 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         systemData: nextGeneric as unknown as Record<string, unknown>,
       };
     });
-    void adjustGenericResource(campaign.id, character.id, resourceId, delta).catch((err) => {
-      if (prevRef.current) setCharacter(prevRef.current);
-      pushToast({
-        title: "Erro ao atualizar recurso",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+    enqueue({
+      resourceEdits: [{resourceId, delta}],
+      systemDataPatch: {resources: applyGenericResourceDelta(generic,resourceId,delta).resources},
     });
   };
 
@@ -364,6 +314,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
 
           {!canEdit ? (
             <span className="text-xs text-[var(--text-secondary)]">Somente leitura</span>
+          ) : saveState === "error" ? (
+            <button onClick={flushPending}>Falha ao salvar · Tentar novamente</button>
           ) : saveState === "saving" ? (
             <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Salvando...

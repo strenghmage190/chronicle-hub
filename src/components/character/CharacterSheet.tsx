@@ -227,7 +227,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
   }, []);
 
-  const { saveState, queuePatch, flushPending, overlay } = useCharacterAutoSave({
+  const { saveState, queuePatch, flushPending, overlay, discard } = useCharacterAutoSave({
     campaignId: campaign.id,
     characterId,
     canEdit: canEdit && character?.id === characterId,
@@ -244,6 +244,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       (incoming) => {
         setLoading(false);
         if (!incoming) {
+          discard();
           setCharacter(null);
           return;
         }
@@ -278,6 +279,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         }
 
         prevSnapshotRef.current = incoming;
+        if (!isStoryteller && incoming.userId !== user?.uid) discard();
         setCharacter(overlay(incoming));
       },
       (err) => {
@@ -298,7 +300,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       unsub();
       unsubMembers();
     };
-  }, [campaign.id, characterId, isStoryteller, pushToast, overlay]);
+  }, [campaign.id, characterId, isStoryteller, pushToast, overlay, discard, user?.uid]);
 
   const [arrivalFor, setArrivalFor] = useState<string>();
   const hasCharacter = character?.id === characterId;

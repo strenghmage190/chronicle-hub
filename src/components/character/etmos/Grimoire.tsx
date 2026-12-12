@@ -185,13 +185,11 @@ export function Grimoire({
     setSilent(false);
   };
   function save() {
-    run(async () => {
-      await commitEtmos(campaign, id, (current) => ({
-        ...(active.etmosPrepared ? prepare(current, scene.key, primary) : current),
-        spells: [...current.spells.filter((p) => key(p) !== key(phrase)), phrase],
-      }));
-      setStatus(active.etmosPrepared ? "Frase preparada." : "Frase guardada.");
-    });
+    change((current) => ({
+      ...(active.etmosPrepared ? prepare(current, scene.key, primary) : current),
+      spells: [...current.spells.filter((p) => key(p) !== key(phrase)), phrase],
+    }));
+    setStatus("");
   }
   function apply() {
     run(async () => {
@@ -649,13 +647,11 @@ export function Grimoire({
             <button
               disabled={busy}
               onClick={() =>
-                run(() =>
-                  commitEtmos(campaign, id, (current) => ({
-                    ...current,
-                    prepared: current.prepared.filter((k) => k !== key(p)),
-                    spells: current.spells.filter((x) => key(x) !== key(p)),
-                  })),
-                )
+                change((current) => ({
+                  ...current,
+                  prepared: current.prepared.filter((k) => k !== key(p)),
+                  spells: current.spells.filter((x) => key(x) !== key(p)),
+                }))
               }
             >
               Remover

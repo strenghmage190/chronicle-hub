@@ -209,7 +209,7 @@ export async function updateCharacter(
   characterId: string,
   partial: Partial<Omit<CharacterData, "id" | "campaignId" | "createdAt">> & {
     systemDataPatch?: Record<string, unknown>;
-    resourceEdits?: { before: GenericResourceBar[]; after: GenericResourceBar[] };
+    resourceEdits?: Array<{ before: GenericResourceBar[]; after: GenericResourceBar[] } | { resourceId: string; delta: number }>;
     mutationEdits?: { before: AssimilacaoMutationItem[]; after: AssimilacaoMutationItem[] };
   }
 ): Promise<void> {
@@ -336,9 +336,15 @@ export async function updateCharacter(
       if (!snap.exists()) throw new Error("Ficha não encontrada.");
       const system = snap.data().systemData;
       const rows: Record<string, unknown> = {};
-      if (resourceEdits) rows["systemData.resources"] = mergeSheetRows(
-        resourceEdits.before, resourceEdits.after, normalizeGenericData(system).resources
-      );
+      if (resourceEdits) {
+        let data = normalizeGenericData(system);
+        for (const edit of resourceEdits) {
+          data = "delta" in edit
+            ? applyGenericResourceDelta(data, edit.resourceId, edit.delta)
+            : { ...data, resources: mergeSheetRows(edit.before, edit.after, data.resources) };
+        }
+        rows["systemData.resources"] = data.resources;
+      }
       if (mutationEdits) rows["systemData.mutations"] = mergeSheetRows(
         mutationEdits.before, mutationEdits.after, normalizeAssimilacaoData(system).mutations
       );
