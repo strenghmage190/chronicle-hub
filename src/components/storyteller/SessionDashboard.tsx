@@ -705,6 +705,8 @@ export function SessionDashboard() {
              <p>Uma reação por adversário até seu próximo turno. Magia de reação não fere e termina com a resposta. Contra ataque não mágico, limite a Trivial ou Regular, salvo Reflexos Mágicos.</p>
              <p>Estresse por grau · 0 / 1 / 2 / 4 / 7. Ao concluir uma categoria, cada colega pode marcar um ponto em uma categoria à escolha.</p>
              <label><input type="checkbox" disabled={campaign.storytellerId!==user?.uid} checked={!!campaign.etmosProezas} onChange={e=>void setEtmosOptions(campaign.id,{etmosProezas:e.target.checked}).catch(err=>pushToast({title:formatFirebaseError(err),variant:"error"}))}/> Módulo de Proezas para toda a campanha</label>
+             <label><input type="checkbox" disabled={campaign.storytellerId!==user?.uid} checked={!!campaign.etmosStudy} onChange={e=>void setEtmosOptions(campaign.id,{etmosStudy:e.target.checked}).catch(err=>pushToast({title:formatFirebaseError(err),variant:"error"}))}/> Aprendizado fora da escola</label>
+             <label><input type="checkbox" disabled={campaign.storytellerId!==user?.uid} checked={!!campaign.etmosFamiliar} onChange={e=>void setEtmosOptions(campaign.id,{etmosFamiliar:e.target.checked}).catch(err=>pushToast({title:formatFirebaseError(err),variant:"error"}))}/> Familiares</label>
             </details>}
             <p className="mt-1 text-sm text-zinc-200">
               {occult && "O Trono Acima da Névoa Cinza · "}

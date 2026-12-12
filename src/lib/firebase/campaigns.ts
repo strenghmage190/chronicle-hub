@@ -341,6 +341,8 @@ export async function updateCampaignSettings(
       | "ecdiseCaseUrl"
       | "allowPlayerHomebrew"
       | "playerCartographyMode"
+      | "etmosFamiliar"
+      | "etmosStudy"
       | "etmosProezas"
       | "genericPresets"
     >
@@ -389,6 +391,8 @@ export async function updateCampaignSettings(
   if (patch.playerCartographyMode !== undefined) {
     sanitized.playerCartographyMode = Boolean(patch.playerCartographyMode);
   }
+  if (typeof patch.etmosFamiliar === "boolean") sanitized.etmosFamiliar = patch.etmosFamiliar;
+  if (typeof patch.etmosStudy === "boolean") sanitized.etmosStudy = patch.etmosStudy;
   if (typeof patch.etmosProezas === "boolean") sanitized.etmosProezas = patch.etmosProezas;
   if (patch.genericPresets !== undefined) {
     sanitized.genericPresets = patch.genericPresets.slice(0, 10).map((preset) => ({

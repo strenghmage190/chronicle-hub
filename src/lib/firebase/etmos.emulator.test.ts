@@ -38,15 +38,21 @@ it.skipIf(!host)(
         system: "etmos",
         theme: "etmos-mural",
       });
-      await updateCampaignSettings(id, { etmosProezas: true });
+      await updateCampaignSettings(id, { etmosProezas: true, etmosFamiliar: true, etmosStudy: true });
       const room = doc(db, "campaigns", id);
       expect((await getDocFromServer(room)).get("etmosProezas")).toBe(true);
+      expect((await getDocFromServer(room)).get("etmosStudy")).toBe(true);
+      await expect(updateDoc(room, { etmosFamiliar: 1 })).rejects.toMatchObject({
+        code: "permission-denied",
+      });
       await expect(updateDoc(room, { system: "etmos-not-valid" })).rejects.toMatchObject({
         code: "permission-denied",
       });
       db = player.connection;
       await joinCampaignByCode(player.user, inviteCode);
-      await expect(updateCampaignSettings(id, { etmosProezas: false })).rejects.toMatchObject({
+      await expect(
+        updateCampaignSettings(id, { etmosProezas: false, etmosStudy: false, etmosFamiliar: false }),
+      ).rejects.toMatchObject({
         code: "permission-denied",
       });
       const char = await createCharacter({

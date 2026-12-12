@@ -1,3 +1,46 @@
+export type Enchantment = {
+  id: string;
+  name: string;
+  effect: string;
+  phrase: string;
+  consumable: boolean;
+  target: number;
+  base: number;
+  sessions: number;
+  charges: number;
+  active: boolean;
+};
+function validItem(v: Enchantment) {
+  return (
+    v &&
+    [v.id, v.name, v.effect, v.phrase].every((x) => typeof x === "string") &&
+    [v.target, v.base, v.sessions, v.charges].every(Number.isSafeInteger) &&
+    v.target > 0 &&
+    v.sessions >= 0 &&
+    v.sessions <= 30 &&
+    v.charges >= 0 &&
+    typeof v.active === "boolean" &&
+    typeof v.consumable === "boolean"
+  );
+}
+const additions = () => ({
+  exam: "",
+  classReceived: false,
+  meal: "",
+  fed: false,
+  healing: 0,
+  familiar: "",
+  bond: 1,
+  gifts: [] as string[],
+  petDamage: 0,
+  petStress: 0,
+  petDays: 0,
+  calm: false,
+  studying: "",
+  evidence: [] as string[],
+  specialty: "",
+  items: [] as Enchantment[],
+});
 // Etmos, livro-base pp. 56–87, 118–120, 146–149, 181. Módulos pp. 40–46.
 export const attributes = ["Corpo", "Mente", "Alma"] as const;
 export type Attribute = (typeof attributes)[number];
@@ -9,10 +52,8 @@ export const tracks = ["Físico", "Mental", "Emocional"] as const;
 export const partitions = ["origins", "practice", "theory", "actions", "objects", "traits"] as const;
 export type Partition = (typeof partitions)[number];
 export type Phrase = { words: string; intent: string; grade: number; parts?: string[]; derived?: string };
-export type Etmos = Record<
-  Attribute | (typeof tracks)[number] | "level" | "stress" | "effort" | "wounds",
-  number
-> &
+export type Etmos = ReturnType<typeof additions> &
+  Record<Attribute | (typeof tracks)[number] | "level" | "stress" | "effort" | "wounds", number> &
   Record<Partition, string[]> & {
     bonuses: string[];
     world: string;
@@ -30,6 +71,7 @@ export type Etmos = Record<
   };
 export function initialEtmos(): Etmos {
   return {
+    ...additions(),
     Corpo: 2,
     Mente: 2,
     Alma: 2,
@@ -71,16 +113,18 @@ export function normalizeEtmos(input: unknown): Etmos {
       if (Array.isArray(v))
         Object.assign(result, {
           [key]: v.filter((x) =>
-            key === "spells"
-              ? x &&
-                typeof x.words === "string" &&
-                typeof x.intent === "string" &&
-                Number.isInteger(x.grade) &&
-                grades[x.grade] &&
-                (x.parts === undefined ||
-                  (Array.isArray(x.parts) && x.parts.every((p: unknown) => typeof p === "string"))) &&
-                (x.derived === undefined || typeof x.derived === "string")
-              : typeof x === "string",
+            key === "items"
+              ? validItem(x)
+              : key === "spells"
+                ? x &&
+                  typeof x.words === "string" &&
+                  typeof x.intent === "string" &&
+                  Number.isInteger(x.grade) &&
+                  grades[x.grade] &&
+                  (x.parts === undefined ||
+                    (Array.isArray(x.parts) && x.parts.every((p: unknown) => typeof p === "string"))) &&
+                  (x.derived === undefined || typeof x.derived === "string")
+                : typeof x === "string",
           ),
         });
     } else if (typeof fallback === "number") {
@@ -104,8 +148,12 @@ export function normalizeEtmos(input: unknown): Etmos {
 }
 export function limits(d: Etmos) {
   return {
-    stress: 4 + d.Alma + (d.origins.includes("Espírito forte") ? 2 : 0),
-    wounds: 4 + Math.floor(d.Corpo / 2) + Number(d.origins.includes("Atleta")),
+    stress: 4 + Number(d.meal === "Estresse") + d.Alma + (d.origins.includes("Espírito forte") ? 2 : 0),
+    wounds:
+      4 +
+      Number(d.meal === "Ferimentos") +
+      Math.floor(d.Corpo / 2) +
+      Number(d.origins.includes("Atleta")),
   };
 }
 export function fatigue(d: Etmos, proezas = false) {
@@ -197,11 +245,13 @@ export function rest(d: Etmos, full: boolean, medical: boolean, home: boolean) {
   const complete = full && home && !impaired;
   if (!complete && (d.partial || (!full && !home) || (impaired && (!full || !home))))
     throw Error("Sem recuperação. Verifique tratamento, mundo e descanso anterior.");
-  const wounds = Math.max(0, d.wounds - (complete ? 2 : 1) - (medical ? 2 : 0));
+  const wounds = Math.max(0, d.wounds - (complete ? 2 : 1) - (medical ? 2 : 0) - Number(!!d.meal));
   const wakes = d.wounds > limits(d).wounds && wounds <= limits(d).wounds;
   return {
     ...d,
     partial: !complete,
+    meal: "",
+    healing: complete ? 0 : d.healing,
     stress: (complete ? 0 : Math.max(0, d.stress - 3)) + (wakes ? 3 : 0),
     wounds,
   };
