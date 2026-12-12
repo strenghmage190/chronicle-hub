@@ -40,7 +40,7 @@
 /* Carta em pé, aro de leitura e régua celeste */
 [data-system=beyonders]{
  .card{max-width:310px;grid-template-areas:"code" "photo" "title" "action";padding:19px 18px 22px;gap:11px;
- text-align:center;color:#f9e3b6;background:#0a2c31;outline:1px solid #bd9d64;outline-offset:-8px;
+ text-align:center;color:#f9e3b6;background:#101d39;outline:1px solid #bd9d64;outline-offset:-8px;
  border-radius:12px;box-shadow:0 15px 25px #37251442;transition:transform .35s ease-out;
  transform:perspective(900px) rotateY(calc(var(--x,0) * 12deg)) rotateX(calc(var(--y,0) * -10deg)) translateY(calc(-3px * var(--lit)))}
  .card:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
@@ -89,14 +89,14 @@
 }
 /* Fólio com lacre e capitular */
 [data-system=vtm_v20]{
- .card{grid-template-areas:"code" "photo" "title" "action";gap:12px;justify-items:center;text-align:center;padding:22px 10px;background:radial-gradient(ellipse at center,#5b2830,#1c1019);border:5px double #ba9084}
- .print{width:66%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #ae7462,0 0 0 5px #2b1720,0 0 0 6px #90644e}
- .print::before{scale:calc(1.35 + var(--lit)*.05)}
+ .card{grid-template-areas:"code" "photo" "title" "action";gap:12px;justify-items:center;text-align:center;padding:22px 10px;background:radial-gradient(ellipse at center,#20483b,#061f19);border:5px double #b79958}
+ .print{width:66%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #bf9f5d,0 0 0 5px #06271e,0 0 0 6px #957a4f}
+ .print::before{scale:calc(1.35 + var(--lit)*.05);filter:grayscale(1) sepia(.6) hue-rotate(95deg) saturate(1.4)}
  .print i{inset:0;background:radial-gradient(ellipse at 35% 22%,#ffc79266,transparent 50%);opacity:var(--lit);transform:translate(calc(var(--x,0)*50%),calc(var(--y,0)*50%))}
- .open{font:italic 17px Georgia,serif;color:#ffbeae}
- .field span{border:4px double #b98c78;background:#21121c}
+ .open{font:italic 17px Georgia,serif;color:#e5c685}
+ .field span{border:4px double #a48951;background:#081e18}
  .field input{padding-left:58px;font:21px Georgia,serif}
- .field i{left:0;top:0;width:46px;height:100%;display:grid;place-items:center;background:#711e32;color:#ffe4c4;font:normal 30px Georgia,serif}
+ .field i{left:0;top:0;width:46px;height:100%;display:grid;place-items:center;background:#225243;color:#ffe4af;font:normal 30px Georgia,serif}
  .field i::after{inset:4px;border:1px solid;transform:scale(var(--lit))}
 }
 /* Janela topográfica e alvo móvel */
@@ -134,3 +134,39 @@
  @keyframes float-pollen{to{background-position:0 -71px,0 -87px}}
 }
 [data-fx=off] .card{transform:none}
+
+/* A seleção continua identificável sem a cor do tema. */
+[data-system=assimilacao]{
+ nav [aria-pressed=true]{border-bottom-style:dashed;background:#a57b3924;border-radius:15px 3px 0 0}
+ dialog{border-radius:4px 24px 7px 16px}
+ .scene::before{content:"";position:absolute;top:0;left:18%;width:26%;height:21px;rotate:-3deg;background:#d6b779a6}
+}
+[data-system=beyonders]{
+ nav [aria-pressed=true]::before{content:"✦ ";color:var(--accent)}
+ nav{border-radius:0 0 45% 10% / 0 0 7px 2px}
+ .card,dialog{border:1px solid #d1ac68;background-color:#0d1934}
+ .card::after,.scene::before{content:"";pointer-events:none;position:absolute;inset:5px;background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath fill='%23e4c586' d='M5 0L10 5 5 10 0 5Z'/%3E%3C/svg%3E") top left/9px 9px no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath fill='%23e4c586' d='M5 0L10 5 5 10 0 5Z'/%3E%3C/svg%3E") top right/9px 9px no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath fill='%23e4c586' d='M5 0L10 5 5 10 0 5Z'/%3E%3C/svg%3E") bottom left/9px 9px no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath fill='%23e4c586' d='M5 0L10 5 5 10 0 5Z'/%3E%3C/svg%3E") bottom right/9px 9px no-repeat;
+  border:1px solid #ddc18a73}
+ .field span{background:#172542;border-color:#ae9058}
+ .field i{color:#eece92}
+}
+[data-system=ordem_paranormal]{
+ nav [aria-pressed=true]{background:#e8d8ac;border:1px solid #786544;border-bottom:4px solid;border-radius:6px 6px 0 0}
+ dialog .copy{border-top:8px solid #0c0e0e}
+ .scene::before{content:"";position:absolute;inset:9px;pointer-events:none;
+ background:linear-gradient(#e1d2bc,#e1d2bc) top left,linear-gradient(#e1d2bc,#e1d2bc) bottom right;
+ background-size:22px 2px;background-repeat:no-repeat}
+}
+[data-system=vtm_v5] nav [aria-pressed=true]{border:0;background:linear-gradient(115deg,#83182d 86%,transparent 87%);color:#fff3e3;padding-right:25px}
+[data-system=vtm_v20]{
+ background-image:repeating-linear-gradient(132deg,transparent 0 64px,#abccaa0b 65px,transparent 71px 103px),radial-gradient(ellipse at 17% 20%,#24544080,transparent 52%);
+ nav{border-bottom:3px double #c7ab69}
+ nav [aria-pressed=true]{border:1px solid #d2b56f;border-bottom:0;background:#153d31}
+ nav [aria-pressed=true]::before{content:"☥ ";font-size:19px}
+ .levels span{border-color:#c9ae7244}
+ .sangue .marcas i{height:auto;aspect-ratio:1;border-radius:0 50% 50%;rotate:45deg;scale:.76}
+}

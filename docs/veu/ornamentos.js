@@ -35,7 +35,7 @@ function gravura(id) {
   },
   vtm_v20(){
    return aro(108,48)+repeat(10,i=>`<g transform="rotate(${36*i} 160 124)">${linha('M160 124C60 28 247 7 160 124Q173 84 160 40Q148 79 160 124',i*.09)}</g>`)+
-    `<circle cx="160" cy="124" r="32" fill="#781724"/>`+estrela(160,124,25,.9)
+    `<circle cx="160" cy="124" r="32" fill="#083222"/>`+linha("M160 122C121 82 199 82 160 122V149M142 122H178",.7)
   },
   generic(){
    return repeat(8,i=>`<path opacity=".38" d="M${20+i*40} 16V232M8 ${18+i*30}H312"/>`)+aro(104,36)+aro(69,12)+aro(35,12)+

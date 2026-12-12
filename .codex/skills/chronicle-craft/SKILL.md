@@ -7,6 +7,10 @@ description: Planeja, projeta e implementa telas, fichas, Escudo do Mestre, moda
 
 Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN.md](../../../DESIGN.md) é a fonte única da verdade para o contrato visual, `src/styles/` define os tokens reais importados por `src/app/globals.css`, as fichas têm folhas dedicadas (`v5-hunger-sheet.css`, `v20-codex-sheet.css`, `ordem-sheet.css`, `assim-sheet.css`, `generic-sheet.css`) e `/devkit` mostra o contrato aplicado ao vivo.
 
+## Material da edição
+
+Para cards de habilidades, abas, modais e recursos, consulte a linha do sistema em [Identidade em jogo](../../../DESIGN.md#identidade-em-jogo) e a seção correspondente da [leitura visual dos livros](../../../docs/veu/livros.md). Confira o recorte local indicado em `pdfs/atlas/` se disponível. Extraia uma decisão de hierarquia e uma de material para a tela. Preserve a separação entre níveis e pontos no cabo de guerra e entre a laca de V5 e a filigrana sobre mármore verde de V20.
+
 ## 1. Inventário rápido (antes de inventar)
 
 1. Siga o [AGENTS.md](../../../AGENTS.md): crie uma branch a partir da `main` antes de editar e consulte `CONTEXTO.md`.
@@ -31,7 +35,7 @@ Em criações e redesenhos, compare mentalmente duas composições com hierarqui
 |---|---|
 | Hub e Wiki | Deixe a imagem do capítulo ocupar a margem do verbete. Traga uma cor da capa para o índice ativo. Sem imagem, componha uma abertura tipográfica com data e título em escalas distintas. |
 | V5 | Corte o retrato junto à lombada escura da página, alinhe o nome em osso ao olhar e concentre o carmesim na Fome. Trate Pilares como fotos anotadas. |
-| V20 | Faça uma página de códice com colunas de perícias e uma régua de sangue rubi. Use o Ankh em marca d’água no espaço livre. |
+| V20 | Faça uma página de códice com colunas de perícias e gotas de sangue rubi. Use o Ankh em marca d’água no espaço livre. |
 | Ordem | Faça as abas do dossiê organizarem as seções. Use tinta azul-petróleo na indexação e um carimbo para o estado da missão. Confira Ardósia e Papel Manila. |
 | Assimilação | Ancore as anotações na prancha anatômica. Diferencie terreno em musgo e marcas de desgaste em ferrugem. |
 | Beyonders | Ponha a carta em primeiro plano sobre azul profundo. Ligue etapas por uma constelação prateada. O latão pode aparecer só na gravação do arcano. |

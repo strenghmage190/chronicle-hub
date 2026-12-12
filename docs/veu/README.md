@@ -30,6 +30,10 @@ A [história da produção de A Bruxa de Blair](https://www.theguardian.com/cult
 
 Na abertura de uma evidência, uma lanterna ilumina uma cadeira vazia no meio da mata. A fita tem horário, uma lacuna no áudio e uma anotação de quem ouviu. Selecionar a anotação pode levar ao instante correspondente quando houver mídia e marcação reais. A imagem pode ter grão e horizonte torto. O texto, o controle de reprodução e a transcrição ficam estáveis. Para um relatório, basta a miniatura da gravação no dossiê.
 
+## Referências de mesa
+
+Consulte a [leitura visual dos livros e as páginas de referência](livros.md) para escolher o material, o gesto e o desenho dos recursos.
+
 ## Repertório por tarefa
 
 | Onde | Referência e detalhe a observar | Como levar isso para a mesa |

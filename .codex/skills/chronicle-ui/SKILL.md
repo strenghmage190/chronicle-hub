@@ -7,6 +7,10 @@ Antes de mudar TSX ou CSS de interface, leia o `DESIGN.md` na raiz do checkout.
 Escolha um dos quatro shells e procure a peça no mapa de reuso. Consulte os módulos de `src/styles/` (importados por `src/app/globals.css`) e a folha dedicada do sistema (`v5-hunger-sheet.css`, `v20-codex-sheet.css`, `ordem-sheet.css`, `assim-sheet.css`, `generic-sheet.css`).
 Use o [Atlas do Véu](../../../docs/veu/README.md) para decisões de composição e exemplos de CSS. Use o Asset Browser e Copiar spec de `/devkit` para localizar símbolos e contratos disponíveis. A aparência da galeria não limita a solução visual. Importe o componente de produção e mantenha dados de demonstração locais.
 
+## Material da edição
+
+Para cards de habilidades, abas, modais e recursos, consulte a linha do sistema em [Identidade em jogo](../../../DESIGN.md#identidade-em-jogo) e a seção correspondente da [leitura visual dos livros](../../../docs/veu/livros.md). Confira o recorte local indicado em `pdfs/atlas/` se disponível. Extraia uma decisão de hierarquia e uma de material para a tela. Preserve a separação entre níveis e pontos no cabo de guerra e entre a laca de V5 e a filigrana sobre mármore verde de V20.
+
 ## Implementação
 
 - Aplique a seção 3 de [DESIGN.md](../../../DESIGN.md) e a direção de arte de [chronicle-craft](../chronicle-craft/SKILL.md). Inspecione o tema efetivo e a cascata em `src/styles/tokens-themes.css` e `src/styles/controls-modals.css`. O acento de Obsidian e o gradiente fixo de `.lotm-btn-gold` podem produzir dourado mesmo sem um hexadecimal no TSX.

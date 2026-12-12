@@ -83,12 +83,16 @@ Escolha o que merece o primeiro olhar. Na ficha pode ser o valor que mudou, na W
 
 A campanha seleciona o tema pelo catálogo. A ficha pode variar a apresentação conforme o estado do personagem ou da cena. Derive esse estado dos dados já autorizados para a vista atual. Mantenha os controles na mesma posição durante a transição.
 
-| Sistema | Material e composição | Como comunicar uma mudança |
-|---|---|---|
-| Vampiro V5 | Horror editorial neo-noir. Use superfícies de obsidiana, texto de osso e laca carmesim. | Na Fome 4–5, concentre a vinheta nas margens. Deixe o valor da Fome e as faces dos dados de Fome identificáveis mesmo sem cor. |
-| Ordem Paranormal | Dossiê físico sobre ardósia, com papel de arquivo, carimbos e grampos. | Expresse a afinidade ou a aura da cena na moldura. Sangue usa verniz carmesim, Morte usa espirais carbonizadas, Conhecimento usa sigilos dourados, Energia usa vidro refratado e Medo usa branco sobre vazio. Identifique o elemento por nome e símbolo. |
-| Beyonders | Grimório astronômico vitoriano, com tarô, latão, constelações e névoa prateada. | Em cenas de corrupção ou perda de controle, reserve glifos e lua carmesim às margens. Mantenha legíveis o Caminho, a Sequência e o efeito negativo do artefato equipado. |
-| Assimilação | Diário de campo pós-colapso, com papel reciclado, musgo, ferrugem e âmbar. | Conforme avança a Assimilação, aumente raízes e nervuras na moldura. Preserve os dois valores do cabo de guerra e a leitura imediata dos símbolos na bandeja. |
+| Sistema | Material e composição | Como comunicar uma mudança | Gesto e objeto físico |
+|---|---|---| --- |
+| Vampiro V5 | Horror editorial neo-noir. Use superfícies de obsidiana, texto de osso e laca carmesim. | Na Fome 4–5, concentre a vinheta nas margens. Deixe o valor da Fome e as faces dos dados de Fome identificáveis mesmo sem cor. | Laca carmesim · editorial neo-noir, lacre e corte chanfrado |
+| Vampiro V20 | Mármore esmeralda, folha de ouro antigo e ankh. Reserve o rubi às gotas de sangue. | Acompanhe a linha de dano do códice sem deslocar as penalidades. Restrinja essa paleta ao V20. | Filigrana dourada · códice e relevo de capa |
+| Ordem Paranormal | Dossiê físico sobre ardósia, com papel de arquivo, carimbos e grampos. | Expresse a afinidade ou a aura da cena na moldura. Sangue usa verniz carmesim, Morte usa espirais carbonizadas, Conhecimento usa sigilos dourados, Energia usa vidro refratado e Medo usa branco sobre vazio. Identifique o elemento por nome e símbolo. | Cabeça de leitura · pasta manila, fita K7 e carimbo |
+| Beyonders | Grimório astronômico vitoriano, com tarô, latão, constelações e névoa prateada. | Em cenas de corrupção ou perda de controle, reserve glifos e lua carmesim às margens. Mantenha legíveis o Caminho, a Sequência e o efeito negativo do artefato equipado. | Traçado celeste · astrolábio e carta de tarô em latão |
+| Assimilação | Diário de campo pós-colapso, com papel reciclado, musgo, ferrugem e âmbar. | Conforme avança a Assimilação, aumente raízes e nervuras na moldura. Preserve os dois valores do cabo de guerra e a leitura imediata dos símbolos na bandeja. | Brotamento · caderno de campo e nanquim orgânico |
+| Sistema Livre | Material configurado pela mesa. | Preserve o valor e a unidade ao trocar de tema. | Exemplo do atlas · mira e mapa topográfico |
+
+Consulte a [leitura visual dos livros](docs/veu/livros.md) antes de criar abas, cards de habilidades ou modais de um sistema. O [laboratório de botões](docs/veu/botoes.html) mostra os gestos em movimento.
 
 Em modo foco (`data-fx="off"`), mantenha o valor, o rótulo e as ações de jogo com a ornamentação e animações contínuas desligadas. Respeite `prefers-reduced-motion` e ofereça controle de volume para som ambiente e efeitos. Uma mudança de Fome, Membrana ou Assimilação deve continuar compreensível com movimento e áudio desligados. Use `.chronicle-scroll` em painéis roláveis e `.chronicle-progress` com `role="progressbar"` no lugar de `<progress>` nativo.
 

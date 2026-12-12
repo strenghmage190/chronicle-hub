@@ -95,7 +95,7 @@ Experimente os [controles de ensaio](recursos.js) lado a lado. Cada recurso prec
 | V20 | Frascos de sangue, traços de vontade e losangos de Humanidade. Use a trilha moral da personagem quando aplicável. |
 | Ordem | Células inclinadas de PE, uma fratura que avança na Sanidade e fita perfurada de PD. |
 | Beyonders | Colunas em arco para Espiritualidade, fases da lua para Sanidade e líquido graduado para Digestão. Reserve as estrelas para a vida. |
-| Assimilação | Determinação e Assimilação dividem uma escala de dez. Um ajuste move o limite comum. Marque desgaste com elos que perdem o contorno interno. |
+| Assimilação | No [cabo de guerra](livros.md#assimilação), dez pares de triângulos indicam os pontos disponíveis. Os círculos mostram níveis complementares. Ajustar os pontos não move o limite comum. Marque desgaste com elos que perdem o contorno interno. |
 | Livre | Use a forma escolhida para a reserva da mesa. Energia e progresso são exemplos configuráveis. |
 
 ## 4. Modais e painéis

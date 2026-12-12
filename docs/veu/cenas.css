@@ -1,9 +1,9 @@
 /* Cada recorte ocupa um sexto da prancha original. */
 [data-system=assimilacao]{--pos:0 0;--glow:#c1f070;--shade:#10231b;--reveal:sprout}
-[data-system=beyonders]{--pos:50% 0;--glow:#f2cda0;--shade:#092026;--reveal:turn}
+[data-system=beyonders]{--pos:50% 0;--glow:#f2cda0;--shade:#101935;--reveal:turn}
 [data-system=ordem_paranormal]{--pos:100% 0;--glow:#ff9982;--shade:#171b19;--reveal:tune}
 [data-system=vtm_v5]{--pos:0 100%;--glow:#ff8695;--shade:#200911;--reveal:eclipse}
-[data-system=vtm_v20]{--pos:50% 100%;--glow:#efbf92;--shade:#241218;--reveal:turn}
+[data-system=vtm_v20]{--pos:50% 100%;--glow:#edd293;--shade:#06251e;--reveal:turn}
 [data-system=generic]{--pos:100% 100%;--glow:#91e5ff;--shade:#081d32;--reveal:slide}
 body:has(dialog[open]){overflow:hidden}
 dialog{
@@ -32,7 +32,7 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
 
 @keyframes develop{from{opacity:0;transform:translateY(10px)}}
 
-[data-system=vtm_v20] dialog{border:5px double #caa782}
+[data-system=vtm_v20] dialog{border:5px double #c5a265}
 [data-system=vtm_v20] dialog p{font:19px/1.55 Georgia,serif}
 [data-system=generic] .scene{grid-template-columns:42% 1fr}
 @keyframes sprout{from{opacity:0;transform:translateY(20px)}}
@@ -45,8 +45,8 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
 .meter .bud{transform-box:fill-box;transform-origin:left center;transition:scale 380ms,opacity 240ms}
 .bud.empty{opacity:.2;scale:.65}
 [data-system=beyonders] .resource{
- padding:18px 20px;background:radial-gradient(ellipse at 50% 115%,#23505a,#09282e 80%);
- color:#f8e2bd;border:1px solid #0a2c31;outline:1px solid #b3986f;outline-offset:-6px
+ padding:18px 20px;background:radial-gradient(ellipse at 50% 115%,#243a63,#0e1733 80%);
+ color:#f8e2bd;border:1px solid #1a2843;outline:1px solid #b3986f;outline-offset:-6px
 }
 [data-system=beyonders] .resource b{font:20px Georgia,serif}
 [data-system=beyonders] .resource output{color:#fff1d2;font:22px Georgia,serif}
@@ -136,8 +136,8 @@ dialog[open] .scene::after{
 }
 [data-system=vtm_v20] dialog[open] .scene::after{
  --ambience:candle;--period:5s;
- background:radial-gradient(ellipse at bottom left,#ffac46bb,transparent 46%),
- radial-gradient(ellipse at top right,#ff933cad,transparent 48%);
+ background:radial-gradient(ellipse at bottom left,#ccab6488,transparent 46%),
+ radial-gradient(ellipse at top right,#e8cb7280,transparent 48%);
  animation-timing-function:ease-in-out
 }
 @keyframes candle{0%,100%{opacity:.45}22%,60%{opacity:.95;scale:1.09}42%,72%{opacity:.65}84%{opacity:1}}
@@ -203,8 +203,6 @@ article[data-fx=off] .scene::after{display:none}
 .sangue .cheio{background:linear-gradient(#ff7d86,#9e1724)}
 .via i{height:auto;aspect-ratio:1;transform:rotate(45deg) scale(.58)}
 .via .cheio{outline:1px solid;outline-offset:2px}
-.equilibrio i{height:auto;aspect-ratio:1;opacity:1;background:#46582c;border:none;border-radius:0 60%}
-.equilibrio .cheio{background:#9c4a21;transform:rotate(90deg)}
 .desgaste i{height:14px;border-radius:9px;transform:rotate(-14deg)}
 .desgaste .cheio{background:transparent;border:4px double}
 .carga i{transform:skew(-12deg);height:26px}
@@ -215,16 +213,35 @@ article[data-fx=off] .scene::after{display:none}
 .fratura i,.pocao i{transition:transform .45s;transform-origin:left;transform:scaleX(var(--parte));opacity:1;border:none}
 .fratura .marcas i{background:#452b46;clip-path:polygon(0 36%,27% 35%,35% 4%,43% 67%,56% 22%,72% 46%,78% 0,85% 49%,100% 40%,100% 63%,82% 74%,79% 39%,74% 75%,57% 51%,42% 99%,35% 33%,28% 61%,0 64%)}
 .fita i{height:13px;border-block:3px dotted}
-.espirito .marcas{color:#0d5958}
-.espirito .marcas{gap:2px;align-items:end;border-bottom:1px solid #805639}
+.espirito .marcas{color:#c5d9f0}
+.espirito .marcas{gap:2px;align-items:end;border-bottom:1px solid #ba9d6e}
 .espirito i{height:var(--altura);border-radius:50% 50% 0 0;transform-origin:bottom}
-.espirito i.cheio{background:linear-gradient(#529f9d,#103942);animation:erguer .3s ease-out}
+.espirito i.cheio{background:linear-gradient(#d8e5ff,#476392);animation:erguer .3s ease-out}
 @keyframes erguer{from{transform:scaleY(.12)}}
 .lua i{aspect-ratio:1;height:auto;border-radius:50%;overflow:hidden}
-.lua .cheio{background:#173d47}
+.lua .cheio{background:#f5ddaf}
 .lua i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--sheet);transform:translateX(var(--fase))}
 .lua i:first-child::after{opacity:.65}
 .lua i:not(.cheio)::after{display:none}
-.pocao .marcas{background:#dad2b8;border:1px solid #275155;padding:3px;border-radius:18px;height:20px}
-.pocao .marcas i{background:repeating-linear-gradient(105deg,#275155 0 12px,#3f8176 12px 24px);height:100%;border-radius:12px}
+.pocao .marcas{background:#35476b;border:1px solid #a4bce8;padding:3px;border-radius:18px;height:20px}
+.pocao .marcas i{background:repeating-linear-gradient(105deg,#a4bce8 0 12px,#6987c1 12px 24px);height:100%;border-radius:12px}
 @media(min-width:681px){.layout{align-items:start}.layout .card{align-self:start;position:sticky;top:26px}}
+
+
+/* Ficha de Infectados, p. 322 do PDF. Um par de triângulos por posição. */
+.cabo{--humano:#892d20;--parasita:#08555c;background:#f4ecd3;margin:22px 0;padding:16px 12px;border-block:3px solid var(--humano);border-bottom-color:var(--parasita);box-shadow:0 4px 12px #25170317}
+.cabo h2{font:italic 26px Georgia,serif;text-align:center;margin:0 0 12px}
+.polos,.corda,.ajuste{display:flex;align-items:center;justify-content:space-between}
+.polos{font:600 14px system-ui;color:var(--humano)}
+.polos span+span,.ajuste.a,.corda b:last-child{color:var(--parasita)}
+.corda{gap:2px;margin:10px 0}
+.corda b{border:2px solid;border-radius:47% 55% 49% 51%;width:clamp(26px,3vw,36px);aspect-ratio:1;display:grid;place-items:center;color:var(--humano);font:italic bold 18px Georgia,serif}
+.corda i{flex:1;aspect-ratio:1.55;position:relative;background:linear-gradient(90deg,var(--humano) 50%,var(--parasita) 50%);clip-path:polygon(0 0,50% 43%,100% 0,100% 100%,50% 57%,0 100%)}
+.corda i::before,.corda i::after{content:"";position:absolute;inset:22% 56% 22% 9%;background:#f4ecd3;clip-path:polygon(0 0,100% 50%,0 100%);transition:opacity .23s}
+.corda i::after{inset:22% 9% 22% 56%;transform:rotate(180deg)}
+.corda .humano.ativo::before,.corda .ativo:not(.humano)::after{opacity:0}
+.legenda-cabo{font-size:12px;text-align:center;margin-bottom:12px}
+.ajuste{border-top:1px solid #99785b70;text-align:center;font-size:14px;padding-block:6px}
+.ajuste button{width:44px;padding:0;flex-shrink:0}
+.ajuste output{display:block;color:inherit;font-size:16px}
+.ajuste.d{color:var(--humano)}

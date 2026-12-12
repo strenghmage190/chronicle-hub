@@ -1,6 +1,6 @@
 // Valores de ensaio locais. Nenhum gasto, teste ou avanço automático.
 const reservas = {
- assimilacao:[['equilibrio','Determinação',6,10],['desgaste','Durabilidade',4,6]],
+ assimilacao:[['desgaste','Durabilidade',4,6]],
  ordem_paranormal:[['carga','Esforço · PE',8,12],['fratura','Sanidade',13,20],['fita','Determinação · PD',4,8]],
  vtm_v5:[['fome','Fome',3,5],['vontade','Força de vontade',5,7],['humanidade','Humanidade',7,10],['maculas','Máculas',2,10]],
  vtm_v20:[['sangue','Reserva de sangue',7,10],['vontade','Força de vontade',6,10],['via','Humanidade',7,10]],
@@ -11,6 +11,7 @@ function montarRecursos(personagem){
  const root=document.querySelector('#reserves')
  root.replaceChildren()
  const state=personagem.reservas??={}
+ if(personagem.id==='assimilacao') montarCabo(root,state)
  const refs={}
  for(const [id,label,initial,max,step=1] of reservas[personagem.id]){
   state[id]??=initial
@@ -32,7 +33,7 @@ function montarRecursos(personagem){
    const n=state[id]=Math.min(max,Math.max(0,state[id]+delta))
    menos.disabled=n===0
    mais.disabled=n===max
-   el.querySelector('output').value=id==='pocao'?n+'%':id==='equilibrio'?n+' · Assimilação '+(max-n):n+' / '+max
+   el.querySelector('output').value=id==='pocao'?n+'%':n+' / '+max
    trilha.style.setProperty('--parte',n/max)
    Array.from(trilha.children).forEach((mark,i)=>{
     mark.classList.toggle('cheio',id==='maculas'?i>=max-n:i<n)
@@ -56,4 +57,54 @@ function montarRecursos(personagem){
   mais.onclick=()=>atualizar(step)
   atualizar(0)
  }
+}
+
+// Estudo de preenchimento, sem aplicar perdas, mutações ou recuperação automática.
+function montarCabo(root,state){
+ const cabo=state.cabo??={nivel:6,d:6,a:4}
+ const panel=document.createElement('section')
+ panel.className='cabo'
+ panel.innerHTML=`<h2>Cabo de guerra</h2>
+  <div class="polos"><span>Determinação</span><span>Assimilação</span></div>
+  <div class="corda" aria-hidden="true"><b></b>
+   ${repeat(10,()=>'<i></i>')}<b></b></div>
+  <div class="legenda-cabo">Triângulo cheio indica ponto disponível</div>`
+ root.append(panel)
+ const controles=[
+  ['nivel','Níveis',10],['d','Pontos de Determinação'],['a','Pontos de Assimilação']
+ ].map(([key,title])=>{
+  const row=document.createElement('div')
+  row.className='ajuste '+key
+  row.innerHTML=`<button aria-label="Diminuir ${key==='nivel'?'nível de Determinação':title}">−</button>
+   <span>${title}<output aria-live="polite"></output></span>
+   <button aria-label="Aumentar ${key==='nivel'?'nível de Determinação':title}">+</button>`
+  panel.append(row)
+  const [less,more]=row.querySelectorAll('button')
+  function editar(delta){
+   cabo[key]+=delta
+   cabo.d=Math.min(cabo.d,cabo.nivel)
+   cabo.a=Math.min(cabo.a,10-cabo.nivel)
+   pintar()
+  }
+  less.onclick=()=>editar(-1)
+  more.onclick=()=>editar(1)
+  return {key,less,more,value:row.querySelector('output')}
+ })
+ function pintar(){
+  const {nivel,d,a}=cabo
+  const limites={nivel:10,d:nivel,a:10-nivel}
+  const [left,right]=panel.querySelectorAll('.corda b')
+  left.textContent=nivel
+  right.textContent=10-nivel
+  panel.querySelectorAll('.corda i').forEach((par,i)=>{
+   par.classList.toggle('humano',i<nivel)
+   par.classList.toggle('ativo',i<d||i>=10-a)
+  })
+  for(const {key,less,more,value} of controles){
+   less.disabled=cabo[key]===0
+   more.disabled=cabo[key]===limites[key]
+   value.value=key==='nivel'?nivel+' × '+(10-nivel):cabo[key]+' / '+limites[key]
+  }
+ }
+ pintar()
 }
