@@ -75,6 +75,7 @@ it.skipIf(!host)("reserva a rolagem vinculada e o gasto de Determinação ao don
     const confirm = () => confirmAssimilation(campaignId, "owner", pending, [0, 1]);
     const results = await Promise.all([confirm(), confirm()]);
     expect(results.map(r => r.logId)).toEqual([pending.id, pending.id]);
+    await expect(confirmAssimilation(campaignId, "owner", pending, [2])).rejects.toThrow("outra seleção");
     expect(await balance()).toBe(1);
     const expensive = { ...pending, id: safeUuid(), res: { ...pending.res, keepCount: 3 } };
     await expect(confirmAssimilation(campaignId, "owner", expensive, [0])).rejects.toThrow("Pontos insuficientes");
@@ -83,6 +84,7 @@ it.skipIf(!host)("reserva a rolagem vinculada e o gasto de Determinação ao don
     const test = { ...pending, id: safeUuid(), isAssimilationTest: true, secret: true, keepAll: true,
       res: rollAssimilacaoPool({ d6Count: 2, keepAll: true, rng: () => 0.85 }) };
     const submit = () => confirmAssimilation(campaignId, "gm", test, [0,1]);
+    await expect(confirmAssimilation(campaignId, "gm", test, [0])).rejects.toThrow("Seleção inválida");
     const outcome = await submit();
     expect(outcome.testOutcome).toBeDefined();
     const draws = async () => (await getDocFromServer(ref)).get("systemData.pendingAssimilationDraws");

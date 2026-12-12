@@ -11,7 +11,8 @@ export async function confirmAssimilation(
   campaignId: string, uid: string, roll: AssimilationTray, indices: number[],
 ) {
   const kept = summarizeKeptDice(roll.res, indices);
-  if (!kept.dice.length || kept.dice.length !== indices.length) throw new Error("Seleção inválida.");
+  if (!kept.dice.length || kept.dice.length !== indices.length ||
+      (roll.keepAll && kept.dice.length !== roll.res.dice.length)) throw new Error("Seleção inválida.");
   const db = requireFirebaseDb();
   const campaign = doc(db, "campaigns", campaignId);
   const log = doc(campaign, roll.secret ? "secretDiceLogs" : "diceLogs", roll.id);
@@ -20,6 +21,7 @@ export async function confirmAssimilation(
   function alreadyConfirmed(saved: DocumentData) {
     if (saved.rollerUid !== uid || saved.details?.characterId !== roll.sheetId ||
         saved.rollType !== "assimilacao_pool" || saved.details?.keepCount !== roll.res.keepCount ||
+        saved.details.pressao !== pressure || saved.details.clarity !== !!roll.clarity ||
         JSON.stringify(saved.details.keptIndices) !== JSON.stringify(indices)) {
       throw new Error("Esta rolagem já foi confirmada com outra seleção. Consulte o histórico.");
     }
@@ -59,7 +61,7 @@ export async function confirmAssimilation(
         keptIndices: indices, keepCount: roll.res.keepCount,
         sucesso: kept.sucesso, adaptacao: kept.adaptacao, pressao: pressure,
         characterId: roll.sheetId, symbolsSpendable: !roll.isAssimilationTest,
-        determinationCost: cost.determination, assimilationCost: cost.assimilation,
+        determinationCost: cost.determination, assimilationCost: cost.assimilation, clarity: !!roll.clarity,
       },
       outcome: kept.sucesso ? "success" : pressure ? "pressure" : "neutral",
     }));

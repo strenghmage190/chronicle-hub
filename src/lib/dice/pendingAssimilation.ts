@@ -43,7 +43,7 @@ export function readPending(raw: string | null, sheet: string | undefined, gm: b
     const { dice, keepCount } = roll.res;
     if (!Array.isArray(dice) || !dice.length || dice.length > 45 || !Number.isInteger(keepCount) ||
       keepCount < 1 || keepCount > dice.length || (roll.keepAll ? keepCount !== dice.length : keepCount > 4) ||
-      !Array.isArray(kept) || new Set(kept).size !== kept.length || kept.length > keepCount ||
+      !Array.isArray(kept) || (roll.keepAll && kept.length !== dice.length) || new Set(kept).size !== kept.length || kept.length > keepCount ||
       kept.some(i => !Number.isInteger(i) || i < 0 || i >= dice.length)) return null;
     for (const die of dice) {
       const face = ASSIMILACAO_FACE_TABLES[die.dieType]?.[die.faceIndex];

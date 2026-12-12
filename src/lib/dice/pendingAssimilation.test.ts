@@ -25,6 +25,12 @@ describe("Bandeja de Assimilação", () => {
       expect(readPending(raw, "lia", true)).toBeNull();
     }
   });
+  it("exige todos os dados em um teste que mantém a parada inteira", () => {
+    const all = { ...roll, keepAll: true, res: { ...roll.res, keepCount: roll.res.dice.length } };
+    expect(readPending(JSON.stringify({ roll: all, kept: [0] }), "lia", false)).toBeNull();
+    const complete = { roll: all, kept: [0, 1, 2, 3] };
+    expect(readPending(JSON.stringify(complete), "lia", false)).toEqual(complete);
+  });
   it("calcula o custo final com Empenho, Instinto e testes de manter todos", () => {
     expect(rollCost(roll)).toEqual({ determination: 1, assimilation: 0 });
     expect(rollCost({ ...roll, byInstinct: true })).toEqual({ determination: 0, assimilation: 1 });

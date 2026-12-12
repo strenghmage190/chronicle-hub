@@ -485,10 +485,6 @@ function StandardDiceDrawer({
     const { detail, seq } = rollRequest;
     if (appliedRequest.current === seq) return;
     appliedRequest.current = seq;
-    if (pendingRoll) {
-      setMobileTab("tray");
-      return;
-    }
     if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false);setSpecialty(false);setOracle(detail.v5OpenOracle === true);setV5Mode(detail.v5Mode ?? "Padrão"); }
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
@@ -552,6 +548,7 @@ function StandardDiceDrawer({
       detail.autoRoll &&
       system === "assimilacao" &&
       user &&
+      !pendingRoll &&
       !assimBusy.current &&
       detail.assimInstinct &&
       detail.assimAptitude &&
@@ -1935,7 +1932,9 @@ function StandardDiceDrawer({
                                 {trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : "Selecione os dados para manter"} · {assimKeptIndices.length}/{trayResult.res.keepCount}
                               </p>
                               {cost && <p role="status" className="text-center text-xs text-[var(--text-secondary)]">
-                                {pending.unavailable ? "Sem armazenamento. Mantenha a bandeja aberta." : "Você pode fechar e retomar nesta aba."}
+                                {pending.unavailable ? "Sem armazenamento. Mantenha a bandeja aberta." : trayResult.sheetId
+                                  ? "Para retomar, reabra a bandeja desta ficha na mesma aba."
+                                  : "Você pode fechar e retomar nesta aba."}
                                 {(cost.determination > 0 || cost.assimilation > 0) && <strong className="block">
                                   Ao confirmar · {[cost.determination && cost.determination + " de Determinação",
                                     cost.assimilation && cost.assimilation + " de Assimilação"].filter(Boolean).join(" · ")}
