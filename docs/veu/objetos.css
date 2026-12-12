@@ -48,7 +48,7 @@
  .print i{inset:0;background:linear-gradient(120deg,transparent 38%,#ffedbb80,transparent 62%);transform:translateX(calc(var(--x,0)*85%));opacity:var(--lit);mix-blend-mode:screen}
  #code{letter-spacing:.4em}
  .open{font:italic 16px Georgia,serif}
- .field span{border-block:1px solid #845639;background:#fffcdd55}
+ .field span{border-block:1px solid #ae9058;background:#172542}
  .field input{padding-inline:52px 10px;font:21px Georgia,serif}
  .field i{left:10px;top:10px;width:32px;height:32px;border:1px solid;border-radius:50%;rotate:var(--turn)}
  .field i::after{inset:2px;background:currentColor;clip-path:polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%);scale:calc(.68 + var(--lit)*.32)}
@@ -151,7 +151,6 @@
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath fill='%23e4c586' d='M5 0L10 5 5 10 0 5Z'/%3E%3C/svg%3E") bottom left/9px 9px no-repeat,
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath fill='%23e4c586' d='M5 0L10 5 5 10 0 5Z'/%3E%3C/svg%3E") bottom right/9px 9px no-repeat;
   border:1px solid #ddc18a73}
- .field span{background:#172542;border-color:#ae9058}
  .field i{color:#eece92}
 }
 [data-system=ordem_paranormal]{
