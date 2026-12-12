@@ -23,7 +23,7 @@ it("isola campanhas e reservas mesmo com entregas fora de ordem", () => {
   expect(trayEntries(logs, "A", false)).toEqual([entry]);
 });
 it("recupera só escolhas, sem importar o resultado ou bônus anterior", () => {
-  expect(replaySetup(entry, "u", "x")).toEqual({ ...setup, difficulty: 7 });
+  expect(replaySetup(entry, "u", "x")).toEqual({ ...setup, extra: 0, difficulty: 7 });
   expect(replaySetup(entry, "v", "x")).toBeUndefined();
   expect(replaySetup(entry, "u", "y")).toBeUndefined();
   for (const details of [

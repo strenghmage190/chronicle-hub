@@ -1,5 +1,5 @@
 import { rollEtmos } from "../dice/etmos";
-import { normalizeEtmos } from "./etmos";
+import { initiativeBonus, normalizeEtmos } from "./etmos";
 import { rollOrdemCheck } from "@/lib/dice/engine";
 import { normalizeV20Data, getV20WoundPenalty } from "./v20";
 import { normalizeOrdemData } from "./ordem";
@@ -44,7 +44,7 @@ export function prepareInitiative(
       value = Number((entry.kind === "pc") === (method === "players"));
     else if (method === "roll" && system === "etmos" && c) {
       const d = normalizeEtmos(c.systemData);
-      value = rollEtmos(d.Corpo + (d.practice.includes("Pronto para ação") ? 3 : 0), 6, rng).total;
+      value = rollEtmos(initiativeBonus(d), 6, rng).total;
     }
     else if (method === "roll" && system === "generic") value = 1 + Math.floor(rng() * 20);
     else if (c && method !== "manual") {

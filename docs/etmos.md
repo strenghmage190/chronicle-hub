@@ -15,6 +15,12 @@ Crie uma campanha de **Etmos** e abra a criação de orador. O caminho rápido f
 - Módulos, pp. 37–46. O responsável pela campanha pode ativar Proezas no Escudo. Com o módulo, o limite passa de 4 + Alma para 6 + Alma e Cansado começa no primeiro ponto excedente. Nos dois modos, Exausto começa em 6 e Esgotado em 9. A tentativa de um personagem Exausto consome o custo mesmo quando o efeito falha.
 - O Mestre define intenção, alcance, duração e graus. Na Proeza composta (Módulos, p. 47), informe as duas complexidades e escolha o atributo. Regular com Difícil custa 3 de Estresse, uma cobrança de Difícil mais 1 pela composição. A bandeja permite marcar as habilidades pertinentes ao teste.
 
+## Atalhos da bandeja
+
+- Livro-base do projeto, PDF 75–79, 127, 130–133. Com Mente 4 e Computação escolhida uma vez, as faces 3 e 5 dão 10 no teste de Computação. Em Formação, o selo rola de imediato com a DT padrão 6. Use Dados para definir outra dificuldade, ajustar o bônus extraordinário ou fazer um teste secreto como Mestre. Para uma ação sem habilidade, escolha um atributo ou Sem treino, conforme o Mestre.
+- PDF 120. Com Corpo 2, um orador Exausto passa com 6 e ultrapassa o limite com 7. Esgotado, o limite cai para 5. A consulta avulsa registra só o teste. Aplique custos e consequências apenas no Grimório, que dispensa fadiga em magia Trivial no jogo básico.
+- PDF 77, 139–140, 181, 184–185. Iniciativa usa Corpo e acrescenta 3 com Pronto para ação. Selecione uma face para gastar Empenho antes do veredito. Prova usa os bônus do período e sugere 11 e 16. No evento, anuncie as duas faces individuais para o Mestre comparar com as dos demais participantes.
+
 ## Oficina e inventário
 
 Em **Formação → Encantamentos**, selecione uma das 49 receitas de Módulos (pp. 16–37) ou crie um efeito. Para receber um item pronto, escolha uma receita e marque **Item recebido em aventura**. A fabricação segue o livro-base (pp. 171–177).

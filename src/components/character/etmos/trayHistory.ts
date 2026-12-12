@@ -18,7 +18,7 @@ export function replaySetup(e: DiceLogEntry, uid: string, id?: string) {
   if (
     !setup ||
     typeof setup.kind !== "string" ||
-    ["Prova", "Recuperação", "Rituais de adivinhação", "Teste de NPC"].includes(setup.kind) ||
+    ["Fadiga", "Prova", "Recuperação", "Rituais de adivinhação", "Teste de NPC"].includes(setup.kind) ||
     typeof setup.label !== "string" ||
     typeof setup.mod !== "number" ||
     !Number.isSafeInteger(setup.mod) ||
@@ -32,6 +32,7 @@ export function replaySetup(e: DiceLogEntry, uid: string, id?: string) {
     kind: setup.kind,
     label: setup.label,
     mod: setup.mod,
+    extra: typeof setup.extra === "number" && [1, 2, 3].includes(setup.extra) ? setup.extra : 0,
     applied: setup.applied as string[],
     difficulty: e.details.difficulty,
     magic: setup.magic === true,

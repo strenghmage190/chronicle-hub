@@ -199,6 +199,9 @@ export function normalizeEtmos(input: unknown): Etmos {
   }
   return result;
 }
+export function initiativeBonus(d: Etmos) {
+  return d.Corpo + (d.practice.includes("Pronto para ação") ? 3 : 0);
+}
 export function limits(d: Etmos, proezas = false) {
   return {
     stress:

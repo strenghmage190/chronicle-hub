@@ -6,7 +6,9 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import dynamic from "next/dynamic";
-import { LockKeyhole } from "lucide-react";
+import { effects } from "./effects";
+import { fatigueInfo } from "@/lib/systems/etmosChecks";
+import { Dices, LockKeyhole } from "lucide-react";
 import { EtmosModal } from "./EtmosModal";
 import { Board, useBoard } from "./Board";
 import { Evolution, rewards } from "./Evolution";
@@ -16,6 +18,8 @@ import { commitEtmos } from "@/lib/firebase/etmos";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { setActiveCharacter, clearActiveCharacter } from "@/lib/dice/activeCharacter";
 import {
+  grades,
+  thresholds,
   adjust,
   advance,
   exchange,
@@ -80,6 +84,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     [home, setHome] = useState(true),
     [medical, setMedical] = useState(false),
     [hits, setHits] = useState(1);
+  const [effect, setEffect] = useState("");
   const [ask, setAsk] = useState(""),
     [secrets, setSecrets] = useState(false);
   const original = useRef<Etmos | null>(null);
@@ -112,11 +117,12 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     }
   }
   const change = (fn: (v: Etmos) => Etmos) => run(() => commitEtmos(cid, id, fn));
-  function roll(kind: string, label = "", etmosDifficulty?: number, etmosMagic = false) {
+  function roll(kind: string, label = "", etmosDifficulty?: number, etmosMagic = false, autoRoll = false) {
     requestDiceRoll({
       label,
       etmosDifficulty,
       etmosMagic,
+      autoRoll,
       characterId: id,
       characterName: char?.name,
       ...(kind === "Conjuração" || attributes.some((k) => k === kind)
@@ -142,6 +148,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
       setDraft(null);
     });
   }
+  const { state } = fatigueInfo(d, proezas);
   const speaker = (
     <div className="et-studio">
       {char.avatarUrl && <img className="et-portrait" alt="" src={char.avatarUrl} />}
@@ -155,6 +162,19 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
       <strong className="ez-defense">DF {defense(d)} · Defesa física</strong>
       <p>{d.origins.join(" · ")}</p>
       {d.totem && <p className="ez-totem">Totem · {d.totem}</p>}
+      <div className="ez-condition">
+        <b>Fadiga · {state}</b>
+        <div>
+          {[state === "Acima do limite" ? "Acima do limite" : "Normal", "Cansado", "Exausto", "Esgotado"].map(
+            (k) => (
+              <span key={k} data-current={state === k}>
+                {k}
+              </span>
+            ),
+          )}
+        </div>
+        <small>Complexidade máxima · {grades[thresholds.filter((t) => d.Mente >= t).length - 1]}</small>
+      </div>
       <Meters
         d={d}
         proezas={proezas}
@@ -207,12 +227,18 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
       <div className="ez-badges">
         {[...new Set(skills(d))].map((k) =>
           !skillBonus(d, k) && !["Comunicação de intenção", "Rituais de adivinhação"].includes(k) ? (
-            <span key={k}>{k}</span>
+            <button className="ez-effect" aria-haspopup="dialog" key={k} onClick={() => setEffect(k)}>
+              {k} <span aria-hidden>ⓘ</span>
+            </button>
           ) : (
             <button
               key={k}
               disabled={!editable || (proezas && k !== "Rituais de adivinhação")}
-              onClick={() => (k === "Comunicação de intenção" ? roll("Alma", k, 8) : roll(k))}
+              onClick={() =>
+                k === "Comunicação de intenção"
+                  ? roll("Alma", k, 8)
+                  : roll(k, "", undefined, false, !!skillBonus(d, k))
+              }
             >
               {k}
               {skillBonus(d, k) ? " +" + skillBonus(d, k) : ""}
@@ -226,6 +252,11 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         </button>
       )}
       <School {...{ d, change, roll, proezas }} disabled={busy || !editable} />
+      {editable && (
+        <button className="ez-untrained" onClick={() => roll("Sem treino")}>
+          <Dices size={20} /> Rolar sem habilidade <small>Atributo ou 2d6 puro</small>
+        </button>
+      )}
     </div>
   );
   const year = (
@@ -386,6 +417,27 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         }
         dialogs={
           <>
+            <EtmosModal
+              open={!!effect}
+              title={effect}
+              tag="Habilidade"
+              size="sm"
+              onClose={() => setEffect("")}
+            >
+              <div className="et-studio">
+                <p>{effects[effect] ?? "Combine o efeito desta habilidade com o Mestre."}</p>
+                {editable && (
+                  <button
+                    onClick={() => {
+                      setEffect("");
+                      roll("Sem treino", effect);
+                    }}
+                  >
+                    Rolar 2d6
+                  </button>
+                )}
+              </div>
+            </EtmosModal>
             {editable && (
               <EtmosModal open={panel === "damage"} title="Dano e recuperação" onClose={close}>
                 <div className="et-studio">

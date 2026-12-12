@@ -21,6 +21,9 @@ export function DiceStage({
   sequence,
   landings,
   caption,
+  stamp,
+  selected,
+  onPick,
 }: {
   dice: number[];
   total?: number;
@@ -30,9 +33,12 @@ export function DiceStage({
   sequence: number;
   landings?: number[];
   caption: string;
+  stamp?: string;
+  selected?: number | null;
+  onPick?: (i: number) => void;
 }) {
   return (
-    <div className="ed-stage" data-magic={magic} role="img" aria-label={caption}>
+    <div className="ed-stage" data-magic={magic} role={onPick ? "group" : "img"} aria-label={caption}>
       {dice.length === 0 ? (
         <strong>Sem teste de fadiga</strong>
       ) : (
@@ -40,6 +46,7 @@ export function DiceStage({
           <div
             className="ed-piece"
             key={i + ":" + (landings?.[i] ?? sequence)}
+            data-selected={selected === i}
             data-extreme={n === 6 ? "max" : n === 1 ? "min" : ""}
             style={
               { "--tilt": (((landings?.[i] ?? sequence) * 7 + i * 11) % 19) - 9 + "deg" } as CSSProperties
@@ -53,12 +60,20 @@ export function DiceStage({
                 ))}
               </div>
             </div>
+            {onPick && (
+              <button
+                className="ed-hitbox"
+                aria-label={`Dado ${i + 1}, face ${n}`}
+                aria-pressed={selected === i}
+                onClick={() => onPick(i)}
+              />
+            )}
           </div>
         ))
       )}
       <div key={sequence} className="ed-stamp" data-pass={success}>
         {total !== undefined && <b>{total}</b>}
-        {success ? "Sucesso" : "Falha"}
+        {stamp || (success ? "Sucesso" : "Falha")}
       </div>
     </div>
   );

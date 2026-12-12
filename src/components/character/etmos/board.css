@@ -545,7 +545,6 @@
     color: var(--zine-ink);
     clip-path: var(--zine-cut);
   }
-
 }
 .ez-report li {
   border-bottom: 1px dashed #ffffff64;
@@ -747,4 +746,51 @@
       background-color 150ms,
       color 150ms;
   }
+}
+.ez-condition {
+  display: grid;
+  gap: 6px;
+  padding: 9px;
+  background: var(--zine-ink);
+  border-left: 3px solid var(--zine-key);
+}
+.ez-condition div {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.ez-condition span {
+  flex: auto;
+  text-align: center;
+  background: var(--zine-panel);
+  font: 15px/1.5 var(--zine-title);
+  padding: 1px 3px;
+}
+.ez-condition span[data-current="true"] {
+  color: var(--zine-ink);
+  background: var(--zine-key);
+}
+.ez-sheet .ez-panel .ez-badges button.ez-effect {
+  color: var(--zine-paper);
+  background: transparent;
+  border: 1px dashed #fff6;
+  box-shadow: none;
+}
+.ez-sheet .ez-panel .ez-badges button.ez-effect:hover {
+  color: var(--zine-key);
+  border-color: currentColor;
+}
+.ez-sheet .ez-panel .ez-untrained {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  border: 2px solid var(--zine-key);
+  font: 21px/1 var(--zine-title);
+  color: var(--zine-key);
+  background: var(--zine-ink);
+}
+.ez-untrained small {
+  width: 100%;
 }

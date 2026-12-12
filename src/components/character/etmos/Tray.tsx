@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { X, Trash2, RotateCcw, Dices } from "lucide-react";
+import { baseBonus, fatigueInfo, specialResult } from "@/lib/systems/etmosChecks";
 import { DiceStage } from "./DiceStage";
 import { replaySetup, trayEntries } from "./trayHistory";
 import "./board.css";
@@ -8,7 +9,7 @@ import "./tray.css";
 import { exam, examBonus, opposition, recoveryDT } from "@/lib/systems/etmosSchool";
 import { grades } from "@/lib/systems/etmos";
 import { divine } from "@/lib/systems/etmosModules";
-import { attributes, normalizeEtmos, type Attribute } from "@/lib/systems/etmos";
+import { attributes, normalizeEtmos } from "@/lib/systems/etmos";
 import { skills, skillBonus, vocabulary, expertDamage } from "@/lib/systems/etmosLexicon";
 import { rollEtmos, rerollEtmos, winsContest } from "@/lib/dice/etmos";
 import { commitEtmos } from "@/lib/firebase/etmos";
@@ -81,6 +82,13 @@ export default function Tray({
   const [last, setLast] = useState<Result | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [chosen, choose] = useState<number | null>(null);
+  const [extra, setExtra] = useState(0);
+  const status = d ? fatigueInfo(d, proezas) : null;
+  const event = kind === "Evento aleatório",
+    initiative = kind === "Iniciativa",
+    check = kind === "Fadiga";
+  const fixed = event || check;
   const recovery = kind === "Recuperação",
     academic = kind === "Prova" || recovery;
   const [top, setTop] = useState(16),
@@ -93,10 +101,24 @@ export default function Tray({
   const ritual = kind === "Rituais de adivinhação";
   const trait = ritual || kind === "Conjuração" ? "Alma" : kind;
   const attrRoll = attributes.some((a) => a === trait);
-  const base = d ? (academic ? examBonus(d) : attrRoll ? d[trait as Attribute] : skillBonus(d, kind)) : 0;
+  const base = baseBonus(d, kind);
+  function selectKind(next: string) {
+    setKind(next);
+    setLabel("");
+    setMagic(false);
+    setCircumstances([]);
+    setContest(false);
+    setExtra(0);
+    setMod(0);
+    setDifficulty(next === "Prova" ? 11 : 6);
+    setTop(16);
+    setError("");
+    setRecorded(false);
+    choose(null);
+  }
   const [circumstances, setCircumstances] = useState<string[]>([]);
   const available =
-    d && !request?.npcRoll && !academic
+    d && !request?.npcRoll && !academic && !fixed
       ? [
           ...d.origins.filter((o) =>
             [
@@ -127,26 +149,55 @@ export default function Tray({
   const points = (x: string) =>
     x.startsWith("Expert ·") || x === "Memória fotográfica" ? 2 : d ? skillBonus(d, x) || 1 : 1;
   const conditional = applied.reduce((total, x) => total + points(x), 0);
-  const bonus = base + (academic ? 0 : mod) + conditional + mine;
+  const bonus = fixed ? 0 : base + (academic ? 0 : mod + extra) + conditional + mine;
+  const startedAuto = useRef(false);
+  useEffect(() => {
+    if (
+      !startedAuto.current &&
+      request?.autoRoll &&
+      request.skillKey === kind &&
+      d &&
+      skillBonus(d, kind) > 0 &&
+      !proezas
+    ) {
+      startedAuto.current = true;
+      void submit();
+    }
+  }, [request, kind, d, proezas]);
+
   async function submit(index?: 0 | 1, lucky = false) {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
       const reroll = index !== undefined && last && sheet;
-      const r = reroll ? rerollEtmos(last.roll, index) : rollEtmos(bonus, ritual ? 10 : difficulty);
+      if (check && !reroll && !status?.limit) throw Error("Este estado não exige teste de fadiga.");
+      const r = reroll
+        ? rerollEtmos(last.roll, index)
+        : rollEtmos(bonus, check ? status!.limit! : ritual ? 10 : event || initiative ? 0 : difficulty);
       const name = reroll ? last.label : [kind, label, ...applied].filter(Boolean).join(" · ");
       const hidden = reroll ? last.secret : secret;
       const value = reroll ? last.attribute : base;
-      const passed = contest ? winsContest(r.total, value, opposing, attr, started) : r.success;
+      const special = specialResult(kind, r.dice, r.difficulty);
+      const passed = check
+        ? r.total <= r.difficulty
+        : contest
+          ? winsContest(r.total, value, opposing, attr, started)
+          : r.success;
       const summary =
         r.dice.join(" + ") +
         " + (" +
         r.bonus +
         ") = " +
         r.total +
-        (contest ? " × " + opposing : " · DT " + r.difficulty) +
-        (passed ? " · Sucesso" : " · Falha");
+        (check
+          ? " · Limite " + r.difficulty
+          : event || initiative
+            ? ""
+            : contest
+              ? " × " + opposing
+              : " · DT " + r.difficulty) +
+        (special ? " · " + special : passed ? " · Sucesso" : " · Falha");
       const input = {
         system: "etmos" as const,
         rollerUid: uid,
@@ -156,15 +207,15 @@ export default function Tray({
         summary,
         details: {
           ...r,
-          ...(!academic && !ritual && !contest && !request?.npcRoll
-            ? { setup: { kind, label, mod, applied, magic } }
+          ...(!academic && !ritual && !contest && !request?.npcRoll && !check
+            ? { setup: { kind, label, mod, extra, applied, magic } }
             : {}),
           ...(sheet ? { characterId: sheet.id } : {}),
-          success: passed,
+          success: event || initiative ? undefined : passed,
           contested: contest,
           ...(contest ? { other: opposing, attr, started } : {}),
         },
-        outcome: passed ? "success" : "failure",
+        outcome: event || initiative ? "normal" : passed ? "success" : "failure",
       };
       if (reroll) {
         await commitEtmos(
@@ -182,6 +233,7 @@ export default function Tray({
       } else if (ritual && sheet) {
         await commitEtmos(campaign, sheet.id, divine, input, hidden);
       } else await (hidden ? logSecretDiceRoll : logDiceRoll)(campaign, input);
+      choose(null);
       setLast({
         roll: { ...r, success: passed },
         label: name,
@@ -200,9 +252,12 @@ export default function Tray({
     }
   }
   const spell = magic || kind === "Conjuração";
+  const verdict = last ? specialResult(kind, last.roll.dice, last.roll.difficulty) : undefined;
   const context = cast
     ? (magic ? "Conjurar" : "Executar") + " · " + request?.label
-    : (spell && label ? label + " · " : "") + kind + " " + (base >= 0 ? "+" : "") + base;
+    : fixed
+      ? kind
+      : (spell && label ? label + " · " : "") + kind + " " + (base >= 0 ? "+" : "") + base;
   return (
     <aside
       role="dialog"
@@ -254,54 +309,115 @@ export default function Tray({
           <>
             {!last && !recorded && (
               <>
-                <div className="ed-fields">
-                  <label>
-                    Teste
-                    <select
-                      disabled={busy || academic || !!last}
-                      value={kind}
-                      onChange={(e) => {
-                        setCircumstances([]);
-                        setMagic(false);
-                        setKind(e.target.value);
-                        setContest(false);
-                        setLast(null);
-                        setLabel("");
-                      }}
-                    >
-                      {[
-                        ...(request?.npcRoll ? ["Teste de NPC"] : []),
-                        ...(academic ? [kind] : []),
-                        ...attributes,
-                        "Conjuração",
-                        ...new Set(
-                          d ? skills(d).filter((k) => !proezas || k === "Rituais de adivinhação") : [],
-                        ),
-                      ].map((k) => (
-                        <option key={k}>{k}</option>
-                      ))}
-                      {d && !proezas && !academic && !request?.npcRoll && (
-                        <optgroup label="Sem treinamento · +0">
-                          {[...vocabulary.practice, ...vocabulary.theory]
-                            .filter((k) => !skills(d).includes(k) && k !== "Rituais de adivinhação")
-                            .map((k) => (
-                              <option key={k}>{k}</option>
-                            ))}
-                        </optgroup>
-                      )}
-                    </select>
-                  </label>
-                  <label>
-                    Ação
-                    <input
-                      placeholder="Opcional"
-                      value={label}
-                      disabled={busy}
-                      maxLength={90}
-                      onChange={(e) => setLabel(e.target.value)}
-                    />
-                  </label>
-                </div>
+                {!request?.npcRoll && !recovery && (
+                  <div className="ed-picks" role="group" aria-label="Atalhos de teste">
+                    {[
+                      ...attributes,
+                      "Conjuração",
+                      "Sem treino",
+                      "Iniciativa",
+                      ...(d ? ["Prova"] : []),
+                      "Evento aleatório",
+                    ].map((k) => (
+                      <button key={k} disabled={busy} aria-pressed={kind === k} onClick={() => selectKind(k)}>
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {status && (kind === "Conjuração" || magic || check) && (
+                  <div className="ed-fatigue">
+                    <strong>Fadiga · {status.state}</strong>
+                    {status.limit && (
+                      <>
+                        <p>
+                          {proezas ? "Proezas" : "Magia não Trivial"} · 2d6 ≤ Corpo +{" "}
+                          {status.state === "Exausto" ? 4 : 3} = {status.limit}
+                        </p>
+                        <p>
+                          {status.state === "Exausto"
+                            ? "Acima do limite, a magia falha e o custo permanece."
+                            : "Acima do limite, a magia ocorre e o orador morre."}
+                        </p>
+                        {!check && (
+                          <button disabled={busy} onClick={() => selectKind("Fadiga")}>
+                            Teste de fadiga
+                          </button>
+                        )}
+                      </>
+                    )}
+                    {check && <p>Consulta avulsa. O Grimório já resolve a fadiga ao conjurar.</p>}
+                  </div>
+                )}
+                {event && (
+                  <p>Compare as duas faces com as da mesa. A partir de dois dados iguais há um evento.</p>
+                )}
+                {initiative && d && (
+                  <p>
+                    Corpo {d.Corpo}
+                    {base > d.Corpo ? " + 3 de Pronto para ação" : ""}
+                    {skills(d).includes("Artes de combate")
+                      ? " · Artes de combate permite escolher a posição sem rolar."
+                      : ""}
+                  </p>
+                )}
+                {academic && !recovery && d?.examResult && <p>Prova já registrada · {d.examResult}</p>}
+                {!fixed && (
+                  <div className="ed-fields">
+                    <label>
+                      Teste
+                      <select
+                        disabled={busy || academic}
+                        value={kind}
+                        onChange={(e) => selectKind(e.target.value)}
+                      >
+                        {[
+                          ...(request?.npcRoll ? ["Teste de NPC"] : []),
+                          ...(academic ? [kind] : []),
+                          ...attributes,
+                          "Conjuração",
+                          "Sem treino",
+                          "Iniciativa",
+                        ].map((k) => (
+                          <option key={k} value={k}>
+                            {k === "Sem treino" ? "Sem treino · +0" : k}
+                          </option>
+                        ))}
+                        {d && !academic && (
+                          <optgroup label="Minhas habilidades">
+                            {[...new Set(skills(d))]
+                              .filter((k) => !proezas || k === "Rituais de adivinhação")
+                              .map((k) => (
+                                <option value={k} key={k}>
+                                  {k} {k === "Rituais de adivinhação" ? "· Alma" : "+" + skillBonus(d, k)}
+                                </option>
+                              ))}
+                          </optgroup>
+                        )}
+                      </select>
+                    </label>
+                    <label>
+                      Ação
+                      <input
+                        placeholder={kind === "Sem treino" ? "Ex. Ladinagem" : "Opcional"}
+                        value={label}
+                        disabled={busy}
+                        maxLength={90}
+                        onChange={(e) => setLabel(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                )}
+                {!fixed && !academic && !ritual && (
+                  <div className="ed-extra" role="group" aria-label="Bônus extraordinário">
+                    <span>Bônus extraordinário</span>
+                    {[0, 1, 2, 3].map((n) => (
+                      <button key={n} aria-pressed={extra === n} disabled={busy} onClick={() => setExtra(n)}>
+                        +{n}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {injury > 0 && <p>Expert · +{injury} em Ferimentos se acertar o ataque.</p>}
                 {!!available.length && (
                   <details>
@@ -330,49 +446,51 @@ export default function Tray({
                     ))}
                   </details>
                 )}
-                <div className="et-cols">
-                  <label>
-                    Ajuste
-                    <input
-                      disabled={busy || !!last || academic}
-                      type="number"
-                      value={mod}
-                      onChange={(e) => setMod(+e.target.value)}
-                    />
-                  </label>
-                  {!contest ? (
+                {!fixed && (
+                  <div className="et-cols">
                     <label>
-                      Dificuldade
+                      Ajuste
                       <input
+                        disabled={busy || !!last || academic}
                         type="number"
-                        disabled={busy || !!last || ritual || recovery}
-                        value={ritual ? 10 : difficulty}
-                        onChange={(e) => setDifficulty(+e.target.value)}
+                        value={mod}
+                        onChange={(e) => setMod(+e.target.value)}
                       />
                     </label>
-                  ) : (
-                    <>
+                    {initiative ? null : !contest ? (
                       <label>
-                        Rival antes do bônus de grau
+                        Dificuldade
                         <input
-                          disabled={!!last}
                           type="number"
-                          value={other}
-                          onChange={(e) => setOther(+e.target.value)}
+                          disabled={busy || !!last || ritual || recovery}
+                          value={ritual ? 10 : difficulty}
+                          onChange={(e) => setDifficulty(+e.target.value)}
                         />
                       </label>
-                      <label>
-                        Atributo rival
-                        <input
-                          disabled={!!last}
-                          type="number"
-                          value={attr}
-                          onChange={(e) => setAttr(+e.target.value)}
-                        />
-                      </label>
-                    </>
-                  )}
-                </div>
+                    ) : (
+                      <>
+                        <label>
+                          Rival antes do bônus de grau
+                          <input
+                            disabled={!!last}
+                            type="number"
+                            value={other}
+                            onChange={(e) => setOther(+e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          Atributo rival
+                          <input
+                            disabled={!!last}
+                            type="number"
+                            value={attr}
+                            onChange={(e) => setAttr(+e.target.value)}
+                          />
+                        </label>
+                      </>
+                    )}
+                  </div>
+                )}
                 {academic && !recovery && (
                   <label>
                     Gabarito
@@ -452,6 +570,7 @@ export default function Tray({
                   className="et-mark ed-roll"
                   disabled={
                     busy ||
+                    (check && !status?.limit) ||
                     !!last ||
                     (academic &&
                       (recorded ||
@@ -476,37 +595,60 @@ export default function Tray({
                   sequence={last.sequence}
                   landings={last.landings}
                   success={last.roll.success}
+                  stamp={verdict}
+                  selected={chosen}
+                  onPick={
+                    d && !busy && (d.effort > 0 || (d.origins.includes("Sortudo") && !d.lucky))
+                      ? (i) => choose(i === chosen ? null : i)
+                      : undefined
+                  }
                   caption={last.roll.dice.join(" + ") + " + (" + last.roll.bonus + ") = " + last.roll.total}
                 />
                 {last.rolled !== undefined && <p>Nova face · {last.rolled} — mantida a melhor.</p>}
                 <b>
                   {last.secret ? "Reservado · " : ""}
                   {last.label} · {last.roll.total} ·{" "}
-                  {academic && !recovery && last.roll.total >= top
-                    ? "Gabarito"
-                    : last.roll.success
-                      ? "Sucesso"
-                      : "Falha"}
+                  {verdict
+                    ? verdict
+                    : academic && !recovery && last.roll.total >= top
+                      ? "Gabarito"
+                      : last.roll.success
+                        ? "Sucesso"
+                        : "Falha"}
                 </b>
                 <p>
                   {last.roll.dice.join(" + ")} + ({last.roll.bonus}){" "}
-                  {contest ? " × " + opposing : " · DT " + last.roll.difficulty}
+                  {check
+                    ? " · Limite " + last.roll.difficulty
+                    : event || initiative
+                      ? ""
+                      : contest
+                        ? " × " + opposing
+                        : " · DT " + last.roll.difficulty}
                 </p>
                 {d && (
                   <>
-                    <small>Antes do veredito · conserve a melhor face</small>
-                    {last.roll.dice.map((face, i) => (
-                      <div key={i} className="et-row">
-                        <button disabled={busy || !d.effort} onClick={() => submit(i as 0 | 1)}>
-                          Dado {i + 1} ({face}) · Empenho ({d.effort})
+                    <small>
+                      Empenho · {d.effort}{" "}
+                      {d.effort || (d.origins.includes("Sortudo") && !d.lucky)
+                        ? "· Escolha um dado antes do veredito"
+                        : ""}
+                    </small>
+                    {chosen !== null && (
+                      <div className="ed-again">
+                        <p>
+                          Dado {chosen + 1} · face {last.roll.dice[chosen]} · fica a melhor face
+                        </p>
+                        <button disabled={busy || !d.effort} onClick={() => submit(chosen as 0 | 1)}>
+                          Rerrolar com 1 Dado de Empenho
                         </button>
                         {d.origins.includes("Sortudo") && (
-                          <button disabled={busy || d.lucky} onClick={() => submit(i as 0 | 1, true)}>
+                          <button disabled={busy || d.lucky} onClick={() => submit(chosen as 0 | 1, true)}>
                             Sortudo
                           </button>
                         )}
                       </div>
-                    ))}
+                    )}
                   </>
                 )}
                 {academic && sheet ? (
@@ -542,7 +684,14 @@ export default function Tray({
                     Registrar resultado
                   </button>
                 ) : (
-                  <button disabled={busy} onClick={() => setLast(null)}>
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      setLast(null);
+                      choose(null);
+                      resetView();
+                    }}
+                  >
                     Encerrar teste
                   </button>
                 )}
@@ -565,7 +714,7 @@ export default function Tray({
               !request?.npcRoll &&
               !cast &&
               (attributes.some((a) => a === setup.kind) ||
-                setup.kind === "Conjuração" ||
+                ["Conjuração", "Sem treino", "Iniciativa", "Evento aleatório"].includes(setup.kind) ||
                 (d &&
                   !proezas &&
                   [...vocabulary.practice, ...vocabulary.theory, ...skills(d)].includes(setup.kind)));
@@ -584,6 +733,8 @@ export default function Tray({
                     onClick={(event) => {
                       setLast(null);
                       setKind(setup.kind);
+                      choose(null);
+                      setExtra(setup.extra);
                       setMod(setup.mod);
                       setDifficulty(setup.difficulty);
                       setLabel(setup.label);
