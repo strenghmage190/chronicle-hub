@@ -389,6 +389,7 @@
   .refuge-map-inspector { max-height: calc(100dvh - 16.5rem); }
   .refuge-map-zoom { bottom: 5.5rem; left: .75rem; }
   .refuge-map-annotation-tools { top: 12rem; max-width: calc(100% - 1.5rem); }
+}
 
 .chronicle-map[data-theme="assimilacao-overgrown"] {
   --map-control: #3e5938;
