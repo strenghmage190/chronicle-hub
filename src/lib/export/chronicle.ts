@@ -1,3 +1,4 @@
+import type { SharedChronicle } from "./sharedChronicle";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import type {
   Campaign,
@@ -37,7 +38,7 @@ export interface CampaignExportPayload {
   familyTrees?: FamilyTreeRecord[];
 }
 
-export function buildChronicleMarkdown(payload: CampaignExportPayload): string {
+export function buildChronicleMarkdown(payload: CampaignExportPayload | SharedChronicle): string {
   const lines: string[] = [];
   lines.push(`# ${payload.campaign.name}`);
   lines.push("");
@@ -144,8 +145,8 @@ export function buildChronicleMarkdown(payload: CampaignExportPayload): string {
         }
       }
 
-      const childrenByParent = new Map<string, typeof tree.members>();
-      const roots: typeof tree.members = [];
+      const childrenByParent = new Map<string, Array<(typeof tree.members)[number]>>();
+      const roots: Array<(typeof tree.members)[number]> = [];
       for (const m of tree.members) {
         const parentKey = m.parentMemberId
           ? `m:${m.parentMemberId}`

@@ -5,7 +5,8 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
+  getDocsFromServer,
+  getDocFromServer,
   onSnapshot,
   query,
   runTransaction,
@@ -38,7 +39,8 @@ import type {
   SessionEntry,
   TimelineEvent,
 } from "@/lib/v5/types";
-import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { sharedChronicle, type SharedChronicle } from "@/lib/export/sharedChronicle";
+import { getFirebaseAuth, getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
 
 function clampInt(value: number, min: number, max: number): number {
@@ -461,10 +463,45 @@ export async function removeCampaignMember(
 }
 
 export async function exportCampaignSnapshot(
-  campaign: Campaign, includeOwnerArchive = false
-): Promise<{ json: CampaignExportPayload; markdown: string }> {
+  campaign: Pick<Campaign, "id">, includeOwnerArchive = false
+): Promise<{ json: CampaignExportPayload | SharedChronicle; markdown: string }> {
   const db = requireFirebaseDb();
   const cId = campaign.id;
+  const uid = getFirebaseAuth()?.currentUser?.uid;
+  if (!uid) throw new Error("Entre novamente para exportar.");
+  async function currentCampaign() {
+    const snap = await getDocFromServer(doc(db, "campaigns", cId));
+    if (!snap.exists() || getFirebaseAuth()?.currentUser?.uid !== uid ||
+        (includeOwnerArchive && snap.get("storytellerId") !== uid)) {
+      throw new Error("Acesso à exportação indisponível.");
+    }
+    return { ...snap.data(), id: cId } as Campaign;
+  }
+
+  const current = await currentCampaign();
+  if (!includeOwnerArchive) {
+    async function read(name: string, ...filters: ReturnType<typeof where>[]) {
+      const snapshot = await getDocsFromServer(query(collection(db, "campaigns", cId, name), ...filters));
+      return snapshot.docs.map(row => ({ ...row.data(), id: row.id }));
+    }
+    const visible = where("isVisible", "==", true);
+    const [characters, npcs, factions, locations, sessions, timelineEvents, documents,
+      mapPins, familyTrees, homebrewItems] = await Promise.all([
+      read("characters"), read("npcs", where("visibilityState", "==", "revealed")),
+      read("factions", visible), read("locations", visible),
+      read("sessions", where("isPublished", "==", true)), read("timelineEvents", visible),
+      read("documents", visible),
+      read("mapPins", visible, where("isSecret", "==", false),
+        where("mapId", "==", current.playerCartographyMode ? "player_map" : "main"),
+        where("visibilityMode", "==", "always_visible")),
+      read("familyTrees", visible), read("homebrewItems", where("isVisibleToPlayers", "==", true)),
+    ]);
+    const json = sharedChronicle(await currentCampaign(), {
+      characters, npcs, factions, locations, sessions, timelineEvents, documents,
+      mapPins, familyTrees, homebrewItems,
+    });
+    return { json, markdown: buildChronicleMarkdown(json) };
+  }
 
   const [
     charsSnap,
@@ -483,24 +520,24 @@ export async function exportCampaignSnapshot(
     mapLabelsSnap,
     homebrewSnap,
   ] = await Promise.all([
-    getDocs(collection(db, "campaigns", cId, "characters")),
-    getDocs(collection(db, "campaigns", cId, "npcs")),
-    getDocs(collection(db, "campaigns", cId, "factions")),
-    getDocs(collection(db, "campaigns", cId, "locations")),
-    getDocs(collection(db, "campaigns", cId, "sessions")),
-    getDocs(collection(db, "campaigns", cId, "timelineEvents")),
-    getDocs(collection(db, "campaigns", cId, "documents")),
-    getDocs(collection(db, "campaigns", cId, "mapPins")),
-    getDocs(collection(db, "campaigns", cId, "mapZones")),
-    getDocs(collection(db, "campaigns", cId, "familyTrees")),
-    getDocs(collection(db, "campaigns", cId, "mapConfig")),
-    getDocs(collection(db, "campaigns", cId, "mapTerritories")),
-    getDocs(collection(db, "campaigns", cId, "mapRoutes")),
-    getDocs(collection(db, "campaigns", cId, "mapLabels")),
-    getDocs(collection(db, "campaigns", cId, "homebrewItems")),
+    getDocsFromServer(collection(db, "campaigns", cId, "characters")),
+    getDocsFromServer(collection(db, "campaigns", cId, "npcs")),
+    getDocsFromServer(collection(db, "campaigns", cId, "factions")),
+    getDocsFromServer(collection(db, "campaigns", cId, "locations")),
+    getDocsFromServer(collection(db, "campaigns", cId, "sessions")),
+    getDocsFromServer(collection(db, "campaigns", cId, "timelineEvents")),
+    getDocsFromServer(collection(db, "campaigns", cId, "documents")),
+    getDocsFromServer(collection(db, "campaigns", cId, "mapPins")),
+    getDocsFromServer(collection(db, "campaigns", cId, "mapZones")),
+    getDocsFromServer(collection(db, "campaigns", cId, "familyTrees")),
+    getDocsFromServer(collection(db, "campaigns", cId, "mapConfig")),
+    getDocsFromServer(collection(db, "campaigns", cId, "mapTerritories")),
+    getDocsFromServer(collection(db, "campaigns", cId, "mapRoutes")),
+    getDocsFromServer(collection(db, "campaigns", cId, "mapLabels")),
+    getDocsFromServer(collection(db, "campaigns", cId, "homebrewItems")),
   ]);
 
-  const publicCampaign: Omit<Campaign, "inviteCode"> & { inviteCode?: string } = {...campaign};
+  const publicCampaign: Omit<Campaign, "inviteCode"> & { inviteCode?: string } = {...current};
   delete publicCampaign.inviteCode;
   const json: CampaignExportPayload = {
     exportedAt: new Date().toISOString(),
@@ -537,34 +574,35 @@ export async function exportCampaignSnapshot(
     })),
   };
 
-  if (includeOwnerArchive) {
-    const privateCollections = ["secrets","secretDiceLogs","diceLogs","npcDetails","npcStatblocks","relations","relationNodes","familyTreeSecrets","privateHomebrewItems","groupSheets","mapFog","liveState","encounterTemplates"];
-    const archive: Record<string, unknown> = {};
-    for (const name of privateCollections) {
-      const rows = await getDocs(collection(db, "campaigns", cId, name));
-      archive[name] = rows.docs.map(d => ({...d.data(), id:d.id}));
-      if (name === "groupSheets") {
-        for (const sheet of rows.docs) {
-          const trips = await getDocs(collection(sheet.ref, "expeditions"));
-          archive[`groupSheets/${sheet.id}/expeditions`] = trips.docs.map(d => ({...d.data(), id:d.id}));
-        }
+  const privateCollections = ["secrets","secretDiceLogs","diceLogs","npcDetails","npcStatblocks","relations","relationNodes","familyTreeSecrets","privateHomebrewItems","groupSheets","mapFog","liveState","encounterTemplates"];
+  const archive: Record<string, unknown> = {};
+  for (const name of privateCollections) {
+    const rows = await getDocsFromServer(collection(db, "campaigns", cId, name));
+    archive[name] = rows.docs.map(d => ({...d.data(), id:d.id}));
+    if (name === "groupSheets") {
+      for (const sheet of rows.docs) {
+        const trips = await getDocsFromServer(collection(sheet.ref, "expeditions"));
+        archive[`groupSheets/${sheet.id}/expeditions`] = trips.docs.map(d => ({...d.data(), id:d.id}));
       }
     }
-    for (const sheet of charsSnap.docs.filter(d => d.get("system") === "beyonders")) {
-      const privateSheet = await getDoc(doc(sheet.ref, "beyonders", "sheet"));
-      if (privateSheet.exists()) archive[`characters/${sheet.id}/beyonders/sheet`] = privateSheet.data();
-    }
-    if (campaign.system === "beyonders") {
-      for (const name of ["actingMarks","combatSessions","pendingChallenges","beyondersCreatures"]) {
-        const rows = await getDocs(collection(db, "campaigns", cId, name));
-        archive[name] = rows.docs.map(d => ({...d.data(), id:d.id}));
-      }
-    }
-    json.storytellerArchive = archive;
   }
-
+  for (const sheet of charsSnap.docs.filter(d => d.get("system") === "beyonders")) {
+    const privateSheet = await getDocFromServer(doc(sheet.ref, "beyonders", "sheet"));
+    if (privateSheet.exists()) archive[`characters/${sheet.id}/beyonders/sheet`] = privateSheet.data();
+  }
+  if (current.system === "beyonders") {
+    for (const name of ["actingMarks","combatSessions","pendingChallenges","beyondersCreatures"]) {
+      const rows = await getDocsFromServer(collection(db, "campaigns", cId, name));
+      archive[name] = rows.docs.map(d => ({...d.data(), id:d.id}));
+    }
+  }
+  const latest = await currentCampaign();
+  json.storytellerArchive = archive;
+  // The private archive is JSON only. Markdown always follows the shared policy.
   return {
     json,
-    markdown: buildChronicleMarkdown(json),
+    markdown: buildChronicleMarkdown(sharedChronicle(latest, {
+      ...json, familyTrees: json.familyTrees ?? [], homebrewItems: json.homebrewItems ?? [],
+    })),
   };
 }
