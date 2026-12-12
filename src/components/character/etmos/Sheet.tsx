@@ -112,10 +112,11 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     }
   }
   const change = (fn: (v: Etmos) => Etmos) => run(() => commitEtmos(cid, id, fn));
-  function roll(kind: string, label = "", etmosDifficulty?: number) {
+  function roll(kind: string, label = "", etmosDifficulty?: number, etmosMagic = false) {
     requestDiceRoll({
       label,
       etmosDifficulty,
+      etmosMagic,
       characterId: id,
       characterName: char?.name,
       ...(kind === "Conjuração" || attributes.some((k) => k === kind)

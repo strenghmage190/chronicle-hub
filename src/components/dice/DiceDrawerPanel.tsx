@@ -86,7 +86,6 @@ import { cn, safeUuid } from "@/lib/utils";
 import { getBloodPotencyInfo, getV5RemorsePool, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
-const EtmosModal = dynamic(()=>import("../character/etmos/EtmosModal").then(m=>m.EtmosModal));
 const EtmosTray = dynamic(()=>import("../character/etmos/Tray"));
 const BeyondersDiceTray = dynamic(() => import("./BeyondersDiceTray"));
 
@@ -495,7 +494,7 @@ function StandardDiceDrawer({
       setAptitude(detail.assimAptitude ?? "sobrevivencia");
       setManualPool(!detail.assimInstinct && detail.assimD6 !== undefined);
     }
-    if (detail.onBeyondersSaved || system === "etmos") setSecretRoll(isStoryteller && detail.secret === true);
+    if (detail.onBeyondersSaved) setSecretRoll(isStoryteller && detail.secret === true);
     if (detail.npcRoll) {
       setSecretRoll(isStoryteller && detail.secret === true);
       setV5BloodSurge(false);
@@ -954,6 +953,17 @@ function StandardDiceDrawer({
   };
 
   const effectiveV5Pool = Math.max(1, Math.min(30, v5Pool + Number(specialty) + (v5BloodSurge ? bloodSurgeBonus : 0) - (currentSheet?.humanityImpaired ? 2 : 0)));
+
+  if (system === "etmos") return (
+    <EtmosTray
+      key={[campaign.id, member.uid, isStoryteller, sheetId, rollRequest?.seq].join("/")}
+      sheet={currentSheet} request={rollRequest?.detail}
+      campaign={campaign.id} proezas={!!campaign.etmosProezas}
+      uid={member.uid} roller={rollerName}
+      logs={combinedLogs} onClose={closeTray}
+      onDelete={isStoryteller ? handleDeleteLog : undefined}
+    />
+  );
 
   const panels = <>
         <nav className="edition-dice-tabs shrink-0" aria-label="Painéis de dados">
@@ -2166,9 +2176,6 @@ function StandardDiceDrawer({
                   </>
                 )}
               </div>
-            ) : system === "etmos" ? (
-              <EtmosTray key={[campaign.id,sheetId,rollRequest?.seq].join("/")} sheet={currentSheet} request={rollRequest?.detail}
-                campaign={campaign.id} proezas={!!campaign.etmosProezas} secret={isStoryteller && secretRoll} uid={member.uid} roller={rollerName}/>
             ) : system === "beyonders" ? (
               <BeyondersDiceTray
                 key={[campaign.id, sheetId, rollRequest?.seq].join("/")}
@@ -2419,18 +2426,6 @@ function StandardDiceDrawer({
           </div>
         </div>
   </>;
-  if (system==="etmos") return (
-    <div className="ez-dice" data-world={String(currentSheet?.systemData?.world ?? "")}>
-      <EtmosModal open size="lg" title="Bandeja de Dados" subtitle={characterName} onClose={closeTray}
-        bodyClassName="session-dice edition-dice ez-tray">
-        {isStoryteller && <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" checked={secretRoll} onChange={e=>setSecretRoll(e.target.checked)} />
-          Rolagem secreta
-        </label>}
-        {panels}
-      </EtmosModal>
-    </div>
-  );
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm md:items-center md:p-4"

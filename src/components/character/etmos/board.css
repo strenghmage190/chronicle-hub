@@ -545,25 +545,7 @@
     color: var(--zine-ink);
     clip-path: var(--zine-cut);
   }
-  & .ez-tray {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    height: min(68dvh, 650px);
-    padding: 0 10px;
-  }
-  & .edition-dice-tabs {
-    display: flex;
-    gap: 10px;
-  }
-  & .edition-dice-tabs button {
-    padding: 8px;
-    min-height: 44px;
-  }
-  & .edition-dice-tabs [aria-current] {
-    border-bottom: 3px solid var(--stripe);
-    color: var(--stripe);
-  }
+
 }
 .ez-report li {
   border-bottom: 1px dashed #ffffff64;
@@ -765,8 +747,4 @@
       background-color 150ms,
       color 150ms;
   }
-}
-
-body:has(.ez-sheet[data-fx="off"]) .ez-dice .ez-modal .ez-frame {
-  animation: none;
 }

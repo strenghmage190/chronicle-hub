@@ -42,6 +42,8 @@ export interface DiceRollRequest {
   genCount?: number;
   genSides?: number;
   etmosDifficulty?: number;
+  etmosMagic?: boolean;
+  etmosCast?: { dice: number[]; summary: string; success: boolean };
   genMod?: number;
   assimInstinct?: AssimilacaoInstinctKey;
   assimAptitude?: AssimilacaoKnowledgeKey | AssimilacaoPracticeKey;

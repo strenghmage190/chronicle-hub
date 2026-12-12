@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { carried, consumeParticles } from "@/lib/systems/etmosItems";
 import { prepare, scenario, settle, type Variants } from "@/lib/systems/etmosScene";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/lib/systems/etmos";
 import { contextual, defaults, alive, totemic } from "@/lib/systems/etmosModules";
 import { vocabulary, complements, codeOf, skills, composeWords } from "@/lib/systems/etmosLexicon";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { rollEtmos } from "@/lib/dice/etmos";
 import { commitEtmos } from "@/lib/firebase/etmos";
 import { EtmosModal } from "./EtmosModal";
@@ -48,8 +49,13 @@ export function Grimoire({
   editable: boolean;
   busy: boolean;
   run: (task: () => Promise<void>) => void;
-  roll: (kind: string, label: string) => void;
+  roll: (kind: string, label: string, difficulty?: number, magic?: boolean) => void;
 }) {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [context, setContext] = useState(defaults);
   const borrowed = carried(record).map((x) => x.particle!);
   const term = studyEnabled && !borrowed.includes(record.studying) ? record.studying : "";
@@ -249,6 +255,11 @@ export function Grimoire({
           outcome: result.effect ? "success" : "failure",
         },
       );
+      if (!mounted.current) return;
+      requestDiceRoll({
+        characterId: id, characterName: name, label: words, etmosMagic: magic,
+        etmosCast: {dice: dice?.dice ?? [], summary: message, success: result.effect},
+      });
       setStatus(message);
       setConfirm(false);
     });
@@ -616,7 +627,7 @@ export function Grimoire({
             )}
             <button
               disabled={!ready || busy}
-              onClick={() => roll(combined && rollOther ? alternate : attribute, words)}
+              onClick={() => roll(combined && rollOther ? alternate : attribute, words, undefined, magic)}
             >
               Teste sem gastar
             </button>
