@@ -1,4 +1,5 @@
 "use client";
+import { Stamp } from "../character/etmos/Stamp";
 
 import "./encounter.css";
 import { EncounterTemplates } from "./EncounterTemplates";
@@ -373,6 +374,7 @@ export function InitiativeTracker({
           <button className="btn-ghost-glass encounter-broadcast" type="button" aria-pressed={state.active}
             title="Alternar a visibilidade da iniciativa para os jogadores"
             onClick={() => void persist({ ...state, active: !state.active })}>
+            {system === "etmos" && <Stamp kind="olho" />}
             {state.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>
         </div>
@@ -391,7 +393,7 @@ export function InitiativeTracker({
         </div>
       </header>
       <details className="encounter-tools" key={state.entries.length ? "populated" : "empty"} open={!state.entries.length}>
-        <summary>Preparar cena <span>Participantes e iniciativa</span></summary>
+        <summary>{system === "etmos" && <Stamp kind="livro" />}Preparar cena <span>Participantes e iniciativa</span></summary>
         <div className="encounter-setup">
           <label>Nome da cena
             <input type="text" className="input-dark" value={state.sceneName}
@@ -462,9 +464,9 @@ export function InitiativeTracker({
       </div>))}
       {state.entries.length > 0 ? (
         <div className="encounter-body">
-          <CombatRoster key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector) => (
+          <CombatRoster etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector) => (
             <div className="encounter-columns">
-              <section className="encounter-order"><h3>Ordem de iniciativa <span className="font-mono-num">{state.entries.length}</span></h3>{roster}</section>
+              <section className="encounter-order"><h3>{system === "etmos" && <Stamp kind="raio" />}Ordem de iniciativa <span className="font-mono-num">{state.entries.length}</span></h3>{roster}</section>
               {inspector}
             </div>
           )} rows={state.entries.map((entry, idx) => {

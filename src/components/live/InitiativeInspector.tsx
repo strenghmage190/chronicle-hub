@@ -1,4 +1,5 @@
 "use client";
+import { Stamp } from "../character/etmos/Stamp";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
@@ -106,7 +107,7 @@ export function InitiativeInspector({
         </div>
         {symbol && <img src={symbol} alt="" className="ml-auto size-7 object-contain" />}
       </header>
-      <InspectorTabs tab={tab} select={select} attributeLabel={assim ? "Instintos" : "Atributos"}
+      <InspectorTabs etmos={system === "etmos"} tab={tab} select={select} attributeLabel={assim ? "Instintos" : "Atributos"}
         powerLabel={system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />
       {tab === "Combate" && (
         <>
@@ -147,7 +148,7 @@ export function InitiativeInspector({
               })
             }
           >
-            Rolar teste
+            {system === "etmos" && <Stamp kind="dado" />}Rolar teste
           </button>
           <details>
             <summary className="cursor-pointer text-xs">

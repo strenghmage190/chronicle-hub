@@ -1,4 +1,5 @@
 "use client";
+import { Stamp, type StampKind } from "../character/etmos/Stamp";
 
 import "./session-tension.css";
 import { forceRouseCheck } from "@/lib/firebase/dice";
@@ -552,6 +553,7 @@ function SessionWorkspace() {
   const tableTabs = (
           <ShieldTabs
             label="Mesa"
+            stamps={campaignSystem === "etmos" ? ["turma", "chama", "pena"] : undefined}
             tabs={["Mesa & jogadores", "Combate & iniciativa", ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo"]}
             active={tableTab}
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
@@ -622,6 +624,7 @@ function SessionWorkspace() {
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
+            stamps={campaignSystem === "etmos" ? ["dado", "carta", "sol", "livro"] : undefined}
             shortLabels={
               occult
                 ? [
@@ -1318,6 +1321,7 @@ function ShieldTabs({
   label,
   shortLabels,
   segmented = false,
+  stamps,
   tabs,
   active,
   select,
@@ -1325,6 +1329,7 @@ function ShieldTabs({
   label: string;
   shortLabels?: string[];
   segmented?: boolean;
+  stamps?: StampKind[];
   tabs: string[];
   active: string;
   select: (tab: string) => void;
@@ -1339,6 +1344,7 @@ function ShieldTabs({
           onClick={() => select(tab)}
           className={segmented ? "btn-ghost-glass" : "border-b-2 border-transparent px-2 py-2.5 text-zinc-400 aria-pressed:border-[var(--accent-muted)] aria-pressed:text-white"}
         >
+          {stamps?.[index] && <Stamp kind={stamps[index]} />}
           {shortLabels?.[index] ?? tab}
         </button>
       ))}

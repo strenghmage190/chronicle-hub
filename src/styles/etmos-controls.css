@@ -387,3 +387,84 @@
     clip-path: var(--street-cut);
   }
 }
+
+.et-stamp {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+  margin-inline-end: 6px;
+  color: var(--street-sun, #ffc647);
+  transform: rotate(-5deg);
+  pointer-events: none;
+  &[data-print="chama"],
+  &[data-print="saci"],
+  &[data-print="pena"] {
+    color: #ff805e;
+  }
+  &[data-print="livro"],
+  &[data-print="lua"],
+  &[data-print="carta"],
+  &[data-print="olho"] {
+    color: var(--street-mint, #55f6ae);
+  }
+}
+.br-page .et-stamp {
+  color: currentColor;
+}
+.br-paper button .et-stamp {
+  margin: 0;
+}
+:is(button[aria-pressed="true"], button:hover, .btn-accent, .br-cut) .et-stamp {
+  color: currentColor;
+}
+[data-etmos-shell] .session-dashboard[data-edition="etmos"] {
+  & :is([data-shield-tabs], .feed-filters, .ws-segments) > button:has(.et-stamp),
+  & .encounter-broadcast {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    & .et-stamp {
+      margin: 0;
+    }
+  }
+  & .encounter-broadcast::before {
+    content: none;
+  }
+  & .encounter-order h3 {
+    justify-content: flex-start;
+  }
+  & .encounter-order h3 span {
+    margin-left: auto;
+  }
+  & .feed-filters > button:has(.et-stamp) {
+    font-size: 16px;
+    padding-inline: 6px;
+    gap: 4px;
+    & .et-stamp {
+      width: 17px;
+      height: 17px;
+    }
+  }
+  & .encounter :is(.ws-segments, .arena-switch) > button:has(.et-stamp) {
+    min-width: 0;
+    font-size: 16px;
+    padding-inline: 5px;
+  }
+  & .br-desk summary .et-stamp {
+    margin-inline-end: 9px;
+  }
+  @container (max-width:680px) {
+    & .encounter .ws-segments > button:has(.et-stamp) {
+      flex-direction: column;
+      gap: 3px;
+      padding-inline: 3px;
+    }
+  }
+  @media (max-width: 900px) {
+    & .combat-topbar [data-shield-tabs] > button:has(.et-stamp) {
+      flex-direction: column;
+      gap: 3px;
+    }
+  }
+}

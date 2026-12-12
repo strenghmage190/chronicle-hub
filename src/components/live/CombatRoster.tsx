@@ -1,4 +1,5 @@
 "use client";
+import { Stamp } from "../character/etmos/Stamp";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronRight, MoreHorizontal, X } from "lucide-react";
@@ -19,6 +20,7 @@ export function CombatRoster({
   remove,
   children,
   readOnly = false,
+  etmos = false,
   onInspect, renderPanels, initialSelection = "",
 }: {
   rows: RosterRow[];
@@ -26,6 +28,7 @@ export function CombatRoster({
   remove(id: string): void;
   children(id: string): ReactNode;
   readOnly?: boolean;
+  etmos?: boolean;
   initialSelection?: string;
   onInspect?(): void;
   renderPanels?(roster: ReactNode, inspector: ReactNode): ReactNode;
@@ -123,6 +126,7 @@ export function CombatRoster({
               aria-pressed={grouped === Boolean(index)}
               onClick={() => setGrouped(Boolean(index))}
             >
+              {etmos && <Stamp kind={index ? "turma" : "raio"} />}
               {label}
             </button>
           ))}
@@ -151,11 +155,12 @@ export function CombatRoster({
   return renderPanels ? renderPanels(rosterPanel, inspectorPanel) : <div className="arena-layout">{rosterPanel}{inspectorPanel}</div>;
 }
 
-export function InspectorTabs({ tab, select, attributeLabel = "Atributos", powerLabel = "Poderes / Rituais" }: { tab: string; select(tab: string): void; attributeLabel?: string; powerLabel?: string }) {
+export function InspectorTabs({ tab, select, etmos, attributeLabel = "Atributos", powerLabel = "Poderes / Rituais" }: { etmos?: boolean; tab: string; select(tab: string): void; attributeLabel?: string; powerLabel?: string }) {
   return (
     <nav aria-label="Ficha de combate" className="arena-switch ws-segments">
       {["Combate", "Atributos", "Poderes / Rituais"].map((label) => (
         <button type="button" className="btn-ghost-glass" key={label} aria-pressed={label === tab} onClick={() => select(label)}>
+          {etmos && <Stamp kind={label === "Combate" ? "chama" : label === "Atributos" ? "sol" : "livro"} />}
           {label === "Atributos" ? attributeLabel : label === "Poderes / Rituais" ? powerLabel : label}
         </button>
       ))}

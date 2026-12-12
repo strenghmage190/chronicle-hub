@@ -1,4 +1,5 @@
 "use client";
+import { Stamp } from "./Stamp";
 import Link from "next/link";
 import { useState } from "react";
 import { FileText, Pencil, Scissors, Search } from "lucide-react";
@@ -70,7 +71,7 @@ export default function Enrollment({
           <WallMode light={light} toggle={() => setLight(!light)} />
           {["Mural", "Lista"].map((v, i) => (
             <button key={v} aria-pressed={list === !!i} onClick={() => setList(!!i)}>
-              {v}
+              <Stamp kind={i ? "lista" : "mural"} />{v}
             </button>
           ))}
         </div>
@@ -88,7 +89,7 @@ export default function Enrollment({
         </label>
         {["Todos", ...worlds].map((w) => (
           <button key={w} aria-pressed={world === w} onClick={() => filter(w)}>
-            {w}
+            <Stamp kind={w === "Todos" ? "turma" : w === "Mundano" ? "sol" : "lua"} />{w}
           </button>
         ))}
         <select aria-label="Ordenar fichas" value={order} onChange={(e) => sort(e.target.value)}>
@@ -212,8 +213,8 @@ export default function Enrollment({
             <button className="br-cut" onClick={() => create(false)}>
               Criação guiada · Cena 0
             </button>
-            <button onClick={() => create(true)}>Criação rápida</button>
-            <button onClick={() => setShow(true)}>Partir de manuscrito</button>
+            <button onClick={() => create(true)}><Stamp kind="raio" />Criação rápida</button>
+            <button onClick={() => setShow(true)}><Stamp kind="livro" />Partir de manuscrito</button>
             <EtmosModal
               title="Manuscritos de Brasilis"
               subtitle="Comece no Becão com nove partículas sugeridas. Você pode trocá-las no Grimório."

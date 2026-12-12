@@ -1,4 +1,5 @@
 "use client";
+import { Stamp } from "../character/etmos/Stamp";
 import { useState } from "react";
 import Link from "next/link";
 import type { CharacterData } from "@/lib/v5/types";
@@ -40,7 +41,7 @@ function Veil({ light, toggle }: { light: boolean; toggle: () => void }) {
         <WallMode light={light} toggle={toggle} />
         {worlds.map((w) => (
           <button key={w} aria-pressed={w === world} onClick={() => choose(w)}>
-            {w}
+            <Stamp kind={w === "Mundano" ? "sol" : "lua"} />{w}
           </button>
         ))}
         {world === worlds[0] && (
@@ -236,7 +237,7 @@ function Events() {
   }
   return (
     <section className="br-event">
-      <h3>Evento aleatório</h3>
+      <h3><Stamp kind="dado" />Evento aleatório</h3>
       <div className="br-line">
         <label>
           Alunos juntos{" "}
@@ -398,6 +399,7 @@ function Agenda({ cid, chars }: Props) {
     </>
   );
 }
+const deskStamps = ["turma","sol","chama","livro"] as const;
 const labels = ["Turma", "Dia letivo", "Combate", "Consulta"];
 export default function EtmosDesk(props: Props) {
   const [light, setLight] = useState(false),
@@ -408,7 +410,7 @@ export default function EtmosDesk(props: Props) {
       <nav className="br-line">
         {labels.map((l, i) => (
           <button key={l} aria-pressed={tab === i} onClick={() => choose(i)}>
-            {l}
+            <Stamp kind={deskStamps[i]} />{l}
           </button>
         ))}
       </nav>
@@ -422,6 +424,7 @@ export default function EtmosDesk(props: Props) {
           <details open className="br-page" key={i} data-current={tab === i}>
             <summary>
               <span>{String.fromCharCode(65 + i)}</span>
+              <Stamp kind={deskStamps[i]} />
               {["Turma na mesa", "Dia letivo e eventos", "Combate e iniciativa", "Cola rápida"][i]}
             </summary>
             {content}

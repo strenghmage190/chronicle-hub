@@ -1,4 +1,5 @@
 "use client";
+import { Stamp } from "../character/etmos/Stamp";
 
 import { ActingReview } from "@/components/session/ActingReview";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
@@ -261,6 +262,7 @@ export function RollFeed({
               className={`btn-ghost-glass shrink-0 whitespace-nowrap rounded px-2.5 py-1 text-xs aria-pressed:bg-amber-200/15 aria-pressed:text-amber-100 ${modal ? "" : "min-h-11"}`}
               onClick={() => setFilter(f)}
             >
+              {system === "etmos" && !modal && <Stamp kind={f === "Secretas" ? "olho" : f === "Dados" ? "dado" : "lista"} />}
               {f}
             </button>
           ))}

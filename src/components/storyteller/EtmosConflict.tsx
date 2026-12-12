@@ -1,4 +1,5 @@
 "use client";
+import { Stamp } from "../character/etmos/Stamp";
 import { useEffect, useRef, useState } from "react";
 import { safeUuid } from "@/lib/utils";
 import type { CharacterData, CampaignInitiativeState, InitiativeEntry } from "@/lib/v5/types";
@@ -89,16 +90,16 @@ export function Conflict({ cid, chars }: { cid: string; chars: CharacterData[] }
             ])
           }
         >
-          Puxar turma
+          <Stamp kind="turma" />Puxar turma
         </button>
-        <button onClick={() => show(true)}>+ Bestiário / NPC</button>
+        <button onClick={() => show(true)}><Stamp kind="saci" />+ Bestiário / NPC</button>
         <button
           disabled={!rows.length}
           onClick={() =>
             save({ ...s, active: true, turnIndex: 0, round: 1, entries: rollOrder(rows, chars) })
           }
         >
-          Rolar iniciativa
+          <Stamp kind="dado" />Rolar iniciativa
         </button>
       </fieldset>
       <small>
