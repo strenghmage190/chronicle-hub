@@ -392,10 +392,8 @@ export function OrdemWizardSteps({
         clan: classe,
         concept: origem || "Agente da Ordo Realitas",
         system: "ordem_paranormal",
-        initialCharacter: {
-          avatarUrl: avatarUrl || null,
-          systemData,
-        },
+        initialCharacter: { avatarUrl: avatarUrl || null },
+        initialSystemData: systemData,
       });
 
       pushToast({ title: "Dossiê arquivado na Ordo Realitas", variant: "success" });
