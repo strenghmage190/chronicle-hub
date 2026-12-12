@@ -21,7 +21,7 @@ Os tempos abaixo são pontos de partida. Uma mesa de combate pede respostas mais
 
 ## 1. Cards e listas
 
-Confira o [CSS de objetos e campos](objetos.css) com o [estudo aberto](componentes.html). Mude a forma de examinar o objeto junto com a composição. Escolha uma ação que descreva o que vai acontecer. O ensaio usa a mesma gravura em três escalas para conectar a miniatura, o detalhe e o ambiente.
+Confira o [CSS de objetos e campos](objetos.css) com o [estudo aberto](componentes.html). Mude a forma de examinar o objeto junto com a composição. Escolha uma ação que descreva o que vai acontecer. Deixe a fotografia no card. No detalhe, interprete o assunto com um gesto novo em CSS ou SVG.
 
 | Sistema | Card em repouso e interação | Campo em foco e durante a escrita |
 |---|---|---|
@@ -85,15 +85,28 @@ Consulte o desenho em `designs` e a atualização em `meter()` no [HTML](compone
 4. Se uma segunda atualização chegar antes do fim, redirecione a transição ao último valor. Mantenha as chaves estáveis. Não enfileire pulsos nem reproduza o efeito quando o servidor confirmar o mesmo valor. No rollback, mostre a falha e restaure o estado confirmado.
 5. Em barras horizontais, derive a fração visual entre 0 e 1 somente com máximo válido. Use `transform: scaleX(var(--fracao))` na tinta com origem à esquerda. Mantenha o texto fora dessa camada. Para mostrar o trecho perdido, sobreponha uma segunda tinta atrás da atual com a fração anterior e transicione até a nova.
 
+### Outros recursos da ficha
+
+Experimente os [controles de ensaio](recursos.js) lado a lado. Cada recurso precisa ter sua própria leitura mesmo sem cor, com valor e unidade visíveis. A bancada mostra variantes juntas para comparar linguagens. No app, respeite as opções da mesa, inclusive ao escolher entre PE, Sanidade e PD. Confira os nomes e limites no módulo.
+
+| Sistema | Recursos e gesto |
+|---|---|
+| V5 | Gotas de Fome, traços de vontade, janelas de Humanidade e Máculas de tinta. Alinhe as dez posições nas duas últimas trilhas. Preencha Humanidade da esquerda e Máculas da direita, marcando sobreposições com cruz e texto. |
+| V20 | Frascos de sangue, traços de vontade e losangos de Humanidade. Use a trilha moral da personagem quando aplicável. |
+| Ordem | Células inclinadas de PE, uma fratura que avança na Sanidade e fita perfurada de PD. |
+| Beyonders | Colunas em arco para Espiritualidade, fases da lua para Sanidade e líquido graduado para Digestão. Reserve as estrelas para a vida. |
+| Assimilação | Determinação e Assimilação dividem uma escala de dez. Um ajuste move o limite comum. Marque desgaste com elos que perdem o contorno interno. |
+| Livre | Use a forma escolhida para a reserva da mesa. Energia e progresso são exemplos configuráveis. |
+
 ## 4. Modais e painéis
 
 Para um detalhe narrativo, desenhe três planos. O [estudo em CSS](cenas.css) usa a [prancha de seis cenas](visoes.png) como exemplo.
 
-1. **Ambiente.** Enquanto o detalhe está aberto, uma versão escurecida da paisagem ocupa o interior do painel. Um deslocamento lento entre dois enquadramentos dá profundidade. Para fundos sem arte, experimente luz lateral na cor da cena.
+1. **Ambiente.** Enquanto o detalhe está aberto, um degradê de luz ocupa o interior do painel. Um deslocamento lento entre dois enquadramentos dá profundidade. Para fundos sem arte, experimente luz lateral na cor da cena.
 2. **Objeto.** Escolha uma ação própria do material. Esporos sobem diante da amostra, a escala astronômica gira, uma faixa atravessa a fita, a coroa do eclipse respira, o lacre reflete uma vela ou o radar varre o mapa. Preserve um ponto de atenção de cada vez.
 3. **Leitura.** Título, texto e saída ficam imóveis e contrastados. Em celular, diminua a área da imagem e confira o acesso a Fechar. Para confirmações rápidas e ações destrutivas, priorize a decisão com um fundo discreto.
 
-No exemplo, `dialog[open] .scene::after` ocupa a superfície interna. A camada externa só escurece a página. No Eclipse, a fotografia preenche o painel e as brasas sobem com velocidades e fases distintas. O degradê fixa o contraste sob o texto. Cada sistema escolhe uma animação contínua própria. Pólen passa pela estufa, anéis giram no céu, uma lanterna vasculha a mata, a coroa do eclipse pulsa, a vela ilumina as margens do fólio ou uma faixa percorre o mapa. Compare duas capturas do interior do painel depois da entrada. No produto, limite esse plano ao portal certo e impeça que intercepte cliques.
+No exemplo, `dialog[open] .scene::after` ocupa a superfície interna. A camada externa só escurece a página. No Eclipse, o traço do sigilo envolve um disco incandescente e as brasas sobem com velocidades e fases distintas. Veja os [ornamentos SVG](ornamentos.js). Em Assimilação, cada folha abre a partir do caule conforme o traço chega ao seu ponto de inserção. O degradê fixa o contraste sob o texto. Cada sistema escolhe uma animação contínua própria. Pólen passa pela estufa, anéis giram no céu, uma lanterna vasculha a mata, a coroa do eclipse pulsa, a vela ilumina as margens do fólio ou uma faixa percorre o mapa. Compare duas capturas do interior do painel depois da entrada. No produto, limite esse plano ao portal certo e impeça que intercepte cliques.
 
 Limite o movimento ambiente ao período aberto. Ofereça Modo foco antes de abrir e respeite movimento reduzido desde o primeiro quadro. Use somente arte autorizada para o público atual. Evite animações de tela inteira em vários diálogos empilhados.
 

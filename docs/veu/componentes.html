@@ -88,6 +88,7 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 <button aria-label="Aumentar vida">+</button>
 </div>
 </div>
+<div id="reserves"></div>
 </div>
 <div id="journal" hidden>
 <p></p>
@@ -109,6 +110,8 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 </article>
 <aside>Estudo visual com dados fictícios. Examine a ilustração, altere a vida e troque de cena. Escalas e ferimentos ilustrativos, sem cálculo de regras. Cada sistema conserva as edições até recarregar.</aside>
 </main>
+<script src="ornamentos.js"></script>
+<script src="recursos.js"></script>
 <script>
 const $ = selector => document.querySelector(selector)
 const select = $('select'), article = $('article'), card = $('.card'), modal = $('dialog')
@@ -223,6 +226,7 @@ function load(){
  document.querySelectorAll('.field input').forEach(markField)
  $('#journal p').textContent=$('dialog p').textContent=current.text
  meter()
+ montarRecursos(current)
  show(Number(diary))
 }
 select.onchange=load
@@ -259,6 +263,7 @@ card.onpointermove=e=>{
 card.onpointerleave=card.onpointercancel=restCard
 card.onclick=()=>{
  restCard()
+ $('.vision').innerHTML=gravura(current.id)
  modal.showModal()
  modal.scrollTop=0
 }

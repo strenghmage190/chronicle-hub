@@ -10,70 +10,31 @@ dialog{
  padding:0;border:1px solid color-mix(in srgb,var(--glow) 55%,transparent);
  width:min(820px,92vw);max-height:90dvh;overflow:auto;
  background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--glow) 16%,var(--shade)),var(--shade) 66%);
- color:#fff5e6;--accent:var(--glow);--art:url('visoes.png');
+ color:#fff5e6;--accent:var(--glow);
 }
-dialog[open] .scene::before{
- content:"";position:absolute;inset:50% auto auto 50%;translate:-50% -50%;width:106%;aspect-ratio:1;
- z-index:-3;opacity:.29;pointer-events:none;background:var(--shade) url('visoes.png') var(--pos)/300% 200% no-repeat;
- animation:drift 18s ease-in-out infinite alternate
-}
-@keyframes drift{to{transform:scale(1.09) translate(1%,1%)}}
 dialog::backdrop{background:#04070bd9}
 dialog[open]{animation:var(--reveal) 360ms ease-out}
 .scene{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:48% 1fr;align-items:center}
-.vision{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1;background:var(--shade);align-self:center}
-.vision::before,.vision::after{content:"";position:absolute;inset:-2%;pointer-events:none}
-.vision::before{background:var(--art) var(--pos)/300% 200% no-repeat}
-.vision::after{mix-blend-mode:screen}
 .copy{padding:clamp(22px,3.5vw,44px);min-width:0}
 dialog h2{font-size:clamp(34px,4vw,56px);margin:18px 0}
 dialog p{line-height:1.65;color:#f2eee5}
 dialog button{min-height:44px;padding:5px 15px;color:var(--glow);border-radius:0}
 dialog footer{border-color:#ffffff42}
 dialog footer small{letter-spacing:.04em;font-weight:400}
-[data-system=assimilacao] .vision{mask-image:linear-gradient(90deg,#000 76%,transparent)}
-[data-system=assimilacao] .vision::after{
- inset:-35%;background:radial-gradient(circle,#fffda7 1px,transparent 3px) 0 0/73px 91px,
- radial-gradient(circle,#dfef96 1px,transparent 2px) 21px 23px/47px 57px;
- animation:spores 9s -3s linear infinite
-}
 [data-system=beyonders] dialog{outline:1px solid #efc89e75;outline-offset:-10px}
-[data-system=beyonders] .vision{margin:22px;border-radius:50%;border:1px solid var(--glow)}
-[data-system=beyonders] .vision::after{
- background:repeating-conic-gradient(#ffe8bf 0deg 1deg,transparent 1deg 6deg);
- mask:radial-gradient(circle closest-side,transparent 89%,black 90% 98%,transparent 99%);
- animation:orbit 45s linear infinite
-}
 [data-system=ordem_paranormal] dialog{border:6px solid #383a36;box-shadow:0 0 0 1px #9ea598}
 [data-system=ordem_paranormal] dialog .tag{border:1px solid;padding:4px;display:inline-block;rotate:-2deg}
-[data-system=ordem_paranormal] .vision::after{
- background:linear-gradient(transparent 38%,#d8ffce36 46%,transparent 52%) 0 0/100% 240%,repeating-linear-gradient(transparent 0 3px,#ceddcc1f 3px 4px);
- animation:scan 5s linear infinite
-}
-[data-system=ordem_paranormal] .vision::before{filter:sepia(.17)}
-/* A cidade ocupa todo o negativo. Não há miniatura repetida. */
 [data-system=vtm_v5] dialog{width:min(760px,92vw);border:1px solid #8e4245;--reveal:develop}
-[data-system=vtm_v5] .scene{display:flex;align-items:end;min-height:min(80dvh,560px)}
-[data-system=vtm_v5] .copy{width:100%;padding:clamp(22px,5vw,48px);padding-top:clamp(170px,32dvh,268px);
- background:linear-gradient(transparent 15%,#14030d80 37%,#10050cec 70%,#0b040a)}
 [data-system=vtm_v5] .copy .tag{color:#fff2df;letter-spacing:.24em}
 [data-system=vtm_v5] dialog h2{margin:5px 0 12px;font-size:clamp(52px,10vw,88px)}
 [data-system=vtm_v5] .copy p{max-width:50ch;margin:0}
 [data-system=vtm_v5] dialog footer{margin-top:18px;padding-top:12px}
-[data-system=vtm_v5] dialog .vision{display:none}
+
 @keyframes develop{from{opacity:0;transform:translateY(10px)}}
 
 [data-system=vtm_v20] dialog{border:5px double #caa782}
-[data-system=vtm_v20] .vision{margin:18px;border-radius:50% 50% 2px 2px}
-[data-system=vtm_v20] .vision::after{background:linear-gradient(115deg,transparent 42%,#ffc37555 50%,transparent 59%);animation:glint 7s ease infinite}
 [data-system=vtm_v20] dialog p{font:19px/1.55 Georgia,serif}
 [data-system=generic] .scene{grid-template-columns:42% 1fr}
-[data-system=generic] .vision::after{background:conic-gradient(transparent 75%,#62e5ff66 99%,transparent);animation:orbit 6s linear infinite}
-@keyframes spores{from{transform:translate(-3%,12%);opacity:0}25%,70%{opacity:.86}to{transform:translate(6%,-12%);opacity:0}}
-@keyframes orbit{to{rotate:360deg}}
-@keyframes scan{from{background-position:0 100%,0 0}to{background-position:0 0,0 0}}
-@keyframes ember{from{opacity:.14;scale:.85}to{opacity:.68;scale:1.15}}
-@keyframes glint{0%,35%{translate:-90%}78%,100%{translate:90%}}
 @keyframes sprout{from{opacity:0;transform:translateY(20px)}}
 @keyframes turn{from{opacity:0;transform:perspective(900px) rotateY(-14deg)}}
 @keyframes tune{from{opacity:0;clip-path:inset(49% 0)}to{clip-path:inset(0)}}
@@ -109,7 +70,7 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
 .rail i::after{content:"";position:absolute;right:0;top:-4px;height:20px;border-right:2px solid var(--text)}
 @media(max-width:680px){
  article .scene{grid-template-columns:1fr!important}
- article .scene .vision{order:0;width:min(55vw,31dvh);margin:14px auto 0;mask-image:none}
+ article .scene .vision{order:0;width:min(55vw,31dvh);margin:14px auto 0}
  .copy{padding:18px 24px 22px}
  dialog h2{margin:10px 0}
  dialog p{margin:8px 0}
@@ -128,11 +89,10 @@ dialog[open] .scene::after{
 }
 [data-system=assimilacao] dialog[open] .scene::after{
  --ambience:pollen;--period:8s;
- background:radial-gradient(circle,#fffac4 1px,#d1ff7280 2px,transparent 6px) 0 0/149px 183px,
- radial-gradient(circle,#fffddd 1px,transparent 3px) 0 0/79px 113px,
- radial-gradient(ellipse at bottom left,#95d22a80,transparent 55%)
+ background:radial-gradient(ellipse at bottom left,#95d22a65,transparent 55%)
 }
-@keyframes pollen{to{background-position:149px -366px,-79px -113px,0 0}}
+@keyframes pollen{0%,100%{opacity:.3}55%{opacity:.95}}
+[data-system=assimilacao] .ashes{filter:hue-rotate(42deg)}
 [data-system=beyonders] dialog[open] .scene::after{
  --ambience:sky;--period:38s;
  width:136%;height:auto;aspect-ratio:1;inset:50% auto auto 50%;translate:-50% -50%;
@@ -160,7 +120,7 @@ dialog[open] .scene::after{
 @keyframes corona{0%,100%{opacity:.3}47%{opacity:.98}}
 .ashes{display:none}
 @media(prefers-reduced-motion:no-preference){
- [data-system=vtm_v5]:not([data-fx=off]) dialog[open] .ashes{
+ :is([data-system=vtm_v5],[data-system=assimilacao]):not([data-fx=off]) dialog[open] .ashes{
   display:block;position:absolute;inset:0 0 41%;pointer-events:none;overflow:hidden;
   mask-image:linear-gradient(transparent,black 14% 75%,transparent)
  }
@@ -188,12 +148,83 @@ dialog[open] .scene::after{
 }
 @keyframes sweep{to{background-position:100% 0,0 0}}
 .copy{background:linear-gradient(90deg,transparent,#04080a88 16%);text-shadow:0 1px 4px #000}
-[data-system=vtm_v5] dialog[open] .scene::before{opacity:1;top:-7%;translate:-50% 0;background-position:0 100%;animation:film 14s ease-in-out infinite alternate}
-@keyframes film{to{transform:scale(1.085) translate(-1%,1%)}}
 @media(max-width:680px){
- dialog[open] .scene::before{width:155%}
- [data-system=vtm_v5] dialog[open] .scene::before{width:130%;top:-7%}
  .copy{background:linear-gradient(transparent,#04080aa6 28%)}
 }
 article[data-fx=off] .scene::after{display:none}
 @media(prefers-reduced-motion:reduce){dialog[open] .scene::after{display:none}}
+
+.vision{color:var(--glow);pointer-events:none;position:relative}
+.vision svg{display:block;width:100%;overflow:visible}
+.vision .traco{stroke-dasharray:1;animation:inscrever 1.65s var(--inicio) linear backwards}
+.vision .folha{animation:brotar .52s var(--inicio) cubic-bezier(.2,.7,.3,1.35) backwards}
+.vision .lume{fill:currentColor;stroke:none;animation:brilhar 3s var(--inicio) ease-in-out infinite alternate}
+.vision .orbita,.vision .radar{transform-origin:160px 124px;animation:girar 52s linear infinite}
+.vision .radar{animation-duration:6s}
+.vision .bobina{animation:girar 7s linear infinite}
+.vision .halo{filter:drop-shadow(0 0 9px #ff3216)}
+.vision .gota{animation:escorrer 4s ease-in infinite}
+@keyframes inscrever{from{stroke-dashoffset:1}}
+@keyframes brotar{from{transform:scale(0) rotate(25deg)}}
+@keyframes brilhar{from{opacity:.42;transform:scale(.7)}to{opacity:1;transform:scale(1.12)}}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes escorrer{0%{opacity:0;translate:0 -9px}35%{opacity:1}100%{opacity:0;translate:0 46px}}
+[data-system=assimilacao] .vision svg{transform-origin:bottom;animation:brisa 6s ease-in-out infinite alternate}
+@keyframes brisa{to{transform:rotate(3deg)}}
+@media(max-width:680px){
+ article .scene .vision{width:min(76vw,39dvh)}
+}
+
+/* Recursos secundários. As marcas são decorativas, o valor fica no output. */
+.reserva{margin-top:17px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:12px}
+.legenda,.escala{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.legenda{margin-bottom:6px;font-size:15px}
+.legenda output{letter-spacing:0}
+.escala button{width:44px;padding:0;border-radius:var(--shape);font-size:20px;min-height:44px}
+.marcas{display:flex;flex:1;height:32px;align-items:center;gap:3px;color:var(--accent)}
+.marcas i{flex:1;height:22px;border:1px solid;opacity:.5;position:relative;transition:background-color .24s,opacity .25s,transform .28s}
+.marcas .cheio{background:currentColor;opacity:1}
+.fome .marcas{color:#ff506c;justify-content:space-evenly}
+.fome i{max-width:20px;height:auto;aspect-ratio:1;border-radius:0 50% 50%;rotate:45deg;scale:.77;transition:scale .28s}
+.fome .cheio{scale:1;box-shadow:0 0 9px #e32e4555}
+.vontade i{height:18px;border:1px solid;transform:skew(-20deg) scaleY(.6)}
+.vontade .cheio{background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px);transform:skew(-20deg)}
+.humanidade .marcas{color:#ffe8c1}
+.humanidade i{height:19px;border-radius:50% 50% 0 0}
+.humanidade .cheio{box-shadow:inset 0 -8px 5px #8e413b,0 0 8px #ffc59055}
+.maculas .marcas{color:#ce9adb}
+.maculas i{height:auto;aspect-ratio:1;border-radius:50%;border-style:dashed}
+.maculas .cheio{background:radial-gradient(#190e21 22%,#bc79bd 46%,transparent 70%);transform:rotate(65deg);border-style:solid}
+.marcas .conflito::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;background:#44132c;color:white;font:bold 16px/1 monospace}
+.maculas .conflito{transform:none}
+.maculas small{display:block;color:var(--accent)}
+.sangue .marcas{color:#ff7282;gap:1px}
+.sangue i{border-radius:1px 1px 30% 30%;height:26px}
+.sangue .cheio{background:linear-gradient(#ff7d86,#9e1724)}
+.via i{height:auto;aspect-ratio:1;transform:rotate(45deg) scale(.58)}
+.via .cheio{outline:1px solid;outline-offset:2px}
+.equilibrio i{height:auto;aspect-ratio:1;opacity:1;background:#46582c;border:none;border-radius:0 60%}
+.equilibrio .cheio{background:#9c4a21;transform:rotate(90deg)}
+.desgaste i{height:14px;border-radius:9px;transform:rotate(-14deg)}
+.desgaste .cheio{background:transparent;border:4px double}
+.carga i{transform:skew(-12deg);height:26px}
+.carga .marcas{color:#086054}
+[data-system=generic] .carga .marcas{color:var(--accent)}
+.carga .cheio{box-shadow:inset 0 5px #ffffff48}
+.fratura .marcas{background:repeating-linear-gradient(115deg,#50646833 0 3px,transparent 3px 11px);height:19px}
+.fratura i,.pocao i{transition:transform .45s;transform-origin:left;transform:scaleX(var(--parte));opacity:1;border:none}
+.fratura .marcas i{background:#452b46;clip-path:polygon(0 36%,27% 35%,35% 4%,43% 67%,56% 22%,72% 46%,78% 0,85% 49%,100% 40%,100% 63%,82% 74%,79% 39%,74% 75%,57% 51%,42% 99%,35% 33%,28% 61%,0 64%)}
+.fita i{height:13px;border-block:3px dotted}
+.espirito .marcas{color:#0d5958}
+.espirito .marcas{gap:2px;align-items:end;border-bottom:1px solid #805639}
+.espirito i{height:var(--altura);border-radius:50% 50% 0 0;transform-origin:bottom}
+.espirito i.cheio{background:linear-gradient(#529f9d,#103942);animation:erguer .3s ease-out}
+@keyframes erguer{from{transform:scaleY(.12)}}
+.lua i{aspect-ratio:1;height:auto;border-radius:50%;overflow:hidden}
+.lua .cheio{background:#173d47}
+.lua i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--sheet);transform:translateX(var(--fase))}
+.lua i:first-child::after{opacity:.65}
+.lua i:not(.cheio)::after{display:none}
+.pocao .marcas{background:#dad2b8;border:1px solid #275155;padding:3px;border-radius:18px;height:20px}
+.pocao .marcas i{background:repeating-linear-gradient(105deg,#275155 0 12px,#3f8176 12px 24px);height:100%;border-radius:12px}
+@media(min-width:681px){.layout{align-items:start}.layout .card{align-self:start;position:sticky;top:26px}}
