@@ -2,7 +2,8 @@ import type {
   GenericResourceBar,
   GenericResourceColor,
 } from "@/lib/systems/generic";
-import { cn } from "@/lib/utils";
+import { ResourceFill } from "@/components/ui/ResourceFill";
+
 const COLOR_BAR_CLASS: Record<GenericResourceColor, string> = {
   red: "bg-red-600",
   blue: "bg-cyan-500",
@@ -12,13 +13,9 @@ const COLOR_BAR_CLASS: Record<GenericResourceColor, string> = {
 };
 export function GenericGauge({ res }: { res: GenericResourceBar }) {
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-zinc-900">
-      <div
-        className={cn("h-full transition-all", COLOR_BAR_CLASS[res.color])}
-        style={{
-          width: `${Math.min(100, (res.current / Math.max(1, res.max)) * 100)}%`,
-        }}
-      />
+    <div className="h-2.5 overflow-hidden rounded-full bg-zinc-900" role="progressbar" aria-label={res.label}
+      aria-valuemin={0} aria-valuemax={Math.max(1, res.max)} aria-valuenow={res.current}>
+      <ResourceFill current={res.current} max={res.max} className={COLOR_BAR_CLASS[res.color]} />
     </div>
   );
 }

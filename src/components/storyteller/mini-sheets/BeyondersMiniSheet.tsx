@@ -1,3 +1,4 @@
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import { CrystalMeter } from "../beyonders/BeyondersShieldOrnaments";
 import { useShieldStats } from "../beyonders/useShieldStats";
 import Link from "next/link";
@@ -159,10 +160,7 @@ export function BeyondersMiniSheetView({
                   </div>
                   {index < 2 && (
                     <div className="h-0.5 bg-white/10">
-                      <div
-                        className={`h-full bg-current ${tone}`}
-                        style={{ width: `${max ? (current / max) * 100 : 0}%` }}
-                      />
+                      <ResourceFill current={current} max={max} className={`bg-current ${tone}`} />
                     </div>
                   )}
                 </div>

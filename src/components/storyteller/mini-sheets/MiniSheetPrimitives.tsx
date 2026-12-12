@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import {
   ChevronDown,
   ChevronUp,
@@ -122,7 +123,6 @@ export function GaugeResourceRow({
   step5?: boolean;
   onDelta: (delta: number) => void;
 }) {
-  const pct = max > 0 ? Math.max(0, Math.min(100, (current / max) * 100)) : 0;
   const showStep5 = step5 || max >= 20;
 
   return (
@@ -144,10 +144,7 @@ export function GaugeResourceRow({
       </div>
 
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-        <div
-          className={cn("h-full rounded-full transition-all duration-200", GAUGE_BAR_CLASS[color])}
-          style={{ width: `${pct}%` }}
-        />
+        <ResourceFill current={current} max={max} className={GAUGE_BAR_CLASS[color]} />
       </div>
 
       <div className="flex items-center justify-between gap-2 pt-0.5">

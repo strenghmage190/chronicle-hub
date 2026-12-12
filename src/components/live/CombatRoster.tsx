@@ -1,4 +1,5 @@
 "use client";
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronRight, MoreHorizontal, X } from "lucide-react";
 
@@ -196,6 +197,7 @@ export function ResourceBar({
           "--resource-fill": `${100 * Math.max(0, Math.min(1, current / Math.max(1, max)))}%`,
         } as CSSProperties}
       >
+        <ResourceFill current={current} max={max} className="bg-[var(--resource-color)]" />
         {step(-5)}
         {step(-1)}
         <strong className="font-mono-num tabular-nums whitespace-nowrap">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AlertOctagon, ChevronDown, ChevronUp, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
 import { useState } from "react";
@@ -218,10 +219,6 @@ export function AssimilacaoMiniSheet({
               0,
               Math.min(healthPerLevel, assim.healthDamage - idx * healthPerLevel)
             );
-            const remainingRatio = Math.max(
-              0,
-              Math.min(100, ((healthPerLevel - levelDamage) / healthPerLevel) * 100)
-            );
             const isActive = idx === currentLevelIndex;
             const barColor =
               idx >= 4 ? "bg-rose-700" : idx >= 2 ? "bg-amber-500" : "bg-[var(--assim-moss,#74804c)]";
@@ -234,10 +231,7 @@ export function AssimilacaoMiniSheet({
                   isActive && "ring-1 ring-white/40"
                 )}
               >
-                <div
-                  className={cn("h-full transition-all duration-200", barColor)}
-                  style={{ width: `${remainingRatio}%` }}
-                />
+                <ResourceFill current={healthPerLevel - levelDamage} max={healthPerLevel} className={barColor} />
               </div>
             );
           })}

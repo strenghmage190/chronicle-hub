@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import { Dices, Star, X } from "lucide-react";
 import { readAptitude } from "@/components/dice/AssimilacaoPoolSelector";
 import {
@@ -113,7 +114,7 @@ export function AssimilacaoPocket({
               aria-valuemin={0}
               aria-valuemax={Math.max(1, max)}
             >
-              <span style={{ width: `${max ? (value / max) * 100 : 0}%` }} />
+              <ResourceFill current={value} max={max} className="bg-[var(--pocket-tone)]" />
             </div>
           </div>
         ))}

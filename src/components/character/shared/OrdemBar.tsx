@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { ResourceFill } from "@/components/ui/ResourceFill";
 
 export function OrdemBar({
   label,
@@ -47,13 +47,9 @@ export function OrdemBar({
         </div>
       </div>
 
-      <div className="h-2 overflow-hidden rounded-full bg-zinc-900">
-        <div
-          className={cn("h-full transition-all", barClass)}
-          style={{
-            width: `${Math.min(100, (current / Math.max(1, max)) * 100)}%`,
-          }}
-        />
+      <div className="h-2 overflow-hidden rounded-full bg-zinc-900" role="progressbar" aria-label={label}
+        aria-valuemin={0} aria-valuemax={Math.max(1, max)} aria-valuenow={current}>
+        <ResourceFill current={current} max={max} className={barClass} />
       </div>
 
       {!disabled ? (

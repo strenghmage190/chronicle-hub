@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { Minus, Plus } from "lucide-react";
 
 interface StatusBarProps {
@@ -42,7 +42,7 @@ export function StatusBar({ label, current: initialCurrent, max, colorClass, gra
     }
   };
 
-  const pct = Math.min((current / maxValue) * 100, 100);
+  const pct = Math.max(0, Math.min((current / maxValue) * 100, 100));
   const isLow = pct < 30;
   const isCritical = pct < 15;
 
@@ -108,14 +108,17 @@ export function StatusBar({ label, current: initialCurrent, max, colorClass, gra
         </div>
       </div>
       <div className="relative h-1.5 rounded-full bg-zinc-800/80 overflow-hidden border border-zinc-700/40">
-        <div
-          className={`h-full rounded-full transition-all duration-500 ease-out ${isCritical ? "animate-pulse" : ""}`}
-          style={{
-            width: `${pct}%`,
+        <span
+          key={maxValue}
+          aria-hidden="true"
+          className={`resource-fill ${isCritical ? "motion-safe:animate-pulse" : ""}`}
+          style={{ "--resource-fill": `${pct}%` } as CSSProperties}
+        >
+          <span style={{
             background: `linear-gradient(90deg, ${gradientFrom}, ${gradientTo})`,
             boxShadow: `0 0 ${isLow ? "16px" : "12px"} ${gradientFrom}${isLow ? "60" : "40"}`,
-          }}
-        />
+          }} />
+        </span>
         {[25, 50, 75].map((mark) => (
           <div
             key={mark}
