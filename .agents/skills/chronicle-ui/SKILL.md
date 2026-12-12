@@ -14,6 +14,16 @@ Use o [Atlas do Véu](../../../docs/veu/README.md) para decisões de composiçã
 - Exemplo de índice de capítulos em uma Wiki com capa azul. A aba atual pode usar uma barra azul na margem, título em peso maior e `aria-current="page"` no link da página. Reserve o preenchimento forte para uma decisão como publicar. Confira o contraste do marcador nos fundos reais.
 - Preserve `--radius-card`, `--radius-control`, `--radius-badge`, `.chronicle-scroll`, `.chronicle-progress` e `[data-fx="off"]`. Use `text-[var(--accent-foreground)]` sobre `bg-[var(--accent)]`.
 
+## Componentes em movimento
+
+Consulte a seção correspondente de [Cenas de mesa](../../../docs/veu/componentes.md) e o [exemplo offline](../../../docs/veu/componentes.html). Em produção preserve os componentes reais e os contratos de `DESIGN.md`.
+
+- **Cards.** Separe seleção de hover. Anime a ilustração dentro de sua área, mantenha o foco visível e evite ações interativas aninhadas.
+- **Inputs.** Use o entorno do campo para desenhar o foco. Preserve rótulo, cursor, composição de texto e mensagens de erro. Diferencie edição local de gravação confirmada.
+- **Vida.** Escolha o tracker do sistema. Exiba o valor autorizado imediatamente e anime só o trecho alterado. Distinga dano, cura, primeira carga e reversão de erro.
+- **Modais.** Preserve foco inicial, Escape, retorno ao acionador e acesso às ações com teclado virtual. Anime o painel dentro do shell compartilhado.
+- **Telas.** Mantenha o contexto de navegação. Anime a região nova sem remontar campos ou carregar conteúdo da mesa anterior durante a transição.
+
 ## Hover, foco e pressão
 
 Para animar um controle, abra a [receita de botões vivos](../../../docs/veu/README.md#botões-vivos) e consulte o [HTML com CSS e SVG](../../../docs/veu/botoes.html). Aplique só o efeito adequado à tarefa.

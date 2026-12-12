@@ -1,0 +1,79 @@
+# Cenas de mesa · componentes em movimento
+
+Abra [o estudo interativo](componentes.html) no navegador. Troque o sistema, examine a gravura, edite o nome, ajuste a vida e passe de Ficha para Diário. Compare com o Modo foco. Os desenhos SVG, dados e controles são locais. A demonstração compara sensações com a mesma escala fictícia. Em produção consulte o [mapa de reuso](../../DESIGN.md#5-mapa-de-reuso) e as regras do módulo.
+
+## Comece pela mudança que importa
+
+Imagine o Narrador aplicando dano enquanto alguém edita um nome. O valor de vida muda imediatamente e a última marca esvazia. O nome conserva o cursor, a carta fica quieta e o restante da ficha continua no lugar. Se cinco jogadores recebem uma atualização juntos, limite o efeito às linhas alteradas. Nunca revele a existência de conteúdo privado por som, brilho ou movimento.
+
+Os tempos abaixo são pontos de partida. Uma mesa de combate pede respostas mais curtas que a revelação de uma carta. Para o gesto de uma ação, veja também [Botões vivos](README.md#botões-vivos).
+
+## Repertório por sistema
+
+| Sistema | Card e campo | Vida ou recurso | Modal e troca de vista |
+|---|---|---|---|
+| Assimilação | A nervura percorre a amostra e uma folha abre na margem. No campo, um traço de lápis acompanha a pauta sob o valor. | A folha cheia ganha volume a partir do pecíolo. Na perda, a tinta seca no lugar. No cabo de guerra, mova a divisa compartilhada uma vez. | Abra a nota como folha presa pela lateral. No diário, a próxima página sobe alguns pixels e a etiqueta da amostra continua visível. |
+| Beyonders | Ligue estrelas da carta por um traço. O foco abre uma linha fina do centro para as pontas como as réguas de um astrolábio. | Um marcador percorre a escala graduada do recurso. Reserve o círculo para um valor focal, como digestão, e deixe o percentual imóvel. | Apresente o detalhe como uma lâmina de tarô com filete duplo. A nova vista se abre a partir do centro. Preserve o Caminho na margem. |
+| Ordem | No fotograma, faça aparecer o traço do áudio. Um sublinhado descontínuo e o número da evidência remetem ao formulário de arquivo. | Marque a nova faixa com tinta de carimbo. Separe os recursos pelos nomes e pelos símbolos adotados na ficha. | O laudo entra pela lateral da pasta. Um carimbo se assenta uma única vez. Ao trocar de pista, segure o índice no lugar. |
+| V5 | Revele a borda da fotografia em luz vermelha. Uma linha de laca cresce sob o campo de nome. | Preserve caixa vazia, risco e cruz. Anime somente o risco acrescentado ou retirado. Reserve a vinheta para Fome autorizada. | Uma faixa carmesim anuncia o detalhe. Dissolva o texto novo sobre o fundo escuro, mantendo o retrato e a Fome estáveis. |
+| V20 | Destaque a inicial no fólio e trace um segundo filete no campo ativo. | Mantenha as sete linhas e os estados reais. Um traço de tinta marca a linha alterada sem deslocar as penalidades. | Abra uma glosa na margem do códice. Uma inclinação sutil a partir da lombada sugere a troca de página. |
+| Livre | Acompanhe a forma e o tema da mesa. Um ponto de rota ou uma régua pode marcar o foco. | Escolha o tracker configurado e mantenha unidade, limites e nome. Interpole apenas a representação gráfica. | Alinhe o painel ao objeto selecionado. Use um deslocamento curto na direção da navegação ou uma troca direta em telas densas. |
+
+## 1. Cards e listas
+
+- Em repouso, mostre o nome, o estado atual e a ação possível. Escolha uma parte expressiva, como o fio que liga duas estrelas. Deixe as demais em repouso.
+- Em hover com ponteiro fino ou foco de teclado, dê sinal em 120 ms e deixe o detalhe terminar em 350–650 ms. Em SVG, normalize o caminho com `pathLength="1"` e transicione `stroke-dashoffset`. Recorte a arte dentro de uma camada própria, preservando o contorno de foco.
+- Em seleção persistente, mantenha marca e texto após a saída. No toque, abra o detalhe no primeiro gesto. Para uma única ação use link ou botão. Para uma ficha com editar, favoritar e excluir, use um contêiner com controles irmãos e foco individual.
+- Reserve proporção para a arte ausente. Teste a lista com o nome mais longo e uma miniatura quebrada. Em celular, diminua a arte antes de cortar o nome.
+
+## 2. Campos, busca e validação
+
+Mantenha o rótulo fora do valor. O sinal de foco pode nascer no material da tela sem alterar o tamanho do campo. Este exemplo complementa o estilo do input e preserva o contorno nativo.
+
+```css
+.linha-campo { position: relative; display: block; }
+.linha-campo::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  pointer-events: none;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.linha-campo:focus-within::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-fx="on"] .linha-campo::after { transition: transform 180ms ease-out; }
+}
+```
+
+Na validação, explique como corrigir o valor com texto associado por `aria-describedby` e marque `aria-invalid`. Evite tremer a caixa, apagar o conteúdo ou anunciar erro a cada tecla. Em busca, mantenha a seleção e o cursor durante resultados assíncronos. Para autosave, diferencie “Salvando”, “Salvo” e “Falha ao salvar” pelo retorno da gravação. Nunca dispare um efeito de sucesso só porque o campo perdeu foco.
+
+## 3. Vida, dano e recuperação
+
+1. Identifique o tracker real. V5 usa `ThreeStateTracker` para dano, V20 usa `V20HealthTrack`, Assimilação tem `HealthBands` e `TugOfWar`. Uma barra contínua serve apenas quando a mecânica é contínua.
+2. Compare dois valores autorizados da mesma entidade. Na primeira carga ou mudança de personagem, desenhe o estado final sem simular cura. Atualize texto e semântica imediatamente. Para indicadores somente de leitura, exponha nome, valor e limites. Em caixas interativas, dê nome e estado a cada controle.
+3. Em perda, mantenha a cor antiga só no trecho perdido e apague em 240–360 ms. Em cura, abra o trecho novo pela base em 180–280 ms. Evite piscar a tela. Preserve o valor legível em zero, máximo e valores desconhecidos.
+4. Se uma segunda atualização chegar antes do fim, redirecione a transição ao último valor. Mantenha as chaves estáveis. Não enfileire pulsos nem reproduza o efeito quando o servidor confirmar o mesmo valor. No rollback, mostre a falha e restaure o estado confirmado.
+5. Em barras horizontais, derive a fração visual entre 0 e 1 somente com máximo válido. Use `transform: scaleX(var(--fracao))` na tinta com origem à esquerda. Mantenha o texto fora dessa camada. Para mostrar o trecho perdido, sobreponha uma segunda tinta atrás da atual com a fração anterior e transicione até a nova.
+
+## 4. Modais e painéis
+
+Use o `Modal.tsx` compartilhado no app. A bancada offline usa `dialog` nativo para demonstrar o gesto isoladamente.
+
+- Abra a partir do objeto escolhido. O fundo escurece em 120 ms e a superfície percorre 8–16 px em cerca de 200 ms. Evite escalar texto longo ou aplicar blur à página inteira.
+- Ao abrir, identifique o título, leve o foco ao conteúdo adequado e mantenha a navegação dentro do diálogo. Numa confirmação destrutiva, dê preferência à opção segura. Preserve Escape e devolva o foco ao acionador, ou à próxima linha válida se ele sumir.
+- Em telas baixas, limite a altura, permita rolagem interna e preserve as ações com o teclado virtual aberto. Na saída, dispense o ornamento imediatamente se ele atrasar o fechamento. O bloqueio de fundo acompanha o estado real do modal.
+
+## 5. Transições de tela
+
+Deixe shell, navegação e contexto persistentes. Anime só a região que chega. Experimente 180–260 ms com desaceleração. Na navegação inversa, restaure posição e seleção da lista. Em troca de rota, posicione o foco no novo título quando adequado. Em abas, mantenha o foco no controle de navegação.
+
+- Evite remontar formulários para reiniciar CSS. Preserve rascunhos por entidade e respeite a política de salvamento. Em trocas rápidas A → B → C, ignore respostas atrasadas de B.
+- Em troca de campanha ou permissão, retire os dados anteriores imediatamente, inclusive em capturas de transição. Exiba uma base neutra até a nova autorização. Não use sobreposição entre públicos.
+- Com movimento reduzido, aplique o estado final sem deslocamento. Em modo foco, retire ornamentos mantendo foco, mensagem de erro, valor e seleção. Nada funcional depende de `animationend`.
+
+## Ensaio antes de entregar
+
+Teste a 375 e 1280 px, com teclado e toque. Interrompa uma troca de vista, altere a vida duas vezes, abra e feche o detalhe por Escape, volte ao campo e confira o rascunho. Repita com movimento reduzido e modo foco. Examine também ausência de arte, dados lentos, erro de gravação e estado crítico quando o fluxo real permitir. A bancada serve para experimentar o movimento. Valide a integração na tela de produção alterada.

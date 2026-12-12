@@ -42,6 +42,10 @@ Na abertura de uma evidência, uma lanterna ilumina uma cadeira vazia no meio da
 | Assimilação | [NYBG · Virtual Herbarium](https://sweetgum.nybg.org/science/vh/) para estudar como uma amostra e sua identificação dividem uma folha. | Faça uma mutação ocupar a página. Numere os pontos anatômicos e associe cada um à nota correspondente. No toque, selecionar a nota ilumina o ponto e vice-versa. |
 | Livre | [Ableton · Play with beats](https://learningmusic.ableton.com/make-beats/play-with-beats.html) para experimentar uma grade que responde diretamente à seleção. | Num recurso segmentado, experimente acender a faixa até a posição escolhida. Exiba o valor também em texto. Preserve teclado, desfazer e as regras do recurso real. |
 
+## Cenas de mesa
+
+Explore [cards, campos, barras de vida, modais e transições](componentes.md) e abra a [demonstração dos seis sistemas](componentes.html). Compare a mesma tarefa em cada universo e escolha o movimento que esclarece a mudança.
+
 ## Botões vivos
 
 Abra [Gestos de mesa](./botoes.html) diretamente no navegador. O arquivo funciona offline e contém o CSS e os desenhos SVG. Passe rapidamente por Cultivar e depois mantenha o ponteiro sobre ele por um segundo. Compare com Tab, Modo foco e Desabilitar. A opção Mostrar efeitos permite inspecionar o estado final inclusive no celular.
