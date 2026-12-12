@@ -1,0 +1,102 @@
+.edition-dice:is([data-edition="assimilacao"], [data-edition="vtm_v5"]) > header {
+  background: var(--tray-raised);
+  border-bottom-color: var(--tray-line);
+  padding-block: 0.75rem;
+}
+
+.edition-dice:is([data-edition="assimilacao"], [data-edition="vtm_v5"]) > header h2 {
+  color: var(--tray-heading);
+  letter-spacing: 0.015em;
+}
+
+.edition-dice:is([data-edition="assimilacao"], [data-edition="vtm_v5"]) .edition-dice-tabs {
+  background: var(--tray-raised);
+  border-bottom: 1px solid var(--tray-line);
+  display: flex;
+  gap: 0.25rem;
+  padding: 0 1rem;
+}
+
+.edition-dice:is([data-edition="assimilacao"], [data-edition="vtm_v5"]) .edition-dice-tabs button {
+  position: relative;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: color 150ms ease;
+}
+
+.edition-dice:is([data-edition="assimilacao"], [data-edition="vtm_v5"]) .edition-dice-tabs button:hover {
+  color: var(--text-primary);
+}
+
+.edition-dice:is([data-edition="assimilacao"], [data-edition="vtm_v5"]) .edition-dice-tabs button[aria-current="page"] {
+  color: var(--tray-heading);
+}
+
+.edition-dice:is([data-edition="assimilacao"], [data-edition="vtm_v5"]) .edition-dice-tabs button[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.5rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--tray-tab-accent);
+}
+
+.assim-columns,
+.v5-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.assim-well__title,
+.v5-well__title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.assim-well__scroll,
+.v5-well__scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem;
+}
+
+.assim-item__name,
+.v5-item__name {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.assim-stepper__controls,
+.v5-stepper__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.assim-stepper__value,
+.v5-stepper__value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--step-accent);
+}
+
+.assim-cta-row,
+.v5-cta-row {
+  display: flex;
+  gap: 0.5rem;
+}

@@ -1178,7 +1178,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   const centerColumn = (
     <section className="v5-panel-surface space-y-4 rounded-[var(--radius-control)] border border-[var(--border)] p-4">
-      <div className="vtm-scroll sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
+      <div className="chronicle-scroll sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
         {(
           [
             { id: "disciplines", label: "Disciplinas" },
@@ -1673,7 +1673,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               ? `Atributo escolhido: ${selectedAttrDef.label}. Toque no nome para preparar a parada ou em Rolar para lançar os dados.`
               : "Toque no nome para escolher o atributo no rolador. Rolar usa o atributo sugerido."}
           </p>
-          <div className="vtm-scroll space-y-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+          <div className="chronicle-scroll space-y-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
             {SKILLS.filter(
               (s) => skillCatFilter === "all" || s.category === skillCatFilter
             ).map((skill) => {
@@ -1805,7 +1805,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </div>
         </>
       ) : (
-        <div className="vtm-scroll space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+        <div className="chronicle-scroll space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           {profileEditorOpen && canEdit ? (
             <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-2.5">
               <input
@@ -1815,7 +1815,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 placeholder="Filtrar perícia..."
                 className="input-dark min-h-8 w-full rounded-[var(--radius-control)] px-2.5 text-xs"
               />
-              <div className="vtm-scroll flex max-h-28 flex-wrap gap-1 overflow-y-auto pr-1">
+              <div className="chronicle-scroll flex max-h-28 flex-wrap gap-1 overflow-y-auto pr-1">
                 {SKILLS.filter((s) =>
                   !specSkillSearch.trim() ||
                   s.label.toLowerCase().includes(specSkillSearch.trim().toLowerCase())
@@ -2486,7 +2486,7 @@ function DisciplinesTab({
           Nenhuma Disciplina adicionada ainda.
         </p>
       ) : (
-        <div className="vtm-scroll space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+        <div className="chronicle-scroll space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           {disciplines.map((disc) => (
             <div
               key={disc.id}

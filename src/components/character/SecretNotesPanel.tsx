@@ -113,7 +113,7 @@ export function SecretNotesView({ entityTitle, content, loading = false, saving 
       </div>
 
       {loading ? (
-        <div className="h-32 animate-pulse rounded-xl bg-zinc-900/70" />
+        <div className="h-32 animate-pulse rounded-xl bg-[var(--bg-surface-elevated)]" />
       ) : (
         <>
           <textarea
@@ -123,17 +123,17 @@ export function SecretNotesView({ entityTitle, content, loading = false, saving 
             onChange={(e) => onChange(e.target.value)}
             maxLength={20000}
             placeholder="Escreva tramas ocultas, ganchos de história, segredos de linhagem ou anotações privadas apenas para o Mestre..."
-            className="w-full rounded-xl border input-dark p-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[var(--accent)] focus:outline-none"
+            className="w-full rounded-xl border input-dark p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
           />
           <div className="flex items-center justify-between">
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-[var(--text-muted)]">
               {isDirty ? "Alterações não salvas" : "Sincronizado"}
             </span>
             <button
               type="button"
               disabled={saving || !isDirty}
               onClick={onSave}
-              className="inline-flex items-center gap-2 rounded-xl btn-accent px-4 py-2 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl btn-accent px-4 py-2 text-xs font-semibold transition"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "Salvando..." : "Salvar Segredo"}

@@ -163,7 +163,7 @@
   background: radial-gradient(ellipse at 38% 26%, var(--wax), #271414);
   box-shadow: 1px 2px 2px #0008;
   color: #fff5e7;
-  font: italic .85rem Georgia, serif;
+  font: italic .85rem var(--font-display);
 }
 .boon-seal[data-boon="minor"] { --wax: #696e73; }
 .boon-seal[data-boon="major"] { --wax: #866827; }

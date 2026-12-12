@@ -66,7 +66,7 @@ export function RefugeResourceRadar({
                 title={`${meta.label}: ${count}`}
                 className={cn(
                   "font-mono-num inline-flex items-center gap-0.5 text-[10px]",
-                  count <= 1 ? "text-rose-300" : "text-[var(--text-primary)]"
+                  count <= 1 ? "text-[var(--accent-muted)]" : "text-[var(--text-primary)]"
                 )}
               >
                 <Icon className="h-3 w-3 shrink-0" style={{ color: meta.color }} aria-hidden="true" />

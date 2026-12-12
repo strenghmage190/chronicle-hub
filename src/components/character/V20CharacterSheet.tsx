@@ -575,6 +575,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     key={idx}
                     type="button"
                     disabled={!canEdit}
+                    aria-pressed={filled}
                     data-filled={filled ? "true" : "false"}
                     onClick={() =>
                       updateV20(

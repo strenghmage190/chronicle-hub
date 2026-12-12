@@ -14,20 +14,13 @@
   --v5-line: rgb(255 255 255 / 0.08);
   --v5-line-strong: rgb(255 255 255 / 0.14);
 
+  --tray-tab-accent: var(--v5-crimson-bright);
+  --tray-heading: var(--v5-bone);
+  --tray-raised: var(--v5-tray-raised);
+  --tray-line: var(--v5-line);
+
   background: var(--v5-tray-bg);
   border-color: var(--v5-line-strong);
-}
-
-/* Cabeçalho e abas compartilhados com escopo V5 */
-.edition-dice[data-edition="vtm_v5"] > header {
-  background: var(--v5-tray-raised);
-  border-bottom-color: var(--v5-line);
-  padding-block: 0.75rem;
-}
-
-.edition-dice[data-edition="vtm_v5"] > header h2 {
-  color: var(--v5-bone);
-  letter-spacing: 0.015em;
 }
 
 .edition-dice[data-edition="vtm_v5"] > header label:has(input:checked) {
@@ -35,41 +28,6 @@
   background: color-mix(in srgb, var(--v5-crimson) 24%, var(--v5-tray-well));
   color: var(--v5-bone);
   box-shadow: 0 0 12px color-mix(in srgb, var(--v5-crimson) 26%, transparent);
-}
-
-.edition-dice[data-edition="vtm_v5"] .edition-dice-tabs {
-  background: var(--v5-tray-raised);
-  border-bottom: 1px solid var(--v5-line);
-  display: flex;
-  gap: 0.25rem;
-  padding: 0 1rem;
-}
-
-.edition-dice[data-edition="vtm_v5"] .edition-dice-tabs button {
-  position: relative;
-  padding: 0.5rem 0.85rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  transition: color 150ms ease;
-}
-
-.edition-dice[data-edition="vtm_v5"] .edition-dice-tabs button:hover {
-  color: var(--text-primary);
-}
-
-.edition-dice[data-edition="vtm_v5"] .edition-dice-tabs button[aria-current="page"] {
-  color: var(--v5-bone);
-}
-
-.edition-dice[data-edition="vtm_v5"] .edition-dice-tabs button[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0.5rem;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--v5-crimson-bright);
 }
 
 /* Shell interno */
@@ -155,14 +113,6 @@
 }
 
 /* Colunas Atributos / Perícias */
-.v5-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  min-height: 0;
-  flex: 1 1 auto;
-}
-
 @media (min-width: 768px) {
   .v5-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
@@ -189,13 +139,6 @@
   background: color-mix(in srgb, var(--v5-tray-raised) 70%, transparent);
   border-bottom: 1px solid var(--v5-line);
   flex-shrink: 0;
-}
-
-.v5-well__title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  letter-spacing: 0.02em;
 }
 
 .v5-well__badge {
@@ -234,14 +177,6 @@
   background: color-mix(in srgb, var(--v5-crimson) 24%, var(--v5-tray-raised));
   border-color: color-mix(in srgb, var(--v5-crimson-bright) 55%, transparent);
   color: var(--v5-bone);
-}
-
-.v5-well__scroll {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.5rem;
 }
 
 .v5-list {
@@ -289,13 +224,6 @@
 .v5-item[data-zero="true"]:focus-visible,
 .v5-item[data-zero="true"][data-selected="true"] {
   opacity: 1;
-}
-
-.v5-item__name {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
 }
 
 .v5-item__val {
@@ -474,13 +402,6 @@
   color: var(--step-accent);
 }
 
-.v5-stepper__controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
-}
-
 .v5-stepper__btn {
   display: inline-flex;
   align-items: center;
@@ -504,20 +425,7 @@
   cursor: not-allowed;
 }
 
-.v5-stepper__value {
-  min-width: 1.5rem;
-  text-align: center;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--step-accent);
-}
-
 /* CTAs */
-.v5-cta-row {
-  display: flex;
-  gap: 0.5rem;
-}
-
 .v5-cta-primary {
   display: inline-flex;
   align-items: center;

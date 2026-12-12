@@ -7,6 +7,7 @@ import { BeyondersDicePanel } from "./BeyondersDicePanel";
 import { ResonanceOracle } from "./ResonanceOracle";
 import "../character/wizard/blood-ritual.css";
 import "../storyteller/session-tension.css";
+import "./dice-tray-base.css";
 import "./assimilacao/assim-dice-tray.css";
 import "./v5/v5-dice-tray.css";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
@@ -1981,7 +1982,7 @@ function StandardDiceDrawer({
                               {!trayResult.confirmed && (
                                 <div className="flex flex-wrap justify-center gap-2">
                                   {trayResult.sheetId && !trayResult.keepAll && trayResult.res.keepCount < Math.min(4, trayResult.res.dice.length) && (
-                                    <button type="button" disabled={rolling || !sheet?.data.determinationPoints} onClick={() => void handleAssimSelection(true)} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-40">
+                                    <button type="button" disabled={rolling || !sheet?.data.determinationPoints} onClick={() => void handleAssimSelection(true)} className="assim-cta-secondary">
                                       +1 Manter (Empenho)
                                     </button>
                                   )}

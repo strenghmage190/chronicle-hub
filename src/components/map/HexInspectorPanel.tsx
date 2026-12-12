@@ -251,7 +251,7 @@ export function HexInspectorPanel({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
                   looted
-                    ? "border-rose-500/50 bg-rose-950/60 text-rose-200"
+                    ? "border-[var(--accent)]/50 bg-[var(--bg-surface-elevated)]/60 text-[var(--accent-muted)]"
                     : "border-[var(--border)] text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
                 )}
               >
@@ -425,7 +425,7 @@ export function HexInspectorPanel({
                     onClick={() => onOpenExpedition(effectiveTitle, `${coords.q}_${coords.r}`)}
                     className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
                   >
-                    <Compass className="h-3.5 w-3.5 text-rose-300" />
+                    <Compass className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
                     <span className="truncate">Expedição</span>
                   </button>
                 ) : null}

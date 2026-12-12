@@ -78,7 +78,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
     setMessage("");
   }
   const pulseDuration = character.hunger >= 4 ? "1.3s" : character.hunger >= 2 ? "2.2s" : "3.8s";
-  const inspector = choice && <aside className={`${styles.inspector} vtm-scroll`} aria-label={"Detalhes de "+choice.name}>
+  const inspector = choice && <aside className={`${styles.inspector} chronicle-scroll`} aria-label={"Detalhes de "+choice.name}>
     <small className="font-mono-num">{activeSelection?.branch} · Nível {choice.level}</small>
     <h4>{choice.name}</h4>
     {costText && <p>Custo de uso · {costText}</p>}
@@ -171,7 +171,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
           </div>
         </div>
       ) : (
-      <div className={`${styles.anatomy} vtm-scroll`}><div className={styles.heart}><BloodHeart/></div>
+      <div className={`${styles.anatomy} chronicle-scroll`}><div className={styles.heart}><BloodHeart/></div>
         {branches.map(name=>{
           const discipline = character.disciplines.find(d=>d.name===name);
           const rating = Math.max(0,Math.min(5,discipline?.level ?? 0));

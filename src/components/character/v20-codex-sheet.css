@@ -28,6 +28,18 @@
   }
 
   .v20-blood-pip {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  @media (max-width: 640px), (pointer: coarse) {
+    .v20-blood-pip { min-width: 44px; min-height: 44px; }
+  }
+  .v20-blood-pip::before {
+    content: "";
+    box-sizing: border-box;
     width: 16px;
     height: 16px;
     border-radius: 2px;
@@ -35,7 +47,7 @@
     background: rgba(16, 13, 21, 0.9);
     transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
   }
-  .v20-blood-pip[data-filled="true"] {
+  .v20-blood-pip[data-filled="true"]::before {
     border-color: color-mix(in srgb, var(--v20-crimson), var(--v20-gold) 45%);
     background: var(--v20-crimson);
   }
@@ -45,7 +57,7 @@
     border-color: var(--v20-gold);
     box-shadow: none;
   }
-  .v20-blood-pip:not(:disabled):hover {
+  .v20-blood-pip:not(:disabled):hover::before {
     transform: scale(1.1);
   }
 

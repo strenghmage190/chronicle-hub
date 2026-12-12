@@ -92,6 +92,7 @@
 .lotm-btn-danger,
 .lotm-btn-gold {
   border: 1px solid var(--btn-rim);
+  border-radius: var(--btn-radius);
   transition:
     background-color 180ms,
     border-color 180ms,
@@ -108,7 +109,6 @@
 .lotm-btn-gold {
   isolation: isolate;
   overflow: hidden;
-  border-radius: var(--btn-radius);
   color: var(--btn-ink);
   background: linear-gradient(180deg, var(--btn-top), var(--btn-bottom));
   box-shadow:
@@ -216,10 +216,10 @@
   .lotm-btn-danger,
   .btn-ghost-glass
 ):disabled {
-  background: linear-gradient(#414047, #303038);
-  color: #fff;
-  border-color: #c6c4c9;
-  opacity: 0.48;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  border-color: var(--border);
+  opacity: 1;
   box-shadow: none;
   cursor: not-allowed;
 }

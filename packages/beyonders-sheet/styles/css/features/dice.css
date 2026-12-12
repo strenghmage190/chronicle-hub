@@ -35,7 +35,6 @@ div.narrative-dice-modal-overlay {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    z-index: 10000 !important;
     animation: loom-fade-in 0.4s ease-out;
     overflow-y: auto !important;
     padding: 20px !important;

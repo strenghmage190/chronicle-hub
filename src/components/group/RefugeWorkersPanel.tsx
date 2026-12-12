@@ -45,7 +45,7 @@ const HEALTH_STYLE: Record<RefugeHealth, string> = {
   healthy: "border-[var(--assim-moss,#52b788)]/60 bg-[var(--assim-moss,#52b788)]/15 text-[var(--assim-moss,#52b788)]",
   tired: "border-[var(--assim-amber,#d99b26)]/60 bg-[var(--assim-amber,#d99b26)]/15 text-[var(--assim-amber,#d99b26)]",
   injured: "border-[var(--assim-rust,#c44536)]/60 bg-[var(--assim-rust,#c44536)]/15 text-[var(--assim-rust,#c44536)]",
-  sick: "border-rose-500/60 bg-rose-950/40 text-rose-300",
+  sick: "border-[var(--accent)]/60 bg-[var(--bg-surface-elevated)]/40 text-[var(--accent-muted)]",
 };
 
 const QUICK_NAMES = ["Equipe de Obra", "Grupo de Coleta", "Patrulha", "Vigias"];
@@ -145,7 +145,7 @@ export function RefugeWorkersPanel({ sheet, canEdit, onOpen, onRemove }: {
                           <button
                             type="button"
                             aria-label={`Remover ${worker.name}`}
-                            className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] transition hover:border-rose-500/50 hover:text-rose-300"
+                            className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] transition hover:border-[var(--accent)]/50 hover:text-[var(--accent-muted)]"
                             onClick={() => setConfirmId(worker.id)}
                           >
                             <Trash2 size={13} aria-hidden />
@@ -468,7 +468,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
                 "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-xs font-semibold transition",
                 confirmRemove
                   ? "btn-danger"
-                  : "border-[var(--border)] text-rose-300 hover:border-rose-500/50 hover:bg-rose-950/30"
+                  : "border-[var(--border)] text-[var(--accent-muted)] hover:border-[var(--accent)]/50 hover:bg-[var(--bg-surface-elevated)]/30"
               )}
             >
               <Trash2 size={14} aria-hidden />

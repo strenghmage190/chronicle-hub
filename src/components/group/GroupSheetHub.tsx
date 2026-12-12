@@ -573,12 +573,12 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
       {/* Storyteller Secret Notes */}
       {isStoryteller && (
-        <div className={system === "assimilacao" ? "refuge-secrets" : undefined}><SecretNotesPanel
+        <SecretNotesPanel
           campaignId={campaign.id}
           entityType="group"
           entityId={sheetId}
           entityTitle={sheet.name}
-        /></div>
+        />
       )}
     </div>
   );

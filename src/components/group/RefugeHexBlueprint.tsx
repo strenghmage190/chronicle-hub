@@ -659,7 +659,7 @@ export function RefugeHexBlueprint({
                 </div>
               )}
               {hasScarcity ? (
-                <div className="rounded-[var(--radius-control)] border border-rose-500/40 bg-rose-950/35 p-2.5 text-xs text-rose-200">
+                <div className="rounded-[var(--radius-control)] border border-[var(--accent)]/40 bg-[var(--bg-surface-elevated)]/35 p-2.5 text-xs text-[var(--accent-muted)]">
                   Alerta de sobrevivência: reabasteça{" "}
                   {waterLow && foodLow
                     ? "Água e Plantas/Animais"
@@ -700,7 +700,7 @@ export function RefugeHexBlueprint({
                         aria-label={`Desalocar ${worker.name}`}
                         title="Desalocar desta construção"
                         onClick={() => void onUnassignWorker(worker)}
-                        className="grid h-6 w-6 shrink-0 place-items-center rounded border border-[var(--border)] text-[var(--text-muted)] transition hover:border-rose-500/50 hover:text-rose-300"
+                        className="grid h-6 w-6 shrink-0 place-items-center rounded border border-[var(--border)] text-[var(--text-muted)] transition hover:border-[var(--accent)]/50 hover:text-[var(--accent-muted)]"
                       >
                         <X size={12} aria-hidden />
                       </button>
@@ -817,7 +817,7 @@ export function RefugeHexBlueprint({
                         "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-semibold transition",
                         confirmDemolishId === selectedBuilding.id
                           ? "btn-danger"
-                          : "border-[var(--border)] text-rose-300 hover:border-rose-500/50 hover:bg-rose-950/30"
+                          : "border-[var(--border)] text-[var(--accent-muted)] hover:border-[var(--accent)]/50 hover:bg-[var(--bg-surface-elevated)]/30"
                       )}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden />

@@ -105,21 +105,6 @@
     box-shadow: inset 0 0 120px rgba(200, 18, 38, 0.36);
   }
 
-  /* 3. Scrollbars ultrafinas editoriais */
-  .vtm-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(212, 175, 55, 0.25) transparent;
-  }
-  .vtm-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-  .vtm-scroll::-webkit-scrollbar-track { background: transparent; }
-  .vtm-scroll::-webkit-scrollbar-thumb {
-    background: rgba(212, 175, 55, 0.22);
-    border-radius: 999px;
-  }
-  .vtm-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(220, 20, 60, 0.55);
-  }
-
   /* 4. Acordeão suave sem JS */
   .vtm-accordion-body {
     display: grid;

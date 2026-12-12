@@ -73,8 +73,7 @@
 }
 .arcana-cover strong {
   font:
-    600 clamp(1.15rem, 2vw, 1.5rem) / 1.13 Georgia,
-    serif;
+    600 clamp(1.15rem, 2vw, 1.5rem) / 1.13 var(--font-display);
   overflow-wrap: anywhere;
 }
 .arcana-cover em {
@@ -423,12 +422,6 @@
   .arcana-grid .arcana[data-revealed="true"] {
     animation: tarot-reveal 0.35s ease-out;
   }
-}
-.assim-sheet .assim-track [data-human="true"]::before {
-  background: #e0bb79;
-}
-.assim-sheet .assim-track [data-human="false"]::before {
-  background: #77b279;
 }
 .arcana-dossier .ordem-dossier-surface::before {
   opacity: calc(0.04 + 0.15 * var(--exposure));

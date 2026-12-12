@@ -12,20 +12,11 @@
   --tray-line: rgb(255 255 255 / 0.08);
   --tray-line-strong: rgb(255 255 255 / 0.14);
 
+  --tray-tab-accent: var(--tray-amber);
+  --tray-heading: var(--tray-cream);
+
   background: var(--tray-bg);
   border-color: var(--tray-line-strong);
-}
-
-/* Cabeçalho compartilhado com escopo Assimilação */
-.edition-dice[data-edition="assimilacao"] > header {
-  background: var(--tray-raised);
-  border-bottom-color: var(--tray-line);
-  padding-block: 0.75rem;
-}
-
-.edition-dice[data-edition="assimilacao"] > header h2 {
-  color: var(--tray-cream);
-  letter-spacing: 0.015em;
 }
 
 .edition-dice[data-edition="assimilacao"] > header label:has(input:checked) {
@@ -33,42 +24,6 @@
   background: color-mix(in srgb, var(--tray-amber) 18%, var(--tray-well));
   color: var(--tray-cream);
   box-shadow: 0 0 12px color-mix(in srgb, var(--tray-amber) 20%, transparent);
-}
-
-/* Abas Bandeja / Histórico com escopo Assimilação */
-.edition-dice[data-edition="assimilacao"] .edition-dice-tabs {
-  background: var(--tray-raised);
-  border-bottom: 1px solid var(--tray-line);
-  display: flex;
-  gap: 0.25rem;
-  padding: 0 1rem;
-}
-
-.edition-dice[data-edition="assimilacao"] .edition-dice-tabs button {
-  position: relative;
-  padding: 0.5rem 0.85rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  transition: color 150ms ease;
-}
-
-.edition-dice[data-edition="assimilacao"] .edition-dice-tabs button:hover {
-  color: var(--text-primary);
-}
-
-.edition-dice[data-edition="assimilacao"] .edition-dice-tabs button[aria-current="page"] {
-  color: var(--tray-cream);
-}
-
-.edition-dice[data-edition="assimilacao"] .edition-dice-tabs button[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0.5rem;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--tray-amber);
 }
 
 /* Shell interno da Bandeja */
@@ -179,14 +134,6 @@
 }
 
 /* Colunas d6 / d10 */
-.assim-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  min-height: 0;
-  flex: 1 1 auto;
-}
-
 @media (min-width: 768px) {
   .assim-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
@@ -214,13 +161,6 @@
   flex-shrink: 0;
 }
 
-.assim-well__title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  letter-spacing: 0.02em;
-}
-
 .assim-well__badge {
   font-size: 0.6875rem;
   font-weight: 700;
@@ -228,14 +168,6 @@
   border-radius: 9999px;
   background: color-mix(in srgb, var(--tray-cream) 10%, transparent);
   color: var(--tray-cream);
-}
-
-.assim-well__scroll {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.5rem;
 }
 
 .assim-list {
@@ -301,13 +233,6 @@
   opacity: 1;
 }
 
-.assim-item__name {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
 .assim-item__die {
   flex-shrink: 0;
   font-size: 0.6875rem;
@@ -340,8 +265,8 @@
   line-height: 1;
   padding: 0.125rem 0.275rem;
   border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--assim-teal, #38bdf8) 22%, transparent);
-  color: var(--assim-teal, #38bdf8);
+  background: color-mix(in srgb, var(--assim-teal) 22%, transparent);
+  color: var(--assim-teal);
   flex-shrink: 0;
 }
 
@@ -366,16 +291,16 @@
 
 /* Seleção Segundo Instinto */
 .assim-item[data-role="second"] {
-  background: color-mix(in srgb, var(--assim-teal, #38bdf8) 14%, var(--tray-raised));
-  border-color: color-mix(in srgb, var(--assim-teal, #38bdf8) 65%, transparent);
+  background: color-mix(in srgb, var(--assim-teal) 14%, var(--tray-raised));
+  border-color: color-mix(in srgb, var(--assim-teal) 65%, transparent);
   border-style: dashed;
   color: var(--text-primary);
   font-weight: 700;
 }
 
 .assim-item[data-role="second"] .assim-item__die {
-  background: color-mix(in srgb, var(--assim-teal, #38bdf8) 22%, #000);
-  color: var(--assim-teal, #38bdf8);
+  background: color-mix(in srgb, var(--assim-teal) 22%, #000);
+  color: var(--assim-teal);
 }
 
 .assim-item[data-role="primary-muted"] {
@@ -383,7 +308,7 @@
 }
 
 .assim-item[data-role="second-muted"] {
-  border-color: color-mix(in srgb, var(--assim-teal, #38bdf8) 32%, transparent);
+  border-color: color-mix(in srgb, var(--assim-teal) 32%, transparent);
   border-style: dashed;
 }
 
@@ -449,7 +374,7 @@
 }
 
 .assim-chip--d10 strong {
-  color: var(--assim-moss, #52b788);
+  color: var(--assim-moss);
 }
 
 .assim-chip__sep {
@@ -509,7 +434,7 @@
 }
 
 .assim-stepper[data-die="d10"] {
-  --step-accent: var(--assim-moss, #52b788);
+  --step-accent: var(--assim-moss);
 }
 
 .assim-stepper[data-die="d12"] {
@@ -547,13 +472,6 @@
   color: var(--tray-amber);
 }
 
-.assim-stepper__controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
-}
-
 .assim-stepper__btn {
   display: inline-flex;
   align-items: center;
@@ -577,20 +495,7 @@
   cursor: not-allowed;
 }
 
-.assim-stepper__value {
-  min-width: 1.5rem;
-  text-align: center;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--step-accent);
-}
-
 /* Botões de Ação (CTA) */
-.assim-cta-row {
-  display: flex;
-  gap: 0.5rem;
-}
-
 .assim-cta-primary {
   display: inline-flex;
   align-items: center;
@@ -611,11 +516,6 @@
 .assim-cta-primary:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 4px 16px color-mix(in srgb, var(--tray-amber) 32%, transparent);
-}
-
-.assim-cta-primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .assim-cta-secondary {
@@ -640,10 +540,13 @@
   border-color: var(--tray-amber);
 }
 
+.assim-cta-primary:disabled,
 .assim-cta-secondary:disabled {
+  opacity: 1;
+  box-shadow: none;
   background: var(--tray-surface);
-  border-color: var(--tray-line-strong);
-  color: var(--text-muted);
+  border: 1px solid var(--text-muted);
+  color: var(--text-secondary);
   cursor: not-allowed;
 }
 

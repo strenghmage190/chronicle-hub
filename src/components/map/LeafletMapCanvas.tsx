@@ -1111,7 +1111,7 @@ export function LeafletMapCanvas({
 
     for (const zone of zones) {
       if (!isVisibleAtZoom(zone.minZoom, zone.maxZoom)) continue;
-      const safeColor = zone.color || "var(--map-control-hover, #9f1239)";
+      const safeColor = zone.color || "var(--map-control-hover, var(--accent-hover))";
       const isRumorZone = zone.certainty === "rumor";
       const isHoverOnly = zone.displayMode === "hover";
       const baseStrokeOpacity = zone.isVisible ? (isHoverOnly ? 0.28 : isRumorZone ? 0.72 : 0.9) : 0.45;
@@ -2304,7 +2304,7 @@ export function LeafletMapCanvas({
       )}
       {isSketchEraseMode && eraserCursor && (
         <div
-          className="pointer-events-none absolute z-[1000] h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-rose-400 bg-rose-500/15"
+          className="pointer-events-none absolute z-[1000] h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-[var(--accent)] bg-[var(--accent)]/15"
           style={{
             left: eraserCursor.x,
             top: eraserCursor.y,
