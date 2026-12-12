@@ -53,7 +53,8 @@ export default function BeyondersDiceTray({ campaignId, sheetId, request, roller
         label: label.trim() || "Teste narrativo", outcome: "concluída", summary: summarizeBeyondersRoll(result),
         details: {
           ...combatRollDetails(result, request?.rollContext),
-          characterId: sheetId ?? "", characterName: request?.characterName || (sheetId ? rollerName : ""),
+          ...(sheetId ? { characterId: sheetId } : {}),
+          characterName: request?.characterName || (sheetId ? rollerName : ""),
           sequence: rollSequence ?? sequence, dice: cleanSheetValue(roller.dados),
           totals: { sucessos: result.sucessos, corrupcao: result.corrupcao, atuacao: result.atuacao },
           narrative: cleanSheetValue(result),
