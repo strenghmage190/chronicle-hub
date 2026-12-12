@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { LoadingRows } from "@/components/layout/SectionLoading";
+import { useContext, useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
 import { NpcEnemyStatblockPanel } from "./NpcEnemyStatblockPanel";
@@ -33,21 +34,21 @@ import { BacklinksPanel } from "./BacklinksPanel";
 import { WorldIndex, relations } from "./WorldIndex";
 import { WorldNarrative } from "./WorldNarrative";
 import { WorldInfobox } from "./WorldInfobox";
-import { backlinks, createArticle, routes, useWorldData, type Article, type Kind } from "./worldData";
+import { backlinks, createArticle, routes, WorldContext, type Article, type Kind } from "./worldData";
 import "./worldStudio.css";
 
 export function WorldStudio({ kind }: {kind: Kind}) {
-  const { campaign, isStoryteller } = useCampaign();
-  const { user } = useAuth();
-  return <Studio key={JSON.stringify([campaign.id, user?.uid, isStoryteller,kind])} kind={kind}/>;
+  const world = useContext(WorldContext);
+  if (!world) throw new Error("WorldStudio requer o layout da Wiki");
+  return <Studio key={kind} kind={kind} world={world}/>;
 }
 
-function Studio({kind}: {kind:Kind}) {
+function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<typeof WorldContext>>}) {
   const { campaign, isStoryteller:gm }=useCampaign();
   const { user }=useAuth();
   const { pushToast }=useToast();
   const error=useCallback((err:unknown)=>pushToast({title:"Estúdio de mundo",description:formatFirebaseError(err),variant:"error"}),[pushToast]);
-  const world=useWorldData(campaign.id,gm,user?.uid ?? "",error);
+  const status = world.status[kind];
   const params=useSearchParams();
   const router=useRouter();
   const selected=params?.get("selected") ?? null;
@@ -136,7 +137,9 @@ function Studio({kind}: {kind:Kind}) {
       pushToast({title:"Projetado para a mesa",variant:"success"});
     } catch(err) {error(err);}
   } : undefined;
-  const list=<WorldIndex kind={kind} world={world} gm={gm} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
+  const list = status === "loading" ? <LoadingRows label="Carregando registros…"/> :
+    status === "error" ? <p role="alert">Não foi possível carregar os registros.</p> :
+    <WorldIndex kind={kind} world={world} gm={gm} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
   const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
   const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");
   const records: Article[] = world.articles[kind];
@@ -145,7 +148,11 @@ function Studio({kind}: {kind:Kind}) {
   const shortcuts = templatesFor(system, kind).filter(t => t.tags.length);
   const title = {npc:"Dossiês de NPCs", location:"Atlas de Locais", faction:"Facções & Seitas"}[kind];
   const subtitle = {npc:"Personagens, vínculos e segredos da campanha.", location:"Territórios, refúgios e lugares da campanha.", faction:"Grupos, alianças e disputas da campanha."}[kind];
-  const detail=!a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
+  const detail = status !== "ready" ?
+    <div className="grid min-h-56 place-items-center text-[var(--text-muted)]">
+      <Icon aria-hidden size={32}/>
+      {selected && <p role="status">{status === "loading" ? "Abrindo registro…" : "Registro indisponível."}</p>}
+    </div> : !a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
     <Icon size={32} strokeWidth={1.25} className="text-[var(--text-secondary)]"/>
     <h2 className="font-display text-2xl">{selected ? "Aguardando registro disponível" : records.length ? "Escolha um registro" : "O acervo está vazio"}</h2>
     <p className="text-sm text-[var(--text-secondary)]">{revealed} revelados · {records.length - revealed} na névoa</p>
@@ -195,7 +202,7 @@ function Studio({kind}: {kind:Kind}) {
   return <div className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="font-display text-3xl">{title}</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle} · {records.length} {records.length === 1 ? "registro" : "registros"}</p>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
       </div>
       <div className="flex flex-wrap gap-2">{gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}
       {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}</div>

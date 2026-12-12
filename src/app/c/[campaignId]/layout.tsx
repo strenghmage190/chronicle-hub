@@ -28,6 +28,7 @@ import type { Campaign, CampaignMember } from "@/lib/v5/types";
 const SECTION_TITLES: Record<string, string> = {
   session: "Escudo do Mestre",
   characters: "Fichas",
+  compendium: "Compêndio",
   npcs: "NPCs",
   locations: "Locais",
   relations: "Relações",

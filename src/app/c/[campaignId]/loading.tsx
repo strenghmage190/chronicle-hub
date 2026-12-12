@@ -1,16 +1,21 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { SectionLoading } from "@/components/layout/SectionLoading";
+
 export default function CampaignLoading() {
-  return (
-    <div role="status" className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <span className="sr-only">Carregando campanha…</span>
-      <div className="h-36 motion-safe:animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/70" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[1, 2, 3].map((item) => (
-          <div
-            key={item}
-            className="h-48 motion-safe:animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/70"
-          />
-        ))}
-      </div>
-    </div>
-  );
+  const [, , , section, detail] = (usePathname() ?? "").split("/");
+  switch (section) {
+    case "npcs":
+    case "locations":
+    case "factions":
+      return <SectionLoading split title="Abrindo a Wiki…" />;
+    case "compendium":
+      return <SectionLoading split title="Abrindo o Compêndio…" />;
+    case "characters":
+      if (detail === "new") return <SectionLoading creation title="Preparando a criação de personagem…" />;
+      return <SectionLoading title={detail ? "Abrindo ficha…" : "Abrindo fichas…"} />;
+    default:
+      return <SectionLoading title="Abrindo seção…" />;
+  }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useEffect, useMemo, useState } from "react";
 import { createFaction, createLocation, createNpc, subscribeCampaignFactions, subscribeCampaignLocations, subscribeCampaignNpcs, type CreateNpcInput } from "@/lib/firebase/wiki";
 import { subscribeMapPins, subscribeMapZones } from "@/lib/firebase/map";
 import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
@@ -22,6 +22,9 @@ export function createArticle(campaign: string, kind: Kind, name: string, fields
 }
 
 export function useWorldData(campaign: string, gm: boolean, uid: string, onError: (e: Error) => void) {
+  const [status, setStatus] = useState<Record<Kind, "loading" | "ready" | "error">>({
+    npc: "loading", location: "loading", faction: "loading",
+  });
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
@@ -34,11 +37,23 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   useEffect(() => {
     if (!uid) return;
+    function watch<T>(kind: Kind, subscribe: (
+      campaign: string, gm: boolean, receive: (rows: T[]) => void, fail: (error: Error) => void
+    ) => () => void, receive: (rows: T[]) => void) {
+      return subscribe(campaign, gm, rows => {
+        receive(rows);
+        setStatus(prev => prev[kind] === "ready" ? prev : { ...prev, [kind]: "ready" });
+      }, error => {
+        receive([]);
+        setStatus(prev => ({ ...prev, [kind]: "error" }));
+        onError(error);
+      });
+    }
     const stops = [
-      subscribeCampaignNpcs(campaign, gm, rows => setNpcs(gm ? rows : rows.filter(n => n.visibilityState !== "hidden")
-        .map(n => n.visibilityState === "partial" ? { ...n, details: null } : n)), onError),
-      subscribeCampaignLocations(campaign, gm, setLocations, onError),
-      subscribeCampaignFactions(campaign, gm, setFactions, onError),
+      watch("npc", subscribeCampaignNpcs, rows => setNpcs(gm ? rows : rows.filter(n => n.visibilityState !== "hidden")
+        .map(n => n.visibilityState === "partial" ? { ...n, details: null } : n))),
+      watch("location", subscribeCampaignLocations, setLocations),
+      watch("faction", subscribeCampaignFactions, setFactions),
       subscribeMapPins(campaign, gm, setPins, onError), subscribeMapZones(campaign, gm, setZones, onError),
       subscribeFamilyTrees(campaign, gm, uid, setTrees, onError),
       subscribeCampaignSessions(campaign, gm, setSessions, onError),
@@ -51,10 +66,11 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   }, [campaign, gm, uid, onError, eventLimit]);
   const targets = useMemo(() => buildCampaignMentionTargets(campaign, npcs, factions, locations), [campaign, npcs, factions, locations]);
   const articles = useMemo(() => ({ npc: npcs.map(n => ({ ...n.details, ...n })), location: locations, faction: factions }), [npcs, locations, factions]);
-  return { moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
+  return { status, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
 }
 
-export type WorldData = Omit<ReturnType<typeof useWorldData>, "moreEvents" | "loadMoreEvents">;
+export const WorldContext = createContext<ReturnType<typeof useWorldData> | null>(null);
+export type WorldData = Omit<ReturnType<typeof useWorldData>, "status" | "moreEvents" | "loadMoreEvents">;
 
 export function backlinks(world: WorldData, campaign: string, kind: Kind, id: string) {
   const base = `/c/${campaign}`;
