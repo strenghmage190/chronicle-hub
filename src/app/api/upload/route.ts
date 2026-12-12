@@ -1,5 +1,4 @@
-import { verifyFirebaseIdToken } from "@/lib/server/firebaseIdentity";
-import { consumeApiQuota } from "@/lib/server/apiQuota";
+import { checkApiAccess } from "@/lib/server/apiAccess";
 import sharp from "sharp";
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
@@ -15,36 +14,20 @@ const ALLOWED_MIME_TYPES = new Set([
 const MAX_BYTES = 4 * 1024 * 1024;
 
 export async function POST(request: Request) {
+  const denied = await checkApiAccess(request, "upload");
+  if (denied) return denied;
+
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
 
   if (!cloudName || !apiKey || !apiSecret) {
     return NextResponse.json(
-      { error: "Cloudinary não configurado no servidor." },
+      { error: "Envio de imagens indisponível." },
       { status: 503 }
     );
   }
 
-
-  const authHeader = request.headers.get("authorization") ?? "";
-  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  if (!idToken) {
-    return NextResponse.json(
-      { error: "Autenticação obrigatória para enviar imagens." },
-      { status: 401 }
-    );
-  }
-
-  const uid = await verifyFirebaseIdToken(idToken);
-  if (!uid) {
-    return NextResponse.json(
-      { error: "Sessão expirada ou token inválido." },
-      { status: 401 }
-    );
-  }
-
-  if (!(await consumeApiQuota(idToken, uid, "upload", request.headers.get("X-Firebase-AppCheck")))) return NextResponse.json({error:"Limite de envios atingido. Aguarde um minuto."}, {status:429});
   const bodyLimit = MAX_BYTES + 64 * 1024;
   if (Number(request.headers.get("content-length")) > bodyLimit) return new Response(null, {status:413});
   const reader = request.body?.getReader();

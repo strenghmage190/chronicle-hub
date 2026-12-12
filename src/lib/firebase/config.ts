@@ -56,7 +56,7 @@ export async function appCheckHeaders(): Promise<Record<string, string>> {
     const { token } = await getToken(appCheck);
     return { "X-Firebase-AppCheck": token };
   } catch {
-    // Firestore applies the project's enforcement mode to the quota write.
+    // Protected routes reject missing tokens when App Check is configured.
     return {};
   }
 }

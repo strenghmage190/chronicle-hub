@@ -1,5 +1,4 @@
-import { verifyFirebaseIdToken } from "@/lib/server/firebaseIdentity";
-import { consumeApiQuota } from "@/lib/server/apiQuota";
+import { checkApiAccess } from "@/lib/server/apiAccess";
 import { NextResponse } from "next/server";
 
 export interface GeocodeResult {
@@ -24,21 +23,8 @@ interface NominatimItem {
 }
 
 export async function GET(req: Request) {
-
-  const authHeader = req.headers.get("authorization") ?? "";
-  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  if (!idToken) {
-    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
-  }
-
-  const uid = await verifyFirebaseIdToken(idToken);
-  if (!uid) {
-    return NextResponse.json({ error: "Sessão inválida ou expirada." }, { status: 401 });
-  }
-
-  if (!(await consumeApiQuota(idToken, uid, "geocode", req.headers.get("X-Firebase-AppCheck")))) {
-    return NextResponse.json({ error: "Muitas buscas em sequência. Aguarde um momento." }, { status: 429 });
-  }
+  const denied = await checkApiAccess(req, "geocode");
+  if (denied) return denied;
 
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get("q") ?? "").trim();
