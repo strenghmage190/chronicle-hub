@@ -35,9 +35,37 @@ O titular ativa cada módulo no guia de cena. Desativar Familiares ou Aprendizad
 - **Proezas** (pp. 38–47). Use os rudimentos treinados e as condições da bandeja. Dificuldade do teste e Complexidade são decisões separadas.
 - **Ciclos**. Registre o exame e a refeição na ficha. Use os botões de ganho para Dedicado e o exame. Os sinais + e − corrigem saldos diretamente. Adivinhação renova por sessão, Aperfeiçoamento Corporal por descanso completo. A refeição vale até o próximo descanso.
 
-A mesa ainda resolve efeitos narrativos, movimentos, alvos externos, duração na ficção, ações independentes do familiar e variantes abertas de cenário (pp. 66–72). A ficha não transfere recursos automaticamente entre personagens. O índice de receitas inclui efeitos sem resolução automática.
+## Efeitos entre oradores
+
+No **Escudo → Guia de cena → Efeito entre oradores**, escolha origem, efeito e destino. Confira os saldos previstos antes de aplicar. A transação relê as fichas e rejeita uma prévia desatualizada. A permissão de editar outra ficha continua restrita pelo Firestore.
+
+- **Inspirar** usa a interação de quem tem Inspirador e dá Empenho uma vez por destinatário ao dia. Culinária registra no aliado a refeição comum ou o bônus de limite escolhido com ingredientes mágicos.
+- **Cura Menor** e **Sorte Engarrafada** gastam a primeira carga compatível da origem. A recuperação ou o Empenho entram no destino. Confira a disponibilidade de cura do destinatário, compartilhada com o uso pessoal.
+- **Partilhar** exige que os dois portadores conscientes tenham Conjuração Partilhada e a mesma sintonia em **Formação → Turno**. O aliado autoriza uma transferência de até 1 ou 2 pontos. Selecione o conjurador como origem e o aliado como destino. O saldo vem da última magia e admite até três aliados distintos. A mesa mantém a rede de até quatro objetos, pois a ficha não acompanha a posse de objetos fora da mesa.
+
+## Turno do familiar
+
+Em **Formação → Familiar → Comandar**, uma ordem consome a interação do pactário (Módulos, pp. 8–10). Marque **Próximo turno** em **Turno** para liberar a próxima ordem e encerrar acertos e autorizações pendentes.
+
+- Golpe simples exige distância até 1 m. Informe a defesa. O familiar rola 2d6 com Corpo. No Escudo, o Mestre pode aplicar o acerto a um orador uma vez. A prévia confere Aparar e fadiga do alvo.
+- Com Grimório compartilhado, selecione uma Função, um Objeto e uma Característica do orador. O familiar conjura até Regular e recebe seu próprio Estresse. Presença calmante recupera até três pontos do pactário uma vez por dia. Extensão de sentidos cobra um ponto ao passar de dez minutos acumulados no dia.
+- Movimento registra a ordem. A posição, o alcance real, efeitos narrativos e ações sobre NPCs continuam sob decisão da mesa.
+
+## Variantes de cenário
+
+O suplemento apresenta sugestões abertas nas pp. 70–72. Estas convenções são opcionais e vêm desligadas. O titular configura cada uma em **Guia de cena → Variantes de cenário**.
+
+| Variante | Convenção adotada |
+| --- | --- |
+| Magia preparada | Até Mente frases. Escrever custa o valor básico do grau. Conjurar cobra novamente e exige a mesma intenção, palavras e grau. Remover do grimório libera o espaço. |
+| Totem obrigatório | Preencha o totem na edição. O desgaste absorve o custo da conjuração. Atingir a base configurada mais Alma quebra o totem após o efeito. Marque afinidade quando a mesa reconhecer uma redução de um grau. |
+| Fonte mágica | Identifique a fonte concreta. Ela fica indisponível para esse orador até renovar as fontes da cena na ficha. Não há reserva global entre fichas. |
+| Magia dificultada | O rank do local na seção Cena também aumenta o custo de magia não trivial no Fantástico. |
+| Linhagens | Cada linha da lista da campanha acrescenta uma opção de origem no assistente e na edição. Ocupa uma escolha normal, sem bônus numérico inventado. |
 
 ## Manutenção
+
+- [Regras de cena](../src/lib/systems/etmosScene.ts) e [testes](../src/lib/systems/etmosScene.test.ts). O estado de turno e das variantes fica em `systemData.scene` para respeitar o limite de 60 chaves.
 
 - [Encantamentos](../src/lib/systems/etmosItems.ts), [módulos](../src/lib/systems/etmosModules.ts) e [testes de efeitos](../src/lib/systems/etmosModules.test.ts).
 - [Motor](../src/lib/systems/etmos.ts), [dados](../src/lib/dice/etmos.ts), [vocabulário e artes](../src/lib/systems/etmosLexicon.ts) e [testes de regra](../src/lib/systems/etmos.test.ts). As imagens das cartas vêm do acervo local em `public/images/etmos/Cartas De Particulas`.
