@@ -126,6 +126,7 @@ export function gearFields(system: CampaignSystem, kind: GearKind): Fields {
                 Espiritualidade: null,
               }),
       } as Fields;
+    case "etmos":
     case "generic":
       return {
         Classe: [
@@ -286,6 +287,7 @@ export function gearTemplates(
     ordem_paranormal: ["Proteção leve", "Kit operacional"],
     assimilacao: ["Proteção improvisada", "Kit de sobrevivência"],
     beyonders: ["Blindagem", "Artefato selado"],
+    etmos: ["Totem","Encantamento"],
     generic: ["Escudo", "Consumível"],
   };
   const [armor, accessory] = names[system];
@@ -346,6 +348,7 @@ export function gearTemplates(
       "Casaco de Couro Reforçado",
       "Artefato selado",
     ],
+    etmos: ["Totem","Manuscrito","Encantamento"],
     generic: ["Faca", "Bastão", "Pistola", "Escudo", "Consumível"],
   };
   const presets = examples[system].map((name, index) => {

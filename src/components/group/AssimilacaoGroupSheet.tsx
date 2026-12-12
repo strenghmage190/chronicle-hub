@@ -30,7 +30,7 @@ import {
   type RefugioReserveTypeKey,
   type RefugioStatKey,
 } from "@/lib/systems/groupSheet";
-import type { NpcComposite } from "@/lib/v5/types";
+import type { NpcPublic } from "@/lib/v5/types";
 
 interface AssimilacaoGroupSheetProps {
   sheet: GroupSheetData;
@@ -38,7 +38,7 @@ interface AssimilacaoGroupSheetProps {
   setDraft: Dispatch<SetStateAction<GroupSheetData>>;
   editMode: boolean;
   canEdit: boolean;
-  npcs: NpcComposite[];
+  npcs: NpcPublic[];
   onAdjustStat: (statKey: RefugioStatKey, bound: "current" | "max", delta: number) => void;
   onAdjustReserveType: (resourceKey: RefugioReserveTypeKey, delta: number) => void;
   onAdjustProject: (projectId: string, delta: number) => void;

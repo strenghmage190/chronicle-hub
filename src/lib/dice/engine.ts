@@ -479,3 +479,4 @@ export function rollPotionStability(vigor: number, autocontrole: number, sequenc
 export function summarizeBeyondersRoll(result: { sucessos: number; corrupcao: number; atuacao: number; atuacaoGasta?: number }) {
   return `Sucessos: ${result.sucessos} · Corrupção: ${result.corrupcao} · Atuação: ${result.atuacao} (gasta: ${result.atuacaoGasta ?? 0})`;
 }
+export { rollEtmos, rerollEtmos, winsContest } from "./etmos";

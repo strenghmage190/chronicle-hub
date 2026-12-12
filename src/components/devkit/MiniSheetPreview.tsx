@@ -7,6 +7,9 @@ import { shieldCharacterChanges, shieldStats, type ShieldAgent } from "@/lib/sys
 import {
   applyAssimilacaoMutationPressure, applyAssimilacaoResourceDelta, getTotalHealthMax, normalizeAssimilacaoData,
 } from "@/lib/systems/assimilacao";
+import { EtmosMiniSheet } from "../storyteller/mini-sheets/EtmosMiniSheet";
+import { initialEtmos,adjust,normalizeEtmos } from "@/lib/systems/etmos";
+import { sampleEtmos } from "@/lib/systems/etmosLexicon";
 import { applyGenericResourceDelta, normalizeGenericData } from "@/lib/systems/generic";
 import { applyOrdemResourceDelta, normalizeOrdemData } from "@/lib/systems/ordem";
 import {
@@ -45,6 +48,7 @@ export function createDemoCharacter(system: CampaignSystem, stress: Stress): Cha
     case "vtm_v20":
       if (critical) systemData = { bloodPoolCurrent: 1, healthBoxes: Array(7).fill("aggravated") };
       break;
+    case "etmos": systemData={...initialEtmos(),...sampleEtmos,stress:critical?15:3,effort:2,wounds:critical?7:1};break;
     case "generic": {
       const data = normalizeGenericData();
       systemData = { ...data, resources: data.resources.map((res, index) => ({
@@ -91,6 +95,7 @@ export function DemoMiniSheet({ character, setCharacter, onAction }: {
   }));
 
   switch (system) {
+    case "etmos":return <EtmosMiniSheet {...common} roll={()=>onAction("Teste de Corpo")} onAdjust={(k,n)=>updateSystemData(c=>({...adjust(normalizeEtmos(c.systemData),k,n)}))}/>;
     case "beyonders":
       return <BeyondersMiniSheetView {...common} character={character} stats={shieldStats(agent)} error={false}
         onRoll={() => onAction("Teste oculto")} onForce={() => onAction("Forçar teste")}

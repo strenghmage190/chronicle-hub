@@ -56,6 +56,7 @@ const WEATHER_POOL: Record<CampaignSystem, WorldClockWeather[]> = {
   vtm_v20: ["nublado", "neblina", "chuva", "limpo", "frio"],
   ordem_paranormal: ["tempestade", "neblina", "chuva", "nublado"],
   beyonders: ["neblina", "chuva", "nublado", "limpo"],
+  etmos: ["limpo","nublado","chuva"],
   generic: ["limpo", "nublado", "chuva", "neblina"],
 };
 
@@ -280,6 +281,8 @@ const SYSTEM_SCENES: Record<
       threatHint: "Sequência Descontrolada",
     },
   ],
+  etmos: [{title:"O muro que respira",situation:"Uma lamparina revela um portal na calçada da escola.",
+    suggestedTestLabel:"Mente ou Conjuração",effect:"A passagem abre para o Fantástico."}],
   generic: [
     {
       title: "Imprevisto no Caminho",

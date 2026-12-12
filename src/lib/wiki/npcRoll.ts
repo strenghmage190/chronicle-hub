@@ -28,6 +28,7 @@ export function parseNpcRoll(line: string, npc: string, system: CampaignSystem):
   }
   const dice = /^([1-9]\d?)?d(\d{1,2})([+-]\d{1,2})?$/.exec(expr);
   if (dice && Number(dice[2]) >= 2) {
+    if (system==="etmos" && dice[1]==="2" && dice[2]==="6") return {...base,genMod:Number(dice[3]||0)};
     if (system === "generic") return { ...base, genCount: Number(dice[1] || 1), genSides: Number(dice[2]), genMod: Number(dice[3] || 0) };
     if (system === "ordem_paranormal" && dice[2] === "20") return { ...base, ordemAttr: Number(dice[1] || 1), ordemBonus: Number(dice[3] || 0) };
   }

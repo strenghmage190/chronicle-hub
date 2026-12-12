@@ -1,0 +1,9 @@
+# API, uploads e URLs
+
+## APIs, conteúdo e consumo
+
+- Em `src/app/api/`, classifique rotas públicas e protegidas. Verifique ID token, autorização do recurso e quota antes de trabalho caro. Em upload e geocode, siga `verifyFirebaseIdToken` e `consumeApiQuota` até o verificador. Repassar um cabeçalho não comprova [validação de App Check no backend](https://firebase.google.com/docs/app-check/custom-resource-backend). Confira enforcement por serviço no ambiente autorizado. Restrinja `src/pages/api/local-app-check.ts` ao desenvolvimento local.
+- Limite tentativas de convite, cadastro, login, rolagens e APIs por conta e na borda por origem. Confira `inviteAttempts`, `rollLimits`, `apiQuotas`, restrição de listagem de convites e paginação de históricos. Registre se WAF, quotas e alertas de custo não puderam ser verificados.
+- No upload, limite bytes na entrada mesmo sem Content-Length, antes de materializar o corpo. Confira formato real, dimensões, quadros, `limitInputPixels`, recodificação com Sharp e destino Cloudinary. No geocode, limite consulta, prazo e resposta. Use destino fixo no servidor e bloqueie redirecionamentos não autorizados.
+- Para avatar, Markdown, Ecdise e trilha sonora, valide URL normalizada, HTTPS e origens permitidas por finalidade ou caminho local restrito a `/images/`. Confira `sanitizeSoundtrackUrl` e `extractYouTubeVideoId` antes de montar mídia. Em Leaflet, prefira `textContent`, escape texto interpolado em HTML e valide cores por formato. Confira nomes, pins e pings. Limite entrada e custo de regex em Markdown e menções.
+- Revise CSP, nosniff, Referrer-Policy e HSTS no ambiente HTTPS. Confira scripts, imagens, frames e tiles autorizados. Rastreie imports client e variáveis públicas. Procure nomes de credenciais com `git grep -lE 'CLOUDINARY_API_SECRET|FIREBASE_LOCAL_APP_CHECK_DEBUG_TOKEN|PRIVATE_KEY' -- src` sem imprimir valores. Mantenha erros internos fora da UI.

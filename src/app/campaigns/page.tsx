@@ -16,13 +16,14 @@ import {
   User as UserIcon,
   Users,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { CopyCode, CoverArt } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
-import { UserProfileModal } from "@/components/ui/UserProfileModal";
+
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -40,10 +41,12 @@ import {
   getThemeMeta,
   normalizeCampaignTheme,
 } from "@/lib/systems/catalog";
-import { getCampaignCharacterCount } from "@/lib/firebase/characters";
+import { getCampaignCharacterCount } from "@/lib/firebase/characterCounts";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
+
+const UserProfileModal = dynamic(() => import("@/components/ui/UserProfileModal").then(m => m.UserProfileModal), { ssr: false });
 
 const LAST_CAMPAIGN_KEY = "chronicle-hub:last-campaign";
 
@@ -55,18 +58,34 @@ function tsMs(value: unknown): number {
 }
 
 function CharCount({ campaignId }: { campaignId: string }) {
+  const marker = useRef<HTMLSpanElement>(null);
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
-    void getCampaignCharacterCount(campaignId).then((value) => {
-      if (active) setCount(value);
-    });
+    const load = () => {
+      if (!active) return;
+      void getCampaignCharacterCount(campaignId).then(value => {
+        if (active) setCount(value);
+      });
+    };
+    let observer: IntersectionObserver | undefined;
+    if (marker.current && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer?.disconnect();
+        load();
+      }, { rootMargin: "160px" });
+      observer.observe(marker.current);
+    } else {
+      load();
+    }
     return () => {
       active = false;
+      observer?.disconnect();
     };
   }, [campaignId]);
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span ref={marker} className="inline-flex items-center gap-1.5">
       <ScrollText className="h-3.5 w-3.5" strokeWidth={1.75} />
       {count ?? "–"}
     </span>
@@ -646,7 +665,7 @@ function CampaignsLobbyContent() {
                               <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
                               {camp.memberIds?.length ?? 1}
                             </span>
-                            <CharCount campaignId={camp.id} />
+                            <CharCount key={user.uid} campaignId={camp.id} />
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
                             {isGm && (

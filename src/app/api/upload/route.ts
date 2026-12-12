@@ -1,5 +1,5 @@
-import { verifyFirebaseIdToken } from "@/lib/server/firebaseIdentity";
-import { consumeApiQuota } from "@/lib/server/apiQuota";
+import { providerJson } from "@/lib/server/providerJson";
+import { checkApiAccess } from "@/lib/server/apiAccess";
 import sharp from "sharp";
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
@@ -15,36 +15,20 @@ const ALLOWED_MIME_TYPES = new Set([
 const MAX_BYTES = 4 * 1024 * 1024;
 
 export async function POST(request: Request) {
+  const denied = await checkApiAccess(request, "upload");
+  if (denied) return denied;
+
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
 
   if (!cloudName || !apiKey || !apiSecret) {
     return NextResponse.json(
-      { error: "Cloudinary não configurado no servidor." },
+      { error: "Envio de imagens indisponível." },
       { status: 503 }
     );
   }
 
-
-  const authHeader = request.headers.get("authorization") ?? "";
-  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  if (!idToken) {
-    return NextResponse.json(
-      { error: "Autenticação obrigatória para enviar imagens." },
-      { status: 401 }
-    );
-  }
-
-  const uid = await verifyFirebaseIdToken(idToken);
-  if (!uid) {
-    return NextResponse.json(
-      { error: "Sessão expirada ou token inválido." },
-      { status: 401 }
-    );
-  }
-
-  if (!(await consumeApiQuota(idToken, uid, "upload", request.headers.get("X-Firebase-AppCheck")))) return NextResponse.json({error:"Limite de envios atingido. Aguarde um minuto."}, {status:429});
   const bodyLimit = MAX_BYTES + 64 * 1024;
   if (Number(request.headers.get("content-length")) > bodyLimit) return new Response(null, {status:413});
   const reader = request.body?.getReader();
@@ -115,29 +99,28 @@ export async function POST(request: Request) {
   cloudinaryBody.append("folder", folder);
   cloudinaryBody.append("signature", signature);
 
-  const uploadRes = await fetch(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
-    {
-      method: "POST",
-      body: cloudinaryBody,
+  try {
+    const uploadRes = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+      {
+        method: "POST",
+        body: cloudinaryBody,
+        redirect: "error",
+        signal: AbortSignal.timeout(20000),
+      }
+    );
+    const result = await providerJson(uploadRes, 64 * 1024);
+    if (result && typeof result === "object" &&
+        "secure_url" in result && typeof result.secure_url === "string" &&
+        "public_id" in result && typeof result.public_id === "string" && result.public_id) {
+      const url = new URL(result.secure_url);
+      if (url.origin === "https://res.cloudinary.com" && !url.username && !url.password &&
+          url.pathname.startsWith(`/${encodeURIComponent(cloudName)}/image/upload/`)) {
+        return NextResponse.json({ url: url.href, publicId: result.public_id });
+      }
     }
-  );
-
-  if (!uploadRes.ok) {
-    console.error("Falha de upload no provedor", uploadRes.status);
-    return NextResponse.json(
-      { error: "Não foi possível salvar a imagem." },
-      { status: 502 }
-    );
+  } catch {
+    // Do not forward provider errors or signed request details to the client.
   }
-
-  const result = (await uploadRes.json()) as { secure_url?: string; public_id?: string };
-  if (!result.secure_url || !result.public_id) {
-    return NextResponse.json(
-      { error: "Cloudinary não retornou a URL da imagem." },
-      { status: 502 }
-    );
-  }
-
-  return NextResponse.json({ url: result.secure_url, publicId:result.public_id }, { status: 200 });
+  return NextResponse.json({ error: "Não foi possível salvar a imagem." }, { status: 502 });
 }

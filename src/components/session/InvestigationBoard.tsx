@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Camera, Disc, Eye, EyeOff, FileText, Fingerprint, MapPin, Package, UserRoundSearch } from "lucide-react";
+import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { createTimelineEvent, subscribeTimelineEvents, updateTimelineEvent } from "@/lib/firebase/timeline";
-import { subscribeCampaignLocations, subscribeCampaignNpcs } from "@/lib/firebase/wiki";
-import type { TimelineEvent, NpcComposite, CampaignLocation } from "@/lib/v5/types";
+import { subscribeCampaignLocations, subscribeNpcDirectory } from "@/lib/firebase/wiki";
+import type { TimelineEvent, NpcPublic, CampaignLocation } from "@/lib/v5/types";
 import { ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import { cn } from "@/lib/utils";
 import { useSceneAction } from "./useSceneAction";
@@ -40,7 +41,7 @@ export function InvestigationBoard() {
   const [eventLimit, setEventLimit] = useState(40);
   const [moreEvents, setMoreEvents] = useState(false);
   const [clues, setClues] = useState<TimelineEvent[]>([]);
-  const [people, setPeople] = useState<NpcComposite[]>([]);
+  const [people, setPeople] = useState<NpcPublic[]>([]);
   const [places, setPlaces] = useState<CampaignLocation[]>([]);
   const [scene, setScene] = useState("");
   const [filter, setFilter] = useState("");
@@ -54,9 +55,9 @@ export function InvestigationBoard() {
   const { busy, error, run } = useSceneAction();
 
   useEffect(() => {
-    const fail = (e: Error) => setLoadError(e.message);
+    const fail = (e: Error) => setLoadError(formatFirebaseError(e));
     const off = [
-      subscribeCampaignNpcs(campaign.id, isStoryteller, setPeople, fail),
+      subscribeNpcDirectory(campaign.id, isStoryteller, setPeople, fail),
       subscribeCampaignLocations(campaign.id, isStoryteller, setPlaces, fail),
     ];
     return () => off.forEach((fn) => fn());
@@ -65,7 +66,7 @@ export function InvestigationBoard() {
   useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, rows => {
     setMoreEvents(rows.length === eventLimit);
     setClues(rows.filter(row => row.eventType === "mystery" && row.era.startsWith(prefix)));
-  }, error => setLoadError(error.message), eventLimit), [campaign.id, isStoryteller, eventLimit]);
+  }, error => setLoadError(formatFirebaseError(error)), eventLimit), [campaign.id, isStoryteller, eventLimit]);
 
   const scenes = [...new Set(clues.map((c) => c.era.slice(prefix.length)))].sort();
   const shown = clues.filter((c) => (!filter || c.era === prefix + filter) && (!review || !c.isVisible));

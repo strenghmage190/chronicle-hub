@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { templatesFor } from "./worldTemplates";
 import { MentionText } from "../MentionText";
-import { RichWikiEditor } from "./RichWikiEditor";
+import dynamic from "next/dynamic";
 import { EntityGallery } from "./EntityGallery";
 import type { Article, Kind } from "./worldData";
 import type { WikiMentionTarget } from "@/lib/wiki/mentions";
@@ -10,6 +10,10 @@ import type { CampaignSystem } from "@/lib/systems/types";
 
 type NarrativeKey = "publicBio" | "appearance" | "personality" | "motivations" | "description" | "atmosphere" | "rules" | "hooks" | "philosophy";
 type Section = [NarrativeKey, string, number, string?];
+const RichWikiEditor = dynamic(() => import("./RichWikiEditor").then(m => m.RichWikiEditor), {
+  loading: () => <div className="min-h-24" aria-busy="true" />,
+});
+
 export function WorldNarrative({ article, kind, edit, change, targets, system, spotlight }: {
   article: Article; kind: Kind; edit: boolean; gm: boolean; change: (p: Partial<Article>) => void;
   targets: WikiMentionTarget[]; system: CampaignSystem; spotlight?: (url: string, caption: string) => void;

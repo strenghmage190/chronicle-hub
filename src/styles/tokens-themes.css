@@ -500,3 +500,30 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
     scroll-behavior: auto !important;
   }
 }
+
+[data-theme="etmos-mural"], [data-edition="etmos"] {
+  --bg-base:#12151c;
+  --bg-base-rgb:18,21,28;
+  --bg-surface:#191f2a;
+  --bg-surface-elevated:#202d40;
+  --bg-sidebar:#111821f2;
+  --accent:#f2b830;
+  --accent-hover:#ffcf60;
+  --accent-foreground:#12151c;
+  --accent-muted:#f8d286;
+  --accent-soft:#f2b83022;
+  --border:#ecdbb435;
+  --border-strong:#f2b83095;
+  --text-primary:#f8eedb;
+  --text-secondary:#e0d5bf;
+  --text-muted:#b6bfd1;
+  --font-display:var(--font-inter),system-ui,sans-serif;
+  --radius-card:3px;
+  --radius-control:2px;
+  --radius-badge:1px;
+  --bg-pattern:linear-gradient(114deg,#1b2a4a,transparent 47%);
+  --edition-title:system-ui,sans-serif;
+  --edition-heading:system-ui,sans-serif;
+  --edition-control:system-ui,sans-serif;
+  --edition-prose:system-ui,sans-serif;
+}

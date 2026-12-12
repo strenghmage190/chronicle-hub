@@ -1,6 +1,6 @@
 "use client";
 
-import { UserProfileModal } from "@/components/ui/UserProfileModal";
+
 
 import {
   BookOpen,
@@ -36,6 +36,8 @@ import type { AppearancePreview } from "@/components/layout/CampaignAppearanceMo
 import { CampaignBackdrop } from "@/components/layout/CampaignBackdrop";
 import { CampaignSwitcher } from "@/components/layout/CampaignSwitcher";
 import { OrnamentDivider } from "@/components/rpg";
+
+const UserProfileModal = dynamic(() => import("@/components/ui/UserProfileModal").then(m => m.UserProfileModal), { ssr: false });
 
 const QuickSearchModal = dynamic(
   () => import("@/components/layout/QuickSearchModal").then((m) => m.QuickSearchModal),
@@ -800,6 +802,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         )}
       >
         {!creating && <LiveWorldBar
+          key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
           campaignId={campaign.id}
           showDawnCountdown={campaign.system === "vtm_v5" || campaign.system === "vtm_v20"}
           userId={member.uid}
@@ -884,6 +887,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
       {searchOpen ? (
         <QuickSearchModal
+          key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
           open={searchOpen}
           onClose={handleCloseSearch}
           campaign={campaign}
@@ -906,7 +910,13 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
       {/* Realtime Handout Spotlight */}
       {campaign.system === "beyonders" && !isStoryteller && <BeyondersChallengeListener key={campaign.id + member.uid} campaignId={campaign.id} uid={member.uid} />}
-      <SpotlightOverlay campaignId={campaign.id} isStoryteller={isStoryteller} />
+      {user && user.uid === member.uid && (
+        <SpotlightOverlay
+          key={JSON.stringify([campaign.id, user.uid, isStoryteller])}
+          campaignId={campaign.id}
+          isStoryteller={isStoryteller}
+        />
+      )}
     </div>
   );
 }

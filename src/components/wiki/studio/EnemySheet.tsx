@@ -491,7 +491,7 @@ export function EnemyActions({
       >
         + Ação
       </button>
-      {b.system === "generic" && (
+      {(b.system === "generic"||b.system==="etmos") && (
         <div className="space-y-2">
           {b.resources.map((r, i) => (
             <div className="grid grid-cols-3 gap-2" key={i}>

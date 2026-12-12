@@ -1,3 +1,5 @@
+import { normalizeEtmos } from "@/lib/systems/etmos";
+import type { SharedChronicle } from "./sharedChronicle";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import type {
   Campaign,
@@ -37,7 +39,7 @@ export interface CampaignExportPayload {
   familyTrees?: FamilyTreeRecord[];
 }
 
-export function buildChronicleMarkdown(payload: CampaignExportPayload): string {
+export function buildChronicleMarkdown(payload: CampaignExportPayload | SharedChronicle): string {
   const lines: string[] = [];
   lines.push(`# ${payload.campaign.name}`);
   lines.push("");
@@ -53,7 +55,10 @@ export function buildChronicleMarkdown(payload: CampaignExportPayload): string {
   if (payload.characters.length > 0) {
     lines.push("## Personagens");
     for (const c of payload.characters) {
-      lines.push(`- **${c.name}** (${c.clan} · Jogador: ${c.playerName || "—"})`);
+      const etmos = (("system" in c && c.system) || payload.campaign.system) === "etmos";
+      const orator = etmos && "systemData" in c ? normalizeEtmos(c.systemData) : null;
+      const detail = orator ? `${orator.world} · Nível ${orator.level}` : etmos ? "Orador" : c.clan;
+      lines.push(`- **${c.name}** (${detail} · Jogador: ${c.playerName || "—"})`);
       if (c.concept) lines.push(`  - Conceito: ${c.concept}`);
     }
     lines.push("");
@@ -144,8 +149,8 @@ export function buildChronicleMarkdown(payload: CampaignExportPayload): string {
         }
       }
 
-      const childrenByParent = new Map<string, typeof tree.members>();
-      const roots: typeof tree.members = [];
+      const childrenByParent = new Map<string, Array<(typeof tree.members)[number]>>();
+      const roots: Array<(typeof tree.members)[number]> = [];
       for (const m of tree.members) {
         const parentKey = m.parentMemberId
           ? `m:${m.parentMemberId}`

@@ -5,9 +5,13 @@ import { LoadingRows } from "@/components/layout/SectionLoading";
 import { useContext, useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
-import { NpcEnemyStatblockPanel } from "./NpcEnemyStatblockPanel";
+
 import type { ForgeSeed } from "./EnemyForgeWizard";
 
+const NpcEnemyStatblockPanel = dynamic(() =>
+  import("./NpcEnemyStatblockPanel").then(m => m.NpcEnemyStatblockPanel));
+const SecretNotesPanel = dynamic(() =>
+  import("@/components/character/SecretNotesPanel").then(m => m.SecretNotesPanel));
 const EnemyForgeWizard = dynamic(
   () => import("./EnemyForgeWizard").then((m) => m.EnemyForgeWizard),
   { ssr: false }
@@ -18,7 +22,7 @@ const WorldCreateModal = dynamic(
 );
 import { categories, templatesFor, type WorldTemplate } from "./worldTemplates";
 import { useRouter, useSearchParams } from "next/navigation";
-import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { FogSeal } from "@/components/rpg";
@@ -63,6 +67,13 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const system=campaign.system ?? "vtm_v5";
   const statusLabels={alive:"Vivo",dead:"Morto",missing:"Desaparecido",torpor:getSystemWikiLabels(system).incapacitatedLabel};
   const sealed=kind==="npc" && !gm && a?.visibilityState==="partial";
+  const needsReferences = Boolean(source && !sealed);
+  const { setReferencesActive } = world;
+  useEffect(() => {
+    if (!needsReferences) return;
+    setReferencesActive(true);
+    return () => setReferencesActive(false);
+  }, [needsReferences, setReferencesActive]);
   const base=`/c/${campaign.id}`;
   const mentions=useMemo(()=>selected && !sealed ? backlinks(world,campaign.id,kind,selected) : [],[world,campaign.id,kind,selected,sealed]);
   const discard=()=>!busy && (!dirty || window.confirm("Descartar as alterações não salvas?"));

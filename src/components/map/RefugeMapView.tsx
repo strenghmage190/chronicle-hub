@@ -23,7 +23,7 @@ import {
 } from "@/lib/firebase/map";
 import { subscribeWorldClock } from "@/lib/firebase/live";
 import { advanceRefugeCycle, refugeForecastKey, removeRefugeWorker, saveRefugeWorker, subscribeRefugeCycleLog } from "@/lib/firebase/refugeCycle";
-import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
+import { subscribeNpcDirectory } from "@/lib/firebase/wiki";
 import { paintRefugeSectors, saveRefugeTerrain, subscribeRefugeSectors } from "@/lib/firebase/refugeMap";
 import { refugeMapId, type RefugeFortification, type RefugeSector, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
 import { refugeEffectiveRadius, type GroupSheetData } from "@/lib/systems/groupSheet";
@@ -106,7 +106,7 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
       subscribeMapLabels(campaignId, isStoryteller, setLabels, report, mapId),
       subscribeMapHexes(campaignId, setMacroHexes, report),
       subscribeRefugeCycleLog(campaignId, sheetId, setCycleLogs, report),
-      subscribeCampaignNpcs(campaignId, false, setNpcs, report),
+      subscribeNpcDirectory(campaignId, false, setNpcs, report),
     ];
     return () => subscriptions.forEach((unsubscribe) => unsubscribe());
   }, [campaignId, isStoryteller, mapId, pushToast, sheetId]);

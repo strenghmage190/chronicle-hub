@@ -39,6 +39,7 @@ const AssimilacaoCharacterSheet = dynamic(
     ),
   { loading: () => <SheetLoadingSkeleton /> }
 );
+const EtmosSheet = dynamic(() => import("./etmos/Sheet"), {loading: SheetLoadingSkeleton});
 const GenericCharacterSheet = dynamic(
   () => import("@/components/character/GenericCharacterSheet").then((m) => m.GenericCharacterSheet),
   { loading: () => <SheetLoadingSkeleton /> }
@@ -52,6 +53,7 @@ export function SystemCharacterSheet({ characterId }: { characterId: string }) {
     return <BeyondersCharacterSheet key={campaign.id + "/" + characterId} characterId={characterId} />;
   }
 
+  if (system === "etmos") return <EtmosSheet key={campaign.id + characterId} characterId={characterId} />;
   const sheet =
     system === "ordem_paranormal" ? (
       <OrdemCharacterSheet characterId={characterId} />

@@ -63,6 +63,7 @@ const profiles = {
     "terminal-ecdise",
   ],
   assimilacao: ["Assimilação RPG", "Espécime vivo", "assimilacao"],
+  etmos: ["Etmos", "Grimório", "etmos"],
   generic: ["Sistema livre", "Ficha viva", "chronicle-obsidian"],
 } as const;
 const numerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];

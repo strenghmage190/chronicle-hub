@@ -46,6 +46,7 @@ const critical: Record<CampaignSystem, string> = {
   vtm_v20: "Incapacitado",
   assimilacao: "Estado Suscetível",
   ordem_paranormal: "PV e SAN em risco",
+  etmos: "Fadiga · Esgotado",
   generic: "Reserva esgotada",
 };
 const rules: Record<CampaignSystem, [string, string]> = {
@@ -69,6 +70,7 @@ const rules: Record<CampaignSystem, [string, string]> = {
     "@/lib/systems/assimilacaoArt",
     "Use --assim-moss, --assim-rust, --assim-blood e --assim-teal.",
   ],
+  etmos: ["@/lib/systems/etmos", "Tinta, carimbos e goivas no muro."],
   generic: [
     "@/lib/systems/generic",
     "Derive recursos e máximos da configuração da ficha livre.",
@@ -100,6 +102,7 @@ const books: Record<CampaignSystem, [string, string, string]> = {
     "Relatos de campo, mutações e rastros dos infectados.",
     "/images/themes/assimilacao.jpg",
   ],
+  etmos: ["Muro de Brasilis","Cordel e linguagem mágica.","/images/themes/etmos.svg"],
   generic: [
     "O caderno do cronista",
     "Recursos, dados e símbolos para compor uma mesa livre.",
@@ -216,9 +219,11 @@ const ids: CampaignSystem[] = [
   "vtm_v20",
   "ordem_paranormal",
   "assimilacao",
+  "etmos",
   "generic",
 ];
 const titles: Record<CampaignSystem, string[]> = {
+  etmos: ["Origens e partículas","Ferimentos e fadiga","Teste de Corpo","Portal do Meio"],
   beyonders: [
     "Carta Viva e ritos de criação",
     "Vitalidade e balança da alma",

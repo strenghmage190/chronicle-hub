@@ -95,6 +95,13 @@ const catalog = {
       place("Distrito / Cidade", "Uma região sob investigação.", Map, "Distrito", "district", f("hooks","Ocorrências recentes")),
     ],
   },
+  etmos: {
+   npc:[template("Orador","Uma voz da escola.",Handshake,"Orador",contact,{relationship:"ally"}),
+    template("Fantástico","Uma presença do outro mundo.",PawPrint,"Fantástico",threat(f("affiliation","Origem")),{relationship:"hostile"})],
+   faction:[faction("Escola","Comunidade de estudantes e docentes.",Flag,"Escola","Ensinamentos")],
+   location:[place("Santuário","Abrigo entre mundos.",Home,"Santuário","building",f("rules","Encantamentos")),
+    place("Portal do Meio","Travessia entre mundos.",Compass,"Portal","landmark",f("hooks","Destino"))],
+  },
   generic: {
     npc: [
       template("Aliado / Contato", "Um rosto conhecido da campanha.", Handshake, "Contato", contact, {relationship:"ally"}),

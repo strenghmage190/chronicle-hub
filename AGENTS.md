@@ -1,6 +1,15 @@
 # Memória e Navegação do Projeto
 
-- Em tarefas de UI/CSS, consulte o DESIGN.md e a skill local chronicle-ui antes de editar TSX ou CSS.
+## Roteador de skills
+
+- Novo RPG ou revisão da integração inteira → [chronicle-new-system](.agents/skills/chronicle-new-system/SKILL.md) coordena as fases abaixo.
+- UI, arte, TSX ou CSS → leia [DESIGN.md](DESIGN.md), [chronicle-craft](.agents/skills/chronicle-craft/SKILL.md) para composição e [chronicle-ui](.agents/skills/chronicle-ui/SKILL.md) para implementação antes de editar.
+- Mecânicas, fichas e cálculos → [chronicle-rules](.agents/skills/chronicle-rules/SKILL.md).
+- Firebase e APIs → [chronicle-security](.agents/skills/chronicle-security/SKILL.md) para acesso e privacidade + [chronicle-data](.agents/skills/chronicle-data/SKILL.md) para sincronização e custo.
+- Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).
+- Combine apenas as áreas afetadas. Edite a fonte em `.agents/skills/`. As entradas em `.codex/skills/` apontam para ela.
+- Antes de concluir qualquer tarefa, aplique o [QA comum](#qa-comum).
+
 ## 1. Economia de Tokens (Graphify)
 - ANTES de usar `grep`, `glob` ou ler vários arquivos para entender o projeto, consulte `graphify-out/GRAPH_REPORT.md` e use o grafo do Graphify (`graphify-out/graph.json`) para identificar exatamente quais arquivos/funções são relevantes.
 - Só abra os arquivos de código necessários após localizar os nós no grafo.
@@ -29,9 +38,15 @@
 - **Sempre crie uma branch:** Antes de iniciar qualquer mudança no código, crie e mude para uma nova branch a partir da `main` (ex: `git checkout -b feat/nome-da-mudanca` ou `fix/nome-do-bug`). Nunca trabalhe diretamente na `main`.
 - **Commit a cada atualização:** Toda atualização ou etapa concluída deve ser commitada com mensagem clara e descritiva (`git add ... && git commit -m "..."`).
 
-## Interface e CSS
-Para qualquer tarefa de UI/CSS, siga `DESIGN.md` e [.agents/skills/chronicle-craft/SKILL.md](.agents/skills/chronicle-craft/SKILL.md). Crie a branch a partir da `main` antes de editar.
-Rode `npx vitest run src/lib/designGuard.test.ts` e, se alterar lógica ou atualização de dados, rode também o teste Vitest do módulo afetado.
+## QA comum
+
+Avalie os quatro cenários no fluxo afetado. Registre o que foi exercitado, o que não se aplica e o que ficou sem validação. Use dados locais de teste. Grave vídeo quando solicitado.
+
+1. **Troca rápida.** Alterne A → B → A com respostas fora de ordem. Verifique conteúdo, tema, rascunhos, inscrições e ausência de dados da campanha anterior. Para UI, aplique o [checklist visual](DESIGN.md#checklist-visual-de-entrega).
+2. **Jogador e Mestre.** Em contas distintas, confirme a ação autorizada e a recusa esperada. Confira a saída visível e os dados recebidos. Inclua Co-Mestre quando a delegação mudar.
+3. **Compatibilidade.** Compare uma ficha ou campanha antiga sem os novos campos com uma atual. Abra, edite um campo e reabra. Preserve zeros, opções desligadas e dados de outros sistemas.
+4. **Verificação automatizada.** Só conclua após `npm run verify` passar. Ele verifica os CSS com PostCSS, executa o Design Guard e os testes de integridade das skills, gera tipos de rotas e roda o typecheck em cópia temporária. Inclui testes homônimos dos módulos alterados desde HEAD, exceto emuladores. Passe arquivos afetados adicionais ou já commitados explicitamente, por exemplo `npm run verify -- src/lib/firebase/liveStore.test.ts`. Para testes do Firestore, antes confira o emulador local conforme a skill de segurança. Teste pulado não comprova comportamento.
+5. **Evidências complementares.** Para mudanças de bundle, rotas ou configuração do Next.js, valide também `npm run build` em ambiente isolado. Para instruções, valide o frontmatter e exercite o roteamento. Se houver falha ou bloqueio, informe a etapa e o que ficou pendente.
 
 ## Arquitetura multissistema
 

@@ -1,0 +1,251 @@
+/* Cada recorte ocupa um sexto da prancha original. */
+[data-system=assimilacao]{--pos:0 0;--glow:#c1f070;--shade:#10231b;--reveal:sprout}
+[data-system=beyonders]{--pos:50% 0;--glow:#f2cda0;--shade:#101935;--reveal:turn}
+[data-system=ordem_paranormal]{--pos:100% 0;--glow:#ff9982;--shade:#171b19;--reveal:tune}
+[data-system=vtm_v5]{--pos:0 100%;--glow:#ff8695;--shade:#200911}
+[data-system=vtm_v20]{--pos:50% 100%;--glow:#edd293;--shade:#06251e;--reveal:turn}
+[data-system=generic]{--pos:100% 100%;--glow:#91e5ff;--shade:#081d32;--reveal:slide}
+body:has(dialog[open]){overflow:hidden}
+dialog{
+ padding:0;border:1px solid color-mix(in srgb,var(--glow) 55%,transparent);
+ width:min(820px,92vw);max-height:90dvh;overflow:auto;
+ background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--glow) 16%,var(--shade)),var(--shade) 66%);
+ color:#fff5e6;--accent:var(--glow);
+}
+dialog::backdrop{background:#04070bd9}
+dialog[open]{animation:var(--reveal) 360ms ease-out}
+.scene{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:48% 1fr;align-items:center}
+.copy{padding:clamp(22px,3.5vw,44px);min-width:0}
+dialog h2{font-size:clamp(34px,4vw,56px);margin:18px 0}
+dialog p{line-height:1.65;color:#f2eee5}
+dialog button{min-height:44px;padding:5px 15px;color:var(--glow);border-radius:0}
+dialog footer{border-color:#ffffff42}
+dialog footer small{letter-spacing:.04em;font-weight:400}
+[data-system=beyonders] dialog{outline:1px solid #efc89e75;outline-offset:-10px}
+[data-system=ordem_paranormal] dialog{border:6px solid #383a36;box-shadow:0 0 0 1px #9ea598}
+[data-system=ordem_paranormal] dialog .tag{border:1px solid;padding:4px;display:inline-block;rotate:-2deg}
+[data-system=vtm_v5] dialog{width:min(760px,92vw);border:1px solid #8e4245;--reveal:develop}
+[data-system=vtm_v5] .copy .tag{color:#fff2df;letter-spacing:.24em}
+[data-system=vtm_v5] dialog h2{margin:5px 0 12px;font-size:clamp(52px,10vw,88px)}
+[data-system=vtm_v5] .copy p{max-width:50ch;margin:0}
+[data-system=vtm_v5] dialog footer{margin-top:18px;padding-top:12px}
+
+@keyframes develop{from{opacity:0;transform:translateY(10px)}}
+
+[data-system=vtm_v20] dialog{border:5px double #c5a265}
+[data-system=vtm_v20] dialog p{font:19px/1.55 Georgia,serif}
+[data-system=generic] .scene{grid-template-columns:42% 1fr}
+@keyframes sprout{from{opacity:0;transform:translateY(20px)}}
+@keyframes turn{from{opacity:0;transform:perspective(900px) rotateY(-14deg)}}
+@keyframes tune{from{opacity:0;clip-path:inset(49% 0)}to{clip-path:inset(0)}}
+/* A escala é da bancada. Somente os elementos de tinta recebem transições. */
+.meter{margin:10px 0 18px;color:var(--accent)}
+.meter svg{display:block;width:100%;height:auto;max-height:140px;overflow:visible}
+.meter .ink{transition:stroke-dasharray 430ms ease-out}
+.meter .bud{transform-box:fill-box;transform-origin:left center;transition:scale 380ms,opacity 240ms}
+.bud.empty{opacity:.2;scale:.65}
+[data-system=beyonders] .resource{
+ padding:18px 20px;background:radial-gradient(ellipse at 50% 115%,#243a63,#0e1733 80%);
+ color:#f8e2bd;border:1px solid #1a2843;outline:1px solid #b3986f;outline-offset:-6px
+}
+[data-system=beyonders] .resource b{font:20px Georgia,serif}
+[data-system=beyonders] .resource output{color:#fff1d2;font:22px Georgia,serif}
+[data-system=beyonders] .resource button{border-color:#b3986f}
+.meter .spark{fill:#ffe1a2;transform-box:fill-box;transform-origin:center;scale:.18;opacity:.4;
+ transition:scale .38s cubic-bezier(.2,.9,.25,1.5),opacity .2s,filter .3s}
+.meter .spark.lit{scale:1;opacity:1;filter:drop-shadow(0 0 3px #ffb548a1)}
+.meter .pulse{transition:stroke-dasharray 350ms}
+.wounds{display:flex;gap:8px;padding:10px 0;flex-wrap:wrap}
+.wounds i{height:34px;width:28px;border:1px solid;position:relative;transform:skew(-9deg)}
+.wounds .cut::after,.wounds .deep::before{content:"";position:absolute;background:var(--accent);width:3px;inset:-3px auto -3px 46%;rotate:34deg;animation:slash 230ms ease-out}
+.wounds .deep::before{rotate:-34deg}
+@keyframes slash{from{scale:1 0}}
+.levels{display:grid;gap:3px;font:15px Georgia,serif}
+.levels span{display:flex;align-items:center;gap:12px;color:var(--text);border-bottom:1px solid #ffffff33}
+.levels span::before{content:"◇";color:var(--accent)}
+.levels .hurt::before{content:"◆"}
+.levels .hurt{color:var(--accent)}
+.rail{background:var(--tint);height:12px;position:relative}
+.rail i{position:absolute;inset:0;background:var(--accent);transform-origin:left;transition:transform 240ms}
+.rail i::after{content:"";position:absolute;right:0;top:-4px;height:20px;border-right:2px solid var(--text)}
+@media(max-width:680px){
+ article .scene{grid-template-columns:1fr!important}
+ article .scene .vision{order:0;width:min(55vw,31dvh);margin:14px auto 0}
+ .copy{padding:18px 24px 22px}
+ dialog h2{margin:10px 0}
+ dialog p{margin:8px 0}
+ dialog footer{margin-top:12px;padding-top:10px}
+}
+/* A cena também funciona fora da página de demonstração. */
+[data-fx=off] dialog[open],[data-fx=off] dialog::backdrop,
+[data-fx=off] .vision,[data-fx=off] .vision *,
+[data-fx=off] .ashes i,[data-fx=off] *::before,[data-fx=off] *::after,
+[data-fx=off]::before,[data-fx=off] :is(.meter *,.rail i,.marcas i,.espirito i){
+ animation:none!important;transition:none!important
+}
+[data-fx=off] .vision::after,[data-fx=off] .scene::after,[data-fx=off] .ashes{display:none!important}
+@media(prefers-reduced-motion:reduce){
+ dialog[open],dialog::backdrop,.vision,.vision *,.ashes i,.meter *,.rail i,.marcas i,.espirito i,
+ [data-system] *::before,[data-system] *::after{animation:none!important;transition:none!important}
+ dialog[open] .scene::after{display:none}
+}
+
+/* A paisagem e os efeitos ficam dentro do painel, abaixo do texto. */
+dialog[open] .scene::after{
+ content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+ mix-blend-mode:screen;animation:var(--ambience) 1.6s ease-out both
+}
+[data-system=assimilacao] dialog[open] .scene::after{
+ --ambience:pollen;
+ background:radial-gradient(ellipse at bottom left,#95d22a65,transparent 55%)
+}
+@keyframes pollen{0%,100%{opacity:.3}55%{opacity:.95}}
+[data-system=assimilacao] .ashes{filter:hue-rotate(42deg)}
+[data-system=beyonders] dialog[open] .scene::after{
+ --ambience:sky;
+ width:136%;height:auto;aspect-ratio:1;inset:50% auto auto 50%;translate:-50% -50%;
+ background:repeating-conic-gradient(#ffdd99 0deg .14deg,transparent .14deg 3deg),
+ repeating-conic-gradient(#fff5db 0deg .4deg,transparent .4deg 30deg);
+ mask:radial-gradient(circle closest-side,transparent 34%,black 34% 37%,transparent 37% 49%,black 49% 50%,transparent 50% 64%,black 64% 69%,transparent 69%)
+}
+@keyframes sky{to{transform:rotate(30deg)}}
+[data-system=ordem_paranormal] dialog[open] .scene::after{
+ --ambience:searchlight;
+ background:radial-gradient(ellipse 12% 16%,#eeffcfb0,#cfe8aa31 55%,transparent 100%) 0 0/180% 180%,
+ repeating-linear-gradient(#bdffec26 0 1px,transparent 1px 5px)
+}
+@keyframes searchlight{
+ 0%,100%{background-position:100% 30%,0 0}
+ 30%{background-position:70% 100%,0 10px}
+ 65%{background-position:1% 50%,0 25px}
+ 82%{background-position:22% 0%,0 30px}
+}
+[data-system=vtm_v5] dialog[open] .scene::after{
+ --ambience:corona;
+ background:radial-gradient(ellipse at 50% 28%,#ff340c6b,transparent 48%);
+ mask-image:linear-gradient(black 44%,transparent 72%)
+}
+@keyframes corona{0%,100%{opacity:.3}47%{opacity:.98}}
+.ashes{display:none}
+@media(prefers-reduced-motion:no-preference){
+ :is([data-system=vtm_v5],[data-system=assimilacao]):not([data-fx=off]) dialog[open] .ashes{
+  display:block;position:absolute;inset:0 0 41%;pointer-events:none;overflow:hidden;
+  mask-image:linear-gradient(transparent,black 14% 75%,transparent)
+ }
+ .ashes i{position:absolute;bottom:0;width:var(--size);height:var(--size);background:#ffdf99;
+  border-radius:50%;box-shadow:0 0 5px 1px #ff5628;animation:rise var(--life) var(--delay) ease-out both}
+}
+@keyframes rise{
+ 0%{opacity:0;transform:translate(0,0)}
+ 24%{opacity:.8}
+ 52%{opacity:.32;transform:translate(var(--wind),-170px)}
+ 77%{opacity:1}
+ 100%{opacity:0;transform:translate(calc(var(--wind)*.45),-345px)}
+}
+[data-system=vtm_v20] dialog[open] .scene::after{
+ --ambience:candle;
+ background:radial-gradient(ellipse at bottom left,#ccab6488,transparent 46%),
+ radial-gradient(ellipse at top right,#e8cb7280,transparent 48%);
+ animation-timing-function:ease-in-out
+}
+@keyframes candle{0%,100%{opacity:.45}22%,60%{opacity:.95;scale:1.09}42%,72%{opacity:.65}84%{opacity:1}}
+[data-system=generic] dialog[open] .scene::after{
+ --ambience:sweep;
+ background:linear-gradient(90deg,transparent 33%,#30deff55 49.7%,#aeffff 50%,transparent 50.2%) 0 0/230% 100%,
+ repeating-linear-gradient(90deg,#97e4ff33 0 1px,transparent 1px 68px)
+}
+@keyframes sweep{to{background-position:100% 0,0 0}}
+.copy{background:linear-gradient(90deg,transparent,#04080a88 16%);text-shadow:0 1px 4px #000}
+@media(max-width:680px){
+ .copy{background:linear-gradient(transparent,#04080aa6 28%)}
+}
+
+
+.vision{color:var(--glow);pointer-events:none;position:relative}
+.vision svg{display:block;width:100%;overflow:visible}
+.vision .traco{stroke-dasharray:1;animation:inscrever .64s var(--inicio) linear backwards}
+.vision .folha{animation:brotar .52s var(--inicio) cubic-bezier(.2,.7,.3,1.35) backwards}
+.vision .lume{fill:currentColor;stroke:none;animation:brilhar 1.2s var(--inicio) ease-in-out both}
+.vision .orbita,.vision .radar{transform-origin:160px 124px;animation:girar 2s ease-out both}
+.vision .radar{animation:varrer 1.8s ease-out both}
+@keyframes varrer{to{transform:rotate(360deg)}}
+.vision .bobina{animation:girar 1.8s ease-out both}
+.vision .halo{filter:drop-shadow(0 0 9px #ff3216)}
+.vision .gota{animation:escorrer 1.7s ease-in both}
+@keyframes inscrever{from{stroke-dashoffset:1}}
+@keyframes brotar{from{transform:scale(0) rotate(25deg)}}
+@keyframes brilhar{from{opacity:.42;transform:scale(.7)}to{opacity:1;transform:scale(1.12)}}
+@keyframes girar{to{transform:rotate(54deg)}}
+@keyframes escorrer{0%{opacity:0;translate:0 -9px}35%{opacity:1}100%{opacity:0;translate:0 46px}}
+[data-system=assimilacao] .vision svg{transform-origin:bottom;animation:brisa 1.8s ease-in-out both}
+@keyframes brisa{to{transform:rotate(3deg)}}
+@media(max-width:680px){
+ article .scene .vision{width:min(76vw,39dvh)}
+}
+
+/* Recursos secundários. As marcas são decorativas, o valor fica no output. */
+.reserva{margin-top:17px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:12px}
+.legenda,.escala{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.legenda{margin-bottom:6px;font-size:15px}
+.legenda output{letter-spacing:0}
+.escala button{width:44px;padding:0;border-radius:var(--shape);font-size:20px;min-height:44px}
+.marcas{display:flex;flex:1;height:32px;align-items:center;gap:3px;color:var(--accent)}
+.marcas i{flex:1;height:22px;border:1px solid;opacity:.5;position:relative;transition:background-color .24s,opacity .25s,transform .28s}
+.marcas .cheio{background:currentColor;opacity:1}
+.fome .marcas{color:#ff506c;justify-content:space-evenly}
+.fome i{max-width:20px;height:auto;aspect-ratio:1;border-radius:0 50% 50%;rotate:45deg;scale:.77;transition:scale .28s}
+.fome .cheio{scale:1;box-shadow:0 0 9px #e32e4555}
+.vontade i{height:18px;border:1px solid;transform:skew(-20deg) scaleY(.6)}
+.vontade .cheio{background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px);transform:skew(-20deg)}
+.humanidade .marcas{color:#ffe8c1}
+.humanidade i{height:19px;border-radius:50% 50% 0 0}
+.humanidade .cheio{box-shadow:inset 0 -8px 5px #8e413b,0 0 8px #ffc59055}
+.maculas .marcas{color:#ce9adb}
+.maculas i{height:auto;aspect-ratio:1;border-radius:50%;border-style:dashed}
+.maculas .cheio{background:radial-gradient(#190e21 22%,#bc79bd 46%,transparent 70%);transform:rotate(65deg);border-style:solid}
+.marcas .conflito::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;background:#44132c;color:white;font:bold 16px/1 monospace}
+.maculas .conflito{transform:none}
+.maculas small{display:block;color:var(--accent)}
+.sangue .marcas{color:#ff7282;gap:1px}
+.sangue i{border-radius:1px 1px 30% 30%;height:26px}
+.sangue .cheio{background:linear-gradient(#ff7d86,#9e1724)}
+.via i{height:auto;aspect-ratio:1;transform:rotate(45deg) scale(.58)}
+.via .cheio{outline:1px solid;outline-offset:2px}
+.desgaste i{height:14px;border-radius:9px;transform:rotate(-14deg)}
+.desgaste .cheio{background:transparent;border:4px double}
+.carga i{transform:skew(-12deg);height:26px}
+.carga .marcas{color:#086054}
+[data-system=generic] .carga .marcas{color:var(--accent)}
+.carga .cheio{box-shadow:inset 0 5px #ffffff48}
+.fratura .marcas{background:repeating-linear-gradient(115deg,#50646833 0 3px,transparent 3px 11px);height:19px}
+.fratura i,.pocao i{transition:transform .45s;transform-origin:left;transform:scaleX(var(--parte));opacity:1;border:none}
+.fratura .marcas i{background:#452b46;clip-path:polygon(0 36%,27% 35%,35% 4%,43% 67%,56% 22%,72% 46%,78% 0,85% 49%,100% 40%,100% 63%,82% 74%,79% 39%,74% 75%,57% 51%,42% 99%,35% 33%,28% 61%,0 64%)}
+.fita i{height:13px;border-block:3px dotted}
+.espirito .marcas{color:#c5d9f0}
+.espirito .marcas{gap:2px;align-items:end;border-bottom:1px solid #ba9d6e}
+.espirito i{height:var(--altura);border-radius:50% 50% 0 0;transform-origin:bottom}
+.espirito i.cheio{background:linear-gradient(#d8e5ff,#476392);animation:erguer .3s ease-out}
+@keyframes erguer{from{transform:scaleY(.12)}}
+.lua .cheio{background:#f5ddaf}
+.pocao .marcas{background:#35476b;border:1px solid #a4bce8;padding:3px;border-radius:18px;height:20px}
+.pocao .marcas i{background:repeating-linear-gradient(105deg,#a4bce8 0 12px,#6987c1 12px 24px);height:100%;border-radius:12px}
+@media(min-width:681px){.layout{align-items:start}.layout .card{align-self:start;position:sticky;top:26px}}
+
+
+/* Ficha de Infectados, p. 322 do PDF. Um par de triângulos por posição. */
+.cabo{--humano:#892d20;--parasita:#08555c;background:#f4ecd3;margin:22px 0;padding:16px 12px;border-block:3px solid var(--humano);border-bottom-color:var(--parasita);box-shadow:0 4px 12px #25170317}
+.cabo h2{font:italic 26px Georgia,serif;text-align:center;margin:0 0 12px}
+.polos,.corda,.ajuste{display:flex;align-items:center;justify-content:space-between}
+.polos{font:600 14px system-ui;color:var(--humano)}
+.polos span+span,.ajuste.a,.corda b:last-child{color:var(--parasita)}
+.corda{gap:2px;margin:10px 0}
+.corda b{border:2px solid;border-radius:47% 55% 49% 51%;width:clamp(26px,3vw,36px);aspect-ratio:1;display:grid;place-items:center;color:var(--humano);font:italic bold 18px Georgia,serif}
+.corda i{flex:1;aspect-ratio:1.55;position:relative;background:linear-gradient(90deg,var(--humano) 50%,var(--parasita) 50%);clip-path:polygon(0 0,50% 43%,100% 0,100% 100%,50% 57%,0 100%)}
+.corda i::before,.corda i::after{content:"";position:absolute;inset:22% 56% 22% 9%;background:#f4ecd3;clip-path:polygon(0 0,100% 50%,0 100%);transition:opacity .23s}
+.corda i::after{inset:22% 9% 22% 56%;transform:rotate(180deg)}
+.corda .humano.ativo::before,.corda .ativo:not(.humano)::after{opacity:0}
+.legenda-cabo{font-size:12px;text-align:center;margin-bottom:12px}
+.ajuste{border-top:1px solid #99785b70;text-align:center;font-size:14px;padding-block:6px}
+.ajuste button{width:44px;padding:0;flex-shrink:0}
+.ajuste output{display:block;color:inherit;font-size:16px}
+.ajuste.d{color:var(--humano)}

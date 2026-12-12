@@ -3,8 +3,8 @@
 **Workflow obrigatório de UI**
 
 1. Leia este contrato antes de alterar TSX ou CSS.
-2. Consulte a seção 5 antes de criar um componente.
-3. Exercite Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico em `/devkit` a 1280 e 375 px.
+2. Consulte a seção 5 antes de criar um componente. Antes de escrever CSS para uma peça nova ou redesenhada, siga [Do acervo à interface](docs/veu/acervo.md). Confira primeiro [assets.ts](src/app/devkit/assets.ts), depois estude uma referência externa e implemente o gesto em CSS ou SVG próprio.
+3. Para criar ou redesenhar uma tela, consulte o [Atlas do Véu](docs/veu/README.md) e a [prancha visual](docs/veu/estudos.png). Valide a composição na tela real a 1280 e 375 px. Use o DevKit como bancada técnica para testar componentes em Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico quando houver preview.
 4. Rode `npx vitest run src/lib/designGuard.test.ts` e `npm run typecheck`.
 
 ## 1. Quatro shells oficiais
@@ -52,23 +52,68 @@ Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
 | Livre · noir | cyber-noir | #06070c / #22d3ee | Use ciano para destaque e contraste no grafite. |
 
 Use caminhos reais sob `/images/`. O Asset Browser oferece o caminho e a expressão de acesso quando há catálogo.
-Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Em `SheetCockpitLayout` e barras de ação, use botões canônicos (`.btn-accent`, `.btn-ghost-glass`, `.btn-danger`, `.lotm-btn-gold`, `.ordem-tactical-btn`, `.v5-ritual-btn`). Na ficha de Ordem, o toggle Ardósia / Papel Manila (`data-paper="manila"`) preserva o visual de pasta física da criação de personagem.
-Copie a spec do sistema ativo antes de transportar uma peça para outra tela.
+Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Na ficha de Ordem, o toggle Ardósia / Papel Manila (`data-paper="manila"`) preserva o visual de pasta física da criação de personagem.
+Ao transportar uma peça, confira a spec disponível para preservar comportamento e acessibilidade. Adapte a composição ao destino.
+
+### Cor, composição e ações
+
+Escolha o que merece o primeiro olhar. Na ficha pode ser o valor que mudou, na Wiki uma ilustração, no combate quem age agora. Dê espaço e cor a esse conteúdo antes de destacar a barra de ações. Em uma tela de leitura, todas as ações podem ser discretas.
+
+- **Cor com função.** Combine um campo de cor perceptível (papel, mapa, retrato ou faixa de iniciativa) com uma tinta contrastante para seleção ou mudança. Preserve as cores de perigo e dos recursos. Identifique estados também por forma, símbolo ou texto. Use a arte da campanha para orientar a paleta quando disponível.
+- **Dourado é opcional.** Em Obsidian até as bordas herdam tons de ouro. Evite empilhar borda, ícone, título e botão no mesmo tom. Reserve o metal para detalhes que tenham sentido na cena, como a gravação de um arcano. Uma tela inteira pode dispensá-lo.
+- **Ações por importância.** Destaque no máximo uma ação por bloco ou tela, contando juntos `.btn-accent`, `.lotm-btn-gold` e variantes de mesmo peso. Ajustes repetidos como −3, −1, +1 e +3 usam superfície neutra do tema com cor no hover e foco visível. Use controles integrados à linha para editar, texto para voltar e abas com marcador para navegar. Preserve a área clicável e dê nome acessível aos ícones. Ações equivalentes podem compartilhar o mesmo peso visual.
+- **Variantes locais são bem-vindas.** Reutilize comportamento e semântica. Escolha entre classes existentes, como `.btn-accent`, `.btn-ghost-glass`, `.btn-danger`, `.ordem-tactical-btn` e `.v5-ritual-btn`, ou uma variante CSS do módulo. Reserve `.lotm-btn-gold` para um destaque intencional de Beyonders. Defina cores novas em propriedades locais com pares de fundo e texto testados nos temas suportados. Sobre `--accent`, use `--accent-foreground`.
+
+### Véu · um núcleo, vários universos
+
+**No lobby**, use obsidiana e prata como base neutra. Deixe cada campanha anunciar seu mundo pela capa, símbolo e nome do sistema. Ao passar o ponteiro ou focar pelo teclado, revele a cor da mesa na margem da capa. No toque, mantenha a identificação visível em repouso. Limite essa prévia ao item para que campanhas vizinhas conservem suas cores.
+
+**Dentro da campanha**, compartilhe navegação, permissões e comportamento dos shells. Deixe o RPG decidir qual objeto o jogador manipula, como o resultado aparece e que parte da composição reage. Consulte [Sistemas e extensões](docs/sistemas-e-extensoes.md) para distinguir propostas de ferramentas disponíveis. Exemplos para orientar a criação quando o fluxo estiver no escopo da tarefa:
+
+| Universo | Gesto e retorno visível |
+|---|---|
+| V5 | Na Teia de Sangue, selecionar um vínculo destaca o fio e abre a relação na margem. A Fome pertence à ficha de quem a vê. |
+| Ordem | Na mesa de investigação, reproduzir uma fita move os carretéis junto ao tempo decorrido. Mantenha pausa e transcrição acessíveis no dossiê. Evite transformar a mesa em um terminal CRT. |
+| Beyonders | No astrolábio, acompanhe a digestão pelo arco graduado e pelo percentual escrito. A seleção de um marco revela o registro de atuação correspondente. |
+| Assimilação | Ao manter um dado, marque a face na bandeja e atualize os totais por símbolo e nome. Mantenha a ordem dos dados para facilitar desfazer a escolha. |
+| V20 | Ao marcar dano, atualize a trilha de sete níveis e destaque a linha afetada no códice. |
+| Livre | Deixe a configuração da mesa decidir entre contador, escala ou segmentos. Preserve nome, unidade e valor durante a troca de tema. |
 
 ### Identidade em jogo
 
 A campanha seleciona o tema pelo catálogo. A ficha pode variar a apresentação conforme o estado do personagem ou da cena. Derive esse estado dos dados já autorizados para a vista atual. Mantenha os controles na mesma posição durante a transição.
 
-| Sistema | Material e composição | Como comunicar uma mudança |
-|---|---|---|
-| Vampiro V5 | Horror editorial neo-noir. Use superfícies de obsidiana, texto de osso e laca carmesim. | Na Fome 4–5, concentre a vinheta nas margens. Deixe o valor da Fome e as faces dos dados de Fome identificáveis mesmo sem cor. |
-| Ordem Paranormal | Dossiê físico sobre ardósia, com papel de arquivo, carimbos e grampos. | Expresse a afinidade ou a aura da cena na moldura. Sangue usa verniz carmesim, Morte usa espirais carbonizadas, Conhecimento usa sigilos dourados, Energia usa vidro refratado e Medo usa branco sobre vazio. Identifique o elemento por nome e símbolo. |
-| Beyonders | Grimório astronômico vitoriano, com tarô, latão, constelações e névoa prateada. | Em cenas de corrupção ou perda de controle, reserve glifos e lua carmesim às margens. Mantenha legíveis o Caminho, a Sequência e o efeito negativo do artefato equipado. |
-| Assimilação | Diário de campo pós-colapso, com papel reciclado, musgo, ferrugem e âmbar. | Conforme avança a Assimilação, aumente raízes e nervuras na moldura. Preserve os dois valores do cabo de guerra e a leitura imediata dos símbolos na bandeja. |
+| Sistema | Material e composição | Como comunicar uma mudança | Gesto e objeto físico | Proibições |
+|---|---|---| --- | --- |
+| Vampiro V5 | Horror editorial neo-noir. Use superfícies de obsidiana, texto de osso e laca carmesim. | Na Fome 4–5, concentre a vinheta nas margens. Deixe o valor da Fome e as faces dos dados de Fome identificáveis mesmo sem cor. | Laca carmesim · editorial neo-noir, lacre e corte chanfrado | Cantos excessivamente arredondados. |
+| Etmos | Asfalto anil, lambe-lambe de cordel, tinta de ipê e urucum. Títulos de cartaz em caixa alta, texto sem serifa. | Encaixe palavras, declare a intenção e escolha o grau com o narrador. Separe custo previsto e saldo. | Estêncil & Tinta · passada de marcador e duas chamas | Pergaminho europeu, ouro universal, retícula sobre texto ou grau automático por quantidade de palavras. |
+| Vampiro V20 | Mármore esmeralda, folha de ouro antigo e ankh. Reserve o rubi às gotas de sangue. | Acompanhe a linha de dano do códice sem deslocar as penalidades. Restrinja essa paleta ao V20. | Filigrana dourada · códice e relevo de capa | Rosa ou carmesim de V5 nas abas e bordas, inclusive `#110b0d` e `#9f1239`. |
+| Ordem Paranormal | Dossiê físico sobre ardósia, com papel de arquivo, carimbos e grampos. | Expresse a afinidade ou a aura da cena na moldura. Sangue usa verniz carmesim, Morte usa espirais carbonizadas, Conhecimento usa sigilos dourados, Energia usa vidro refratado e Medo usa branco sobre vazio. Identifique o elemento por nome e símbolo. | Cabeça de leitura · pasta manila, fita K7 e carimbo | Terminal CRT ou Matrix e controles escuros residuais no papel manila. |
+| Beyonders | Grimório astronômico vitoriano, com tarô, latão, constelações e névoa prateada. | Em cenas de corrupção ou perda de controle, reserve glifos e lua carmesim às margens. Mantenha legíveis o Caminho, a Sequência e o efeito negativo do artefato equipado. | Traçado celeste · astrolábio e carta de tarô em latão | Verde Bootstrap `#28a745` e botões vermelho-vivo fora de alertas. |
+| Assimilação | Diário de campo pós-colapso, com papel reciclado, musgo, ferrugem e âmbar. | Conforme avança a Assimilação, aumente raízes e nervuras na moldura. Preserve os dois valores do cabo de guerra e a leitura imediata dos símbolos na bandeja. | Brotamento · caderno de campo, fita crepe e nanquim | Azul elétrico, ciano de ficção científica, `emerald-*` e brilho neon. |
+| Sistema Livre | Material configurado pela mesa. | Preserve o valor e a unidade ao trocar de tema. | Exemplo do atlas · mira e mapa topográfico | Seletor RGB, lixeira ou URL de imagem em modo leitura. |
+
+Consulte a [leitura visual dos livros](docs/veu/livros.md) antes de criar abas, cards de habilidades ou modais de um sistema. O [laboratório de botões](docs/veu/botoes.html) mostra os gestos em movimento.
 
 Em modo foco (`data-fx="off"`), mantenha o valor, o rótulo e as ações de jogo com a ornamentação e animações contínuas desligadas. Respeite `prefers-reduced-motion` e ofereça controle de volume para som ambiente e efeitos. Uma mudança de Fome, Membrana ou Assimilação deve continuar compreensível com movimento e áudio desligados. Use `.chronicle-scroll` em painéis roláveis e `.chronicle-progress` com `role="progressbar"` no lugar de `<progress>` nativo.
 
 Barras de recursos contínuos usam `ResourceFill` para mostrar o saldo de imediato e dissipar a faixa perdida em 600 ms após 180 ms. O rastro é decorativo e fica desligado no modo foco e com movimento reduzido. No DevKit, teste dano e recuperação na Ficha de Bolso.
+
+### Gesto único e leitura
+
+Execute o gesto de uma aba, card, botão, campo ou modal uma vez por interação. A sequência termina em repouso mesmo se o ponteiro permanecer sobre a peça. Só um estado crítico real e autorizado, como Fome 4–5, Assimilação crítica ou Membrana rompida, pode manter um efeito repetido. Interrompa ao sair do estado, fechar a vista ou ativar `[data-fx="off"]` ou `prefers-reduced-motion: reduce`. Preserve a indicação estática.
+
+Em leitura, mostre nome e conceito como texto e o retrato como imagem. Revele campos de configuração e URL somente com **Editar**. Mantenha as ações de jogo disponíveis. Quando Arsenal ou Perícias perderem informação, mude quatro colunas para duas ou quebre a linha antes de cortar nomes ou valores úteis. Mostre a ação de recuperação em pt-BR e deixe nomes de serviço, variáveis e `.env.local` nos diagnósticos internos.
+
+### Checklist visual de entrega
+
+Confira os cinco pontos nas vistas afetadas. Registre o que foi verificado e qualquer caso que não pôde ser exercitado.
+
+1. A 1280 e 375 px, confira barras fixas, FAB, rodapé, última ação e dados completos sem colisão.
+2. Em Ordem, alterne Ardósia e `[data-paper="manila"]`. Examine campos, `input:-webkit-autofill`, popovers e modais, inclusive em portais.
+3. Compare V20 e V5. Confira o estilo computado das abas e bordas após trocar de sistema.
+4. Em Assimilação, confira a ausência de `emerald-*`, azul elétrico e neon também em hover e foco.
+5. Verifique vazio, texto longo, modo foco, movimento reduzido e alvos móveis de pelo menos 44 × 44 px. Aguarde o fim do gesto e confirme o repouso.
 
 ## 4. Camadas e mobile
 
@@ -139,7 +184,7 @@ Use a aba Código para identificar o arquivo importado e a aba Tokens para inspe
 ## 6. Lista negra
 
 1. Proíba chamadas diretas a `crypto.randomUUID()`. Importe `safeUuid` de `@/lib/utils`.
-2. Use `.btn-accent`, `.btn-ghost-glass`, `.lotm-btn-gold`, `.btn-danger` e o alias `.lotm-btn-danger` nos botões, `.input-dark` nos campos e seletores, e `.lotm-arena-scope` na Arena Beyonders. Confira foco e estado desabilitado.
+2. Siga a hierarquia da seção 3. Preserve foco visível, contraste e estados de interação nas variantes. Mantenha `.input-dark` nos campos e seletores e `.lotm-arena-scope` na Arena Beyonders.
 3. Use barras gravadas, segmentos ou trackers de ficha para recursos RPG. Proíba o slider nativo de intervalo nesse papel.
 4. Use `placeholder` para exemplos de entrada; reserve `value` aos dados reais e fixtures explícitas do DevKit.
 5. Aplique patches por campo e transações para recursos compartilhados. Proíba substituir todo o `systemData` em debounce.

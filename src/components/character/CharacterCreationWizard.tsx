@@ -10,6 +10,8 @@ import type { WizardMode } from "./wizard/WizardShell";
 const vampire = () => import("./wizard/VampireWizardSteps").then(m => ({ default: m.VampireWizardSteps }));
 const ordem = () => import("./wizard/OrdemWizardSteps").then(m => ({ default: m.OrdemWizardSteps }));
 const assimilacao = () => import("./wizard/AssimilacaoWizardSteps").then(m => ({ default: m.AssimilacaoWizardSteps }));
+const etmos = () => import("./etmos/Wizard");
+const EtmosWizard = lazy(etmos);
 const generic = () => import("./wizard/GenericWizardSteps").then(m => ({ default: m.GenericWizardSteps }));
 const beyonders = () => import("../../../packages/beyonders-sheet/wizard").then(m => ({ default: m.CharacterCreationWizard }));
 
@@ -30,7 +32,7 @@ export function useCreationButton(campaign: Campaign, openDialog: () => void) {
     if (page) router.prefetch(url);
     const load = {
       vtm_v5: vampire, vtm_v20: vampire, ordem_paranormal: ordem,
-      assimilacao, generic, beyonders,
+      assimilacao, generic, beyonders, etmos,
     }[system];
     void load().catch(() => {});
     if (system !== "beyonders") void loadOfficialCompendiumItems(system).catch(() => {});
@@ -69,7 +71,7 @@ export function CharacterCreationWizard(props: CharacterCreationWizardProps) {
         <p role="status" className="text-sm text-[var(--text-secondary)]">Preparando a criação de personagem…</p>
       </Modal>
     }>
-      {system === "assimilacao" ? <AssimilacaoWizard {...props} /> :
+      {system === "etmos" ? <EtmosWizard {...props} /> : system === "assimilacao" ? <AssimilacaoWizard {...props} /> :
         system === "ordem_paranormal" ? <OrdemWizard {...props} /> :
         system === "vtm_v5" || system === "vtm_v20" ? <VampireWizard {...props} system={system} /> :
         <GenericWizard {...props} />}

@@ -232,7 +232,7 @@ export function MiniSheetCardShell({
   campaignId: string;
   onWhisper?: () => void;
   onSecret: () => void;
-  onAdjustXp: (delta: number) => void;
+  onAdjustXp?: (delta: number) => void;
   children: ReactNode;
 }) {
   const [peekOpen, setPeekOpen] = useState(false);
@@ -382,7 +382,7 @@ export function MiniSheetCardShell({
           ) : null}
         </div>
 
-        {/* Compact XP Footer */}
+        {onAdjustXp && (
         <div className="flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
           <div className="flex items-center gap-1.5 text-xs">
             <Sparkles className="h-3.5 w-3.5 text-amber-400" />
@@ -413,7 +413,7 @@ export function MiniSheetCardShell({
               <Plus className="h-3.5 w-3.5" />
             </button>
           </div>
-        </div>
+        </div>)}
       </div>
     </article>
   );

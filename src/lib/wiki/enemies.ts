@@ -43,7 +43,13 @@ export const archetypes = {
     "Horda",
   ],
   beyonders: ["Beyonder", "Cultista", "Criatura", "Combatente", "Conjurador", "Monstro"],
+  etmos: ["Fera","Morto vivo","Planta predatória","Elemental","Humanoide fantástico","Corpo seco","Curupira"],
   generic: ["Combatente", "Conjurador", "Monstro"],
+};
+// PDF 158–160 · Corpo, Mente, Alma, limite de Ferimentos, Estresse e deslocamento.
+const etmosCreatures:Record<string,number[]>={
+ "Morto vivo":[1,0,0,5,4,6],"Planta predatória":[2,0,0,6,4,0],Fera:[3,2,2,7,6,9],
+ Elemental:[4,3,4,8,8,9],"Humanoide fantástico":[2,6,4,6,8,6],"Corpo seco":[5,2,0,9,4,8],Curupira:[3,2,2,7,6,9],
 };
 // Suggested encounter values; the storyteller can edit every preset.
 const profiles: Record<
@@ -135,7 +141,8 @@ export function enemyPreset(
   const profile = profiles[archetype] ?? profiles.Combatente;
   const bonus = profile.pool;
   const physical = [3, 6, 8, 10][rank] + bonus;
-  const hpMax = ordem
+  const creature=system==="etmos"?(etmosCreatures[archetype]??etmosCreatures.Fera):null;
+  const hpMax = creature?creature[3]:ordem
     ? [18, 40, 80, 140, 220, 340][scale] + 5 * rank
     : vampire || assim
       ? 3 + rank * 2 + profile.endurance
@@ -160,7 +167,7 @@ export function enemyPreset(
     hpAggravated: 0,
     willpowerMax,
     willpowerCurrent: willpowerMax,
-    defense: ordem ? 12 + scale * 4 : 10 + rank * 2,
+    defense: creature?6:ordem ? 12 + scale * 4 : 10 + rank * 2,
     vd,
     element,
     disturbingPresence: ordem
@@ -169,16 +176,16 @@ export function enemyPreset(
     resistances: "",
     immunities: "",
     fearEnigma: "",
-    standardPools: { physical, social: 2 + rank * 2, mental: 2 + rank + bonus },
-    attributes: "",
+    standardPools: creature?{physical:creature[0],mental:creature[1],social:creature[2]}:{ physical, social: 2 + rank * 2, mental: 2 + rank + bonus },
+    attributes: creature?"Corpo "+creature[0]+" · Mente "+creature[1]+" · Alma "+creature[2]+" · "+creature[5]+" m":"",
     exceptions: "",
     armor: "",
     pressure: assim ? rank + 1 + bonus : 0,
     disciplinesOrPowers: [],
-    resources: [],
+    resources: creature?[{name:"Estresse",current:0,max:creature[4]}]:[],
     tactics: "",
     weaknesses: ordem ? (vulnerabilities[element] ?? "") : "",
-    attacks: profile.actions.map((name, i) => ({
+    attacks: creature?["Corpo","Mente","Alma"].map((name,i)=>({id:"teste-"+i,name,poolOrFormula:"2d6+"+creature[i],damageFormula:"",notes:"Ferimentos definidos pelo Mestre."})):profile.actions.map((name, i) => ({
       id: "action-" + i,
       name,
       poolOrFormula: pool,

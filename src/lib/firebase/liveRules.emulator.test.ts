@@ -2,6 +2,8 @@ import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator,
+  disableNetwork,
+  enableNetwork,
   doc,
   getDocFromServer,
   getFirestore,
@@ -12,6 +14,9 @@ import {
   deletePlayerWhisper,
   markPlayerWhisperRead,
   publishSoundtrack,
+  publishSpotlight,
+  subscribeSpotlight,
+  subscribePlayerWhispers,
   publishWorldClock,
   sendPlayerWhisper,
 } from "./live";
@@ -111,3 +116,67 @@ it.skipIf(!host)(
   },
   30000
 );
+
+it.skipIf(!host)("separa a cena da mesa da mensagem individual", async () => {
+  const owner = client("scene-owner");
+  const recipient = client("scene-recipient");
+  const observer = client("scene-observer");
+  db = owner.connection;
+  const { id, inviteCode } = await createCampaign(owner.user, "Projeção");
+  for (const member of [recipient, observer]) {
+    db = member.connection;
+    await joinCampaignByCode(member.user, inviteCode);
+  }
+  db = owner.connection;
+  const scene = { kind: "custom" as const, triggeredBy: owner.user.uid };
+  await publishSpotlight(id, { ...scene, title: "Mesa" });
+  await publishSpotlight(id, { ...scene, title: "Individual", targetUid: recipient.user.uid });
+  db = recipient.connection;
+  const messages: Array<string | null> = [];
+  const stop = subscribeSpotlight(id, value => {
+    messages.push(value?.targetUid === recipient.user.uid ? value.title : null);
+  }, undefined, recipient.user.uid);
+  try {
+    await vi.waitFor(() => expect(messages).toContain("Individual"), { timeout: 5000 });
+    await disableNetwork(recipient.connection);
+    await vi.waitFor(() => expect(messages.at(-1)).toBeNull());
+    await enableNetwork(recipient.connection);
+    await vi.waitFor(() => expect(messages.at(-1)).toBe("Individual"), { timeout: 5000 });
+    const shared = await getDocFromServer(doc(observer.connection, "campaigns", id, "liveState", "spotlight"));
+    expect(shared.get("title")).toBe("Mesa");
+    await expect(getDocFromServer(doc(observer.connection, "campaigns", id, "whispers", recipient.user.uid)))
+      .rejects.toMatchObject({ code: "permission-denied" });
+  } finally {
+    stop();
+  }
+}, 30000);
+
+it.skipIf(!host)("carrega só os oito bilhetes recentes do jogador e mantém a caixa do Mestre", async () => {
+  const owner = client("history-owner");
+  const player = client("history-player");
+  db = owner.connection;
+  const { id, inviteCode } = await createCampaign(owner.user, "Bilhetes");
+  db = player.connection;
+  await joinCampaignByCode(player.user, inviteCode);
+  for (let i = 0; i < 12; i++) {
+    await sendPlayerWhisper(id, { senderUid: player.user.uid, senderName: "Ana", message: String(i) });
+  }
+  const errors: Error[] = [];
+  let mine: string[] = [];
+  let all: string[] = [];
+  const offPlayer = subscribePlayerWhispers(id, false, player.user.uid,
+    rows => { mine = rows.map(row => row.id); }, error => errors.push(error));
+  db = owner.connection;
+  const offOwner = subscribePlayerWhispers(id, true, owner.user.uid,
+    rows => { all = rows.map(row => row.id); }, error => errors.push(error));
+  try {
+    await vi.waitFor(() => {
+      expect(all).toHaveLength(12);
+      expect(mine).toEqual(all.slice(0, 8));
+    }, { timeout: 5000 });
+    expect(errors).toEqual([]);
+  } finally {
+    offOwner();
+    offPlayer();
+  }
+}, 30000);

@@ -1,3 +1,4 @@
+import { buildEtmosItems } from "./systems/etmos";
 import { equipmentCatalog } from "./arsenalCatalog";
 import { buildAssimilacaoOfficialItems } from "./systems/assimilacao";
 import { buildOrdemOfficialItems } from "./systems/ordem";
@@ -23,6 +24,7 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
     result = buildOrdemOfficialItems();
   } else if (system === "vtm_v20") {
     result = buildV20OfficialItems();
+  } else if (system === "etmos") { result = buildEtmosItems();
   } else if (system === "assimilacao") {
     result = buildAssimilacaoOfficialItems();
   } else {
