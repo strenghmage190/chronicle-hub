@@ -166,7 +166,7 @@ export function Editor({
     <div className={step === undefined ? "et-studio" : "print-fields"}>
       {(step === undefined || step === 0) && (
         <>
-          {step === undefined ? (
+          {step === undefined && (
             <>
               <label>
                 Mundo de origem
@@ -180,21 +180,6 @@ export function Editor({
                 </select>
               </label>
             </>
-          ) : (
-            <div className="print-tabs" role="group" aria-label="Mundo de origem">
-              {worlds.map((w) => (
-                <button
-                  type="button"
-                  key={w}
-                  aria-pressed={d.world === w}
-                  onClick={() => {
-                    if (d.world !== w) set({ ...d, world: w, origins: [], extras: [] });
-                  }}
-                >
-                  {w}
-                </button>
-              ))}
-            </div>
           )}
           {group("origins")}
           {d.origins.map(

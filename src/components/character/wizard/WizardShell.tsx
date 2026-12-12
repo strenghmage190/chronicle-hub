@@ -13,6 +13,7 @@ export type WizardMode = "guided" | "quick";
 export interface WizardStepDef {
   id: string;
   label: string;
+  caption?: string;
 }
 
 interface WizardShellProps {
@@ -37,6 +38,7 @@ interface WizardShellProps {
   submitLabel?: string;
   secondaryAction?: ReactNode;
   atmosphere?: CSSProperties;
+  nextLabel?: string;
   nextAction?: {label:string; disabled:boolean; run:()=>void};
   onSubmit: () => void;
   backdropUrl?: string | null;
@@ -88,6 +90,7 @@ export function WizardShell({
   canSubmit = true,
   submitting = false,
   secondaryAction,
+  nextLabel,
   nextAction,
   atmosphere,
   submitLabel = "Finalizar Ficha",
@@ -203,7 +206,7 @@ export function WizardShell({
       {immersive && act === "cla" && <button className="studio-scene-action studio-next" type="button"
         disabled={submitting || nextAction?.disabled}
         onClick={() => nextAction ? nextAction.run() : navigate(stepIndex + 1)}>
-        {nextAction?.label ?? "Próximo ato"}
+        {nextAction?.label ?? nextLabel ?? "Próximo ato"}
       </button>}
       <header className="studio-bar">
         <div className="studio-bar-inner">
@@ -258,7 +261,7 @@ export function WizardShell({
           <div className="studio-heading">
             <p className="ritual-inscription">
               {guided
-                ? "Ato " + (numerals[stepIndex] ?? stepIndex + 1)
+                ? steps[stepIndex]?.caption ?? "Ato " + (numerals[stepIndex] ?? stepIndex + 1)
                 : "Criação rápida"}
             </p>
             <h2 className="ritual-act-title">
@@ -380,7 +383,7 @@ export function WizardShell({
               {submitting
                 ? "Criando…"
                 : guided && !last
-                  ? nextAction?.label ?? "Próximo ato"
+                  ? nextAction?.label ?? nextLabel ?? "Próximo ato"
                   : submitLabel}
             </button>
           </div>

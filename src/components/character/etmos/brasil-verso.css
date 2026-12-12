@@ -31,13 +31,16 @@
     background: var(--bv-key);
     clip-path: var(--bv-cut);
   }
-  .studio-next:focus-visible { box-shadow: inset 0 0 0 4px var(--bv-ink); }
+  .studio-next:focus-visible {
+    box-shadow: inset 0 0 0 4px var(--bv-ink);
+  }
   .bv-stage {
     container-type: inline-size;
     font-family: var(--font-space-grotesk), system-ui, sans-serif;
     overflow-wrap: anywhere;
   }
-  .bv-mode, .bv-back {
+  .bv-mode,
+  .bv-back {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -48,8 +51,48 @@
     border: 1px solid currentColor;
     font-weight: 700;
   }
-  .bv-mode { margin: 0 0 10px auto; }
-  .bv-stage :is(button,input):focus-visible { outline: 3px solid var(--bv-key); outline-offset: 2px; }
+  .bv-mode {
+    margin: 0 0 10px auto;
+  }
+  .bv-stage :is(button, input):focus-visible {
+    outline: 3px solid var(--bv-key);
+    outline-offset: 2px;
+  }
+  .bv-photo {
+    display: none;
+    width: 100%;
+    height: 132px;
+    object-fit: cover;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 1023px) {
+    .bv-photo {
+      display: block;
+    }
+  }
+  .bv-stamp {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 2px 12px;
+    background: var(--bv-key);
+    color: var(--bv-ink);
+    font: 400 18px var(--display);
+    clip-path: var(--bv-cut);
+  }
+  @container (min-width: 580px) {
+    .bv-id {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 18px;
+    }
+    .bv-id label {
+      min-width: 0;
+    }
+  }
+  .bv-stage:focus-visible {
+    outline: 2px solid var(--bv-key);
+    outline-offset: 2px;
+  }
   .bv-dots {
     position: relative;
     isolation: isolate;
@@ -71,13 +114,14 @@
     z-index: -1;
     color: #0c1020;
   }
-  .bv-alley, .bv-placard {
+  .bv-alley,
+  .bv-placard {
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 18px;
-    padding: 32px 5%;
-    min-height: clamp(370px, 56dvh, 770px);
+    gap: 26px;
+    padding: 26px 5%;
+    min-height: clamp(370px, 54dvh, 770px);
     background:
       linear-gradient(119deg, transparent 21%, #ffda6929 21%, transparent 58%),
       repeating-linear-gradient(transparent 0 42px, #09081747 42px 45px),
@@ -87,10 +131,16 @@
     width: 100%;
     text-align: center;
     color: var(--bv-key);
-    font: 400 1rem/.99 "Permanent Marker", cursive;
+    font:
+      400 1rem/0.99 "Permanent Marker",
+      cursive;
     transform: rotate(-5deg);
-    text-shadow: 3px 4px var(--bv-ink), 6px 8px var(--bv-mark);
-    & span { display: block; }
+    text-shadow:
+      3px 4px var(--bv-ink),
+      6px 8px var(--bv-mark);
+    & span {
+      display: block;
+    }
   }
   .bv-paste {
     width: min(100%, 490px);
@@ -112,8 +162,16 @@
       background: #ead197cf;
       clip-path: var(--bv-cut);
     }
-    & h3 { font: 400 clamp(24px, 6cqi, 43px)/1 var(--display); transform: rotate(-2deg); }
-    & label { display: block; margin-top: 12px; color: inherit; font-weight: 700; }
+    & h3 {
+      font: 400 clamp(24px, 6cqi, 43px)/1 var(--display);
+      transform: rotate(-2deg);
+    }
+    & label {
+      display: block;
+      margin-top: 12px;
+      color: inherit;
+      font-weight: 700;
+    }
     & .input-dark {
       display: block;
       width: 100%;
@@ -126,7 +184,11 @@
       color: white;
       font-size: 16px;
     }
-    & summary { margin-top: 12px; line-height: 44px; cursor: pointer; }
+    & summary {
+      margin-top: 12px;
+      line-height: 44px;
+      cursor: pointer;
+    }
   }
   .bv-fork {
     display: flex;
@@ -144,47 +206,129 @@
       border: none;
       border-radius: 0;
       padding: 18px 7% 18px 2%;
-      clip-path: polygon(0 0,100% 0,76% 100%,0 100%);
-      background: radial-gradient(circle at 37% 30%, #ffdc6c 0 20%, transparent 20.3%), linear-gradient(#ffba39, #e14b31 71%);
+      clip-path: polygon(0 0, 100% 0, 76% 100%, 0 100%);
+      background:
+        radial-gradient(circle at 37% 30%, #ffdc6c 0 20%, transparent 20.3%),
+        linear-gradient(#ffba39, #e14b31 71%);
     }
     & button + button {
       margin-left: -12%;
       padding: 18px 2% 18px 7%;
-      clip-path: polygon(24% 0,100% 0,100% 100%,0 100%);
-      background: linear-gradient(#40096b55,#210539aa), url("/images/themes/etmos.svg") 87% center / cover;
+      clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
+      background:
+        linear-gradient(#40096b55, #210539aa),
+        url("/images/themes/etmos.svg") 87% center / cover;
       color: #3bff9c;
     }
-    & strong, & span { background: #0e0a18; padding: 5px 10px; max-width: 85%; }
-    & strong { font: 400 clamp(24px, 6.5cqi, 90px)/1 var(--display); transform: rotate(-5deg); }
-    & span { color: white; font-weight: 600; font-size: clamp(13px, 1.8cqi, 19px); }
-    & button:is(:hover,:focus-visible) { flex: 1.35; }
-    & button:focus-visible strong { outline: 4px solid white; }
+    & strong,
+    & span {
+      background: #0e0a18;
+      padding: 5px 10px;
+      max-width: 85%;
+    }
+    & strong {
+      font: 400 clamp(24px, 6.5cqi, 90px)/1 var(--display);
+      transform: rotate(-5deg);
+    }
+    & span {
+      color: white;
+      font-weight: 600;
+      font-size: clamp(13px, 1.8cqi, 19px);
+    }
+
+    & button:focus-visible strong {
+      outline: 4px solid white;
+    }
+  }
+  .bv-placard details[open] {
+    padding: 10px;
+    background: var(--bv-wall);
+    color: white;
   }
   .bv-placard {
-    background: linear-gradient(110deg, var(--bv-wall), transparent), url("/images/themes/etmos.svg") center / cover;
+    gap: 20px;
+    padding-block: 16px;
+    background:
+      linear-gradient(110deg, var(--bv-wall), transparent),
+      url("/images/themes/etmos.svg") center / cover;
   }
   @container (max-width: 540px) {
     .bv-fork {
       flex-direction: column;
       min-height: 410px;
-      & button { padding: 0 0 26px; clip-path: polygon(0 0,100% 0,100% 74%,0 100%); }
-      & button + button { padding: 26px 0 0; margin: -48px 0 0; clip-path: polygon(0 26%,100% 0,100% 100%,0 100%); }
-      & strong { font-size: 36px; }
+      & button {
+        padding: 0 0 26px;
+        clip-path: polygon(0 0, 100% 0, 100% 74%, 0 100%);
+      }
+      & button + button {
+        padding: 26px 0 0;
+        margin: -48px 0 0;
+        clip-path: polygon(0 26%, 100% 0, 100% 100%, 0 100%);
+      }
+      & strong {
+        font-size: 36px;
+      }
     }
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bv-stage[data-live="true"]:not([data-fx="off"] *) {
-    .bv-spray span { animation: bv-boil 250ms steps(1,end) 3, bv-tag 200ms ease-out; }
-    .bv-fork button { transition: flex-grow 230ms ease-out; }
-    .bv-fork, .bv-placard { animation: bv-wipe 270ms ease-out; }
+    .bv-spray span {
+      animation:
+        bv-boil 250ms steps(1, end) 3,
+        bv-tag 200ms ease-out;
+    }
+    .bv-fork button {
+      transition: flex-grow 230ms ease-out;
+      @media (hover: hover) {
+        &:is(:hover, :focus-visible) {
+          flex: 1.35;
+        }
+      }
+    }
+    .bv-fork,
+    .bv-placard {
+      animation: bv-wipe 270ms ease-out;
+    }
   }
 }
 @keyframes bv-boil {
-  0% { filter: var(--boil-a); }
-  33.333% { filter: var(--boil-b); }
-  66.667% { filter: var(--boil-c); }
-  100% { filter: none; }
+  0% {
+    filter: var(--boil-a);
+  }
+  33.333% {
+    filter: var(--boil-b);
+  }
+  66.667% {
+    filter: var(--boil-c);
+  }
+  100% {
+    filter: none;
+  }
 }
-@keyframes bv-tag { from { opacity: .5; transform: scale(.95); } }
-@keyframes bv-wipe { from { clip-path: polygon(0 0,0 0,0 100%,0 100%); } to { clip-path: polygon(0 0,120% 0,100% 100%,0 100%); } }
+@keyframes bv-tag {
+  from {
+    opacity: 0.5;
+    transform: scale(0.95);
+  }
+}
+@keyframes bv-wipe {
+  from {
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 120% 0, 100% 100%, 0 100%);
+  }
+}
+
+.ritual-studio[data-edition="etmos"]:has(.bv-fork) .studio-next {
+  display: none;
+}
+.ritual-studio[data-edition="etmos"]:has(.bv-stage[data-live="false"]) {
+  & *,
+  & *::before,
+  & *::after {
+    animation: none;
+    transition: none;
+  }
+}
