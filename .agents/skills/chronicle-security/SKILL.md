@@ -17,11 +17,11 @@ Leia o trecho correspondente de `firestore.rules` e o helper em `src/lib/firebas
 - **Mensagens**. Valide `senderUid` na criação, leitura e exclusão de `playerWhispers`. Restrinja `whispers` ao destinatário autorizado e Mestre. Ao trocar de conta ou mesa, encerre assinaturas e remova dados anteriores, inclusive durante transições.
 - **Saídas**. Em `/display`, OBS e `SpotlightOverlay`, use perspectiva de jogador e fonte já filtrada. Exporte por lista de campos permitidos. Exclua convites, notas privadas, fichas secretas, nós ocultos e mensagens individuais. Verifique também DOM, atributos, sons e prévias.
 
-## Integridade e concorrência
+## Autorização de gravações
 
 - Valide IDs de rota como um único segmento permitido antes de construir referências. Confira pertença à campanha. Compare create e update com o tipo TS e o documento resultante. Restrinja chaves, campos alterados, tipos, tamanhos, objetos aninhados e imutáveis de autoria, campanha e criação. Omita `undefined` e use `null` apenas se permitido.
 - Teste que o jogador não eleva XP, troca titular, concede pontos, altera `grants`, orçamento ou a própria permissão. Em `groupSheets` diferencie editar a ficha e administrar a mesa. Confira `advanceRefugeCycle` com e sem `advanceClock` e a autorização de `liveState/worldClock`.
-- Faça patches granulares. Quando o novo valor depender da leitura anterior, use transação ou operação atômica apropriada. Simule duas edições e repetição de ciclo sem duplicar efeito. Valide as regras da edição com [chronicle-rules](../chronicle-rules/SKILL.md).
+- Para concorrência, cache e sanitização do payload, aplique [chronicle-data](../chronicle-data/SKILL.md#gravações-concorrentes). Para a regra da edição, aplique [chronicle-rules](../chronicle-rules/SKILL.md).
 
 ## APIs, conteúdo e consumo
 
@@ -33,6 +33,8 @@ Leia o trecho correspondente de `firestore.rules` e o helper em `src/lib/firebas
 
 ## Verificação local
 
-1. Rode `npm run typecheck` e o teste unitário afetado, por exemplo `npx vitest run src/lib/firebase/map.test.ts`. Crie regressão local se faltar cobertura.
+1. Crie uma regressão local para o controle afetado se faltar cobertura.
 2. Para permissões, confira o processo, serviço, projeto de demonstração e regras carregadas no [emulador Firestore](https://firebase.google.com/docs/firestore/security/test-rules-emulator). Siga AGENTS.md para isolamento e limpeza. Confirme `FIRESTORE_EMULATOR_HOST` local e execute apenas o arquivo pertinente, por exemplo `npx vitest run src/lib/firebase/mapRules.emulator.test.ts`. Há também `campaignSecurity`, `liveRules`, `npcStatblocks`, `groupSheet` e `refugeCycle` com sufixo `.emulator.test.ts` na mesma pasta.
 3. Combine uma gravação legítima do helper com negações para outro jogador e outra campanha. Verifique a ausência dos dados na saída. Registre testes aprovados, falhos, pulados e configurações externas pendentes. Um teste pulado por falta de emulador não valida as regras.
+
+Conclua com o [QA comum](../../../AGENTS.md#qa-comum).

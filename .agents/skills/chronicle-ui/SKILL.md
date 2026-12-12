@@ -53,7 +53,7 @@ Para animar um controle, abra a [receita de botões vivos](../../../docs/veu/REA
 - Derive a reação de dados autorizados já presentes na vista. Reuse o seletor local existente ou exponha um estado discreto como `data-mood` no componente. Evite gravar estado visual derivado no Firebase ou colocar o humor de uma ficha no HTML global. Sem dados, use a aparência neutra.
 - Mude uma propriedade localizada, como a opacidade de uma vinheta ou a extensão de uma nervura. Preserve dimensões, leitura e alvos. Em modo foco desligue a decoração. Com movimento reduzido mostre o estado final sem pulso ou transição.
 
-## Contratos de layout e dados
+## Contratos de layout
 
 - **Composição responsiva.** Explore `grid-template-areas` para aproximar ações de seus objetos, `clamp()` para escala tipográfica e `@container` quando a mesma peça vive na ficha e no Inspector. Em uma coluna, mantenha ação e valor juntos e preserve a ordem de leitura e de foco.
 - **Geometria dirigida por tema:** use `rounded-[var(--radius-card)]`, `rounded-[var(--radius-control)]` e `rounded-[var(--radius-badge)]` (definidos por `[data-theme]` em `src/styles/tokens-themes.css`). **Proibido `rounded-2xl` genérico** em Ordem, Vampiro, Assimilação e Cyber-Noir.
@@ -65,11 +65,11 @@ Para animar um controle, abra a [receita de botões vivos](../../../docs/veu/REA
 - Em cards e modais, desenhe o traço SVG de 1 a 1,5 px com `stroke-dashoffset` em 450–700 ms uma vez por entrada. Preserve o desenho estático com modo foco ou movimento reduzido. Faça o botão Fechar acompanhar a geometria do tema.
 - Antes de conectar um gesto, tracker ou modal novo ao Firestore ou ao `SheetCockpitLayout`, exercite a peça isolada com dados locais no DevKit ou no [laboratório](../../../docs/veu/componentes.html). Teste texto longo, celular, modo foco, limites e edição direta por teclado e toque.
 
-Preserve atualizações granulares de `systemData`. Isole `secrets`, `npcStatblocks` e `npcDetails`. Use `isStoryteller = false` em projeções de TV.
+Para assinaturas e carregamento sob demanda, siga [chronicle-data](../chronicle-data/SKILL.md).
 
 ## Listas e dados de jogo
 
-- A partir de 10 linhas, proíba `backdrop-filter` e `filter: drop-shadow()` nos itens e seus descendentes. Reserve-os a cabeçalhos únicos, popovers e modais. Prefira borda ou fundo simples e anime `stroke-dashoffset` só na linha em foco ou aberta.
+- Aplique o [orçamento de GPU para listas de 10 ou mais linhas](../../../docs/veu/componentes.md#orçamento-de-gpu-e-leitura-em-preto-e-branco) antes de adicionar filtros ou animar SVGs.
 - Faça o [teste da fotocópia](../../../docs/veu/componentes.md#teste-da-fotocópia). Exija sinal, forma e rótulo para que nenhum estado dependa só de cor ou movimento.
 - Use `.font-mono-num` e `white-space: nowrap` nas [fórmulas e custos](../../../docs/veu/componentes.md#tipografia-de-dados-e-fórmulas). Limite cada linha de perícia a dois tamanhos de fonte.
 - Para V5, aplique [da criação à ficha](../../../docs/veu/livros.md#v5-da-criação-à-ficha). Consulte [chronicle-rules](../chronicle-rules/SKILL.md) ao mudar cálculos e [chronicle-security](../chronicle-security/SKILL.md) ao mudar permissões ou dados expostos.
@@ -80,6 +80,6 @@ Para vistas reativas, compare repouso, intensidade alta e retorno ao repouso. Co
 
 Confira repouso, hover, foco por teclado, pressionado, selecionado e desabilitado quando aplicáveis. Mantenha ações descobríveis no toque. Verifique contraste de texto comum de pelo menos 4,5:1 e indicadores essenciais de 3:1 contra áreas adjacentes, inclusive nas extremidades de gradientes.
 
-Aplique o [checklist visual obrigatório](../../../DESIGN.md#checklist-visual-de-entrega) e a lista negra na tela real. No DevKit, exercite também Desabilitado e Alerta Crítico. Em modais, alcance a última ação a 1280×720 e 1366×768. Se mudar o contrato compartilhado, atualize o exemplo vivo e o DESIGN.md.
+Confira a lista negra do DESIGN.md na tela real. No DevKit, exercite também Desabilitado e Alerta Crítico. Em modais, alcance a última ação a 1280×720 e 1366×768. Se mudar o contrato compartilhado, atualize o exemplo vivo e o DESIGN.md.
 
-Rode `npx vitest run src/lib/designGuard.test.ts` e `npm run typecheck`. Para lógica ou dados, rode também o teste Vitest do módulo alterado.
+Conclua com o [QA comum](../../../AGENTS.md#qa-comum).

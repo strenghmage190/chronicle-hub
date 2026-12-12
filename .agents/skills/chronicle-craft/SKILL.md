@@ -75,4 +75,4 @@ Escolha um verbo que descreva o resultado e uma ação possível no vazio. Use �
 
 Oculte mentalmente o título e os botões. O que ainda identifica a cena? Se a mesma grade servir para todos os sistemas trocando apenas a cor, reveja a composição. Em escala de cinza, confira se a seleção e a ação principal continuam reconhecíveis. Em cores, confira se a atmosfera chega ao conteúdo ou ficou restrita aos controles.
 
-Conclua com o [checklist visual obrigatório](../../../DESIGN.md#checklist-visual-de-entrega).
+Conclua com o [QA comum](../../../AGENTS.md#qa-comum).
