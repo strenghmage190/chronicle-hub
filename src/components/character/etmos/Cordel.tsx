@@ -140,3 +140,63 @@ export function TradePrint({ theory }: { theory: boolean }) {
     </svg>
   );
 }
+
+export function EssencePrint({ attribute }: { attribute: "Corpo" | "Mente" | "Alma" }) {
+  return (
+    <svg className="bv-beast" viewBox="0 0 108 84" aria-hidden="true" fill="currentColor">
+      <path
+        d="M1 35 16 39 7 21l18 9L15 7l23 14L41 4l13 11L71 0l-2 22L99 8 83 33l21-5-9 17 13 6-26 9 9 15-28-7-11 16-12-15-27 10 7-19L1 57l14-10Z"
+        opacity=".26"
+      />
+      {attribute === "Corpo" ? (
+        <>
+          <path d="M16 34Q3 24 14 11q10-9 23 5l17-4 17 4Q85 2 95 12q10 12-4 23l3 19-16 16-24 10-25-11-16-17Z" />
+          <path
+            fill="var(--coal)"
+            d="M18 26Q10 12 26 17Zm72 0  -9-10q16-3 9 10ZM21 33l23 6 3 14-12-9-6 1Zm66 0L64 39l-3 14 12-9 6 1ZM43 55h22l-9 8 9 6-11-2-11 2 9-6ZM47 23l7 11 6-12-6-4Z"
+          />
+          <path fill="#fff5ce" d="m29 37 12 4-6 2Zm50 0-12 4 6 2Z" />
+          <path
+            stroke="var(--coal)"
+            strokeWidth="4"
+            strokeDasharray="4 4"
+            d="M27 23l14 6m26 0 14-6M20 49l18 8m32 0 18-8M28 60l10 5m32 0 10-5"
+          />
+        </>
+      ) : attribute === "Mente" ? (
+        <>
+          <path d="M11 5 54 23 97 5l-9 23q15 33-34 51Q6 63 20 28Z" />
+          <path
+            fill="var(--coal)"
+            d="m18 14 36 19 36-19-9 16Q54 23 54 52 52 23 27 30ZM32 56l18 8 4 10 5-10 18-8-23 5Z"
+          />
+          {[36, 72].map((x) => (
+            <g key={x}>
+              <circle cx={x} cy="42" r="14" fill="var(--coal)" />
+              <circle cx={x} cy="42" r="9" fill="#fff5ce" />
+              <circle cx={x} cy="42" r="6" fill="var(--coal)" />
+              <circle cx={x + 2} cy="39" r="2" />
+            </g>
+          ))}
+          <path fill="var(--coal)" d="m48 50 6-5 6 5-6 10Z" />
+        </>
+      ) : (
+        <>
+          <path d="M55 2Q80 25 66 38l23-20Q82 33 95 46 99 79 54 80 14 83 12 56l13 6Q6 39 23 17q0 18 17 20Q26 22 55 2Z" />
+          <path
+            fill="var(--coal)"
+            d="M20 52 48 32l28 8-14 9q30 0 25 14-9 20-49 7l18-4q22 2 21-6-2-6-31 1l-9-9Z"
+          />
+          <path fill="#fff5ce" d="M37 47q10-13 26-6-11 11-26 6ZM41 29 53 11l4 13-7-3Z" />
+          <path fill="var(--coal)" d="m48 38 6 1-4 10Z" />
+          <path
+            stroke="currentColor"
+            strokeWidth="2"
+            fill="none"
+            d="M34 51 15 55 4 50m11 5L4 62m40-5 7-4m5 2 6-4m4 3 5-3"
+          />
+        </>
+      )}
+    </svg>
+  );
+}

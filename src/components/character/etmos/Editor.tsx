@@ -1,5 +1,5 @@
 "use client";
-import { CurupiraTrail, Relic, TradePrint } from "./Cordel";
+import { CurupiraTrail, EssencePrint, Relic, TradePrint } from "./Cordel";
 import { PrintChoices, WordPreview } from "./Mural";
 import { useState } from "react";
 import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
@@ -71,6 +71,7 @@ export function Editor({
   const [category, setCategory] = useState(0);
   const [focus, setFocus] = useState("Ev Invocar");
   const spent = d.Corpo + d.Mente + d.Alma;
+  const remaining = quotas(d).points - spent;
   const totem = (
     <input
       className="input-dark"
@@ -168,7 +169,10 @@ export function Editor({
     );
   };
   return (
-    <div className={step === undefined ? "et-studio" : "print-fields"} data-notebook={step === 3 || undefined}>
+    <div
+      className={step === undefined ? "et-studio" : "print-fields"}
+      data-notebook={step === 3 || undefined}
+    >
       {(step === undefined || step === 0) && (
         <>
           {step === undefined && (
@@ -222,20 +226,71 @@ export function Editor({
         <>
           <strong className={step === 1 ? "bv-budget" : undefined} aria-live="polite">
             {spent} / {quotas(d).points} pontos de atributo
-            {step === 1 && <CurupiraTrail total={quotas(d).points} used={spent} />}
+            {step === 1 && (
+              <>
+                <CurupiraTrail total={quotas(d).points} used={spent} />
+                <span>
+                  {remaining > 0
+                    ? `${remaining} a distribuir`
+                    : remaining < 0
+                      ? `${-remaining} em excesso`
+                      : "Distribuídos"}
+                </span>
+                {!house && attributes.some((a) => d[a] > 4) && <span>Máximo de 4 por atributo</span>}
+              </>
+            )}
           </strong>
-          <div className="et-cols">
-            {attributes.map((a) => (
-              <label key={a}>
-                {a}
-                <select value={d[a]} onChange={(e) => set({ ...d, [a]: Number(e.target.value) })}>
-                  {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
+          {step === 1 ? (
+            <div className="bv-essence">
+              {attributes.map((a) => (
+                <div key={a} role="group" aria-label={a} data-attribute={a} data-power={d[a]}>
+                  <EssencePrint attribute={a} />
+                  <div className="bv-attribute">
+                    <strong className="font-display">{a}</strong>
+                    <span aria-hidden="true">
+                      {[1, 2, 3, 4, 5, 6].map((n) => (
+                        <i key={n} data-ink={d[a] >= n} />
+                      ))}
+                    </span>
+                  </div>
+                  <div className="bv-adjust">
+                    <button
+                      type="button"
+                      aria-label={"Diminuir " + a}
+                      disabled={d[a] <= 0}
+                      onClick={() => set({ ...d, [a]: d[a] - 1 })}
+                    >
+                      −
+                    </button>
+                    <output key={d[a]} aria-label={a}>
+                      {d[a]}
+                    </output>
+                    <button
+                      type="button"
+                      aria-label={"Aumentar " + a}
+                      disabled={d[a] >= 6}
+                      onClick={() => set({ ...d, [a]: d[a] + 1 })}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="et-cols">
+              {attributes.map((a) => (
+                <label key={a}>
+                  {a}
+                  <select value={d[a]} onChange={(e) => set({ ...d, [a]: Number(e.target.value) })}>
+                    {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
           {step === undefined ? (
             <>
               {group("practice")}
@@ -245,15 +300,7 @@ export function Editor({
             <>
               <div className="print-tabs print-fixed bv-trades">
                 {(["practice", "theory"] as const).map((k, i) => (
-                  <button
-                    type="button"
-                    key={k}
-                    aria-pressed={category === i}
-                    onClick={(e) => {
-                      setCategory(i);
-                      e.currentTarget.closest(".studio-main")?.scrollTo(0, 0);
-                    }}
-                  >
+                  <button type="button" key={k} aria-pressed={category === i} onClick={() => setCategory(i)}>
                     <TradePrint theory={k === "theory"} />
                     {labels[k]} · {d[k].length}/{quotas(d)[k]}
                   </button>
@@ -299,19 +346,23 @@ export function Editor({
           ) : (
             <>
               <WordPreview data={d} />
-              <div className="print-tabs print-fixed bv-volumes" role="group" aria-label="Partículas do grimório">
+              <div
+                className="print-tabs print-fixed bv-volumes"
+                role="group"
+                aria-label="Partículas do grimório"
+              >
                 {partitions.slice(3).map((k, i) => (
                   <button
                     type="button"
                     key={k}
                     data-volume={k}
                     aria-pressed={tab === i}
-                    onClick={(e) => {
-                      setTab(i);
-                      e.currentTarget.closest(".studio-main")?.scrollTo(0, 0);
-                    }}
+                    onClick={() => setTab(i)}
                   >
-                    {labels[k]} <span>{d[k].length}/{quotas(d)[k]}</span>
+                    {labels[k]}{" "}
+                    <span>
+                      {d[k].length}/{quotas(d)[k]}
+                    </span>
                   </button>
                 ))}
               </div>

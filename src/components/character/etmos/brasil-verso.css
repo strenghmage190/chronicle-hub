@@ -1042,3 +1042,139 @@
   padding: 12px;
   color: white;
 }
+
+/* Matrizes de cordel da Formação */
+.ritual-studio[data-edition="etmos"] .bv-stage {
+  &:has(.bv-trades, .bv-volumes) {
+    overflow-anchor: none;
+  }
+  .bv-budget {
+    gap: 5px 12px;
+    & span {
+      font-size: 14px;
+      color: var(--bv-key);
+    }
+  }
+  .bv-essence {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    & [data-attribute] {
+      --ink: #ff8961;
+      display: grid;
+      grid-template-columns: 45% 1fr;
+      align-items: center;
+      justify-items: center;
+      gap: 4px;
+      padding: 10px;
+      color: var(--ink);
+      background:
+        radial-gradient(#080e1b70 1px, transparent 1.5px) 0 0 / 5px 5px,
+        linear-gradient(119deg, color-mix(in srgb, var(--ink) 22%, var(--coal)) 0 38%, var(--coal) 38.5%);
+      border-top: 3px solid;
+      box-shadow: 3px 4px #080912;
+    }
+    & [data-attribute="Mente"] {
+      --ink: #ffcf57;
+    }
+    & [data-attribute="Alma"] {
+      --ink: #6deac4;
+    }
+    .bv-beast {
+      width: 100%;
+      max-width: 108px;
+    }
+    & [data-power="0"] .bv-beast {
+      opacity: 0.5;
+    }
+    .bv-attribute {
+      display: grid;
+      gap: 7px;
+      background: var(--coal);
+      padding: 3px;
+      & strong {
+        font: 400 clamp(24px, 4cqi, 38px)/1 var(--display);
+        transform: rotate(-3deg);
+      }
+      & span {
+        display: flex;
+        gap: 4px;
+      }
+      & i {
+        width: 10px;
+        height: 10px;
+        border: 1px solid;
+        transform: skew(-15deg);
+      }
+      & [data-ink="true"] {
+        background: currentColor;
+      }
+    }
+    .bv-adjust {
+      grid-column: 1/-1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      & button {
+        width: 44px;
+        padding: 0;
+        border: 1px solid currentColor;
+        color: var(--ink);
+        background: var(--coal);
+        text-align: center;
+        font: 700 26px/1 system-ui;
+        &:enabled:is(:hover, :focus-visible) {
+          background: var(--ink);
+          color: var(--coal);
+        }
+        &:enabled:active {
+          box-shadow: inset 0 0 0 4px var(--coal);
+        }
+        &:disabled {
+          border-style: dashed;
+          opacity: 0.55;
+        }
+      }
+      & output {
+        width: 44px;
+        text-align: center;
+        color: var(--coal);
+        background: var(--ink);
+        font: 400 36px/1.2 var(--display);
+        clip-path: var(--bv-cut);
+      }
+    }
+  }
+  @container (max-width: 650px) {
+    .bv-essence {
+      gap: 8px;
+      grid-template-columns: minmax(0, 1fr);
+      & [data-attribute] {
+        grid-template-columns: minmax(0, 64px) 1fr auto;
+        padding: 6px;
+      }
+      .bv-adjust {
+        grid-column: auto;
+        gap: 3px;
+      }
+      .bv-attribute i {
+        width: 8px;
+        height: 8px;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-stage[data-live="true"]:not([data-fx="off"] *) .bv-essence {
+    .bv-beast {
+      transition: transform 180ms ease-out;
+    }
+    [data-power]:not([data-power="0"], [data-power="1"], [data-power="2"]) .bv-beast {
+      transform: scale(1.09) rotate(-4deg);
+    }
+    .bv-adjust output {
+      animation: bv-tag 180ms ease-out;
+    }
+  }
+}
