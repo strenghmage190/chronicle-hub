@@ -12,7 +12,7 @@ Crie uma campanha de **Etmos** e abra a criação de orador. O caminho rápido f
 ## Decisões de regra
 
 - Livro-base, pp. 56–85, 110–120, 127–132, 139–149 e 181. A ficha distingue o limite pessoal dos efeitos do excesso. No jogo básico, de 1 a 4 acima aparece “Acima do limite”. Em 5 começa Cansado.
-- Módulos, pp. 37–46. O responsável pela campanha pode ativar Proezas no Escudo. Com o módulo, Cansado começa no primeiro ponto excedente. Nos dois modos, Exausto começa em 6 e Esgotado em 9. A tentativa de um personagem Exausto consome o custo mesmo quando o efeito falha.
+- Módulos, pp. 37–46. O responsável pela campanha pode ativar Proezas no Escudo. Com o módulo, o limite passa de 4 + Alma para 6 + Alma e Cansado começa no primeiro ponto excedente. Nos dois modos, Exausto começa em 6 e Esgotado em 9. A tentativa de um personagem Exausto consome o custo mesmo quando o efeito falha.
 - O Mestre define intenção, alcance, duração e graus. Na Proeza composta (Módulos, p. 47), informe as duas complexidades e escolha o atributo. Regular com Difícil custa 3 de Estresse, uma cobrança de Difícil mais 1 pela composição. A bandeja permite marcar as habilidades pertinentes ao teste.
 
 ## Oficina e inventário
@@ -70,3 +70,24 @@ O suplemento apresenta sugestões abertas nas pp. 70–72. Estas convenções s�
 - [Encantamentos](../src/lib/systems/etmosItems.ts), [módulos](../src/lib/systems/etmosModules.ts) e [testes de efeitos](../src/lib/systems/etmosModules.test.ts).
 - [Motor](../src/lib/systems/etmos.ts), [dados](../src/lib/dice/etmos.ts), [vocabulário e artes](../src/lib/systems/etmosLexicon.ts) e [testes de regra](../src/lib/systems/etmos.test.ts). As imagens das cartas vêm do acervo local em `public/images/etmos/Cartas De Particulas`.
 - A [oficina do Atlas](veu/livros.md#etmos--oficina-do-atlas) continua sendo uma amostra local. A [ficha](../src/components/character/etmos/Sheet.tsx) usa o Firestore. Publique as regras atualizadas antes de liberar a campanha. Valide as permissões com [o teste de integração](../src/lib/firebase/etmos.emulator.test.ts) em emulador isolado.
+
+## Auditoria de regras · 12 de dezembro de 2026
+
+Conferência com os PDFs locais `Etmos-RPG.pdf` e `ETMOS RPG MÓDULOS 2.pdf`. As páginas do suplemento seguem a ordem do PDF. Veja os [testes de regressão](../src/lib/systems/etmosAudit.test.ts) e o [motor escolar](../src/lib/systems/etmosSchool.ts).
+
+| Onde conferir | Referência | Resultado esperado |
+| --- | --- | --- |
+| Criação guiada | Base 71–79 | Aluno modelo escolhe a área. Afinidade natural escolhe o elemento. Piloto conta para o limite de Direção. Artesão define a especialização e cada Expert em oratória escolhe uma Função distinta. |
+| Ficha e bandeja | Base 76–79, 130, 144 | Testes sem treinamento começam em +0. Expert de combate aumenta Ferimentos, separado do acerto. Na bandeja, marque apenas as condições presentes na cena. |
+| Turno e escudo | Base 77, 141–145 | Registre a reação na ficha e conjure no grimório se necessário. A segunda exige Agilidade mental e soma 3 de Estresse além da magia. Próximo turno renova o contador. Em duelo informe o total rival antes do bônus por grau. |
+| Apresentação | Base 76 | Depois de 10 minutos, o Mestre aplica o efeito por espectador. O benefício individual só volta no novo dia. |
+| Provas | Base 181–184 | Registre as duas aulas do dia no período de exames e o estudo em tempo livre. Cada fonte acumula até +5. Role, use Empenho se desejar e registre o resultado. A nota ajustada à mão só altera o estado. |
+| Fim do ano | Base 81–87 | Cinco marcos formam um ponto e cinco pontos concluem uma categoria. O exemplo de 5, 3 e 4 pontos exige recuperação DT 14. Escolha os bônus de categorias completas antes de encerrar. Nos níveis 4 e 6 confira os ranks 4 e 2. |
+| Proezas | Módulos 40–47 | Troque um bônus de Habilidades ou Partículas por um Rudimento. Na composta confira os requisitos de cada componente, o custo do maior grau e 1 adicional. Proezas práticas permite usar Corpo apenas na parte física. |
+
+### Decisões e limites
+
+- Na passagem para o nível 5, a p. 85 só enumera uma Função. A tabela da p. 69 indica também um Objeto e uma Característica adicionais. O grimório usa a tabela, com 4/6/7 no nível 5 e 5/7/8 no 6, antes de extras e trocas. Fichas anteriores sem histórico conservam a progressão integral dos anos já encerrados.
+- A categoria Mental da p. 81 aparece como Intelectual no exemplo da p. 87. A interface usa Intelectual e conserva a chave antiga. O Mestre decide se dois relatos diferentes descrevem o mesmo marco. A ficha impede repetir o mesmo texto na categoria durante o ano.
+- A mesa ainda distribui manualmente os pontos de colegas, as escolhas de progressão e os efeitos narrativos. Decisões sobre defesa parcial, trapaça em prova e punições ficam com o Mestre. O registro de reação e a conjuração são comandos separados. O escudo mostra as reações usadas, sem deduzir automaticamente o momento de cada turno.
+- A prova é registrada depois do veredito. Fechar a bandeja antes da confirmação deixa a rolagem no histórico sem aplicar a nota. Use Novo período de exames para zerar os bônus e encerrar o efeito anterior.
