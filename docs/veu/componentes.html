@@ -31,33 +31,8 @@ nav button{border:0;border-bottom:4px solid transparent;border-radius:0}
 nav [aria-pressed=true]{border-color:currentColor;color:var(--accent);font-weight:bold}
 .layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,68px);padding-top:32px;align-items:center}
 .layout>*{min-width:0}
-.card{display:grid;grid-template-rows:auto 1fr auto;place-items:center;gap:10px;position:relative;width:100%;padding:22px 12px;background:var(--tint);border-radius:var(--shape);isolation:isolate;overflow:hidden}
-.card::before{content:"";position:absolute;inset:8px;border:1px solid currentColor;opacity:.35;pointer-events:none;z-index:-1}
-.card svg{width:100%;height:205px;stroke:currentColor;fill:none;stroke-width:1.6;transition:transform 460ms ease-out}
-.card .trace{stroke:var(--accent);stroke-width:3;stroke-dasharray:1;stroke-dashoffset:.72;transition:stroke-dashoffset 680ms}
-.card strong,h1,h2{font:normal clamp(32px,4vw,52px)/1.08 var(--title);letter-spacing:-.035em;margin:8px 0 16px}
-.card strong{font-size:28px;margin:0}
-.tag,.card small,output{color:var(--accent)}
-[data-system=beyonders] .card{border-radius:48% 48% 4px 4px / 14% 14% 4px 4px;outline:1px solid currentColor;outline-offset:-7px}
-[data-system=beyonders] .card::before{border-radius:inherit;inset:13px}
-[data-system=ordem_paranormal] .card{border:9px solid #f6f2e4;background:#17211e;color:#eef4df;--accent:#ff9e8a;box-shadow:0 6px 12px #0c181c33}
-[data-system=ordem_paranormal] .card strong{font:18px monospace}
-[data-system=vtm_v5] .card{background:radial-gradient(ellipse at bottom,#842034,transparent 75%);border-inline:0}
-[data-system=vtm_v20] .card{border:4px double}
-[data-system=generic] .card::before{border:none}
-[data-system=assimilacao] .card{background:repeating-linear-gradient(transparent 0 24px,#53673e21 24px 25px),var(--tint)}
-.field{display:block;margin:26px 0}
-.field span{display:block;position:relative;margin-top:4px;border-bottom:1px solid}
-.field span::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform 220ms}
-.field:focus-within span::after{transform:scaleX(1)}
-.field input{width:100%;padding:8px;background:var(--tint);border-radius:var(--shape)}
-[data-system=ordem_paranormal] .field input{font-family:monospace}
-[data-system=vtm_v5] .field span::after{transform-origin:center}
-[data-system=beyonders] .field span::after{transform-origin:center}
-[data-system=assimilacao] .field span::after{border-radius:0 100% 0 100%;height:5px}
-[data-system=ordem_paranormal] .field span::after{background:repeating-linear-gradient(90deg,var(--accent) 0 10px,transparent 10px 14px)}
-[data-system=vtm_v20] .field span::after{height:5px;background:transparent;border-block:1px solid var(--accent)}
-
+h1,h2{font:normal clamp(32px,4vw,52px)/1.08 var(--title);letter-spacing:-.035em;margin:8px 0 16px}
+.tag,output{color:var(--accent)}
 .row button,footer button{border-radius:var(--shape)}
 .row button{flex:1;font-size:20px}
 footer{margin-top:24px;border-top:1px solid;padding-top:16px}
@@ -68,28 +43,20 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 @keyframes grow{from{transform:translateY(10px);opacity:.4}}
 @keyframes expose{from{opacity:.15}}
 @keyframes page{from{transform:perspective(800px) rotateY(-7deg);transform-origin:left;opacity:.45}}
-.card:focus-visible .trace{stroke-dashoffset:0}
 @media(hover:hover) and (pointer:fine){
- .card:hover .trace{stroke-dashoffset:0}
- .card:hover svg{transform:scale(1.045)}
  button:not(.card):hover:enabled{text-decoration:underline;text-underline-offset:4px}
 }
 @media(max-width:680px){
  .layout{grid-template-columns:1fr;padding-top:20px}
- .card svg{height:116px}
- .card{padding:14px;gap:4px}
- .card strong{font-size:22px}
  h1{font-size:32px}
 }
 [data-fx=off] *,[data-fx=off] *::after{transition:none!important;animation:none!important;}
-[data-fx=off] .trace{display:none}
-[data-fx=off] .field span:not(:focus-within)::after{display:none}
 @media(prefers-reduced-motion:reduce){
  *,*::after{transition:none!important;animation:none!important}
- .card:hover svg,button:enabled:active{transform:none}
 }
 </style>
 <link rel="stylesheet" href="cenas.css">
+<link rel="stylesheet" href="objetos.css">
 <main>
 <header>
 <small>VÉU / CENAS DE MESA</small>
@@ -104,15 +71,15 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 <div class="layout">
 <button class="card" aria-haspopup="dialog">
 <small id="code"></small>
-<svg viewBox="0 0 280 200" aria-hidden="true"></svg>
+<span class="print" aria-hidden="true"><i></i></span>
 <strong id="object"></strong>
-<span>Examinar ↗</span>
+<span class="open"></span>
 </button>
 <div>
 <small class="tag"></small>
 <h1></h1>
 <div id="sheet">
-<label class="field">Nome em jogo<span><input maxlength="64" autocomplete="off" id="name"></span></label>
+<label class="field"><b>Nome em jogo</b><span><input maxlength="64" autocomplete="off" id="name"><i aria-hidden="true"></i></span></label>
 <div class="row"><b>Vida</b><output aria-live="polite"></output></div>
 <div class="meter" aria-hidden="true"></div>
 <div class="row">
@@ -122,7 +89,7 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 </div>
 <div id="journal" hidden>
 <p></p>
-<label class="field">Anotação da cena<span><input maxlength="120" autocomplete="off" id="note"></span></label>
+<label class="field"><b>Anotação da cena</b><span><input maxlength="120" autocomplete="off" id="note"><i aria-hidden="true"></i></span></label>
 </div>
 </div>
 </div>
@@ -145,30 +112,18 @@ const select = $('select'), article = $('article'), card = $('.card'), modal = $
 const repeat = (n,draw) => Array.from({length:n},(_,i)=>draw(i)).join('')
 const scenes = [
  ['assimilacao','Assimilação','Estufa inundada','AMOSTRA 03','Folha de vidro','Iara',
- 'A folha é transparente. Sob a luz do sol, cada nervura projeta a sombra de uma planta diferente.',
- '<path d="M71 190Q121 136 150 87T210 9"/>'+repeat(8,i=>`<g transform="translate(${92+i*13} ${166-i*18}) rotate(33) scale(${1-i*.075})"><path d="M0 0Q-65 0 -76 -36Q-16 -42 0 0Q48 15 76 -40Q14 -35 0 0M-66 -31L0 0L66 -34"/></g>`),
- 'M63 194Q121 136 150 87T210 9'],
+ 'A folha é transparente. Sob a luz do sol, cada nervura projeta a sombra de uma planta diferente.', 'Examinar amostra'],
  ['beyonders','Beyonders','Observatório','XVII','A Estrela','Célia',
- 'Um traço de tinta fresca une duas estrelas que ontem estavam em lados opostos da carta.',
- '<circle cx="140" cy="100" r="88"/><circle cx="140" cy="100" r="76"/>'+repeat(32,i=>`<path transform="rotate(${i*11.25} 140 100)" d="M140 12v${i%4?6:12}"/>`)+repeat(8,i=>`<path transform="rotate(${i*45} 140 100)" d="M140 34L153 92L140 100L127 92Z"/>`),
- 'M10 149L55 117L111 144L140 100L183 68L209 87L270 31'],
+ 'Um traço de tinta fresca une duas estrelas que ontem estavam em lados opostos da carta.', 'Revelar arcano'],
  ['ordem_paranormal','Ordem Paranormal','Última escuta','CAM 02   /   03:14','Fita da clareira','Vicente',
- 'No intervalo entre duas vozes, alguém bate três vezes no microfone. A câmera estava sozinha.',
- repeat(13,i=>`<path opacity="${.25+i%4*.18}" transform="translate(${i*21} 0)" d="M8 0L12 140L5 170M12 95L0 58M9 62L23 24"/>`)+ '<path d="M112 163l8 -49h41l5 49M119 135h44M117 114l-4 -30h46l2 30M0 178Q100 155 280 179"/>',
- 'M0 187H48L55 175L65 197L72 181L80 187H170L182 172L190 195L199 187H280'],
+ 'No intervalo entre duas vozes, alguém bate três vezes no microfone. A câmera estava sozinha.', 'Abrir evidência'],
  ['vtm_v5','Vampiro V5','A última sessão','NEGATIVO 05','Eclipse','Helena',
- 'No negativo, todas as janelas do cinema estão acesas. O prédio ficou vazio por trinta anos.',
- '<circle cx="140" cy="100" r="86"/><circle cx="156" cy="92" r="71" fill="var(--text)"/><circle cx="174" cy="78" r="70" fill="var(--sheet)" stroke="none"/>',
- 'M55 100A85 85 0 1 0 225 100A85 85 0 1 0 55 100'],
+ 'No negativo, todas as janelas do cinema estão acesas. O prédio ficou vazio por trinta anos.', 'Ampliar negativo'],
  ['vtm_v20','Vampiro V20','Arquivo da corte','FÓLIO VII','Selo da linhagem','Leonor',
- 'Na cera, uma segunda impressão quase invisível traz as iniciais de outra família.',
- repeat(12,i=>`<ellipse cx="140" cy="100" rx="84" ry="34" transform="rotate(${i*15} 140 100)"/>`),
- 'M140 14L190 168L59 75H221L90 168Z'],
+ 'Na cera, uma segunda impressão quase invisível traz as iniciais de outra família.', 'Romper o lacre'],
  ['generic','Sistema Livre','Travessia','SETOR 08','Mapa da rota','Alex',
- 'As coordenadas indicam uma passagem fora do mapa. Há uma marca de retorno a lápis.',
- repeat(7,i=>`<path d="M${35+i*35} 10V190M10 ${10+i*30}H270" opacity=".3"/>`)+ '<circle cx="105" cy="100" r="13"/><circle cx="210" cy="40" r="13"/>',
- 'M10 160H70L105 100H175L210 40H270']
-].map(([id,label,title,code,item,name,text,art,line])=>({id,label,title,code,item,name,text,art,line,hp:null,deep:true,note:''}))
+ 'As coordenadas indicam uma passagem fora do mapa. Há uma marca de retorno a lápis.', 'Explorar rota'],
+].map(([id,label,title,code,item,name,text,action])=>({id,label,title,code,item,name,text,action,hp:null,deep:true,note:''}))
 for (const s of scenes) select.add(new Option(s.label,s.id))
 let current, diary=false
 const [minus,plus]=document.querySelectorAll('#sheet button')
@@ -209,7 +164,7 @@ function meter(delta=0){
  const {label,max,draw}=designs[id]
  if(!delta){
   gauge.innerHTML=draw()
-  $('#sheet b').textContent=label
+  $('#sheet .row b').textContent=label
   current.hp??=Math.round(max*.67)
  }
  current.hp=Math.min(max,Math.max(0,current.hp+delta))
@@ -249,19 +204,32 @@ function show(index){
 function load(){
  current=scenes[select.selectedIndex]
  article.dataset.system=current.id
+ $('.open').textContent=current.action+' ↗'
  $('#code').textContent=$('dialog .tag').textContent=current.code
  $('dialog footer small').textContent=current.label
  $('#object').textContent=$('#detail').textContent=current.item
  $('#name').value=current.name
  $('#note').value=current.note
+ document.querySelectorAll('.field input').forEach(markField)
  $('#journal p').textContent=$('dialog p').textContent=current.text
- $('svg').innerHTML=current.art+`<path class="trace" pathLength="1" d="${current.line}"/>`
  meter()
  show(Number(diary))
 }
 select.onchange=load
-$('#name').oninput=e=>current.name=e.target.value
-$('#note').oninput=e=>current.note=e.target.value
+function markField(input){
+ const length=input.value.length
+ if(current.id==='vtm_v20') input.nextElementSibling.textContent=Array.from(input.value.trim())[0]?.toLocaleUpperCase('pt-BR')||'✧'
+ else input.nextElementSibling.textContent=''
+ input.parentElement.style.setProperty('--turn',(length%24)*15+'deg')
+ input.parentElement.style.setProperty('--growth',Math.min(1,length/12))
+ input.parentElement.style.setProperty('--advance',Math.min(100,length/input.maxLength*100)+'%')
+}
+for(const input of document.querySelectorAll('.field input')){
+ input.oninput=()=>{
+  current[input.id]=input.value
+  markField(input)
+ }
+}
 $('#focusMode').onchange=e=>article.dataset.fx=e.target.checked?'off':'on'
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{if(i!==Number(diary))show(i)})
 minus.onclick=()=>meter(-1)

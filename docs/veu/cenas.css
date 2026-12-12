@@ -48,7 +48,7 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
  animation:orbit 45s linear infinite
 }
 [data-system=ordem_paranormal] dialog{border:6px solid #383a36;box-shadow:0 0 0 1px #9ea598}
-[data-system=ordem_paranormal] .tag{border:1px solid;padding:4px;display:inline-block;rotate:-2deg}
+[data-system=ordem_paranormal] dialog .tag{border:1px solid;padding:4px;display:inline-block;rotate:-2deg}
 [data-system=ordem_paranormal] .vision::after{
  background:linear-gradient(transparent 38%,#d8ffce36 46%,transparent 52%) 0 0/100% 240%,repeating-linear-gradient(transparent 0 3px,#ceddcc1f 3px 4px);
  animation:scan 5s linear infinite
@@ -108,3 +108,57 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
 @media(prefers-reduced-motion:reduce){
  dialog::backdrop,*::before,*::after{animation:none!important}
 }
+
+/* Ambiente contínuo atrás do diálogo. A arte e o texto do painel ficam em outro plano. */
+article:has(dialog[open])::after{
+ content:"";position:fixed;inset:0;z-index:6;pointer-events:none;
+ mix-blend-mode:screen;animation:var(--ambience) var(--period) linear infinite
+}
+[data-system=assimilacao]:has(dialog[open])::after{
+ --ambience:pollen;--period:8s;
+ background:radial-gradient(circle,#fffac4 1px,#d1ff7280 2px,transparent 6px) 0 0/149px 183px,
+ radial-gradient(circle,#fffddd 1px,transparent 3px) 0 0/79px 113px,
+ radial-gradient(ellipse at bottom left,#95d22a80,transparent 55%)
+}
+@keyframes pollen{to{background-position:149px -366px,-79px -113px,0 0}}
+[data-system=beyonders]:has(dialog[open])::after{
+ --ambience:sky;--period:38s;
+ width:150vmax;height:150vmax;inset:50% auto auto 50%;translate:-50% -50%;
+ background:repeating-conic-gradient(#ffdd99 0deg .14deg,transparent .14deg 3deg),
+ repeating-conic-gradient(#fff5db 0deg .4deg,transparent .4deg 30deg);
+ mask:radial-gradient(circle closest-side,transparent 34%,black 34% 37%,transparent 37% 49%,black 49% 50%,transparent 50% 64%,black 64% 69%,transparent 69%)
+}
+@keyframes sky{to{transform:rotate(360deg)}}
+[data-system=ordem_paranormal]:has(dialog[open])::after{
+ --ambience:searchlight;--period:9s;
+ background:radial-gradient(ellipse 12% 16%,#eeffcfb0,#cfe8aa31 55%,transparent 100%) 0 0/180% 180%,
+ repeating-linear-gradient(#bdffec26 0 1px,transparent 1px 5px)
+}
+@keyframes searchlight{
+ 0%,100%{background-position:100% 30%,0 0}
+ 30%{background-position:70% 100%,0 10px}
+ 65%{background-position:1% 50%,0 25px}
+ 82%{background-position:22% 0%,0 30px}
+}
+[data-system=vtm_v5]:has(dialog[open])::after{
+ --ambience:corona;--period:6s;
+ background:radial-gradient(ellipse at center,transparent 53%,#ff062974 64%,transparent 73%),
+ radial-gradient(ellipse at bottom,#ff0c39ad,transparent 63%)
+}
+@keyframes corona{0%,100%{opacity:.35;scale:1}45%{opacity:1;scale:1.17}}
+[data-system=vtm_v20]:has(dialog[open])::after{
+ --ambience:candle;--period:5s;
+ background:radial-gradient(ellipse at bottom left,#ffac46bb,transparent 46%),
+ radial-gradient(ellipse at top right,#ff933cad,transparent 48%);
+ animation-timing-function:ease-in-out
+}
+@keyframes candle{0%,100%{opacity:.45}22%,60%{opacity:.95;scale:1.09}42%,72%{opacity:.65}84%{opacity:1}}
+[data-system=generic]:has(dialog[open])::after{
+ --ambience:sweep;--period:7s;
+ background:linear-gradient(90deg,transparent 33%,#30deff55 49.7%,#aeffff 50%,transparent 50.2%) 0 0/230% 100%,
+ repeating-linear-gradient(90deg,#97e4ff33 0 1px,transparent 1px 68px)
+}
+@keyframes sweep{to{background-position:100% 0,0 0}}
+dialog::backdrop{background-color:#04080a85}
+article[data-fx=off]::after{display:none}
+@media(prefers-reduced-motion:reduce){article:has(dialog[open])::after{display:none}}

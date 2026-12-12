@@ -21,12 +21,25 @@ Os tempos abaixo são pontos de partida. Uma mesa de combate pede respostas mais
 
 ## 1. Cards e listas
 
+Confira o [CSS de objetos e campos](objetos.css) com o [estudo aberto](componentes.html). Mude a forma de examinar o objeto junto com a composição. Escolha uma ação que descreva o que vai acontecer. O ensaio usa a mesma gravura em três escalas para conectar a miniatura, o detalhe e o ambiente.
+
+| Sistema | Card em repouso e interação | Campo em foco e durante a escrita |
+|---|---|---|
+| Assimilação | Amostra presa por fita em papel pautado. Aproxime a imagem e solte pólen. | Uma nervura avança da direita e a folha cresce com a escrita. |
+| Beyonders | Carta vertical com janela em arco. Incline o papel e atravesse a gravura com luz. | Um pequeno astro gira com a digitação entre duas réguas de tinta. |
+| Ordem | Fotograma com hora impressa e ação em carimbo. Passe a luz pela emulsão. | Um lápis aparece sobre a ficha datilografada e a linha avança com o texto. |
+| V5 | Cartaz com título sobre a fotografia. Revele a cor do eclipse. | Uma linha de laca se abre e forma uma gota abaixo do nome. |
+| V20 | Fólio com lacre circular. Desloque o brilho na cera. | A primeira letra do valor vira uma capitular no espaço reservado junto ao campo. |
+| Livre | Mostre uma janela do mapa. Desloque a mira até a rota. | A mira contrai no foco e a régua indica a fração do limite preenchida. |
+
 - Em repouso, mostre o nome, o estado atual e a ação possível. Escolha uma parte expressiva, como o fio que liga duas estrelas. Deixe as demais em repouso.
 - Em hover com ponteiro fino ou foco de teclado, dê sinal em 120 ms e deixe o detalhe terminar em 350–650 ms. Em SVG, normalize o caminho com `pathLength="1"` e transicione `stroke-dashoffset`. Recorte a arte dentro de uma camada própria, preservando o contorno de foco.
 - Em seleção persistente, mantenha marca e texto após a saída. No toque, abra o detalhe no primeiro gesto. Para uma única ação use link ou botão. Para uma ficha com editar, favoritar e excluir, use um contêiner com controles irmãos e foco individual.
 - Reserve proporção para a arte ausente. Teste a lista com o nome mais longo e uma miniatura quebrada. Em celular, diminua a arte antes de cortar o nome.
 
 ## 2. Campos, busca e validação
+
+Na bancada, `markField()` ajusta propriedades CSS no invólucro sem substituir o input. Experimente digitar, apagar, colar e voltar do Diário. Não derive ornamentos de senhas, segredos ou valores que o público não pode ver. Para uma capitular, use uma cópia decorativa marcada com `aria-hidden` e preserve o texto completo no campo. Garanta que o rótulo seja independente do nome do recurso de vida.
 
 Mantenha o rótulo fora do valor. O sinal de foco pode nascer no material da tela sem alterar o tamanho do campo. Este exemplo complementa o estilo do input e preserva o contorno nativo.
 
@@ -78,6 +91,8 @@ Para um detalhe narrativo, desenhe três planos. O [estudo em CSS](cenas.css) us
 1. **Ambiente.** Enquanto o detalhe está aberto, uma versão escurecida da paisagem ocupa a janela. Um deslocamento lento entre dois enquadramentos dá profundidade. Para fundos sem arte, experimente luz lateral na cor da cena.
 2. **Objeto.** Escolha uma ação própria do material. Esporos sobem diante da amostra, a escala astronômica gira, uma faixa atravessa a fita, a coroa do eclipse respira, o lacre reflete uma vela ou o radar varre o mapa. Preserve um ponto de atenção de cada vez.
 3. **Leitura.** Título, texto e saída ficam imóveis e contrastados. Em celular, diminua a área da imagem e confira o acesso a Fechar. Para confirmações rápidas e ações destrutivas, priorize a decisão com um fundo discreto.
+
+No exemplo, `article:has(dialog[open])::after` ocupa a janela atrás do diálogo. Cada sistema escolhe uma animação contínua própria. Pólen passa pela estufa, anéis giram no céu, uma lanterna vasculha a mata, a coroa do eclipse pulsa, a vela ilumina as margens do fólio ou uma faixa percorre o mapa. Compare duas capturas da margem da janela depois da entrada. No produto, limite esse plano ao portal certo e impeça que intercepte cliques.
 
 Limite o movimento ambiente ao período aberto. Ofereça Modo foco antes de abrir e respeite movimento reduzido desde o primeiro quadro. Use somente arte autorizada para o público atual. Evite animações de tela inteira em vários diálogos empilhados.
 

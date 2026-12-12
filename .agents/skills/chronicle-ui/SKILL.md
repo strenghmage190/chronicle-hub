@@ -18,10 +18,10 @@ Use o [Atlas do Véu](../../../docs/veu/README.md) para decisões de composiçã
 
 Consulte a seção correspondente de [Cenas de mesa](../../../docs/veu/componentes.md) e o [exemplo offline](../../../docs/veu/componentes.html). Em produção preserve os componentes reais e os contratos de `DESIGN.md`.
 
-- **Cards.** Separe seleção de hover. Anime a ilustração dentro de sua área, mantenha o foco visível e evite ações interativas aninhadas.
-- **Inputs.** Use o entorno do campo para desenhar o foco. Preserve rótulo, cursor, composição de texto e mensagens de erro. Diferencie edição local de gravação confirmada.
+- **Cards.** Confira as áreas de imagem, ação e título em [objetos.css](../../../docs/veu/objetos.css). Separe seleção de hover. Anime a ilustração dentro de sua área, mantenha o foco visível e evite ações interativas aninhadas.
+- **Inputs.** Use o entorno do campo para desenhar o foco. Em campos públicos, uma capitular ou um astro pode responder ao texto sem remontar o input. Reserve espaço para o ornamento e teste colagem e limpeza. Preserve rótulo, cursor, composição de texto e mensagens de erro. Diferencie edição local de gravação confirmada.
 - **Vida.** Escolha o tracker do sistema. Diferencie posição contínua, contagem discreta e estados por ferimento. Preserve o valor e a geometria funcional ao desligar efeitos. Exiba o valor autorizado imediatamente e anime só o trecho alterado. Distinga dano, cura, primeira carga e reversão de erro.
-- **Modais.** Preserve foco inicial, Escape, retorno ao acionador e acesso às ações com teclado virtual. Em detalhes narrativos, separe a entrada do painel, o fundo ambiente e o objeto em movimento. Consulte [cenas.css](../../../docs/veu/cenas.css). Limite o efeito à instância aberta, sem mover o texto. Confira também pseudo-elementos e backdrop em modo foco e movimento reduzido.
+- **Modais.** Preserve foco inicial, Escape, retorno ao acionador e acesso às ações com teclado virtual. Em detalhes narrativos, separe a entrada do painel, o fundo ambiente e o objeto em movimento. Consulte [cenas.css](../../../docs/veu/cenas.css). Limite o efeito à instância aberta, sem mover o texto. Compare duas capturas da margem após a abertura e confira o fim da animação ao fechar. Teste pseudo-elementos e backdrop em modo foco e movimento reduzido.
 - **Telas.** Mantenha o contexto de navegação. Anime a região nova sem remontar campos ou carregar conteúdo da mesa anterior durante a transição.
 
 ## Hover, foco e pressão
