@@ -42,6 +42,34 @@ Na abertura de uma evidência, uma lanterna ilumina uma cadeira vazia no meio da
 | Assimilação | [NYBG · Virtual Herbarium](https://sweetgum.nybg.org/science/vh/) para estudar como uma amostra e sua identificação dividem uma folha. | Faça uma mutação ocupar a página. Numere os pontos anatômicos e associe cada um à nota correspondente. No toque, selecionar a nota ilumina o ponto e vice-versa. |
 | Livre | [Ableton · Play with beats](https://learningmusic.ableton.com/make-beats/play-with-beats.html) para experimentar uma grade que responde diretamente à seleção. | Num recurso segmentado, experimente acender a faixa até a posição escolhida. Exiba o valor também em texto. Preserve teclado, desfazer e as regras do recurso real. |
 
+## Botões vivos
+
+Abra [Gestos de mesa](./botoes.html) diretamente no navegador. O arquivo funciona offline e contém o CSS e os desenhos SVG. Passe rapidamente por Cultivar e depois mantenha o ponteiro sobre ele por um segundo. Compare com Tab, Modo foco e Desabilitar. A opção Mostrar efeitos permite inspecionar o estado final inclusive no celular.
+
+### Coreografia de Cultivar
+
+| Momento | Sinal | Implementação |
+|---|---|---|
+| Repouso | Fundo de mata, nome claro e margem livre | Reserve o espaço lateral dos ramos desde o início. A área de toque inclui o desenho. |
+| Entrada | A borda e o degradê respondem em 120–180 ms | Sobreponha uma camada com `linear-gradient` e anime a opacidade. Preserve o tom escuro atrás do texto. |
+| Permanência | O caule contorna o botão em 950 ms | Em cada caminho SVG, defina `pathLength="1"`, `stroke-dasharray: 1` e transicione `stroke-dashoffset` de 1 para 0. |
+| Brotação | As folhas se abrem do pecíolo à ponta | Posicione a origem da escala com `transform-box: fill-box` e `transform-origin`. Para um caule linear, multiplique a fração até a folha pela duração do traço. Uma folha a 48% começa perto de 456 ms. |
+| Saída | A luz apaga e os ramos recolhem | Zere os atrasos na saída e retorne em 240 ms. Use transições reversíveis para partir da posição atual se o ponteiro voltar. |
+| Pressão | O rótulo recebe um sublinhado imediato | Mantenha o clique disponível enquanto a planta cresce. Confirme o resultado real da ação em separado. |
+
+### Como variar o gesto
+
+- **Beyonders.** Desenhe uma constelação entre pontos fixos. Experimente um reflexo estreito na borda da carta em vez de iluminar o painel inteiro.
+- **Ordem.** Desloque a cabeça de leitura da fita uma vez. Reserve som, reprodução e avanço real do tempo para a ação explícita.
+- **Vampiro.** Faça o carmesim subir da base com um degradê radial em `scaleY`. Uma linha de laca se espalha a partir do centro.
+- **Ações comuns.** Em listas extensas, use só a resposta curta de borda ou tinta. Guarde a sequência mais expressiva para um gesto importante. Evite efeitos que possam ser confundidos com dano, seleção, carregamento ou confirmação.
+
+### Levar o estudo para o produto
+
+Use um botão semântico e renderize os ornamentos em JSX com `aria-hidden` e `pointer-events: none`. No exemplo offline o script espelha o SVG para evitar repetir o desenho. Em React, renderize a mesma peça duas vezes. Restrinja seletores e propriedades ao módulo, adapte a geometria ao tema e confira se os pseudo-elementos já têm uso em `controls-modals.css`. A paleta da bancada é ilustrativa.
+
+Teste entrada, saída antes da primeira folha e retorno rápido. No teclado, mantenha o contorno fora da camada decorativa. No toque, a pressão deve responder no primeiro gesto. Com movimento reduzido, mostre a composição final estática. Em modo foco, retire a ornamentação. Marque como indisponível durante um envio se a ação não puder repetir. Se usar `aria-disabled` em vez de `disabled`, bloqueie também a ativação e os efeitos em código.
+
 ## Três estudos de CSS
 
 Trechos independentes para adaptar dentro do módulo. Os nomes de classes e estados abaixo são ilustrativos. Confira os seletores de produção antes de integrar.

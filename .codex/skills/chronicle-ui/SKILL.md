@@ -14,6 +14,14 @@ Use o [Atlas do Véu](../../../docs/veu/README.md) para decisões de composiçã
 - Exemplo de índice de capítulos em uma Wiki com capa azul. A aba atual pode usar uma barra azul na margem, título em peso maior e `aria-current="page"` no link da página. Reserve o preenchimento forte para uma decisão como publicar. Confira o contraste do marcador nos fundos reais.
 - Preserve `--radius-card`, `--radius-control`, `--radius-badge`, `.chronicle-scroll`, `.chronicle-progress` e `[data-fx="off"]`. Use `text-[var(--accent-foreground)]` sobre `bg-[var(--accent)]`.
 
+## Hover, foco e pressão
+
+Para animar um controle, abra a [receita de botões vivos](../../../docs/veu/README.md#botões-vivos) e consulte o [HTML com CSS e SVG](../../../docs/veu/botoes.html). Aplique só o efeito adequado à tarefa.
+
+- Separe o rótulo da camada de luz e do desenho. Anime a opacidade do degradê, o traço do caminho SVG e a escala das folhas. Mantenha a caixa estável e reserve espaço para nomes longos.
+- Restrinja hover a `(hover: hover) and (pointer: fine)`. Ofereça `:focus-visible` com contorno próprio e `:active` imediato no toque. Evite timers de JavaScript e nunca aguarde o fim da animação para executar a ação.
+- Confira contraste no meio da transição, saída rápida e reentrada. Teste primeiro toque, desabilitado, modo foco e movimento reduzido. Garanta que o ornamento não capture cliques ou continue crescendo após a saída.
+
 ## Estado visual do Véu
 
 - Resolva o sistema pelo catálogo e use o `data-theme` efetivo. V5 e V20 compartilham `crimson-gothic`. Restrinja efeitos específicos à raiz da ficha ou ferramenta. Em componentes compartilhados, consuma tokens semânticos e deixe o tema fornecer as cores.
