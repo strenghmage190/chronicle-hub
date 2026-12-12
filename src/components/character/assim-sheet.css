@@ -113,7 +113,18 @@
 }
 .assim-health [data-band="rust"] { --band: var(--assim-amber); }
 .assim-health [data-band="blood"] { --band: var(--assim-rust); }
-.assim-drop { width: 12px; height: 15px; background: transparent; border: 0; cursor: pointer; padding: 0; }
+.assim-drop {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 26px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.assim-drop:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .assim-drop:disabled { cursor: default; }
 .assim-drop::before {
   display: block;
@@ -133,7 +144,7 @@
   box-shadow: 0 0 6px color-mix(in srgb, var(--band) 45%, transparent);
 }
 
-.assim-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.assim-tabs { display: flex; flex-wrap: wrap; gap: .2rem; border-bottom: 1px solid var(--border); }
 .assim-tabs button {
   border: 0;
   border-bottom: 2px solid transparent;
@@ -236,8 +247,16 @@
     backdrop-filter: blur(10px);
     border-color: color-mix(in srgb, var(--assim-moss) calc(22% + 38% * var(--infection)), transparent);
   }
-  .assim-sheet .assim-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 0; }
-  .assim-sheet .assim-tabs button { flex: 1 0 auto; padding-inline: .22rem; }
+  .assim-sheet .assim-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .assim-sheet .assim-tabs button { flex: 1 0 auto; }
+}
+
+@media screen and (max-width: 640px), screen and (pointer: coarse) {
+  .assim-drop { width: 44px; height: 44px; }
+}
+
+@media screen and (max-width: 640px) {
+  .assim-sheet .assim-tabs button { min-height: 44px; padding-inline: .4rem; }
 }
 
 @page assim-field { size: A4 portrait; margin: 12mm; }
@@ -261,6 +280,7 @@
   .assim-sheet button:not(.assim-drop, .text-left, [data-human]), .assim-sheet input[type="file"] { display: none; }
   .assim-sheet .assim-resource :is(.font-mono-num, .uppercase) { color: #292c24; }
   .assim-sheet .assim-health { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .assim-sheet .assim-drop { width: 12px; height: 15px; }
   .assim-sheet .assim-glyph { color: #363c30; }
   .assim-rule { display: none; }
   .assim-portrait :is(label, input, p) { display: none; }

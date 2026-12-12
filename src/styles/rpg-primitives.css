@@ -105,14 +105,14 @@
   border-radius: 4px;
   border-color: rgba(201, 166, 107, 0.5);
   box-shadow:
-    inset 0 0 0 4px #110b0d,
+    inset 0 0 0 4px var(--bg-base),
     inset 0 0 0 5px rgba(201, 166, 107, 0.26),
     0 18px 32px -20px rgba(0, 0, 0, 0.8);
 }
 [data-theme="crimson-gothic"] .rpg-panel[data-interactive="true"]:hover {
   border-color: #c9a66b;
   box-shadow:
-    inset 0 0 0 4px #110b0d,
+    inset 0 0 0 4px var(--bg-base),
     inset 0 0 0 5px rgba(201, 166, 107, 0.5),
     0 22px 38px -18px rgba(159, 18, 57, 0.4);
 }
@@ -540,40 +540,6 @@
   .animate-dice-tumble { animation: none; }
 }
 
-
-/* Assimilação · Projeto Colapso — Eco-Horror Orgânico & Diário de Campo Vivo */
-[data-theme="assimilacao-overgrown"] {
-  --bg-base: #090e0b;
-  --bg-base-rgb: 9, 14, 11;
-  --bg-surface: #121613;
-  --bg-surface-elevated: #1a201b;
-  --bg-sidebar: rgb(9 14 11 / 94%);
-  --accent: #d99b26;
-  --accent-hover: #eab03e;
-  --accent-foreground: #120d05;
-  --accent-muted: #f3c874;
-  --accent-soft: rgb(217 155 38 / 18%);
-  --border: rgb(132 204 22 / 14%);
-  --border-strong: rgb(132 204 22 / 32%);
-  --text-primary: #e6dfcc;
-  --text-secondary: #c4c7b4;
-  --text-muted: #929c86;
-  --font-display: var(--font-cormorant), Georgia, serif;
-  --display-tracking: .01em;
-  --radius-card: 4px 12px 6px 10px;
-  --radius-control: 3px 8px 4px 6px;
-  --radius-badge: 3px 8px 4px 6px;
-  --bg-pattern: radial-gradient(ellipse at 50% 22%, rgb(217 155 38 / 6%), transparent 60%);
-}
-
-[data-theme="assimilacao-overgrown"] {
-  --assim-moss: #52b788;
-  --assim-spore: #84cc16;
-  --assim-amber: #d99b26;
-  --assim-rust: #c44536;
-  --assim-blood: #c44536;
-  --assim-teal: #38bdf8;
-}
 
 [data-theme="assimilacao-overgrown"] .rpg-panel {
   border-radius: 4px 12px 6px 10px;

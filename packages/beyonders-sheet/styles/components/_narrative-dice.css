@@ -2924,7 +2924,7 @@ div.narrative-dice-modal-overlay div.narrative-dice-modal {
 .loom-oracle figcaption span { border-radius: 999px; padding: .1rem .4rem; color: #ddd0e9; }
 .loom-history > ol > li { margin: .65rem 0; padding: .85rem; border: 1px solid #d6aa5e38; border-radius: .75rem; background: #1b1624; }
 .fate-loom-setup .roll-dice-btn:disabled {
-    background: rgba(212,175,55,.08) !important; border: 1px solid rgba(212,175,55,.25) !important;
+    background: #302639 !important; border: 1px solid rgba(212,175,55,.25) !important;
     color: rgba(255,220,140,.68) !important; opacity: 1; filter: none; box-shadow: none;
 }
 .fate-loom-setup .loom-bonus-label { color: rgba(215,205,235,.82); }
@@ -2967,6 +2967,14 @@ div.narrative-dice-modal-overlay div.narrative-dice-modal {
     color: #d5c7db; text-shadow: none; letter-spacing: .08em;
 }
 .fate-loom-setup .grid-list { max-height: 260px; }
+@media (min-width: 769px) {
+    .fate-loom-setup .roll-dice-btn {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+    }
+}
+
 @media (min-width: 769px) and (max-height: 800px) {
     div.narrative-dice-modal-overlay div.narrative-dice-modal { max-height: calc(100dvh - 32px) !important; }
     .fate-loom-setup > .loom-header h3,
@@ -2977,12 +2985,7 @@ div.narrative-dice-modal-overlay div.narrative-dice-modal {
     .loom-column .grid-list { gap: .25rem; }
     .loom-column .loom-option-item.compact { height: 34px; }
     .loom-column.method .grid-list { max-height: min(260px, 25vh); }
-    .fate-loom-setup .roll-dice-btn {
-        position: sticky;
-        bottom: 0;
-        z-index: 2;
-        margin-top: .4rem;
-    }
+    .fate-loom-setup .roll-dice-btn { margin-top: .4rem; }
 }
 
 /* === RESPONSIVE === */

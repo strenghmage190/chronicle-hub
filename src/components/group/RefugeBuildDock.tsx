@@ -25,7 +25,7 @@ export function RefugeBuildDock({
 }) {
   return (
     <div className="refuge-map-dock refuge-map-panel flex flex-col-reverse gap-2">
-      <div role="group" aria-label="Construção do Refúgio" className="chronicle-scroll flex items-center gap-1 overflow-x-auto">
+      <div role="group" aria-label="Construção do Refúgio" tabIndex={0} className="refuge-map-dock-tools chronicle-scroll flex items-center gap-1">
         {TOOLS.map(({ id, label, Icon }) => {
           const active = tool === id;
           return (

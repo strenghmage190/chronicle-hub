@@ -1071,19 +1071,6 @@
   color: #d59be7;
   filter: drop-shadow(0 0 4px #ad365f) drop-shadow(0 0 3px #73419b);
 }
-.dk .assim-health .assim-drop {
-  display: grid;
-  place-items: center;
-  flex: none;
-  min-width: 32px;
-  min-height: 36px;
-}
-.dk .assim-health .assim-drop::before {
-  width: 17px;
-  height: 21px;
-  border: 2px solid color-mix(in srgb, var(--band) 45%, #f9efda);
-  background-color: color-mix(in srgb, var(--band) 30%, var(--bg-base));
-}
 .dk .dk-discipline {
   background: color-mix(in srgb, var(--bg-surface) 85%, #a56b77);
   padding: 8px;
@@ -1099,7 +1086,6 @@
     16px;
 }
 @media (max-width: 550px) {
-  .dk .assim-health .assim-drop,
   .dk-combat-meter button {
     min-height: 44px;
     min-width: 44px;

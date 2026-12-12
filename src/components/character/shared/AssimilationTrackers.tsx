@@ -61,7 +61,7 @@ export function HealthBands({
               <span className="text-[11px] font-bold leading-tight text-[var(--text-primary)]">
                 {lvl.label}
               </span>
-              <div className="flex shrink-0 items-center gap-0.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-0.5">
                 {Array.from({ length: healthPerLevel }, (_, boxIdx) => {
                   const globalIndex = lvlStart + boxIdx;
                   const damaged = globalIndex < healthDamage;

@@ -9,8 +9,8 @@
     --v20-crimson: #9f1239;
     position: relative;
     background-image:
-      radial-gradient(ellipse 70% 35% at 50% 0%, rgba(159, 18, 57, 0.08), transparent 65%),
-      radial-gradient(ellipse 45% 30% at 90% 10%, rgba(216, 187, 206, 0.06), transparent 60%);
+      radial-gradient(ellipse 70% 35% at 50% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 65%),
+      radial-gradient(ellipse 45% 30% at 90% 10%, color-mix(in srgb, var(--v20-gold) 6%, transparent), transparent 60%);
     font-variant-numeric: tabular-nums;
   }
 

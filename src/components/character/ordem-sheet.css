@@ -124,6 +124,10 @@
     background: currentColor;
   }
 
+  .ordem-sheet-root [data-training]:not([data-training="0"]) {
+    box-shadow: inset 2px 0 var(--accent);
+  }
+
   /* Modo Papel Manila físico (como o Wizard Dossiê Ordo Realitas) */
   .ordem-sheet-root[data-paper="manila"] {
     --bg-base: #cfc3ad;
@@ -260,7 +264,6 @@
     & [data-training]:not([data-training="0"]) {
       background: var(--bg-surface-elevated);
       border-color: var(--border-strong);
-      box-shadow: inset 2px 0 var(--accent);
     }
 
     & [data-training]:not([data-training="0"]) .ordem-training-badge {
