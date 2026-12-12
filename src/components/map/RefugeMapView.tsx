@@ -21,12 +21,13 @@ import {
   deleteMapLabel, deleteMapPin, deleteMapRoute, deleteMapSketch,
   subscribeMapHexes, subscribeMapLabels, subscribeMapPins, subscribeMapRoutes, subscribeMapSketches,
 } from "@/lib/firebase/map";
+import { subscribeWorldClock } from "@/lib/firebase/live";
 import { advanceRefugeCycle, refugeForecastKey, removeRefugeWorker, saveRefugeWorker, subscribeRefugeCycleLog } from "@/lib/firebase/refugeCycle";
 import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { paintRefugeSectors, saveRefugeTerrain, subscribeRefugeSectors } from "@/lib/firebase/refugeMap";
 import { refugeMapId, type RefugeFortification, type RefugeSector, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
 import { refugeEffectiveRadius, type GroupSheetData } from "@/lib/systems/groupSheet";
-import type { CampaignMapHex, CampaignMapLabel, CampaignMapPin, CampaignMapPoint, CampaignMapRoute, CampaignMapSketch, NpcPublic } from "@/lib/v5/types";
+import type { CampaignMapHex, CampaignMapLabel, CampaignMapPin, CampaignMapPoint, CampaignMapRoute, CampaignMapSketch, NpcPublic, WorldClockPeriod } from "@/lib/v5/types";
 
 const actionClass = "refuge-btn";
 const activeActionClass = "refuge-btn refuge-btn--active";
@@ -40,6 +41,7 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
   const mapId = refugeMapId(sheetId);
   const hasPlayerMap = isStoryteller || campaign.playerCartographyMode;
 
+  const [period, setPeriod] = useState<WorldClockPeriod>();
   const [sheet, setSheet] = useState<GroupSheetData | null>(null);
   const [loadError, setLoadError] = useState("");
   const [sectors, setSectors] = useState<RefugeSectors>({});
@@ -95,6 +97,7 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
       variant: "error",
     });
     const subscriptions = [
+      subscribeWorldClock(campaignId, (clock) => setPeriod(clock?.period), () => setPeriod(undefined)),
       subscribeGroupSheet(campaignId, "assimilacao", setSheet, (error) => setLoadError(formatFirebaseError(error)), sheetId),
       subscribeRefugeSectors(campaignId, mapId, setSectors, report),
       subscribeMapSketches(campaignId, setSketches, report, mapId),
@@ -143,7 +146,7 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
   ];
 
   return (
-    <main className={`refuge-map-shell isolate overflow-hidden bg-[var(--bg-base)] ${fullscreen ? "fixed inset-0 z-40 h-dvh" : "relative h-full w-full"}`}>
+    <main data-period={period} className={`refuge-map-shell isolate overflow-hidden bg-[var(--bg-base)] ${fullscreen ? "fixed inset-0 z-40 h-dvh" : "relative h-full w-full"}`}>
         <nav aria-label="Caminho do mapa" className="refuge-map-nav refuge-map-panel">
           <Link className={actionClass} href={`/c/${campaignId}/map${hasPlayerMap ? "?map=player_map" : ""}`}>
             <ArrowLeft size={14} aria-hidden />

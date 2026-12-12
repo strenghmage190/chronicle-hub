@@ -60,6 +60,15 @@ export function RefugeSectorArt({ q, r, sectorKey, sectors, radius }: {
       <path d={line(river)} fill="none" stroke="#598f97" strokeWidth={11} strokeLinecap="round" />
       {sector.hasRoad && <circle cx={center.lng} cy={-center.lat} r={4.5} fill="#9a7957" />}
       <path d={line(road, sector.hasRoad)} fill="none" stroke="#9a7957" strokeWidth={9} strokeLinecap="round" />
+      {gateEdge && (
+        <circle
+          className="refuge-lantern"
+          cx={(gateEdge.a.lng + gateEdge.b.lng) / 2}
+          cy={-(gateEdge.a.lat + gateEdge.b.lat) / 2}
+          r={20}
+          fill="url(#refuge-lantern)"
+        />
+      )}
       {sector.fortification !== "none" && fortEdges.map((edge, index) => {
         const { a, b } = edge;
         const gate = gateEdge === edge;

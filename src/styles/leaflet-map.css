@@ -209,6 +209,45 @@
   background-size: 100% 100%, 48px 48px, 48px 48px !important;
 }
 
+/* O período vem do relógio publicado pelo Mestre. A vinheta fica sob os controles. */
+.refuge-map-shell[data-period="manha"] { --refuge-sky: #22291d; }
+.refuge-map-shell[data-period="tarde"] { --refuge-sky: #2c2117; }
+.refuge-map-shell[data-period="noite"] {
+  --refuge-sky: #0c1420;
+  --refuge-night: 1;
+}
+.refuge-map-shell[data-period="madrugada"] {
+  --refuge-sky: #161928;
+  --refuge-night: .76;
+}
+.refuge-map-shell[data-period] .chronicle-blank-map-canvas {
+  background-color: var(--refuge-sky) !important;
+}
+.refuge-map-shell .chronicle-blank-map-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 440;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 34%, rgb(4 8 17 / 54%));
+  opacity: var(--refuge-night, 0);
+}
+.refuge-lantern { opacity: var(--refuge-night, 0); }
+@media (prefers-reduced-motion: no-preference) {
+  .refuge-map-shell .chronicle-blank-map-canvas { transition: background-color 280ms ease; }
+  .refuge-map-shell .chronicle-blank-map-canvas::after,
+  .refuge-lantern { transition: opacity 280ms ease; }
+}
+[data-fx="off"] .refuge-map-shell,
+.refuge-map-shell[data-fx="off"] {
+  --refuge-night: 0;
+  --refuge-sky: var(--bg-base);
+}
+[data-fx="off"] .chronicle-blank-map-canvas,
+[data-fx="off"] .chronicle-blank-map-canvas::after,
+[data-fx="off"] .refuge-lantern,
+[data-fx="off"] .refuge-hex-hearth-glow { transition: none; }
+
 .refuge-map-panel {
   background: color-mix(in srgb, var(--bg-surface, #141617) 94%, transparent);
   border: 1px solid var(--border);
@@ -348,6 +387,9 @@
 }
 .refuge-hex-hearth-glow {
   filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.38));
+}
+:where(.refuge-map-shell[data-period="noite"], .refuge-map-shell[data-period="madrugada"]) .refuge-hex-hearth-glow {
+  filter: drop-shadow(0 0 7px #ffbd5580) drop-shadow(0 0 21px #f68b26a6);
 }
 .refuge-hex-scarcity-glow {
   filter: drop-shadow(0 0 12px rgba(244, 63, 94, 0.45));

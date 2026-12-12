@@ -53,8 +53,10 @@ function PocketPreview({ damage, determination }: { damage: number; determinatio
     { instinct: "sagacidade", aptitude: "biologia" },
     { instinct: "reacao", aptitude: "furtividade" },
   ];
+  const defaults = createDefaultAssimilacaoData();
   const data = {
-    ...createDefaultAssimilacaoData(),
+    ...defaults,
+    instincts: { ...defaults.instincts, potencia: 1, resolucao: 1 },
     healthDamage: damage,
     determinationPoints: determination,
     favoriteRolls: favorites,
