@@ -253,6 +253,15 @@ it.skipIf(!host)(
     expect(hexSnap.get("looted")).toBe(true);
     expect(hexSnap.get("danger")).toBe("dangerous");
 
+    // A stale frontier selection must preserve the original registration.
+    await upsertMapHex(campaignId, {
+      q: 1, r: -1, name: "Pinhal revisitado", createdBy: owner.user.uid,
+    }, false);
+    const reopened = await getDocFromServer(hexSnap.ref);
+    expect(reopened.get("name")).toBe("Pinhal revisitado");
+    expect(reopened.get("createdBy")).toBe(member.user.uid);
+    expect(reopened.get("createdAt")).toEqual(hexSnap.get("createdAt"));
+
     // Invalid resource key or mismatched doc id is rejected
     db = member.connection;
     const badResource = {

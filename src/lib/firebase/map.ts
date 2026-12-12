@@ -1627,7 +1627,10 @@ export async function upsertMapHex(
   const hexId = `${q === 0 ? 0 : q}_${r === 0 ? 0 : r}`;
   const ref = doc(db, "campaigns", campaignId, drawingCollection("mapHexes", scope), hexId);
 
-  if (scope === "master") {
+  if (exists && scope !== "master") {
+    await updateDoc(ref, buildMapHexUpdateData(input));
+  } else {
+    // A frontier can be registered by another explorer before the local snapshot arrives.
     await runTransaction(db, async (tx) => {
       const current = await tx.get(ref);
       if (current.exists()) {
@@ -1636,24 +1639,6 @@ export async function upsertMapHex(
         tx.set(ref, buildMapHexCreateData(campaignId, input));
       }
     });
-    return hexId;
-  }
-
-  if (exists) {
-    await updateDoc(
-      ref,
-      buildMapHexUpdateData({
-        name: input.name,
-        biome: input.biome,
-        danger: input.danger,
-        certainty: input.certainty,
-        looted: input.looted,
-        resources: input.resources,
-        notes: input.notes,
-      })
-    );
-  } else {
-    await setDoc(ref, buildMapHexCreateData(campaignId, input));
   }
   return hexId;
 }
