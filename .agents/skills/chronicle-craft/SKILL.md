@@ -16,7 +16,7 @@ Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN
 
 ## 2. Direção de arte a partir da cena
 
-Abra o [Atlas do Véu](../../../docs/veu/README.md) e veja a [prancha](../../../docs/veu/estudos.png) em criações e redesenhos. Escolha uma referência relevante e identifique uma decisão para experimentar, como recorte, escala ou gesto. Se faltar repertório, pesquise uma obra, acervo ou site interativo específico para a tarefa. Registre no atlas apenas referências úteis e duráveis com link direto e aplicação concreta.
+Abra o [Atlas do Véu](../../../docs/veu/README.md) em criações e redesenhos. Veja a [prancha inicial](../../../docs/veu/estudos.png) ou as [variações de tarô, eco-horror e gravação encontrada](../../../docs/veu/inspiracoes.png) conforme a tarefa. Trate as obras como inspiração livre, sem impor uma paleta ou reproduzir uma tela existente. Escolha uma referência relevante e identifique uma decisão para experimentar, como recorte, escala ou gesto. Se faltar repertório, pesquise uma obra, acervo ou site interativo específico para a tarefa. Registre no atlas apenas referências úteis e duráveis com link direto e aplicação concreta.
 
 Quando faltar uma fotografia, gravura ou textura importante, confira o acervo e gere arte original se necessário e disponível. Planeje o recorte móvel e o espaço para texto antes de gerar. Mantenha a interface interativa em HTML, CSS e SVG. Não use um mockup inteiro como fundo da tela.
 

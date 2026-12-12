@@ -6,6 +6,30 @@ Escolha a linha que corresponde à tarefa. Abra a obra para estudar a composiç�
 
 A prancha é um estudo original gerado por IA. Observe o recorte, as massas de cor e a escala. Recrie rótulos, números e ações em HTML e use os símbolos oficiais do projeto. Descarte texto inventado, anatomia imprecisa ou controles decorativos da imagem.
 
+## Três caminhos possíveis
+
+![Estudos de tarô astronômico, estufa abandonada e fita encontrada](./inspiracoes.png)
+
+Estas referências são pontos de partida. Escolha um detalhe que ajude a cena atual ou procure outra direção. Uma ficha usada durante horas pode pedir uma versão muito mais discreta do que a abertura da campanha.
+
+### Beyonders · uma mesa de astrônomo com tarô
+
+O [Linux Antiquity de diinki](https://github.com/diinki/linux-antiquity) aproxima a composição de um desktop das gravuras científicas, da mitologia e das curvas Art Nouveau. Explore também as figuras e proporções do [tarô Visconti-Sforza da Morgan Library](https://www.themorgan.org/collection/tarot-cards).
+
+Experimente papel marfim, tinta petróleo e terracota. Um friso estreito com fases da lua pode organizar a navegação. Na escolha de Caminho, a carta selecionada ocupa o centro e as notas se alinham à borda da gravura. No Escudo do Mestre, reduza essa mesma carta a uma pequena estampa junto ao nome. A versão azul-noite do astrolábio continua disponível para cenas mais sombrias.
+
+### Assimilação · a vida voltou, mas de que forma?
+
+Observe a luz natural e a vegetação em ambientes abandonados nos [bastidores de The Last of Us](https://blog.playstation.com/2023/02/07/the-last-of-us-developers-hbo-creators-on-building-the-world-around-joel-and-ellie/). Para o lado inquietante, explore a materialidade do mofo a partir da [entrevista sobre os Molded de Resident Evil 7](https://www.gamesradar.com/resi-7-producer-jun-takeuchi-explains-the-molded-and-why-there-isnt-a-scheming-bad-guy-pulling-the-strings-this-time/).
+
+Imagine uma estufa alagada. A luz amarela atravessa folhas novas e chega até o caderno. Uma pequena colônia escura toma a costura úmida da página. Na vista do acampamento, dê mais espaço à paisagem. No detalhe de mutação, aproxime a lente até revelar os filamentos. Mantenha a área dos dados limpa.
+
+### Ordem · o que ficou gravado na mata
+
+A [história da produção de A Bruxa de Blair](https://www.theguardian.com/culture/2018/may/21/how-we-made-the-blair-witch-project) sugere explorar o ponto de vista de quem encontrou uma pista. Experimente a incerteza de um registro incompleto.
+
+Na abertura de uma evidência, uma lanterna ilumina uma cadeira vazia no meio da mata. A fita tem horário, uma lacuna no áudio e uma anotação de quem ouviu. Selecionar a anotação pode levar ao instante correspondente quando houver mídia e marcação reais. A imagem pode ter grão e horizonte torto. O texto, o controle de reprodução e a transcrição ficam estáveis. Para um relatório, basta a miniatura da gravação no dossiê.
+
 ## Repertório por tarefa
 
 | Onde | Referência e detalhe a observar | Como levar isso para a mesa |
