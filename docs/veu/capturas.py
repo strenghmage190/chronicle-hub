@@ -4,6 +4,9 @@ from subprocess import run
 
 root = Path(__file__).resolve().parents[2] / "pdfs"
 samples = [
+    ("etmos-ficha", "Etmos-RPG.pdf", 70, 125, 840),
+    ("etmos-frase", "Etmos-RPG.pdf", 112, 100, 480),
+    ("etmos-estresse", "Etmos-RPG.pdf", 120, 280, 490),
     # nome, livro, página do PDF, início e altura do recorte a 1600 px
     ("assim-disputa", "Assimilação Livro Base.pdf", 67, 890, 220),
     ("assim-cabo", "Assimilação Livro Base.pdf", 90, 335, 390),

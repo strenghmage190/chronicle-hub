@@ -75,6 +75,11 @@ svg {position:absolute;pointer-events:none;color:var(--ink);fill:currentColor}
 .codex{--ink:#e2c283;--base:#082e25;--light:#205447}
 .filigree{border:3px double var(--ink);font-variant:small-caps;letter-spacing:.05em}
 .filigree .branch{stroke-width:1.25}
+#etmos{--base:#12151c;--ink:#f2b830}
+#etmos button{font:900 18px system-ui;text-transform:uppercase;border-width:2px}
+#etmos button:before{inset:14% 8%;background:#a52e19;clip-path:polygon(1% 19%,100% 0,95% 20%,100% 23%,97% 78%,7% 97%,14% 88%,0 92%);transform:scaleX(var(--show));transform-origin:left;transition:transform .32s ease-out}
+#etmos svg{opacity:var(--show);transition:opacity .16s .15s}
+@media(prefers-reduced-motion:reduce){#etmos button:before,#etmos svg{transition:none}}
 </style>
 <main>
 <header>
@@ -123,6 +128,10 @@ svg {position:absolute;pointer-events:none;color:var(--ink);fill:currentColor}
 <path class="branch" pathLength="1" d="M2 64H28C54 64 57 15 40 16C23 17 37 38 46 27C53 19 41 4 15 7Q3 9 9 17Q14 21 16 12M8 57Q17 46 25 57"/>
 <path fill="none" stroke="currentColor" stroke-width="2" d="M23 36C3 10 43 10 23 36V53M14 36H32"/>
 </svg></button></section>
+<section id="etmos">
+<div><small>06 / Etmos</small><h2>Estêncil &amp; Tinta</h2><p>O marcador atravessa o muro. Duas chamas do Boitatá fecham a frase.</p></div>
+<button type="button">Traçar frase
+<svg class="start" aria-hidden="true" viewBox="0 0 64 74"><path fill-rule="evenodd" d="M33 63Q5 57 21 30L22 42Q34 29 28 8Q48 23 42 39L50 29Q56 56 33 63M33 57Q46 52 34 33Q34 42 27 46Q24 53 33 57"/></svg></button></section>
 </main>
 <script>
 const main = document.querySelector('main')

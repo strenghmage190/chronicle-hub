@@ -54,3 +54,11 @@ Compare o início de duas entradas consecutivas. Identifique o que se repete, o 
 | Sobrevivendo ao Horror · 40 | `horror-itens.png` | Nomes em destaque iniciam parágrafos compactos. Reserve a tarja de contraste para a exceção que afeta o grupo de itens. |
 | V20 · 138 | `v20-disciplinas.png` | Pontos antecedem o título e uma pequena tabela alinha resultados. Preserve a escala à esquerda do poder e abra a referência sob a mesma linha. |
 | V5 · 256 | `v5-disciplinas.png` | Nível e poder em tinta vermelha organizam colunas estreitas. Agrupe por nível e use marcadores discretos nos detalhes de custo e duração. |
+
+## Etmos · oficina do Atlas
+
+No livro-base, compare a mochila recortada sobre a cidade (PDF 70), a atividade com campos de resposta (112) e a ilustração na lateral da coluna (120). Recortes locais em `etmos-ficha.png`, `etmos-frase.png` e `etmos-estresse.png`. No [estudo de rua](componentes.html#etmos), a mochila dá lugar ao Boitatá entalhado, o exercício vira uma intenção editável e a margem recebe o portal.
+
+- **Frase** (110–111, 118–120). O exemplo fixa a invocação de elemento e permite trocar a característica. O narrador avalia efeito, alcance e duração. De Trivial até Milagre, os custos são 0, 1, 2, 4 e 7. Difícil, Complexa e Milagre exigem Mente mínima 2, 4 e 6. Uma frase pode ficar no grimório mesmo sem Mente para usá-la.
+- **Recursos** (71, 120, 146, 181). Estresse admite excesso sobre 4 + Alma. Ferimentos usam 4 + um por par completo de Corpo. Cada selo de Empenho representa um dado para repetir um d6 antes do veredito e conservar o melhor resultado. Expira no começo do dia seguinte.
+- **Escopo**. A oficina mantém dados na aba até recarregar. Não resolve testes, efeitos de fadiga nem passagem de dia. Trate Proezas como opção separada do suplemento Módulos (p. 37 em diante).

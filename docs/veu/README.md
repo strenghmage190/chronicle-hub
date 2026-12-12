@@ -1,5 +1,7 @@
 # Véu · Atlas de direção de arte
 
+[Etmos · Oficina de frases](componentes.html#etmos) · [Estêncil & Tinta](botoes.html#etmos) · [Livro e escopo](livros.md#etmos--oficina-do-atlas)
+
 Comece pelo [mapa de texturas, símbolos e fontes](acervo.md). Escolha a [obra-irmã](obras.md) que corresponde à tarefa. Abra a obra para estudar a composição ou a experiência interativa para entender o gesto. Os exemplos da última coluna são propostas para o Chronicle Hub. As obras externas ficam nos sites de origem.
 
 ![Estudos de Fome, investigação, digestão e mutação](./estudos.png)

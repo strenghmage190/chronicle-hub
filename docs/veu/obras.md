@@ -53,6 +53,20 @@ Após o [inventário local](acervo.md), use a ficha do sistema ativo. Escolha um
 - **Crônica e personagens.** Bloodlines, O Corvo (1994) e Entrevista com o Vampiro orientam a luz, a arquitetura e o romantismo gótico dos anos 1990.
 - **Disciplinas e navegação.** Compare a hierarquia de Castlevania: Symphony of the Night com as molduras e a tipografia dos livros de V20 e da segunda edição. Preserve as regras da edição ativa.
 
+## 5. Etmos · estudo do Atlas
+
+O livro local usa preto e violeta, ilustração lateral e exercícios de linguagem. A direção de rua é uma interpretação autoral. O Mundano sustenta a leitura em asfalto `#12151c` e anil `#1b2a4a`. Reserve ipê `#f2b830`, mata `#2ea873` e urucum `#e35336` ao Fantástico. Use “Encaixar palavra”, “Traçar frase”, “Guardar no grimório” e “Seu muro ainda está vazio”.
+
+| Tarefa | Referências | Decisão observável |
+|---|---|---|
+| Luz de rua | Arcane, Aranhaverso | Concentre spray e retícula nas margens do cartaz. |
+| Abas e gestos | Jet Set Radio, Bomb Rush Cyberfunk | Um risco seco une as palavras e repousa. |
+| Cordel | J. Borges, Gilvan Samico e folhetos nordestinos | Entalhe luz em uma silhueta escura. Preserve o olho do Boitatá em miniatura. |
+| Mural | Os Gêmeos, Eduardo Kobra e Crânio | Deixe o concreto aparecer entre áreas de tinta solar. |
+| Linguagem | Chants of Sennaar, Pentiment | Aproxime palavra, função e intenção. Guarde anotações na margem. |
+
+[Estêncil & Tinta](botoes.html#etmos) · [Mesa de Frases](componentes.html#etmos)
+
 ## Objetos reais e referências editoriais
 
 - **Ordem.** Compare as escalas do Sony Walkman WM-D6C, do Nagra IV e de osciloscópios antigos. Experimente o medidor de nível para PE e o traçado para PV. Pesquise as pautas de Rite in the Rain e Field Notes para organizar contagens e protocolos.

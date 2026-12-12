@@ -63,6 +63,7 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 <link rel="stylesheet" href="cenas.css">
 <link rel="stylesheet" href="objetos.css">
 <link rel="stylesheet" href="reservas.css">
+<link rel="stylesheet" href="etmos.css">
 <main>
 <header>
 <small>VÉU / CENAS DE MESA</small>
@@ -121,6 +122,52 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 </div></div>
 </dialog>
 </article>
+<section id="etmos" hidden aria-labelledby="etTitle">
+ <small>BRASILIS / OFICINA DE LINGUAGEM</small>
+ <h1 id="etTitle">Frases mágicas</h1>
+ <div class="et-grid">
+  <div>
+   <div class="et-cards">
+    <button aria-haspopup="dialog" id="etPrint">
+     <svg viewBox="0 0 200 150" aria-hidden="true">
+      <circle cx="98" cy="76" r="66" fill="#e35336"/>
+      <path stroke="#12151c" stroke-width="4" d="M7 63l35 8M15 31l29 20M39 10l18 27M177 23l-25 27M194 54l-35 13M161 5l-16 26M96 0l3 23"/>
+      <path d="M10 144Q21 89 91 103T154 83Q147 72 118 79L58 91 21 74 50 59 70 38 121 54Q135 43 122 20Q165 43 156 63C211 69 201 138 128 134Q38 116 10 144" fill="#12151c"/>
+      <path d="M41 73L84 68 53 78M66 55L98 59 79 65Z" fill="#f2b830"/>
+      <path fill="none" stroke="#f4dfac" stroke-width="3" d="M44 120Q70 110 114 119T176 99M134 115l7-10m2 9 8-12m2 8 7-12M100 77l11-16m-3 15 12-15m-1 13 9-11"/>
+      <path fill="#12151c" d="M104 48Q78 41 74 12Q87 27 99 25L98 4Q131 33 104 48"/>
+     </svg>
+     Eveli <span>Invocar elemento ↗</span>
+    </button>
+    <div id="etWords" role="group" aria-label="Característica">
+     <button aria-pressed="true">Ig <span>Fogo</span></button>
+     <button aria-pressed="false">Quan <span>Água</span></button>
+    </div>
+   </div>
+   <label>Intenção<input id="etIntent" maxlength="100" placeholder="Que efeito você procura?" value="Acender a lamparina da viela"></label>
+   <label>Complexidade definida com o narrador<select id="etDegree"></select></label>
+   <output id="etCost" aria-live="polite"></output>
+   <button id="etSave">Guardar no grimório</button>
+   <div id="etBook" aria-live="polite">Seu grimório ainda está vazio.</div>
+  </div>
+  <div id="etMeters">
+   <small>CORPO 2 · MENTE 2 · ALMA 2</small>
+   <p>Simulação local. Guardar uma frase não gasta recursos. Ajuste as marcas após resolver a cena.</p>
+  </div>
+ </div>
+ <dialog aria-labelledby="etStory">
+  <svg aria-hidden="true" viewBox="0 0 180 228">
+   <path fill="#12151c" d="M10 220V91A80 80 0 0 1 170 91V220Z"/>
+   <path pathLength="1" fill="none" stroke="#f2b830" stroke-width="5" d="M21 214V92A69 69 0 0 1 159 92V214L81 166 21 214M35 185V92A55 55 0 0 1 145 92V185L81 148 35 185M53 144V94A37 37 0 0 1 127 94V144L84 126Z"/>
+   <path fill="#e35336" d="M76 116Q51 93 83 76L76 94Q98 88 92 61Q134 105 93 117L98 95Z"/>
+  </svg>
+  <div><small>ESTAMPA 01 / EVELI</small><h2 id="etStory">Portal do Meio</h2>
+   <p>Na parede do viaduto, uma porta pintada dá para o rio. Quando a lamparina acende, a água atravessa o concreto.</p>
+   <form method="dialog"><button autofocus>Voltar ao muro</button></form>
+  </div>
+ </dialog>
+</section>
+
 <aside>Estudo visual com dados fictícios. Examine a ilustração, altere a vida e troque de cena. Valores ilustrativos. A balança mostra as reservas base, sem modificadores de ficha. Cada sistema conserva as edições até recarregar.</aside>
 </main>
 <script src="ornamentos.js"></script>
@@ -150,6 +197,7 @@ const scenes = [
  'As coordenadas indicam uma passagem fora do mapa. Há uma marca de retorno a lápis.', 'Explorar rota'],
 ].map(([id,label,title,code,item,name,text,action])=>({id,label,title,code,item,name,text,action,hp:null,deep:true,note:''}))
 for (const s of scenes) select.add(new Option(s.label,s.id))
+select.add(new Option('Etmos · Oficina','etmos'))
 let current, diary=false
 const [minus,plus]=document.querySelectorAll('#sheet button')
 const gauge=$('.meter')
@@ -240,6 +288,10 @@ function show(index){
  area.classList.add('appear')
 }
 function load(){
+ const workshop=select.value==='etmos'
+ $('#etmos').hidden=!workshop
+ article.hidden=$('aside').hidden=workshop
+ if(workshop){ $('#theme').hidden=true; return }
  current=scenes[select.selectedIndex]
  article.dataset.system=current.id
  $('#theme').hidden=current.id!=='generic'
@@ -258,7 +310,7 @@ function load(){
 }
 select.onchange=load
 $('#theme').onchange=()=>article.dataset.theme=$('#theme').value
-if(location.hash==='#beyonders')select.value='beyonders'
+if(['#beyonders','#etmos'].includes(location.hash))select.value=location.hash.slice(1)
 function markField(input){
  const length=input.value.length
  if(current.id==='vtm_v20') input.nextElementSibling.textContent=Array.from(input.value.trim())[0]?.toLocaleUpperCase('pt-BR')||'✧'
@@ -273,7 +325,7 @@ for(const input of document.querySelectorAll('.field input')){
   markField(input)
  }
 }
-$('#focusMode').onchange=e=>article.dataset.fx=e.target.checked?'off':'on'
+$('#focusMode').onchange=e=>$('#etmos').dataset.fx=article.dataset.fx=e.target.checked?'off':'on'
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{if(i!==Number(diary))show(i)})
 minus.onclick=()=>meter(-1)
 plus.onclick=()=>meter(1)
@@ -299,4 +351,5 @@ card.onclick=()=>{
 $('dialog button').onclick=()=>modal.close()
 load()
 </script>
+<script src="etmos.js"></script>
 </html>

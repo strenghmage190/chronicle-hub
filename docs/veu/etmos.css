@@ -1,0 +1,63 @@
+#etmos {
+ --paper:#f3dfb2; --wall:#12151c; --sun:#f2b830; --leaf:#2ea873; --fire:#e35336;
+ padding:clamp(16px,4vw,40px);color:var(--paper);overflow-wrap:anywhere;
+ background:radial-gradient(circle,#ffffff13 1px,transparent 1.2px) right top/6px 6px,
+ linear-gradient(115deg,#1b2a4a 0 2%,var(--wall) 2% 92%,#1b2a4a 92%);
+ border-top:4px solid var(--fire)
+}
+#etmos small,#etCost{color:var(--sun)}
+#etmos h1,#etmos h2,#etPrint,#etWords button{
+ font:1000 clamp(32px,5vw,56px)/1 system-ui;text-transform:uppercase;letter-spacing:-.05em;margin:6px 0 26px
+}
+.et-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(20px,5vw,60px)}
+.et-grid>*{min-width:0}
+.et-cards{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;position:relative;isolation:isolate}
+.et-cards:before{
+ content:"";position:absolute;inset:42% 0;z-index:-1;background:var(--fire);
+ clip-path:polygon(0 20%,100% 0,94% 38%,98% 58%,0 95%);transform-origin:left
+}
+.et-cards:has(#etWords button:first-child[aria-pressed=true]):before{transform:rotate(-12deg);animation:inkFire .36s}
+.et-cards:has(#etWords button:last-child[aria-pressed=true]):before{transform:rotate(12deg);background:var(--leaf);animation:inkWater .36s}
+@keyframes inkFire{from{transform:rotate(-12deg) scaleX(0)}}
+@keyframes inkWater{from{transform:rotate(12deg) scaleX(0)}}
+#etPrint,#etWords button{background:var(--paper);color:var(--wall);margin:0;border:0;box-shadow:inset 0 0 0 5px var(--wall),inset 0 0 0 7px currentColor;padding:14px 10px;font-size:clamp(23px,4vw,36px);transition:transform .18s}
+#etPrint{transform:rotate(-2deg)}
+#etPrint svg{display:block;width:100%;max-height:138px}
+#etPrint:is(:hover,:focus-visible){transform:rotate(0);background:var(--sun)}
+#etmos button:focus-visible{outline-color:white}
+#etWords{display:grid;gap:10px}
+#etWords button{background:#202938;color:var(--paper);border:1px dashed}
+#etWords [aria-pressed=true]{transform:rotate(3deg);background:var(--sun);color:var(--wall);border:0}
+#etWords button:last-child[aria-pressed=true]{background:var(--leaf)}
+#etmos button span{display:block;font:700 12px/1.4 system-ui;letter-spacing:0;margin-top:4px;text-transform:none}
+#etmos label{display:block;margin-top:20px;font-size:14px}
+#etmos input,#etmos select{display:block;width:100%;font-size:16px;background:var(--wall);border:0;border-bottom:2px solid var(--leaf);color-scheme:dark}
+#etmos input:focus{border-color:var(--sun)}
+#etCost,#etBook{display:block;margin:15px 0}
+#etSave{background:var(--paper);color:var(--wall);font-weight:800}
+#etBook button{width:100%;text-align:left;margin-bottom:6px}
+#etMeters p,#etBook{font-size:14px;color:#c4cbd5}
+.et-meter{display:grid;grid-template-columns:1fr 46px 46px;gap:8px;align-items:center;border-top:1px solid #ffffff40;padding:22px 0}
+.et-meter strong{grid-column:1/-1}
+.et-meter div{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.et-meter i{display:block;position:relative;border:1px dashed #beb9b0}
+#spray div{gap:0}
+#spray i{flex:1;height:16px;transform:skew(-12deg)}
+#spray .filled{background:var(--fire);border:none}
+#spray .filled:after{content:"";position:absolute;top:80%;left:40%;width:4px;border-radius:4px;background:inherit;height:var(--drip);animation:drip .5s ease-out}
+@keyframes drip{from{height:0}}
+#stamps i{width:30px;height:30px;transform:rotate(-9deg);background:radial-gradient(var(--wall) 2px,transparent 3px) 0 0/14px 14px var(--sun);border:2px solid var(--sun);outline:1px solid var(--wall);outline-offset:-4px}
+#stamps i:nth-child(even){transform:rotate(6deg)}
+#gouges i{width:16%;height:40px;transform:skew(-22deg);background:#898993;clip-path:polygon(50% 0,70% 72%,30% 100%,42% 20%)}
+#gouges .filled{background:var(--paper);clip-path:polygon(70% 0,80% 72%,10% 100%,32% 20%)}
+#etmos dialog{--glow:var(--wall);background:var(--paper);color:var(--wall);padding:clamp(20px,4vw,42px);isolation:isolate;border:0;width:min(680px,91vw)}
+#etmos dialog[open]{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:22px;animation:paste .32s ease-out}
+#etmos dialog:before{content:"";position:absolute;inset:0 55% 0 0;z-index:-1;background:radial-gradient(var(--fire) 1.4px,transparent 1.6px) 0 0/7px 7px;mask-image:linear-gradient(90deg,black,transparent);animation:paste .8s}
+#etmos dialog svg{width:100%;max-height:32vh}
+#etmos dialog path[stroke]{stroke-dasharray:1;animation:portal 1.1s ease-out}
+#etmos dialog :is(small,p){color:var(--wall)}
+@keyframes portal{from{stroke-dashoffset:1}}
+@keyframes paste{from{opacity:.25;transform:translateY(-12px) rotate(-2deg)}}
+@media(max-width:720px){.et-grid,#etmos dialog[open]{grid-template-columns:1fr}#etmos dialog svg{max-height:22vh}#etmos dialog:before{inset:0 0 auto;height:22vh;mask-image:linear-gradient(black,transparent)}}
+#etmos[data-fx=off] *,#etmos[data-fx=off] ::before,#etmos[data-fx=off] ::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){#etmos *,#etmos ::before,#etmos ::after{animation:none!important;transition:none!important}}
