@@ -14,6 +14,7 @@ import "@/components/character/wizard/ritual-studio.css";
 
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import CampaignLoading from "./loading";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { CampaignContext } from "@/components/providers/CampaignProvider";
@@ -68,6 +69,15 @@ function CampaignTitleSync({ campaign }: { campaign: Campaign }) {
 export default function CampaignLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ campaignId: string }>();
   const campaignId = params?.campaignId ?? "";
+  const { user } = useAuth();
+  return (
+    <CampaignSession key={JSON.stringify([campaignId, user?.uid])} campaignId={campaignId}>
+      {children}
+    </CampaignSession>
+  );
+}
+
+function CampaignSession({ children, campaignId }: { children: ReactNode; campaignId: string }) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 
@@ -168,13 +178,15 @@ export default function CampaignLayout({ children }: { children: ReactNode }) {
     ((!loadedCampaign || !loadedMember) && authLoading)
   ) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-base)]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
-          <p className="text-sm font-medium text-[var(--text-secondary)]">
-            Carregando campanha...
-          </p>
+      <div className="flex min-h-dvh flex-col bg-[var(--bg-base)] text-[var(--text-secondary)] md:flex-row">
+        <div aria-hidden className="flex h-16 items-center gap-3 border-[var(--border)] bg-[var(--bg-sidebar)] p-4 md:h-screen md:w-[264px] md:flex-col md:items-stretch md:border-r">
+          <div className="size-10 rounded-lg bg-[var(--border)]" />
+          <div className="h-4 w-32 rounded bg-[var(--border)]" />
+          <div className="mt-6 hidden space-y-5 md:block">
+            {[1, 2, 3, 4, 5, 6].map(n => <div key={n} className="h-5 rounded bg-[var(--border)] even:w-3/4" />)}
+          </div>
         </div>
+        <div className="min-w-0 flex-1"><CampaignLoading /></div>
       </div>
     );
   }

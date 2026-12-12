@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeft,
   BookOpen,
   ChevronDown,
   Copy,
@@ -14,7 +15,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useDeferredValue, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
@@ -73,6 +74,24 @@ function downloadJsonFile(filename: string, payload: unknown) {
   URL.revokeObjectURL(url);
 }
 
+const PAGE_SIZE = 40;
+
+const CatalogEntry = memo(function CatalogEntry({ item, selected, onRead }: {
+  item: CompendiumItem; selected: boolean; onRead: (item: CompendiumItem) => void;
+}) {
+  const ordem = item.sistema === "ordem_paranormal";
+  const assim = item.sistema === "assimilacao";
+  return (
+    <button type="button" aria-pressed={selected} className="codex-entry" onClick={() => onRead(item)}>
+      <CompendiumArtwork item={item} />
+      <span className="min-w-0"><strong className="block break-words font-display">{stripMarkdown(item.nome)}</strong>
+        <small className="flex items-center gap-1 text-[var(--accent-muted)]">{item.isVisibleToPlayers === false && <LockKeyhole size={12} aria-label="Privado"/>}{ordem ? ordemCollection(item) : item.origem === "oficial" ? "Oficial" : "Homebrew"} · {item.categoria}</small>
+        <span className="line-clamp-2 text-xs text-[var(--text-secondary)]">{assim ? <AssimilationRuleText text={stripMarkdown(item.descricao)}/> : stripMarkdown(item.descricao)}</span>
+      </span>
+    </button>
+  );
+});
+
 export function CompendiumHub() {
   const { campaign, member, isStoryteller } = useCampaign();
   return <CampaignCompendium key={JSON.stringify([campaign.id, campaign.system, member.uid, isStoryteller])} />;
@@ -92,7 +111,7 @@ function CampaignCompendium() {
   const [collection, setCollection] = useState("Todas as coleções");
   const [detail, setDetail] = useState("");
   const [level, setLevel] = useState("");
-  const [visibleCount, setVisibleCount] = useState(120);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [query, setSearch] = useState("");
   const search = useDeferredValue(query);
   const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
@@ -178,7 +197,7 @@ function CampaignCompendium() {
   function resetDetails() {
     setDetail("");
     setLevel("");
-    setVisibleCount(120);
+    setVisibleCount(PAGE_SIZE);
   }
 
   const canModifyHomebrew = (item: CompendiumItem): boolean => {
@@ -405,14 +424,23 @@ function CampaignCompendium() {
       setProjecting(false);
     }
   };
-  const readItem = (item: CompendiumItem) => {
+  const index = useRef<HTMLDivElement>(null);
+  const readItem = useCallback((item: CompendiumItem) => {
     setSelectedItem(item);
     reader.current?.scrollTo(0, 0);
     if (window.matchMedia("(max-width: 1023px)").matches) {
-      reader.current?.focus({preventScroll: true});
-      reader.current?.scrollIntoView({block: "start"});
+      requestAnimationFrame(() => {
+        reader.current?.focus({ preventScroll: true });
+        reader.current?.scrollIntoView({ block: "start" });
+      });
     }
-  };
+  }, []);
+
+  function returnToIndex() {
+    const target = index.current?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? index.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
+  }
   return (
     <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:h-dvh lg:min-h-[40rem]">
       <header className={cn("compendium-hero rpg-panel", ordem && "ordem-dossier-surface")} style={{backgroundImage: `linear-gradient(90deg, #090b0eed, #090b0e70 65%, #090b0ed9), url("${backdrop}")`}}>
@@ -508,36 +536,31 @@ function CampaignCompendium() {
               </button>
             </div>
             <label className="flex items-center gap-2 rounded border border-[var(--border)] bg-black/20 px-3">
-              <Search size={16}/><input aria-label="Buscar no acervo" value={query} onChange={e => setSearch(e.target.value)} placeholder="Buscar nome, tag ou regra" className="min-w-0 flex-1 bg-transparent py-2 text-sm"/>
+              <Search size={16}/><input aria-label="Buscar no acervo" value={query} onChange={e => { setSearch(e.target.value); setVisibleCount(PAGE_SIZE); }} placeholder="Buscar nome, tag ou regra" className="min-w-0 flex-1 bg-transparent py-2 text-sm"/>
             </label>
             <div id="acervo-filtros" hidden={!filtersOpen}>
               {filtersOpen && <div className="compendium-filter-fields grid grid-cols-2 gap-2">
                 {ordem ? <OrdemCollectionFilter items={allItems} value={collection} onChange={value => {
-                  resetDetails(); setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null); setVisibleCount(120);
+                  resetDetails(); setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null);
                 }}/> : <ChoiceChips label="Origem" value={originFilter} choices={[{value:"todos",label:"Todos"},{value:"oficial",label:"Oficial"},{value:"homebrew",label:"Homebrew"}]}
                   onChange={value => {resetDetails();setOriginFilter(value as OriginFilter);}}/>}
                 <ChoiceChips label="Categoria" value={categoryFilter} scroll choices={categories.filter(cat => cat === "Todas" || categoryCounts.has(cat) || cat === categoryFilter).map(cat =>
                   ({value:cat,label:cat + " (" + (cat === "Todas" ? [...categoryCounts.values()].reduce((a,b) => a+b,0) : categoryCounts.get(cat) ?? 0) + ")"}))}
                   onChange={value => {resetDetails();setCategoryFilter(value);}}/>
                 <CatalogFilter label={ordem ? "Elemento" : "Subcategoria"} values={categoryItems.map(detailOf)} value={detail}
-                  onChange={value => { setDetail(value); setVisibleCount(120); }}/>
+                  onChange={value => { setDetail(value); setVisibleCount(PAGE_SIZE); }}/>
                 <CatalogFilter label={ordem ? "Círculo / nível" : assim ? "Custo / nível" : "Nível / pontos"} values={categoryItems.map(item => item.nivelOuCirculo)} value={level}
-                  onChange={value => { setLevel(value); setVisibleCount(120); }}/>
+                  onChange={value => { setLevel(value); setVisibleCount(PAGE_SIZE); }}/>
               </div>}
             </div>
           </div>
-          <div className="max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1" aria-busy={waiting || query !== search}>
+          <div ref={index} tabIndex={-1} className="max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1" aria-busy={waiting || query !== search}>
             {failed && originFilter !== "homebrew" && <button className="codex-filter" onClick={retry}>Tentar carregar o catálogo novamente</button>}
             {waiting && !filteredItems.length && <LoadingRows label="Buscando entradas…"/>}
             {filteredItems.slice(0, visibleCount).map(item =>
-            <button key={item.origem + item.id} aria-pressed={selectedItem?.id === item.id && selectedItem.origem === item.origem} className="codex-entry" onClick={() => readItem(item)}>
-              <CompendiumArtwork item={item} />
-              <span className="min-w-0"><strong className="block break-words font-display">{stripMarkdown(item.nome)}</strong>
-                <small className="flex items-center gap-1 text-[var(--accent-muted)]">{item.isVisibleToPlayers === false && <LockKeyhole size={12} aria-label="Privado"/>}{ordem ? ordemCollection(item) : item.origem === "oficial" ? "Oficial" : "Homebrew"} · {item.categoria}</small>
-                <span className="line-clamp-2 text-xs text-[var(--text-secondary)]">{assim ? <AssimilationRuleText text={stripMarkdown(item.descricao)}/> : stripMarkdown(item.descricao)}</span>
-              </span>
-            </button>)}
-            {filteredItems.length > visibleCount && <button type="button" className="codex-filter w-full justify-center" onClick={() => setVisibleCount(count => count + 120)}>Mostrar mais ({visibleCount} de {filteredItems.length})</button>}
+              <CatalogEntry key={item.origem + item.id} item={item} onRead={readItem}
+                selected={selectedItem?.id === item.id && selectedItem.origem === item.origem} />)}
+            {filteredItems.length > visibleCount && <button type="button" className="codex-filter w-full justify-center" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>Mostrar mais ({visibleCount} de {filteredItems.length})</button>}
             {categoryFilter === "Arma" && campaignSystem !== "beyonders" && <div className="mt-3 border-t border-[var(--border)] p-2"><h3 className="font-display">Modelos para criar arma</h3>
               {weaponModels.filter(name => name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))).map(name =>
                 <button key={name} className="codex-filter m-1" onClick={() => openWeapon(name)}><Plus size={14}/>{name}</button>)}</div>}
@@ -545,8 +568,12 @@ function CampaignCompendium() {
           </div>
         </RpgPanel>
         <RpgPanel className="min-h-0">
-          <section tabIndex={-1} aria-label="Página de leitura" ref={reader} className="relative h-full space-y-5 overflow-y-auto break-words p-5 sm:p-8">
+          <section tabIndex={-1} aria-label="Página de leitura" ref={reader} className="relative h-full scroll-mt-20 space-y-5 overflow-y-auto break-words p-5 sm:p-8">
           {selectedItem ? <>
+            <button type="button" onClick={returnToIndex}
+              className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--accent-muted)] lg:hidden">
+              <ArrowLeft size={16}/> Voltar ao acervo
+            </button>
             <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>
             <div className="relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
               <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : ordem ? ordemCollection(selectedItem) : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
