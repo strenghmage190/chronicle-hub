@@ -45,13 +45,8 @@ Avalie os quatro cenários no fluxo afetado. Registre o que foi exercitado, o qu
 1. **Troca rápida.** Alterne A → B → A com respostas fora de ordem. Verifique conteúdo, tema, rascunhos, inscrições e ausência de dados da campanha anterior. Para UI, aplique o [checklist visual](DESIGN.md#checklist-visual-de-entrega).
 2. **Jogador e Mestre.** Em contas distintas, confirme a ação autorizada e a recusa esperada. Confira a saída visível e os dados recebidos. Inclua Co-Mestre quando a delegação mudar.
 3. **Compatibilidade.** Compare uma ficha ou campanha antiga sem os novos campos com uma atual. Abra, edite um campo e reabra. Preserve zeros, opções desligadas e dados de outros sistemas.
-4. **Build e verificações.** Rode `npx vitest run <arquivo-afetado>` e `npm run typecheck` para código. Para UI/CSS, inclua `npx vitest run src/lib/designGuard.test.ts` e analise os CSS alterados com o comando abaixo. Para mudanças de bundle, rotas ou configuração do Next.js, valide também `npm run build` em ambiente isolado. Para instruções, valide as skills alteradas, seus links e o roteamento.
-
-Use o parser do PostCSS para detectar blocos sem fechamento, inclusive com comentários ou chaves em strings. Substitua o exemplo pelos caminhos alterados.
-
-```sh
-node -e 'for (const from of process.argv.slice(1)) require("postcss").parse(require("node:fs").readFileSync(from,"utf8"),{from})' docs/veu/cenas.css
-```
+4. **Verificação automatizada.** Só conclua após `npm run verify` passar. Ele verifica os CSS com PostCSS, executa o Design Guard e os testes de integridade das skills, gera tipos de rotas e roda o typecheck em cópia temporária. Inclui testes homônimos dos módulos alterados desde HEAD, exceto emuladores. Passe arquivos afetados adicionais ou já commitados explicitamente, por exemplo `npm run verify -- src/lib/firebase/liveStore.test.ts`. Para testes do Firestore, antes confira o emulador local conforme a skill de segurança. Teste pulado não comprova comportamento.
+5. **Evidências complementares.** Para mudanças de bundle, rotas ou configuração do Next.js, valide também `npm run build` em ambiente isolado. Para instruções, valide o frontmatter e exercite o roteamento. Se houver falha ou bloqueio, informe a etapa e o que ficou pendente.
 
 ## Arquitetura multissistema
 
