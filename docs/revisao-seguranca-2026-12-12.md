@@ -25,3 +25,19 @@ Base `main` em `3aa0d89`. Alterações na branch `codex/seguranca-chronicle`. Ne
 2. Conferir limites de tráfego na borda, alertas de faturamento, retenção de logs, rotação de credenciais e políticas do Cloudinary.
 3. Completar a matriz de visibilidade ponta a ponta em TV, OBS, caches, exportações e troca de papéis. Verificar separadamente as permissões de Co-Mestre e o isolamento entre campanhas em cada superfície.
 4. Validar scripts, imagens, frames e conexões autorizadas em modo de relatório antes de ampliar a CSP. Revisar dependências, pipeline e artefatos de implantação separadamente.
+
+## Continuação em 12 de dezembro de 2026
+
+### Exportação
+
+O fluxo de exportação requer conexão. O servidor confirma o acesso no início e no fim da coleta. O arquivo JSON privado exige a identidade atual do titular. JSON compartilhado e Markdown usam a mesma seleção de campos, inclusive em objetivos de sessão e famílias. Não incluem dados internos das fichas, convites, rascunhos, uniões secretas ou registros sem indicação explícita de publicação nas coleções com visibilidade.
+
+Para preservar a Névoa em arquivos estáticos, só entram marcadores explicitamente sempre visíveis, públicos e do mapa permitido. Camadas, rotas, submapas, rótulos, territórios e zonas ficam no backup privado. NPCs parciais e itens caseiros sem publicação explícita também ficam fora da versão compartilhada. Um texto publicado pode conter informação que seu autor escreveu livremente. O filtro não interpreta esse conteúdo nem revoga arquivos já baixados.
+
+### Projeção e cache
+
+O painel da campanha remonta a cena ao trocar de conta, papel ou campanha. A assinatura limpa a cena quando recebe erro ou dados em cache, aguarda confirmação de gravações e acompanha [mudanças de metadados do Firestore](https://firebase.google.com/docs/firestore/manage-data/enable-offline). Cenas compartilhadas e individuais ficam indisponíveis durante o uso offline após a indicação de cache.
+
+### Verificação incremental
+
+Passaram cinco testes de exportação, o DesignGuard e três testes em emulador, incluindo revogação, arquivo do titular, entrega individual, desconexão e reconexão. O TypeScript passou na cópia limpa. Esses totais incluem testes repetidos da primeira rodada. O emulador foi encerrado. Permanecem pendentes as verificações externas anteriores, a experiência visual de TV/OBS e a troca de conta ponta a ponta no navegador.
