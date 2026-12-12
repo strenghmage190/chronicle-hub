@@ -12,6 +12,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 
+const EtmosScene = dynamic(()=>import("./EtmosScene"));
 const EnemyForgeWizard = dynamic(
   () => import("@/components/wiki/studio/EnemyForgeWizard").then((m) => m.EnemyForgeWizard),
   { ssr: false }
@@ -707,6 +708,7 @@ export function SessionDashboard() {
              <label><input type="checkbox" disabled={campaign.storytellerId!==user?.uid} checked={!!campaign.etmosProezas} onChange={e=>void setEtmosOptions(campaign.id,{etmosProezas:e.target.checked}).catch(err=>pushToast({title:formatFirebaseError(err),variant:"error"}))}/> Módulo de Proezas para toda a campanha</label>
              <label><input type="checkbox" disabled={campaign.storytellerId!==user?.uid} checked={!!campaign.etmosStudy} onChange={e=>void setEtmosOptions(campaign.id,{etmosStudy:e.target.checked}).catch(err=>pushToast({title:formatFirebaseError(err),variant:"error"}))}/> Aprendizado fora da escola</label>
              <label><input type="checkbox" disabled={campaign.storytellerId!==user?.uid} checked={!!campaign.etmosFamiliar} onChange={e=>void setEtmosOptions(campaign.id,{etmosFamiliar:e.target.checked}).catch(err=>pushToast({title:formatFirebaseError(err),variant:"error"}))}/> Familiares</label>
+             <EtmosScene key={campaign.id} campaign={campaign} characters={characters} owner={campaign.storytellerId===user?.uid}/>
             </details>}
             <p className="mt-1 text-sm text-zinc-200">
               {occult && "O Trono Acima da Névoa Cinza · "}

@@ -43,7 +43,8 @@ const sceneFields = () => ({
   prepared: [] as string[],
   drained: [] as string[],
 });
-export const isSceneField = (key: string) => Object.hasOwn(sceneFields(), key);
+const sceneKeys = new Set(Object.keys(sceneFields()));
+export const isSceneField = (key: string) => sceneKeys.has(key);
 export function packEtmos(data: Record<string, unknown>) {
   const stored = { ...data };
   const scene: Record<string, unknown> = { ...(typeof data.scene === "object" ? data.scene : {}) };

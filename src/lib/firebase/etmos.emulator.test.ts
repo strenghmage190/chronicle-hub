@@ -40,6 +40,7 @@ it.skipIf(!host)(
         theme: "etmos-mural",
       });
       await updateCampaignSettings(id, {
+        etmosLineages: "Maré · Respirar na água",
         etmosPrepared: true,
         etmosSource: true,
         etmosFocus: true,
@@ -51,6 +52,9 @@ it.skipIf(!host)(
       const room = doc(db, "campaigns", id);
       expect((await getDocFromServer(room)).get("etmosProezas")).toBe(true);
       expect((await getDocFromServer(room)).get("etmosStudy")).toBe(true);
+      await expect(updateDoc(room, { etmosLineages: "x".repeat(1201) })).rejects.toMatchObject({
+        code: "permission-denied",
+      });
       await expect(updateDoc(room, { etmosFamiliar: 1 })).rejects.toMatchObject({
         code: "permission-denied",
       });
@@ -60,7 +64,13 @@ it.skipIf(!host)(
       db = player.connection;
       await joinCampaignByCode(player.user, inviteCode);
       await expect(
-        updateCampaignSettings(id, { etmosProezas: false, etmosStudy: false, etmosFamiliar: false }),
+        updateCampaignSettings(id, {
+          etmosLineages: "Nova",
+          etmosPrepared: false,
+          etmosProezas: false,
+          etmosStudy: false,
+          etmosFamiliar: false,
+        }),
       ).rejects.toMatchObject({
         code: "permission-denied",
       });

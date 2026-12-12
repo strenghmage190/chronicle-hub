@@ -10,11 +10,11 @@ import {
   petAttribute,
   petLimit,
   phase,
-  soothe,
   stages,
   study,
   totemic,
 } from "@/lib/systems/etmosModules";
+import { Commands } from "./Actions";
 import type { ModuleProps } from "./Workshop";
 
 export function Familiar({ d, change, disabled }: ModuleProps) {
@@ -68,11 +68,7 @@ export function Familiar({ d, change, disabled }: ModuleProps) {
                     ))}
                   </div>
                 ))}
-                {d.gifts.includes("Presença calmante") && (
-                  <button disabled={d.calm || !d.stress} onClick={() => change(soothe)}>
-                    Presença calmante · −3 Estresse
-                  </button>
-                )}
+                <Commands d={d} change={change} />
               </>
             ) : (
               <>
@@ -146,6 +142,9 @@ export function Familiar({ d, change, disabled }: ModuleProps) {
                 change((v) => ({
                   ...v,
                   familiar: "",
+                  shared: [],
+                  strike: 0,
+                  petAction: "",
                   bond: 1,
                   gifts: [],
                   petDamage: 0,

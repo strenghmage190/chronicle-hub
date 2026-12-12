@@ -71,7 +71,11 @@ function Project({ item, change, disabled }: { item: Enchantment } & Omit<Module
         </p>
         {done ? (
           <>
-            {item.effect === "Partícula Acrescida" ? (
+            {item.effect === "Conjuração Partilhada" ? (
+              <p>
+                Defina a sintonia em Turno. O aliado autoriza o custo e o Mestre distribui pelo Escudo.
+              </p>
+            ) : item.effect === "Partícula Acrescida" ? (
               <p>{item.particle} · consome ao conjurar no grimório.</p>
             ) : item.effect === "Eco Particulado" ? (
               <>
@@ -218,9 +222,13 @@ export function Workshop({ d, change, disabled }: ModuleProps) {
   const rank = artisan(d),
     recipe = recipes.find((r) => r[0] === effect);
   const fixed = charges.includes(effect) && effect !== "Cornucópia";
-  const persistent = ["Cornucópia", "Proteção Ígnea", "Eco Particulado", "Refluxo Arcano"].includes(
-    effect,
-  );
+  const persistent = [
+    "Conjuração Partilhada",
+    "Cornucópia",
+    "Proteção Ígnea",
+    "Eco Particulado",
+    "Refluxo Arcano",
+  ].includes(effect);
   const vehicle = fixed || (!persistent && consumable);
   const valid = rank >= [1, 1, 2, 3, 3][grade] && !!d.specialty;
   return (

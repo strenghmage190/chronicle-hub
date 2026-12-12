@@ -44,20 +44,30 @@ export function Editor({
   data: d,
   set,
   step,
+  lineages,
   proezas,
 }: {
   data: Etmos;
   set: (d: Etmos) => void;
   step?: number;
+  lineages?: string;
   proezas: boolean;
 }) {
   const [focus, setFocus] = useState("Ev Invocar");
+  const custom = [
+    ...new Set(
+      (lineages ?? "")
+        .split("\n")
+        .map((x) => x.trim())
+        .filter(Boolean),
+    ),
+  ].map((x) => "Linhagem · " + x);
   const group = (key: Partition | "rudiments") => {
     const terms =
       key === "rudiments"
         ? rudiments
         : key === "origins"
-          ? [...vocabulary.origins, ...(origins[worlds.indexOf(d.world)] ?? [])]
+          ? [...vocabulary.origins, ...(origins[worlds.indexOf(d.world)] ?? []), ...custom]
           : key === "practice" && proezas
             ? [...vocabulary.practice, "Proezas práticas"]
             : vocabulary[key];

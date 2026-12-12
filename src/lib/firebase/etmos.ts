@@ -3,7 +3,7 @@ import type { Transaction, DocumentReference } from "firebase/firestore";
 import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { requireFirebaseDb } from "./config";
 import { markRoll, publicRollData } from "./dice";
-import {isSceneField, normalizeEtmos, type Etmos } from "../systems/etmos";
+import { isSceneField, normalizeEtmos, type Etmos } from "../systems/etmos";
 
 type Log = Parameters<typeof publicRollData>[1];
 // Sorteios são feitos antes da transação. Uma repetição do Firestore só recalcula o saldo.
@@ -36,7 +36,7 @@ function patchEtmos(tx: Transaction, ref: DocumentReference, current: Etmos, nex
   const patch: Record<string, unknown> = {};
   for (const key of Object.keys(next) as (keyof Etmos)[]) {
     if (JSON.stringify(current[key]) !== JSON.stringify(next[key]))
-      patch[(isSceneField(key)?"systemData.scene.":"systemData.") + key] = next[key];
+      patch[(isSceneField(key) ? "systemData.scene." : "systemData.") + key] = next[key];
   }
   if (Object.keys(patch).length) tx.update(ref, { ...patch, updatedAt: serverTimestamp() });
 }

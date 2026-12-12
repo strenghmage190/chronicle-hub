@@ -140,7 +140,13 @@ export default function Wizard(p: {
             {review}
           </>
         ) : (
-          <Editor data={data} set={set} step={step} proezas={proezas} />
+          <Editor
+            lineages={p.campaign.etmosLineages}
+            data={data}
+            set={set}
+            step={step}
+            proezas={proezas}
+          />
         )}
         {!quick && step === 3 && review}
         {error && <p role="alert">{error}</p>}

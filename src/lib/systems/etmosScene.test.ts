@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { initialEtmos, normalizeEtmos } from "./etmos";
+import { packEtmos, initialEtmos, normalizeEtmos } from "./etmos";
 import { receivedItem } from "./etmosItems";
 import { nextDay } from "./etmosModules";
 import { pair, command, scenario, settle, prepare, sceneDefaults } from "./etmosScene";
@@ -65,4 +65,27 @@ it("gravação, fonte e desgaste do totem são independentes", () => {
   expect(b.wear).toBe(3);
   expect(scenario(b, s, opts, 2).error).toBeTruthy();
   expect(scenario(b, { etmosSource: true }, opts, 2).error).toBeTruthy();
+});
+
+it("a cena respeita o contrato de 60 chaves do Firestore", () => {
+  const data = { ...d, prepared: ["frase"], interaction: true, shared: ["Ev Invocar"], wear: 3 };
+  const stored = packEtmos({ ...data, extra: "preservar" });
+  expect(Object.keys(stored).length).toBeLessThanOrEqual(60);
+  expect(stored).toMatchObject({ extra: "preservar", scene: { wear: 3 } });
+  expect(normalizeEtmos(stored)).toEqual(data);
+});
+it("extensão de sentidos cobra uma vez ao passar de dez minutos no dia", () => {
+  const a = command({ ...pet, gifts: ["Extensão de sentidos"] }, "Sentidos", 6, 10).data;
+  expect(a.stress).toBe(0);
+  const b = command({ ...a, interaction: false }, "Sentidos", 6, 1).data;
+  expect(b.stress).toBe(1);
+  expect(command({ ...b, interaction: false }, "Sentidos", 6, 1).data.stress).toBe(1);
+  expect(nextDay(b).senseMinutes).toBe(0);
+});
+it("golpe contra outro orador confere Aparar e não permite reaplicar", () => {
+  const attacker = { ...pet, strike: 7 };
+  expect(() => pair(attacker, { ...d, practice: ["Aparar"] }, "Golpe do familiar")).toThrow();
+  const { actor, target } = pair(attacker, d, "Golpe do familiar");
+  expect(target.wounds).toBe(1);
+  expect(() => pair(actor, target, "Golpe do familiar")).toThrow();
 });

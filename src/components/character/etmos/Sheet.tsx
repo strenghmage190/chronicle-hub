@@ -30,6 +30,8 @@ import { Meters } from "./Meters";
 import { Familiar, Study } from "./Modules";
 import { Workshop } from "./Workshop";
 import { braceUses, receiveHit, earn, nextDay } from "@/lib/systems/etmosModules";
+import { defense } from "@/lib/systems/etmosScene";
+import { Interaction } from "./Actions";
 import { Grimoire } from "./Grimoire";
 
 export default function Sheet({ characterId: id }: { characterId: string }) {
@@ -128,7 +130,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
       <p>
         {char.concept} · {char.playerName}
       </p>
-      <p>Defesa física · DT {6 + 2 * skills(d).filter((k) => k === "Aparar").length}</p>
+      <p>Defesa física · DT {defense(d)}</p>
       <p>
         {d.origins.join(" · ")} {d.totem}
       </p>
@@ -244,6 +246,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
   const right = (
     <div className="et-studio">
       <small>FORMAÇÃO / {proezas ? "PROEZAS" : "HABILIDADES"}</small>
+      <Interaction {...{ d, change }} disabled={busy || !editable} />
       <Workshop {...{ d, change }} disabled={busy || !editable} />
       {campaign.etmosFamiliar && (
         <Familiar key={d.familiar + d.bond} {...{ d, change }} disabled={busy || !editable} />
@@ -373,6 +376,9 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
       leftColumn={left}
       centerColumn={
         <Grimoire
+          key={cid + id}
+          variants={campaign}
+          change={change}
           familiars={!!campaign.etmosFamiliar}
           studyEnabled={!!campaign.etmosStudy}
           {...{ d, proezas, editable, run, busy, roll, id }}
@@ -406,7 +412,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
                   <input value={concept} maxLength={180} onChange={(e) => setConcept(e.target.value)} />
                 </label>
                 <ImageUpload value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
-                <Editor data={draft} set={setDraft} proezas={proezas} />
+                <Editor lineages={campaign.etmosLineages} data={draft} set={setDraft} proezas={proezas} />
                 <button
                   onClick={() => {
                     setDraft(null);

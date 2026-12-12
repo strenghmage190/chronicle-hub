@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { carried, consumeParticles } from "@/lib/systems/etmosItems";
-import { cast, casting, grades, limits, type Etmos, type Phrase } from "@/lib/systems/etmos";
+import { prepare, scenario, settle, type Variants } from "@/lib/systems/etmosScene";
+import { costs, cast, casting, grades, limits, type Etmos, type Phrase } from "@/lib/systems/etmos";
 import { contextual, defaults, alive, totemic } from "@/lib/systems/etmosModules";
 import { vocabulary, complements, codeOf, skills, composeWords } from "@/lib/systems/etmosLexicon";
 import { rollEtmos } from "@/lib/dice/etmos";
@@ -11,6 +12,8 @@ import { Card } from "./Editor";
 
 export function Grimoire({
   d: record,
+  variants,
+  change,
   familiars,
   studyEnabled,
   proezas,
@@ -25,6 +28,8 @@ export function Grimoire({
 }: {
   name: string;
   d: Etmos;
+  variants: Variants;
+  change: (fn: (d: Etmos) => Etmos) => void;
   familiars: boolean;
   studyEnabled: boolean;
   proezas: boolean;
@@ -66,7 +71,10 @@ export function Grimoire({
     [other, setOther] = useState("Corpo"),
     [rollOther, setRollOther] = useState(false);
   const combined = proezas && compound;
-  const grade = combined ? Math.max(primary, secondary) : primary;
+  const [source, setSource] = useState(""),
+    [affinity, setAffinity] = useState(false),
+    [capacity, setCapacity] = useState(record.capacity),
+    [replace, setReplace] = useState(false);
   const magic = type === "Magia" || !proezas;
   const attribute = magic
     ? "Conjuração"
@@ -87,6 +95,12 @@ export function Grimoire({
   const words = magic
     ? composed.words
     : [type, ...trained.filter((k) => d.rudiments.includes(k))].join(" · ");
+  const key = (p: Phrase) => JSON.stringify([p.words, p.intent, p.grade]);
+  const scene = { key: key({ words, intent: intent.trim(), grade: primary }), source, affinity };
+  const active = magic ? variants : {};
+  const variant = scenario(record, active, scene, primary);
+  const grade = combined ? Math.max(variant.grade, secondary) : variant.grade;
+  const focus = !!active.etmosFocus;
   const whisper = magic && silent && skills(d).includes("Conjuração silenciosa");
   const learning = !!(term && magic && [a, b, ...suffix, target].includes(term));
   const temporary = magic
@@ -106,13 +120,22 @@ export function Grimoire({
         };
   function resolve(v: Etmos) {
     return magic
-      ? contextual(v, grade, options, learning, compound, whisper, proezas)
+      ? contextual(
+          v,
+          grade,
+          active.etmosScarcity && options.place === "Fantástico"
+            ? { ...options, place: "Zona" }
+            : options,
+          learning,
+          combined,
+          whisper,
+          proezas,
+        )
       : { ...casting(v, grade, proezas, compound, false, type === "Física"), blocked: false, refund: 0 };
   }
   const rule = resolve(record);
   const ready = (!magic || !!(a && b && !composed.error)) && !!intent.trim();
-  const phrase = { words, intent: intent.trim(), grade, parts: suffix, derived: target };
-  const key = (p: Phrase) => JSON.stringify([p.words, p.intent, p.grade]);
+  const phrase = { words, intent: intent.trim(), grade: primary, parts: suffix, derived: target };
   const choose = (p: Phrase) => {
     const [verb, ...tail] = p.words.split(" ");
     const first = d.actions.find((t) => codeOf(t) === verb.slice(0, 2).toUpperCase());
@@ -138,10 +161,10 @@ export function Grimoire({
   function save() {
     run(async () => {
       await commitEtmos(campaign, id, (current) => ({
-        ...current,
+        ...(active.etmosPrepared ? prepare(current, scene.key, primary) : current),
         spells: [...current.spells.filter((p) => key(p) !== key(phrase)), phrase],
       }));
-      setStatus("Frase guardada.");
+      setStatus(active.etmosPrepared ? "Frase preparada." : "Frase guardada.");
     });
   }
   function apply() {
@@ -151,7 +174,9 @@ export function Grimoire({
       const message = [
         words,
         grades[grade],
-        "+" + rule.cost + " Estresse",
+        "+" +
+          (rule.cost + (result.effect ? 0 : rule.refund)) +
+          (focus ? " desgaste do totem" : " Estresse"),
         dice ? "Fadiga " + dice.dice.join(" + ") + " contra " + rule.check : "",
         result.data.dead
           ? "Efeito realizado · morte após a ação"
@@ -166,6 +191,11 @@ export function Grimoire({
         id,
         (current) => {
           if (
+            scenario(current, active, scene, primary).error ||
+            (focus &&
+              (current.wear !== record.wear ||
+                current.capacity !== record.capacity ||
+                current.totem !== record.totem)) ||
             current.studying !== record.studying ||
             JSON.stringify(carried(current).map((x) => [x.id, x.particle])) !==
               JSON.stringify(carried(record).map((x) => [x.id, x.particle])) ||
@@ -176,9 +206,11 @@ export function Grimoire({
           )
             throw Error("A ficha mudou. Confira o custo.");
           const castResult = cast(current, rule, dice?.total ?? null);
-          if (!castResult.effect)
-            return { ...castResult.data, stress: castResult.data.stress + rule.refund };
-          return consumeParticles(castResult.data, temporary);
+          const cost = rule.cost + (castResult.effect ? 0 : rule.refund);
+          const paid = { ...castResult.data, stress: current.stress + (focus ? 0 : cost) };
+          const next = magic ? settle(paid, variants, scene, cost) : paid;
+          if (!castResult.effect) return { ...next, shareLeft: 0 };
+          return consumeParticles(next, temporary);
         },
         {
           rollerUid: uid,
@@ -187,7 +219,13 @@ export function Grimoire({
           rollType: "etmos_cast",
           label: words,
           summary: message,
-          details: { characterId: id, grade, cost: rule.cost, dice: dice?.dice ?? [] },
+          details: {
+            characterId: id,
+            grade,
+            cost: rule.cost + (result.effect ? 0 : rule.refund),
+            focus,
+            dice: dice?.dice ?? [],
+          },
           outcome: result.effect ? "success" : "failure",
         },
       );
@@ -386,7 +424,8 @@ export function Grimoire({
                 </optgroup>
               </select>
             </label>
-            {["Santuário", "Totem"].includes(options.place) && (
+            {(["Santuário", "Totem"].includes(options.place) ||
+              (active.etmosScarcity && options.place === "Fantástico")) && (
               <label>
                 Rank · adicional acima de Trivial
                 <input
@@ -423,37 +462,129 @@ export function Grimoire({
           </fieldset>
         </details>
       )}
+      {active.etmosSource && (
+        <fieldset>
+          <label>
+            Fonte específica da magia
+            <input
+              maxLength={80}
+              value={source}
+              placeholder="Ex. água da cisterna da escola"
+              onChange={(e) => setSource(e.target.value)}
+            />
+          </label>
+          {d.drained.length > 0 && (
+            <>
+              <p>Usadas nesta cena · {d.drained.join(", ")}</p>
+              <button
+                disabled={!editable || busy}
+                onClick={() => change((v) => ({ ...v, drained: [], shareLeft: 0, accept: 0 }))}
+              >
+                Nova cena · renovar fontes
+              </button>
+            </>
+          )}
+        </fieldset>
+      )}
+      {focus && (
+        <fieldset disabled={!editable || busy}>
+          <strong>
+            {d.totem || "Defina o Totem em Editar ficha"} · desgaste {d.wear}/{d.capacity + d.Alma}
+          </strong>
+          <label>
+            <input type="checkbox" checked={affinity} onChange={(e) => setAffinity(e.target.checked)} />{" "}
+            Afinidade do totem · reduzir um grau
+          </label>
+          <details>
+            <summary>Configurar ou substituir totem</summary>
+            <label>
+              Capacidade base + Alma ({d.Alma})
+              <input
+                type="number"
+                min={0}
+                value={capacity}
+                onChange={(e) => setCapacity(+e.target.value)}
+              />
+            </label>
+            <button
+              disabled={!Number.isSafeInteger(capacity) || capacity < 0}
+              onClick={() => change((v) => ({ ...v, capacity }))}
+            >
+              Salvar capacidade
+            </button>
+            <button
+              onClick={() => {
+                if (!replace) return setReplace(true);
+                change((v) => ({ ...v, wear: 0 }));
+                setReplace(false);
+              }}
+            >
+              {replace ? "Confirmar troca e zerar desgaste" : "Substituir totem"}
+            </button>
+          </details>
+        </fieldset>
+      )}
+      {active.etmosPrepared && (
+        <strong>
+          Preparadas · {d.prepared.length}/{d.Mente}
+        </strong>
+      )}
       {temporary.length > 0 && <strong>Do inventário · {temporary.join(" · ")}</strong>}
       {learning && <strong>Em estudo · {term} · Estresse ×3</strong>}
       <output aria-live="polite">
-        {rule.allowed
-          ? "+" +
-            rule.cost +
-            " Estresse · saldo " +
-            (d.stress + rule.cost) +
-            "/" +
-            limits(d).stress +
-            (rule.exceed ? " · Exceder os limites" : "")
-          : rule.blocked
-            ? "Confira o vínculo e a proteção no Mundano"
-            : "Complexidade acima do limite"}
+        {variant.error ||
+          (rule.allowed
+            ? focus
+              ? grades[grade] +
+                " · +" +
+                rule.cost +
+                " desgaste · " +
+                (d.wear + rule.cost) +
+                "/" +
+                (d.capacity + d.Alma) +
+                (d.wear + rule.cost >= d.capacity + d.Alma ? " · quebra" : "")
+              : "+" +
+                rule.cost +
+                " Estresse · saldo " +
+                (d.stress + rule.cost) +
+                "/" +
+                limits(d).stress +
+                (rule.exceed ? " · Exceder os limites" : "")
+            : rule.blocked
+              ? "Confira o vínculo e a proteção no Mundano"
+              : "Complexidade acima do limite")}
       </output>
       {editable && (
         <>
           <div className="et-row">
             <button
               className="et-mark"
-              disabled={!ready || busy || !rule.allowed || d.dead || d.wounds > limits(d).wounds}
+              disabled={
+                !ready ||
+                busy ||
+                !!variant.error ||
+                !rule.allowed ||
+                d.dead ||
+                d.wounds > limits(d).wounds
+              }
               onClick={() => setConfirm(true)}
             >
               {magic ? "Conjurar" : "Executar"}
             </button>
             {magic && (
               <button
-                disabled={!ready || busy || combined || learning || temporary.length > 0}
+                disabled={
+                  !ready ||
+                  busy ||
+                  combined ||
+                  learning ||
+                  temporary.length > 0 ||
+                  (!!active.etmosPrepared &&
+                    (d.prepared.includes(scene.key) || d.prepared.length >= d.Mente))
+                }
                 onClick={save}
               >
-                Guardar frase
+                {active.etmosPrepared ? "Preparar · +" + costs[primary] + " Estresse" : "Guardar frase"}
               </button>
             )}
             <button
@@ -472,6 +603,7 @@ export function Grimoire({
         <div key={key(p)} className="et-row">
           <button onClick={() => choose(p)}>
             {p.words} · {grades[p.grade]}
+            {variants.etmosPrepared && d.prepared.includes(key(p)) ? " · preparada" : ""}
             <br />
             {p.intent}
           </button>
@@ -482,6 +614,7 @@ export function Grimoire({
                 run(() =>
                   commitEtmos(campaign, id, (current) => ({
                     ...current,
+                    prepared: current.prepared.filter((k) => k !== key(p)),
                     spells: current.spells.filter((x) => key(x) !== key(p)),
                   })),
                 )
@@ -500,14 +633,20 @@ export function Grimoire({
           <p>
             {intent} · {grades[grade]}
           </p>
-          <p>Registrar a ação na mesa e somar {rule.cost} de Estresse?</p>
+          <p>
+            Registrar a ação na mesa e somar {rule.cost} de {focus ? "desgaste ao totem" : "Estresse"}?
+          </p>
           {rule.check !== null && (
             <p>
               Fadiga · 2d6 acima de {rule.check} causa{" "}
               {rule.check === d.Corpo + 3 ? "morte após o efeito" : "falha da ação"}.
             </p>
           )}
-          <button className="et-mark" disabled={busy || !editable || !rule.allowed} onClick={apply}>
+          <button
+            className="et-mark"
+            disabled={busy || !editable || !!variant.error || !rule.allowed}
+            onClick={apply}
+          >
             Confirmar ação
           </button>
         </div>

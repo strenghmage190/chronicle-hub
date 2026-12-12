@@ -25,8 +25,8 @@ export function defense(d: Etmos) {
 // Base pp. 78, 144; Módulos pp. 9, 17–18. O portador fornece a carga, o alvo recebe o efeito.
 export function pair(a: Etmos, b: Etmos, e: Effect, amount = 1, targetId = "", proezas = false) {
   if (!awake(a) || b.dead) throw Error("Confira a consciência do orador e a condição do alvo.");
-  let actor = { ...a },
-    target = { ...b };
+  const actor = { ...a };
+  let target = { ...b };
   if (e === "Inspirar") {
     if (!skills(a).includes("Inspirador") || b.inspired || a.interaction)
       throw Error("Requer Inspirador, interação disponível e alvo ainda não inspirado hoje.");
