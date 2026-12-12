@@ -1,17 +1,11 @@
 import type { User } from "firebase/auth";
 import { initializeApp, deleteApp } from "firebase/app";
-import {
-  connectFirestoreEmulator,
-  doc,
-  getDocFromServer,
-  getFirestore,
-  updateDoc,
-} from "firebase/firestore";
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, updateDoc } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
 import { createCharacter } from "./characters";
 import { logSecretDiceRoll } from "./dice";
-import { applyEtmosPair, commitEtmos } from "./etmos";
+import { applyEtmosPair, commitEtmos, classEffort } from "./etmos";
 import { normalizeEtmos, initialEtmos, adjust } from "../systems/etmos";
 import { receivedItem, activateItem } from "../systems/etmosItems";
 import { sampleEtmos } from "../systems/etmosLexicon";
@@ -166,6 +160,16 @@ it.skipIf(!host)(
         stress: 2,
       });
       db = gm.connection;
+      await classEffort(id, [char, friend], false);
+      expect((await getDocFromServer(doc(db, path))).get("systemData.effort")).toBe(7);
+      db = player.connection;
+      await expect(classEffort(id, [char, friend], true)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      db = gm.connection;
+      expect((await getDocFromServer(doc(db, path))).get("systemData.effort")).toBe(7);
+      await classEffort(id, [char, friend], true);
+      expect((await getDocFromServer(doc(db, path))).get("systemData.effort")).toBe(0);
       const secret = await logSecretDiceRoll(id, { ...log, rollerUid: gm.user.uid });
       await expect(
         getDocFromServer(doc(player.connection, "campaigns", id, "secretDiceLogs", secret)),

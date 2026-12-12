@@ -57,8 +57,7 @@ export async function applyEtmosPair(
   const refs = [actorId, targetId].map((id) => doc(room, "characters", id));
   await runTransaction(db, async (tx) => {
     const [settings, a, b] = await Promise.all([tx.get(room), tx.get(refs[0]), tx.get(refs[1])]);
-    if ([settings, a, b].some((s) => s.get("system") !== "etmos"))
-      throw Error("Confira as fichas de Etmos.");
+    if ([settings, a, b].some((s) => s.get("system") !== "etmos")) throw Error("Confira as fichas de Etmos.");
     if (effect === "Golpe do familiar" && !settings.get("etmosFamiliar"))
       throw Error("Familiares desativados.");
     const current = [a, b].map((s) => normalizeEtmos(s.get("systemData")));
@@ -67,5 +66,19 @@ export async function applyEtmosPair(
     const result = pair(current[0], current[1], effect, amount, targetId, !!settings.get("etmosProezas"));
     patchEtmos(tx, refs[0], current[0], result.actor);
     patchEtmos(tx, refs[1], current[1], result.target);
+  });
+}
+
+// A virada do dia afeta apenas Empenho. A ficha controla os demais efeitos diários.
+export async function classEffort(campaign: string, ids: string[], reset: boolean) {
+  const db = requireFirebaseDb();
+  const refs = Array.from(new Set(ids), (id) => doc(db, "campaigns", campaign, "characters", id));
+  await runTransaction(db, async (tx) => {
+    const snapshots = await Promise.all(refs.map((ref) => tx.get(ref)));
+    for (const snap of snapshots) {
+      if (snap.data()?.system !== "etmos") throw Error("Confira a turma antes de continuar.");
+      const d = normalizeEtmos(snap.data()?.systemData);
+      patchEtmos(tx, snap.ref, d, { ...d, effort: reset ? 0 : d.effort + 1 });
+    }
   });
 }

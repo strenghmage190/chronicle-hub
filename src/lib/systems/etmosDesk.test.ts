@@ -1,0 +1,45 @@
+import { it, expect } from "vitest";
+import { bestiary, creature, rollOrder, schedule, eventRoll, advanceTurn, complexity } from "./etmosDesk";
+it("monta períodos e trata a ausência de pares", () => {
+  expect(schedule("Exames").map((x) => x.name)).toEqual(["Aula", "Aula", "Extracurricular", "Tempo livre"]);
+  expect(schedule("Excursão")).toHaveLength(2);
+  expect(schedule("Semana de palestras")).toHaveLength(3);
+  const values = [0, 0.9];
+  expect(eventRoll(1, () => values.shift()!).band).toBe(-1);
+  for (const n of [2, 3, 4, 5, 6]) {
+    const dice = Array.from({ length: 6 }, (_, i) => (i < n ? 0 : i / 6));
+    expect(eventRoll(3, () => dice.shift()!).band).toBe(Math.min(n - 2, 3));
+  }
+});
+it("distingue fichas base, variantes e limites", () => {
+  expect(bestiary).toHaveLength(21);
+  expect(bestiary.filter((b) => b.custom)).toHaveLength(5);
+  expect(creature(bestiary[0], "c").sceneResources?.map((r) => r.max)).toEqual([7, 6]);
+  expect([0, 1, 2, 3, 4, 5, 6].map(complexity)).toEqual([
+    "Regular",
+    "Regular",
+    "Difícil",
+    "Difícil",
+    "Complexa",
+    "Complexa",
+    "Milagre",
+  ]);
+});
+it("desempata a favor do jogador, renova a reação na entrada e mantém condições", () => {
+  const npc = creature(bestiary[0], "npc");
+  const pc = { ...npc, id: "a", characterId: "p", kind: "pc" as const, sceneResources: undefined };
+  const entries = rollOrder(
+    [npc, pc],
+    [{ id: "p", systemData: { Corpo: 0, practice: ["Pronto para ação"] } }],
+    () => 0,
+  );
+  expect(entries.map((e) => [e.id, e.initiative])).toEqual([
+    ["a", 5],
+    ["npc", 5],
+  ]);
+  entries.forEach((e) => (e.conditions = ["Reação usada", "Cansado"]));
+  const s = advanceTurn({ entries, active: true, round: 1, turnIndex: 1, sceneName: "Aula" });
+  expect(s.round).toBe(2);
+  expect(s.entries[0].conditions).toEqual(["Cansado"]);
+  expect(s.entries[1].conditions).toContain("Reação usada");
+});

@@ -12,6 +12,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 
+const EtmosDesk = dynamic(()=>import("./EtmosDesk"));
 const EtmosScene = dynamic(()=>import("./EtmosScene"));
 const EnemyForgeWizard = dynamic(
   () => import("@/components/wiki/studio/EnemyForgeWizard").then((m) => m.EnemyForgeWizard),
@@ -114,6 +115,11 @@ const BeyondersEncounter = dynamic(() => import("./BeyondersEncounter"));
 
 
 export function SessionDashboard() {
+  const { campaign, member } = useCampaign();
+  return <SessionWorkspace key={JSON.stringify([campaign.id,member.uid,member.role])} />;
+}
+
+function SessionWorkspace() {
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const router = useRouter();
@@ -735,6 +741,9 @@ export function SessionDashboard() {
           </div>
         ) : masterActions}
       </header>}
+      {campaignSystem==="etmos" && <div hidden={tableTab!=="Mesa & jogadores"}>
+        <EtmosDesk cid={campaign.id} chars={characters.filter(c=>c.system==="etmos")} proezas={!!campaign.etmosProezas}/>
+      </div>}
       {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
       {isStoryteller && !combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&
         <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} uid={member.uid} />}
