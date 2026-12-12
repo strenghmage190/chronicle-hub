@@ -197,7 +197,7 @@ export function PlayerMapToolbar({
       icon: Layers,
       pressed: placingMode === "polygon" || placingMode === "zone",
       onClick: () => {
-        onResetDrafts();
+        onResetDrafts?.();
         onChangePlacingMode(placingMode === "polygon" ? "none" : "polygon");
       },
     },
@@ -390,7 +390,7 @@ export function PlayerMapToolbar({
                 <button
                   type="button"
                   onClick={() => {
-                    onResetDrafts();
+                    onResetDrafts?.();
                     onChangePlacingMode(placingMode === "route" ? "none" : "route");
                   }}
                   className={cn(toolButton, placingMode === "route" && activeTool)}
