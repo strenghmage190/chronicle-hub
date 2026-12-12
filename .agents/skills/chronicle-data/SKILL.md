@@ -1,6 +1,6 @@
 ---
 name: chronicle-data
-description: Planejar, implementar ou revisar assinaturas Firestore, cache, patches concorrentes, custos de leitura, índices, carregamento sob demanda e tamanho do bundle no Chronicle Hub. Use também para modularizar páginas pesadas. Permissões pertencem a chronicle-security e matemática de RPG a chronicle-rules.
+description: Otimizar assinaturas, cache, leituras, índices, gravações concorrentes e carregamento do bundle no Chronicle Hub.
 ---
 
 # Dados e carregamento
@@ -18,12 +18,7 @@ Consulte pelo grafo apenas o caminho da mudança, da tela ao helper e ao teste. 
 
 ## Gravações concorrentes
 
-| Operação | Estratégia e evidência |
-|---|---|
-| Campo independente | Envie apenas caminhos alterados com [changedSheetFields](../../../src/lib/systems/sheetPatch.ts) ou [diffAssimilacaoFields](../../../src/lib/systems/assimilacaoPatch.ts). Um debounce nunca deve regravar todo o documento ou `systemData`. |
-| Valor que depende do saldo, teto ou outra leitura | Releia e recalcule em `runTransaction`. Use operação atômica simples apenas quando ela preservar a regra. Mantenha sorteios, avisos e efeitos externos fora de callbacks repetíveis. |
-| Lista editada por dois clientes | Arrays são gravados como campo inteiro. Compare a versão inicial, a edição e a versão atual por ID estável com `mergeSheetRows` quando aplicável. Verifique inclusão, edição e remoção simultâneas. |
-| Rajada de cliques no Escudo | Em [SessionResources](../../../src/lib/firebase/sessionResources.ts), reaplique as operações em ordem. Com saldo 9 de 10, +5 e depois −1 termina em 9. Somar os cliques antes do limite daria 10. |
+Para gravações, escolha a estratégia na [tabela de concorrência](references/concorrencia.md).
 
 Valide recursivamente o payload antes de gravar. Omita campos opcionais ausentes. Use `null` só para limpeza permitida pelo contrato. Rejeite `undefined` em arrays sem deslocar posições. Preserve zero, falso, timestamps, referências e sentinelas do Firestore. Se uma gravação falhar, reverta apenas sua parte, preserve alterações posteriores e informe o usuário.
 
@@ -33,6 +28,10 @@ Valide recursivamente o payload antes de gravar. Omita campos opcionais ausentes
 - Compare a rota fria, a abertura do recurso e a reabertura. Registre bytes de JavaScript transferidos e requisições antes e depois com a mesma configuração. O lobby não deve buscar os recursos de todos os sistemas. Reserve a geometria da região pendente e preserve os rascunhos.
 - Ao aproximar-se de 400–500 linhas, revise responsabilidades em páginas como `TerritoryMapHub` e `SessionDashboard`. Extraia consultas, operações puras e painéis com ciclo próprio quando isso reduzir acoplamento. Não divida por contagem de linhas nem replique listeners nos filhos. Para custo de pintura, siga o [orçamento de GPU](../../../docs/veu/componentes.md#orçamento-de-gpu-e-leitura-em-preto-e-branco).
 
+## Regressões proibidas
+
+- ❌ Dez consultas simultâneas para a mesma contagem → ✅ compartilhar a requisição no mesmo escopo de acesso e invalidar na troca de conta.
+
 ## Evidência específica
 
-Escolha apenas o teste afetado entre `src/lib/firebase/liveStore.test.ts`, `src/lib/firebase/sessionResources.test.ts`, `src/lib/systems/sheetPatch.test.ts` e `src/lib/systems/assimilacaoPatch.test.ts`. Conforme a mudança, simule duas inscrições, saída e retorno no TTL, expiração, falha e reconexão ou edições simultâneas. Conclua com o [QA comum](../../../AGENTS.md#qa-comum).
+Escolha apenas o teste afetado entre `src/lib/firebase/liveStore.test.ts`, `src/lib/firebase/sessionResources.test.ts`, `src/lib/systems/sheetPatch.test.ts` e `src/lib/systems/assimilacaoPatch.test.ts`. Conforme a mudança, simule duas inscrições, saída e retorno no TTL, expiração, falha e reconexão ou edições simultâneas. Conclua com o [QA comum](../../../AGENTS.md#qa-comum) e `npm run verify`.

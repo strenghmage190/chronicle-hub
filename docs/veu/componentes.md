@@ -183,7 +183,7 @@ Mantenha navegação e barra lateral no lugar. Reserve o espaço da região pend
 | V20 | Filigrana fecha o canto | Nenhuma disciplina · Adicionar disciplina | Margem do códice · Disciplina adicionada |
 | Livre | Traço do tema marca a régua | Nenhum recurso · Criar recurso | Marca do tema · Recurso criado |
 
-Escolha os verbos no [dicionário de voz](../../.agents/skills/chronicle-craft/SKILL.md#voz-dos-controles). Adapte o exemplo ao fluxo existente. Anuncie uma confirmação com `role="status"` sem roubar foco. Erro que exige correção fica junto ao campo, associado por `aria-describedby`, mesmo após o aviso temporário sumir. Guarde nomes de serviços, variáveis e rastros de erro no diagnóstico interno. Sem efeitos, preserve texto e símbolo.
+Escolha os verbos no [dicionário de voz](glossario.md). Adapte o exemplo ao fluxo existente. Anuncie uma confirmação com `role="status"` sem roubar foco. Erro que exige correção fica junto ao campo, associado por `aria-describedby`, mesmo após o aviso temporário sumir. Guarde nomes de serviços, variáveis e rastros de erro no diagnóstico interno. Sem efeitos, preserve texto e símbolo.
 
 ## Do papel à mesa
 

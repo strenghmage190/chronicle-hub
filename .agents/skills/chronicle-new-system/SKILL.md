@@ -1,6 +1,6 @@
 ---
 name: chronicle-new-system
-description: Planejar, prototipar ou integrar um RPG novo ao Chronicle Hub, do livro ao Atlas e ao registro em produção. Use para novos sistemas ou auditoria da integração completa. Para ajustar um RPG existente, use o roteador do projeto.
+description: Integrar um RPG novo ao Chronicle Hub, do livro à produção, ou planejar as fases de um novo sistema como Etmos. Para ajustes em RPG existente use a skill da área.
 ---
 
 # Adicionar um sistema ao Chronicle Hub
@@ -28,6 +28,10 @@ Leia [Sistemas e extensões](../../../docs/sistemas-e-extensoes.md). Identifique
 - Siga [ui](../chronicle-ui/SKILL.md). Ligue tema em [tokens](../../../src/styles/tokens-themes.css) e folha dedicada. Percorra seletor, WizardShell, SheetCockpitLayout, DiceDrawerPanel, SessionDashboard, GroupSheetHub, compêndio e exportação. Confira também histórico e minificha. Carregue recursos pesados na primeira abertura.
 - Registre no /devkit exemplos de recursos, ficha e minificha. Compare criação, leitura, edição, gravação e reabertura com a mesma personagem.
 
+## Regressões proibidas
+
+- ❌ Liberar ID apenas no seletor → ✅ validar criação, persistência, log de dados e reabertura antes de disponibilizar a campanha.
+
 ## 5. Evidências
 
-Aplique o [QA comum](../../../AGENTS.md#qa-comum) e os testes afetados. Confira 375 e 1280 px, foco, movimento reduzido, teclado, texto longo e vazio. Para produção, compare o build com a base via [medidor](../../../scripts/measure-route-js.mjs). Informe o que funciona no Atlas, o que está integrado e o que depende de implantação ou de decisão de regra.
+Aplique o [QA comum](../../../AGENTS.md#qa-comum). Execute `npm run verify` com os testes afetados. Confira 375 e 1280 px, foco, movimento reduzido, teclado, texto longo e vazio. Para produção, compare o build com a base via [medidor](../../../scripts/measure-route-js.mjs). Informe o que funciona no Atlas, o que está integrado e o que depende de implantação ou de decisão de regra.

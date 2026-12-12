@@ -1,6 +1,6 @@
 ---
 name: chronicle-rules
-description: Verificar ou alterar mecânicas do Chronicle Hub em criação, ficha, escudo, combate, rolagens, reservas e progressão. Use para matemática, edições, opcionais e compatibilidade de dados de RPG. Para aparência isolada, use chronicle-ui.
+description: Criar ou alterar fórmulas, rolagens, criação de personagens, combate e ciclos em src/lib/systems/ e src/lib/dice/.
 ---
 
 # Regras da mesa
@@ -11,19 +11,12 @@ description: Verificar ou alterar mecânicas do Chronicle Hub em criação, fich
 4. Compare a mesma entrada na criação, ficha, minificha e combate. Reutilize a função em todos os consumidores, inclusive no pacote Beyonders quando aplicável. Distinga prévia, aplicação e reversão para evitar cobrar duas vezes.
 5. Teste uma ficha antiga sem campos recentes, uma atual e uma com opção ligada e desligada. Preserve zeros, falsos e dados desconhecidos ao normalizar. Confira `favoriteRolls`, `anatomyBody`, `workers` e `optionalRules` conforme o caso. Não grave defaults sobre a ficha ao abrir. Para persistência, siga o [roteador](../../../AGENTS.md#roteador-de-skills).
 
-## Casos que exigem conferência
+Antes de definir o teste, confira os [casos por edição](references/casos.md) e o [vocabulário](../../../docs/veu/glossario.md).
 
-Use os itens como perguntas de regressão. Resolva a expectativa no material adotado antes de codificar.
+## Regressões proibidas
 
-| Sistema e ponto de partida em `src/lib/` | Casos a distinguir |
-|---|---|
-| V5 · `v5/rules.ts`, `dice/engine.ts` | Substituição de dados por Fome, limite da parada e rerrolagem de Vontade excluindo Fome. Compare um par de 10 normal com um contendo Fome, e falha com 1 de Fome contra sucesso com o mesmo 1. Confira Remorso no limite, Máculas excedentes, impedimento, arredondamento por tipo de dano e conversão das três marcas. Preserve os [atos de criação](../../../docs/veu/livros.md#v5-da-criação-à-ficha). |
-| V20 · `systems/v20.ts`, `dice/engine.ts` | Compare nenhum sucesso inicial com 1 natural contra sucessos cancelados até zero. Confira especialidade com 10, sete níveis de Vitalidade, penalidades e gasto por turno conforme Geração. Não importe críticos da V5. |
-| Ordem · `systems/ordem.ts`, `systems/ordemRitualParser.ts` | Teste atributo −1, 0 e +1, quantidade de d20 e maior ou menor face. Separe bônus fixo do multiplicador crítico. Confira DT, PE e SAN permanente no custo paranormal, carga com FOR zero e categoria por patente. Teste Sobrevivente por estágio e `determinationPoints` sem contar PE/SAN duas vezes. |
-| Assimilação · `systems/assimilacao.ts`, `systems/refugeCycle.ts` | Confira símbolos de d6, d10 e d12, limite de Manter, seis faixas e seus tempos de recuperação. No cabo 6 × 4, gastar um ponto do primeiro lado mantém os níveis somando dez. Teste tetos, suscetibilidade, cartas e Pressões Inoportunas separadamente. Compare simulação e aplicação do ciclo. |
-| Beyonders · `systems/beyondersCombatV2.ts`, `systems/beyondersArena.ts` | Confira Maestria e o primeiro dado excedente, Corrupção, extremos de Sequência e Digestão, Atuação e efeitos de Artefatos Selados. Separe os limites da [Balança](../../../docs/veu/componentes.md#balança-da-alma) dos pontos gastos. Respeite `BeyondersPermissions` por jogador. |
-| Livre · `systems/generic.ts`, `dice/formula.ts` | Confira `validateDiceFormula`, entrada incompleta, limites de execução e resultado reproduzível. Preserve unidade e limites definidos pela mesa. |
+- ❌ “Conjurar · undefined PE” → ✅ distinguir custo ausente de zero e testar o valor na ficha e no Escudo.
 
 ## Evidência de entrega
 
-Para rolagens consulte `src/lib/dice/engine.test.ts` e para o ciclo `src/lib/systems/refugeCycle.test.ts`. Inclua limite, vizinhos, entrada inválida, exceção opcional e regressão. Informe fonte, entrada, esperado e obtido. Conclua com o [QA comum](../../../AGENTS.md#qa-comum).
+Para rolagens consulte `src/lib/dice/engine.test.ts` e para o ciclo `src/lib/systems/refugeCycle.test.ts`. Inclua limite, vizinhos, entrada inválida, exceção opcional e regressão. Informe fonte, entrada, esperado e obtido. Conclua com o [QA comum](../../../AGENTS.md#qa-comum) e `npm run verify`.

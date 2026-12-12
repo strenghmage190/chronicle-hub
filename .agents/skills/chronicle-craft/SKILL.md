@@ -1,9 +1,14 @@
 ---
 name: chronicle-craft
-description: Define a direção de arte, composição, materiais, gestos e referências de telas, fichas, mapas e componentes do Chronicle Hub por sistema de RPG.
+description: Planejar direção de arte, composição, gestos e referências do Chronicle Hub em docs/veu/. Para implementar TSX ou CSS, consulte chronicle-ui.
 ---
 
 # Chronicle Craft
+
+## Escolha o escopo
+
+- **Modo Cirúrgico** · Para correção ou pedido pontual, mexa apenas no alvo e em dependências indispensáveis. Preserve layout, tema e comportamento adjacente. Pule a pesquisa e a exploração de alternativas.
+- **Modo Estúdio** · Para tela nova ou redesenho solicitado, abra o Atlas, compare duas composições e valide a escolhida no laboratório ou /devkit. As etapas 1 e 2 abaixo pertencem a este modo.
 
 Parta da [identidade em jogo](../../../DESIGN.md#identidade-em-jogo) e do [gesto e leitura](../../../DESIGN.md#gesto-único-e-leitura). Para tokens, TSX, acessibilidade e integração, use [chronicle-ui](../chronicle-ui/SKILL.md).
 
@@ -21,20 +26,12 @@ Quando faltar uma fotografia, gravura ou textura importante, confira o acervo e 
 
 Aplique a direção camaleônica do Véu em `DESIGN.md`, seção 3. No lobby, mantenha a base neutra e antecipe cada universo na própria capa. Dentro da mesa, parta de um gesto real. Se duas telas usam o mesmo grafo, por exemplo, V5 pode privilegiar o vínculo entre pessoas e Ordem pode privilegiar o exame de uma pista. Reuse o motor e desenhe a interação certa para cada caso.
 
-Em criações e redesenhos, compare mentalmente duas composições com hierarquias diferentes. Escolha pela tarefa mais frequente e pelo conteúdo real. Em ajustes pontuais, preserve a composição que já funciona.
+Escolha a composição pela tarefa mais frequente e pelo conteúdo real.
 
 - Defina o primeiro olhar, a próxima ação e o que pode ficar no Inspector ou no Modo Edição. Em uma lista densa, explore alinhamento, recuo e ritmo entre linhas antes de encaixotar cada item.
 - Escolha uma característica do sistema que mude a organização da tela. Reaproveite essa linguagem da criação à ficha. Os exemplos abaixo são possibilidades.
 
-| Contexto | Experimento de composição e cor |
-|---|---|
-| Hub e Wiki | Deixe a imagem do capítulo ocupar a margem do verbete. Traga uma cor da capa para o índice ativo. Sem imagem, componha uma abertura tipográfica com data e título em escalas distintas. |
-| V5 | Corte o retrato junto à lombada escura da página, alinhe o nome em osso ao olhar e concentre o carmesim na Fome. Trate Pilares como fotos anotadas. |
-| V20 | Faça uma página de códice com colunas de perícias e gotas de sangue rubi. Use o Ankh em marca d’água no espaço livre. |
-| Ordem | Faça as abas do dossiê organizarem as seções. Use tinta azul-petróleo na indexação e um carimbo para o estado da missão. Confira Ardósia e Papel Manila. |
-| Assimilação | Ancore as anotações na prancha anatômica. Diferencie terreno em musgo e marcas de desgaste em ferrugem. |
-| Beyonders | Ponha a carta em primeiro plano sobre azul profundo. Ligue etapas por uma constelação prateada. O latão pode aparecer só na gravação do arcano. |
-| Livre | Deixe o recurso prioritário da mesa definir a escala. Compare uma régua ciano em Cyber-Noir com uma inscrição em argila em Dark Fantasy. |
+Para uma cena nova, escolha o contexto nos [exemplos de composição](references/composicao.md).
 
 Em mudanças amplas, comunique brevemente a escolha visual e o efeito esperado no uso. Esclareça dúvidas que mudem o fluxo ou as regras de jogo.
 
@@ -61,18 +58,17 @@ Em [telas de alta densidade](../../../docs/veu/componentes.md#telas-de-alta-dens
 
 ## Voz dos controles
 
-| Universo | Vazio contextual | Vocabulário |
-|---|---|---|
-| Assimilação | Amostra vazia | Registrar, Descartar, Cultivar |
-| Beyonders | Nada inscrito no grimório | Consagrar, Selar, Consultar |
-| Ordem | Sem registros neste protocolo | Arquivar, Analisar, Classificado (estado) |
-| Vampiro V5 e V20 | Nenhum registro na crônica | Selar, Rasurar, Despertar |
-| Livre | Nenhum recurso | Adicionar recurso, Editar |
+Consulte o [glossário por universo](../../../docs/veu/glossario.md) ao escrever ações e estados vazios.
 
 Escolha um verbo que descreva o resultado e uma ação possível no vazio. Use “Excluir definitivamente” quando houver perda irreversível. Mantenha Salvar, Cancelar e mensagens de erro inequívocos. Para V5, consulte [da criação à ficha](../../../docs/veu/livros.md#v5-da-criação-à-ficha).
+
+## Regressões proibidas
+
+- ❌ Título e botão dourado como única identidade → ✅ preservar o objeto do sistema e a hierarquia da tarefa.
+- ❌ “Instintos (■)” → ✅ testar o glifo na fonte carregada e manter o nome legível sem o símbolo.
 
 ## 4. Revisão visual
 
 Oculte mentalmente o título e os botões. O que ainda identifica a cena? Se a mesma grade servir para todos os sistemas trocando apenas a cor, reveja a composição. Em escala de cinza, confira se a seleção e a ação principal continuam reconhecíveis. Em cores, confira se a atmosfera chega ao conteúdo ou ficou restrita aos controles.
 
-Conclua com o [QA comum](../../../AGENTS.md#qa-comum).
+Conclua com o [QA comum](../../../AGENTS.md#qa-comum) e `npm run verify`.

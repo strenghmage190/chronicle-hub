@@ -33,9 +33,15 @@ it("resolve os anexos e caminhos locais a partir do arquivo que os cita", () => 
     for (const entry of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
       if (!entry.endsWith(".md")) continue;
       const file = resolve(dir, entry);
-      for (const [, link] of read(file).matchAll(/\]\(([^)#\s]+)/g)) {
+      for (const [, link, anchor] of read(file).matchAll(/\]\(([^)#\s]+)(?:#([^)]+))?\)/g)) {
         if (/^https?:/.test(link)) continue;
-        expect(existsSync(resolve(dirname(file), link)), `${file} → ${link}`).toBe(true);
+        const target = resolve(dirname(file), link);
+        expect(existsSync(target), `${file} → ${link}`).toBe(true);
+        if (anchor && target.endsWith(".md")) {
+          const headings = [...read(target).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
+            title.toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, "").replaceAll(" ", "-"));
+          expect(headings, `${file} → ${link}#${anchor}`).toContain(anchor);
+        }
       }
     }
   }
