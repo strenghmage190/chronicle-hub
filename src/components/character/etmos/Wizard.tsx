@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
 import { initialEtmos, creationErrors, limits, attributes } from "@/lib/systems/etmos";
-import { sampleEtmos, gifted } from "@/lib/systems/etmosLexicon";
+import { sampleEtmos, trainingErrors, skills } from "@/lib/systems/etmosLexicon";
 import { createCharacter } from "@/lib/firebase/characters";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -42,8 +42,7 @@ export default function Wizard(p: {
       }
     : data;
   const issues = creationErrors(d, proezas);
-  if (d.origins.some((o, i) => gifted[o] && !d.extras[i]))
-    issues.push("Complete a habilidade de origem.");
+  issues.push(...trainingErrors(d));
   if (!name.trim()) issues.unshift("Escolha um nome.");
   const allowed = !!name.trim() && (!issues.length || (p.isStoryteller && house)) && !upload && !busy;
   async function submit() {
@@ -77,9 +76,19 @@ export default function Wizard(p: {
       </p>
       <p>{attributes.map((k) => k + " " + d[k]).join(" · ")}</p>
       <p>
-        Ferimentos 0/{limits(d,proezas).wounds} · Estresse 0/{limits(d,proezas).stress}
+        Ferimentos 0/{limits(d, proezas).wounds} · Estresse 0/{limits(d, proezas).stress}
       </p>
-      <p>{[...d.practice, ...d.theory, ...d.rudiments].join(" · ")}</p>
+      <p>
+        {[
+          ...skills(d),
+          ...d.rudiments,
+          ...d.oral,
+          d.specialty,
+          d.extras[d.origins.indexOf("Afinidade natural")],
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
       <p>{[...d.actions, ...d.objects, ...d.traits].join(" · ")}</p>
     </div>
   );

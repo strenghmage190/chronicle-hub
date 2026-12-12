@@ -1,7 +1,17 @@
 "use client";
 import { useState } from "react";
 import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
-import { cardArt, gifted, labels, origins, rudiments, vocabulary } from "@/lib/systems/etmosLexicon";
+import {
+  cardArt,
+  gifted,
+  skills,
+  elements,
+  subjects,
+  labels,
+  origins,
+  rudiments,
+  vocabulary,
+} from "@/lib/systems/etmosLexicon";
 
 export function Card({ term }: { term: string }) {
   const src = cardArt(term);
@@ -17,6 +27,7 @@ export function Card({ term }: { term: string }) {
     />
   ) : null;
 }
+const grants: Record<string, string[]> = { ...gifted, "Afinidade natural": elements };
 const repeatable = [
   "Aparar",
   "Artesão",
@@ -38,7 +49,7 @@ const repeatable = [
   "Zoologia",
   "Linguista",
   "Treinamento mágico",
-  "Conhecimento em…",
+  ...subjects,
 ];
 export function Editor({
   data: d,
@@ -73,7 +84,12 @@ export function Editor({
             : vocabulary[key];
     const selected = d[key],
       label = key === "rudiments" ? "Rudimentos" : labels[key];
-    const count = key === "rudiments" ? 2 : quotas(d)[key];
+    const count =
+      key === "rudiments"
+        ? 2 +
+          Number(d.actions.length === quotas(d).actions - 1) +
+          Number(d.objects.length === quotas(d).objects - 1 && d.traits.length === quotas(d).traits - 1)
+        : quotas(d)[key];
     const update = (next: string[]) =>
       set({
         ...d,
@@ -149,9 +165,9 @@ export function Editor({
           {group("origins")}
           {d.origins.map(
             (o, i) =>
-              gifted[o] && (
+              grants[o] && (
                 <label key={o}>
-                  {o} · habilidade extra
+                  {o} · {o === "Afinidade natural" ? "elemento" : "habilidade extra"}
                   <select
                     value={d.extras[i] || ""}
                     onChange={(e) =>
@@ -161,8 +177,8 @@ export function Editor({
                       })
                     }
                   >
-                    <option value="">Escolha uma habilidade</option>
-                    {gifted[o].map((s) => (
+                    <option value="">Escolha uma opção</option>
+                    {grants[o].map((s) => (
                       <option key={s}>{s}</option>
                     ))}
                   </select>
@@ -199,6 +215,16 @@ export function Editor({
           </div>
           {group("practice")}
           {group("theory")}
+          {skills(d).includes("Artesão") && (
+            <label>
+              Especialização de Artesão
+              <select value={d.specialty} onChange={(e) => set({ ...d, specialty: e.target.value })}>
+                <option value="">Escolha</option>
+                <option>Alquimista</option>
+                <option>Artífice</option>
+              </select>
+            </label>
+          )}
           {proezas && (
             <>
               {group("rudiments")}
@@ -220,6 +246,24 @@ export function Editor({
             </div>
           </div>
           {partitions.slice(3).map(group)}
+          {skills(d)
+            .filter((x) => x === "Expert em oratória")
+            .map((_, i, list) => (
+              <label key={i}>
+                Expert em oratória · função {i + 1}
+                <select
+                  value={d.oral[i] || ""}
+                  onChange={(e) =>
+                    set({ ...d, oral: list.map((_, j) => (i === j ? e.target.value : d.oral[j] || "")) })
+                  }
+                >
+                  <option value="">Escolha a função</option>
+                  {d.actions.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
         </>
       )}
       {(step === undefined || step === 3) && (

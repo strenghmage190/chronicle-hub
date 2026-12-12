@@ -10,6 +10,7 @@ const has = (d: Etmos, name: string) =>
 export const linked = (d: Etmos) => has(d, "Conjuração Partilhada");
 export const effects = [
   "Inspirar",
+  "Apresentação",
   "Refeição",
   "Refeição · Estresse",
   "Refeição · Ferimentos",
@@ -27,7 +28,12 @@ export function pair(a: Etmos, b: Etmos, e: Effect, amount = 1, targetId = "", p
   if (!awake(a) || b.dead) throw Error("Confira a consciência do orador e a condição do alvo.");
   const actor = { ...a };
   let target = { ...b };
-  if (e === "Inspirar") {
+  if (e === "Apresentação") {
+    if (!skills(a).includes("Artista") || b.concert)
+      throw Error("Requer Artista e espectador sem benefício hoje.");
+    target.concert = true;
+    target.stress = Math.max(0, b.stress - 3);
+  } else if (e === "Inspirar") {
     if (!skills(a).includes("Inspirador") || b.inspired || a.interaction)
       throw Error("Requer Inspirador, interação disponível e alvo ainda não inspirado hoje.");
     actor.interaction = true;

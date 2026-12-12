@@ -27,6 +27,11 @@ export function nextDay(d: Etmos) {
     classReceived: false,
     calm: false,
     inspired: false,
+    concert: false,
+    todayClasses: 0,
+    studied: false,
+    reactions: 0,
+    petAction: "",
     interaction: false,
     strike: 0,
     senseMinutes: 0,
@@ -153,14 +158,26 @@ export function contextual(
 
 export const braceUses = (d: Etmos) =>
   skills(d).includes("Aperfeiçoamento corporal") ? Math.max(0, d.Corpo - 1 - d.braced) : 0;
-export function receiveHit(d: Etmos, hits: number, proezas: boolean, fire: boolean, brace: boolean) {
+export function receiveHit(
+  d: Etmos,
+  hits: number,
+  proezas: boolean,
+  fire: boolean,
+  brace: boolean,
+  element = fire ? "Fogo" : "",
+) {
   const reduced =
     fire && d.items.some((x) => x.active && x.effect === "Proteção Ígnea") ? Math.max(0, hits - 2) : hits;
   if (!reduced) return d;
-  const result = damage(d, reduced, proezas);
+  const affinity = Number(
+    !!element &&
+      d.origins.includes("Afinidade natural") &&
+      d.extras[d.origins.indexOf("Afinidade natural")] === element,
+  );
+  const result = damage(d, reduced, proezas, affinity);
   if (!brace || result.wounds - d.wounds <= 1) return result;
   if (!braceUses(d)) throw Error("Sem usos de Aperfeiçoamento corporal.");
-  return { ...damage(d, reduced, proezas, 1), braced: d.braced + 1 };
+  return { ...damage(d, reduced, proezas, affinity + 1), braced: d.braced + 1 };
 }
 export function divine(d: Etmos) {
   if (!skills(d).includes("Rituais de adivinhação") || d.ritual || d.dead)

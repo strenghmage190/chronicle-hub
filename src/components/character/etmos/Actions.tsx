@@ -1,10 +1,13 @@
 "use client";
 import { useState } from "react";
+import { reactTo } from "@/lib/systems/etmosSchool";
+import { grades } from "@/lib/systems/etmos";
 import { commands, command, linked, type Command } from "@/lib/systems/etmosScene";
 import { categories } from "@/lib/systems/etmosModules";
 import { labels } from "@/lib/systems/etmosLexicon";
 import type { ModuleProps } from "./Workshop";
 export function Interaction({ d, change, disabled }: ModuleProps) {
+  const [grade, setGrade] = useState(1);
   const [link, setLink] = useState(d.link);
   return (
     <details className="et-print">
@@ -16,6 +19,7 @@ export function Interaction({ d, change, disabled }: ModuleProps) {
             change((v) => ({
               ...v,
               interaction: false,
+              reactions: 0,
               strike: 0,
               petAction: "",
               shareLeft: 0,
@@ -26,6 +30,25 @@ export function Interaction({ d, change, disabled }: ModuleProps) {
         >
           Próximo turno
         </button>
+        <label>
+          Defesa · grau da magia
+          <select value={grade} onChange={(e) => setGrade(+e.target.value)}>
+            {grades.map((g, i) => (
+              <option value={i} key={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p>
+          Reações usadas · {d.reactions}. Registre aqui e pague a magia no grimório. A segunda reação
+          exige Agilidade mental e soma 3 de Estresse.
+        </p>
+        {(["Magia", "Ataque"] as const).map((t) => (
+          <button key={t} onClick={() => change((v) => reactTo(v, t, grade))}>
+            Reagir a {t === "Magia" ? "magia" : "ataque comum"}
+          </button>
+        ))}
         {linked(d) && (
           <>
             <label>

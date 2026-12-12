@@ -413,7 +413,13 @@ export function Grimoire({
               Onde está o orador?
               <select
                 value={options.place}
-                onChange={(e) => setContext({ ...context, place: e.target.value })}
+                onChange={(e) =>
+                  setContext({
+                    ...context,
+                    place: e.target.value,
+                    rank: e.target.value === "Totem" ? record.rank : defaults.rank,
+                  })
+                }
               >
                 <option>Fantástico</option>
                 <optgroup label="Mundano">
@@ -548,7 +554,7 @@ export function Grimoire({
                 " Estresse · saldo " +
                 (d.stress + rule.cost) +
                 "/" +
-                limits(d,proezas).stress +
+                limits(d, proezas).stress +
                 (rule.exceed ? " · Exceder os limites" : "")
             : rule.blocked
               ? "Confira o vínculo e a proteção no Mundano"
@@ -565,7 +571,7 @@ export function Grimoire({
                 !!variant.error ||
                 !rule.allowed ||
                 d.dead ||
-                d.wounds > limits(d,proezas).wounds
+                d.wounds > limits(d, proezas).wounds
               }
               onClick={() => setConfirm(true)}
             >

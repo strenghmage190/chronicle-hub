@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { exam, examBonus, opposition, recoveryDT } from "@/lib/systems/etmosSchool";
+import { grades } from "@/lib/systems/etmos";
 import { divine } from "@/lib/systems/etmosModules";
 import { attributes, normalizeEtmos, type Attribute } from "@/lib/systems/etmos";
 import { skills, skillBonus } from "@/lib/systems/etmosLexicon";
@@ -43,28 +45,51 @@ export default function Tray({
   const [last, setLast] = useState<Result | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const recovery = kind === "Recuperação",
+    academic = kind === "Prova" || recovery;
+  const [top, setTop] = useState(16),
+    [own, setOwn] = useState(0),
+    [rival, setRival] = useState(0);
+  const [mine, theirs] = contest && kind === "Conjuração" ? opposition(own, rival) : [0, 0];
+  const opposing = other + theirs;
   const ritual = kind === "Rituais de adivinhação";
   const trait = ritual || kind === "Conjuração" ? "Alma" : kind;
   const attrRoll = attributes.some((a) => a === trait);
-  const base = d ? (attrRoll ? d[trait as Attribute] : skillBonus(d, kind)) : 0;
+  const base = d ? (academic ? examBonus(d) : attrRoll ? d[trait as Attribute] : skillBonus(d, kind)) : 0;
   const [circumstances, setCircumstances] = useState<string[]>([]);
   const available =
-    d && !request?.npcRoll
-      ? skills(d).filter((x) =>
-          [
-            ...(proezas && attrRoll && !ritual && skillBonus(d, x) > 0 ? [x] : []),
-            "Protetor",
-            "Pesquisador",
-            "Fanático por Mundanos",
-            "Fanático por Fantásticos",
-            ...(kind === "Conjuração" ? ["Acuidade mágica"] : []),
-          ].includes(x),
-        )
+    d && !request?.npcRoll && !academic
+      ? [
+          ...d.origins.filter((o) =>
+            [
+              "Memória fotográfica",
+              "Criado em dois mundos",
+              ...(!attrRoll || proezas ? ["Ensino formal mundano", "Criado no Fantástico"] : []),
+            ].includes(o),
+          ),
+          ...(kind === "Conjuração" || contest
+            ? d.oral
+                .slice(0, skills(d).filter((k) => k === "Expert em oratória").length)
+                .filter((x) => d.actions.includes(x))
+                .map((x) => "Expert · " + x)
+            : []),
+          ...skills(d).filter((x) =>
+            [
+              ...(proezas && attrRoll && !ritual && skillBonus(d, x) > 0 ? [x] : []),
+              "Protetor",
+              "Pesquisador",
+              "Fanático por Mundanos",
+              "Fanático por Fantásticos",
+              ...(kind === "Conjuração" ? ["Acuidade mágica"] : []),
+            ].includes(x),
+          ),
+        ]
       : [];
   const applied = [...new Set(available.filter((x) => circumstances.includes(x)))];
-  const points = (x: string) => (d ? skillBonus(d, x) || 1 : 1);
+  const points = (x: string) =>
+    x.startsWith("Expert ·") || x === "Memória fotográfica" ? 2 : d ? skillBonus(d, x) || 1 : 1;
   const conditional = applied.reduce((total, x) => total + points(x), 0);
-  const bonus = base + mod + conditional;
+  const bonus = base + (academic ? 0 : mod) + conditional + mine;
   async function submit(index?: 0 | 1, lucky = false) {
     if (busy) return;
     setBusy(true);
@@ -75,14 +100,14 @@ export default function Tray({
       const name = reroll ? last.label : [kind, label, ...applied].filter(Boolean).join(" · ");
       const hidden = reroll ? last.secret : secret;
       const value = reroll ? last.attribute : base;
-      const passed = contest ? winsContest(r.total, value, other, attr, started) : r.success;
+      const passed = contest ? winsContest(r.total, value, opposing, attr, started) : r.success;
       const summary =
         r.dice.join(" + ") +
         " + (" +
         r.bonus +
         ") = " +
         r.total +
-        (contest ? " × " + other : " · DT " + r.difficulty) +
+        (contest ? " × " + opposing : " · DT " + r.difficulty) +
         (passed ? " · Sucesso" : " · Falha");
       const input = {
         system: "etmos" as const,
@@ -96,7 +121,7 @@ export default function Tray({
           ...(sheet ? { characterId: sheet.id } : {}),
           success: passed,
           contested: contest,
-          ...(contest ? { other, attr, started } : {}),
+          ...(contest ? { other: opposing, attr, started } : {}),
         },
         outcome: passed ? "success" : "failure",
       };
@@ -129,6 +154,7 @@ export default function Tray({
       <label>
         Teste
         <select
+          disabled={busy || academic}
           value={kind}
           onChange={(e) => {
             setCircumstances([]);
@@ -140,6 +166,7 @@ export default function Tray({
         >
           {[
             ...(request?.npcRoll ? ["Teste de NPC"] : []),
+            ...(academic ? [kind] : []),
             ...attributes,
             "Conjuração",
             ...new Set(d ? skills(d).filter((k) => !proezas || k === "Rituais de adivinhação") : []),
@@ -155,9 +182,19 @@ export default function Tray({
             <label key={x}>
               <input
                 type="checkbox"
+                disabled={busy || !!last}
                 checked={applied.includes(x)}
                 onChange={() =>
-                  setCircumstances(applied.includes(x) ? applied.filter((t) => t !== x) : [...applied, x])
+                  setCircumstances(
+                    applied.includes(x)
+                      ? applied.filter((t) => t !== x)
+                      : [
+                          ...applied.filter(
+                            (t) => !x.startsWith("Expert ·") || !t.startsWith("Expert ·"),
+                          ),
+                          x,
+                        ],
+                  )
                 }
               />{" "}
               {x} · +{points(x)}
@@ -180,14 +217,19 @@ export default function Tray({
       <div className="et-cols">
         <label>
           Ajuste
-          <input type="number" value={mod} onChange={(e) => setMod(+e.target.value)} />
+          <input
+            disabled={busy || !!last || academic}
+            type="number"
+            value={mod}
+            onChange={(e) => setMod(+e.target.value)}
+          />
         </label>
         {!contest ? (
           <label>
             Dificuldade
             <input
               type="number"
-              disabled={ritual}
+              disabled={busy || !!last || ritual || recovery}
               value={ritual ? 10 : difficulty}
               onChange={(e) => setDifficulty(+e.target.value)}
             />
@@ -195,7 +237,7 @@ export default function Tray({
         ) : (
           <>
             <label>
-              Rival
+              Rival antes do bônus de grau
               <input
                 disabled={!!last}
                 type="number"
@@ -215,10 +257,41 @@ export default function Tray({
           </>
         )}
       </div>
+      {academic && !recovery && (
+        <label>
+          Gabarito
+          <input
+            disabled={busy || !!last}
+            type="number"
+            value={top}
+            onChange={(e) => setTop(+e.target.value)}
+          />
+        </label>
+      )}
+      {contest && kind === "Conjuração" && (
+        <fieldset disabled={busy || !!last}>
+          <legend>
+            Duelo de magias · bônus +{mine} × +{theirs}
+          </legend>
+          {[own, rival].map((value, i) => (
+            <label key={i}>
+              {i ? "Grau rival" : "Meu grau"}
+              <select value={value} onChange={(e) => (i ? setRival : setOwn)(+e.target.value)}>
+                {grades.map((g, n) => (
+                  <option key={g} value={n}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </fieldset>
+      )}
       {attrRoll && !ritual && (
         <label>
           <input
             type="checkbox"
+            disabled={busy || !!last}
             checked={contest}
             onChange={(e) => {
               setLast(null);
@@ -242,7 +315,17 @@ export default function Tray({
       {ritual && (
         <p>{d?.ritual ? "Ritual já feito nesta sessão." : "Alma · DT 10 · +4 Estresse ao rolar"}</p>
       )}
-      <button className="et-mark" disabled={busy || (ritual && d?.ritual)} onClick={() => submit()}>
+      <button
+        className="et-mark"
+        disabled={
+          busy ||
+          !!last ||
+          (academic &&
+            (!d || (!recovery && (!!d.examResult || top <= difficulty)) || (recovery && d.recovered))) ||
+          (ritual && d?.ritual)
+        }
+        onClick={() => submit()}
+      >
         Rolar 2d6 {bonus >= 0 ? "+" : ""}
         {bonus}
       </button>
@@ -272,7 +355,43 @@ export default function Tray({
               ))}
             </>
           )}
-          <button onClick={() => setLast(null)}>Encerrar teste</button>
+          {academic && sheet ? (
+            <button
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                try {
+                  await commitEtmos(campaign, sheet.id, (v) => {
+                    if (
+                      examBonus(v) !== last.roll.bonus ||
+                      (recovery && recoveryDT(v) !== last.roll.difficulty)
+                    )
+                      throw Error("Bônus ou dificuldade alterados. Reabra a prova.");
+                    return exam(
+                      v,
+                      last.roll.total - last.roll.bonus,
+                      recovery,
+                      recovery ? 11 : last.roll.difficulty,
+                      top,
+                    );
+                  });
+                  setLast(null);
+                  setError("Resultado registrado na ficha.");
+                } catch (e) {
+                  setError(formatFirebaseError(e));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Registrar resultado
+            </button>
+          ) : (
+            <button disabled={busy} onClick={() => setLast(null)}>
+              Encerrar teste
+            </button>
+          )}
         </div>
       )}
       {error && <p role="alert">{error}</p>}

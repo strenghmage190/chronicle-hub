@@ -26,7 +26,7 @@ export const vocabulary = {
       "|",
     ),
   theory:
-    "Acuidade mágica|Agilidade mental|Artes de combate|Conhecimento em…|Comunicação de intenção|Culinária|Dedicado|Fanático por Fantásticos|Fanático por Mundanos|Inspirador|Linguista|Magia entre nós|Medicina|Mecânica e engenharia|Pesquisador|Reconhecer sinais|Técnicas de apoio|Treinamento mágico|Zoologia".split(
+    "Acuidade mágica|Agilidade mental|Artes de combate|História|Geografia|Herbologia|Computação|Comunicação de intenção|Culinária|Dedicado|Fanático por Fantásticos|Fanático por Mundanos|Inspirador|Linguista|Magia entre nós|Medicina|Mecânica e engenharia|Pesquisador|Reconhecer sinais|Técnicas de apoio|Treinamento mágico|Zoologia".split(
       "|",
     ),
   origins: ["Viajado", "Memória fotográfica", "Criado em dois mundos"],
@@ -67,16 +67,25 @@ export const complements = [
   ["Itam Inerte"],
 ];
 export function skills(d: Etmos) {
-  const all = [...d.practice, ...d.theory, ...d.extras.filter(Boolean)];
+  const all = [
+    ...d.practice,
+    ...d.theory,
+    ...d.extras.filter((x, i) => gifted[d.origins[i]]?.includes(x)),
+  ];
   if (d.origins.includes("Piloto")) all.push("Direção e montaria");
   if (d.origins.includes("Mão na massa")) all.push("Artesão");
-  if (d.origins.includes("Aluno modelo")) all.push("Conhecimento em…");
+  if (
+    d.origins.includes("Aluno modelo") &&
+    !subjects.includes(d.extras[d.origins.indexOf("Aluno modelo")])
+  )
+    all.push("Conhecimento em…");
   return all;
 }
 export function skillBonus(d: Etmos, name: string) {
   return [
     "Armas brancas",
     "Armas de longo alcance",
+    ...subjects,
     "Medicina",
     "Mecânica e engenharia",
     "Magia entre nós",
@@ -116,7 +125,10 @@ export function cardArt(term: string) {
     ".png"
   );
 }
+export const subjects = ["História", "Geografia", "Herbologia", "Computação"];
+export const elements = ["Fogo", "Eletricidade", "Água", "Terra", "Venenoso"];
 export const gifted: Record<string, string[]> = {
+  "Aluno modelo": subjects,
   "Treinamento formal em combate": ["Armas brancas", "Armas de longo alcance"],
   "Inteligência das ruas": ["Ladinagem", "Enganar", "Aparar"],
   Viajado: ["Linguista", "Sobrevivência", "Culinária"],
@@ -139,4 +151,31 @@ export function composeWords(action: string, object: string, parts: string[], de
   if (codes.includes("MUT") && derived) traits.push("Mut" + codeOf(derived).toLowerCase());
   const verb = action.split(" ")[0] + codeOf(object).toLowerCase();
   return { error, words: [verb, ...traits, ...modifiers.map((t) => t.split(" ")[0])].join(" ") };
+}
+
+export function trainingErrors(d: Etmos) {
+  const errors: string[] = [];
+  for (const [i, name] of d.origins.entries()) {
+    if (gifted[name] && !gifted[name].includes(d.extras[i]))
+      errors.push("Complete a escolha de " + name + ".");
+    if (name === "Afinidade natural" && !elements.includes(d.extras[i]))
+      errors.push("Escolha o elemento da afinidade.");
+  }
+  for (const [name, max] of Object.entries({
+    "Direção e montaria": 2,
+    Artesão: 3,
+    "Expert em oratória": 3,
+    "Expert à distância": 2,
+    "Expert corpo a corpo": 2,
+    "Treinamento mágico": 3,
+  })) {
+    if (skills(d).filter((s) => s === name).length > max)
+      errors.push(name + " admite até " + max + " escolhas, incluindo a origem.");
+  }
+  if (skills(d).includes("Artesão") && !["Alquimista", "Artífice"].includes(d.specialty))
+    errors.push("Escolha a especialização de Artesão.");
+  const count = skills(d).filter((x) => x === "Expert em oratória").length;
+  if (count && new Set(d.oral.filter((x) => d.actions.includes(x))).size !== count)
+    errors.push("Escolha uma função diferente para cada Expert em oratória.");
+  return errors;
 }

@@ -29,6 +29,19 @@ function validItem(v: Enchantment) {
 }
 const sceneFields = () => ({
   inspired: false,
+  concert: false,
+  reactions: 0,
+  classes: 0,
+  studyBonus: 0,
+  todayClasses: 0,
+  studied: false,
+  recovered: false,
+  rank: 0,
+  marks: [] as string[],
+  examResult: "",
+  recoveryResult: "",
+  memory: false,
+  oral: [] as string[],
   interaction: false,
   strike: 0,
   petAction: "",
@@ -184,9 +197,13 @@ export function normalizeEtmos(input: unknown): Etmos {
   }
   return result;
 }
-export function limits(d: Etmos,proezas=false) {
+export function limits(d: Etmos, proezas = false) {
   return {
-    stress: (proezas?6:4) + Number(d.meal === "Estresse") + d.Alma + (d.origins.includes("Espírito forte") ? 2 : 0),
+    stress:
+      (proezas ? 6 : 4) +
+      Number(d.meal === "Estresse") +
+      d.Alma +
+      (d.origins.includes("Espírito forte") ? 2 : 0),
     wounds:
       4 +
       Number(d.meal === "Ferimentos") +
@@ -195,7 +212,7 @@ export function limits(d: Etmos,proezas=false) {
   };
 }
 export function fatigue(d: Etmos, proezas = false) {
-  const excess = d.stress - limits(d,proezas).stress;
+  const excess = d.stress - limits(d, proezas).stress;
   return excess >= 9
     ? "Esgotado"
     : excess >= 6
@@ -287,7 +304,7 @@ export function rest(d: Etmos, full: boolean, medical: boolean, home: boolean) {
   if (!complete && (d.partial || (!full && !home) || (impaired && (!full || !home))))
     throw Error("Sem recuperação. Verifique tratamento, mundo e descanso anterior.");
   const wounds = Math.max(0, d.wounds - (complete ? 2 : 1) - (medical ? 2 : 0) - Number(!!d.meal));
-  const wakes = d.wounds > limits(d).wounds && wounds <= limits(d).wounds;
+  const wakes = d.wounds > limits(d).wounds && wounds <= limits({ ...d, meal: "" }).wounds;
   return {
     ...d,
     partial: !complete,
@@ -307,7 +324,8 @@ export function casting(
   physical = false,
 ) {
   if (!Number.isInteger(grade) || !grades[grade]) throw Error("Complexidade inválida.");
-  const mind = physical && proezas && d.practice.includes("Proezas práticas") ? d.Corpo : d.Mente;
+  const mind =
+    physical && proezas && d.practice.includes("Proezas práticas") ? Math.max(d.Corpo, d.Mente) : d.Mente;
   const exceed = mind < thresholds[grade];
   const allowed =
     !exceed ||
@@ -329,12 +347,25 @@ export function casting(
   };
 }
 export function advance(d: Etmos) {
-  if (d.level >= 6 || tracks.some((k) => d[k] < 25))
+  if (d.level >= 6 || (!d.recovered && tracks.some((k) => d[k] < 25)))
     throw Error("Conclua as três categorias e o ano letivo.");
-  return { ...d, level: d.level + 1, bonuses: [], Físico: 0, Mental: 0, Emocional: 0 };
+  const rank = d.level === 3 ? 4 : d.level === 5 ? 2 : 0;
+  return {
+    ...d,
+    level: d.level + 1,
+    rank: rank || d.rank,
+    totem: d.totem || (rank ? "Totem de graduação" : ""),
+    recovered: false,
+    recoveryResult: "",
+    marks: [],
+    bonuses: [],
+    Físico: 0,
+    Mental: 0,
+    Emocional: 0,
+  };
 }
-export function etmosSummary(d: Etmos,proezas=false) {
-  const max = limits(d,proezas);
+export function etmosSummary(d: Etmos, proezas = false) {
+  const max = limits(d, proezas);
   return (
     "Ferimentos " +
     d.wounds +
@@ -366,6 +397,8 @@ export function tradeQuotas(d: Etmos, proezas: boolean) {
   return (
     proezas &&
     actions >= 0 &&
+    actions <= 1 &&
+    objects <= 1 &&
     objects >= 0 &&
     q.traits - d.traits.length === objects &&
     d.rudiments.length === 2 + actions + objects &&

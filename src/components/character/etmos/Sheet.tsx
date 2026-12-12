@@ -21,7 +21,10 @@ import {
   tracks,
   type Etmos,
 } from "@/lib/systems/etmos";
-import { skills, skillBonus } from "@/lib/systems/etmosLexicon";
+import { School } from "./School";
+import { trackName } from "@/lib/systems/etmosSchool";
+import { isSceneField } from "@/lib/systems/etmos";
+import { skills, skillBonus, elements } from "@/lib/systems/etmosLexicon";
 import type { CharacterData } from "@/lib/v5/types";
 import { SheetCockpitLayout } from "../shared/SheetCockpitLayout";
 import { SecretNotesPanel } from "../SecretNotesPanel";
@@ -51,7 +54,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
   const [busy, setBusy] = useState(false),
     saving = useRef(false),
     [upload, setUpload] = useState(false);
-  const [fire, setFire] = useState(false),
+  const [element, setElement] = useState(""),
     [brace, setBrace] = useState(false);
   const [full, setFull] = useState(true),
     [home, setHome] = useState(true),
@@ -107,7 +110,8 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
     if (!draft || !original.current) return;
     const patch: Record<string, unknown> = {};
     for (const k of Object.keys(draft) as (keyof Etmos)[]) {
-      if (JSON.stringify(original.current[k]) !== JSON.stringify(draft[k])) patch[k] = draft[k];
+      if (JSON.stringify(original.current[k]) !== JSON.stringify(draft[k]))
+        patch[isSceneField(k) ? "scene." + k : k] = draft[k];
     }
     run(async () => {
       await updateCharacter(cid, id, {
@@ -154,10 +158,16 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
               Ferimentos do golpe
               <input type="number" min={1} value={hits} onChange={(e) => setHits(+e.target.value)} />
             </label>
-            {d.items.some((x) => x.active && x.effect === "Proteção Ígnea") && (
+            {(d.origins.includes("Afinidade natural") ||
+              d.items.some((x) => x.active && x.effect === "Proteção Ígnea")) && (
               <label>
-                <input type="checkbox" checked={fire} onChange={(e) => setFire(e.target.checked)} /> Fogo
-                ou calor · −2
+                Tipo de dano
+                <select value={element} onChange={(e) => setElement(e.target.value)}>
+                  <option value="">Comum</option>
+                  {elements.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
               </label>
             )}
             {braceUses(d) > 0 && (
@@ -169,9 +179,11 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
             <button
               disabled={busy}
               onClick={() => {
-                change((v) => receiveHit(v, hits, proezas, fire, brace && braceUses(d) > 0));
+                change((v) =>
+                  receiveHit(v, hits, proezas, element === "Fogo", brace && braceUses(v) > 0, element),
+                );
                 setBrace(false);
-                setFire(false);
+                setElement("");
               }}
             >
               Aplicar com fadiga
@@ -210,13 +222,14 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
                 }}
               >
                 <option value="">Sem efeito</option>
+                <option>Aprovado</option>
                 <option>Gabarito</option>
                 <option>Reprovado</option>
               </select>
             </label>
             <button onClick={() => change((v) => earn(v))}>Aula · receber Empenho</button>
             <button onClick={() => change((v) => adjust(damage(v, 1, proezas), "stress", 2))}>
-              24 h sem descanso completo
+              Mais de 24 h sem descanso completo
             </button>
             <button onClick={() => change((v) => earn(v, 1, false))}>
               Inspiração ou prêmio · receber Empenho
@@ -259,26 +272,31 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
         />
       )}
       {proezas && <p>{d.rudiments.join(" · ")}</p>}
-      {[...new Set(skills(d))].map((k) => (
-        <button
-          key={k}
-          disabled={!editable || (proezas && k !== "Rituais de adivinhação")}
-          onClick={() => (k === "Comunicação de intenção" ? roll("Alma", k, 8) : roll(k))}
-        >
-          {k}
-          {skillBonus(d, k) ? " +" + skillBonus(d, k) : ""}
-        </button>
-      ))}
-      {editable && d.ritual && (
-        <button onClick={() => change((v) => ({ ...v, ritual: false }))}>
-          Nova sessão de jogo · renovar adivinhação
+      {[...new Set(skills(d))].map((k) =>
+        !skillBonus(d, k) && !["Comunicação de intenção", "Rituais de adivinhação"].includes(k) ? (
+          <span key={k}> · {k} </span>
+        ) : (
+          <button
+            key={k}
+            disabled={!editable || (proezas && k !== "Rituais de adivinhação")}
+            onClick={() => (k === "Comunicação de intenção" ? roll("Alma", k, 8) : roll(k))}
+          >
+            {k}
+            {skillBonus(d, k) ? " +" + skillBonus(d, k) : ""}
+          </button>
+        ),
+      )}
+      {editable && (d.ritual || d.memory) && (
+        <button onClick={() => change((v) => ({ ...v, memory: false, ritual: false }))}>
+          Nova sessão de jogo · renovar memória e adivinhação
         </button>
       )}
+      <School {...{ d, change, roll, proezas }} disabled={busy || !editable} />
       <h3>Desenvolvimento</h3>
       {tracks.map((k) => (
         <div key={k}>
           <b>
-            {k} · {Math.floor(d[k] / 5)}/5
+            {trackName(k)} · {Math.floor(d[k] / 5)}/5
           </b>
           <p>{d[k] % 5} de 5 marcos para o próximo ponto</p>
           {editable && (
@@ -334,7 +352,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
       )}
       {editable && d.level < 6 && (
         <button
-          disabled={d.bonuses.length !== 3 || tracks.some((t) => d[t] < 25)}
+          disabled={!d.recovered && (d.bonuses.length !== 3 || tracks.some((t) => d[t] < 25))}
           onClick={() => setAsk("Encerrar ano")}
         >
           Encerrar ano letivo
