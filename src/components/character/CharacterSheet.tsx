@@ -63,7 +63,6 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
-  adjustCharacterTracker,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
@@ -1088,15 +1087,16 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       {/* Humanidade & Manchas */}
       <HumanityTracker
-        humanity={character.humanity}
-        stains={character.stains}
+        humanity={currentCharacter.humanity}
+        stains={currentCharacter.stains}
         disabled={!canEdit}
         compact
-        humanityImpaired={character.humanityImpaired}
+        humanityImpaired={currentCharacter.humanityImpaired}
         onAdjust={(field, delta) => {
-          void adjustCharacterTracker(campaign.id, character.id, field, delta).catch((error) => {
-            pushToast({ title: "Falha ao atualizar Humanidade", description: formatFirebaseError(error), variant: "error" });
-          });
+          const patch = applyCharacterTrackerField(currentCharacter, field, delta);
+          if (Object.keys(patch).length > 0) {
+            queuePatch(patch, true);
+          }
         }}
         onRollRemorse={() =>
           requestDiceRoll({
@@ -1104,9 +1104,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             characterId: character.id,
             characterName: character.name,
             v5Mode: "Remorso",
-            v5Pool: getV5RemorsePool(character.humanity, character.stains),
+            v5Pool: getV5RemorsePool(currentCharacter.humanity, currentCharacter.stains),
             v5Hunger: 0,
-            v5BloodPotency: character.bloodPotency,
+            v5BloodPotency: currentCharacter.bloodPotency,
             v5WillpowerAvailable: willpowerAvailable,
             autoRoll: true,
           })
@@ -1272,21 +1272,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           onAdvantagesChange={(advantages) => queuePatch({ advantages }, true)}
           onTouchstonesChange={(touchstones) => queuePatch({ touchstones }, true)}
           onApplyStains={(delta) => {
-            void adjustCharacterTracker(campaign.id, character.id, "stains", delta)
-              .then(() =>
-                pushToast({
-                  title: `+${delta} Mancha${delta > 1 ? "s" : ""} aplicada${delta > 1 ? "s" : ""}`,
-                  description: "Pilar danificado/destruído em campanha.",
-                  variant: "blood",
-                })
-              )
-              .catch((error) => {
-                pushToast({
-                  title: "Falha ao aplicar Manchas",
-                  description: formatFirebaseError(error),
-                  variant: "error",
-                });
+            const patch = applyCharacterTrackerField(currentCharacter, "stains", delta);
+            if (Object.keys(patch).length > 0) {
+              queuePatch(patch, true);
+              pushToast({
+                title: `+${delta} Mancha${delta > 1 ? "s" : ""} aplicada${delta > 1 ? "s" : ""}`,
+                description: "Pilar danificado/destruído em campanha.",
+                variant: "blood",
               });
+            }
           }}
           onOpenCompendium={() => setCompendium({ open: true, mode: "advantages" })}
         />
