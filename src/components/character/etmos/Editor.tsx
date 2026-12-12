@@ -168,7 +168,6 @@ export function Editor({
         <>
           {step === undefined ? (
             <>
-              {" "}
               <label>
                 Mundo de origem
                 <select
@@ -260,7 +259,10 @@ export function Editor({
                     type="button"
                     key={k}
                     aria-pressed={category === i}
-                    onClick={() => setCategory(i)}
+                    onClick={(e) => {
+                      setCategory(i);
+                      e.currentTarget.closest(".studio-main")?.scrollTo(0, 0);
+                    }}
                   >
                     {labels[k]} · {d[k].length}/{quotas(d)[k]}
                   </button>
@@ -307,7 +309,15 @@ export function Editor({
             <>
               <div className="print-tabs print-fixed">
                 {partitions.slice(3).map((k, i) => (
-                  <button type="button" key={k} aria-pressed={tab === i} onClick={() => setTab(i)}>
+                  <button
+                    type="button"
+                    key={k}
+                    aria-pressed={tab === i}
+                    onClick={(e) => {
+                      setTab(i);
+                      e.currentTarget.closest(".studio-main")?.scrollTo(0, 0);
+                    }}
+                  >
                     {labels[k]} · {d[k].length}/{quotas(d)[k]}
                   </button>
                 ))}

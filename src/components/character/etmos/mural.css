@@ -38,10 +38,9 @@
   }
   .studio-heading:after {
     content: "";
-    height: 22px;
+    height: clamp(38px, 5vw, 64px);
     flex: 1;
-    background: radial-gradient(var(--sun) 1px, transparent 1.6px) 0 0/7px 7px;
-    mask-image: linear-gradient(90deg, #000, transparent);
+    background: url("/images/etmos/pixo.svg") right center / contain no-repeat;
   }
   .studio-main {
     padding-top: 18px;
@@ -373,6 +372,9 @@
   .print-line b {
     color: #952513;
   }
+  .print-full .print-spread img {
+    width: 9.6%;
+  }
   .print-full {
     display: grid;
     grid-template-columns: 2fr 3fr;
@@ -474,7 +476,7 @@
 .ritual-studio[data-edition="etmos"] {
   .print-fixed {
     position: sticky;
-    top: 0;
+    top: -18px;
     z-index: 1;
     padding: 5px 0;
     background: #1b2638;
@@ -566,5 +568,39 @@
     .print-studio .print-stickers button {
       scroll-margin-top: 95px;
     }
+  }
+}
+.ritual-studio[data-edition="etmos"] {
+  .print-studio .print-stickers button:enabled:focus-visible {
+    outline: 3px solid var(--sun);
+  }
+  .print-proof p {
+    font: 600 15px/1.4 system-ui;
+  }
+  .studio-main {
+    scroll-padding-top: 76px;
+  }
+  @media (max-width: 700px) {
+    .studio-heading {
+      gap: 7px;
+    }
+    .studio-heading .ritual-inscription {
+      font-size: 11px;
+      padding: 6px;
+    }
+    .studio-heading h2 {
+      font-size: 29px;
+    }
+    .print-full .print-spread img {
+      width: 17%;
+    }
+    .studio-main {
+      scroll-padding-top: 90px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ritual-studio[data-edition="etmos"] .studio-next:before {
+    display: none;
   }
 }
