@@ -1417,7 +1417,7 @@ export function TerritoryMapHub() {
         layer: isPlayerMapView && !isStoryteller ? "player_notes" : "political",
         name: "Novo Território",
         factionId: null,
-        color: "#cf5268",
+        color: campaign.system === "assimilacao" ? "#52744b" : "#cf5268",
         lat: lat ?? fallback.lat,
         lng: lng ?? fallback.lng,
         radius: isPlayerMapView || config.mode === "image" ? 140 : 750,
@@ -1461,7 +1461,7 @@ export function TerritoryMapHub() {
           layer: isPlayerMapView && !isStoryteller ? "player_notes" : "political",
           name: "Novo Território",
           factionId: null,
-          color: "#cf5268",
+          color: campaign.system === "assimilacao" ? "#52744b" : "#cf5268",
           lat: summary.lat,
           lng: summary.lng,
           radius: summary.radius,
@@ -1488,7 +1488,8 @@ export function TerritoryMapHub() {
     lastPingAtRef.current = now;
     const palette = ["#f59e0b", "#14b8a6", "#a855f7", "#38bdf8", "#ec4899"];
     const hash = user.uid.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-    const pingColor = isStoryteller ? "#e11d48" : palette[hash % palette.length];
+    const storytellerColor = campaign.system === "assimilacao" ? "#d99b26" : "#e11d48";
+    const pingColor = isStoryteller ? storytellerColor : palette[hash % palette.length];
     const userName =
       user.displayName || user.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
     const ping: Omit<CampaignMapPing, "updatedAt"> = {
@@ -2137,7 +2138,7 @@ export function TerritoryMapHub() {
   }
 
   return (
-    <>
+    <div className="chronicle-map contents" data-theme={campaign.system === "assimilacao" ? "assimilacao-overgrown" : undefined}>
       <div
         className={cn(
           "isolate overflow-hidden bg-[var(--bg-base)]",
@@ -3279,7 +3280,7 @@ export function TerritoryMapHub() {
                                       [layer.id]: !prev[layer.id],
                                     }))
                                   }
-                                  className="h-3.5 w-3.5 accent-[var(--accent)]"
+                                  className="h-3.5 w-3.5 accent-[var(--map-control-hover,#b83f55)]"
                                 />
                                 <span className={cn(locked && "opacity-60")}>{layer.label}</span>
                               </label>
@@ -3953,7 +3954,7 @@ export function TerritoryMapHub() {
               <>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--map-emphasis,#d25a6f)] shadow-[0_0_8px_var(--map-control-hover,#b83f55)]" />
                     {PIN_CATEGORY_META[selectedPin.category].shortLabel}
                   </span>
                   <button
@@ -4104,7 +4105,7 @@ export function TerritoryMapHub() {
                               className={cn(
                                 "h-6 w-6 rounded-md border border-white/15 transition",
                                 selectedPin.color.toLowerCase() === swatch.toLowerCase() &&
-                                  "ring-2 ring-[#d25a6f] ring-offset-1 ring-offset-[#141617]"
+                                  "ring-2 ring-[var(--map-emphasis,#d25a6f)] ring-offset-1 ring-offset-[#141617]"
                               )}
                               aria-label={`Cor ${swatch}`}
                             />
@@ -4154,7 +4155,7 @@ export function TerritoryMapHub() {
                                 className={cn(
                                   "rounded-md border py-1 text-[10px] font-semibold transition",
                                   currentMode === opt.id
-                                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                                    ? "border-[var(--map-emphasis,#d25a6f)] bg-[var(--map-control,#9f3448)] text-white"
                                     : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
                                 )}
                               >
@@ -4421,7 +4422,7 @@ export function TerritoryMapHub() {
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[10px]">
                             <span className="text-[var(--text-muted)]">Zoom mínimo / máximo</span>
-                            <span className="font-mono-num text-[#ba7783]">
+                            <span className="font-mono-num text-[var(--map-emphasis,#ba7783)]">
                               {selectedPin.minZoom ?? 0} — {selectedPin.maxZoom ?? 20}
                             </span>
                           </div>
@@ -4519,7 +4520,7 @@ export function TerritoryMapHub() {
                       }
                       clearSelections();
                     }}
-                    className="btn-accent rounded-[var(--radius-control)] px-3 py-1.5 text-[10px] font-semibold"
+                    className="rounded-[var(--radius-control)] bg-[var(--map-control,#9f3448)] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[var(--map-control-hover,#b83f55)]"
                   >
                     Concluído
                   </button>
@@ -4529,7 +4530,7 @@ export function TerritoryMapHub() {
               <>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#d25a6f]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--map-emphasis,#d25a6f)]" />
                     Região / Território
                   </span>
                   <button
@@ -4585,7 +4586,7 @@ export function TerritoryMapHub() {
                             className={cn(
                               "h-6 w-6 rounded-md border border-white/15",
                               selectedZone.color.toLowerCase() === swatch.toLowerCase() &&
-                                "ring-2 ring-[#d25a6f] ring-offset-1 ring-offset-[#141617]"
+                                "ring-2 ring-[var(--map-emphasis,#d25a6f)] ring-offset-1 ring-offset-[#141617]"
                             )}
                           />
                         )
@@ -4776,7 +4777,7 @@ export function TerritoryMapHub() {
                             isVisible: e.target.checked,
                           })
                         }
-                        className="h-3.5 w-3.5 accent-[var(--accent)]"
+                        className="h-3.5 w-3.5 accent-[var(--map-control-hover,#b83f55)]"
                       />
                     </label>
                   </>
@@ -4866,7 +4867,7 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="btn-accent rounded-[var(--radius-control)] px-3 py-1.5 text-[10px] font-semibold"
+                    className="rounded-[var(--radius-control)] bg-[var(--map-control,#9f3448)] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[var(--map-control-hover,#b83f55)]"
                   >
                     Concluído
                   </button>
@@ -4951,7 +4952,7 @@ export function TerritoryMapHub() {
                             className={cn(
                               "h-6 w-6 rounded-md border border-white/15",
                               selectedRoute.color.toLowerCase() === swatch.toLowerCase() &&
-                                "ring-2 ring-[#d25a6f] ring-offset-1 ring-offset-[#141617]"
+                                "ring-2 ring-[var(--map-emphasis,#d25a6f)] ring-offset-1 ring-offset-[#141617]"
                             )}
                           />
                         )
@@ -5002,7 +5003,7 @@ export function TerritoryMapHub() {
                             weight: Number(e.target.value),
                           })
                         }
-                        className="w-full accent-[var(--accent)]"
+                        className="w-full accent-[var(--map-control-hover,#b83f55)]"
                       />
                     </div>
 
@@ -5036,7 +5037,7 @@ export function TerritoryMapHub() {
                               directional: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 accent-[var(--accent)]"
+                          className="h-3.5 w-3.5 accent-[var(--map-control-hover,#b83f55)]"
                         />
                       </label>
                       <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
@@ -5049,7 +5050,7 @@ export function TerritoryMapHub() {
                               isVisible: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 accent-[var(--accent)]"
+                          className="h-3.5 w-3.5 accent-[var(--map-control-hover,#b83f55)]"
                         />
                       </label>
                     </div>
@@ -5128,7 +5129,7 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="btn-accent rounded-[var(--radius-control)] px-3 py-1.5 text-[10px] font-semibold"
+                    className="rounded-[var(--radius-control)] bg-[var(--map-control,#9f3448)] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[var(--map-control-hover,#b83f55)]"
                   >
                     Concluído
                   </button>
@@ -5194,7 +5195,7 @@ export function TerritoryMapHub() {
                             className={cn(
                               "h-6 w-6 rounded-md border border-white/15",
                               selectedLabel.color.toLowerCase() === swatch.toLowerCase() &&
-                                "ring-2 ring-[#d25a6f] ring-offset-1 ring-offset-[#141617]"
+                                "ring-2 ring-[var(--map-emphasis,#d25a6f)] ring-offset-1 ring-offset-[#141617]"
                             )}
                           />
                         )
@@ -5223,7 +5224,7 @@ export function TerritoryMapHub() {
                           className={cn(
                             "rounded-md border py-1 text-[10px] font-semibold uppercase",
                             selectedLabel.size === sz
-                              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                              ? "border-[var(--map-emphasis,#d25a6f)] bg-[var(--map-control,#9f3448)] text-white"
                               : "border-[var(--border)] text-[var(--text-secondary)]"
                           )}
                         >
@@ -5243,7 +5244,7 @@ export function TerritoryMapHub() {
                           className={cn(
                             "rounded-md border py-1 text-[10px] font-semibold capitalize",
                             selectedLabel.font === ft
-                              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                              ? "border-[var(--map-emphasis,#d25a6f)] bg-[var(--map-control,#9f3448)] text-white"
                               : "border-[var(--border)] text-[var(--text-secondary)]"
                           )}
                         >
@@ -5263,7 +5264,7 @@ export function TerritoryMapHub() {
                               outline: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 accent-[var(--accent)]"
+                          className="h-3.5 w-3.5 accent-[var(--map-control-hover,#b83f55)]"
                         />
                       </label>
                       <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
@@ -5276,7 +5277,7 @@ export function TerritoryMapHub() {
                               isVisible: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 accent-[var(--accent)]"
+                          className="h-3.5 w-3.5 accent-[var(--map-control-hover,#b83f55)]"
                         />
                       </label>
                     </div>
@@ -5301,7 +5302,7 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="btn-accent rounded-[var(--radius-control)] px-3 py-1.5 text-[10px] font-semibold"
+                    className="rounded-[var(--radius-control)] bg-[var(--map-control,#9f3448)] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[var(--map-control-hover,#b83f55)]"
                   >
                     Concluído
                   </button>
@@ -5876,6 +5877,6 @@ export function TerritoryMapHub() {
         />
       ) : null}
 
-    </>
+    </div>
   );
 }

@@ -1111,7 +1111,7 @@ export function LeafletMapCanvas({
 
     for (const zone of zones) {
       if (!isVisibleAtZoom(zone.minZoom, zone.maxZoom)) continue;
-      const safeColor = zone.color || "#9f1239";
+      const safeColor = zone.color || "var(--map-control-hover, #9f1239)";
       const isRumorZone = zone.certainty === "rumor";
       const isHoverOnly = zone.displayMode === "hover";
       const baseStrokeOpacity = zone.isVisible ? (isHoverOnly ? 0.28 : isRumorZone ? 0.72 : 0.9) : 0.45;
@@ -1667,7 +1667,7 @@ export function LeafletMapCanvas({
         dashArray: isRumor ? "6 5" : undefined,
         fillColor: hex.looted ? "#18181b" : meta.fillColor,
         fillOpacity: isDimmed ? 0.12 : isMatch ? 0.48 : hex.looted ? 0.22 : 0.34,
-        className: isMatch ? "chronicle-hex-highlight" : undefined,
+        className: cn(isSelected && "chronicle-hex-selected", isMatch && "chronicle-hex-highlight"),
       });
 
       poly.on("click", (ev) => {
@@ -1740,7 +1740,7 @@ export function LeafletMapCanvas({
         dashArray: "4 6",
         fillColor: "#18181b",
         fillOpacity: isSelected ? 0.25 : 0.04,
-        className: "chronicle-hex-frontier",
+        className: isSelected ? "chronicle-hex-frontier chronicle-hex-selected" : "chronicle-hex-frontier",
       });
 
       poly.on("mouseover", () => {
