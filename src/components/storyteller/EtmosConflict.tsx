@@ -73,7 +73,7 @@ export function Conflict({ cid, chars }: { cid: string; chars: CharacterData[] }
         Iniciativa compartilhada com a mesa. Rolar inicia a rodada 1. Entradas sem ficha mantêm o valor
         manual.
       </small>
-      {saving && <p role="status">Salvando iniciativa…</p>}
+      {saving && <p className="sr-only" role="status">Salvando iniciativa…</p>}
       {rows.map((e, i) => {
         const b = profile(e),
           active = current === e && s.active;
