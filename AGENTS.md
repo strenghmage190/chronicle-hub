@@ -2,6 +2,7 @@
 
 ## Roteador de skills
 
+- Novo RPG ou revisão da integração inteira → [chronicle-new-system](.agents/skills/chronicle-new-system/SKILL.md) coordena as fases abaixo.
 - UI, arte, TSX ou CSS → leia [DESIGN.md](DESIGN.md), [chronicle-craft](.agents/skills/chronicle-craft/SKILL.md) para composição e [chronicle-ui](.agents/skills/chronicle-ui/SKILL.md) para implementação antes de editar.
 - Mecânicas, fichas e cálculos → [chronicle-rules](.agents/skills/chronicle-rules/SKILL.md).
 - Firebase e APIs → [chronicle-security](.agents/skills/chronicle-security/SKILL.md) para acesso e privacidade + [chronicle-data](.agents/skills/chronicle-data/SKILL.md) para sincronização e custo.

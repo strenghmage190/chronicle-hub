@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chronicle · Novo sistema"
+  short_description: "Planeje e integre um RPG do livro à mesa"
+  default_prompt: "Use $chronicle-new-system para integrar um novo RPG ao Chronicle Hub."
