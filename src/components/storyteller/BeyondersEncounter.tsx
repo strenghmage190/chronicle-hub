@@ -7,11 +7,11 @@ import { useState } from "react";
 import { NpcEnemyStatblockPanel } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 import { beyondersBestiary, creatureEnemy } from "@/lib/wiki/beyondersBestiary";
-import type { CharacterData, NpcComposite } from "@/lib/v5/types";
+import type { CharacterData, NpcPublic } from "@/lib/v5/types";
 
 export default function BeyondersEncounter({ characters, campaignId, npcs, selected, select, create, addToScene }: {
   addToScene?: (enemy: Enemy) => void;
-  characters: CharacterData[]; campaignId: string; npcs: NpcComposite[]; selected: string; select(id: string): void; create(seed?: ForgeSeed): void;
+  characters: CharacterData[]; campaignId: string; npcs: NpcPublic[]; selected: string; select(id: string): void; create(seed?: ForgeSeed): void;
 }) {
   const [model, setModel] = useState("");
   const creature = beyondersBestiary.find(c => c.id === model);

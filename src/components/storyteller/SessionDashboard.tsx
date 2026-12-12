@@ -1,44 +1,25 @@
 "use client";
 
-import { InvestigationBoard } from "@/components/session/InvestigationBoard";
-import { SessionTension } from "./SessionTension";
 import "./session-tension.css";
-import { MasqueradeTension } from "./MasqueradeTension";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { SessionRollFeed } from "./SessionRollFeed";
-import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
-import { AwardPreview, BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
-import { TarotOracle } from "@/components/dice/TarotOracle";
-import { SefirahPendulum } from "./beyonders/SefirahPendulum";
 import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
-import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 
 const EnemyForgeWizard = dynamic(
   () => import("@/components/wiki/studio/EnemyForgeWizard").then((m) => m.EnemyForgeWizard),
   { ssr: false }
 );
-import { BeyondersMissions } from "./BeyondersMissions";
 import { HungerTracker } from "@/components/ui/HungerTracker";
 import { V20HealthTrack } from "@/components/character/shared/V20HealthTrack";
 import { ResourceBar } from "@/components/live/CombatRoster";
-import { InitiativeTracker } from "@/components/live/InitiativeTracker";
-import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
-import {
-  AssimilacaoMiniSheet,
-  GenericMiniSheet,
-  OrdemMiniSheet,
-  V20MiniSheet,
-  V5MiniSheet,
-} from "@/components/storyteller/mini-sheets";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { SceneProjectionDialog } from "./SceneProjectionDialog";
 import { Modal } from "@/components/ui/Modal";
 import { ShieldSealIcon } from "@/components/rpg/ShieldSealIcon";
 import { BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
@@ -50,9 +31,6 @@ import { characterResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { publishSpotlight, subscribePlayerWhispers } from "@/lib/firebase/live";
-import { LiveTableControlsModal } from "./LiveTableControlsModal";
-import { PlayerWhispersPanel } from "./PlayerWhispersPanel";
-import { QuickSceneGenerator } from "./QuickSceneGenerator";
 import {
   createCharacter,
   grantBulkXp,
@@ -77,7 +55,7 @@ import {
   type V20HealthDamage,
   type V20ResourceField,
 } from "@/lib/systems/v20";
-import { subscribeCampaignNpcs, transformLostInfected } from "@/lib/firebase/wiki";
+import { subscribeNpcDirectory, transformLostInfected } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { applyGenericResourceDelta, normalizeGenericData } from "@/lib/systems/generic";
 import { applyOrdemResourceDelta, normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
@@ -87,10 +65,42 @@ import type {
   CampaignMember,
   CampaignPlayerWhisper,
   CharacterData,
-  NpcComposite,
+  NpcPublic,
   TrackerField,
 } from "@/lib/v5/types";
 
+function LoadingSheet() {
+  return <div className="min-h-32" aria-busy="true" />;
+}
+
+// Start optional subscriptions on first visit, then preserve drafts across tabs.
+function VisitedPanel({ active, children }: { active: boolean; children: ReactNode }) {
+  const [visited, setVisited] = useState(active);
+  useEffect(() => { if (active) setVisited(true); }, [active]);
+  return active || visited ? children : null;
+}
+
+const InvestigationBoard = dynamic(() => import("@/components/session/InvestigationBoard").then(m => m.InvestigationBoard));
+const BeyondersGallery = dynamic(() => import("@/components/ui/BeyondersGallery").then(m => m.BeyondersGallery));
+const TarotOracle = dynamic(() => import("@/components/dice/TarotOracle").then(m => m.TarotOracle));
+const SefirahPendulum = dynamic(() => import("./beyonders/SefirahPendulum").then(m => m.SefirahPendulum));
+const BeyondersMissions = dynamic(() => import("./BeyondersMissions").then(m => m.BeyondersMissions));
+const SystemRulesShield = dynamic(() => import("@/components/storyteller/SystemRulesShield").then(m => m.SystemRulesShield));
+const SceneProjectionDialog = dynamic(() => import("./SceneProjectionDialog").then(m => m.SceneProjectionDialog));
+const LiveTableControlsModal = dynamic(() => import("./LiveTableControlsModal").then(m => m.LiveTableControlsModal));
+const QuickSceneGenerator = dynamic(() => import("./QuickSceneGenerator").then(m => m.QuickSceneGenerator));
+const PlayerWhispersPanel = dynamic(() => import("./PlayerWhispersPanel").then(m => m.PlayerWhispersPanel));
+const SecretNotesPanel = dynamic(() => import("@/components/character/SecretNotesPanel").then(m => m.SecretNotesPanel));
+const MasqueradeTension = dynamic(() => import("./MasqueradeTension").then(m => m.MasqueradeTension));
+const SessionTension = dynamic(() => import("./SessionTension").then(m => m.SessionTension));
+const InitiativeTracker = dynamic(() => import("@/components/live/InitiativeTracker").then(m => m.InitiativeTracker));
+const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => m.V5MiniSheet), { loading: LoadingSheet });
+const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m => m.V20MiniSheet), { loading: LoadingSheet });
+const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
+const AssimilacaoMiniSheet = dynamic(() => import("./mini-sheets/AssimilacaoMiniSheet").then(m => m.AssimilacaoMiniSheet), { loading: LoadingSheet });
+const GenericMiniSheet = dynamic(() => import("./mini-sheets/GenericMiniSheet").then(m => m.GenericMiniSheet), { loading: LoadingSheet });
+const BeyondersMiniSheet = dynamic(() => import("./mini-sheets/BeyondersMiniSheet").then(m => m.BeyondersMiniSheet), { loading: LoadingSheet });
+const AwardPreview = dynamic(() => import("./mini-sheets/BeyondersMiniSheet").then(m => m.AwardPreview));
 const BeyondersCombatArena = dynamic(() => import("./beyonders/BeyondersCombatArena"));
 const BeyondersChaosOrb = dynamic(() => import("./beyonders/BeyondersChaosOrb").then(m => m.BeyondersChaosOrb));
 const BeyondersForceTestModal = dynamic(() => import("./beyonders/BeyondersForceTestModal").then(m => m.BeyondersForceTestModal));
@@ -111,7 +121,7 @@ export function SessionDashboard() {
   useSyncExternalStore(characterResources.subscribe, characterResources.revision, characterResources.revision);
   const characters = snapshots.map(char => characterResources.view(characterPath(char.id), char));
   const [members, setMembers] = useState<CampaignMember[]>([]);
-  const [npcs, setNpcs] = useState<NpcComposite[]>([]);
+  const [npcs, setNpcs] = useState<NpcPublic[]>([]);
   const [loading, setLoading] = useState(true);
   const [tableTab, setTableTab] = useState("Mesa & jogadores");
   const [echoRequest, revealEcho] = useState(0);
@@ -240,6 +250,7 @@ export function SessionDashboard() {
   }, [isStoryteller, campaign.id, router]);
 
   useEffect(() => {
+    if (!isStoryteller) return;
     setLoading(true);
     const unsubChars = subscribeCampaignCharacters(
       campaign.id,
@@ -258,13 +269,14 @@ export function SessionDashboard() {
       },
     );
     const unsubMembers = subscribeCampaignMembers(campaign.id, setMembers);
-    const unsubNpcs = subscribeCampaignNpcs(campaign.id, true, setNpcs, () => {});
+    const unsubNpcs = subscribeNpcDirectory(campaign.id, true, setNpcs, error =>
+      pushToast({ title: "Erro ao carregar NPCs", description: formatFirebaseError(error), variant: "error" }));
     return () => {
       unsubChars();
       unsubMembers();
       unsubNpcs();
     };
-  }, [campaign.id, pushToast]);
+  }, [campaign.id, isStoryteller, pushToast]);
 
   const handleCopyInvite = async () => {
     try {
@@ -624,23 +636,31 @@ export function SessionDashboard() {
             <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
           </div>
           <div hidden={sideTab !== "Bilhetes"}>
-            <PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers} />
+            <VisitedPanel active={sideTab === "Bilhetes"}>
+              <PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers} />
+            </VisitedPanel>
           </div>
           <div hidden={sideTab !== "Gerador"}>
-            <QuickSceneGenerator
-              campaignId={campaign.id}
-              system={campaignSystem}
-              userId={member.uid}
-            />
+            <VisitedPanel active={sideTab === "Gerador"}>
+              <QuickSceneGenerator
+                campaignId={campaign.id}
+                system={campaignSystem}
+                userId={member.uid}
+              />
+            </VisitedPanel>
           </div>
           {occult && (
             <div hidden={sideTab !== "Tarô rápido"} className="surface-glass space-y-3 rounded-xl p-4">
-              <SefirahPendulum campaignId={campaign.id} />
-              <TarotOracle secret members={members} />
+              <VisitedPanel active={sideTab === "Tarô rápido"}>
+                <SefirahPendulum campaignId={campaign.id} />
+                <TarotOracle secret members={members} />
+              </VisitedPanel>
             </div>
           )}
           <div hidden={sideTab !== "Cola de regras"}>
-            <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+            <VisitedPanel active={sideTab === "Cola de regras"}>
+              <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+            </VisitedPanel>
           </div>
         </aside>);
   return (
@@ -755,25 +775,28 @@ export function SessionDashboard() {
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
-
-            {!occult &&
-            <InitiativeTracker
-              campaignId={campaign.id}
-              isStoryteller={isStoryteller}
-              system={campaignSystem}
-              characters={characters}
-              npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
-            />}
+            <VisitedPanel active={tableTab === "Combate & iniciativa"}>
+              {!occult &&
+              <InitiativeTracker
+                campaignId={campaign.id}
+                isStoryteller={isStoryteller}
+                system={campaignSystem}
+                characters={characters}
+                npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
+              />}
+            </VisitedPanel>
           </div>
           {campaignSystem==="ordem_paranormal" && tableTab==="Investigação" && <InvestigationBoard/>}
           <div hidden={tableTab !== "Notas do escudo"}>
-            {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
-            <SecretNotesPanel
-              campaignId={campaign.id}
-              entityType="campaign"
-              entityId="shield"
-              entityTitle="Rascunho da sessão"
-            />
+            <VisitedPanel active={tableTab === "Notas do escudo"}>
+              {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
+              <SecretNotesPanel
+                campaignId={campaign.id}
+                entityType="campaign"
+                entityId="shield"
+                entityTitle="Rascunho da sessão"
+              />
+            </VisitedPanel>
           </div>
           <div className="@container" hidden={tableTab !== "Mesa & jogadores"}>
             {/* Cards Grid or Polished Welcome Empty State */}
@@ -1246,12 +1269,14 @@ export function SessionDashboard() {
           onClose={() => setSceneSpotlightOpen(false)} onSelect={projectScene} />
       ) : null}
 
-      <LiveTableControlsModal
-        open={liveControlsOpen}
-        onClose={() => setLiveControlsOpen(false)}
-        campaignId={campaign.id}
-        system={campaignSystem}
-      />
+      <VisitedPanel active={liveControlsOpen}>
+        <LiveTableControlsModal
+          open={liveControlsOpen}
+          onClose={() => setLiveControlsOpen(false)}
+          campaignId={campaign.id}
+          system={campaignSystem}
+        />
+      </VisitedPanel>
     </div>
   );
 }

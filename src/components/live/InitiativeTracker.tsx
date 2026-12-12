@@ -41,7 +41,7 @@ import type {
   CampaignInitiativeState,
   CharacterData,
   InitiativeEntry,
-  NpcComposite,
+  NpcPublic,
 } from "@/lib/v5/types";
 
 const QUICK_CONDITIONS_BY_SYSTEM: Record<CampaignSystem, string[]> = {
@@ -125,7 +125,7 @@ export function InitiativeTracker({
   isStoryteller: boolean;
   system?: CampaignSystem;
   characters?: CharacterData[];
-  npcs?: NpcComposite[];
+  npcs?: NpcPublic[];
   compact?: boolean;
   renderSheet?: (char: CharacterData) => ReactNode;
   initialSelection?: string;
