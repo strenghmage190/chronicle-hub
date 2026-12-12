@@ -28,6 +28,13 @@ Use o número da **página do PDF** para abrir o trecho, pois a paginação impr
 
 **Aplicação.** Laca carmesim. Na aba ativa, faça um corte diagonal sobre a faixa arterial. No card de poder, conserve nível, custo e rolagem na linha fechada. No detalhe, deixe o sigilo surgir sobre o fundo escuro sem repetir a fotografia do card.
 
+### V5 da criação à ficha
+
+- Inicie Clã e Predador em “A definir”. Preserve a combinação livre de Atributo e Perícia. Separe os benefícios do Predador no Ato III do cálculo de Clã no Ato II. Confira a edição adotada com [chronicle-rules](../../.agents/skills/chronicle-rules/SKILL.md).
+- Consulte Helena no [Atlas](README.md). Reserve o lacre `.v5-ritual-btn` para concluir a criação. Use retrato em arco, Pilares e Convicções como fotos anotadas, ícones SVG de `WodSymbol` ou `PredatorEmblem` e a tipografia do [contrato](../../DESIGN.md). Evite repetir sugestões em colunas vizinhas.
+- Use seletor nativo rotulado para escolhas simples. Quando a comparação pedir símbolos e descrições, ofereça opções navegáveis por teclado. Em `PowerAccordionRow`, mantenha custo, reserva e rolagem na linha.
+- Preserve o tracker de Fome e diferencie suas faces por forma. Em Fome 4–5, limite a vinheta às margens da ficha V5 autorizada. Remova-a ao normalizar, desativar efeitos da Besta (`data-beast-effects="off"`) ou entrar em modo foco. Respeite movimento reduzido. Nunca derive a Besta do tema compartilhado com V20.
+
 ## Vampiro V20
 
 **20th Anniversary Edition, PDF 1 e 99.** Veja `v20-capa.png` e `v20-grade.png`. A capa combina pedra verde escura e ankh central em relevo. A página interna usa moldura de ferro, pontas verticais e duas colunas serifadas.

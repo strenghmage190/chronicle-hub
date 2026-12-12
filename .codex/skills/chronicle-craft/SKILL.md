@@ -59,6 +59,18 @@ Em [telas de alta densidade](../../../docs/veu/componentes.md#telas-de-alta-dens
 - Identifique primeiro a regra, a unidade e o componente real. Qual objeto do universo mede esse recurso? Consulte [objetos e referências editoriais](../../../docs/veu/obras.md#objetos-reais-e-referências-editoriais). Em Beyonders 0.982S use a [Balança da Alma](../../../docs/veu/componentes.md#balança-da-alma) no lugar de Sanidade genérica. Agrupe Humanidade com Vontade e Divindade com Sussurros sob os respectivos pratos. Diferencie ajustes do limite e dos pontos disponíveis. Mantenha os dois lados visíveis juntos no celular.
 - Reserve 1 a 1,5 rem entre grupos de dados e ao redor de títulos. Mantenha controles da mesma operação próximos. Em papel claro, confira contraste das legendas e do rodapé.
 
+## Voz dos controles
+
+| Universo | Vazio contextual | Vocabulário |
+|---|---|---|
+| Assimilação | Amostra vazia | Registrar, Descartar, Cultivar |
+| Beyonders | Nada inscrito no grimório | Consagrar, Selar, Consultar |
+| Ordem | Sem registros neste protocolo | Arquivar, Analisar, Classificado (estado) |
+| Vampiro V5 e V20 | Nenhum registro na crônica | Selar, Rasurar, Despertar |
+| Livre | Nenhum recurso | Adicionar recurso, Editar |
+
+Escolha um verbo que descreva o resultado e uma ação possível no vazio. Use “Excluir definitivamente” quando houver perda irreversível. Mantenha Salvar, Cancelar e mensagens de erro inequívocos. Para V5, consulte [da criação à ficha](../../../docs/veu/livros.md#v5-da-criação-à-ficha).
+
 ## 4. Revisão visual
 
 Oculte mentalmente o título e os botões. O que ainda identifica a cena? Se a mesma grade servir para todos os sistemas trocando apenas a cor, reveja a composição. Em escala de cinza, confira se a seleção e a ação principal continuam reconhecíveis. Em cores, confira se a atmosfera chega ao conteúdo ou ficou restrita aos controles.

@@ -139,6 +139,37 @@ Use os [recortes de listas e tabelas](livros.md#listas-e-tabelas-densas) para es
 - **Perícias, Arsenal e Compêndios**. Simule o nome mais longo e dano com modificador. Quando o conteúdo não couber, passe de quatro colunas para duas ou ponha a métrica na segunda linha. Preserve nome, custo e dano sem reticências, inclusive com o Inspector aberto.
 - **Leitura e edição**. Mostre nome, conceito e retrato em leitura. Em **Editar**, revele os campos e a URL, com Salvar e Cancelar próximos. Preserve rolagem e foco ao voltar. Gastar pontos e rolar dados continuam disponíveis na leitura conforme as permissões.
 
+## Orçamento de GPU e leitura em preto e branco
+
+Em listas com **10 ou mais linhas**, inclusive virtualizadas, proíba `backdrop-filter` e `filter: drop-shadow(...)` nos itens, filhos, SVGs e pseudo-elementos. Reserve esses filtros a cabeçalhos únicos, popovers e modais. Use borda, fundo sólido ou um gradiente simples. Anime `stroke-dashoffset` uma única vez no item em foco ou aberto. Não promova cada linha com `will-change`.
+
+Ensaie 30 cards ou 28 perícias a 375 px. Role, expanda o item do meio e volte ao início. Inspecione estilos computados e a gravação de desempenho para confirmar que irmãos inativos não repintam a cada quadro. Valide em celular quando disponível e identifique simulações no relatório.
+
+### Teste da fotocópia
+
+Retire cor e movimento. Leia os estados lado a lado, com texto, forma e nome acessível. Oculte ícones redundantes com `aria-hidden="true"`. Nunca dependa de verde contra vermelho.
+
+| Estado | Marcas que sobrevivem à fotocópia |
+|---|---|
+| Confirmado / Rumor | ✓ com linha contínua / ? com linha tracejada |
+| Disponível / Escasso / Esgotado | Segmento cheio / hachurado / vazio com corte, sempre com quantidade |
+| Dano / Cura | −3 e corte oblíquo / +3 e cruz, com o nome da operação |
+| Treinado / Destreinado | Losango cheio / vazado junto ao rótulo, inclusive em Manila |
+
+## Tipografia de dados e fórmulas
+
+Aplique `.font-mono-num` com `white-space: nowrap` a cada fórmula, custo ou medida. Mantenha juntos `2d6 + 3d10`, `DT 20`, `16 / 24`, `+10 Vet.` e `15 m`. Use até dois tamanhos de fonte por linha de perícia. Deixe o nome quebrar e mova o valor inteiro para baixo antes de reduzir a fonte.
+
+```html
+<div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
+  <span>Ocultismo</span>
+  <span class="font-mono-num whitespace-nowrap">+10 Vet.</span>
+  <span class="font-mono-num whitespace-nowrap">DT 20</span>
+</div>
+```
+
+Para uma fórmula livre maior que a própria coluna, ofereça rolagem horizontal local com acesso por teclado e nome acessível. Não corte o valor nem aplique `nowrap` à linha inteira.
+
 ## Carregamento, vazio e avisos
 
 Mantenha navegação e barra lateral no lugar. Reserve o espaço da região pendente com `aria-busy` e linhas estáticas de tamanho plausível. Execute o gesto uma vez e deixe o símbolo imóvel enquanto aguarda. Só declare vazio após uma resposta autorizada. Se falhar, preserve o rascunho e ofereça **Tentar novamente** junto ao erro.
@@ -152,7 +183,7 @@ Mantenha navegação e barra lateral no lugar. Reserve o espaço da região pend
 | V20 | Filigrana fecha o canto | Nenhuma disciplina · Adicionar disciplina | Margem do códice · Disciplina adicionada |
 | Livre | Traço do tema marca a régua | Nenhum recurso · Criar recurso | Marca do tema · Recurso criado |
 
-Adapte o exemplo ao fluxo existente. Anuncie uma confirmação com `role="status"` sem roubar foco. Erro que exige correção fica junto ao campo, associado por `aria-describedby`, mesmo após o aviso temporário sumir. Guarde nomes de serviços, variáveis e rastros de erro no diagnóstico interno. Sem efeitos, preserve texto e símbolo.
+Escolha os verbos no [dicionário de voz](../../.agents/skills/chronicle-craft/SKILL.md#voz-dos-controles). Adapte o exemplo ao fluxo existente. Anuncie uma confirmação com `role="status"` sem roubar foco. Erro que exige correção fica junto ao campo, associado por `aria-describedby`, mesmo após o aviso temporário sumir. Guarde nomes de serviços, variáveis e rastros de erro no diagnóstico interno. Sem efeitos, preserve texto e símbolo.
 
 ## Do papel à mesa
 

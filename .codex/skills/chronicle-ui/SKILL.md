@@ -67,6 +67,13 @@ Para animar um controle, abra a [receita de botões vivos](../../../docs/veu/REA
 
 Preserve atualizações granulares de `systemData`. Isole `secrets`, `npcStatblocks` e `npcDetails`. Use `isStoryteller = false` em projeções de TV.
 
+## Listas e dados de jogo
+
+- A partir de 10 linhas, proíba `backdrop-filter` e `filter: drop-shadow()` nos itens e seus descendentes. Reserve-os a cabeçalhos únicos, popovers e modais. Prefira borda ou fundo simples e anime `stroke-dashoffset` só na linha em foco ou aberta.
+- Faça o [teste da fotocópia](../../../docs/veu/componentes.md#teste-da-fotocópia). Exija sinal, forma e rótulo para que nenhum estado dependa só de cor ou movimento.
+- Use `.font-mono-num` e `white-space: nowrap` nas [fórmulas e custos](../../../docs/veu/componentes.md#tipografia-de-dados-e-fórmulas). Limite cada linha de perícia a dois tamanhos de fonte.
+- Para V5, aplique [da criação à ficha](../../../docs/veu/livros.md#v5-da-criação-à-ficha). Consulte [chronicle-rules](../chronicle-rules/SKILL.md) ao mudar cálculos e [chronicle-security](../chronicle-security/SKILL.md) ao mudar permissões ou dados expostos.
+
 ## Verificação
 
 Para vistas reativas, compare repouso, intensidade alta e retorno ao repouso. Confira duas fichas lado a lado, troca de campanha e modo foco. Verifique se a projeção revela algum estado privado por cor, animação, áudio ou atributos do DOM.
