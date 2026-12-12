@@ -1,3 +1,4 @@
+import { providerJson } from "@/lib/server/providerJson";
 import { checkApiAccess } from "@/lib/server/apiAccess";
 import { NextResponse } from "next/server";
 
@@ -36,6 +37,8 @@ export async function GET(req: Request) {
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`;
     const res = await fetch(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(6000),
       headers: {
         "User-Agent": "ChronicleHubRPG/1.0 (https://localhost)",
         "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
@@ -43,20 +46,18 @@ export async function GET(req: Request) {
       next: { revalidate: 3600 },
     });
 
-    if (!res.ok) {
-      return NextResponse.json({ results: [] satisfies GeocodeResult[] });
-    }
-
-    const raw = (await res.json()) as NominatimItem[];
+    const raw = await providerJson(res, 128 * 1024);
     if (!Array.isArray(raw)) {
       return NextResponse.json({ results: [] satisfies GeocodeResult[] });
     }
 
     const results: GeocodeResult[] = raw
-      .map((item): GeocodeResult | null => {
+      .slice(0, 6)
+      .map((item: NominatimItem): GeocodeResult | null => {
+        if (!item || item.lat == null || item.lon == null) return null;
         const lat = Number(item.lat);
         const lng = Number(item.lon);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
 
         const bbox = item.boundingbox;
         const parsedBounds: [number, number, number, number] | null =
