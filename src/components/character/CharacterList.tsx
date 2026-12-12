@@ -4,7 +4,6 @@ import { collection, doc, getDoc, getDocs, query, where } from "firebase/firesto
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users, Zap } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -16,13 +15,7 @@ import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 
-const CharacterCreationWizard = dynamic(
-  () =>
-    import("@/components/character/CharacterCreationWizard").then(
-      (m) => m.CharacterCreationWizard
-    ),
-  { ssr: false }
-);
+import { CharacterCreationWizard, useCreationButton } from "./CharacterCreationWizard";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
@@ -74,6 +67,7 @@ export function CharacterList() {
   }
 
   const [createOpen, setCreateOpen] = useState(false);
+  const creation = useCreationButton(campaign, () => setCreateOpen(true));
 
   useEffect(() => {
     setLoading(true);
@@ -112,7 +106,7 @@ export function CharacterList() {
       <CampaignHero
         title={member.role === "storyteller" ? "Fichas da Mesa" : "Fichas de Personagem"}
         epigraph={`Sincronização em tempo real para ${sysMeta.name}.`}
-        stats={stats}
+        stats={loading ? [] : stats}
         actions={
           <div className="flex flex-wrap gap-2">
           {user && characters.some(character => character.userId === user.uid) && (
@@ -123,20 +117,20 @@ export function CharacterList() {
           )}
           <button
             type="button"
-            onClick={() => (campaignSystem === "beyonders" || campaignSystem === "vtm_v5") ? router.push(`/c/${campaign.id}/characters/new`) : setCreateOpen(true)}
+            {...creation.button}
             className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" strokeWidth={2} />
-            Nova Ficha
+            {creation.pending ? "Abrindo…" : "Nova Ficha"}
           </button>
           </div>
         }
       />
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div role="status" aria-label="Carregando fichas" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="surface-glass h-48 animate-pulse rounded-2xl" />
+            <div key={i} className="surface-glass h-48 motion-safe:animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : active.length === 0 ? (
@@ -150,11 +144,11 @@ export function CharacterList() {
           </p>
           <button
             type="button"
-            onClick={() => (campaignSystem === "beyonders" || campaignSystem === "vtm_v5") ? router.push(`/c/${campaign.id}/characters/new`) : setCreateOpen(true)}
+            {...creation.button}
             className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" />
-            Criar ficha
+            {creation.pending ? "Abrindo…" : "Criar ficha"}
           </button>
         </div>
       ) : (

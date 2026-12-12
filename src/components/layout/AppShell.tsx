@@ -98,15 +98,7 @@ const BeyondersChallengeListener = dynamic(() => import("@/components/storytelle
 
 const GROUPS_STORAGE_KEY = "chronicle:sidebar-groups";
 
-export function AppShell(props: AppShellProps) {
-  const pathname = usePathname() ?? "";
-  if (pathname?.endsWith("/characters/new")) {
-    return <div data-theme={normalizeCampaignTheme(props.campaign.theme)}>{props.children}</div>;
-  }
-  return <CampaignShell {...props} />;
-}
-
-function CampaignShell({ campaign, member, children }: AppShellProps) {
+export function AppShell({ campaign, member, children }: AppShellProps) {
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const { user } = useAuth();
@@ -123,7 +115,8 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const base = `/c/${campaign.id}`;
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
-  const isCharacterSheetRoute = /^\/c\/[^/]+\/characters\/[^/]+$/.test(pathname);
+  const creating = pathname === base + "/characters/new";
+  const isCharacterSheetRoute = !creating && /^\/c\/[^/]+\/characters\/[^/]+$/.test(pathname);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(isCharacterSheetRoute);
 
   useEffect(() => {
@@ -166,6 +159,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
   // Global Ctrl+K / Cmd+K quick search & 'R' dice shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector("[data-creation-scene]")) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
@@ -627,6 +621,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
   return (
     <div
       data-theme={effectiveTheme}
+      data-creating={creating || undefined}
       className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"
     >
       {pendingHref ? (
@@ -804,13 +799,13 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
               : "pb-24 md:pb-10"
         )}
       >
-        <LiveWorldBar
+        {!creating && <LiveWorldBar
           campaignId={campaign.id}
           showDawnCountdown={campaign.system === "vtm_v5" || campaign.system === "vtm_v20"}
           userId={member.uid}
           userName={member.displayName || user?.displayName || "Jogador"}
           isStoryteller={isStoryteller}
-        />
+        />}
         {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : <Fragment key="campaign-page">{children}</Fragment>}
       </main>
 

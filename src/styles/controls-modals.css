@@ -366,3 +366,11 @@ button.resource-step.btn-ghost-glass:disabled {
     translate: none;
   }
 }
+
+/* Keep campaign navigation available until the full-screen wizard is ready. */
+[data-creating]:has([data-creation-scene]) > :is(aside, header, nav) {
+  display: none;
+}
+[data-creating]:has([data-creation-scene]) > main {
+  padding-bottom: 0;
+}

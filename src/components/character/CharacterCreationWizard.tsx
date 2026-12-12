@@ -1,40 +1,53 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { lazy, Suspense, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Modal } from "@/components/ui/Modal";
+import { loadOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import type { Campaign } from "@/lib/v5/types";
 import type { WizardMode } from "./wizard/WizardShell";
 
-const VampireWizardSteps = dynamic(
-  () =>
-    import("@/components/character/wizard/VampireWizardSteps").then(
-      (m) => m.VampireWizardSteps
-    ),
-  { ssr: false }
-);
+const vampire = () => import("./wizard/VampireWizardSteps").then(m => ({ default: m.VampireWizardSteps }));
+const ordem = () => import("./wizard/OrdemWizardSteps").then(m => ({ default: m.OrdemWizardSteps }));
+const assimilacao = () => import("./wizard/AssimilacaoWizardSteps").then(m => ({ default: m.AssimilacaoWizardSteps }));
+const generic = () => import("./wizard/GenericWizardSteps").then(m => ({ default: m.GenericWizardSteps }));
+const beyonders = () => import("../../../packages/beyonders-sheet/wizard").then(m => ({ default: m.CharacterCreationWizard }));
 
-const OrdemWizardSteps = dynamic(
-  () =>
-    import("@/components/character/wizard/OrdemWizardSteps").then(
-      (m) => m.OrdemWizardSteps
-    ),
-  { ssr: false }
-);
+export const VampireWizard = lazy(vampire);
+export const BeyondersWizard = lazy(beyonders);
+const OrdemWizard = lazy(ordem);
+const AssimilacaoWizard = lazy(assimilacao);
+const GenericWizard = lazy(generic);
 
-const AssimilacaoWizardSteps = dynamic(
-  () =>
-    import("@/components/character/wizard/AssimilacaoWizardSteps").then(
-      (m) => m.AssimilacaoWizardSteps
-    ),
-  { ssr: false }
-);
+export function useCreationButton(campaign: Campaign, openDialog: () => void) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const system = campaign.system ?? "vtm_v5";
+  const page = system === "beyonders" || system === "vtm_v5";
+  const url = `/c/${campaign.id}/characters/new`;
 
-const GenericWizardSteps = dynamic(
-  () =>
-    import("@/components/character/wizard/GenericWizardSteps").then(
-      (m) => m.GenericWizardSteps
-    ),
-  { ssr: false }
-);
+  function prepare() {
+    if (page) router.prefetch(url);
+    const load = {
+      vtm_v5: vampire, vtm_v20: vampire, ordem_paranormal: ordem,
+      assimilacao, generic, beyonders,
+    }[system];
+    void load().catch(() => {});
+    if (system !== "beyonders") void loadOfficialCompendiumItems(system).catch(() => {});
+  }
+
+  return {
+    pending,
+    button: {
+      onMouseEnter: prepare, onFocus: prepare, onTouchStart: prepare,
+      disabled: pending, "aria-busy": pending,
+      onClick() {
+        if (page) startTransition(() => router.push(url));
+        else openDialog();
+      },
+    },
+  };
+}
 
 interface CharacterCreationWizardProps {
   open: boolean;
@@ -47,76 +60,19 @@ interface CharacterCreationWizardProps {
   initialMode?: WizardMode;
 }
 
-export function CharacterCreationWizard({
-  open,
-  onClose,
-  campaign,
-  userId,
-  defaultPlayerName,
-  isStoryteller,
-  onCreated,
-  initialMode = "guided",
-}: CharacterCreationWizardProps) {
-  if (!open) return null;
-
-  const system = campaign.system ?? "vtm_v5";
-
-  if (system === "assimilacao") {
-    return (
-      <AssimilacaoWizardSteps
-        open={open}
-        onClose={onClose}
-        campaign={campaign}
-        userId={userId}
-        defaultPlayerName={defaultPlayerName}
-        isStoryteller={isStoryteller}
-        onCreated={onCreated}
-        initialMode={initialMode}
-      />
-    );
-  }
-
-  if (system === "ordem_paranormal") {
-    return (
-      <OrdemWizardSteps
-        open={open}
-        onClose={onClose}
-        campaign={campaign}
-        userId={userId}
-        defaultPlayerName={defaultPlayerName}
-        isStoryteller={isStoryteller}
-        onCreated={onCreated}
-        initialMode={initialMode}
-      />
-    );
-  }
-
-  if (system === "vtm_v5" || system === "vtm_v20") {
-    return (
-      <VampireWizardSteps
-        open={open}
-        onClose={onClose}
-        campaign={campaign}
-        userId={userId}
-        defaultPlayerName={defaultPlayerName}
-        isStoryteller={isStoryteller}
-        system={system}
-        onCreated={onCreated}
-        initialMode={initialMode}
-      />
-    );
-  }
-
+export function CharacterCreationWizard(props: CharacterCreationWizardProps) {
+  if (!props.open) return null;
+  const system = props.campaign.system ?? "vtm_v5";
   return (
-    <GenericWizardSteps
-      open={open}
-      onClose={onClose}
-      campaign={campaign}
-      userId={userId}
-      defaultPlayerName={defaultPlayerName}
-      isStoryteller={isStoryteller}
-      onCreated={onCreated}
-      initialMode={initialMode}
-    />
+    <Suspense fallback={
+      <Modal open title="Nova ficha" onClose={props.onClose}>
+        <p role="status" className="text-sm text-[var(--text-secondary)]">Preparando a criação de personagem…</p>
+      </Modal>
+    }>
+      {system === "assimilacao" ? <AssimilacaoWizard {...props} /> :
+        system === "ordem_paranormal" ? <OrdemWizard {...props} /> :
+        system === "vtm_v5" || system === "vtm_v20" ? <VampireWizard {...props} system={system} /> :
+        <GenericWizard {...props} />}
+    </Suspense>
   );
 }

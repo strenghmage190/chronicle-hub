@@ -44,10 +44,7 @@ import { ShieldSealIcon } from "@/components/rpg/ShieldSealIcon";
 import { BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 import { useToast } from "@/components/ui/ToastProvider";
 
-const CharacterCreationWizard = dynamic(
-  () => import("@/components/character/CharacterCreationWizard").then((m) => m.CharacterCreationWizard),
-  { ssr: false },
-);
+import { CharacterCreationWizard, useCreationButton } from "@/components/character/CharacterCreationWizard";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { characterResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
@@ -122,7 +119,6 @@ export function SessionDashboard() {
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
-  const dedicatedCreation = occult || campaignSystem === "vtm_v5";
   const combatOpen = tableTab === "Combate & iniciativa";
   const compactCombat = occult && combatOpen;
   const [fullscreen, setFullscreen] = useState(false);
@@ -220,6 +216,7 @@ export function SessionDashboard() {
   const [selectedEnemy, setSelectedEnemy] = useState("");
   const [libraryRequest, setLibraryRequest] = useState("");
   const [createCharOpen, setCreateCharOpen] = useState(false);
+  const creation = useCreationButton(campaign, () => setCreateCharOpen(true));
   const [newCharName, setNewCharName] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
   const [newConcept, setNewConcept] = useState("");
@@ -588,9 +585,9 @@ export function SessionDashboard() {
             <ShieldSealIcon kind="threat" />
             {campaignSystem === "assimilacao" ? "Forja de Infectados" : "Ameaça"}
           </button>
-          <button onClick={() => (dedicatedCreation ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true))}>
+          <button {...creation.button}>
             <ShieldSealIcon kind="sheet" />
-            Nova ficha
+            {creation.pending ? "Abrindo…" : "Nova ficha"}
           </button>
         </div>
   );
@@ -840,15 +837,11 @@ export function SessionDashboard() {
                   <div>
                     <button
                       type="button"
-                      onClick={() =>
-                        dedicatedCreation
-                          ? router.push(`/c/${campaign.id}/characters/new`)
-                          : setCreateCharOpen(true)
-                      }
+                      {...creation.button}
                       className="btn-accent inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
                     >
                       <UserPlus className="h-4 w-4" />
-                      Criar primeira ficha
+                      {creation.pending ? "Abrindo…" : "Criar primeira ficha"}
                     </button>
                   </div>
                 </div>
