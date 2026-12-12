@@ -12,7 +12,7 @@
     font: 400 24px/1.08 var(--title);
     letter-spacing: 0.02em;
   }
-  & header h1 {
+  & header.br-line h1 {
     font-size: clamp(36px, 5vw, 60px);
   }
   & small {
@@ -132,6 +132,7 @@
     color: var(--stamp);
   }
   & .bv-eyes {
+    position: static;
     width: 100px;
     align-self: flex-end;
   }
@@ -231,7 +232,8 @@
       36% 13%
     );
   }
-  & .br-id h2, & .br-new h2 {
+  & .br-id h2,
+  & .br-new h2 {
     font-size: 30px;
   }
   & .br-stats {
@@ -321,7 +323,8 @@
       height: 48px;
       font-size: 20px;
     }
-    & .br-id h2, & .br-new h2 {
+    & .br-id h2,
+    & .br-new h2 {
       font-size: 23px;
     }
     & .br-vitals {
@@ -355,4 +358,17 @@
       box-shadow: 7px 8px var(--stamp);
     }
   }
+}
+.br-beasts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+}
+.br-beasts button {
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  background: var(--cream);
+  color: var(--ink);
+  padding: 12px;
 }

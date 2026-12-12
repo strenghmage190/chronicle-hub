@@ -6,6 +6,8 @@ import type { CharacterData } from "@/lib/v5/types";
 import { attributes, fatigue, limits, normalizeEtmos, worlds } from "@/lib/systems/etmos";
 import { defense } from "@/lib/systems/etmosScene";
 import { WallMode } from "./BrasilVerso";
+import { manuscripts } from "@/lib/systems/etmosManuscripts";
+import { EtmosModal } from "./EtmosModal";
 import { ForestEyes } from "./Cordel";
 import "./board.css";
 import "./bulletin.css";
@@ -33,8 +35,9 @@ export default function Enrollment({
   loading: boolean;
   exporting: boolean;
   download: () => void;
-  create: (quick: boolean) => void;
+  create: (quick: boolean, index?: number) => void;
 }) {
+  const [show, setShow] = useState(false);
   const [list, setList] = useState(false),
     [light, setLight] = useState(false),
     [query, search] = useState(""),
@@ -210,6 +213,28 @@ export default function Enrollment({
               Criação guiada · Cena 0
             </button>
             <button onClick={() => create(true)}>Criação rápida</button>
+            <button onClick={() => setShow(true)}>Partir de manuscrito</button>
+            <EtmosModal
+              title="Manuscritos de Brasilis"
+              subtitle="Comece no Becão com nove partículas sugeridas. Você pode trocá-las no Grimório."
+              open={show}
+              onClose={() => setShow(false)}
+            >
+              <div className="br-paper br-beasts">
+                {manuscripts.map(([name, role], i) => (
+                  <button
+                    key={name}
+                    onClick={() => {
+                      setShow(false);
+                      create(false, i);
+                    }}
+                  >
+                    <strong>{name}</strong>
+                    {role}
+                  </button>
+                ))}
+              </div>
+            </EtmosModal>
           </div>
         </div>
       )}

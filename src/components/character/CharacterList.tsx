@@ -75,6 +75,7 @@ function Roster() {
     }
   }
 
+  const [manuscript, setManuscript] = useState<number>();
   const [quick, setQuick] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const creation = useCreationButton(campaign, () => setCreateOpen(true));
@@ -115,7 +116,7 @@ function Roster() {
     {campaignSystem === "etmos" ? <Enrollment characters={active} campaignId={campaign.id}
       uid={user?.uid} master={isStoryteller} proezas={campaign.etmosProezas}
       loading={loading} exporting={exporting} download={downloadMySheets}
-      create={(fast) => {setQuick(fast); creation.button.onClick();}} /> : (
+      create={(fast, index) => {setManuscript(index); setQuick(fast); creation.button.onClick();}} /> : (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
       <CampaignHero
         title={member.role === "storyteller" ? "Fichas da Mesa" : "Fichas de Personagem"}
@@ -190,6 +191,7 @@ function Roster() {
       {createOpen && user ? (
         <CharacterCreationWizard
           open={createOpen}
+          etmosManuscript={manuscript}
           initialMode={quick ? "quick" : undefined}
           onClose={() => setCreateOpen(false)}
           campaign={campaign}

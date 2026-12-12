@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
+import { manuscripts, suggestions } from "@/lib/systems/etmosManuscripts";
 import { initialEtmos, creationErrors } from "@/lib/systems/etmos";
 import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
 import { createCharacter } from "@/lib/firebase/characters";
@@ -24,6 +25,7 @@ export default function Wizard(p: {
   userId: string;
   defaultPlayerName: string;
   initialMode?: WizardMode;
+  etmosManuscript?: number;
   onCreated: (id: string) => void;
   open: boolean;
   onClose: () => void;
@@ -33,7 +35,7 @@ export default function Wizard(p: {
   const [mode, setMode] = useState(p.initialMode ?? "guided"),
     [step, setStep] = useState(0),
     [house, setHouse] = useState(false);
-  const [data, set] = useState(initialEtmos),
+  const [data, set] = useState(() => ({ ...initialEtmos(), ...suggestions(p.etmosManuscript) })),
     [name, setName] = useState(""),
     [concept, setConcept] = useState(""),
     [player, setPlayer] = useState(p.defaultPlayerName);
@@ -241,6 +243,9 @@ export default function Wizard(p: {
                 {identity}
                 {portrait}
               </div>
+            )}
+            {!quick && editorStep === 2 && p.etmosManuscript !== undefined && (
+              <p>Manuscrito de {manuscripts[p.etmosManuscript][0]} · Você pode trocar as partículas sugeridas.</p>
             )}
             {quick ? (
               <>

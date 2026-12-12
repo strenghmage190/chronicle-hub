@@ -154,16 +154,15 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   }, [cid, char, id, editable]);
   function startEditing(char: CharacterData, d: Etmos) {
     original.current = {
-                    data: d,
-                    name: char.name,
-                    avatar: char.avatarUrl ?? null,
-                    concept: char.concept || "",
-                  };
-                  setDraft(d);
-                  setName(char.name);
-                  setAvatar(char.avatarUrl ?? null);
-                  setConcept(char.concept || "");
-                
+      data: d,
+      name: char.name,
+      avatar: char.avatarUrl ?? null,
+      concept: char.concept || "",
+    };
+    setDraft(d);
+    setName(char.name);
+    setAvatar(char.avatarUrl ?? null);
+    setConcept(char.concept || "");
   }
   useEffect(() => {
     if (!char || char.system !== "etmos" || !user) return;
@@ -446,10 +445,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
           <>
             {view.controls}
             {editable ? (
-              <button
-                className="btn-ghost-glass min-h-11 px-3"
-                onClick={() => startEditing(char,d)}
-              >
+              <button className="btn-ghost-glass min-h-11 px-3" onClick={() => startEditing(char, d)}>
                 Editar ficha
               </button>
             ) : null}

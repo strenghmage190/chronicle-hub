@@ -60,6 +60,7 @@ interface CharacterCreationWizardProps {
   isStoryteller: boolean;
   onCreated: (characterId: string) => void;
   initialMode?: WizardMode;
+  etmosManuscript?: number;
 }
 
 export function CharacterCreationWizard(props: CharacterCreationWizardProps) {
