@@ -1,4 +1,4 @@
-import { casting, type Etmos, attributes } from "./etmos";
+import { damage, casting, type Etmos, attributes } from "./etmos";
 import { skills, vocabulary } from "./etmosLexicon";
 
 // Livro-base 77–79, 181, 186. Gabarito incide só sobre o primeiro segmento.
@@ -29,7 +29,13 @@ export function nextDay(d: Etmos) {
     fed: false,
     petDays: revive ? 0 : petDays,
     petDamage: revive ? 0 : d.petDamage,
-    items: d.items.map((x) => (x.effect === "Cornucópia" ? { ...x, charges: 3 } : x)),
+    items: d.items.map((x) =>
+      x.effect === "Eco Particulado"
+        ? { ...x, particle: "" }
+        : x.effect === "Cornucópia"
+          ? { ...x, charges: 3 }
+          : x,
+    ),
   };
 }
 // Módulos 7–11
@@ -135,4 +141,21 @@ export function contextual(
     refund,
     blocked,
   };
+}
+
+export const braceUses = (d: Etmos) =>
+  skills(d).includes("Aperfeiçoamento corporal") ? Math.max(0, d.Corpo - 1 - d.braced) : 0;
+export function receiveHit(d: Etmos, hits: number, proezas: boolean, fire: boolean, brace: boolean) {
+  const reduced =
+    fire && d.items.some((x) => x.active && x.effect === "Proteção Ígnea") ? Math.max(0, hits - 2) : hits;
+  if (!reduced) return d;
+  const result = damage(d, reduced, proezas);
+  if (!brace || result.wounds - d.wounds <= 1) return result;
+  if (!braceUses(d)) throw Error("Sem usos de Aperfeiçoamento corporal.");
+  return { ...damage(d, reduced, proezas, 1), braced: d.braced + 1 };
+}
+export function divine(d: Etmos) {
+  if (!skills(d).includes("Rituais de adivinhação") || d.ritual || d.dead)
+    throw Error("Ritual indisponível nesta sessão.");
+  return { ...d, ritual: true, stress: d.stress + 4 };
 }

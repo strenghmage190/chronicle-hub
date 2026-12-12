@@ -32,6 +32,11 @@ const repeatable = [
   "Performance",
   "Perspicácia",
   "Sobrevivência",
+  "Magia entre nós",
+  "Medicina",
+  "Mecânica e engenharia",
+  "Zoologia",
+  "Linguista",
   "Treinamento mágico",
   "Conhecimento em…",
 ];
@@ -102,7 +107,7 @@ export function Editor({
                 selected.includes(term) &&
                 (!repeatable.includes(term) ||
                   selected.filter((x) => x === term).length >=
-                    (term === "Direção e montaria"
+                    (["Direção e montaria", "Expert à distância", "Expert corpo a corpo"].includes(term)
                       ? 2
                       : ["Treinamento mágico", "Artesão", "Expert em oratória"].includes(term)
                         ? 3

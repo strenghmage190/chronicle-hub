@@ -13,6 +13,7 @@ import { createCharacter } from "./characters";
 import { logSecretDiceRoll } from "./dice";
 import { commitEtmos } from "./etmos";
 import { initialEtmos, adjust } from "../systems/etmos";
+import { receivedItem, activateItem } from "../systems/etmosItems";
 import { sampleEtmos } from "../systems/etmosLexicon";
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
@@ -84,6 +85,16 @@ it.skipIf(!host)(
         stress: 2,
         effort: 1,
         traits: sampleEtmos.traits,
+      });
+      const dose = receivedItem("dose", "Garrafa", "Sorte Engarrafada", true, "");
+      await commitEtmos(id, char, (v) => ({ ...v, items: [dose] }));
+      const drink = () => commitEtmos(id, char, (v) => activateItem(v, v.items[0], 0));
+      const attempts = await Promise.allSettled([drink(), drink()]);
+      expect(attempts.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+      expect((await getDocFromServer(doc(gm.connection, path))).get("systemData")).toMatchObject({
+        effort: 5, // ajuste inicial + 3 da dose + 1 de Dedicado no primeiro ganho do dia
+        dedicated: true,
+        items: [{ charges: 0 }],
       });
       await expect(getDocFromServer(doc(visitor.connection, path))).rejects.toMatchObject({
         code: "permission-denied",

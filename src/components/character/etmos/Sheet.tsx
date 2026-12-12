@@ -29,7 +29,7 @@ import { Editor } from "./Editor";
 import { Meters } from "./Meters";
 import { Familiar, Study } from "./Modules";
 import { Workshop } from "./Workshop";
-import { earn, nextDay } from "@/lib/systems/etmosModules";
+import { braceUses, receiveHit, earn, nextDay } from "@/lib/systems/etmosModules";
 import { Grimoire } from "./Grimoire";
 
 export default function Sheet({ characterId: id }: { characterId: string }) {
@@ -49,6 +49,8 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
   const [busy, setBusy] = useState(false),
     saving = useRef(false),
     [upload, setUpload] = useState(false);
+  const [fire, setFire] = useState(false),
+    [brace, setBrace] = useState(false);
   const [full, setFull] = useState(true),
     [home, setHome] = useState(true),
     [medical, setMedical] = useState(false),
@@ -150,7 +152,26 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
               Ferimentos do golpe
               <input type="number" min={1} value={hits} onChange={(e) => setHits(+e.target.value)} />
             </label>
-            <button disabled={busy} onClick={() => change((v) => damage(v, hits, proezas))}>
+            {d.items.some((x) => x.active && x.effect === "Proteção Ígnea") && (
+              <label>
+                <input type="checkbox" checked={fire} onChange={(e) => setFire(e.target.checked)} /> Fogo
+                ou calor · −2
+              </label>
+            )}
+            {braceUses(d) > 0 && (
+              <label>
+                <input type="checkbox" checked={brace} onChange={(e) => setBrace(e.target.checked)} />{" "}
+                Aperfeiçoamento corporal · −1 ({braceUses(d)} usos)
+              </label>
+            )}
+            <button
+              disabled={busy}
+              onClick={() => {
+                change((v) => receiveHit(v, hits, proezas, fire, brace && braceUses(d) > 0));
+                setBrace(false);
+                setFire(false);
+              }}
+            >
               Aplicar com fadiga
             </button>
             <p>Use + e − para corrigir marcas sem aplicar consequências.</p>
@@ -236,11 +257,20 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
       )}
       {proezas && <p>{d.rudiments.join(" · ")}</p>}
       {[...new Set(skills(d))].map((k) => (
-        <button key={k} disabled={!editable || proezas} onClick={() => roll(k)}>
+        <button
+          key={k}
+          disabled={!editable || (proezas && k !== "Rituais de adivinhação")}
+          onClick={() => (k === "Comunicação de intenção" ? roll("Alma", k, 8) : roll(k))}
+        >
           {k}
           {skillBonus(d, k) ? " +" + skillBonus(d, k) : ""}
         </button>
       ))}
+      {editable && d.ritual && (
+        <button onClick={() => change((v) => ({ ...v, ritual: false }))}>
+          Nova sessão de jogo · renovar adivinhação
+        </button>
+      )}
       <h3>Desenvolvimento</h3>
       {tracks.map((k) => (
         <div key={k}>

@@ -1,4 +1,5 @@
 "use client";
+import { vocabulary } from "@/lib/systems/etmosLexicon";
 import { safeUuid } from "@/lib/utils";
 import { useState } from "react";
 import { grades, type Etmos, type Enchantment } from "@/lib/systems/etmos";
@@ -11,12 +12,28 @@ import {
   quality,
   recipes,
   session,
-  useItem,
+  activateItem,
   uses,
+  choices,
+  receivedItem,
 } from "@/lib/systems/etmosItems";
 
+function Particle({ value, onChange }: { value: string; onChange: (s: string) => void }) {
+  return (
+    <label>
+      Partícula vinculada
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Selecione…</option>
+        {[...vocabulary.actions, ...vocabulary.objects, ...vocabulary.traits].map((x) => (
+          <option key={x}>{x}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
 export type ModuleProps = { d: Etmos; change: (fn: (v: Etmos) => Etmos) => void; disabled: boolean };
 function Project({ item, change, disabled }: { item: Enchantment } & Omit<ModuleProps, "d">) {
+  const [echo, setEcho] = useState("");
   const [hours, setHours] = useState(24),
     [extra, setExtra] = useState(false),
     [confirmed, setConfirmed] = useState(false),
@@ -49,22 +66,61 @@ function Project({ item, change, disabled }: { item: Enchantment } & Omit<Module
       <fieldset disabled={disabled}>
         <strong>{item.effect}</strong>
         <p>
-          {item.phrase} · {item.consumable ? "Consumível" : "Persistente"} · {item.sessions} sessões (
-          {item.sessions * 3} h)
+          {item.phrase} · {item.consumable ? "Consumível" : "Persistente"}
+          {!item.received && " · " + item.sessions + " sessões (" + item.sessions * 3 + " h)"}
         </p>
         {done ? (
           <>
-            {item.effect === "Refluxo Arcano" ? (
-              <button aria-pressed={item.active} onClick={() => update((v) => useItem(v, item, 0))}>
-                {item.active ? "Retirar" : "Equipar"} · −1 Estresse após magia não trivial
+            {item.effect === "Partícula Acrescida" ? (
+              <p>{item.particle} · consome ao conjurar no grimório.</p>
+            ) : item.effect === "Eco Particulado" ? (
+              <>
+                <Particle value={echo} onChange={setEcho} />
+                <button
+                  disabled={!echo}
+                  onClick={() =>
+                    update((v) => {
+                      const next = activateItem(v, item, 3);
+                      return {
+                        ...next,
+                        items: next.items.map((x) =>
+                          x.effect === "Eco Particulado"
+                            ? { ...x, particle: x.id === item.id ? echo : "" }
+                            : x,
+                        ),
+                      };
+                    })
+                  }
+                >
+                  Copiar por 1 hora · +3 Estresse
+                </button>
+                {item.particle && (
+                  <button
+                    onClick={() =>
+                      update((v) => ({
+                        ...v,
+                        items: v.items.map((x) => (x.id === item.id ? { ...x, particle: "" } : x)),
+                      }))
+                    }
+                  >
+                    Encerrar eco · {item.particle}
+                  </button>
+                )}
+              </>
+            ) : ["Proteção Ígnea", "Refluxo Arcano"].includes(item.effect) ? (
+              <button aria-pressed={item.active} onClick={() => update((v) => activateItem(v, item, 0))}>
+                {item.active ? "Retirar" : "Equipar"} ·{" "}
+                {item.effect === "Proteção Ígnea"
+                  ? "−2 Ferimentos de fogo"
+                  : "−1 Estresse após magia não trivial"}
               </button>
             ) : (
               <>
-                {(uses[item.effect] ?? [0]).map((cost, i) => (
+                {choices(item.effect).map((cost, i) => (
                   <button
                     key={cost}
                     disabled={finite && !item.charges}
-                    onClick={() => update((v) => useItem(v, item, cost))}
+                    onClick={() => update((v) => activateItem(v, item, cost))}
                   >
                     {item.effect === "Psicometria"
                       ? i + 1 + " dia(s)"
@@ -146,9 +202,11 @@ function Project({ item, change, disabled }: { item: Enchantment } & Omit<Module
   );
 }
 function costKnown(item: Enchantment) {
-  return !!uses[item.effect];
+  return Object.hasOwn(uses, item.effect);
 }
 export function Workshop({ d, change, disabled }: ModuleProps) {
+  const [received, setReceived] = useState(false),
+    [particle, setParticle] = useState("");
   const [name, setName] = useState(""),
     [effect, setEffect] = useState(""),
     [custom, setCustom] = useState(""),
@@ -160,7 +218,9 @@ export function Workshop({ d, change, disabled }: ModuleProps) {
   const rank = artisan(d),
     recipe = recipes.find((r) => r[0] === effect);
   const fixed = charges.includes(effect) && effect !== "Cornucópia";
-  const persistent = ["Cornucópia", "Refluxo Arcano"].includes(effect);
+  const persistent = ["Cornucópia", "Proteção Ígnea", "Eco Particulado", "Refluxo Arcano"].includes(
+    effect,
+  );
   const vehicle = fixed || (!persistent && consumable);
   const valid = rank >= [1, 1, 2, 3, 3][grade] && !!d.specialty;
   return (
@@ -199,7 +259,44 @@ export function Workshop({ d, change, disabled }: ModuleProps) {
               <input value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={100} />
             </label>
           )}
-          {!rank ? (
+          {recipe && (
+            <label>
+              <input type="checkbox" checked={received} onChange={(e) => setReceived(e.target.checked)} />{" "}
+              Item recebido em aventura
+            </label>
+          )}
+          {effect === "Partícula Acrescida" && <Particle value={particle} onChange={setParticle} />}
+          {received && recipe ? (
+            <>
+              <label>
+                Nome do objeto
+                <input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+              </label>
+              {!fixed && !persistent && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={consumable}
+                    onChange={(e) => setVehicle(e.target.checked)}
+                  />{" "}
+                  Consumível
+                </label>
+              )}
+              <button
+                disabled={!name.trim() || (effect === "Partícula Acrescida" && !particle)}
+                onClick={() => {
+                  const id = safeUuid();
+                  change((v) => ({
+                    ...v,
+                    items: [...v.items, receivedItem(id, name, effect, vehicle, particle)],
+                  }));
+                  setName("");
+                }}
+              >
+                Guardar item
+              </button>
+            </>
+          ) : !rank ? (
             <p>Aprenda Artesão ou escolha a origem Mão na massa para fabricar.</p>
           ) : (
             <>
@@ -303,7 +400,12 @@ export function Workshop({ d, change, disabled }: ModuleProps) {
               <button
                 className="et-mark"
                 disabled={
-                  !valid || !name.trim() || !phrase.trim() || !(effect || custom.trim()) || target < 1
+                  (effect === "Partícula Acrescida" && !particle) ||
+                  !valid ||
+                  !name.trim() ||
+                  !phrase.trim() ||
+                  !(effect || custom.trim()) ||
+                  target < 1
                 }
                 onClick={() => {
                   const id = safeUuid();
@@ -311,7 +413,20 @@ export function Workshop({ d, change, disabled }: ModuleProps) {
                     ...v,
                     items: [
                       ...v.items,
-                      draftItem(v, id, name, effect || custom, phrase, grade, vehicle, target, factors),
+                      {
+                        ...draftItem(
+                          v,
+                          id,
+                          name,
+                          effect || custom,
+                          phrase,
+                          grade,
+                          vehicle,
+                          target,
+                          factors,
+                        ),
+                        particle: effect === "Partícula Acrescida" ? particle : "",
+                      },
                     ],
                   }));
                   setName("");

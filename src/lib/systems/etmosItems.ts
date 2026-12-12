@@ -72,7 +72,7 @@ export function preparation(item: Enchantment) {
   );
 }
 export function complete(item: Enchantment) {
-  return item.sessions > 0 && preparation(item) >= item.target;
+  return item.received === true || (item.sessions > 0 && preparation(item) >= item.target);
 }
 export function draftItem(
   d: Etmos,
@@ -113,10 +113,7 @@ export function draftItem(
     target,
     base,
     sessions: 0,
-    charges:
-      ({ "Cura Menor": 10, Cornucópia: 3, "Ventania Engarrafada": 3 } as Record<string, number>)[
-        effect
-      ] ?? Number(consumable),
+    charges: stock(effect, consumable),
     active: false,
   };
 }
@@ -133,7 +130,45 @@ export function session(d: Etmos, item: Enchantment, hours: number, sameDay: boo
     ],
   };
 }
-export const charges = ["Cura Menor", "Cornucópia", "Ventania Engarrafada", "Sorte Engarrafada"];
+function stock(effect: string, consumable: boolean) {
+  if (effect === "Cura Menor") return 10;
+  if (["Desaparecimento", "Cornucópia", "Ventania Engarrafada"].includes(effect)) return 3;
+  return Number(consumable);
+}
+export function receivedItem(
+  id: string,
+  name: string,
+  effect: string,
+  consumable: boolean,
+  particle: string,
+): Enchantment {
+  const recipe = recipes.find((r) => r[0] === effect);
+  if (!recipe || !name.trim() || (effect === "Partícula Acrescida" && !particle))
+    throw Error("Informe o item e sua partícula.");
+  return {
+    id,
+    name: name.trim(),
+    effect,
+    consumable,
+    phrase: "Recebido em aventura",
+    target: recipe[1],
+    base: 0,
+    sessions: 0,
+    charges: stock(effect, consumable),
+    received: true,
+    active: false,
+    particle: effect === "Partícula Acrescida" ? particle : "",
+  };
+}
+export const charges = [
+  "Desaparecimento",
+  "Partícula Acrescida",
+  "Voo Temporário",
+  "Cura Menor",
+  "Cornucópia",
+  "Ventania Engarrafada",
+  "Sorte Engarrafada",
+];
 export const uses: Record<string, number[]> = {
   "Audição Amplificada": [1],
   "Chama Aderente": [1],
@@ -154,9 +189,29 @@ export const uses: Record<string, number[]> = {
   "Retrocesso Breve": [1],
   "Eco Particulado": [3],
 };
-export function useItem(d: Etmos, item: Enchantment, cost: number) {
+export const choices = (effect: string) => (Object.hasOwn(uses, effect) ? uses[effect] : [0]);
+export const carried = (d: Etmos) =>
+  d.items.filter(
+    (x) =>
+      complete(x) &&
+      x.particle &&
+      ((x.effect === "Partícula Acrescida" && x.charges > 0) || x.effect === "Eco Particulado"),
+  );
+export function consumeParticles(d: Etmos, terms: string[]) {
+  const spent = new Set<string>();
+  const known = new Set([...d.actions, ...d.objects, ...d.traits]);
+  const pending = carried(d);
+  for (const t of terms) {
+    if (known.has(t) || pending.some((x) => x.particle === t && x.effect === "Eco Particulado")) continue;
+    const item = pending.find((x) => x.particle === t);
+    if (!item) throw Error("Partícula indisponível. Confira os itens.");
+    spent.add(item.id);
+  }
+  return { ...d, items: d.items.map((x) => (spent.has(x.id) ? { ...x, charges: 0 } : x)) };
+}
+export function activateItem(d: Etmos, item: Enchantment, cost: number) {
   const e = item.effect;
-  if (!complete(item) || !(uses[e] ?? [0]).includes(cost) || d.dead) throw Error("Uso indisponível.");
+  if (!complete(item) || !choices(e).includes(cost) || d.dead) throw Error("Uso indisponível.");
   let next = { ...d, stress: d.stress + cost };
   if (e === "Cura Menor") {
     if (!d.wounds || d.healing >= 2)

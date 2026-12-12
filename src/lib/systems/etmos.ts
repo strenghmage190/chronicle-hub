@@ -9,6 +9,8 @@ export type Enchantment = {
   sessions: number;
   charges: number;
   active: boolean;
+  received?: boolean;
+  particle?: string;
 };
 function validItem(v: Enchantment) {
   return (
@@ -19,6 +21,8 @@ function validItem(v: Enchantment) {
     v.sessions >= 0 &&
     v.sessions <= 30 &&
     v.charges >= 0 &&
+    (v.received === undefined || typeof v.received === "boolean") &&
+    (v.particle === undefined || typeof v.particle === "string") &&
     typeof v.active === "boolean" &&
     typeof v.consumable === "boolean"
   );
@@ -29,6 +33,8 @@ const additions = () => ({
   meal: "",
   fed: false,
   healing: 0,
+  braced: 0,
+  ritual: false,
   familiar: "",
   bond: 1,
   gifts: [] as string[],
@@ -230,12 +236,15 @@ export function adjust(d: Etmos, key: "stress" | "effort" | "wounds", delta: num
   if (!Number.isSafeInteger(delta)) throw Error("Ajuste inválido.");
   return { ...d, [key]: Math.max(0, d[key] + delta) };
 }
-export function damage(d: Etmos, hits: number, proezas = false) {
+export function damage(d: Etmos, hits: number, proezas = false, reduction = 0) {
   if (hits < 1 || !Number.isInteger(hits)) throw Error("Indique os ferimentos.");
   const n = adjust(
     d,
     "wounds",
-    hits + Number(["Cansado", "Exausto", "Esgotado"].includes(fatigue(d, proezas))),
+    Math.max(
+      1,
+      hits + Number(["Cansado", "Exausto", "Esgotado"].includes(fatigue(d, proezas))) - reduction,
+    ),
   );
   const limit = limits(d).wounds;
   return { ...n, dead: d.dead || d.wounds > limit || n.wounds >= limit + 4 };
@@ -251,6 +260,7 @@ export function rest(d: Etmos, full: boolean, medical: boolean, home: boolean) {
     ...d,
     partial: !complete,
     meal: "",
+    braced: complete ? 0 : d.braced,
     healing: complete ? 0 : d.healing,
     stress: (complete ? 0 : Math.max(0, d.stress - 3)) + (wakes ? 3 : 0),
     wounds,

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { carried, consumeParticles } from "@/lib/systems/etmosItems";
 import { cast, casting, grades, limits, type Etmos, type Phrase } from "@/lib/systems/etmos";
 import { contextual, defaults, alive, totemic } from "@/lib/systems/etmosModules";
 import { vocabulary, complements, codeOf, skills, composeWords } from "@/lib/systems/etmosLexicon";
@@ -36,11 +37,12 @@ export function Grimoire({
   roll: (kind: string, label: string) => void;
 }) {
   const [context, setContext] = useState(defaults);
-  const term = studyEnabled ? record.studying : "";
+  const borrowed = carried(record).map((x) => x.particle!);
+  const term = studyEnabled && !borrowed.includes(record.studying) ? record.studying : "";
   function withStudy(key: "actions" | "objects" | "traits") {
-    return term && vocabulary[key].includes(term) && !record[key].includes(term)
-      ? [...record[key], term]
-      : record[key];
+    return [
+      ...new Set([...record[key], ...[...borrowed, term].filter((x) => vocabulary[key].includes(x))]),
+    ];
   }
   const d = {
     ...record,
@@ -52,7 +54,7 @@ export function Grimoire({
     [object, setObject] = useState(""),
     [parts, setParts] = useState<string[]>([]);
   const [intent, setIntent] = useState(""),
-    [grade, setGrade] = useState(1),
+    [primary, setGrade] = useState(1),
     [silent, setSilent] = useState(false);
   const [selected, setSelected] = useState(""),
     [status, setStatus] = useState(""),
@@ -60,6 +62,11 @@ export function Grimoire({
   const [type, setType] = useState("Magia"),
     [compound, setCompound] = useState(false),
     [trained, setTrained] = useState<string[]>([]);
+  const [secondary, setSecondary] = useState(0),
+    [other, setOther] = useState("Corpo"),
+    [rollOther, setRollOther] = useState(false);
+  const combined = proezas && compound;
+  const grade = combined ? Math.max(primary, secondary) : primary;
   const magic = type === "Magia" || !proezas;
   const attribute = magic
     ? "Conjuração"
@@ -68,6 +75,8 @@ export function Grimoire({
       : type === "Mental"
         ? "Mente"
         : "Alma";
+  const secondAttribute = ["Corpo", "Mente", "Alma"].filter((x) => x !== (magic ? "Alma" : attribute));
+  const alternate = secondAttribute.includes(other) ? other : secondAttribute[0];
   const a = d.actions.includes(action) ? action : d.actions[0] || "",
     b = d.objects.includes(object) ? object : d.objects[0] || "";
   const extra = complements.slice(0, d.level).flat();
@@ -80,14 +89,21 @@ export function Grimoire({
     : [type, ...trained.filter((k) => d.rudiments.includes(k))].join(" · ");
   const whisper = magic && silent && skills(d).includes("Conjuração silenciosa");
   const learning = !!(term && magic && [a, b, ...suffix, target].includes(term));
-  const options = familiars
-    ? context
-    : {
-        ...context,
-        channel: false,
-        indirect: false,
-        place: context.place === "Familiar" ? "Sem proteção" : context.place,
-      };
+  const temporary = magic
+    ? [a, b, ...suffix, target].filter(
+        (x) =>
+          borrowed.includes(x) && ![...record.actions, ...record.objects, ...record.traits].includes(x),
+      )
+    : [];
+  const options =
+    familiars && alive(record)
+      ? context
+      : {
+          ...context,
+          channel: false,
+          indirect: false,
+          place: context.place === "Familiar" ? "Sem proteção" : context.place,
+        };
   function resolve(v: Etmos) {
     return magic
       ? contextual(v, grade, options, learning, compound, whisper, proezas)
@@ -151,13 +167,18 @@ export function Grimoire({
         (current) => {
           if (
             current.studying !== record.studying ||
+            JSON.stringify(carried(current).map((x) => [x.id, x.particle])) !==
+              JSON.stringify(carried(record).map((x) => [x.id, x.particle])) ||
             current.stress !== d.stress ||
             current.exceeded !== d.exceeded ||
             current.Corpo !== d.Corpo ||
             JSON.stringify(resolve(current)) !== JSON.stringify(rule)
           )
             throw Error("A ficha mudou. Confira o custo.");
-          return cast(current, rule, dice?.total ?? null).data;
+          const castResult = cast(current, rule, dice?.total ?? null);
+          if (!castResult.effect)
+            return { ...castResult.data, stress: castResult.data.stress + rule.refund };
+          return consumeParticles(castResult.data, temporary);
         },
         {
           rollerUid: uid,
@@ -294,7 +315,7 @@ export function Grimoire({
       </label>
       <label>
         Complexidade definida com o Mestre
-        <select value={grade} onChange={(e) => setGrade(+e.target.value)}>
+        <select value={primary} onChange={(e) => setGrade(+e.target.value)}>
           {grades.map((g, i) => (
             <option key={g} value={i}>
               {g}
@@ -305,8 +326,43 @@ export function Grimoire({
       {proezas && (
         <label>
           <input type="checkbox" checked={compound} onChange={(e) => setCompound(e.target.checked)} />{" "}
-          Composta · use o maior grau e some 1 Estresse
+          Proeza composta · +1 Estresse
         </label>
+      )}
+      {combined && (
+        <fieldset>
+          <label>
+            Outra proeza
+            <select value={alternate} onChange={(e) => setOther(e.target.value)}>
+              {secondAttribute.map((k) => (
+                <option key={k} value={k}>
+                  {k === "Corpo" ? "Física" : k === "Mente" ? "Mental" : "Mágica"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Complexidade da outra proeza
+            <select value={secondary} onChange={(e) => setSecondary(+e.target.value)}>
+              {grades.map((g, i) => (
+                <option value={i} key={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Atributo do teste
+            <select
+              value={rollOther ? "second" : "first"}
+              onChange={(e) => setRollOther(e.target.value === "second")}
+            >
+              <option value="first">{magic ? "Alma" : attribute}</option>
+              <option value="second">{alternate}</option>
+            </select>
+          </label>
+          <output>Maior grau · {grades[grade]}</output>
+        </fieldset>
       )}
       {magic && (
         <details className="et-print">
@@ -367,6 +423,7 @@ export function Grimoire({
           </fieldset>
         </details>
       )}
+      {temporary.length > 0 && <strong>Do inventário · {temporary.join(" · ")}</strong>}
       {learning && <strong>Em estudo · {term} · Estresse ×3</strong>}
       <output aria-live="polite">
         {rule.allowed
@@ -392,11 +449,17 @@ export function Grimoire({
               {magic ? "Conjurar" : "Executar"}
             </button>
             {magic && (
-              <button disabled={!ready || busy || learning} onClick={save}>
+              <button
+                disabled={!ready || busy || combined || learning || temporary.length > 0}
+                onClick={save}
+              >
                 Guardar frase
               </button>
             )}
-            <button disabled={!ready || busy} onClick={() => roll(attribute, words)}>
+            <button
+              disabled={!ready || busy}
+              onClick={() => roll(combined && rollOther ? alternate : attribute, words)}
+            >
               Teste sem gastar
             </button>
           </div>
