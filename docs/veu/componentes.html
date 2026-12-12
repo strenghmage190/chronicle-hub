@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cenas de mesa · Atlas do Véu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101416;color:#e6e7df;font:16px/1.5 system-ui}
+main{width:min(100% - 32px,960px);margin:4vh auto}
+header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:22px}
+small,.tag,output{font:600 13px/1.5 monospace;letter-spacing:.08em}
+header label{display:flex;align-items:center;gap:8px;min-height:44px}
+select,button,input{color:inherit;background:transparent;font:inherit;border:0;min-height:46px}
+select{background:#222a2c;border:1px solid #73807c;padding:0 10px;max-width:100%}
+button,select{cursor:pointer}
+button{padding:8px 14px;border:1px solid currentColor}
+button:disabled{cursor:default;border-style:dashed;opacity:.6}
+button:enabled:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+article{--sheet:#eee2c8;--text:#18332e;--accent:#923918;--tint:#d4c7a7;--title:Georgia,serif;
+ --motion:unfold;--shape:2px;--dx:12px;--dy:0px;
+ background:var(--sheet);color:var(--text);padding:clamp(18px,4vw,46px);overflow-wrap:anywhere}
+[data-system=assimilacao]{--sheet:#e5e5ca;--tint:#c6cda9;--text:#243620;--accent:#78401a;--motion:grow;--shape:2px 22px;--dy:12px;--dx:0px}
+[data-system=ordem_paranormal]{--sheet:#cdd7ce;--tint:#afc2b8;--text:#162c29;--accent:#85241d;--title:monospace;--motion:slide;--dx:-18px}
+[data-system=vtm_v5]{--sheet:#191419;--tint:#392631;--text:#f7eddc;--accent:#ff8194;--motion:expose;--dx:0px}
+[data-system=vtm_v20]{--sheet:#09291f;--tint:#153e32;--text:#f5efd9;--accent:#e5c685;--motion:page;--dx:-9px}
+[data-system=beyonders]{--sheet:#101a34;--tint:#182a4c;--text:#f4edda;--accent:#ebc685}
+[data-system=generic]{--sheet:#152536;--tint:#293e52;--text:#e6f5ff;--accent:#7cd9ee;--motion:slide;--title:system-ui;--shape:9px}
+nav{justify-content:flex-start;border-bottom:1px solid currentColor}
+nav button{border:0;border-bottom:4px solid transparent;border-radius:0}
+nav [aria-pressed=true]{border-color:currentColor;color:var(--accent);font-weight:bold}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,68px);padding-top:32px;align-items:center}
+.layout>*{min-width:0}
+h1,h2{font:normal clamp(32px,4vw,52px)/1.08 var(--title);letter-spacing:-.035em;margin:8px 0 16px}
+.tag,output{color:var(--accent)}
+.row button,footer button{border-radius:var(--shape)}
+.row button{flex:1;font-size:20px}
+footer{margin-top:24px;border-top:1px solid;padding-top:16px}
+aside{font-size:14px;color:#c2ccc9;margin-top:18px}
+.appear{animation:var(--motion) 260ms ease-out}
+@keyframes slide{from{transform:translateX(var(--dx));opacity:.25}}
+@keyframes unfold{from{transform:scale(.97);opacity:.35}}
+@keyframes grow{from{transform:translateY(10px);opacity:.4}}
+@keyframes expose{from{opacity:.15}}
+@keyframes page{from{transform:perspective(800px) rotateY(-7deg);transform-origin:left;opacity:.45}}
+@media(hover:hover) and (pointer:fine){
+ button:not(.card):hover:enabled{text-decoration:underline;text-underline-offset:4px}
+}
+@media(max-width:680px){
+ .layout{grid-template-columns:1fr;padding-top:20px}
+ h1{font-size:32px}
+}
+[data-fx=off] *,[data-fx=off] *::after{transition:none!important;animation:none!important;}
+@media(prefers-reduced-motion:reduce){
+ *,*::after{transition:none!important;animation:none!important}
+}
+[hidden]{display:none!important}
+#reading{flex:1;min-width:0;white-space:pre-wrap}
+#edit{font-size:14px}
+#sheet{margin-top:18px}
+</style>
+<link rel="stylesheet" href="cenas.css">
+<link rel="stylesheet" href="objetos.css">
+<link rel="stylesheet" href="reservas.css">
+<main>
+<header>
+<small>VÉU / CENAS DE MESA</small>
+<select aria-label="Sistema"></select>
+<select id="theme" aria-label="Tema do Sistema Livre" hidden>
+<option value="cyber-noir">Cyber-Noir</option>
+<option value="dark-fantasy">Dark Fantasy</option>
+<option value="obsidian">Obsidian</option>
+</select>
+<label><input type="checkbox" id="focusMode"> Modo foco</label>
+</header>
+<article>
+<nav aria-label="Cenas">
+<button aria-pressed="true">Ficha</button>
+<button aria-pressed="false">Diário</button>
+</nav>
+<div class="layout">
+<button class="card" aria-haspopup="dialog">
+<small id="code"></small>
+<span class="print" aria-hidden="true"><i></i></span>
+<strong id="object"></strong>
+<span class="open"></span>
+</button>
+<div>
+<small class="tag"></small>
+<h1></h1>
+<div class="row"><span id="reading"></span><button id="edit" aria-pressed="false">Editar</button></div>
+<div id="sheet">
+<label class="field"><b>Nome em jogo</b><span><input maxlength="64" autocomplete="off" id="name"><i aria-hidden="true"></i></span></label>
+<div id="soul"></div>
+<div class="resource">
+<div class="row"><b>Vida</b><output aria-live="polite"></output></div>
+<div class="meter" aria-hidden="true"></div>
+<div class="row">
+<button aria-label="Diminuir vida">−</button>
+<button aria-label="Aumentar vida">+</button>
+</div>
+</div>
+<div id="reserves"></div>
+</div>
+<div id="journal" hidden>
+<p></p>
+<label class="field"><b>Anotação da cena</b><span><input maxlength="120" autocomplete="off" id="note"><i aria-hidden="true"></i></span></label>
+</div>
+</div>
+</div>
+<dialog aria-labelledby="detail" aria-describedby="story">
+<div class="scene">
+<div class="ashes" aria-hidden="true"></div>
+<div class="vision" aria-hidden="true"></div>
+<div class="copy">
+<small class="tag"></small>
+<h2 id="detail"></h2>
+<p id="story"></p>
+<footer><small></small><button autofocus>Fechar</button></footer>
+</div></div>
+</dialog>
+</article>
+<aside>Estudo visual com dados fictícios. Examine a ilustração, altere a vida e troque de cena. Valores ilustrativos. A balança mostra as reservas base, sem modificadores de ficha. Cada sistema conserva as edições até recarregar.</aside>
+</main>
+<script src="ornamentos.js"></script>
+<script src="alma.js"></script>
+<script src="recursos.js"></script>
+<script>
+const $ = selector => document.querySelector(selector)
+const select = $('select'), article = $('article'), card = $('.card'), modal = $('dialog')
+const repeat = (n,draw) => Array.from({length:n},(_,i)=>draw(i)).join('')
+// Fases independentes para evitar padrões em mosaico no céu do Eclipse.
+$('.ashes').innerHTML=repeat(34,i=>{
+ const x=(i*61.803)%100
+ return `<i style="left:${x}%;--delay:${(i%6)*.065}s;--life:${1.2+(i%5)*.17}s;--wind:${Math.round(45*Math.sin(i))}px;--size:${1+i%3*.6}px"></i>`
+})
+const scenes = [
+ ['assimilacao','Assimilação','Estufa inundada','AMOSTRA 03','Folha de vidro','Iara',
+ 'A folha é transparente. Sob a luz do sol, cada nervura projeta a sombra de uma planta diferente.', 'Examinar amostra'],
+ ['beyonders','Beyonders','Observatório','XVII','A Estrela','Célia',
+ 'Um traço de tinta fresca une duas estrelas que ontem estavam em lados opostos da carta.', 'Revelar arcano'],
+ ['ordem_paranormal','Ordem Paranormal','Última escuta','CAM 02   /   03:14','Fita da clareira','Vicente',
+ 'No intervalo entre duas vozes, alguém bate três vezes no microfone. A câmera estava sozinha.', 'Abrir evidência'],
+ ['vtm_v5','Vampiro V5','A última sessão','NEGATIVO 05','Eclipse','Helena',
+ 'No negativo, todas as janelas do cinema estão acesas. O prédio ficou vazio por trinta anos.', 'Ampliar negativo'],
+ ['vtm_v20','Vampiro V20','Arquivo da corte','FÓLIO VII','Selo da linhagem','Leonor',
+ 'Na cera, uma segunda impressão quase invisível traz as iniciais de outra família.', 'Romper o lacre'],
+ ['generic','Sistema Livre','Travessia','SETOR 08','Mapa da rota','Alex',
+ 'As coordenadas indicam uma passagem fora do mapa. Há uma marca de retorno a lápis.', 'Explorar rota'],
+].map(([id,label,title,code,item,name,text,action])=>({id,label,title,code,item,name,text,action,hp:null,deep:true,note:''}))
+for (const s of scenes) select.add(new Option(s.label,s.id))
+let current, diary=false
+const [minus,plus]=document.querySelectorAll('#sheet button')
+const gauge=$('.meter')
+const levels=['Escoriado','Machucado','Ferido','Ferido gravemente','Espancado','Aleijado','Incapacitado']
+const designs={
+ assimilacao:{
+  label:'Vigor',max:8,
+  draw:()=>`<svg viewBox="0 0 300 84"><path d="M4 62Q130 20 292 48" stroke="currentColor" fill="none" stroke-width="3"/>${repeat(8,i=>{
+   const t=(i+.35)/8,x=4+252*t+36*t*t,y=62-84*t+70*t*t
+   return `<g transform="translate(${x} ${y}) rotate(${i%2?39:-42})"><g class="bud"><path fill="currentColor" d="M0 0Q11 -26 46 -5Q26 16 0 0"/><path stroke="var(--sheet)" fill="none" d="M0 0L39 -5M13 -2L20 -10M21 -3L29 1"/></g></g>`
+  })}</svg>`
+ },
+ beyonders:{
+  label:'Vitalidade',max:12,
+  draw:()=>`<svg viewBox="0 0 336 76" fill="none">
+   <path d="M3 38Q168 -22 333 38Q168 98 3 38Z" stroke="#ccac78" opacity=".55"/>
+   ${repeat(12,i=>{
+    const x=14+i*28, y=38+10*Math.sin(i*Math.PI/11)
+    return `<g transform="translate(${x} ${y})">
+     <circle r="10" stroke="#ddb77b" stroke-width=".8"/>
+     <path class="spark" d="M0 -13L2 -3L7 -7L3 -2L11 0L3 2L7 7L2 3L0 13L-2 3L-7 7L-3 2L-11 0L-3 -2L-7 -7L-2 -3Z"/>
+    </g>`
+   })}
+  </svg>`
+ },
+ ordem_paranormal:{
+  label:'Pontos de vida',max:20,
+  draw:()=>`<svg viewBox="0 0 300 74"><rect width="300" height="74" fill="#102423"/>
+  ${repeat(20,i=>`<path stroke="#244137" d="M${i*15} 0v74"/>`)}
+  <path stroke="#a2e9c2" fill="none" stroke-width="2" pathLength="1" class="pulse" d="M0 37${repeat(5,()=> 'h14l4 -6l5 10l5 -34l6 57l5 -27h21')}"/>
+  <path class="ink" stroke="#ffad7e" stroke-width="4" pathLength="1" d="M0 71H300"/></svg>`
+ },
+ vtm_v5:{label:'Vitalidade',max:6,draw:()=>'<div class="wounds">'+repeat(6,()=>'<i></i>')+'</div>'},
+ vtm_v20:{label:'Níveis livres',max:7,draw:()=>'<div class="levels">'+levels.map(l=>'<span>'+l+'</span>').join('')+'</div>'},
+ generic:{label:'Reserva',max:10,draw:()=>'<div class="rail"><i></i></div>'}
+}
+function meter(delta=0){
+ const {id}=current
+ const {label,max,draw}=designs[id]
+ if(!delta){
+  gauge.innerHTML=draw()
+  $('#sheet .row b').textContent=label
+  current.hp??=Math.round(max*.67)
+ }
+ current.hp=Math.min(max,Math.max(0,current.hp+delta))
+ minus.setAttribute('aria-label','Diminuir '+label.toLowerCase())
+ plus.setAttribute('aria-label','Aumentar '+label.toLowerCase())
+ const hp=current.hp,f=hp/max
+ $('output').value=hp+' / '+max
+ minus.disabled=hp===0
+ plus.disabled=hp===max
+ gauge.querySelectorAll('.bud').forEach((el,i)=>el.classList.toggle('empty',i>=hp))
+ gauge.querySelectorAll('.levels span').forEach((el,i)=>el.classList.toggle('hurt',i<max-hp))
+ gauge.querySelectorAll('.wounds i').forEach((el,i)=>{
+  el.classList.toggle('cut',i<max-hp)
+  el.classList.toggle('deep',i===0&&current.deep&&hp<max)
+ })
+ if(id==='vtm_v5'){
+  if(hp===max)current.deep=false
+  $('output').value+=' livres'+(current.deep?' · 1 cruz':'')
+ }
+ if(id==='vtm_v20'&&hp<max)$('output').value+=' · '+levels[max-hp-1]
+ if($('.ink'))$('.ink').style.strokeDasharray=f+' 1'
+ gauge.querySelectorAll('.spark').forEach((el,i)=>el.classList.toggle('lit',i<hp))
+ if($('.pulse'))$('.pulse').style.strokeDasharray=f+' 1'
+ if($('.rail i'))$('.rail i').style.transform='scaleX('+f+')'
+}
+function editar(active){
+ const input=diary?$('#note'):$('#name')
+ document.querySelectorAll('.field').forEach(field=>field.hidden=!active)
+ $('#reading').hidden=active
+ $('#reading').textContent=input.value.trim()||(diary?'Sem anotação':'Sem nome')
+ $('#edit').textContent=active?'Concluir':'Editar'
+ $('#edit').setAttribute('aria-pressed',String(active))
+ if(active)input.focus()
+}
+$('#edit').onclick=()=>editar($('#edit').getAttribute('aria-pressed')!=='true')
+function show(index){
+ document.querySelectorAll(".appear").forEach(el=>el.classList.remove("appear"))
+ diary=index===1
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+ $('#journal').hidden=!diary
+ $('#sheet').hidden=diary
+ $('h1').textContent=diary?'Diário de cena':current.title
+ $('.tag').textContent=current.label.toUpperCase()
+ const area=diary?$('#journal'):$('#sheet')
+ editar(false)
+ area.classList.add('appear')
+}
+function load(){
+ current=scenes[select.selectedIndex]
+ article.dataset.system=current.id
+ $('#theme').hidden=current.id!=='generic'
+ article.dataset.theme=current.id==='generic'?$('#theme').value:''
+ $('.open').textContent=current.action+' ↗'
+ $('#code').textContent=$('dialog .tag').textContent=current.code
+ $('dialog footer small').textContent=current.label
+ $('#object').textContent=$('#detail').textContent=current.item
+ $('#name').value=current.name
+ $('#note').value=current.note
+ document.querySelectorAll('.field input').forEach(markField)
+ $('#journal p').textContent=$('dialog p').textContent=current.text
+ meter()
+ montarRecursos(current)
+ show(Number(diary))
+}
+select.onchange=load
+$('#theme').onchange=()=>article.dataset.theme=$('#theme').value
+if(location.hash==='#beyonders')select.value='beyonders'
+function markField(input){
+ const length=input.value.length
+ if(current.id==='vtm_v20') input.nextElementSibling.textContent=Array.from(input.value.trim())[0]?.toLocaleUpperCase('pt-BR')||'✧'
+ else input.nextElementSibling.textContent=''
+ input.parentElement.style.setProperty('--turn',(length%24)*15+'deg')
+ input.parentElement.style.setProperty('--growth',Math.min(1,length/12))
+ input.parentElement.style.setProperty('--advance',Math.min(100,length/input.maxLength*100)+'%')
+}
+for(const input of document.querySelectorAll('.field input')){
+ input.oninput=()=>{
+  current[input.id]=input.value
+  markField(input)
+ }
+}
+$('#focusMode').onchange=e=>article.dataset.fx=e.target.checked?'off':'on'
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{if(i!==Number(diary))show(i)})
+minus.onclick=()=>meter(-1)
+plus.onclick=()=>meter(1)
+// A luz segue o ponteiro sem mover a área clicável.
+const still=matchMedia('(prefers-reduced-motion: reduce)')
+function restCard(){
+ card.style.removeProperty('--x')
+ card.style.removeProperty('--y')
+}
+card.onpointermove=e=>{
+ if(e.pointerType==='touch'||still.matches||article.dataset.fx==='off'||modal.open)return
+ const bounds=card.getBoundingClientRect()
+ card.style.setProperty('--x',((e.clientX-bounds.left)/bounds.width-.5).toFixed(3))
+ card.style.setProperty('--y',((e.clientY-bounds.top)/bounds.height-.5).toFixed(3))
+}
+card.onpointerleave=card.onpointercancel=restCard
+card.onclick=()=>{
+ restCard()
+ $('.vision').innerHTML=gravura(current.id,article.dataset.theme)
+ modal.showModal()
+ modal.scrollTop=0
+}
+$('dialog button').onclick=()=>modal.close()
+load()
+</script>
+</html>
