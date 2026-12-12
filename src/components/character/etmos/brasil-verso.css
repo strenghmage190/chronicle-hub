@@ -1,0 +1,190 @@
+@font-face {
+  font-family: "Permanent Marker";
+  src: url("/fonts/permanent-marker/permanent-marker-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+.ritual-studio[data-edition="etmos"]:has(.bv-stage) {
+  --bv-key: #f4c430;
+  --bv-ink: #12151c;
+  --bv-wall: #1c212c;
+  --bv-sheet: #f2e4c9;
+  --bv-type: #12151c;
+  --bv-mark: #e04f33;
+  --bv-cut: polygon(0 5%, 97% 0, 100% 86%, 95% 85%, 96% 94%, 1% 100%);
+  &:has(.bv-stage[data-world="Fantástico"]) {
+    --bv-key: #3bff9c;
+    --bv-ink: #0e0a18;
+    --bv-wall: #1a132b;
+    --bv-sheet: #251c3d;
+    --bv-type: #f4eeff;
+    --bv-mark: #ff3d8b;
+    --mint: var(--bv-key);
+    --sun: var(--bv-key);
+    --spray: var(--bv-mark);
+    --coal: var(--bv-ink);
+    --accent: var(--bv-key);
+    --bg-base: var(--bv-ink);
+  }
+  .studio-next {
+    color: var(--bv-ink);
+    background: var(--bv-key);
+    clip-path: var(--bv-cut);
+  }
+  .studio-next:focus-visible { box-shadow: inset 0 0 0 4px var(--bv-ink); }
+  .bv-stage {
+    container-type: inline-size;
+    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .bv-mode, .bv-back {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    background: var(--bv-ink);
+    color: var(--bv-key);
+    border: 1px solid currentColor;
+    font-weight: 700;
+  }
+  .bv-mode { margin: 0 0 10px auto; }
+  .bv-stage :is(button,input):focus-visible { outline: 3px solid var(--bv-key); outline-offset: 2px; }
+  .bv-dots {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(#06071688 1.2px, transparent 1.5px) 0 0 / 6px 6px;
+      mask-image: linear-gradient(107deg, black, transparent 57%, black);
+    }
+  }
+  .bv-street {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    color: #0c1020;
+  }
+  .bv-alley, .bv-placard {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 18px;
+    padding: 32px 5%;
+    min-height: clamp(370px, 56dvh, 770px);
+    background:
+      linear-gradient(119deg, transparent 21%, #ffda6929 21%, transparent 58%),
+      repeating-linear-gradient(transparent 0 42px, #09081747 42px 45px),
+      linear-gradient(155deg, #435275, var(--bv-wall) 72%);
+  }
+  .bv-spray {
+    width: 100%;
+    text-align: center;
+    color: var(--bv-key);
+    font: 400 1rem/.99 "Permanent Marker", cursive;
+    transform: rotate(-5deg);
+    text-shadow: 3px 4px var(--bv-ink), 6px 8px var(--bv-mark);
+    & span { display: block; }
+  }
+  .bv-paste {
+    width: min(100%, 490px);
+    min-width: 0;
+    position: relative;
+    padding: clamp(18px, 4cqi, 34px);
+    background: var(--bv-sheet);
+    color: var(--bv-type);
+    box-shadow: 7px 8px #07080c;
+    border-top: 5px solid var(--bv-mark);
+    &::before {
+      content: "";
+      position: absolute;
+      width: 90px;
+      height: 24px;
+      top: -14px;
+      right: 6%;
+      transform: rotate(8deg);
+      background: #ead197cf;
+      clip-path: var(--bv-cut);
+    }
+    & h3 { font: 400 clamp(24px, 6cqi, 43px)/1 var(--display); transform: rotate(-2deg); }
+    & label { display: block; margin-top: 12px; color: inherit; font-weight: 700; }
+    & .input-dark {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      margin-top: 4px;
+      border-radius: 0;
+      border: 0;
+      border-left: 5px solid var(--bv-key);
+      background: var(--bv-ink);
+      color: white;
+      font-size: 16px;
+    }
+    & summary { margin-top: 12px; line-height: 44px; cursor: pointer; }
+  }
+  .bv-fork {
+    display: flex;
+    background: #fff1cf;
+    min-height: clamp(350px, 55dvh, 720px);
+    & button {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: white;
+      border: none;
+      border-radius: 0;
+      padding: 18px 7% 18px 2%;
+      clip-path: polygon(0 0,100% 0,76% 100%,0 100%);
+      background: radial-gradient(circle at 37% 30%, #ffdc6c 0 20%, transparent 20.3%), linear-gradient(#ffba39, #e14b31 71%);
+    }
+    & button + button {
+      margin-left: -12%;
+      padding: 18px 2% 18px 7%;
+      clip-path: polygon(24% 0,100% 0,100% 100%,0 100%);
+      background: linear-gradient(#40096b55,#210539aa), url("/images/themes/etmos.svg") 87% center / cover;
+      color: #3bff9c;
+    }
+    & strong, & span { background: #0e0a18; padding: 5px 10px; max-width: 85%; }
+    & strong { font: 400 clamp(24px, 6.5cqi, 90px)/1 var(--display); transform: rotate(-5deg); }
+    & span { color: white; font-weight: 600; font-size: clamp(13px, 1.8cqi, 19px); }
+    & button:is(:hover,:focus-visible) { flex: 1.35; }
+    & button:focus-visible strong { outline: 4px solid white; }
+  }
+  .bv-placard {
+    background: linear-gradient(110deg, var(--bv-wall), transparent), url("/images/themes/etmos.svg") center / cover;
+  }
+  @container (max-width: 540px) {
+    .bv-fork {
+      flex-direction: column;
+      min-height: 410px;
+      & button { padding: 0 0 26px; clip-path: polygon(0 0,100% 0,100% 74%,0 100%); }
+      & button + button { padding: 26px 0 0; margin: -48px 0 0; clip-path: polygon(0 26%,100% 0,100% 100%,0 100%); }
+      & strong { font-size: 36px; }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-stage[data-live="true"]:not([data-fx="off"] *) {
+    .bv-spray span { animation: bv-boil 250ms steps(1,end) 3, bv-tag 200ms ease-out; }
+    .bv-fork button { transition: flex-grow 230ms ease-out; }
+    .bv-fork, .bv-placard { animation: bv-wipe 270ms ease-out; }
+  }
+}
+@keyframes bv-boil {
+  0% { filter: var(--boil-a); }
+  33.333% { filter: var(--boil-b); }
+  66.667% { filter: var(--boil-c); }
+  100% { filter: none; }
+}
+@keyframes bv-tag { from { opacity: .5; transform: scale(.95); } }
+@keyframes bv-wipe { from { clip-path: polygon(0 0,0 0,0 100%,0 100%); } to { clip-path: polygon(0 0,120% 0,100% 100%,0 100%); } }
