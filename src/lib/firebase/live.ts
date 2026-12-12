@@ -117,12 +117,7 @@ export const DEFAULT_INITIATIVE_STATE: CampaignInitiativeState = {
   entries: [],
 };
 
-export async function saveInitiativeState(
-  campaignId: string,
-  state: Omit<CampaignInitiativeState, "updatedAt">,
-  expected?: CampaignInitiativeState,
-): Promise<void> {
-  const db = requireFirebaseDb();
+export function initiativeData(state: Omit<CampaignInitiativeState, "updatedAt">) {
   const safeEntries = state.entries.slice(0, 60).map((e) => ({
     id: e.id.slice(0, 64),
     name: e.name.trim().slice(0, 100) || "Combatente",
@@ -136,15 +131,23 @@ export async function saveInitiativeState(
     notes: (e.notes ?? "").trim().slice(0, 200),
   }));
 
-  const ref = doc(db, "campaigns", campaignId, "liveState", "initiative");
-  const payload = {
+  return {
     active: Boolean(state.active),
     sceneName: (state.sceneName ?? "").trim().slice(0, 160) || "Cena",
     round: Math.max(1, Math.min(999, Math.trunc(state.round || 1))),
     turnIndex: Math.max(0, Math.min(100, Math.trunc(state.turnIndex || 0))),
     entries: safeEntries,
-    updatedAt: serverTimestamp(),
   };
+}
+
+export async function saveInitiativeState(
+  campaignId: string,
+  state: Omit<CampaignInitiativeState, "updatedAt">,
+  expected?: CampaignInitiativeState,
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "liveState", "initiative");
+  const payload = { ...initiativeData(state), updatedAt: serverTimestamp() };
   if (!expected) return setDoc(ref,payload);
   await runTransaction(db,async tx=>{
     const snap=await tx.get(ref);

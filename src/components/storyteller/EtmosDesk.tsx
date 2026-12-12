@@ -15,7 +15,7 @@ import {
   schedule,
   segments,
 } from "@/lib/systems/etmosDesk";
-import { classEffort, commitEtmos } from "@/lib/firebase/etmos";
+import type { classQueue } from "./etmosClassQueue";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useToast } from "@/components/ui/ToastProvider";
 import { WallMode } from "../character/etmos/BrasilVerso";
@@ -41,7 +41,8 @@ function Veil({ light, toggle }: { light: boolean; toggle: () => void }) {
         <WallMode light={light} toggle={toggle} />
         {worlds.map((w) => (
           <button key={w} aria-pressed={w === world} onClick={() => choose(w)}>
-            <Stamp kind={w === "Mundano" ? "sol" : "lua"} />{w}
+            <Stamp kind={w === "Mundano" ? "sol" : "lua"} />
+            {w}
           </button>
         ))}
         {world === worlds[0] && (
@@ -83,15 +84,18 @@ function Veil({ light, toggle }: { light: boolean; toggle: () => void }) {
     </header>
   );
 }
-type Props = { cid: string; chars: CharacterData[]; proezas: boolean };
-function ClassList({ cid, chars, proezas }: Props) {
+type Props = {
+  change: ReturnType<typeof classQueue>["add"];
+  cid: string;
+  chars: CharacterData[];
+  proezas: boolean;
+};
+function ClassList({ cid, chars, proezas, change }: Props) {
   const { pushToast } = useToast();
   const [student, select] = useState(""),
     [track, choose] = useState<(typeof tracks)[number]>("Físico"),
-    [label, setLabel] = useState(""),
-    [busy, setBusy] = useState(false);
+    [label, setLabel] = useState("");
   async function run(fn: () => Promise<unknown>) {
-    setBusy(true);
     try {
       await fn();
     } catch (e) {
@@ -100,20 +104,17 @@ function ClassList({ cid, chars, proezas }: Props) {
         description: e instanceof Error && !("code" in e) ? e.message : formatFirebaseError(e),
         variant: "error",
       });
-    } finally {
-      setBusy(false);
     }
   }
   return (
     <>
       <button
-        disabled={!chars.length || busy}
+        disabled={!chars.length}
         onClick={() =>
           run(() =>
-            classEffort(
-              cid,
+            change(
               chars.map((c) => c.id),
-              false,
+              (v) => adjust(v, "effort", 1), "effort",
             ),
           )
         }
@@ -157,14 +158,11 @@ function ClassList({ cid, chars, proezas }: Props) {
             </div>
             <div className="br-line">
               <strong>Empenho {d.effort}</strong>
-              <button
-                disabled={busy}
-                onClick={() => run(() => commitEtmos(cid, c.id, (v) => adjust(v, "effort", 1)))}
-              >
+              <button onClick={() => run(() => change([c.id], (v) => adjust(v, "effort", 1), "effort"))}>
                 +1 Empenho
               </button>
               <button
-                disabled={busy || d.level >= 6 || tracks.every((k) => d[k] >= 25)}
+                disabled={d.level >= 6 || tracks.every((k) => d[k] >= 25)}
                 onClick={() => {
                   choose(tracks.find((k) => d[k] < 25) ?? "Físico");
                   setLabel("");
@@ -181,7 +179,7 @@ function ClassList({ cid, chars, proezas }: Props) {
         open={!!student}
         title="Marco de desenvolvimento"
         subtitle={chars.find((c) => c.id === student)?.name}
-        onClose={() => !busy && select("")}
+        onClose={() => select("")}
         size="sm"
       >
         <form
@@ -189,9 +187,13 @@ function ClassList({ cid, chars, proezas }: Props) {
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
-              const { next } = await commitEtmos(cid, student, (v) => mark(v, track, label));
+              const current = chars.find((c) => c.id === student);
+              if (!current) throw Error("Orador indisponível.");
+              mark(normalizeEtmos(current.systemData), track, label);
+              const saving = change([student], (v) => mark(v, track, label));
               select("");
-              if (next[track] === 25)
+              const saved = await saving;
+              if (saved.get(student)?.[track] === 25)
                 pushToast({
                   title: "Categoria fechada!",
                   variant: "success",
@@ -218,7 +220,7 @@ function ClassList({ cid, chars, proezas }: Props) {
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
-          <button className="br-cut" disabled={busy || !label.trim()}>
+          <button className="br-cut" disabled={!label.trim()}>
             Registrar marco
           </button>
         </form>
@@ -237,7 +239,10 @@ function Events() {
   }
   return (
     <section className="br-event">
-      <h3><Stamp kind="dado" />Evento aleatório</h3>
+      <h3>
+        <Stamp kind="dado" />
+        Evento aleatório
+      </h3>
       <div className="br-line">
         <label>
           Alunos juntos{" "}
@@ -301,7 +306,7 @@ function Events() {
     </section>
   );
 }
-function Agenda({ cid, chars }: Props) {
+function Agenda({ change, chars }: Props) {
   const [period, choose] = useState("Aulas"),
     [rows, set] = useState(() => schedule("Aulas")),
     [extra, add] = useState(segments[2]),
@@ -314,10 +319,9 @@ function Agenda({ cid, chars }: Props) {
     fail("");
     try {
       if (reset)
-        await classEffort(
-          cid,
+        await change(
           chars.map((c) => c.id),
-          true,
+          (d) => ({ ...d, effort: 0 }),
         );
       set(rows.map((r) => ({ ...r, done: false })));
       next(day + 1);
@@ -399,7 +403,7 @@ function Agenda({ cid, chars }: Props) {
     </>
   );
 }
-const deskStamps = ["turma","sol","chama","livro"] as const;
+const deskStamps = ["turma", "sol", "chama", "livro"] as const;
 const labels = ["Turma", "Dia letivo", "Combate", "Consulta"];
 export default function EtmosDesk(props: Props) {
   const [light, setLight] = useState(false),
@@ -410,7 +414,8 @@ export default function EtmosDesk(props: Props) {
       <nav className="br-line">
         {labels.map((l, i) => (
           <button key={l} aria-pressed={tab === i} onClick={() => choose(i)}>
-            <Stamp kind={deskStamps[i]} />{l}
+            <Stamp kind={deskStamps[i]} />
+            {l}
           </button>
         ))}
       </nav>

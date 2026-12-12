@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
 import { createCharacter } from "./characters";
 import { logSecretDiceRoll } from "./dice";
-import { applyEtmosPair, commitEtmos, classEffort } from "./etmos";
+import { applyEtmosPair, commitEtmos, commitClass } from "./etmos";
 import { normalizeEtmos, initialEtmos, adjust } from "../systems/etmos";
 import { receivedItem, activateItem } from "../systems/etmosItems";
 import { sampleEtmos } from "../systems/etmosLexicon";
@@ -160,15 +160,15 @@ it.skipIf(!host)(
         stress: 2,
       });
       db = gm.connection;
-      await classEffort(id, [char, friend], false);
+      await commitClass(id, [char, friend], d=>adjust(d,"effort",1));
       expect((await getDocFromServer(doc(db, path))).get("systemData.effort")).toBe(7);
       db = player.connection;
-      await expect(classEffort(id, [char, friend], true)).rejects.toMatchObject({
+      await expect(commitClass(id, [char, friend], d=>({...d,effort:0}))).rejects.toMatchObject({
         code: "permission-denied",
       });
       db = gm.connection;
       expect((await getDocFromServer(doc(db, path))).get("systemData.effort")).toBe(7);
-      await classEffort(id, [char, friend], true);
+      await commitClass(id, [char, friend], d=>({...d,effort:0}));
       expect((await getDocFromServer(doc(db, path))).get("systemData.effort")).toBe(0);
       const secret = await logSecretDiceRoll(id, { ...log, rollerUid: gm.user.uid });
       await expect(

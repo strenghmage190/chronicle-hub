@@ -1,10 +1,9 @@
 "use client";
 import { Stamp } from "../character/etmos/Stamp";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { safeUuid } from "@/lib/utils";
-import type { CharacterData, CampaignInitiativeState, InitiativeEntry } from "@/lib/v5/types";
-import { subscribeInitiativeState, saveInitiativeState, readInitiativeState } from "@/lib/firebase/live";
-import { formatFirebaseError } from "@/lib/firebase/auth";
+import type { CharacterData, InitiativeEntry } from "@/lib/v5/types";
+import { useInitiative } from "../live/useInitiative";
 import {
   bestiary,
   complexity,
@@ -18,48 +17,12 @@ import { grades, costs, thresholds } from "@/lib/systems/etmos";
 import { EtmosModal } from "../character/etmos/EtmosModal";
 
 export function Conflict({ cid, chars }: { cid: string; chars: CharacterData[] }) {
-  const [state, set] = useState<CampaignInitiativeState>(),
-    [open, show] = useState(false),
-    [error, fail] = useState(""),
-    [busy, lock] = useState(false);
-  const latest = useRef<CampaignInitiativeState | undefined>(undefined);
-  useEffect(
-    () =>
-      subscribeInitiativeState(
-        cid,
-        (s) => {
-          latest.current = s;
-          set(s);
-        },
-        (e) => fail(formatFirebaseError(e)),
-      ),
-    [cid],
-  );
-  if (!state) return <p role="status">{error || "Consultando a iniciativa…"}</p>;
-  const s = state,
-    rows = s.entries,
+  const { scene: s, saving, save } = useInitiative(cid);
+  const [open, show] = useState(false);
+  if (!s) return <p role="status">Consultando a iniciativa…</p>;
+  const rows = s.entries,
     current = rows[s.turnIndex];
-  async function save(next: CampaignInitiativeState) {
-    if (next.entries.length > 60) {
-      fail("A cena comporta até 60 participantes.");
-      return;
-    }
-    lock(true);
-    fail("");
-    set(next);
-    try {
-      await saveInitiativeState(cid, next, s);
-      const fresh = await readInitiativeState(cid);
-      latest.current = fresh;
-      set(fresh);
-    } catch (e) {
-      set(latest.current);
-      fail(e instanceof Error && !("code" in e) ? e.message : formatFirebaseError(e));
-    } finally {
-      lock(false);
-    }
-  }
-  function update(entries: InitiativeEntry[]) {
+  const update = (entries: InitiativeEntry[]) => {
     const index = entries.findIndex((e) => e.id === current?.id);
     return save({
       ...s,
@@ -67,11 +30,11 @@ export function Conflict({ cid, chars }: { cid: string; chars: CharacterData[] }
       active: !!entries.length,
       turnIndex: index >= 0 ? index : Math.min(s.turnIndex, Math.max(0, entries.length - 1)),
     });
-  }
+  };
   const absent = chars.filter((c) => !rows.some((e) => e.characterId === c.id));
   return (
     <>
-      <fieldset disabled={busy} className="br-line">
+      <fieldset aria-busy={saving} className="br-line">
         <strong>Rodada {s.round}</strong>
         <button
           disabled={!absent.length}
@@ -90,23 +53,27 @@ export function Conflict({ cid, chars }: { cid: string; chars: CharacterData[] }
             ])
           }
         >
-          <Stamp kind="turma" />Puxar turma
+          <Stamp kind="turma" />
+          Puxar turma
         </button>
-        <button onClick={() => show(true)}><Stamp kind="saci" />+ Bestiário / NPC</button>
+        <button onClick={() => show(true)}>
+          <Stamp kind="saci" />+ Bestiário / NPC
+        </button>
         <button
           disabled={!rows.length}
           onClick={() =>
             save({ ...s, active: true, turnIndex: 0, round: 1, entries: rollOrder(rows, chars) })
           }
         >
-          <Stamp kind="dado" />Rolar iniciativa
+          <Stamp kind="dado" />
+          Rolar iniciativa
         </button>
       </fieldset>
       <small>
         Iniciativa compartilhada com a mesa. Rolar inicia a rodada 1. Entradas sem ficha mantêm o valor
         manual.
       </small>
-      {error && <p role="alert">{error}</p>}
+      {saving && <p role="status">Salvando iniciativa…</p>}
       {rows.map((e, i) => {
         const b = profile(e),
           active = current === e && s.active;
@@ -126,7 +93,7 @@ export function Conflict({ cid, chars }: { cid: string; chars: CharacterData[] }
           });
         }
         return (
-          <fieldset disabled={busy} key={e.id} className="br-turn" data-active={active}>
+          <fieldset aria-busy={saving} key={e.id} className="br-turn" data-active={active}>
             <div className="br-line">
               <input
                 key={e.initiative}
@@ -219,7 +186,7 @@ export function Conflict({ cid, chars }: { cid: string; chars: CharacterData[] }
       {!!rows.length && (
         <button
           className="br-cut"
-          disabled={busy}
+          aria-busy={saving}
           onClick={() => save(s.active ? advanceTurn(s) : { ...s, active: true })}
         >
           {s.active ? "Próximo turno »" : "Iniciar combate"}

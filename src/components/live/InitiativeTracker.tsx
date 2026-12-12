@@ -22,15 +22,15 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useInitiative } from "./useInitiative";
+import { useState, type ReactNode } from "react";
 import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge";
 import { RpgPanel } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   DEFAULT_INITIATIVE_STATE,
-  saveInitiativeState, readInitiativeState,
-  subscribeInitiativeState,
+  saveInitiativeState,
 } from "@/lib/firebase/live";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { etmosSummary, normalizeEtmos } from "@/lib/systems/etmos";
@@ -150,35 +150,14 @@ export function InitiativeTracker({
     }
     return undefined;
   };
-  const [state, setState] = useState<CampaignInitiativeState>(DEFAULT_INITIATIVE_STATE);
-  const latest = useRef(DEFAULT_INITIATIVE_STATE);
+  const {scene,saving,save:persist}=useInitiative(campaignId)
+  const [draftName,setDraftName]=useState<string>()
+  const state=scene??DEFAULT_INITIATIVE_STATE
   const [prep,setPrep] = useState<{entries:InitiativeEntry[]; source:CampaignInitiativeState} | null>(null);
-  const writeLock=useRef(false);
-  const [saving,setSaving]=useState(false);
   const [journal,setJournal] = useState<SceneRecord | null>(null);
   const [customName, setCustomName] = useState("");
   const [importing, setImporting] = useState(false);
   const [customInit, setCustomInit] = useState(10);
-
-  useEffect(() => {
-    return subscribeInitiativeState(campaignId, snapshot => {latest.current = snapshot; setState(snapshot);});
-  }, [campaignId]);
-
-  const persist = async (next: Omit<CampaignInitiativeState, "updatedAt">) => {
-    if(writeLock.current) return;
-    writeLock.current=true;setSaving(true);setState(next);
-    try {
-      await saveInitiativeState(campaignId, next, state);
-      latest.current=await readInitiativeState(campaignId);setState(latest.current);
-    } catch (err) {
-      setState(latest.current);
-      pushToast({
-        title: "Erro ao sincronizar iniciativa",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {writeLock.current=false;setSaving(false);}
-  };
 
   // Compact read-only banner for Player Chronicle Home
   if (compact) {
@@ -363,7 +342,8 @@ export function InitiativeTracker({
   const live = state.active && current;
   return (
     <section className="encounter" data-system={system} aria-label="Gerenciamento de combate">
-      <fieldset disabled={saving} aria-busy={saving} className="contents">
+      {saving && <span role="status" className="sr-only">Salvando iniciativa…</span>}
+      <fieldset disabled={!scene} aria-busy={saving} className="contents">
       {prep && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
         save={async entries=>{const source=prep.source;const previous=source.active?source.entries[source.turnIndex]?.id:undefined;
           await saveInitiativeState(campaignId,{...source,entries,turnIndex:Math.max(0,entries.findIndex(e=>e.id===previous))},source);}}/>}
@@ -396,15 +376,15 @@ export function InitiativeTracker({
         <summary>{system === "etmos" && <Stamp kind="livro" />}Preparar cena <span>Participantes e iniciativa</span></summary>
         <div className="encounter-setup">
           <label>Nome da cena
-            <input type="text" className="input-dark" value={state.sceneName}
-              onChange={e => setState(s => ({...s, sceneName:e.target.value}))}
-              onBlur={() => {if(state.sceneName!==latest.current.sceneName) void persist(state);}} placeholder="Emboscada no porto" />
+            <input type="text" className="input-dark" value={draftName ?? state.sceneName}
+              onChange={e => setDraftName(e.target.value)}
+              onBlur={() => {if(draftName!==undefined && draftName!==state.sceneName) persist({...state,sceneName:draftName});setDraftName(undefined)}} placeholder="Emboscada no porto" />
           </label>
           <div className="my-2 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void importPcs()}
-              disabled={importing}
+              disabled={importing || saving}
               className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
             >
               <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Preparar iniciativa e importar PCs"}
@@ -450,7 +430,7 @@ export function InitiativeTracker({
             </button>
           </div>
 
-          {state.entries.length > 0 && <button type="button" className="btn-danger encounter-end"
+          {state.entries.length > 0 && <button type="button" disabled={saving} className="btn-danger encounter-end"
             onClick={() => setJournal({title:state.sceneName,round:state.round,names:state.entries.map(e=>e.name),revision:state.updatedAt})}>
             Encerrar cena
           </button>}

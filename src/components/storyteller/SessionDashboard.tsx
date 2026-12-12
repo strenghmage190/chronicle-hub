@@ -2,6 +2,9 @@
 import { Stamp, type StampKind } from "../character/etmos/Stamp";
 
 import "./session-tension.css";
+import { classQueue, classView } from "./etmosClassQueue";
+import { commitClass } from "@/lib/firebase/etmos";
+import { InitiativeProvider } from "../live/useInitiative";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { SessionRollFeed } from "./SessionRollFeed";
 import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus, Zap } from "lucide-react";
@@ -117,7 +120,7 @@ const BeyondersEncounter = dynamic(() => import("./BeyondersEncounter"));
 
 export function SessionDashboard() {
   const { campaign, member } = useCampaign();
-  return <SessionWorkspace key={JSON.stringify([campaign.id,member.uid,member.role])} />;
+  return <InitiativeProvider cid={campaign.id} key={JSON.stringify([campaign.id,member.uid,member.role])}><SessionWorkspace /></InitiativeProvider>;
 }
 
 function SessionWorkspace() {
@@ -132,7 +135,9 @@ function SessionWorkspace() {
   const [snapshots, setCharacters] = useState<CharacterData[]>([]);
   const characterPath = (id: string) => `campaigns/${campaign.id}/characters/${id}`;
   useSyncExternalStore(characterResources.subscribe, characterResources.revision, characterResources.revision);
-  const characters = snapshots.map(char => characterResources.view(characterPath(char.id), char));
+  const [classPreview, paintClass] = useState(new Map<string, Partial<ReturnType<typeof normalizeEtmos>>>());
+  const [pendingClass] = useState(() => classQueue((ids, edit) => commitClass(campaign.id, ids, edit), paintClass));
+  const characters = snapshots.map(char => classView(characterResources.view(characterPath(char.id), char), classPreview.get(char.id)));
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [npcs, setNpcs] = useState<NpcPublic[]>([]);
   const [loading, setLoading] = useState(true);
@@ -270,6 +275,7 @@ function SessionWorkspace() {
       campaign.id,
       (list) => {
         list.forEach(char => characterResources.observe(`campaigns/${campaign.id}/characters/${char.id}`, char));
+        pendingClass.observe(list);
         setCharacters(list);
         setLoading(false);
       },
@@ -336,6 +342,14 @@ function SessionWorkspace() {
 
   const adjustSystem = (id: string, edit: (char: CharacterData) => object) =>
     adjust(id, char => ({ systemData: edit(char) as Record<string, unknown> }));
+  const adjustOrator = (id: string, key: "stress" | "wounds" | "effort", delta: number) => {
+    if (key === "effort") {
+      void pendingClass.add([id], d => adjustEtmos(d, key, delta), "effort").catch(err =>
+        pushToast({title:"Falha ao atualizar Empenho", description:formatFirebaseError(err), variant:"error"}));
+    } else {
+      adjustSystem(id,c=>({...c.systemData,[key]:adjustEtmos(normalizeEtmos(c.systemData),key,delta)[key]}));
+    }
+  };
   const handleAdjustV5 = (id: string, field: TrackerField, delta: number) =>
     adjust(id, char => applyCharacterTrackerField(char, field, delta));
   const handleAdjustOrdem = (id: string, field: OrdemResourceField, delta: number) =>
@@ -530,7 +544,7 @@ function SessionWorkspace() {
           {bar("Sangue",v.bloodPoolCurrent,v.bloodPoolMax,energy,d => handleAdjustV20(id,"blood",d))}</>;
       }
       case "etmos": return <EtmosMeters d={normalizeEtmos(char.systemData)} proezas={campaign.etmosProezas}
-       onAdjust={(key,delta)=>adjustSystem(id,c=>({...c.systemData,[key]:adjustEtmos(normalizeEtmos(c.systemData),key,delta)[key]}))}/>;
+       onAdjust={(key,delta)=>adjustOrator(id,key,delta)}/>;
       case "assimilacao": {
         const a = normalizeAssimilacaoData(char.systemData);
         const max = getTotalHealthMax(a.instincts.potencia,a.instincts.resolucao);
@@ -745,7 +759,7 @@ function SessionWorkspace() {
         ) : masterActions}
       </header>}
       {campaignSystem==="etmos" && <div hidden={tableTab!=="Mesa & jogadores"}>
-        <EtmosDesk cid={campaign.id} chars={characters.filter(c=>c.system==="etmos")} proezas={!!campaign.etmosProezas}/>
+        <EtmosDesk change={pendingClass.add} cid={campaign.id} chars={characters.filter(c=>c.system==="etmos")} proezas={!!campaign.etmosProezas}/>
       </div>}
       {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
       {isStoryteller && !combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&
@@ -1009,7 +1023,7 @@ function SessionWorkspace() {
                   }
                   if(charSystem==="etmos")return <EtmosMini key={char.id} char={char} campaignId={campaign.id} onSecret={onSecret} onWhisper={onWhisper}
                     proezas={campaign.etmosProezas} roll={()=>etmosRoll({characterId:char.id,characterName:char.name,label:"Teste do Mestre",secret:true})}
-                    onAdjust={(key,delta)=>adjustSystem(char.id,c=>({...c.systemData,[key]:adjustEtmos(normalizeEtmos(c.systemData),key,delta)[key]}))}/>;
+                    onAdjust={(key,delta)=>adjustOrator(char.id,key,delta)}/>;
                   return (
                     <GenericMiniSheet
                       key={char.id}

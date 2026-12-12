@@ -69,16 +69,20 @@ export async function applyEtmosPair(
   });
 }
 
-// A virada do dia afeta apenas Empenho. A ficha controla os demais efeitos diários.
-export async function classEffort(campaign: string, ids: string[], reset: boolean) {
+// As concessões coletivas permanecem atômicas, inclusive em uma nova tentativa.
+export async function commitClass(campaign: string, ids: string[], edit: (data: Etmos)=>Etmos) {
   const db = requireFirebaseDb();
   const refs = Array.from(new Set(ids), (id) => doc(db, "campaigns", campaign, "characters", id));
-  await runTransaction(db, async (tx) => {
+  return runTransaction(db, async (tx) => {
     const snapshots = await Promise.all(refs.map((ref) => tx.get(ref)));
+    const result=new Map<string,Etmos>()
     for (const snap of snapshots) {
       if (snap.data()?.system !== "etmos") throw Error("Confira a turma antes de continuar.");
       const d = normalizeEtmos(snap.data()?.systemData);
-      patchEtmos(tx, snap.ref, d, { ...d, effort: reset ? 0 : d.effort + 1 });
+      const next=edit(d)
+      patchEtmos(tx, snap.ref, d, next);
+      result.set(snap.id,next)
     }
+    return result
   });
 }
