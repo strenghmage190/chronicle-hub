@@ -340,6 +340,34 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   background: var(--accent);
 }
 
+/* O valor atual cobre o rastro nos ganhos. Só a parte perdida fica exposta. */
+.resource-fill {
+  display: block;
+  position: relative;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.resource-fill > .chronicle-progress-fill { transition: none; }
+.resource-fill > span,
+.resource-fill::before {
+  display: block;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--resource-fill);
+  border-radius: inherit;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .resource-fill::before {
+    content: "";
+    background: color-mix(in srgb, var(--text-primary) 78%, #b83b46);
+    transition: width 600ms ease 180ms;
+  }
+  [data-fx="off"] .resource-fill::before {
+    content: none;
+  }
+}
+
 .chronicle-progress {
   display: block;
   width: 100%;

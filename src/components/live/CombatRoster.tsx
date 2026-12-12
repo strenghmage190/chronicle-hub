@@ -1,4 +1,5 @@
 "use client";
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronRight, MoreHorizontal, X } from "lucide-react";
 
@@ -178,7 +179,7 @@ export function ResourceBar({
   const step = (d: number) => (
     <button
       type="button"
-      className="btn-ghost-glass font-mono-num"
+      className="btn-ghost-glass resource-step font-mono-num"
       aria-label={`${label} ${d > 0 ? "+" : ""}${d}`}
       disabled={d < 0 ? current <= 0 : current >= max}
       onClick={() => adjust(d)}
@@ -196,6 +197,7 @@ export function ResourceBar({
           "--resource-fill": `${100 * Math.max(0, Math.min(1, current / Math.max(1, max)))}%`,
         } as CSSProperties}
       >
+        <ResourceFill current={current} max={max} className="bg-[var(--resource-color)]" />
         {step(-5)}
         {step(-1)}
         <strong className="font-mono-num tabular-nums whitespace-nowrap">

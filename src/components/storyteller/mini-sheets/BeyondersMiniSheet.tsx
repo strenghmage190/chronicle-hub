@@ -1,3 +1,4 @@
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import { CrystalMeter } from "../beyonders/BeyondersShieldOrnaments";
 import { useShieldStats } from "../beyonders/useShieldStats";
 import Link from "next/link";
@@ -59,7 +60,7 @@ function Step({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="font-mono-num whitespace-nowrap tabular-nums text-[10px] grid size-6 shrink-0 place-items-center rounded text-zinc-200 hover:bg-white/10 focus-visible:ring-1 disabled:opacity-25"
+      className="btn-ghost-glass resource-step font-mono-num grid size-6 shrink-0 place-items-center whitespace-nowrap text-[10px] tabular-nums"
     >
       {five ? (up ? "+5" : "−5") : <Icon size={13} />}
     </button>
@@ -159,10 +160,7 @@ export function BeyondersMiniSheetView({
                   </div>
                   {index < 2 && (
                     <div className="h-0.5 bg-white/10">
-                      <div
-                        className={`h-full bg-current ${tone}`}
-                        style={{ width: `${max ? (current / max) * 100 : 0}%` }}
-                      />
+                      <ResourceFill current={current} max={max} className={`bg-current ${tone}`} />
                     </div>
                   )}
                 </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import { AssimilationThreatMutations } from "./AssimilationThreatMutations";
 import { safeUuid } from "@/lib/utils";
 import { useEffect, useState } from "react";
@@ -612,10 +613,7 @@ export function EnemyCard({
         aria-valuemax={Math.max(1, b.hpMax)}
         className="chronicle-progress"
       >
-        <span
-          className="chronicle-progress-fill"
-          style={{ width: `${Math.min(100, Math.max(0, (b.hpCurrent / Math.max(1, b.hpMax)) * 100))}%` }}
-        />
+        <ResourceFill current={b.hpCurrent} max={b.hpMax} className="chronicle-progress-fill" />
       </div>
       {vampire && (
         <>
@@ -712,10 +710,7 @@ export function EnemyCard({
             aria-valuemax={Math.max(1, r.max)}
             className="chronicle-progress"
           >
-            <span
-              className="chronicle-progress-fill"
-              style={{ width: `${Math.min(100, Math.max(0, (r.current / Math.max(1, r.max)) * 100))}%` }}
-            />
+            <ResourceFill current={r.current} max={r.max} className="chronicle-progress-fill" />
           </div>
         </div>
       ))}

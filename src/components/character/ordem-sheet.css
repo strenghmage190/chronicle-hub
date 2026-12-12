@@ -152,7 +152,10 @@
       url("/images/ordem/scenes/manila-dossier-paper.webp");
     background-size: cover;
     background-position: center;
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+    box-shadow:
+      3px 3px 0 #cfc3ad,
+      4px 4px 0 rgb(0 0 0 / 22%),
+      0 16px 36px rgb(0 0 0 / 42%);
   }
 
   .ordem-sheet-root[data-paper="manila"] .ordem-status-stamp[data-tone="danger"] { color: #991b1b; background: rgba(153, 27, 27, 0.1); }

@@ -68,6 +68,8 @@ A campanha seleciona o tema pelo catálogo. A ficha pode variar a apresentação
 
 Em modo foco (`data-fx="off"`), mantenha o valor, o rótulo e as ações de jogo com a ornamentação e animações contínuas desligadas. Respeite `prefers-reduced-motion` e ofereça controle de volume para som ambiente e efeitos. Uma mudança de Fome, Membrana ou Assimilação deve continuar compreensível com movimento e áudio desligados. Use `.chronicle-scroll` em painéis roláveis e `.chronicle-progress` com `role="progressbar"` no lugar de `<progress>` nativo.
 
+Barras de recursos contínuos usam `ResourceFill` para mostrar o saldo de imediato e dissipar a faixa perdida em 600 ms após 180 ms. O rastro é decorativo e fica desligado no modo foco e com movimento reduzido. No DevKit, teste dano e recuperação na Ficha de Bolso.
+
 ## 4. Camadas e mobile
 
 Aplique os tokens `--z-*` declarados em `src/app/globals.css` aos novos elementos sobrepostos.

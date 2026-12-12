@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceFill } from "@/components/ui/ResourceFill";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AlertOctagon, ChevronDown, ChevronUp, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
 import { useState } from "react";
@@ -218,10 +219,6 @@ export function AssimilacaoMiniSheet({
               0,
               Math.min(healthPerLevel, assim.healthDamage - idx * healthPerLevel)
             );
-            const remainingRatio = Math.max(
-              0,
-              Math.min(100, ((healthPerLevel - levelDamage) / healthPerLevel) * 100)
-            );
             const isActive = idx === currentLevelIndex;
             const barColor =
               idx >= 4 ? "bg-rose-700" : idx >= 2 ? "bg-amber-500" : "bg-[var(--assim-moss,#74804c)]";
@@ -234,10 +231,7 @@ export function AssimilacaoMiniSheet({
                   isActive && "ring-1 ring-white/40"
                 )}
               >
-                <div
-                  className={cn("h-full transition-all duration-200", barColor)}
-                  style={{ width: `${remainingRatio}%` }}
-                />
+                <ResourceFill current={healthPerLevel - levelDamage} max={healthPerLevel} className={barColor} />
               </div>
             );
           })}
@@ -253,7 +247,7 @@ export function AssimilacaoMiniSheet({
               onClick={() => onAdjustAssimilacao("healthDamage", 5)}
               disabled={currentHealth <= 0}
               aria-label="Reduzir Saúde em 5"
-              className="assim-resource-step btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
+              className="resource-step btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
             >
               -5
             </button>
@@ -262,7 +256,7 @@ export function AssimilacaoMiniSheet({
               onClick={() => onAdjustAssimilacao("healthDamage", 1)}
               disabled={currentHealth <= 0}
               aria-label="Reduzir Saúde"
-              className="assim-resource-step btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg active:scale-95 disabled:opacity-35"
+              className="resource-step btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg active:scale-95 disabled:opacity-35"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -271,7 +265,7 @@ export function AssimilacaoMiniSheet({
               onClick={() => onAdjustAssimilacao("healthDamage", -1)}
               disabled={currentHealth >= totalHealth}
               aria-label="Aumentar Saúde"
-              className="assim-resource-step btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] active:scale-95 disabled:opacity-35"
+              className="resource-step btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] active:scale-95 disabled:opacity-35"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -280,7 +274,7 @@ export function AssimilacaoMiniSheet({
               onClick={() => onAdjustAssimilacao("healthDamage", -5)}
               disabled={currentHealth >= totalHealth}
               aria-label="Aumentar Saúde em 5"
-              className="assim-resource-step btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold text-[var(--text-secondary)] active:scale-95 disabled:opacity-35"
+              className="resource-step btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold text-[var(--text-secondary)] active:scale-95 disabled:opacity-35"
             >
               +5
             </button>
@@ -306,7 +300,7 @@ export function AssimilacaoMiniSheet({
               type="button"
               onClick={() => onAdjustAssimilacao("determinationLevel", 1)}
               disabled={assim.determinationLevel >= 10}
-              className="assim-resource-step btn-ghost-glass flex h-7 items-center rounded-lg px-2 text-[11px] font-semibold text-cyan-300 disabled:opacity-35"
+              className="resource-step btn-ghost-glass flex h-7 items-center rounded-lg px-2 text-[11px] font-semibold text-cyan-300 disabled:opacity-35"
             >
               +Det
             </button>
@@ -314,7 +308,7 @@ export function AssimilacaoMiniSheet({
               type="button"
               onClick={() => onAdjustAssimilacao("determinationLevel", -1)}
               disabled={assim.determinationLevel <= 0}
-              className="assim-resource-step btn-ghost-glass flex h-7 items-center rounded-lg px-2 text-[11px] font-semibold text-amber-300 disabled:opacity-35"
+              className="resource-step btn-ghost-glass flex h-7 items-center rounded-lg px-2 text-[11px] font-semibold text-amber-300 disabled:opacity-35"
             >
               +Assim
             </button>
@@ -353,7 +347,7 @@ export function AssimilacaoMiniSheet({
                 onClick={() => onAdjustAssimilacao("determinationPoints", -1)}
                 disabled={assim.determinationPoints <= 0}
                 aria-label="Reduzir Pontos de Determinação"
-                className="assim-resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md disabled:opacity-35"
+                className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md disabled:opacity-35"
               >
                 <Minus className="h-3 w-3" />
               </button>
@@ -362,7 +356,7 @@ export function AssimilacaoMiniSheet({
                 onClick={() => onAdjustAssimilacao("determinationPoints", 1)}
                 disabled={assim.determinationPoints >= assim.determinationLevel}
                 aria-label="Aumentar Pontos de Determinação"
-                className="assim-resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md text-cyan-300 disabled:opacity-35"
+                className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md text-cyan-300 disabled:opacity-35"
               >
                 <Plus className="h-3 w-3" />
               </button>
@@ -385,7 +379,7 @@ export function AssimilacaoMiniSheet({
                 onClick={() => onAdjustAssimilacao("assimilationPoints", -1)}
                 disabled={assim.assimilationPoints <= 0}
                 aria-label="Reduzir Pontos de Assimilação"
-                className="assim-resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md disabled:opacity-35"
+                className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md disabled:opacity-35"
               >
                 <Minus className="h-3 w-3" />
               </button>
@@ -394,7 +388,7 @@ export function AssimilacaoMiniSheet({
                 onClick={() => onAdjustAssimilacao("assimilationPoints", 1)}
                 disabled={assim.assimilationPoints >= assim.assimilationLevel}
                 aria-label="Aumentar Pontos de Assimilação"
-                className="assim-resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md text-amber-300 disabled:opacity-35"
+                className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md text-amber-300 disabled:opacity-35"
               >
                 <Plus className="h-3 w-3" />
               </button>
@@ -436,7 +430,7 @@ export function AssimilacaoMiniSheet({
                     onClick={() => onAdjustPressure(m.id, -1)}
                     disabled={(m.pressures ?? 0) <= 0}
                     aria-label={`Reduzir pressão de ${m.name}`}
-                    className="assim-resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg disabled:opacity-35"
+                    className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg disabled:opacity-35"
                   >
                     <Minus className="h-3 w-3" />
                   </button>
@@ -448,7 +442,7 @@ export function AssimilacaoMiniSheet({
                     onClick={() => onAdjustPressure(m.id, 1)}
                     disabled={(m.pressures ?? 0) >= 10}
                     aria-label={`Aumentar pressão de ${m.name}`}
-                    className="assim-resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg text-rose-300 disabled:opacity-35"
+                    className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg text-rose-300 disabled:opacity-35"
                   >
                     <Plus className="h-3 w-3" />
                   </button>

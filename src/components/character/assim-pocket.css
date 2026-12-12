@@ -91,14 +91,8 @@
 }
 
 .assim-pocket-vital .chronicle-progress {
-  display: flex;
   height: 4px;
   background: var(--bg-base);
-}
-
-.assim-pocket-vital .chronicle-progress span {
-  border-radius: inherit;
-  background: var(--pocket-tone);
 }
 
 .assim-pocket-condition {

@@ -65,7 +65,7 @@ import {
   type AssimilacaoAnatomyBody,
   type AssimilacaoMutationItem,
 } from "@/lib/systems/assimilacao";
-import { mutationByCode } from "@/lib/compendium/assimilacao";
+import { ASSIMILACAO_MUTATIONS_CATALOG, mutationByCode } from "@/lib/compendium/assimilacao";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
@@ -161,6 +161,11 @@ export function Specimen({ code }: { code: string }) {
   const icons = motifs[code.slice(-1) as keyof typeof motifs];
   const Icon = icons?.[ranks.indexOf(code.slice(0, -1))] ?? Sprout;
   return <Icon size={62} strokeWidth={1.1} aria-hidden />;
+}
+
+export function MutationEmblem({ name }: { name: string }) {
+  const card = ASSIMILACAO_MUTATIONS_CATALOG.find((entry) => entry.name === name);
+  return <Specimen code={card?.cardCode ?? ""} />;
 }
 
 interface AnatomicalZone {

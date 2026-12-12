@@ -467,7 +467,7 @@ export function SessionDashboard() {
   function renderCombatResources(char: CharacterData) {
     const id = char.id;
     const bar = (label: string, current: number, max: number, color: string, adjust: (delta: number) => void) =>
-      <ResourceBar key={label} {...{label,current,max,color,adjust}}/>;
+      <ResourceBar key={`${id}:${label}`} {...{label,current,max,color,adjust}}/>;
     const hp = "#b91c1c", will = "#7e22ce", energy = "#925c13";
     switch (char.system ?? campaignSystem) {
       case "ordem_paranormal": {
@@ -520,7 +520,7 @@ export function SessionDashboard() {
       }
       default: {
         const { resources } = normalizeGenericData(char.systemData);
-        return resources.length ? resources.map(r => <ResourceBar key={r.id} label={r.label} current={r.current} max={r.max}
+        return resources.length ? resources.map(r => <ResourceBar key={`${id}:${r.id}`} label={r.label} current={r.current} max={r.max}
           color={r.color} adjust={d => handleAdjustGeneric(id,r.id,d)} />) : <p className="text-sm text-[var(--text-secondary)]">A ficha ainda não tem reservas cadastradas.</p>;
       }
     }

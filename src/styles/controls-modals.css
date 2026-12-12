@@ -233,6 +233,21 @@
   outline: 2px solid var(--text-primary);
   outline-offset: -3px;
 }
+button.resource-step.btn-ghost-glass {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+button.resource-step.btn-ghost-glass:is(:hover, :focus-visible):enabled {
+  background: var(--bg-surface-elevated);
+  border-color: var(--assim-moss, var(--accent));
+  color: var(--text-primary);
+}
+button.resource-step.btn-ghost-glass:disabled {
+  color: var(--text-muted);
+  background: var(--bg-base);
+}
 .rpg-modal-backdrop {
   background:
     radial-gradient(ellipse at center, transparent, #05050770),

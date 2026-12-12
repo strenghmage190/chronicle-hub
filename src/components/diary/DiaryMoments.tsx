@@ -96,10 +96,10 @@ export function SessionMomentsView({
         <ul className="grid min-w-0 gap-3">
           {moments.map((moment) => (
             <li key={moment.id} className="min-w-0">
-              <RpgPanel className="flex items-start gap-3 p-4">
-                <Quote className="mt-1 size-4 shrink-0 text-[var(--accent-muted)]" aria-hidden="true" />
-                <figure className="grid min-w-0 gap-2">
-                  <blockquote className="rpg-prose whitespace-pre-wrap text-[var(--text-primary)] [overflow-wrap:anywhere]">
+              <RpgPanel className="relative p-4">
+                <Quote className="pointer-events-none absolute top-1 left-2 size-14 text-[var(--accent-muted)] opacity-10" aria-hidden="true" />
+                <figure className="relative grid min-w-0 gap-2 border-l-2 border-[var(--accent)] pl-4">
+                  <blockquote className="font-[family-name:var(--font-prose)] text-base leading-relaxed italic whitespace-pre-wrap text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     {moment.text}
                   </blockquote>
                   <figcaption className="flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">

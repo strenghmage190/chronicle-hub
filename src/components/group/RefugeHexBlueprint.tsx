@@ -291,6 +291,11 @@ export function RefugeHexBlueprint({
       aria-label="Planta hexagonal do Refúgio"
     >
       <defs>
+        <radialGradient id="refuge-lantern">
+          <stop stopColor="#ffdf92" stopOpacity=".95" />
+          <stop offset="26%" stopColor="#f5a637" stopOpacity=".46" />
+          <stop offset="100%" stopColor="#cd7121" stopOpacity="0" />
+        </radialGradient>
         <radialGradient id="refuge-hearth-grad" cx="50%" cy="45%" r="60%">
           <stop offset="0%" stopColor="#4c2c13" />
           <stop offset="100%" stopColor="#21150c" />
@@ -436,6 +441,9 @@ export function RefugeHexBlueprint({
               </g>
             ) : bld && catStyle && Icon ? (
               <g transform={`translate(${pt.x}, ${pt.y})`}>
+                {bld.built && bld.name === "Torre de Vigia & Sinais" && (
+                  <circle className="refuge-lantern" cy={-13} r={22} fill="url(#refuge-lantern)" pointerEvents="none" />
+                )}
                 <Icon x={-7.5} y={-20} width={15} height={15} color={catStyle.accent} />
                 <text
                   x={0}
@@ -745,7 +753,7 @@ export function RefugeHexBlueprint({
                       <button
                         type="button"
                         onClick={() => onAdjustProject(selectedProject.id, 1)}
-                        className="btn-accent inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[var(--radius-control)] py-1 text-xs font-semibold"
+                        className="btn-ghost-glass inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[var(--radius-control)] py-1 text-xs font-semibold"
                       >
                         <Plus className="h-3 w-3" /> Avançar
                       </button>

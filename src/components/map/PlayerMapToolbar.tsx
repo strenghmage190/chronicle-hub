@@ -224,7 +224,7 @@ export function PlayerMapToolbar({
   return (
     <>
       {toolTab === "draw" && placingMode !== "pin" ? (
-        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-16">
+        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto map-floating-panel px-3 py-1.5 md:bottom-16">
           <div className="flex items-center gap-1">
             {SKETCH_COLORS.map((item) => (
               <button
@@ -313,7 +313,7 @@ export function PlayerMapToolbar({
       <nav
         aria-label={isMasterMap ? "Ferramentas do mapa do mestre" : "Ferramentas do mapa dos jogadores"}
         className={cn(
-          "pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 shadow-xl md:bottom-5",
+          "pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 map-floating-panel p-1 md:bottom-5",
           toolTab === "draw" && "chronicle-scroll overflow-x-auto"
         )}
       >
@@ -442,7 +442,7 @@ export function PlayerMapToolbar({
                   <Plus className="h-4 w-4" />
                 </button>
                 {moreOpen && placingMode !== "pin" ? (
-                  <div className="absolute right-0 bottom-full mb-2 grid w-48 gap-0.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 shadow-xl">
+                  <div className="absolute right-0 bottom-full mb-2 grid w-48 gap-0.5 map-floating-panel p-1">
                     {extraTools.map(({ label, icon: Icon, disabled, pressed, onClick }) => (
                       <button
                         key={label}

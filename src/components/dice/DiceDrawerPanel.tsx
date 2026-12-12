@@ -1948,15 +1948,18 @@ function StandardDiceDrawer({
                               <p aria-live="polite" className="text-center text-[11px] text-[var(--text-muted)]">
                                 {trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : "Selecione os dados para manter"} · {assimKeptIndices.length}/{trayResult.res.keepCount}
                               </p>
-                              <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
+                              <div key={rollAnimKey} className="assim-result-dice flex flex-wrap justify-center gap-2"
+                                data-selected={assimKeptIndices.length > 0}>
                                 {trayResult.res.dice.map((d, idx) => {
-                                  const isKept = assimKeptIndices.includes(idx);
+                                  const keepOrder = assimKeptIndices.indexOf(idx);
+                                  const isKept = keepOrder >= 0;
                                   const kinds = ["sucesso", "adaptacao", "pressao"] as const;
                                   return (
                                     <button
                                       key={`assim-${idx}`}
                                       disabled={rolling || trayResult.confirmed || trayResult.keepAll}
                                       aria-pressed={isKept}
+                                      style={isKept ? { animationDelay: `${Math.min(keepOrder, 4) * 35}ms` } : undefined}
                                       type="button"
                                       onClick={() =>
                                         setAssimKeptIndices((prev) =>
@@ -1970,7 +1973,7 @@ function StandardDiceDrawer({
                                       className={cn(
                                         "assim-die relative z-10 flex min-w-[58px] cursor-pointer flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
                                         isKept
-                                          ? "border-amber-400 bg-amber-950/40 ring-2 ring-amber-400/60"
+                                          ? "border-[var(--assim-amber)] bg-[var(--accent-soft)] ring-2 ring-[var(--assim-amber)]/60"
                                           : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--accent)]/60"
                                       )}
                                     >
