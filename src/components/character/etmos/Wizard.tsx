@@ -193,15 +193,11 @@ export default function Wizard(p: {
                 <FireSerpent />
               </div>
             ) : (
-              !quick && (
+              !quick && editorStep !== 2 && (
                 <p className="print-guide">
-                  {
-                    [
-                      "Distribua seis pontos. Cole duas habilidades de cada tipo. Use + para repetir e × para retirar.",
-                      "Escolha as cartas do seu grimório. Toque de novo para retirar.",
-                      "Confira o cartaz e registre o que leva para a rua.",
-                    ][editorStep - 1]
-                  }
+                  {editorStep === 1
+                    ? "Distribua seis pontos. Cole duas habilidades de cada tipo. Use + para repetir e × para retirar."
+                    : "Confira o cartaz e registre o que leva para a rua."}
                 </p>
               )
             )}

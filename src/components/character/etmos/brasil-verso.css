@@ -682,3 +682,167 @@
     transform: translateY(-5px) skewX(-1deg);
   }
 }
+
+/* Despertar do Grimório */
+.ritual-studio[data-edition="etmos"] .bv-stage .print-studio:has(.bv-volumes) {
+  --voice: #68edba;
+  --matter: #ffca60;
+  --quality: #d2adff;
+  --chalk: var(--voice);
+  &:has([data-volume="objects"][aria-pressed="true"]) {
+    --chalk: var(--matter);
+  }
+  &:has([data-volume="traits"][aria-pressed="true"]) {
+    --chalk: var(--quality);
+  }
+  &::before {
+    background: var(--chalk);
+  }
+  .bv-words {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 8px 12px;
+    border-left: 4px solid var(--chalk);
+    background:
+      linear-gradient(108deg, var(--bv-ink) 55%, transparent),
+      radial-gradient(#fff2 1px, transparent 1.5px) 0 0 / 6px 6px,
+      color-mix(in srgb, var(--chalk) 17%, var(--bv-ink));
+    & svg {
+      width: clamp(62px, 15cqi, 128px);
+      flex: none;
+      --bv-key: var(--chalk);
+    }
+    & p {
+      font-size: 14px;
+      color: var(--paper);
+    }
+    & output {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 14px;
+      color: var(--chalk);
+    }
+    & strong {
+      font:
+        400 25px/1.2 "Permanent Marker",
+        cursive;
+    }
+    & span {
+      font: 700 15px/1.6 var(--font-jetbrains, monospace);
+      white-space: nowrap;
+    }
+  }
+  .bv-volumes {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.48fr;
+    & button {
+      min-width: 0;
+      border-bottom: 2px solid var(--sun);
+    }
+    & [data-volume="actions"] {
+      --sun: var(--voice);
+    }
+    & [data-volume="objects"] {
+      --sun: var(--matter);
+    }
+    & [data-volume="traits"] {
+      --sun: var(--quality);
+    }
+    & span {
+      white-space: nowrap;
+    }
+    & button:focus-visible {
+      outline: 2px solid white;
+    }
+  }
+  .print-tools strong {
+    color: var(--chalk);
+  }
+  .print-hand button {
+    border-color: var(--chalk);
+    background: var(--bv-ink);
+  }
+  .print-deck {
+    & button {
+      --tint: var(--chalk);
+    }
+    & [data-syllable="IG"] {
+      --tint: #ff8951;
+    }
+    & [data-syllable="QUAN"] {
+      --tint: #6acfff;
+    }
+    & [data-syllable="ORA"] {
+      --tint: #9bea6f;
+    }
+    & [data-syllable="LUM"] {
+      --tint: #ffe999;
+    }
+    & [data-syllable="AER"] {
+      --tint: #efffff;
+    }
+    & button:enabled:is(:hover, :focus-visible),
+    & button[aria-pressed="true"] {
+      border-color: var(--tint);
+      background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--tint) 32%, var(--bv-ink)),
+        var(--bv-ink) 75%
+      );
+      color: var(--tint);
+    }
+    & button[aria-pressed="true"] svg {
+      background: var(--tint);
+    }
+    & button:enabled:is(:hover, :focus-visible, [aria-pressed="true"])::after {
+      content: "";
+      position: absolute;
+      top: 12px;
+      left: 5px;
+      pointer-events: none;
+      width: 7px;
+      height: 7px;
+      background: var(--tint);
+      transform: rotate(45deg);
+      box-shadow:
+        8px 5px 0 -1px var(--tint),
+        15px 10px 0 -2px var(--tint);
+    }
+    & [data-syllable="QUAN"]::after {
+      border-radius: 80% 0 80% 80%;
+    }
+    & [data-syllable="ORA"]::after {
+      border-radius: 80% 0;
+    }
+  }
+  @container (max-width: 490px) {
+    .bv-volumes {
+      gap: 4px;
+      & button {
+        font-size: clamp(14px, 4.7cqi, 18px);
+        padding: 6px 1px;
+      }
+      & span {
+        display: block;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-stage[data-live="true"]:not([data-fx="off"] *) {
+    .bv-words strong {
+      animation: bv-tag 200ms ease-out;
+    }
+    .print-deck button::after {
+      animation: bv-sparks 500ms steps(6, end);
+    }
+  }
+}
+@keyframes bv-sparks {
+  from {
+    opacity: 0;
+    transform: translateY(22px) rotate(45deg);
+  }
+}

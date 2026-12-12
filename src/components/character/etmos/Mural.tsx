@@ -1,5 +1,5 @@
 "use client";
-import { Broadside } from "./Cordel";
+import { Broadside, FireSerpent } from "./Cordel";
 import { useState } from "react";
 import {
   Clover,
@@ -33,7 +33,7 @@ import {
   X,
 } from "lucide-react";
 import { attributes, limits, quotas, type Etmos } from "@/lib/systems/etmos";
-import { cardArt, skills } from "@/lib/systems/etmosLexicon";
+import { cardArt, codeOf, composeWords, skills } from "@/lib/systems/etmosLexicon";
 const symbols: Record<string, typeof Sun> = {
   Viajado: Compass,
   "Memória fotográfica": Camera,
@@ -68,6 +68,25 @@ const fold = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+export function WordPreview({ data }: { data: Etmos }) {
+  const action = data.actions.at(-1);
+  const object = data.objects.at(-1);
+  const trait = data.traits.at(-1);
+  const example = action && object ? composeWords(action, object, trait ? [trait] : [], "").words : "";
+  return (
+    <div className="bv-words">
+      <FireSerpent />
+      <div>
+        <p>{example ? "Prévia das últimas cartas" : "Combine uma função e um objeto."}</p>
+        <output>
+          {example && <strong key={example}>{example}</strong>}
+          <span>{[action, object, trait].map((term) => (term ? codeOf(term) : "—")).join(" · ")}</span>
+        </output>
+      </div>
+    </div>
+  );
+}
+
 export function PrintChoices({
   terms,
   house,
@@ -145,6 +164,7 @@ export function PrintChoices({
           return (
             <button
               key={term}
+              data-syllable={deck ? codeOf(term) : undefined}
               disabled={full && !n}
               type="button"
               aria-label={(toggle ? "Retirar " : "Adicionar ") + term}

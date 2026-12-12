@@ -1,6 +1,6 @@
 "use client";
 import { CurupiraTrail, Relic, TradePrint } from "./Cordel";
-import { PrintChoices } from "./Mural";
+import { PrintChoices, WordPreview } from "./Mural";
 import { useState } from "react";
 import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
 import {
@@ -298,18 +298,20 @@ export function Editor({
             </>
           ) : (
             <>
-              <div className="print-tabs print-fixed">
+              <WordPreview data={d} />
+              <div className="print-tabs print-fixed bv-volumes" role="group" aria-label="Partículas do grimório">
                 {partitions.slice(3).map((k, i) => (
                   <button
                     type="button"
                     key={k}
+                    data-volume={k}
                     aria-pressed={tab === i}
                     onClick={(e) => {
                       setTab(i);
                       e.currentTarget.closest(".studio-main")?.scrollTo(0, 0);
                     }}
                   >
-                    {labels[k]} · {d[k].length}/{quotas(d)[k]}
+                    {labels[k]} <span>{d[k].length}/{quotas(d)[k]}</span>
                   </button>
                 ))}
               </div>
