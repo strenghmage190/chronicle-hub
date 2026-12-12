@@ -538,6 +538,33 @@ export async function manifestAssimilation(campaignId: string, characterId: stri
   });
 }
 
+export function assimilationTestPatch(
+  sheet: ReturnType<typeof normalizeAssimilacaoData>,
+  roll: { sucesso: number; adaptacao: number; pressao: number },
+  useClarity = false,
+) {
+  const outcome = resolveAssimilationTestOutcome(sheet, roll);
+  const updateFields: Record<string, unknown> = {
+    "systemData.pendingAssimilationDraws": outcome.nextData.pendingAssimilationDraws,
+    "systemData.lostToAssimilation": outcome.lostToAssimilation,
+    updatedAt: serverTimestamp(),
+  };
+  if (useClarity) {
+    let marked = false;
+    const nextPurposes = sheet.purposes.map((p) => {
+      if (!marked && p.state === "ativo") {
+        marked = true;
+        return { ...p, state: "clareza" as const };
+      }
+      return p;
+    });
+    if (!marked) throw new Error("Nenhum propósito ativo disponível para Clareza.");
+    updateFields["systemData.purposes"] = nextPurposes;
+  }
+  const { addedDraws, projectedPressures, lostToAssimilation } = outcome;
+  return { updateFields, result: { addedDraws, projectedPressures, lostToAssimilation } };
+}
+
 export async function recordAssimilationTestResult(
   campaignId: string,
   characterId: string,
@@ -550,31 +577,9 @@ export async function recordAssimilationTestResult(
     const snapshot = await tx.get(ref);
     if (!snapshot.exists()) throw new Error("Ficha não encontrada.");
     const sheet = normalizeAssimilacaoData(snapshot.data().systemData);
-    const outcome = resolveAssimilationTestOutcome(sheet, roll);
-    const updateFields: Record<string, unknown> = {
-      "systemData.pendingAssimilationDraws": outcome.nextData.pendingAssimilationDraws,
-      "systemData.lostToAssimilation": outcome.lostToAssimilation,
-      updatedAt: serverTimestamp(),
-    };
-    if (options?.useClarity) {
-      let marked = false;
-      const nextPurposes = sheet.purposes.map((p) => {
-        if (!marked && p.state === "ativo") {
-          marked = true;
-          return { ...p, state: "clareza" as const };
-        }
-        return p;
-      });
-      if (marked) {
-        updateFields["systemData.purposes"] = nextPurposes;
-      }
-    }
+    const { updateFields, result } = assimilationTestPatch(sheet, roll, options?.useClarity);
     tx.update(ref, updateFields);
-    return {
-      addedDraws: outcome.addedDraws,
-      projectedPressures: outcome.projectedPressures,
-      lostToAssimilation: outcome.lostToAssimilation,
-    };
+    return result;
   });
 }
 

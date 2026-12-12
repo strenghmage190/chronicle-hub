@@ -40,7 +40,10 @@ import {
   X,
 } from "lucide-react";
 import { AssimilationEventDeck } from "./AssimilationEventDeck";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { confirmAssimilation } from "@/lib/firebase/confirmAssimilation";
+import { rollCost, type AssimilationTray } from "@/lib/dice/pendingAssimilation";
+import { usePendingAssimilation } from "./usePendingAssimilation";
+import { useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { DiceFace } from "@/components/dice/DiceFace";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -48,7 +51,6 @@ import { V5_CLAN_COMPENDIUM } from "@/lib/compendium/vtm-v5";
 import { useActiveCharacter } from "@/lib/dice/activeCharacter";
 import type { DiceRollRequest } from "@/lib/dice/dispatch";
 import {
-  formatAssimilacaoFace,
   rerollV5WithWillpower,
   rollAssimilacaoPool,
   summarizeKeptDice,
@@ -57,7 +59,6 @@ import {
   rollV20Pool,
   rollV5Pool,
   rollV5RouseCheck,
-  type AssimilacaoRollResult,
   type GenericRollResult,
   type OrdemRollResult,
   type V20RollResult,
@@ -68,8 +69,6 @@ import {
   adjustCharacterTracker,
   adjustOrdemResource,
   spendRerollWillpower,
-  recordAssimilationTestResult,
-  spendAssimilacaoRollPoints,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
@@ -126,29 +125,15 @@ type TrayResult =
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
-  | {
-      kind: "assimilacao";
-      label: string;
-      res: AssimilacaoRollResult;
-      confirmed: boolean;
-      logId?: string;
-      owner: string;
-      secret: boolean;
-      sheetId?: string;
-      keepAll: boolean;
-      isAssimilationTest?: boolean;
-      clarity?: boolean;
-      testOutcome?: {
-        addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
-        projectedPressures: number;
-        lostToAssimilation: boolean;
-      };
-    }
+  | AssimilationTray
   | { kind: "generic"; label: string; res: GenericRollResult };
 
 export function DiceDrawerPanel(props: DiceDrawerPanelProps) {
   if (props.campaign.system === "beyonders" && !props.rollRequest?.detail.beyondersPool && !props.rollRequest?.detail.formulaMode) return <BeyondersDicePanel key={props.campaign.id + ":" + (props.rollRequest?.seq ?? 0)} {...props} />;
-  return <StandardRollAccess {...props} />;
+  const { campaign, member } = props;
+  const scope = [campaign.id, campaign.system, member.uid, isCampaignStoryteller(campaign, member, member.uid),
+    !!props.rollRequest?.detail.npcRoll, !!props.rollRequest?.detail.formulaMode];
+  return <StandardRollAccess key={JSON.stringify(scope)} {...props} />;
 }
 
 // Autorize antes de montar a bandeja. Favoritas e atalhos podem rolar já no primeiro efeito.
@@ -199,7 +184,7 @@ function StandardDiceDrawer({
   const activeCharacter = useActiveCharacter();
 
   const [secretLogs, setSecretLogs] = useState<DiceLogEntry[]>([]);
-  const [secretRoll, setSecretRoll] = useState(false);
+
   const [rolling, setRolling] = useState(false);
   const [mobileTab, setMobileTab] = useState<"tray" | "feed">("tray");
 
@@ -266,7 +251,11 @@ function StandardDiceDrawer({
   const assimLabel = linked && !rollRequest?.detail.weaponTraits ? `${firstLabel} + ${skill?.label}` : manualLabel;
   const appliedRequest = useRef<number | undefined>(undefined);
   const assimBusy = useRef(false);
-  const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>([]);
+  const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
+  const pending = usePendingAssimilation(campaign.system === "assimilacao" && !rollRequest?.detail.formulaMode,
+    campaign.id, member.uid, sheetId, isStoryteller);
+  const [secretRoll, setSecretRoll] = useState(pending.initial?.roll.secret ?? false);
+  const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>(pending.initial?.kept ?? []);
 
   // Generic / Damage controls
   const [genLabel, setGenLabel] = useState("Rolagem Livre");
@@ -275,7 +264,26 @@ function StandardDiceDrawer({
   const [genMod, setGenMod] = useState(0);
 
   // Tray & Interactive Willpower Reroll state
-  const [trayResult, setTrayResult] = useState<TrayResult | null>(null);
+  const [trayResult, setTrayResult] = useState<TrayResult | null>(pending.initial?.roll ?? null);
+  const assimilation = trayResult?.kind === "assimilacao" ? trayResult : null;
+  const pendingRoll = assimilation && !assimilation.confirmed ? assimilation : null;
+  const cost = pendingRoll ? rollCost(pendingRoll) : null;
+  useLayoutEffect(() => {
+    pending.save(assimilation, assimKeptIndices);
+  }, [assimilation, assimKeptIndices, pending.save]);
+
+  function closeTray() {
+    if (assimBusy.current) return;
+    if (pendingRoll && pending.unavailable && !window.confirm("Não foi possível guardar a rolagem. Descartar sem gastar pontos?")) return;
+    onClose();
+  }
+
+  function newRoll() {
+    if (assimBusy.current) return;
+    if (pendingRoll && !window.confirm("Descartar os dados pendentes sem gastar pontos nem registrar no histórico?")) return;
+    setTrayResult(null);
+    setAssimKeptIndices([]);
+  }
   const [rollAnimKey, setRollAnimKey] = useState(0);
   const bloodBusy=useRef(false);
   const [planWillpower, setPlanWillpower] = useState(false);
@@ -352,7 +360,6 @@ function StandardDiceDrawer({
     }
   }
 
-  const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const bpInfo = useMemo(() => getBloodPotencyInfo(bloodPotency), [bloodPotency]);
   const bloodSurgeBonus = useMemo(() => {
     const m = /\d+/.exec(bpInfo.bloodSurge);
@@ -478,6 +485,10 @@ function StandardDiceDrawer({
     const { detail, seq } = rollRequest;
     if (appliedRequest.current === seq) return;
     appliedRequest.current = seq;
+    if (pendingRoll) {
+      setMobileTab("tray");
+      return;
+    }
     if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false);setSpecialty(false);setOracle(detail.v5OpenOracle === true);setV5Mode(detail.v5Mode ?? "Padrão"); }
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
@@ -554,7 +565,7 @@ function StandardDiceDrawer({
         keepCount: 1,
       });
       presentAssimilacaoRoll({
-        kind: "assimilacao",
+        kind: "assimilacao", id: safeUuid(),
         label: detail.label,
         res,
         confirmed: false,
@@ -576,7 +587,7 @@ function StandardDiceDrawer({
         surge: detail.v5Mode === "Remorso" || detail.npcRoll ? false : undefined,
       });
     }
-  }, [rollRequest, sheetId, currentSheet?.name, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll]);
+  }, [rollRequest, sheetId, currentSheet?.name, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll, pendingRoll]);
 
   const combinedLogs = useMemo(() => {
     if (secretLogs.length === 0) return logs;
@@ -835,21 +846,20 @@ function StandardDiceDrawer({
         keepCount: assimKeep, keepAll,
         secondInstinct: byInstinct ? sheet!.data.instincts[secondInstinct] : undefined,
       });
-      const determinationCost = keepAll ? 0 : Math.max(0, res.keepCount - (byInstinct ? 2 : 1));
-      if (sheetId && (byInstinct || determinationCost > 0)) {
-        await spendAssimilacaoRollPoints(campaign.id, sheetId, determinationCost, byInstinct ? 1 : 0);
-      }
+      const cost = rollCost({ res, sheetId, keepAll, byInstinct });
+      if (sheet && (cost.determination > sheet.data.determinationPoints || cost.assimilation > sheet.data.assimilationPoints))
+        throw new Error("Pontos insuficientes na ficha para esta rolagem.");
       const instinctName = ASSIMILACAO_INSTINCTS.find(i => i.key === secondInstinct)?.label;
       const label = byInstinct ? `Agir por Instinto · ${linked ? firstLabel : `${assimD6}d6`} + ${instinctName}` : assimLabel.trim() || "Teste de Assimilação";
       presentAssimilacaoRoll({
-        kind: "assimilacao",
+        kind: "assimilacao", id: safeUuid(),
         label,
         res,
         confirmed: false,
         owner: sheet?.name ?? rollerName,
         secret: isStoryteller && secretRoll,
         sheetId,
-        keepAll,
+        keepAll, byInstinct,
         isAssimilationTest,
       });
     } catch (err) {
@@ -863,47 +873,20 @@ function StandardDiceDrawer({
   const handleAssimSelection = async (empenho = false) => {
     if (!user || trayResult?.kind !== "assimilacao" || trayResult.confirmed || assimBusy.current) return;
     const { res } = trayResult;
-    const kept = summarizeKeptDice(res, assimKeptIndices);
-    if (!empenho && !kept.dice.length) return;
+    if (empenho) {
+      if (!sheet || !cost || cost.determination >= sheet.data.determinationPoints ||
+          trayResult.keepAll || res.keepCount >= Math.min(4, res.dice.length)) return;
+      setTrayResult({ ...trayResult, res: { ...res, keepCount: res.keepCount + 1 } });
+      return;
+    }
+    if (!assimKeptIndices.length) return;
     assimBusy.current = true;
     setRolling(true);
     try {
-      if (empenho) {
-        if (!trayResult.sheetId || trayResult.keepAll || res.keepCount >= Math.min(4, res.dice.length)) return;
-        await spendAssimilacaoRollPoints(campaign.id, trayResult.sheetId, 1, 0);
-        setTrayResult({ ...trayResult, res: { ...res, keepCount: res.keepCount + 1 } });
-      } else {
-        const pressure = trayResult.clarity ? 0 : kept.pressao;
-        let testOutcome = trayResult.testOutcome;
-        if (trayResult.isAssimilationTest && trayResult.sheetId && !testOutcome) {
-          testOutcome = await recordAssimilationTestResult(campaign.id, trayResult.sheetId, {
-            sucesso: kept.sucesso,
-            adaptacao: kept.adaptacao,
-            pressao: pressure,
-          }, { useClarity: !!trayResult.clarity });
-          setTrayResult({ ...trayResult, testOutcome });
-        }
-        const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
-        const logId = await log(campaign.id, {
-          rollerUid: user.uid, rollerName: trayResult.owner, system: "assimilacao",
-          rollType: "assimilacao_pool", label: trayResult.label,
-          summary: `${kept.dice.length}/${res.dice.length} mantidos · Sucesso ${kept.sucesso} · Adaptação ${kept.adaptacao} · Pressão ${pressure}`,
-          details: {
-            dice: kept.dice.map(d => `${d.dieType}:${formatAssimilacaoFace(d)}`),
-            keptIndices: assimKeptIndices,
-            keepCount: res.keepCount,
-            sucesso: kept.sucesso,
-            adaptacao: kept.adaptacao,
-            pressao: pressure,
-            characterId: trayResult.sheetId,
-            symbolsSpendable: !trayResult.isAssimilationTest,
-          },
-          outcome: kept.sucesso ? "success" : pressure ? "pressure" : "neutral",
-        });
-        setTrayResult({ ...trayResult, confirmed: true, logId, testOutcome });
-      }
+      const saved = await confirmAssimilation(campaign.id, user.uid, trayResult, assimKeptIndices);
+      setTrayResult({ ...trayResult, confirmed: true, ...saved });
     } catch (err) {
-      pushToast({ title: empenho ? "Erro ao aplicar Empenho" : "Erro ao confirmar seleção", description: formatFirebaseError(err), variant: "error" });
+      pushToast({ title: "Erro ao confirmar seleção", description: formatFirebaseError(err), variant: "error" });
     } finally {
       assimBusy.current = false;
       setRolling(false);
@@ -977,7 +960,7 @@ function StandardDiceDrawer({
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm md:items-center md:p-4"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) closeTray();
       }}
     >
       <section
@@ -1022,7 +1005,8 @@ function StandardDiceDrawer({
                 <span className="hidden sm:inline">Secreta</span>
                 <input
                   type="checkbox"
-                  checked={secretRoll}
+                  disabled={!!assimilation}
+                  checked={assimilation?.secret ?? secretRoll}
                   onChange={(e) => setSecretRoll(e.target.checked)}
                   className="h-3.5 w-3.5 accent-[var(--accent)]"
                 />
@@ -1030,7 +1014,8 @@ function StandardDiceDrawer({
             ) : null}
             <button
               type="button"
-              onClick={onClose}
+              onClick={closeTray}
+              disabled={!!assimilation && rolling}
               className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--text-muted)] transition hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]"
               aria-label="Fechar rolador de dados"
             >
@@ -1901,7 +1886,7 @@ function StandardDiceDrawer({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                          Resultado da rolagem
+                          {pendingRoll ? "Rolagem pendente" : "Resultado da rolagem"}
                         </p>
                         <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                           {trayResult.label}
@@ -1909,7 +1894,8 @@ function StandardDiceDrawer({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setTrayResult(null)}
+                        onClick={newRoll}
+                        disabled={rolling}
                         className="assim-new-roll-btn"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
@@ -1948,6 +1934,13 @@ function StandardDiceDrawer({
                               <p aria-live="polite" className="text-center text-[11px] text-[var(--text-muted)]">
                                 {trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : "Selecione os dados para manter"} · {assimKeptIndices.length}/{trayResult.res.keepCount}
                               </p>
+                              {cost && <p role="status" className="text-center text-xs text-[var(--text-secondary)]">
+                                {pending.unavailable ? "Sem armazenamento. Mantenha a bandeja aberta." : "Você pode fechar e retomar nesta aba."}
+                                {(cost.determination > 0 || cost.assimilation > 0) && <strong className="block">
+                                  Ao confirmar · {[cost.determination && cost.determination + " de Determinação",
+                                    cost.assimilation && cost.assimilation + " de Assimilação"].filter(Boolean).join(" · ")}
+                                </strong>}
+                              </p>}
                               <div key={rollAnimKey} className="assim-result-dice flex flex-wrap justify-center gap-2"
                                 data-selected={assimKeptIndices.length > 0}>
                                 {trayResult.res.dice.map((d, idx) => {
@@ -2006,7 +1999,7 @@ function StandardDiceDrawer({
                               {!trayResult.confirmed && (
                                 <div className="flex flex-wrap justify-center gap-2">
                                   {trayResult.sheetId && !trayResult.keepAll && trayResult.res.keepCount < Math.min(4, trayResult.res.dice.length) && (
-                                    <button type="button" disabled={rolling || !sheet?.data.determinationPoints} onClick={() => void handleAssimSelection(true)} className="assim-cta-secondary">
+                                    <button type="button" disabled={rolling || !sheet || (cost?.determination ?? 0) >= sheet.data.determinationPoints} onClick={() => void handleAssimSelection(true)} className="assim-cta-secondary">
                                       +1 Manter (Empenho)
                                     </button>
                                   )}

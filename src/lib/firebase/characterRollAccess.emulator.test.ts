@@ -1,6 +1,8 @@
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, terminate, type Firestore } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
+import { rollAssimilacaoPool } from "@/lib/dice/engine";
+import { confirmAssimilation } from "./confirmAssimilation";
 import { safeUuid } from "@/lib/utils";
 import { createCharacter, spendAssimilacaoRollPoints } from "./characters";
 import { logDiceRoll } from "./dice";
@@ -58,6 +60,37 @@ it.skipIf(!host)("reserva a rolagem vinculada e o gasto de Determinação ao don
     await expect(roll("gm", id)).resolves.toBeTruthy();
     await spendAssimilacaoRollPoints(campaignId, id, 1, 0);
     expect(await balance()).toBe(2);
+
+    const pending = {
+      kind: "assimilacao" as const, label: "Empenho", owner: "Cora", id: safeUuid(),
+      res: rollAssimilacaoPool({ d6Count: 3, keepCount: 2, rng: () => 0.2 }),
+      confirmed: false, keepAll: false, secret: false, sheetId: id,
+    };
+    db = reader;
+    await expect(confirmAssimilation(campaignId, "reader", pending, [0, 1])).rejects.toMatchObject({ code: "permission-denied" });
+    db = owner;
+    await expect(confirmAssimilation(campaignId, "owner", { ...pending, secret: true }, [0, 1])).rejects.toMatchObject({ code: "permission-denied" });
+    expect(await balance()).toBe(2);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    const confirm = () => confirmAssimilation(campaignId, "owner", pending, [0, 1]);
+    const results = await Promise.all([confirm(), confirm()]);
+    expect(results.map(r => r.logId)).toEqual([pending.id, pending.id]);
+    expect(await balance()).toBe(1);
+    const expensive = { ...pending, id: safeUuid(), res: { ...pending.res, keepCount: 3 } };
+    await expect(confirmAssimilation(campaignId, "owner", expensive, [0])).rejects.toThrow("Pontos insuficientes");
+    expect((await getDocFromServer(doc(owner, "campaigns", campaignId, "diceLogs", expensive.id))).exists()).toBe(false);
+    db = gm;
+    const test = { ...pending, id: safeUuid(), isAssimilationTest: true, secret: true, keepAll: true,
+      res: rollAssimilacaoPool({ d6Count: 2, keepAll: true, rng: () => 0.85 }) };
+    const submit = () => confirmAssimilation(campaignId, "gm", test, [0,1]);
+    const outcome = await submit();
+    expect(outcome.testOutcome).toBeDefined();
+    const draws = async () => (await getDocFromServer(ref)).get("systemData.pendingAssimilationDraws");
+    const initialDraws = await draws();
+    await submit();
+    expect(await draws()).toEqual(initialDraws);
+    expect(await balance()).toBe(1);
+    await expect(getDocFromServer(doc(owner, "campaigns", campaignId, "secretDiceLogs", test.id))).rejects.toMatchObject({ code: "permission-denied" });
   } finally {
     await Promise.all(clients.map(client => terminate(client)));
     await Promise.all(clients.map(client => deleteApp(client.app)));
