@@ -28,3 +28,16 @@ export function skillBonus(d:Etmos,name:string){
 }
 export const sampleEtmos={origins:["Atleta","Viajado"],practice:["Diplomacia","Perspicácia"],theory:["Dedicado","Linguista"],
  actions:["Ev Invocar","Et Controlar"],objects:["Eli Elemento","Ivi Pessoa","Ora Flora"],traits:["Ig Fogo","Quan Água","Lum Luz","Aer Ar"]};
+const particleCodes = new Set([...vocabulary.actions,...vocabulary.objects,...vocabulary.traits,...complements.flat()].map(codeOf));
+export function codeOf(term:string){return term.split(" ")[0].toUpperCase()}
+export function cardArt(term:string) {
+ const code=codeOf(term);
+ if(!particleCodes.has(code)) return "";
+ // Os arquivos do baralho usam ERO para Aura e OL para Transmitir.
+ return "/images/etmos/Cartas%20De%20Particulas/"+(code==="IRO"?"ERO":code==="OR"?"OL":code)+".png";
+}
+export const gifted:Record<string,string[]>={
+ "Treinamento formal em combate":["Armas brancas","Armas de longo alcance"],
+ "Inteligência das ruas":["Ladinagem","Enganar","Aparar"],
+ "Viajado":["Linguista","Sobrevivência","Culinária"]
+};

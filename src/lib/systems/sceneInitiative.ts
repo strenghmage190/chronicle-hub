@@ -1,3 +1,5 @@
+import { rollEtmos } from "../dice/etmos";
+import { normalizeEtmos } from "./etmos";
 import { rollOrdemCheck } from "@/lib/dice/engine";
 import { normalizeV20Data, getV20WoundPenalty } from "./v20";
 import { normalizeOrdemData } from "./ordem";
@@ -17,6 +19,7 @@ export function initiativeOptions(system: CampaignSystem): [InitiativeMethod, st
       return [["roll", "Teste de Iniciativa (Agilidade + perícia)"], manual];
     case "assimilacao":
       return [["players", "Infectados iniciam"], ["narrator", "Assimilador inicia"], manual];
+    case "etmos": return [["roll","Teste de Corpo · 2d6"],manual];
     case "generic":
       return [manual, ["sheet", "Atributo Iniciativa da ficha"], ["roll", "1d20 da mesa"]];
     default:
@@ -39,6 +42,11 @@ export function prepareInitiative(
       tie = 0;
     if (method === "players" || method === "narrator")
       value = Number((entry.kind === "pc") === (method === "players"));
+    else if (method === "roll" && system === "etmos" && c) {
+      const d = normalizeEtmos(c.systemData);
+      tie = d.Corpo;
+      value = rollEtmos(tie + (d.practice.includes("Pronto para ação") ? 3 : 0), 6, rng).total;
+    }
     else if (method === "roll" && system === "generic") value = 1 + Math.floor(rng() * 20);
     else if (c && method !== "manual") {
       if (system === "vtm_v5") {

@@ -341,6 +341,7 @@ export async function updateCampaignSettings(
       | "ecdiseCaseUrl"
       | "allowPlayerHomebrew"
       | "playerCartographyMode"
+      | "etmosProezas"
       | "genericPresets"
     >
   >
@@ -388,6 +389,7 @@ export async function updateCampaignSettings(
   if (patch.playerCartographyMode !== undefined) {
     sanitized.playerCartographyMode = Boolean(patch.playerCartographyMode);
   }
+  if (typeof patch.etmosProezas === "boolean") sanitized.etmosProezas = patch.etmosProezas;
   if (patch.genericPresets !== undefined) {
     sanitized.genericPresets = patch.genericPresets.slice(0, 10).map((preset) => ({
       id: String(preset.id || "").trim().slice(0, 64) || `preset-${Date.now().toString(36)}`,

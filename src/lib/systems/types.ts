@@ -4,6 +4,7 @@ export type CampaignSystem =
   | "ordem_paranormal"
   | "assimilacao"
   | "beyonders"
+  | "etmos"
   | "generic";
 
 export type CampaignTheme =
@@ -13,6 +14,7 @@ export type CampaignTheme =
   | "victorian-occult"
   | "assimilacao-overgrown"
   | "dark-fantasy"
+  | "etmos-mural"
   | "cyber-noir";
 
 export type LegacyCampaignTheme =

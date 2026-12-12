@@ -77,6 +77,13 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     groupSheetLabel: "Organização",
   },
   {
+    id: "etmos", name: "Etmos RPG", shortName: "Etmos",
+    tagline: "Entre o Mundano e o Fantástico, palavras transformam a realidade.",
+    defaultTheme: "etmos-mural", accentLabel: "Brasilis", invitePrefix: "ETMOS",
+    campaignNoun: "Campanha", factionLabel: "Escolas", affiliationLabel: "Origem",
+    incapacitatedLabel: "Inconsciente", groupSheetLabel: "Santuário",
+  },
+  {
     id: "generic",
     name: "Sistema Livre / Customizável",
     shortName: "Sistema Livre",
@@ -166,6 +173,12 @@ export const CAMPAIGN_THEMES: ThemeCatalogEntry[] = [
     defaultBackdrop: "/images/themes/assimilacao.jpg",
   },
   {
+    id: "etmos-mural", name: "Muro de Brasilis", category: "Etmos",
+    description: "Cordel, estêncil e tinta sobre concreto noturno.",
+    swatchBg: "#12151c", swatchSurface: "#1b2a4a", swatchPrimary: "#f2b830",
+    swatchSecondary: "#2ea873", fontLabel: "Inter", defaultBackdrop: "/images/themes/etmos.svg",
+  },
+  {
     id: "cyber-noir",
     name: "Cyber-Noir",
     category: "Sci-Fi / Neon",
@@ -217,6 +230,11 @@ export interface SystemWikiLabels {
 }
 
 export function getSystemWikiLabels(system?: CampaignSystem): SystemWikiLabels {
+  if (system === "etmos") return {
+    affiliationLabel: "Origem", groupLabel: "Escola", locationLabel: "Santuário",
+    rolePlaceholder: "Orador, docente, estudante…", locationRulesLabel: "Portais e encantamentos",
+    incapacitatedLabel: "Inconsciente",
+  };
   if (system === "ordem_paranormal") {
     return {
       affiliationLabel: "Origem / Divisão / Elemento",

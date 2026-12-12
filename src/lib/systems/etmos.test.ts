@@ -55,3 +55,9 @@ it("indexa os quatro grupos de partículas sem colisão",()=>{
  expect(new Set(items.map(i=>i.id)).size).toBe(items.length);
  expect(items.filter(i=>i.categoria==="Função")).toHaveLength(17);
 });
+it("liga todas as 80 partículas a arquivos distintos do baralho local",async()=>{
+ const {existsSync}=await import("node:fs");
+ const art=buildEtmosItems().map(i=>i.imagemUrl).filter(Boolean);
+ expect(new Set(art).size).toBe(80);
+ for(const src of art)expect(existsSync("public"+decodeURIComponent(src!)),src).toBe(true);
+});

@@ -43,6 +43,7 @@ export const archetypes = {
     "Horda",
   ],
   beyonders: ["Beyonder", "Cultista", "Criatura", "Combatente", "Conjurador", "Monstro"],
+  etmos: ["Fera", "Fantástico", "Orador"],
   generic: ["Combatente", "Conjurador", "Monstro"],
 };
 // Suggested encounter values; the storyteller can edit every preset.

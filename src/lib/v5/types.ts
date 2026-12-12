@@ -200,6 +200,7 @@ export interface Campaign {
   ecdiseCaseUrl?: string | null;
   allowPlayerHomebrew?: boolean;
   playerCartographyMode?: boolean;
+  etmosProezas?: boolean;
   genericPresets?: CampaignGenericPreset[];
   createdAt?: unknown;
   updatedAt?: unknown;

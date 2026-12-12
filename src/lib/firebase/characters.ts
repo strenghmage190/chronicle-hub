@@ -166,6 +166,8 @@ export async function createCharacter(params: {
       ...createDefaultAssimilacaoData(),
       ...(params.initialSystemData ?? {}),
     };
+  } else if (system === "etmos") {
+    systemData = { ...(params.initialSystemData ?? {}) };
   } else if (system === "generic") {
     systemData = {
       ...createDefaultGenericData(),

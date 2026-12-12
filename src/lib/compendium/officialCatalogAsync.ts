@@ -34,6 +34,7 @@ export async function loadOfficialCompendiumItems(
         if (system === "vtm_v20") {
           return (await import("./systems/vtmV20")).buildV20OfficialItems();
         }
+        if (system === "etmos") return (await import("./systems/etmos")).buildEtmosItems();
         if (system === "assimilacao") {
           return (await import("./systems/assimilacao")).buildAssimilacaoOfficialItems();
         }
