@@ -1,0 +1,389 @@
+@font-face {
+  font-family: "Etmos Cartaz";
+  src: url("/fonts/staatliches/staatliches-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* O menu pertence ao sistema da campanha, inclusive com tema personalizado. */
+[data-etmos-shell] {
+  --street-ink: #10141f;
+  --street-panel: #202938;
+  --street-paper: #fae7bc;
+  --street-sun: #ffc647;
+  --street-mint: #55f6ae;
+  --street-title: "Etmos Cartaz", Impact, sans-serif;
+  --street-cut: polygon(3px 4%, 100% 0, calc(100% - 3px) 96%, 0 100%);
+  & :is([data-shell-menu], [data-shell-bottom]) {
+    background: var(--street-ink);
+    color: var(--street-paper);
+    border-color: #fae7bc45;
+    & :is(a, button) {
+      border-radius: 0;
+    }
+    & :is(a, button):focus-visible {
+      outline: 3px solid var(--street-mint);
+      outline-offset: -3px;
+    }
+    & [data-shell-current],
+    & [data-shell-current] svg {
+      color: var(--street-ink);
+      background: var(--street-sun);
+      border-color: transparent;
+    }
+    & [data-shell-current] {
+      clip-path: var(--street-cut);
+    }
+    & [data-shell-current]:focus-visible {
+      outline-color: var(--street-ink);
+      outline-offset: -5px;
+    }
+  }
+  & [data-shell-links] {
+    & button[aria-expanded] {
+      color: var(--street-mint);
+      font: 400 16px/1.15 var(--street-title);
+      letter-spacing: 0.08em;
+      border-bottom: 1px dashed #55f6ae66;
+      min-height: 34px;
+    }
+    & :is(a, button:not([aria-expanded])) {
+      min-height: 40px;
+      font: 400 18px/1.16 var(--street-title);
+      letter-spacing: 0.022em;
+    }
+    & :is(a, button):not([data-shell-current], [aria-expanded]) {
+      color: var(--street-paper);
+      & svg {
+        color: var(--street-sun);
+      }
+    }
+    & :is(a, button) .truncate {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  & [data-shell-bottom] :is(button, a) {
+    font: 400 14px/1.1 var(--street-title);
+    overflow-wrap: anywhere;
+  }
+  & [data-shell-search],
+  & [data-shell-appearance] {
+    font: 400 17px/1.15 var(--street-title);
+    color: var(--street-paper);
+    background: var(--street-panel);
+    min-height: 42px;
+    border: 1px solid #fae7bc66;
+    box-shadow: 3px 3px #05060a;
+    & kbd {
+      font-size: 11px;
+      color: var(--street-paper);
+      background: var(--street-ink);
+    }
+  }
+  & [data-shell-menu] button[aria-label]:not([data-shell-current]):hover,
+  & > header.no-print button:hover {
+    color: var(--street-mint);
+  }
+  & > header.no-print button {
+    border-radius: 0;
+    border-color: #fae7bc66;
+    background: var(--street-panel);
+    color: var(--street-paper);
+  }
+  & [data-shell-search] {
+    background: var(--street-paper);
+    color: var(--street-ink);
+    clip-path: var(--street-cut);
+  }
+  & [data-shell-search]:focus-visible {
+    outline-color: var(--street-ink);
+    outline-offset: -5px;
+  }
+  @media (hover: hover) {
+    & [data-shell-links] :is(a, button):not([data-shell-current]):hover,
+    & [data-shell-appearance]:hover {
+      color: var(--street-mint);
+      background: var(--street-panel);
+      box-shadow: inset 4px 0 var(--street-mint);
+      & svg {
+        color: inherit;
+      }
+    }
+    & [data-shell-search]:hover {
+      background: var(--street-sun);
+    }
+  }
+}
+
+/* O Escudo reutiliza as placas da ficha, sem atingir o editor nem a bandeja. */
+[data-etmos-shell] .session-dashboard[data-edition="etmos"] {
+  & :is(.combat-topbar, .encounter-order, .encounter-inspector, .session-type:has(> .feed-filters)) {
+    background: var(--street-ink);
+    color: var(--street-paper);
+    border: 1px solid #fae7bc4d;
+    border-radius: 0;
+    box-shadow: 4px 4px #05060a;
+  }
+  & aside > [data-shield-tabs] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & :is(.combat-topbar > strong, .encounter-order h3, .session-type:has(> .feed-filters) h2) {
+    font: 400 24px/1.08 var(--street-title);
+    color: var(--street-paper);
+    letter-spacing: 0.025em;
+  }
+  & .combat-topbar {
+    padding: 8px 12px;
+    border-top: 3px solid var(--street-sun);
+  }
+  & :is([data-shield-tabs], .feed-filters, .ws-segments) {
+    background: transparent;
+    padding: 3px;
+    border: 0;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  & :is([data-shield-tabs], .feed-filters, .ws-segments) > button {
+    flex: 1 1 auto;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  &
+    :is(
+      [data-shield-tabs] > button,
+      [data-shield-actions] > button,
+      .btn-ghost-glass:where(:not(.arena-select)),
+      .btn-accent,
+      .feed-filters > button,
+      .encounter-tools > summary,
+      .ws-row-menu > summary,
+      .et-meter > button,
+      .encounter-inspector :where(header a)
+    ) {
+    background: var(--street-panel);
+    color: var(--street-paper);
+    font: 400 18px/1.1 var(--street-title);
+    letter-spacing: 0.02em;
+    border: 1px solid #fae7bc61;
+    border-radius: 0;
+    box-shadow: 3px 3px #060910;
+    min-height: 42px;
+    padding: 7px 11px;
+    text-shadow: none;
+    &:is([aria-pressed="true"], .btn-accent) {
+      background: var(--street-sun);
+      color: var(--street-ink);
+      border-color: transparent;
+      clip-path: var(--street-cut);
+    }
+    &.btn-accent::after {
+      content: none;
+    }
+    &:disabled {
+      background: #1a202b;
+      color: #a5a9b1;
+      border: 1px dashed #aaa8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    &:focus-visible {
+      outline: 3px solid white;
+      outline-offset: -5px;
+    }
+    &:is([aria-pressed="true"], .btn-accent):focus-visible {
+      outline-color: var(--street-ink);
+    }
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        color: var(--street-ink);
+        background: var(--street-mint);
+        border-color: transparent;
+        outline-color: var(--street-ink);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &:active:not(:disabled) {
+        translate: 1px 2px;
+        box-shadow: none;
+      }
+    }
+  }
+  & :is(.ws-segments, [data-shield-tabs]) > button {
+    transform: skew(-4deg);
+    padding-inline: 8px;
+    font-size: 17px;
+  }
+  & .combat-topbar [data-shield-tabs] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    & button {
+      min-width: 0;
+    }
+  }
+  & .encounter {
+    --scene-art: url("/images/themes/etmos.svg");
+    --scene-title: var(--street-title);
+    --scene-ink: var(--street-sun);
+    & .encounter-scene {
+      border-radius: 0;
+      border-top: 4px solid var(--street-sun);
+    }
+    & .encounter-scene::before {
+      background:
+        linear-gradient(95deg, #10141ff5 4%, #10141fc9 44%, #10141f38),
+        var(--scene-art) right center/cover;
+    }
+    & .encounter-scene h2 {
+      font-weight: 400;
+      color: var(--street-paper);
+      font-size: clamp(32px, 6cqi, 56px);
+    }
+    & .encounter-broadcast[aria-pressed="true"] {
+      background: var(--street-mint);
+      --scene-ink: var(--street-ink);
+    }
+    & .encounter-step .btn-accent {
+      font-size: 21px;
+      padding-inline: 16px;
+    }
+    & .encounter-tools > summary {
+      cursor: pointer;
+      border-left: 5px solid var(--street-mint);
+      padding: 10px 14px;
+    }
+    & .encounter-tools > summary span {
+      color: inherit;
+      font:
+        500 13px var(--font-inter, system-ui),
+        sans-serif;
+    }
+    & :is(.encounter-order, .encounter-inspector) {
+      border-top: 3px solid var(--street-mint);
+    }
+    & .encounter-inspector details > summary {
+      color: var(--street-sun);
+      font: 400 18px/1.1 var(--street-title);
+      min-height: 42px;
+      padding-block: 10px;
+      cursor: pointer;
+    }
+    & .encounter-inspector details > summary:hover {
+      color: var(--street-mint);
+    }
+    & .encounter-inspector header h3 {
+      font-weight: 400;
+      font-size: 28px;
+    }
+    & .encounter-inspector header a {
+      display: inline-flex;
+      align-items: center;
+      font-size: 16px;
+      min-height: 36px;
+      margin-top: 5px;
+      color: var(--street-sun);
+    }
+    & .arena-switch {
+      display: grid;
+      grid-template-columns: 1fr 1.12fr 1.16fr;
+    }
+    & .arena-row {
+      background: var(--street-panel);
+      border-radius: 0;
+      border-left: 4px solid transparent;
+      gap: 5px;
+    }
+    & .arena-row[data-selected="true"] {
+      background: #30293c;
+      border-color: var(--street-sun);
+    }
+    & .arena-row[data-active="true"] {
+      border-left-color: var(--street-mint);
+    }
+    & .arena-select {
+      border-radius: 0;
+      color: var(--street-paper);
+    }
+    & .arena-select:hover strong {
+      color: var(--street-mint);
+    }
+    & .arena-select strong {
+      font: 400 20px/1.1 var(--street-title);
+    }
+    & .arena-select :is(img, .arena-initial) {
+      border-radius: 0;
+      transform: rotate(-3deg);
+    }
+    & .arena-summary,
+    & .arena-summary > span {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font:
+        500 12px/1.38 var(--font-inter, system-ui),
+        sans-serif;
+    }
+    & .ws-roster-status small {
+      font-size: 12px;
+    }
+    & .ws-init input {
+      border-radius: 0;
+      background: var(--street-ink);
+      color: var(--street-sun);
+      border: 1px solid #ffc64777;
+    }
+    & .ws-row-menu > summary {
+      padding: 0;
+      min-width: 0;
+    }
+    & .et-meter > button {
+      font: 700 21px/1 system-ui;
+      padding: 0;
+    }
+    & :is(.btn-danger, .lotm-btn-danger) {
+      font: 400 18px/1.1 var(--street-title);
+      border-radius: 0;
+      background: #842738;
+      color: white;
+    }
+  }
+  & .br-desk button:not(.br-cut) {
+    font: 400 18px/1.1 var(--street-title);
+    border-radius: 0;
+    letter-spacing: 0.018em;
+    &[aria-pressed="true"] {
+      clip-path: var(--street-cut);
+    }
+  }
+  @media (max-width: 359px) {
+    & .combat-topbar [data-shield-tabs],
+    & .encounter .arena-switch {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      & button:last-child {
+        grid-column: 1/-1;
+      }
+    }
+  }
+  @media (max-width: 767px) {
+    & :is([data-shield-tabs], .feed-filters, .ws-segments) > button {
+      min-height: 44px;
+      font-size: 16px;
+      padding-inline: 4px;
+    }
+    & .encounter .encounter-scene::before {
+      background:
+        linear-gradient(95deg, #10141fed, #10141f88),
+        var(--scene-art) right center/cover;
+    }
+  }
+}
+
+[data-etmos-shell]
+  .br-wall
+  :is(.br-filters button, .br-new button:not(.br-cut), header button, footer a:not(.br-cut)) {
+  font: 400 18px/1.1 var(--street-title);
+  letter-spacing: 0.02em;
+  &[aria-pressed="true"]:not(.bv-mode) {
+    clip-path: var(--street-cut);
+  }
+}

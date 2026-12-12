@@ -564,7 +564,7 @@ function SessionWorkspace() {
           </button>
   );
   const masterActions = (
-        <div className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
+        <div data-shield-actions className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
           {!groupActions && openTrayAction}
           {campaignSystem!=="etmos" && <button disabled={!characters.length} onClick={openBulkXpModal}>
             <ShieldSealIcon kind="points" />
@@ -1330,7 +1330,7 @@ function ShieldTabs({
   select: (tab: string) => void;
 }) {
   return (
-    <nav aria-label={label} className={segmented ? "ws-segments" : "flex flex-wrap gap-1 border-b border-white/15 text-xs"}>
+    <nav data-shield-tabs aria-label={label} className={segmented ? "ws-segments" : "flex flex-wrap gap-1 border-b border-white/15 text-xs"}>
       {tabs.map((tab, index) => (
         <button
           type="button"

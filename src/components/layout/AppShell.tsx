@@ -384,6 +384,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             if (isMobileDrawer) setMobileMenuOpen(false);
             setSearchOpen(true);
           }}
+          data-shell-search
           className="flex h-9 w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 text-xs text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)]"
         >
           <span className="inline-flex items-center gap-2">
@@ -400,6 +401,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {/* Collapsible Navigation Groups */}
       <nav
         className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5"
+        data-shell-links
         aria-label="Navegação da campanha"
       >
         {navGroups.map((group) => {
@@ -431,6 +433,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                         <button
                           key={item.id}
                           type="button"
+                          data-shell-current={item.active || undefined}
                           onClick={item.onClick}
                           className={cn(
                             "flex w-full items-center gap-2.5 rounded-[var(--radius-control)] border px-2.5 py-2 text-[13px] font-medium transition",
@@ -463,6 +466,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                       <Link
                         key={item.href}
                         href={item.href}
+                        data-shell-current={active || undefined}
                         {...navigationProps(item.href)}
                         className={cn(
                           "flex items-center justify-between gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-[13px] font-medium transition",
@@ -508,6 +512,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               if (isMobileDrawer) setMobileMenuOpen(false);
               setAppearanceOpen(true);
             }}
+            data-shell-appearance
             className="flex h-9 w-full items-center gap-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/80 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
           >
             <Palette className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" strokeWidth={1.75} />
@@ -623,6 +628,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   return (
     <div
       data-theme={effectiveTheme}
+      data-etmos-shell={campaign.system === "etmos" || undefined}
       data-creating={creating || undefined}
       className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"
     >
@@ -640,7 +646,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       />
 
       {/* Desktop Sidebar */}
-      <aside
+      <aside data-shell-menu
         className={cn(
           "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
           sidebarCollapsed ? "w-16" : "w-[264px]"
@@ -668,6 +674,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                       <button
                         key={item.id}
                         type="button"
+                        data-shell-current={item.active || undefined}
                         onClick={item.onClick}
                         title={item.label}
                         aria-label={item.label}
@@ -688,6 +695,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      data-shell-current={active || undefined}
                       {...navigationProps(item.href)}
                       title={item.label}
                       aria-label={item.label}
@@ -784,7 +792,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
         >
-          <aside className="h-full w-[290px] max-w-[85vw] border-r border-[var(--border)] bg-[var(--bg-sidebar)] shadow-2xl">
+          <aside data-shell-menu className="h-full w-[290px] max-w-[85vw] border-r border-[var(--border)] bg-[var(--bg-sidebar)] shadow-2xl">
             {renderSidebarBody(true)}
           </aside>
         </div>
@@ -825,6 +833,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
       {/* Mobile Bottom Navigation (5 items, >=44px touch targets) */}
       <nav
+        data-shell-bottom
         aria-label="Menu rápido mobile"
         className="no-print fixed inset-x-0 bottom-0 z-[var(--z-nav)] grid grid-cols-5 border-t border-[var(--border)] bg-[var(--bg-sidebar)] px-1 py-1 md:hidden"
       >
@@ -835,6 +844,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               <button
                 key={item.key}
                 type="button"
+                data-shell-current={item.active || undefined}
                 onClick={item.onClick}
                 className={cn(
                   "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-[10px] font-medium transition",
@@ -855,6 +865,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             <Link
               key={item.key}
               href={item.href}
+              data-shell-current={active || undefined}
               {...navigationProps(item.href)}
               className={cn(
                 "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-[10px] font-medium transition",

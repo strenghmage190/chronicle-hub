@@ -27,4 +27,6 @@ Na criação, preserve a composição aprovada de sete etapas, o nome grafitado,
 - Matrículas · [Enrollment](../../../../src/components/character/etmos/Enrollment.tsx) alterna mural e chamada. Reserve fita, retícula e olhos da mata para as margens. Use os limites da ficha. [Manuscritos](../../../../src/lib/systems/etmosManuscripts.ts) sugere uma seleção editável das pp. 90–97 na criação guiada.
 - Escudo · [EtmosDesk](../../../../src/components/storyteller/EtmosDesk.tsx) reúne turma, agenda, combate e consulta em folhas recolhíveis e abas no celular. A cena e a agenda são locais. [EtmosConflict](../../../../src/components/storyteller/EtmosConflict.tsx) usa a iniciativa compartilhada. Identifique variantes da mesa quando o grau de uma criatura não constar da p. 202.
 
+- Controles externos · No menu e no Escudo, use [etmos-controls.css](../../../../src/styles/etmos-controls.css) dentro de `[data-etmos-shell]`. Preserve a aba ativa em amarelo, foco visível, títulos em Staatliches e texto de leitura sem serifa. Em Combate, deixe os recursos quebrarem linha antes da iniciativa.
+
 Estas direções orientam as próximas partes conforme o pedido. Atualize a referência ao consolidar cada cena. Confira o [motor do Etmos](../../../../src/lib/systems/etmos.ts) e a [edição adotada](../../../../docs/veu/livros.md#etmos--oficina-do-atlas) antes de apresentar valores.

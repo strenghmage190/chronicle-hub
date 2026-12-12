@@ -1,8 +1,3 @@
-@font-face {
-  font-family: "Etmos Cartaz";
-  src: url("/fonts/staatliches/staatliches-latin-400-normal.woff2") format("woff2");
-  font-display: swap;
-}
 :is(.ez-sheet, .ez-dice) {
   --zine-title: "Etmos Cartaz", Impact, sans-serif;
   --zine-ink: #111621;
