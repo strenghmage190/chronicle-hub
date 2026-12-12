@@ -9,14 +9,15 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import type { Campaign } from "@/lib/v5/types";
 import { Poster, Proof } from "./Mural";
 import "./mural.css";
+import { FireSerpent } from "./Cordel";
 import { Editor } from "./Editor";
 import { Alley, Crossroads, Placard, WallMode } from "./BrasilVerso";
 
 const opening = ["O Becão", "Encruzilhada", "Cartaz do Orador"];
-const steps = [...opening, "Origem", "Formação", "Grimório", "Revisão"].map((label, i) => ({
+const steps = [...opening, "Raízes e Totem", "Formação", "Grimório", "Revisão"].map((label, i) => ({
   id: String(i),
   label,
-  caption: ["Cena 0", "Cena 1A", "Cena 1B", "Ato I", "Ato II", "Ato III", "Ato IV"][i],
+  caption: ["Cena 0", "Cena 1A", "Cena 1B", "Cena 2", "Ato II", "Ato III", "Ato IV"][i],
 }));
 export default function Wizard(p: {
   campaign: Campaign;
@@ -184,17 +185,25 @@ export default function Wizard(p: {
           </Placard>
         ) : (
           <div className="et-studio print-studio" key={quick ? "quick" : step}>
-            {!quick && (
-              <p className="print-guide">
-                {
-                  [
-                    "Escolha dois traços de origem.",
-                    "Distribua seis pontos. Cole duas habilidades de cada tipo. Use + para repetir e × para retirar.",
-                    "Escolha as cartas do seu grimório. Toque de novo para retirar.",
-                    "Confira o cartaz e registre o que leva para a rua.",
-                  ][editorStep]
-                }
-              </p>
+            {!quick && editorStep === 0 ? (
+              <div className="bv-roots">
+                <p>
+                  O que a rua deixou em você?<small>Escolha dois traços de origem.</small>
+                </p>
+                <FireSerpent />
+              </div>
+            ) : (
+              !quick && (
+                <p className="print-guide">
+                  {
+                    [
+                      "Distribua seis pontos. Cole duas habilidades de cada tipo. Use + para repetir e × para retirar.",
+                      "Escolha as cartas do seu grimório. Toque de novo para retirar.",
+                      "Confira o cartaz e registre o que leva para a rua.",
+                    ][editorStep - 1]
+                  }
+                </p>
+              )
             )}
             {quick && (
               <div className="print-id">

@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { ArrowLeft, Feather, SprayCan } from "lucide-react";
 import { worlds } from "@/lib/systems/etmos";
+import { RedCap } from "./Cordel";
 import "./brasil-verso.css";
 
 export function WallMode({ light, toggle }: { light: boolean; toggle: () => void }) {
@@ -94,6 +95,7 @@ export function Alley({ name, children }: { name: string; children: ReactNode })
   return (
     <div className="bv-alley bv-dots">
       <Street />
+      <RedCap />
       <Graffiti name={name.trim()} />
       <div className="bv-paste">
         <h3 className="font-display">Quem vai pras ruas hoje?</h3>

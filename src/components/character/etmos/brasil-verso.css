@@ -332,3 +332,214 @@
     transition: none;
   }
 }
+
+/* Cordel de Brasilis */
+.bv-saci {
+  position: absolute;
+  pointer-events: none;
+  width: min(16%, 142px);
+  bottom: 5%;
+  left: 1%;
+}
+@container (max-width: 740px) {
+  .bv-alley .bv-saci {
+    width: 60px;
+    top: 0;
+    left: 0;
+  }
+  .bv-alley:has(.bv-saci) {
+    padding-top: 82px;
+  }
+}
+.ritual-studio[data-edition="etmos"] .bv-stage {
+  .print-studio:has(.bv-roots) {
+    background: linear-gradient(115deg, var(--bv-wall), var(--bv-ink));
+  }
+  .bv-roots {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 2px dashed var(--bv-key);
+    padding-bottom: 8px;
+    & p {
+      font: 400 clamp(24px, 4cqi, 42px)/1 var(--display);
+      color: var(--bv-key);
+    }
+    & small {
+      display: block;
+      color: white;
+      font:
+        500 15px/1.3 var(--font-space-grotesk),
+        sans-serif;
+      margin-top: 6px;
+    }
+    & svg {
+      flex: none;
+      width: min(38%, 245px);
+    }
+  }
+  .print-picker[data-roots] {
+    --leaf: #f1d5a2;
+    --leaf-alt: #ffbe57;
+    --etch: #211725;
+    .print-stickers {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
+      gap: 12px;
+      padding: 6px 0;
+    }
+    .print-stickers button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      padding: 10px 6px 15px;
+      font: 400 20px/1 var(--display);
+      text-align: center;
+      color: var(--etch);
+      background:
+        linear-gradient(45deg, transparent 47%, #23143133 47%) top right / 18px 18px no-repeat,
+        var(--leaf);
+      transform: rotate(-1.4deg);
+      &::after {
+        content: "";
+        position: absolute;
+        inset: auto 8% 6px;
+        height: 3px;
+        border-bottom: 3px double currentColor;
+      }
+      &:nth-child(even) {
+        --leaf: var(--leaf-alt);
+        transform: rotate(1deg);
+      }
+      &:enabled:is(:hover, :focus-visible) {
+        transform: translateY(-3px);
+        background-size:
+          30px 30px,
+          auto;
+        box-shadow: inset 0 0 0 4px var(--bv-mark);
+      }
+      &[aria-pressed="true"] {
+        --leaf: var(--bv-key);
+        --etch: var(--bv-ink);
+        box-shadow: inset 0 0 0 4px var(--bv-mark);
+        transform: none;
+      }
+      &:disabled {
+        opacity: 1;
+        --leaf: #bab6a9;
+        --etch: #272431;
+        background: repeating-linear-gradient(120deg, transparent 0 4px, #19162312 4px 5px), var(--leaf);
+      }
+      &:focus-visible {
+        box-shadow: inset 0 0 0 5px var(--etch);
+      }
+    }
+    .bv-emblem {
+      position: relative;
+      width: 100%;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      & svg {
+        grid-area: 1/1;
+        color: var(--etch);
+        height: 100%;
+        width: 94px;
+      }
+      & svg + svg {
+        width: 26px;
+        height: 26px;
+        color: var(--leaf);
+        stroke-width: 2.5;
+      }
+      & b {
+        position: absolute;
+        top: -4px;
+        right: 0;
+        background: #911d21;
+        color: white;
+        padding: 4px;
+        border: 3px double;
+        transform: rotate(9deg);
+        font: 400 21px/1 var(--display);
+      }
+    }
+  }
+  &[data-world="Fantástico"] .print-picker[data-roots] {
+    --leaf: #37204b;
+    --leaf-alt: #1e3945;
+    --etch: #f8edcf;
+  }
+  .bv-relic {
+    padding: 18px;
+    background: repeating-linear-gradient(177deg, #482216 0 4px, #51271b 4px 7px, #472116 7px 14px);
+    border: 4px double #d9a568;
+    & label {
+      font: 400 26px/1.1 var(--display);
+    }
+    & label span {
+      display: block;
+      margin: 5px 0 10px;
+      font: 500 15px/1.4 system-ui;
+    }
+    & label input.input-dark {
+      font: 400 16px/1.4 system-ui;
+      width: 100%;
+      min-height: 46px;
+    }
+    & p {
+      color: #ffdca4;
+      margin-top: 10px;
+      font:
+        400 21px/1.3 "Permanent Marker",
+        cursive;
+      text-shadow: 1px 2px #180b06;
+    }
+    &[data-ready="true"] {
+      border-color: var(--bv-key);
+    }
+  }
+}
+@container (max-width: 390px) {
+  .bv-stage .print-picker[data-roots] .print-stickers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-stage[data-live="true"]:not([data-fx="off"] *) {
+    .bv-relic[data-ready="true"],
+    .bv-emblem b {
+      animation: bv-stamp 250ms ease-out;
+    }
+    .bv-relic p {
+      animation: bv-burn 500ms steps(6, end);
+    }
+    .bv-wind,
+    .bv-serpent {
+      animation: bv-breeze 500ms steps(6, end);
+    }
+    .print-picker[data-roots] .print-stickers button {
+      transition:
+        transform 160ms,
+        background-size 180ms;
+    }
+  }
+}
+@keyframes bv-stamp {
+  from {
+    transform: translateY(12px) scale(1.06);
+  }
+}
+@keyframes bv-burn {
+  from {
+    color: #fff;
+    text-shadow: 0 0 7px #ff931d;
+  }
+}
+@keyframes bv-breeze {
+  from {
+    transform: translateX(12px);
+  }
+}

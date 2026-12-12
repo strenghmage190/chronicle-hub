@@ -1,6 +1,11 @@
 "use client";
+import { Broadside } from "./Cordel";
 import { useState } from "react";
 import {
+  Clover,
+  Eclipse,
+  Flame,
+  Drama,
   Feather,
   Compass,
   Camera,
@@ -49,6 +54,13 @@ const symbols: Record<string, typeof Sun> = {
   "Visão no escuro": Moon,
   Voo: Bird,
   "Charme fantástico": Sparkles,
+  "Criado no Fantástico": Star,
+  "Espírito forte": Flame,
+  Metamorfo: Drama,
+  Sortudo: Clover,
+  "Mão na massa": Hand,
+  "Meio humano": Eclipse,
+  "Orador prodígio": Feather,
 };
 const fold = (s: string) =>
   s
@@ -64,6 +76,7 @@ export function PrintChoices({
   label,
   count,
   deck,
+  roots,
   repeat,
   cap,
 }: {
@@ -74,6 +87,7 @@ export function PrintChoices({
   label: string;
   count: number;
   deck: boolean;
+  roots: boolean;
   repeat: string[];
   cap: (term: string) => number;
 }) {
@@ -81,7 +95,7 @@ export function PrintChoices({
   const visible = terms.filter((term) => fold(term).includes(fold(query)));
   const remove = (i: number) => update(selected.filter((_, j) => j !== i));
   return (
-    <section className="print-picker" aria-label={label}>
+    <section className="print-picker" data-roots={roots || undefined} aria-label={label}>
       <div className="print-tools">
         <strong aria-live="polite">
           {label} · {selected.length}/{count}
@@ -92,7 +106,7 @@ export function PrintChoices({
             <input
               type="search"
               aria-label={"Buscar " + label}
-              placeholder={deck ? "Nome ou sílaba" : "Buscar habilidade"}
+              placeholder={deck ? "Nome ou sílaba" : roots ? "Buscar traço" : "Buscar habilidade"}
               value={query}
               onChange={(e) => search(e.target.value)}
             />
@@ -139,6 +153,10 @@ export function PrintChoices({
                   <img src={cardArt(term)} alt="" width="112" height="165" loading="lazy" />
                   {!!n && <Check />}
                 </>
+              ) : roots ? (
+                <Broadside order={selected.indexOf(term) + 1}>
+                  <Icon size={25} />
+                </Broadside>
               ) : (
                 <Icon size={18} />
               )}
@@ -205,8 +223,7 @@ export function Poster({
     <article className={"print-poster" + (full ? " print-full" : "")}>
       <div className="print-cover">
         <div className="print-line">
-          <Star size={15} fill="currentColor" /> Brasilis · Orador 01{" "}
-          <Star size={15} fill="currentColor" />
+          <Star size={15} fill="currentColor" /> Brasilis · Orador 01 <Star size={15} fill="currentColor" />
         </div>
         <img className="print-art" src={avatar || "/images/etmos/tucano.svg"} alt="" />
         <h3>{name.trim() || "Novo orador"}</h3>

@@ -1,4 +1,5 @@
 "use client";
+import { Relic } from "./Cordel";
 import { PrintChoices } from "./Mural";
 import { useState } from "react";
 import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
@@ -17,15 +18,7 @@ import {
 export function Card({ term }: { term: string }) {
   const src = cardArt(term);
   return src ? (
-    <img
-      className="et-card"
-      width="112"
-      height="165"
-      src={src}
-      loading="lazy"
-      decoding="async"
-      alt={term}
-    />
+    <img className="et-card" width="112" height="165" src={src} loading="lazy" decoding="async" alt={term} />
   ) : null;
 }
 const grants: Record<string, string[]> = { ...gifted, "Afinidade natural": elements };
@@ -77,6 +70,15 @@ export function Editor({
   const [tab, setTab] = useState(0);
   const [category, setCategory] = useState(0);
   const [focus, setFocus] = useState("Ev Invocar");
+  const totem = (
+    <input
+      className="input-dark"
+      value={d.totem}
+      maxLength={240}
+      placeholder={step === 0 ? "Ex. Um pião de ipê do meu avô" : undefined}
+      onChange={(e) => set({ ...d, totem: e.target.value })}
+    />
+  );
   const custom = [
     ...new Set(
       (lineages ?? "")
@@ -116,6 +118,7 @@ export function Editor({
           key={key}
           {...{ terms, selected, update, label, count, cap, house }}
           repeat={repeatable}
+          roots={key === "origins"}
           deck={step === 2}
         />
       );
@@ -204,14 +207,13 @@ export function Editor({
                 </label>
               ),
           )}
-          <label>
-            Totem e particularidades
-            <input
-              value={d.totem}
-              maxLength={240}
-              onChange={(e) => set({ ...d, totem: e.target.value })}
-            />
-          </label>
+          {step === undefined ? (
+            <label>Totem e particularidades{totem}</label>
+          ) : (
+            <Relic ready={d.origins.length >= quotas(d).origins} value={d.totem}>
+              {totem}
+            </Relic>
+          )}
         </>
       )}
       {(step === undefined || step === 1) && (
