@@ -349,10 +349,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     >
       <SheetCockpitLayout
         backHref={`/c/${campaign.id}/characters`}
-        saveStatusText={saveState === "saving" ? "Salvando..." : "Salvo"}
+        saveStatusText={!canEdit ? "Somente leitura" : saveState === "saving" ? "Salvando..." : "Salvo"}
         arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit} />}
         onPrint={() => window.print()}
-        onOpenDice={() => requestDiceRoll({ label: "Teste V20", characterId, characterName: character.name })}
+        onOpenDice={canEdit ? () => requestDiceRoll({ label: "Teste V20", characterId, characterName: character.name }) : undefined}
         mobileLabels={{ vitals: "Identidade", center: "Ficha", skills: "Vitais" }}
         headerStatus={<>
           {isStoryteller && members.length > 0 ? (
@@ -834,6 +834,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     <div key={ab.key} className="flex min-w-0 items-center gap-1.5">
                       <button
                         type="button"
+                        disabled={!canEdit}
                         onClick={() =>
                           requestDiceRoll({
                             label: ab.label,

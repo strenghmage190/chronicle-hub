@@ -362,7 +362,9 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             </label>
           ) : null}
 
-          {saveState === "saving" ? (
+          {!canEdit ? (
+            <span className="text-xs text-[var(--text-secondary)]">Somente leitura</span>
+          ) : saveState === "saving" ? (
             <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Salvando...
             </span>

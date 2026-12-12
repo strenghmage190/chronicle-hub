@@ -349,6 +349,7 @@ export function AssimilationTugOfWarCard({
 
             <button
               type="button"
+              disabled={!canEdit}
               onClick={onRollAssimilationTest}
               className="inline-flex items-center gap-1 rounded-md border border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/15 px-2 py-0.5 text-[10px] font-semibold text-[#e6dfcc] transition hover:bg-[var(--assim-moss)]/25"
             >

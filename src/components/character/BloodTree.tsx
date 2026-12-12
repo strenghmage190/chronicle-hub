@@ -90,7 +90,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
     {rollable && <p className="font-mono-num">Parada · {normalizeV5Terminology(formula)}</p>}
     {(owned && disc && (rollable || needsRouse)) && (
       <div className="flex flex-wrap gap-2">
-        {rollable && <button type="button" className="btn-accent" onClick={()=>onRoll(disc,owned.name,formula)}><Dices size={16}/> Rolar</button>}
+        {canEdit && rollable && <button type="button" className="btn-accent" onClick={()=>onRoll(disc,owned.name,formula)}><Dices size={16}/> Rolar</button>}
         {needsRouse && onRouse && canEdit && <button type="button" className="btn-ghost-glass" onClick={()=>onRouse(`${disc.name}: ${owned.name}`)}><Droplet size={15}/> Checagem de Sangue</button>}
       </div>
     )}

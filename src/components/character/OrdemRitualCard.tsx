@@ -315,6 +315,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              disabled={!canEdit}
               onClick={() => onCast(ritual, active)}
               className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-2 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
             >
@@ -324,6 +325,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
             {active.damage ? (
               <button
                 type="button"
+                disabled={!canEdit}
                 onClick={() => onRollDamageOnly(ritual, active)}
                 title={`Rolar só ${active.damage.kind} (${active.damage.formula}) sem gastar PE`}
                 className="font-mono-num inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--border)] bg-black/35 px-2 py-1.5 text-[10.5px] font-semibold text-[#ece7de] hover:border-[var(--accent)]"

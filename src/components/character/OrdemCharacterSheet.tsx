@@ -405,6 +405,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     extraBonus?: number;
     secret?: boolean;
   }) => {
+    if (!canEdit) return;
     const extraDice = opts.extraDice ?? 0;
     const extraBonus = opts.extraBonus ?? 0;
     const secret = Boolean(opts.secret && isStoryteller);
@@ -430,6 +431,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       label: `${opts.label} (${opts.subtitle})`,
       summary: res.summary,
       details: {
+        characterId,
         dice: res.dice,
         chosen: res.chosen,
         bonus: res.bonus,
@@ -455,10 +457,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   );
 
   const handleCastRitual = (ritual: OrdemRitual, version: OrdemRitualVersionView) => {
+    if (!canEdit) return;
     setCastingRitualId(ritual.id);
     setTimeout(() => setCastingRitualId((prev) => (prev === ritual.id ? null : prev)), 620);
 
-    if (canEdit && version.costPe > 0) {
+    if (version.costPe > 0) {
       handleAdjustResource(usePd ? "pd" : "pe", -version.costPe);
     }
 
@@ -519,6 +522,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       label: `${ritual.name} · ${version.label} (${version.costPe} PE)`,
       summary: summaryParts.join(" | "),
       details: {
+        characterId,
         dice: occultRes.dice,
         chosen: occultRes.chosen,
         bonus: occultRes.bonus,
@@ -538,7 +542,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   };
 
   const handleRollRitualDamageOnly = (ritual: OrdemRitual, version: OrdemRitualVersionView) => {
-    if (!version.damage) return;
+    if (!canEdit || !version.damage) return;
     const dmgRes = rollOrdemDiceFormula(version.damage.formula);
     const dummyCheck = {
       dice: dmgRes.dice,
@@ -591,6 +595,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       label: `${ritual.name} · ${version.label} (${version.damage.kind})`,
       summary: dmgRes.summary,
       details: {
+        characterId,
         dice: dmgRes.dice,
         modifier: dmgRes.modifier,
         total: dmgRes.total,
@@ -1125,7 +1130,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       <div className="space-y-1 border-t border-[var(--border)] pt-3">
         <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
           <span>Atributos</span>
-          <span>Clique para rolar</span>
+          {canEdit && <span>Clique para rolar</span>}
         </div>
         <OrdemAttributeSigil
           attributes={ordem.attributes}
@@ -1397,7 +1402,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         ) : undefined
                       }
                       className={tone ? cn(tone.border, tone.bg) : undefined}
-                      canRoll={hasElement || peCost > 0}
+                      canRoll={canEdit && (hasElement || peCost > 0)}
                       onRoll={() =>
                         requestDiceRoll({
                           label: ab.name,
@@ -1829,6 +1834,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         <div className="flex items-center gap-1">
           <button
             type="button"
+            disabled={!canEdit}
             aria-pressed={directRollMode}
             onClick={() => setDirectRollMode((v) => !v)}
             title="Quando ativo, clicar na perícia ou atributo rola imediatamente (Shift+Clique ou ± abre modificadores)"
@@ -1906,6 +1912,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               <span aria-hidden="true" className={cn("w-1 shrink-0 self-stretch rounded-full", stripeClass)} />
               <button
                 type="button"
+                disabled={!canEdit}
                 onClick={(e) => {
                   const attrVal = ordem.attributes[attrKey] ?? 1;
                   if (e.shiftKey || !directRollMode) {
@@ -1926,6 +1933,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
+                  if (!canEdit) return;
                   setModifierTarget({
                     label: skill,
                     subtitle: attrKey.toUpperCase(),
@@ -1949,6 +1957,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
+                    disabled={!canEdit}
                     aria-label={`Modificadores de ${skill}`}
                     title="Abrir modificadores (±1d20, bônus, secreta)"
                     onClick={() =>
@@ -2023,7 +2032,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
       backHref={`/c/${campaign.id}/characters`}
       backLabel="Fichas"
-      saveStatusText={saveStatusText}
+      saveStatusText={canEdit ? saveStatusText : "Somente leitura"}
       headerStatus={
         <button
           type="button"
@@ -2040,14 +2049,14 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         setCompendiumTab("rituals");
         setCompendiumOpen(true);
       }}
-      onOpenDice={() =>
+      onOpenDice={canEdit ? () =>
         requestDiceRoll({
           label: "Teste da Ordem",
           characterId,
           characterName: character.name,
           ordemAttr: ordem.attributes.int,
           ordemBonus: 0,
-        })
+        }) : undefined
       }
       onPrint={() => window.print()}
       mobileLabels={{

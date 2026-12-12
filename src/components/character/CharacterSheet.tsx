@@ -454,7 +454,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           rollType: "v5_rouse",
           label,
           summary: res.summary,
-          details: { die: res.die, passed: res.passed, quickAction: kind },
+          details: { characterId, die: res.die, passed: res.passed, quickAction: kind },
           outcome: res.passed ? "success" : "failure",
         });
       }
@@ -974,6 +974,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </div>
           <button
             type="button"
+            disabled={!canEdit}
             onClick={() =>
               requestDiceRoll({
                 label: "Teste de Sangue (Rouse Check)",
@@ -1065,6 +1066,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               <span className="text-[10px] text-[var(--text-muted)]">Sem ressonância ativa</span>
               <button
                 type="button"
+                disabled={!canEdit}
                 onClick={() =>
                   requestDiceRoll({
                     label: "Oráculo de Ressonância",
@@ -1718,6 +1720,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 >
                   <button
                     type="button"
+                    disabled={!canEdit}
                     onClick={() => roll(false)}
                     aria-label={`Preparar ${rollLabel}`}
                     className="min-h-11 flex min-w-0 flex-1 items-center gap-1.5 text-left"
@@ -1781,6 +1784,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       <>
                         <button
                           type="button"
+                          disabled={!canEdit}
                           onClick={() => roll(true)}
                           className="flex min-h-11 min-w-11 items-center justify-center gap-1 px-1 text-xs rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
                           aria-label={`Rolar ${rollLabel} (${totalPool}d10)`}
@@ -1920,7 +1924,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
           backLabel="Fichas"
-          saveStatusText={saveState === "error" ? "Falha ao salvar" : saveState === "saving" ? "Salvando…" : "Salvo"}
+          saveStatusText={!canEdit ? "Somente leitura" : saveState === "error" ? "Falha ao salvar" : saveState === "saving" ? "Salvando…" : "Salvo"}
           onRetrySave={canEdit && saveState === "error" ? flushPending : undefined}
           headerStatus={
             <div className="flex items-center gap-1.5">
@@ -1942,7 +1946,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           }
           onOpenTree={() => router.push(`/c/${campaign.id}/relations`)}
           onOpenCompendium={() => setCompendium({ open: true, mode: "powers" })}
-          onOpenDice={openGlobalDice}
+          onOpenDice={canEdit ? openGlobalDice : undefined}
           onPrint={() => window.print()}
           leftColumn={leftColumn}
           centerColumn={centerColumn}
@@ -2557,7 +2561,7 @@ function DisciplinesTab({
                     amalgam={power.amalgam}
                     dicePool={pool}
                     description={power.description.trim() || entry?.summary}
-                    canRoll={Boolean(pool)}
+                    canRoll={canEdit && Boolean(pool)}
                     onRoll={() => rollDisciplinePower(character, disc, power.name, pool)}
                     isEditMode={canEdit}
                     onRemove={() =>

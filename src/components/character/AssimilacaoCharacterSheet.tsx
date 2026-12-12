@@ -303,7 +303,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const { label: secondLabel, value: secondDice } = readAptitude(data, aptitude);
 
   const handleRollSelectedPool = (useEmpenho = false, chosenAptitude = aptitude, chosenInstinct = selInstinct, autoRoll = false) => {
-    if (memorial) return;
+    if (!canEdit) return;
     const selected = readAptitude(data, chosenAptitude);
     const label = ASSIMILACAO_INSTINCTS.find(({ key }) => key === chosenInstinct)?.label ?? chosenInstinct;
     requestDiceRoll({
@@ -338,7 +338,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   };
 
   const handleRollAssimilationTest = (overrideLevel?: number) => {
-    if (memorial) return;
+    if (!canEdit) return;
     const level = overrideLevel ?? data.assimilationLevel;
     setTab("mutacoes");
     requestDiceRoll({
@@ -727,7 +727,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             Instintos (d6)
           </h3>
           <span className="text-[10px] text-[var(--text-muted)]">
-            {"Clique p/ selecionar · ± ajusta"}
+            {canEdit ? "Clique p/ selecionar · ± ajusta" : "Clique p/ consultar"}
           </span>
         </div>
         <div className="space-y-1">
@@ -1546,7 +1546,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           <button
             type="button"
-            disabled={memorial}
+            disabled={!canEdit}
             onClick={() => handleRollSelectedPool(false)}
             className="btn-accent inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-bold"
           >
@@ -1554,7 +1554,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           </button>
           <button
             type="button"
-            disabled={memorial || data.determinationPoints <= 0}
+            disabled={!canEdit || data.determinationPoints <= 0}
             onClick={() => handleRollSelectedPool(true)}
             title="Gasta 1 Ponto de Determinação para manter +1 dado"
             className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[var(--radius-control)] border border-amber-500/45 bg-amber-950/35 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-950/55 disabled:opacity-40"
@@ -1571,7 +1571,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             Conhecimentos (d10)
           </h3>
           <span className="text-[10px] text-[var(--text-muted)]">
-            {"Clique p/ selecionar · ± ajusta"}
+            {canEdit ? "Clique p/ selecionar · ± ajusta" : "Clique p/ consultar"}
           </span>
         </div>
         <div className="space-y-1.5">
@@ -1632,18 +1632,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     >
                       +
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={memorial}
-                      title={`Rolar ${instLabel} + ${label}`}
-                      aria-label={`Rolar ${instLabel} + ${label}`}
-                      onClick={() => { setAptitude(key); handleRollSelectedPool(false, key); }}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-amber-500/35 bg-amber-950/30 text-amber-300 transition hover:bg-amber-950/60"
-                    >
-                      <Dices className="h-3 w-3" />
-                    </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             );
@@ -1658,7 +1647,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             Práticas (d10)
           </h3>
           <span className="text-[10px] text-[var(--text-muted)]">
-            {"Clique p/ selecionar · ± ajusta"}
+            {canEdit ? "Clique p/ selecionar · ± ajusta" : "Clique p/ consultar"}
           </span>
         </div>
         <div className="space-y-1.5">
@@ -1719,18 +1708,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     >
                       +
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={memorial}
-                      title={`Rolar ${instLabel} + ${label}`}
-                      aria-label={`Rolar ${instLabel} + ${label}`}
-                      onClick={() => { setAptitude(key); handleRollSelectedPool(false, key); }}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--assim-moss)]/40 bg-[var(--assim-moss)]/15 text-[#84cc16] transition hover:bg-[var(--assim-moss)]/30"
-                    >
-                      <Dices className="h-3 w-3" />
-                    </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             );
@@ -1763,13 +1741,13 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           arsenalAction={!memorial && <Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
           saveStatusText={memorial ? "Memorial · Somente leitura" : saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
-          toolbar={!memorial && <AssimilacaoFavoriteRolls
+          toolbar={canEdit && <AssimilacaoFavoriteRolls
             data={data}
             onRoll={rollFavorite}
-            onRemove={canEdit ? (roll) => void changeFavorite(roll, false) : undefined}
+            onRemove={(roll) => void changeFavorite(roll, false)}
             saving={savingFavorite}
           />}
-          mobileContent={!memorial && pocketMode ? <AssimilacaoPocket name={character.name} data={data} onRoll={rollFavorite} /> : undefined}
+          mobileContent={!memorial && pocketMode ? <AssimilacaoPocket name={character.name} data={data} onRoll={canEdit ? rollFavorite : undefined} /> : undefined}
           headerStatus={
             <>
               <button
@@ -1800,7 +1778,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           }
           mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}
           onOpenTree={() => setMapOpen(true)}
-          onOpenDice={memorial ? undefined : () => handleRollSelectedPool(false)}
+          onOpenDice={canEdit ? () => handleRollSelectedPool(false) : undefined}
           onOpenCompendium={() => setCompendiumOpen(true)}
           onPrint={() => window.print()}
           leftColumn={identity}

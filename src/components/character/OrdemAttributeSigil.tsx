@@ -207,10 +207,11 @@ export function OrdemAttributeSigil({
 
               <button
                 type="button"
+                disabled={!canEdit}
                 onClick={(e) => onRollAttribute(v.key, label, val, e.shiftKey)}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  onRollAttribute(v.key, label, val, true);
+                  if (canEdit) onRollAttribute(v.key, label, val, true);
                 }}
                 title={`Rolar ${label} (${diceBadge}) · Shift+Clique ou botão direito para modificadores`}
                 className={cn(

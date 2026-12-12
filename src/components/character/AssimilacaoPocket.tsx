@@ -84,7 +84,7 @@ export function AssimilacaoPocket({
 }: {
   name: string;
   data: AssimilacaoSheetData;
-  onRoll: (roll: AssimilacaoFavoriteRoll) => void;
+  onRoll?: (roll: AssimilacaoFavoriteRoll) => void;
 }) {
   const healthMax = getTotalHealthMax(data.instincts.potencia, data.instincts.resolucao);
   const healthPerLevel = getHealthPerLevel(data.instincts.potencia, data.instincts.resolucao);
@@ -132,7 +132,7 @@ export function AssimilacaoPocket({
           </p>
         )}
       </section>
-      <AssimilacaoFavoriteRolls data={data} onRoll={onRoll} pocket />
+      {onRoll && <AssimilacaoFavoriteRolls data={data} onRoll={onRoll} pocket />}
     </main>
   );
 }

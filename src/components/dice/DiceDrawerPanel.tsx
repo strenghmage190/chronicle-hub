@@ -148,15 +148,52 @@ type TrayResult =
 
 export function DiceDrawerPanel(props: DiceDrawerPanelProps) {
   if (props.campaign.system === "beyonders" && !props.rollRequest?.detail.beyondersPool && !props.rollRequest?.detail.formulaMode) return <BeyondersDicePanel key={props.campaign.id + ":" + (props.rollRequest?.seq ?? 0)} {...props} />;
-  return <StandardDiceDrawer {...props} />;
+  return <StandardRollAccess {...props} />;
 }
+
+// Autorize antes de montar a bandeja. Favoritas e atalhos podem rolar já no primeiro efeito.
+function StandardRollAccess(props: DiceDrawerPanelProps) {
+  const { campaign, rollRequest } = props;
+  const active = useActiveCharacter();
+  const route = useParams<{ characterId?: string }>();
+  const detail = rollRequest?.detail;
+  const id = detail?.characterId ?? (detail?.npcRoll ? undefined : route?.characterId ??
+    (active?.campaignId === campaign.id ? active.id : undefined));
+  if (!id) return <StandardDiceDrawer {...props} currentSheet={null} />;
+  return <LinkedRoll key={campaign.id + "/" + id} {...props} characterId={id} />;
+}
+
+function LinkedRoll({ characterId, ...props }: DiceDrawerPanelProps & { characterId: string }) {
+  const { campaign, member, onClose } = props;
+  const { user } = useAuth();
+  const { pushToast } = useToast();
+  const [sheet, setSheet] = useState<CharacterData | null>();
+  useEffect(() => subscribeCharacter(campaign.id, characterId, setSheet, () => setSheet(null)),
+    [campaign.id, characterId]);
+
+  const allowed = sheet && user && !sheet.assimilationMemorialAt &&
+    (sheet.userId === user.uid || isCampaignStoryteller(campaign, member, user.uid));
+  useEffect(() => {
+    if (sheet === undefined || allowed) return;
+    onClose();
+    pushToast({
+      title: sheet?.assimilationMemorialAt ? "Ficha arquivada no Memorial" :
+        sheet ? "Só o dono da ficha ou o Mestre pode rolar por ela." : "Ficha indisponível",
+      variant: "error",
+    });
+  }, [allowed, sheet, onClose, pushToast]);
+
+  return allowed ? <StandardDiceDrawer {...props} currentSheet={sheet} /> : null;
+}
+
 function StandardDiceDrawer({
   campaign,
   member,
   logs,
   rollRequest,
   onClose,
-}: DiceDrawerPanelProps) {
+  currentSheet,
+}: DiceDrawerPanelProps & { currentSheet: CharacterData | null }) {
   const { user } = useAuth();
   const { pushToast } = useToast();
   const activeCharacter = useActiveCharacter();
@@ -167,7 +204,6 @@ function StandardDiceDrawer({
   const [mobileTab, setMobileTab] = useState<"tray" | "feed">("tray");
 
   // Active character context from sheet
-  const [characterId, setCharacterId] = useState<string | undefined>(undefined);
   const [characterName, setCharacterName] = useState<string | undefined>(undefined);
   const [bloodPotency, setBloodPotency] = useState<number>(1);
   const [willpowerAvailable, setWillpowerAvailable] = useState<number>(0);
@@ -212,12 +248,7 @@ function StandardDiceDrawer({
   const [manualD10, setAssimD10] = useState(1);
   const [assimD12, setAssimD12] = useState(0);
   const [assimKeep, setAssimKeep] = useState(1);
-  const route = useParams<{ characterId?: string }>();
-  const requestedSheetId = rollRequest?.detail.npcRoll ? undefined : rollRequest?.detail.characterId ?? route?.characterId ?? (activeCharacter?.campaignId === campaign.id ? activeCharacter.id : undefined);
-  const [sheetDocument, setSheetDocument] = useState<CharacterData | null>(null);
-  const requestedSheet = sheetDocument?.id === requestedSheetId ? sheetDocument : null;
-  const sheetId = requestedSheet?.assimilationMemorialAt ? undefined : requestedSheetId;
-  const currentSheet = sheetId ? requestedSheet : null;
+  const sheetId = currentSheet?.id;
   const sheet = useMemo(() => currentSheet && campaign.system === "assimilacao"
     ? { id: currentSheet.id, name: currentSheet.name, data: normalizeAssimilacaoData(currentSheet.systemData) }
     : null, [currentSheet, campaign.system]);
@@ -235,11 +266,6 @@ function StandardDiceDrawer({
   const assimLabel = linked && !rollRequest?.detail.weaponTraits ? `${firstLabel} + ${skill?.label}` : manualLabel;
   const appliedRequest = useRef<number | undefined>(undefined);
   const assimBusy = useRef(false);
-  useEffect(() => {
-    if (!requestedSheetId) return;
-    return subscribeCharacter(campaign.id, requestedSheetId, setSheetDocument);
-  }, [campaign.id, requestedSheetId]);
-
   const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>([]);
 
   // Generic / Damage controls
@@ -263,8 +289,7 @@ function StandardDiceDrawer({
   const lastAutoRollSeqRef = useRef<number>(0);
 
   useEffect(() => {
-    if (rollRequest?.detail.npcRoll || rollRequest?.detail.characterId && rollRequest.detail.characterId!==activeCharacter?.id || !activeCharacter || activeCharacter.campaignId !== campaign.id) return;
-    setCharacterId(activeCharacter.id);
+    if (!activeCharacter || activeCharacter.id !== sheetId || activeCharacter.campaignId !== campaign.id) return;
     setCharacterName(activeCharacter.name);
     if (activeCharacter.v5Hunger !== undefined) {
       setV5Hunger(Math.max(0, Math.min(5, activeCharacter.v5Hunger)));
@@ -275,7 +300,7 @@ function StandardDiceDrawer({
     if (activeCharacter.v5WillpowerFree !== undefined) {
       setWillpowerAvailable(Math.max(0, activeCharacter.v5WillpowerFree));
     }
-  }, [activeCharacter, campaign.id, rollRequest?.detail.npcRoll, rollRequest?.detail.characterId]);
+  }, [activeCharacter, campaign.id, sheetId]);
 
   const system = rollRequest?.detail.npcRoll && rollRequest.detail.formulaMode ? "generic" : campaign.system ?? "vtm_v5";
   const [attributeKey, setAttributeKey] = useState("");
@@ -342,7 +367,7 @@ function StandardDiceDrawer({
     return subscribeSecretDiceLogs(campaign.id, setSecretLogs, () => {});
   }, [campaign.id, isStoryteller]);
 
-  const rollerName = characterName || member.displayName || user?.displayName || "Mesa";
+  const rollerName = currentSheet?.name || characterName || member.displayName || user?.displayName || "Mesa";
   const saveRoll = useCallback(
     (input: Parameters<typeof logDiceRoll>[1]) =>
       isStoryteller && secretRoll
@@ -370,6 +395,7 @@ function StandardDiceDrawer({
         label,
         summary: res.summary,
         details: {
+          characterId: sheetId,
           dice: res.dice,
           chosen: res.chosen,
           bonus: res.bonus,
@@ -386,11 +412,11 @@ function StandardDiceDrawer({
     } finally {
       setRolling(false);
     }
-  }, [user, saveRoll, pushToast, ordemWeapon, rollRequest?.detail.ordemElement]);
+  }, [user, saveRoll, sheetId, pushToast, ordemWeapon, rollRequest?.detail.ordemElement]);
 
   const resistancePool=v5Mode==="Remorso"?getV5RemorsePool(currentSheet?.humanity ?? 7, currentSheet?.stains ?? 0):Math.max(1,(currentSheet?currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated:willpowerAvailable)+Math.floor((currentSheet?.humanity??7)/3));
   const executeV5Roll = useCallback(
-    async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean; owner?:string; sheetId?:string; mode?: "Remorso"; impaired?: boolean }) => {
+    async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean; owner?:string; mode?: "Remorso"; impaired?: boolean }) => {
       if (!user) return;
       const mode = opts ? opts.mode ?? "Padrão" : v5Mode;
       const resistance=mode==="Frenesi"||mode==="Remorso";
@@ -411,7 +437,7 @@ function StandardDiceDrawer({
         setTribute(undefined);
         if(surge){
           const rouse=rollV5RouseCheck();
-          await confirmV5Judgment(campaign.id,isStoryteller&&secretRoll,{rollerUid:user.uid,rollerName:opts?.owner??rollerName,system:"vtm_v5",rollType:"v5_rouse",label:"Despertar do Surto",summary:rouse.summary,details:{die:rouse.die,passed:rouse.passed},outcome:rouse.passed?"success":"failure"},opts?.sheetId??characterId??sheetId,rouse.passed?undefined:"hunger");
+          await confirmV5Judgment(campaign.id,isStoryteller&&secretRoll,{rollerUid:user.uid,rollerName:opts?.owner??rollerName,system:"vtm_v5",rollType:"v5_rouse",label:"Despertar do Surto",summary:rouse.summary,details:{characterId:sheetId,die:rouse.die,passed:rouse.passed},outcome:rouse.passed?"success":"failure"},sheetId,rouse.passed?undefined:"hunger");
           if(!rouse.passed){hunger=Math.min(5,hunger+1);setV5Hunger(hunger);}
         }
         const res = rollV5Pool(effectivePool, hunger, diff);
@@ -421,7 +447,7 @@ function StandardDiceDrawer({
           label: surge ? `${labelText} (+${bloodSurgeBonus} Surto)` : labelText,
           res,
           rollId:safeUuid(), mode, bloodSurge: surge,
-          rerolled: false, confirmed:false, secret:isStoryteller && secretRoll, owner:opts?.owner ?? rollerName, sheetId:opts?.sheetId ?? characterId ?? sheetId,
+          rerolled: false, confirmed:false, secret:isStoryteller && secretRoll, owner:opts?.owner ?? rollerName, sheetId,
         });
         setRollAnimKey((k) => k + 1);
         setMobileTab("tray");
@@ -436,7 +462,7 @@ function StandardDiceDrawer({
         setRolling(false);
       }
     },
-    [v5Mode,resistancePool,currentSheet?.humanityImpaired,specialty,campaign.id,planWillpower,willpowerAvailable,characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
+    [v5Mode,resistancePool,currentSheet?.humanityImpaired,specialty,campaign.id,planWillpower,willpowerAvailable,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
   );
 
   const presentAssimilacaoRoll = useCallback((result: Extract<TrayResult, { kind: "assimilacao" }>) => {
@@ -466,7 +492,6 @@ function StandardDiceDrawer({
       setV5BloodSurge(false);
       setV20Specialty(false);
     }
-    setCharacterId(detail.characterId);
     setCharacterName(detail.characterName);
     if (detail.v5BloodPotency !== undefined) setBloodPotency(detail.v5BloodPotency);
     if (detail.v5WillpowerAvailable !== undefined) {
@@ -510,7 +535,7 @@ function StandardDiceDrawer({
 
     if (detail.autoRoll && system === "ordem_paranormal" && lastAutoRollSeqRef.current !== seq) {
       lastAutoRollSeqRef.current = seq;
-      void executeOrdemRoll(detail.ordemAttr ?? 1, detail.ordemBonus ?? 0, detail.label, detail.characterName || rollerName);
+      void executeOrdemRoll(detail.ordemAttr ?? 1, detail.ordemBonus ?? 0, detail.label, currentSheet?.name || detail.characterName || rollerName);
     }
     if (
       detail.autoRoll &&
@@ -519,7 +544,7 @@ function StandardDiceDrawer({
       !assimBusy.current &&
       detail.assimInstinct &&
       detail.assimAptitude &&
-      detail.characterId &&
+      sheetId &&
       (detail.assimD6 ?? 0) + (detail.assimD10 ?? 0) > 0
     ) {
       const res = rollAssimilacaoPool({
@@ -533,16 +558,16 @@ function StandardDiceDrawer({
         label: detail.label,
         res,
         confirmed: false,
-        owner: detail.characterName || rollerName,
+        owner: currentSheet?.name || detail.characterName || rollerName,
         secret: isStoryteller && secretRoll,
-        sheetId: detail.characterId,
+        sheetId,
         keepAll: false,
       });
     }
     if (detail.autoRoll && system === "vtm_v5" && (!detail.skillKey || detail.attributeKey) && lastAutoRollSeqRef.current !== seq) {
       lastAutoRollSeqRef.current = seq;
       void executeV5Roll({
-        owner:detail.characterName, sheetId:detail.characterId,
+        owner:currentSheet?.name ?? detail.characterName,
         pool: detail.v5Pool ?? v5Pool,
         hunger: detail.v5Hunger ?? v5Hunger,
         label: detail.label,
@@ -551,7 +576,7 @@ function StandardDiceDrawer({
         surge: detail.v5Mode === "Remorso" || detail.npcRoll ? false : undefined,
       });
     }
-  }, [rollRequest, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll]);
+  }, [rollRequest, sheetId, currentSheet?.name, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll]);
 
   const combinedLogs = useMemo(() => {
     if (secretLogs.length === 0) return logs;
@@ -610,7 +635,7 @@ function StandardDiceDrawer({
         rollType: "v5_rouse",
         label: "Teste de Sangue (Rouse Check)",
         summary: res.summary,
-        details: { die: res.die, passed: res.passed },
+        details: { characterId: sheetId, die: res.die, passed: res.passed },
         outcome: res.passed ? "success" : "failure",
       });
     } catch (err) {
@@ -625,12 +650,12 @@ function StandardDiceDrawer({
   };
 
   const handleApplyRouseHunger = async () => {
-    if (bloodBusy.current || !(characterId??sheetId) || trayResult?.kind !== "rouse" || trayResult.passed || trayResult.hungerApplied) {
+    if (bloodBusy.current || !sheetId || trayResult?.kind !== "rouse" || trayResult.passed || trayResult.hungerApplied) {
       return;
     }
     bloodBusy.current=true;setRolling(true);
     try {
-      await adjustCharacterTracker(campaign.id, (characterId??sheetId)!, "hunger", 1);
+      await adjustCharacterTracker(campaign.id, sheetId, "hunger", 1);
       const nextHunger = Math.min(5, v5Hunger + 1);
       setV5Hunger(nextHunger);
       setTrayResult({ ...trayResult, hungerApplied: true });
@@ -732,7 +757,7 @@ function StandardDiceDrawer({
     try {
       const {res,label,rerolled,owner,secret}=trayResult;
       await confirmV5Judgment(campaign.id,secret,{rollerUid:user.uid,rollerName:owner,system:"vtm_v5",rollType:"v5_pool",label,
-        summary:res.summary,details:{normalDice:res.normalDice,hungerDice:res.hungerDice,successes:res.successes,difficulty:res.difficulty,
+        summary:res.summary,details:{characterId:trayResult.sheetId,normalDice:res.normalDice,hungerDice:res.hungerDice,successes:res.successes,difficulty:res.difficulty,
           rerolledWithWillpower:rerolled,bloodSurge:trayResult.bloodSurge,compulsion:compulsionModal?.title,tributo:tribute,modo:trayResult.mode},outcome:res.outcome},trayResult.sheetId,trayResult.mode==="Remorso"?(res.successes?"remorsePass":"remorseFail"):tribute,trayResult.rollId);
       setTrayResult(current=>current===trayResult?{...trayResult,confirmed:true}:current);
     }catch(error){pushToast({title:"Falha ao confirmar destino",description:formatFirebaseError(error),variant:"error"});}
@@ -769,6 +794,7 @@ function StandardDiceDrawer({
         label,
         summary: res.summary,
         details: {
+          characterId: sheetId,
           dice: res.dice,
           difficulty: res.difficulty,
           successes: res.successes,
@@ -801,11 +827,6 @@ function StandardDiceDrawer({
 
   const handleRollAssimilacao = async (byInstinct = false) => {
     if (!user || assimBusy.current || (byInstinct && !sheet)) return;
-    if (requestedSheetId && !requestedSheet) return;
-    if (requestedSheet?.assimilationMemorialAt && rollRequest?.detail.characterId === requestedSheetId) {
-      pushToast({ title: "Ficha arquivada no Memorial", variant: "error" });
-      return;
-    }
     assimBusy.current = true;
     setRolling(true);
     try {
@@ -919,7 +940,7 @@ function StandardDiceDrawer({
         rollType: "generic",
         label,
         summary: res.summary,
-        details: { dice: res.dice, sides: res.sides, modifier: res.modifier, total: res.total },
+        details: { characterId: sheetId, dice: res.dice, sides: res.sides, modifier: res.modifier, total: res.total },
         outcome: "normal",
       });
     } catch (err) {
@@ -1186,7 +1207,7 @@ function StandardDiceDrawer({
                                     setSelectedNormalIndices([]);
                                   }}
                                   title={
-                                    !characterId
+                                    !trayResult.sheetId
                                       ? "Abra a rolagem a partir da ficha para gastar Força de Vontade"
                                       : willpowerAvailable <= 0
                                         ? "Sem Força de Vontade disponível"
@@ -1290,7 +1311,7 @@ function StandardDiceDrawer({
                             >
                               {trayResult.summary}
                             </p>
-                            {!trayResult.passed && (characterId ?? sheetId) ? (
+                            {!trayResult.passed && sheetId ? (
                               <button
                                 type="button"
                                 disabled={rolling || trayResult.hungerApplied}
@@ -1423,7 +1444,7 @@ function StandardDiceDrawer({
                               type="button"
                               className="v5-mod-pill"
                               aria-pressed={planWillpower}
-                              disabled={willpowerAvailable <= 0 || !(characterId ?? sheetId)}
+                              disabled={willpowerAvailable <= 0 || !sheetId}
                               onClick={() => setPlanWillpower((v) => !v)}
                             >
                               Força de Vontade
