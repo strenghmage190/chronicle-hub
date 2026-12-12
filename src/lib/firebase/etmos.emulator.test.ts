@@ -15,6 +15,7 @@ import { applyEtmosPair, commitEtmos } from "./etmos";
 import { normalizeEtmos, initialEtmos, adjust } from "../systems/etmos";
 import { receivedItem, activateItem } from "../systems/etmosItems";
 import { sampleEtmos } from "../systems/etmosLexicon";
+import { exam, mark, recordSegment, reactTo } from "../systems/etmosSchool";
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
 const host = process.env.FIRESTORE_EMULATOR_HOST;
@@ -149,6 +150,22 @@ it.skipIf(!host)(
       expect(parallel.filter((x) => x.status === "fulfilled")).toHaveLength(1);
       expect((await read(char)).items[0].charges).toBe(9);
       expect((await read(friend)).wounds).toBe(1);
+      db = player.connection;
+      await commitEtmos(id, char, (v) => recordSegment(mark(v, "Mental", "Enigma"), "Estudo"));
+      const grade = () => commitEtmos(id, char, (v) => exam(v, 10, false));
+      const exams = await Promise.allSettled([grade(), grade()]);
+      expect(exams.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+      await commitEtmos(id, char, (v) => reactTo(v, "Magia", 1));
+      expect(await read(char)).toMatchObject({
+        marks: ["Mental · Enigma"],
+        Mental: 1,
+        reactions: 1,
+        studyBonus: 1,
+        exam: "Aprovado",
+        effort: 6,
+        stress: 2,
+      });
+      db = gm.connection;
       const secret = await logSecretDiceRoll(id, { ...log, rollerUid: gm.user.uid });
       await expect(
         getDocFromServer(doc(player.connection, "campaigns", id, "secretDiceLogs", secret)),
