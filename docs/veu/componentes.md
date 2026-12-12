@@ -93,10 +93,16 @@ Experimente os [controles de ensaio](recursos.js) lado a lado. Cada recurso prec
 |---|---|
 | V5 | Gotas de Fome, traços de vontade, janelas de Humanidade e Máculas de tinta. Alinhe as dez posições nas duas últimas trilhas. Preencha Humanidade da esquerda e Máculas da direita, marcando sobreposições com cruz e texto. |
 | V20 | Frascos de sangue, traços de vontade e losangos de Humanidade. Use a trilha moral da personagem quando aplicável. |
-| Ordem | Células inclinadas de PE, uma fratura que avança na Sanidade e fita perfurada de PD. |
-| Beyonders | Colunas em arco para Espiritualidade, fases da lua para Sanidade e líquido graduado para Digestão. Reserve as estrelas para a vida. |
+| Ordem | Medidor de PE inspirado em gravadores, uma fratura que avança na Sanidade e grupos de marcas de contagem para PD. |
+| Beyonders | Balança da Alma com Vontade e Sussurros, onda de cristais para Espiritualidade e frasco graduado para Digestão. Reserve as estrelas para a vida. |
 | Assimilação | No [cabo de guerra](livros.md#assimilação), dez pares de triângulos indicam os pontos disponíveis. Os círculos mostram níveis complementares. Ajustar os pontos não move o limite comum. Marque desgaste com elos que perdem o contorno interno. |
 | Livre | Use a forma escolhida para a reserva da mesa. Energia e progresso são exemplos configuráveis. |
+
+### Balança da Alma
+
+Abra [Beyonders](componentes.html#beyonders). A edição 0.982S, páginas 86–89, 91 e 93–95 do PDF, substitui a barra genérica de Sanidade pela relação entre Humanidade e Divindade. A soma permanece dez. O exemplo começa em 9 e 1, como na Sequência 9. O estágio acompanha a Divindade. A balança é pequena para deixar as reservas e os ajustes ao alcance.
+
+Use o sinal de mais do lado que deve aumentar. Para ir direto a outro par, acione os números ou **Escolher divisão**. A grade aceita teclado e fecha com Escape. Vontade e Sussurros têm controles próprios. Na simulação, baixar o limite descarta o excedente e elevar o limite não preenche os pontos. O ensaio usa valores base. Em produção preserve os modificadores, as condições de luto, a autoridade do Narrador e as ações de [HumanityBar](../../packages/beyonders-sheet/styles/css/novo/app/components/HumanityBar.tsx). Nunca aplique automaticamente os ajustes livres do ensaio a uma ficha.
 
 ## 4. Modais e painéis
 

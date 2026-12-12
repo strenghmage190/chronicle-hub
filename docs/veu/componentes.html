@@ -62,10 +62,16 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 </style>
 <link rel="stylesheet" href="cenas.css">
 <link rel="stylesheet" href="objetos.css">
+<link rel="stylesheet" href="reservas.css">
 <main>
 <header>
 <small>VÉU / CENAS DE MESA</small>
 <select aria-label="Sistema"></select>
+<select id="theme" aria-label="Tema do Sistema Livre" hidden>
+<option value="cyber-noir">Cyber-Noir</option>
+<option value="dark-fantasy">Dark Fantasy</option>
+<option value="obsidian">Obsidian</option>
+</select>
 <label><input type="checkbox" id="focusMode"> Modo foco</label>
 </header>
 <article>
@@ -86,6 +92,7 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 <div class="row"><span id="reading"></span><button id="edit" aria-pressed="false">Editar</button></div>
 <div id="sheet">
 <label class="field"><b>Nome em jogo</b><span><input maxlength="64" autocomplete="off" id="name"><i aria-hidden="true"></i></span></label>
+<div id="soul"></div>
 <div class="resource">
 <div class="row"><b>Vida</b><output aria-live="polite"></output></div>
 <div class="meter" aria-hidden="true"></div>
@@ -114,9 +121,10 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 </div></div>
 </dialog>
 </article>
-<aside>Estudo visual com dados fictícios. Examine a ilustração, altere a vida e troque de cena. Escalas e ferimentos ilustrativos, sem cálculo de regras. Cada sistema conserva as edições até recarregar.</aside>
+<aside>Estudo visual com dados fictícios. Examine a ilustração, altere a vida e troque de cena. Valores ilustrativos. A balança mostra as reservas base, sem modificadores de ficha. Cada sistema conserva as edições até recarregar.</aside>
 </main>
 <script src="ornamentos.js"></script>
+<script src="alma.js"></script>
 <script src="recursos.js"></script>
 <script>
 const $ = selector => document.querySelector(selector)
@@ -234,6 +242,8 @@ function show(index){
 function load(){
  current=scenes[select.selectedIndex]
  article.dataset.system=current.id
+ $('#theme').hidden=current.id!=='generic'
+ article.dataset.theme=current.id==='generic'?$('#theme').value:''
  $('.open').textContent=current.action+' ↗'
  $('#code').textContent=$('dialog .tag').textContent=current.code
  $('dialog footer small').textContent=current.label
@@ -247,6 +257,8 @@ function load(){
  show(Number(diary))
 }
 select.onchange=load
+$('#theme').onchange=()=>article.dataset.theme=$('#theme').value
+if(location.hash==='#beyonders')select.value='beyonders'
 function markField(input){
  const length=input.value.length
  if(current.id==='vtm_v20') input.nextElementSibling.textContent=Array.from(input.value.trim())[0]?.toLocaleUpperCase('pt-BR')||'✧'
@@ -280,7 +292,7 @@ card.onpointermove=e=>{
 card.onpointerleave=card.onpointercancel=restCard
 card.onclick=()=>{
  restCard()
- $('.vision').innerHTML=gravura(current.id)
+ $('.vision').innerHTML=gravura(current.id,article.dataset.theme)
  modal.showModal()
  modal.scrollTop=0
 }

@@ -4,7 +4,7 @@ const reservas = {
  ordem_paranormal:[['carga','Esforço · PE',8,12],['fratura','Sanidade',13,20],['fita','Determinação · PD',4,8]],
  vtm_v5:[['fome','Fome',3,5],['vontade','Força de vontade',5,7],['humanidade','Humanidade',7,10],['maculas','Máculas',2,10]],
  vtm_v20:[['sangue','Reserva de sangue',7,10],['vontade','Força de vontade',6,10],['via','Humanidade',7,10]],
- beyonders:[['espirito','Espiritualidade',9,14],['lua','Sanidade',6,8],['pocao','Digestão',65,100,5]],
+ beyonders:[['espirito','Espiritualidade · PE',16,20],['pocao','Digestão',65,100,5]],
  generic:[['carga','Energia',6,10],['fita','Progresso',4,8]]
 }
 function montarRecursos(personagem){
@@ -12,6 +12,9 @@ function montarRecursos(personagem){
  root.replaceChildren()
  const state=personagem.reservas??={}
  if(personagem.id==='assimilacao') montarCabo(root,state)
+ const soul=document.querySelector('#soul')
+ soul.replaceChildren()
+ if(personagem.id==='beyonders')montarAlma(soul,state)
  const refs={}
  for(const [id,label,initial,max,step=1] of reservas[personagem.id]){
   state[id]??=initial
@@ -38,7 +41,7 @@ function montarRecursos(personagem){
    Array.from(trilha.children).forEach((mark,i)=>{
     mark.classList.toggle('cheio',id==='maculas'?i>=max-n:i<n)
     if(id==='espirito')mark.style.setProperty('--altura',10+20*Math.sin((i+1)*Math.PI/(max+1))+'px')
-    if(id==='lua')mark.style.setProperty('--fase',i*100/(max-1)+'%')
+    if(id==='espirito')mark.style.setProperty('--onda',Math.sin(i*.58)*7+'px')
    })
    if(refs.maculas){
     const sobreposicao=Math.max(0,state.humanidade+state.maculas-10)

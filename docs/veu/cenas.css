@@ -156,7 +156,7 @@ article[data-fx=off] .scene::after{display:none}
 
 .vision{color:var(--glow);pointer-events:none;position:relative}
 .vision svg{display:block;width:100%;overflow:visible}
-.vision .traco{stroke-dasharray:1;animation:inscrever 1.65s var(--inicio) linear backwards}
+.vision .traco{stroke-dasharray:1;animation:inscrever .64s var(--inicio) linear backwards}
 .vision .folha{animation:brotar .52s var(--inicio) cubic-bezier(.2,.7,.3,1.35) backwards}
 .vision .lume{fill:currentColor;stroke:none;animation:brilhar 1.2s var(--inicio) ease-in-out both}
 .vision .orbita,.vision .radar{transform-origin:160px 124px;animation:girar 2s ease-out both}
@@ -219,11 +219,7 @@ article[data-fx=off] .scene::after{display:none}
 .espirito i{height:var(--altura);border-radius:50% 50% 0 0;transform-origin:bottom}
 .espirito i.cheio{background:linear-gradient(#d8e5ff,#476392);animation:erguer .3s ease-out}
 @keyframes erguer{from{transform:scaleY(.12)}}
-.lua i{aspect-ratio:1;height:auto;border-radius:50%;overflow:hidden}
 .lua .cheio{background:#f5ddaf}
-.lua i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--sheet);transform:translateX(var(--fase))}
-.lua i:first-child::after{opacity:.65}
-.lua i:not(.cheio)::after{display:none}
 .pocao .marcas{background:#35476b;border:1px solid #a4bce8;padding:3px;border-radius:18px;height:20px}
 .pocao .marcas i{background:repeating-linear-gradient(105deg,#a4bce8 0 12px,#6987c1 12px 24px);height:100%;border-radius:12px}
 @media(min-width:681px){.layout{align-items:start}.layout .card{align-self:start;position:sticky;top:26px}}

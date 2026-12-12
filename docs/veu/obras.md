@@ -53,6 +53,13 @@ Após o [inventário local](acervo.md), use a ficha do sistema ativo. Escolha um
 - **Crônica e personagens.** Bloodlines, O Corvo (1994) e Entrevista com o Vampiro orientam a luz, a arquitetura e o romantismo gótico dos anos 1990.
 - **Disciplinas e navegação.** Compare a hierarquia de Castlevania: Symphony of the Night com as molduras e a tipografia dos livros de V20 e da segunda edição. Preserve as regras da edição ativa.
 
+## Objetos reais e referências editoriais
+
+- **Ordem.** Compare as escalas do Sony Walkman WM-D6C, do Nagra IV e de osciloscópios antigos. Experimente o medidor de nível para PE e o traçado para PV. Pesquise as pautas de Rite in the Rain e Field Notes para organizar contagens e protocolos.
+- **Assimilação.** Compare a organização de uma exsicata dos herbários de Kew Gardens com as pranchas de Ernst Haeckel. Ligue amostra e número por uma nervura em nanquim.
+- **Beyonders e V20.** Estude encadernações de The Folio Society e MinaLima. Observe como [Nicholas Rougeux](https://www.c82.net/) organiza diagramas. Escolha um filete ou eixo que também indique um valor, como a inclinação da Balança da Alma.
+- **V5.** Pesquise Experimental Jetset, Dazed e Novembre para testar hierarquia, colunas assimétricas e espaço negativo com uma única intervenção carmesim.
+
 ## Onde pesquisar
 
 - **Interfaces e interação.** [Game UI Database](https://www.gameuidatabase.com/) e [Interface In Game](https://interfaceingame.com/). Busque uma tarefa concreta, como inventário, mapa ou seleção de carta.

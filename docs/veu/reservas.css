@@ -1,0 +1,149 @@
+/* Trevas · A Estrela */
+[data-system=beyonders]{
+ background:radial-gradient(ellipse at top left,#203457,transparent 54%),#0a1329;
+ .card{max-width:282px}
+ .card .print{aspect-ratio:512/912;border-radius:2px}
+ .card .print::before{inset:0;width:100%;aspect-ratio:auto;background:url('../../public/images/beyonders/tarot/major-arcana/The_Star.webp') center/cover}
+ .resource{margin:18px 0;background:#0a1329;outline:0;border-inline:0;border-color:#897858;padding-inline:0}
+ .resource .meter{margin:0}
+ .resource .row:last-child{gap:0}
+ .resource button{border-width:0 0 1px}
+ .espirito .marcas{border:0;align-items:center;gap:1px}
+ .espirito i{border:0;background:#657591;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);translate:0 var(--onda)}
+ .espirito i.cheio{background:linear-gradient(#809abb,#fff9d7,#6c97bf)}
+ .pocao .marcas{height:28px;background:#0b162e;border:1px solid #af9c79;box-shadow:inset 0 0 0 3px #26314b}
+ .pocao .marcas i{background:linear-gradient(#b7efe5,#538899 45%,#335976);border-radius:20px}
+}
+.alma{
+ --metal:#c2a372;--ivory:#ffe9b2;--moon:#ccbaf8;
+ background:linear-gradient(153deg,#182946df,#080e23ed),url('../../public/images/beyonders/ui/mist-grain.webp');
+ border:1px solid #a88d5e;outline:1px solid #a88d5e66;outline-offset:-7px;
+ text-align:center;padding:16px 14px 12px;position:relative;container-type:inline-size
+}
+.alma::before,.alma::after{content:"";position:absolute;inset:0 auto auto 0;width:26px;height:26px;background:url('../../public/images/beyonders/ui/corner.svg') center/contain;pointer-events:none}
+.alma::after{inset:auto 0 0 auto;rotate:180deg}
+.titulo-alma,.polos-alma,.divisao,.destino{display:flex;align-items:center}
+.titulo-alma{gap:7px;flex-wrap:wrap;margin-bottom:9px}
+.alma h2{font:normal 20px Georgia,serif;margin:0;color:#fff0ce}
+.estagio{margin-left:auto;font:italic 15px Georgia,serif;color:#e6d0a5}
+.polos-alma{border-block:1px solid #99856077;padding:4px 0;justify-content:space-between}
+.polos-alma button,.ajustar,.destino button{border:0;padding:0;min-width:44px}
+.polos-alma button:enabled:hover,.ajustar:hover,.destino button:enabled:hover{background:#fff2d511}
+.mais-h,.mais-d{font-size:24px;color:var(--ivory)}
+.mais-d{color:var(--moon)}
+.divisao{flex:1;color:var(--metal);justify-content:space-around;gap:3px}
+.divisao span{color:var(--ivory);font:16px Georgia,serif}
+.divisao span:last-child{color:var(--moon)}
+.divisao strong{font:26px Georgia,serif;display:block}
+.divisao svg{width:clamp(45px,6vw,78px);flex-shrink:1;min-width:0}
+.fiel{transform-origin:55px 20px;transform:rotate(var(--angulo))}
+.prato{transform-origin:0 0;transform:rotate(calc(-1 * var(--angulo)))}
+.fiel,.prato{transition:transform .45s ease-out}
+.ajustar{font-size:14px;color:#f6dfac;width:100%}
+.pares{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+.pares button{padding:0;font:14px monospace;border:1px solid #8a845e;min-width:44px}
+.pares [aria-pressed=true]{color:#0b1a32;background:#f0d399}
+.alma small{display:block;color:#ede1cc;font:13px/1.5 system-ui}
+#escolhas{margin-bottom:16px}
+.destino{justify-content:space-between;gap:8px}
+.destino .legenda{display:grid;gap:0;margin:0;text-align:left;width:82px}
+.destino .escala{flex:1;min-width:0;gap:3px}
+.destino .legenda b{font:16px Georgia,serif}
+.destino .escala span{flex:1;display:flex;justify-content:center}
+.destino .escala button{border:none;font-size:20px}
+.destino i{width:15px;height:21px;opacity:.33;border:1px solid;transition:background-color .3s,opacity .3s}
+.destino .aceso{opacity:1;background:currentColor}
+.destino.vontade i{transform:none;border-radius:50% 50% 1px 1px;color:var(--ivory)}
+.destino.vontade .aceso{box-shadow:inset 0 -8px 6px #bd7430,0 0 6px #ffd19b70}
+.destino.sussurros i{border-radius:90% 0;rotate:30deg;color:var(--moon)}
+.destino.sussurros .aceso{background:radial-gradient(ellipse,#100928 25%,#ac91ed 30%,#ebd9ff)}
+@media(max-width:680px){
+ article[data-system=beyonders] .card{grid-template-areas:'photo code' 'photo title' 'photo action';grid-template-columns:35% 1fr;max-width:100%;align-items:center;padding:14px;gap:4px}
+ article[data-system=beyonders] .print{width:100%}
+}
+@container (max-width:345px){
+ .divisao span{font-size:14px}
+ .divisao svg{width:42px}
+ .pares{grid-template-columns:repeat(3,1fr)}
+}
+@container (max-width:265px){
+ .divisao svg{display:none}
+ .divisao{flex-wrap:wrap}
+ .destino{flex-wrap:wrap}
+ .destino .escala{min-width:128px}
+}
+.destino .escala{flex-wrap:nowrap}
+.destino .escala span{min-width:0;gap:clamp(2px,.35vw,5px)}
+.destino .escala button{flex:0 0 44px}
+.destino .escala i{min-width:0}
+.reserva{margin-top:1.5rem;padding-top:1rem}
+[data-system=assimilacao],[data-system=ordem_paranormal]{
+ --text-muted:#524a3e;
+ .legenda-cabo,.field b,.ajuste span{color:var(--text-muted);font-weight:600}
+ .legenda-cabo{font-size:14px}
+ .ajuste.a output{color:var(--parasita)}
+ .ajuste.d output{color:var(--humano)}
+}
+/* Fechamento com o gesto do sistema. */
+dialog footer button{position:relative;min-width:108px;font-size:16px}
+dialog footer button::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .26s}
+dialog footer button:is(:hover,:focus-visible)::before{opacity:1}
+[data-system=assimilacao] dialog footer button{border-radius:18px 2px;padding-right:34px}
+[data-system=assimilacao] dialog footer button::before{inset:14px 9px auto auto;width:17px;height:15px;background:var(--glow);border-radius:100% 0}
+[data-system=beyonders] dialog footer button{border:3px double;border-radius:50% / 16%;font:18px Georgia,serif}
+[data-system=beyonders] dialog footer button::before{background:linear-gradient(120deg,transparent 22%,#ffeec73b,transparent 72%)}
+[data-system=ordem_paranormal] dialog footer button{font:600 14px monospace;text-transform:uppercase;letter-spacing:.12em;border:2px solid;box-shadow:inset 0 0 0 3px #211c17,inset 0 0 0 4px currentColor;rotate:-2deg}
+[data-system=vtm_v5] dialog footer button{background:linear-gradient(115deg,#81102e 88%,transparent 89%);border:none;color:#fff2df;font:italic 19px Georgia,serif}
+[data-system=vtm_v5] dialog footer button::before{inset:auto 13% 0 0;height:3px;background:#f65065}
+[data-system=vtm_v20] dialog footer button{border:3px double;background:#0b3327;font:small-caps 18px Georgia,serif;letter-spacing:.1em}
+[data-system=vtm_v20] dialog footer button::before{inset:4px;border-inline:3px double}
+[data-system=generic] dialog footer button{border-radius:var(--shape);border-inline-width:4px}
+[data-theme=dark-fantasy]{--sheet:#261a14;--tint:#3e2b21;--text:#f5e8cc;--accent:#efb16b;--glow:#ffca81;--shade:#221612;--shape:1px;--title:Georgia,serif}
+[data-theme=obsidian]{--sheet:#1a181d;--tint:#302e37;--text:#f0edf4;--accent:#d9d2e8;--glow:#ecdfce;--shade:#19171e;--shape:12px}
+article:is([data-theme=dark-fantasy],[data-theme=obsidian]){
+ .card{background:var(--tint)}
+ .print::before{filter:grayscale(1) sepia(.45)}
+ .open,.carga .marcas{color:var(--accent)}
+ dialog[open] .scene::after{background:radial-gradient(circle at 18% 50%,#ffdba033,transparent 50%);animation:corona .65s both}
+}
+[data-theme=dark-fantasy] dialog footer button{font:18px Georgia,serif;border:3px double}
+[data-theme=obsidian] dialog footer button{border:1px solid}
+[data-fx=off] dialog footer button::before{display:none}
+/* Leitura das demais reservas */
+[data-system=ordem_paranormal]{
+ .carga .marcas{padding:5px 7px;background:#202d28;box-shadow:0 0 0 1px #897d65,0 0 0 4px #b6ac90;height:34px}
+ .carga i{transform:none;height:100%;border:none;background:#4a5b51;opacity:1}
+ .carga .cheio{background:#bee1ae;box-shadow:inset 0 3px #fff8}
+ .carga .cheio:nth-child(n+9){background:#f0bc60}
+ .fita .marcas{justify-content:center;gap:8px}
+ .fita i{max-width:5px;transform:rotate(8deg);height:26px;border:0;background:#302115;opacity:.2}
+ .fita i:nth-child(5n){transform:translateX(-32px) rotate(65deg) scaleY(2)}
+ .fita .cheio{opacity:1}
+}
+[data-system=vtm_v5]{
+ .humanidade{border-top:1px solid #8b7782}
+ .humanidade i{height:28px;border-radius:50% 50% 0 0}
+ .humanidade .cheio{background:linear-gradient(90deg,transparent 45%,#612135 46% 53%,transparent 54%),linear-gradient(#ffe5a9 42%,#642236 43% 48%,#ffc77c 49%)}
+ .maculas{margin-top:0;border:0}
+ .maculas .cheio{border:0;border-radius:38% 62% 24% 76%;background:#c8a8ef;box-shadow:-3px -3px 0 -2px #ceb0fe,3px 2px 0 -1px #8d57b1}
+ .maculas .cheio::before{content:"";position:absolute;inset:24%;border-radius:50%;background:#291834}
+}
+[data-system=vtm_v20] .vontade i{transform:none;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%);height:27px;background:#547368;border:none}
+[data-system=vtm_v20] .vontade .cheio{background:linear-gradient(90deg,#dec381 50%,#a98c51 50%);opacity:1}
+.divisao span{white-space:nowrap}
+@container (max-width:300px){
+ .divisao svg{width:29px}
+ .divisao span{font-size:13px}
+}
+@container (max-width:249px){
+ .polos-alma{display:grid;grid-template-columns:1fr 1fr}
+ .divisao{grid-column:1/-1;grid-row:1}
+}
+[data-system=beyonders] .pocao .marcas{
+ position:relative;height:36px;margin-inline:8px;padding:4px 6px 4px 4px;
+ border-radius:18px 5px 5px 18px;box-shadow:inset 0 0 0 3px #172d48;
+ border:1px solid #debd85
+}
+.pocao .marcas::before{content:"";position:absolute;inset:0 9px 0 10px;background:repeating-linear-gradient(90deg,#fce1b9 0 1px,transparent 1px 10%) top/100% 7px no-repeat;z-index:1}
+.pocao .marcas::after{content:"";position:absolute;right:-10px;width:9px;height:19px;border:1px solid #e3cc99;background:#795436}
+[data-system=beyonders] .pocao .marcas i{border-radius:17px 4px 4px 17px;background:radial-gradient(circle at 71% 36%,#e8ffff 1px,transparent 2px),radial-gradient(circle at 26% 65%,#cafaff 1px,transparent 3px),linear-gradient(#49958d,#9ae8d8 26%,#1f706f 90%)}
