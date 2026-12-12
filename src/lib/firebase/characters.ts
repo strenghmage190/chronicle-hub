@@ -31,7 +31,10 @@ import {
   applyAssimilacaoResourceDelta,
   createDefaultAssimilacaoData,
   normalizeAssimilacaoData,
+  normalizeAssimilacaoFavoriteRolls,
   resolveAssimilationTestOutcome,
+  sameAssimilacaoRoll,
+  type AssimilacaoFavoriteRoll,
   type AssimilacaoResourceField,
   type AssimilacaoMutationItem,
 } from "@/lib/systems/assimilacao";
@@ -755,11 +758,35 @@ export async function adjustAssimilacaoPressureInSession(
     if (!snap.exists()) throw new Error("Ficha não encontrada.");
     const current = snap.data() as CharacterData;
     const assimData = normalizeAssimilacaoData(current.systemData);
+    if (!assimData.mutations.some((mutation) => mutation.id === mutationId)) return;
     const nextAssim = applyAssimilacaoMutationPressure(assimData, mutationId, delta);
     transaction.update(charRef, {
-      systemData: nextAssim as unknown as Record<string, unknown>,
+      "systemData.mutations": nextAssim.mutations,
+      "systemData.lostToAssimilation": nextAssim.lostToAssimilation,
       updatedAt: serverTimestamp(),
     });
+  });
+}
+
+export async function setAssimilacaoFavoriteRoll(
+  campaignId: string,
+  characterId: string,
+  roll: AssimilacaoFavoriteRoll,
+  enabled: boolean,
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "characters", characterId);
+  await runTransaction(db, async (tx) => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists()) throw new Error("Ficha não encontrada.");
+    const character = snapshot.data() as CharacterData;
+    if (character.system !== "assimilacao") throw new Error("Esta ação exige uma ficha de Assimilação.");
+    const current = normalizeAssimilacaoFavoriteRolls(character.systemData?.favoriteRolls);
+    const next = enabled
+      ? normalizeAssimilacaoFavoriteRolls([...current, roll])
+      : current.filter((saved) => !sameAssimilacaoRoll(saved, roll));
+    if (next.length === current.length) return;
+    tx.update(ref, { "systemData.favoriteRolls": next, updatedAt: serverTimestamp() });
   });
 }
 

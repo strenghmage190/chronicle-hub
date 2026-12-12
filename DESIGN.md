@@ -115,6 +115,8 @@ Use o simulador A4 para inspecionar hierarquia e contraste sobre papel.
 | Sete níveis de dano V20 | V20HealthTrack | src/components/character/shared |
 | Ritual ou recurso de Ordem | OrdemElementSymbol, OrdemBar | src/components/rpg e src/components/character/shared |
 | Cabo de guerra e faixas de saúde | TugOfWar, HealthBands | src/components/character/shared/AssimilationTrackers.tsx |
+| Prancha anatômica das mutações | MutationMap em Trackers e recursos do DevKit | src/components/rpg/MutationSpecimen.tsx |
+| Favoritas e Ficha de Bolso de Assimilação | AssimilacaoFavoriteRolls e AssimilacaoPocket | src/components/character/AssimilacaoPocket.tsx |
 | Regra com símbolos animais | AssimilationRuleText, AssimilationGlyph | src/components/dice/AssimilationGlyph.tsx |
 | Face de dado | DiceFace | src/components/dice |
 | Recurso configurável | GenericGauge | src/components/character/shared |
@@ -124,6 +126,7 @@ Use o simulador A4 para inspecionar hierarquia e contraste sobre papel.
 | Mesa e lista de fichas | Mini-fichas de cada sistema, BeyondersMiniSheetView, CharacterListCard | `src/components/storyteller/mini-sheets` e `src/components/character/CharacterList.tsx` |
 | Rolagens e missões | RollFeed, BeyondersMissionBoard | `src/components/storyteller/SessionRollFeed.tsx` e `src/components/storyteller/BeyondersMissions.tsx` |
 | Projeção | SceneProjectionDialog, SpotlightView | `src/components/storyteller/SceneProjectionDialog.tsx` e `src/components/live/SpotlightOverlay.tsx` |
+| Momentos por sessão | DiaryMoments, SessionMomentsView | src/components/diary/DiaryMoments.tsx |
 | Wiki e organização | WorldInfobox, MentionText, GroupHero, SecretNotesView | `src/components/wiki`, `src/components/group` e `src/components/character/SecretNotesPanel.tsx` |
 
 O DevKit monta as mesmas vistas com dados locais de demonstração. As telas de campanha conectam essas vistas às assinaturas e ações autorizadas. O preview de Spotlight usa o papel de jogador.

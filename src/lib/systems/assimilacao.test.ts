@@ -15,6 +15,7 @@ import {
   rollAssimilacaoPool,
 } from "@/lib/dice/engine";
 import {
+  ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH,
   applyAssimilacaoMutationPressure,
   applyAssimilacaoResourceDelta,
   applyDeterminationLoss,
@@ -28,11 +29,28 @@ import {
   getTotalHealthMax,
   getTotalPendingDraws,
   normalizeAssimilacaoData,
+  normalizeAssimilacaoFavoriteRolls,
   resolveAssimilationTestOutcome,
 } from "@/lib/systems/assimilacao";
 import { CAMPAIGN_SYSTEMS } from "@/lib/systems/catalog";
 
 describe("Assimilação RPG system & dice", () => {
+  it("carrega até cinco favoritas válidas, em ordem e sem duplicatas", () => {
+    const first = { instinct: "potencia", aptitude: "armas" };
+    const second = { instinct: "percepcao", aptitude: "sobrevivencia" };
+    const loaded = normalizeAssimilacaoFavoriteRolls([
+      first, null, first, { instinct: "potencia", aptitude: "inválida" }, second,
+      { instinct: "reacao", aptitude: "armas" },
+      { instinct: "influencia", aptitude: "expressao" },
+      { instinct: "resolucao", aptitude: "atletismo" },
+      { instinct: "sagacidade", aptitude: "biologia" },
+    ]);
+    expect(loaded).toHaveLength(5);
+    expect(loaded.slice(0, 2)).toEqual([first, second]);
+    expect(normalizeAssimilacaoData({}).favoriteRolls).toEqual([]);
+    expect(normalizeAssimilacaoData({ favoriteRolls: loaded }).favoriteRolls).toEqual(loaded);
+  });
+
   it.each([
     // Potência 2 e Resolução 1 dão quatro pontos por nível e três por recuperação.
     [0, 0, 0], [1, 1, 0], [4, 3, 0], [7, 3, 0],
@@ -264,6 +282,49 @@ describe("Assimilação RPG system & dice", () => {
 });
 
 describe("manifestação por habilidade", () => {
+  it("preserva a região, a aparência e o estágio legado ao evoluir em ambos os fluxos", () => {
+    const card = ASSIMILACAO_MUTATIONS_CATALOG.find((entry) => entry.cardCode === "A♥")!;
+    const sheet = {
+      ...createDefaultAssimilacaoData(),
+      mutationBudget: { A: 3, B: 0, C: 0 },
+      mutations: [{
+        ...card,
+        rank: 2,
+        pressures: 0,
+        anatomicalZone: "legs" as const,
+        appearanceNote: "Veios escuros atrás do joelho",
+      }],
+    };
+    expect(resolveManifestation(sheet, { type: "acquire", code: card.cardCode, level: 1 })).toBe(sheet);
+
+    const pick = { code: card.cardCode, level: 3 };
+    const manifestation = resolveManifestation(sheet, { type: "acquire", ...pick });
+    const symbiosis = applySymbiosisCommit(sheet, sheet.mutationBudget, [pick]);
+    for (const result of [manifestation, symbiosis]) {
+      expect(normalizeAssimilacaoData(result).mutations[0]).toMatchObject({
+        anatomicalZone: "legs",
+        appearanceNote: "Veios escuros atrás do joelho",
+        acquiredLevels: [1, 2, 3],
+        rank: 3,
+      });
+    }
+  });
+
+  it("abre fichas antigas no Corpo A e normaliza notas curtas por mutação", () => {
+    expect(normalizeAssimilacaoData({}).anatomyBody).toBe("a");
+    expect(normalizeAssimilacaoData({ anatomyBody: "beta" }).anatomyBody).toBe("a");
+    const result = normalizeAssimilacaoData({
+      anatomyBody: "b",
+      mutations: [
+        { name: "Garras", description: "", appearanceNote: "a".repeat(200) },
+        { name: "Olhos", description: "", appearanceNote: 42 },
+      ],
+    });
+    expect(result.anatomyBody).toBe("b");
+    expect(result.mutations[0].appearanceNote).toHaveLength(ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH);
+    expect(result.mutations[1]).not.toHaveProperty("appearanceNote");
+  });
+
   it("preserva a mão ao recarregar e aceita uma habilidade independente apenas uma vez", () => {
     const sheet = createDefaultAssimilacaoData();
     const pending = resolveAssimilationTestOutcome(sheet, {sucesso: 3, adaptacao: 1, pressao: 0}).nextData;

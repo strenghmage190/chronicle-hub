@@ -20,6 +20,7 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { DiaryMoments } from "./DiaryMoments";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { CoverArt, CampaignHero, OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
@@ -89,7 +90,7 @@ type TimelineItem =
   | { kind: "event"; sortKey: number; era: string; data: TimelineEvent };
 
 export function DiaryHub() {
-  const { campaign, isStoryteller } = useCampaign();
+  const { campaign, member, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
   const themeId = useThemeId();
 
@@ -100,6 +101,7 @@ export function DiaryHub() {
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<"timeline" | "moments">("timeline");
 
   const [search, setSearch] = useState("");
   const [eraFilter, setEraFilter] = useState<string>("all");
@@ -432,8 +434,37 @@ export function DiaryHub() {
 
   let lastRenderedEra = "";
 
+  const navigation = (
+    <nav aria-label="Seções do Diário" className="flex flex-wrap gap-2">
+      {([["timeline", "Timeline & Sessões"], ["moments", "Mural de Momentos"]] as const).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={view === id}
+          onClick={() => setView(id)}
+          className={cn(
+            "btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-xs font-semibold",
+            view === id && "border-[var(--accent)] text-[var(--accent-muted)]",
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+
+  if (view === "moments") {
+    return (
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6">
+        {navigation}
+        <DiaryMoments campaignId={campaign.id} member={member} archived={campaign.archived} sessions={sessions} loading={loading} />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+      {navigation}
       {events.length === eventLimit && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>}
       <CampaignHero
         title="Timeline & Sessões"

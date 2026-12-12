@@ -15,12 +15,14 @@ import {
   Minus,
   MousePointer2,
   Pencil,
+  Plus,
   Spline,
   Square,
   Type,
   Undo2,
   Users,
 } from "lucide-react";
+import { useRef, useState } from "react";
 import type { MapPlacingMode } from "@/components/map/LeafletMapCanvas";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +90,10 @@ export function PlayerMapToolbar({
   onResetDrafts,
   isMasterMap = false,
 }: PlayerMapToolbarProps) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const switchTab = (next: "explore" | "draw") => {
+    setMoreOpen(false);
     onChangeToolTab(next);
     if (next === "draw" && placingMode !== "sketch" && placingMode !== "label" && placingMode !== "sketch-erase") {
       onChangeSketchShape("free");
@@ -178,10 +183,48 @@ export function PlayerMapToolbar({
     },
   ];
 
+  const toolButton = "btn-ghost-glass grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-control)] sm:h-8 sm:w-8";
+  const activeTool = "bg-[var(--accent)]! text-[var(--accent-foreground)]!";
+  const extraTools = [
+    {
+      label: "Expandir Pointcrawl",
+      icon: GitBranch,
+      disabled: !canExpandPointcrawl,
+      onClick: onOpenPointcrawl,
+    },
+    {
+      label: "Território / Região (R)",
+      icon: Layers,
+      pressed: placingMode === "polygon" || placingMode === "zone",
+      onClick: () => {
+        onResetDrafts();
+        onChangePlacingMode(placingMode === "polygon" ? "none" : "polygon");
+      },
+    },
+    {
+      label: "Mover token do grupo",
+      icon: Users,
+      pressed: placingMode === "party",
+      onClick: () => onChangePlacingMode(placingMode === "party" ? "none" : "party"),
+    },
+    {
+      label: "Camada de rabiscos",
+      icon: showSketches ? Eye : EyeOff,
+      pressed: showSketches,
+      onClick: onToggleSketches,
+    },
+    ...(!showHexGrid ? [{
+      label: "Grade do caderno",
+      icon: Grid3x3,
+      pressed: showBlankGrid,
+      onClick: onToggleBlankGrid,
+    }] : []),
+  ];
+
   return (
     <>
-      {toolTab === "draw" ? (
-        <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-16">
+      {toolTab === "draw" && placingMode !== "pin" ? (
+        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-16">
           <div className="flex items-center gap-1">
             {SKETCH_COLORS.map((item) => (
               <button
@@ -270,8 +313,8 @@ export function PlayerMapToolbar({
       <nav
         aria-label={isMasterMap ? "Ferramentas do mapa do mestre" : "Ferramentas do mapa dos jogadores"}
         className={cn(
-          "pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5",
-          isMasterMap && "max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11"
+          "pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 shadow-xl md:bottom-5",
+          toolTab === "draw" && "chronicle-scroll overflow-x-auto"
         )}
       >
         <div
@@ -283,170 +326,144 @@ export function PlayerMapToolbar({
             type="button"
             role="tab"
             aria-selected={toolTab === "explore"}
+            aria-label="Exploração"
+            title="Exploração"
             onClick={() => switchTab("explore")}
             className={cn(
-              "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition",
+              "btn-ghost-glass inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--radius-control)] px-1 text-[11px] font-semibold sm:h-8 sm:min-w-8 sm:px-2",
               toolTab === "explore"
-                ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm"
+                ? activeTool
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             )}
           >
             <Compass className="h-3.5 w-3.5" />
-            <span>{isMasterMap ? "Terreno" : "Exploração"}</span>
+            <span className="hidden sm:inline">{isMasterMap ? "Terreno" : "Exploração"}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={toolTab === "draw"}
+            aria-label="Desenho"
+            title="Desenho"
             onClick={() => switchTab("draw")}
             className={cn(
-              "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition",
+              "btn-ghost-glass inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--radius-control)] px-1 text-[11px] font-semibold sm:h-8 sm:min-w-8 sm:px-2",
               toolTab === "draw"
-                ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm"
+                ? activeTool
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             )}
           >
             <Pencil className="h-3.5 w-3.5" />
-            <span>Desenho</span>
+            <span className="hidden sm:inline">Desenho</span>
           </button>
         </div>
 
         <span className="h-5 w-px shrink-0 bg-[var(--border)]" />
 
         {toolTab === "explore" ? (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <button
               type="button"
               onClick={() => onChangePlacingMode("none")}
-              className={cn(
-                "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                placingMode === "none"
-                  ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                  : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
+              className={cn(toolButton, placingMode === "none" && activeTool)}
               title="Selecionar / Explorar Hex (V)"
+              aria-label="Selecionar / Explorar Hex"
+              aria-pressed={placingMode === "none"}
             >
               <MousePointer2 className="h-4 w-4" />
             </button>
-            {!isMasterMap ? (
+            {!isMasterMap && (
               <>
                 <button
                   type="button"
-                  onClick={() => onChangePlacingMode(placingMode === "pin" ? "none" : "pin")}
-                  className={cn(
-                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                    placingMode === "pin"
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-                  )}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onChangePlacingMode(placingMode === "pin" ? "none" : "pin");
+                  }}
+                  className={cn(toolButton, placingMode === "pin" && activeTool)}
                   title="Novo Pin (P)"
+                  aria-label="Novo Pin"
+                  aria-pressed={placingMode === "pin"}
                 >
                   <MapPin className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={onOpenPointcrawl}
-                  disabled={!canExpandPointcrawl}
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)] disabled:opacity-35"
-                  title={
-                    canExpandPointcrawl
-                      ? "Expandir Pointcrawl a partir do ponto/hexágono selecionado"
-                      : "Selecione um hexágono ou pin primeiro para expandir daqui"
-                  }
-                >
-                  <GitBranch className="h-3.5 w-3.5 text-amber-300" />
-                  <span className="hidden sm:inline">+ Expandir</span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => {
-                    onResetDrafts?.();
+                    onResetDrafts();
                     onChangePlacingMode(placingMode === "route" ? "none" : "route");
                   }}
-                  className={cn(
-                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                    placingMode === "route"
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-                  )}
+                  className={cn(toolButton, placingMode === "route" && activeTool)}
                   title="Rota / Trilha (L)"
+                  aria-label="Rota / Trilha"
+                  aria-pressed={placingMode === "route"}
                 >
                   <Spline className="h-4 w-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onResetDrafts?.();
-                    onChangePlacingMode(placingMode === "polygon" ? "none" : "polygon");
-                  }}
-                  className={cn(
-                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                    placingMode === "polygon" || placingMode === "zone"
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-                  )}
-                  title="Território / Região (R)"
-                >
-                  <Layers className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangePlacingMode(placingMode === "party" ? "none" : "party")}
-                  className={cn(
-                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                    placingMode === "party"
-                      ? "bg-amber-600 text-white shadow"
-                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-                  )}
-                  title="Posicionar / mover Token do Grupo"
-                >
-                  <Users className="h-4 w-4" />
-                </button>
               </>
-            ) : null}
-            <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--border)]" />
+            )}
             <button
               type="button"
               onClick={onToggleHexGrid}
-              className={cn(
-                "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition",
-                showHexGrid
-                  ? "bg-amber-500/20 text-amber-200"
-                  : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-              title={showHexGrid ? "Ocultar grade hexagonal" : "Mostrar grade hexagonal (Hexcrawl)"}
+              className={cn(toolButton, showHexGrid && activeTool)}
+              title="Grade hexagonal (Hexcrawl)"
+              aria-label="Grade hexagonal"
+              aria-pressed={showHexGrid}
             >
-              <Hexagon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{isMasterMap ? "Hexágonos" : "Hexcrawl"}</span>
+              <Hexagon className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={onToggleSketches}
-              className={cn(
-                "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                showSketches
-                  ? "bg-white/10 text-[var(--text-primary)]"
-                  : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-              title={showSketches ? "Ocultar rabiscos" : "Mostrar rabiscos"}
-            >
-              {showSketches ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-            </button>
-            {!showHexGrid ? (
-              <button
-                type="button"
-                onClick={onToggleBlankGrid}
-                className={cn(
-                  "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                  showBlankGrid
-                    ? "bg-white/10 text-[var(--text-primary)]"
-                    : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-                )}
-                title={showBlankGrid ? "Ocultar grade" : "Mostrar grade"}
+
+            {!isMasterMap && (
+              <div
+                className="relative"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) setMoreOpen(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && moreOpen) {
+                    e.stopPropagation();
+                    setMoreOpen(false);
+                    moreButton.current?.focus();
+                  }
+                }}
               >
-                <Grid3x3 className="h-4 w-4" />
-              </button>
-            ) : null}
+                <button
+                  type="button"
+                  ref={moreButton}
+                  onClick={() => {
+                    if (placingMode === "pin") onChangePlacingMode("none");
+                    setMoreOpen((open) => !open);
+                  }}
+                  className={toolButton}
+                  aria-label="Mais ferramentas"
+                  aria-expanded={moreOpen && placingMode !== "pin"}
+                  title="Mais ferramentas"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+                {moreOpen && placingMode !== "pin" ? (
+                  <div className="absolute right-0 bottom-full mb-2 grid w-48 gap-0.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 shadow-xl">
+                    {extraTools.map(({ label, icon: Icon, disabled, pressed, onClick }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        disabled={disabled}
+                        aria-pressed={pressed}
+                        onClick={() => {
+                          setMoreOpen(false);
+                          moreButton.current?.focus();
+                          onClick();
+                        }}
+                        className="btn-ghost-glass flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-left text-xs aria-pressed:text-[var(--accent)]! sm:min-h-8"
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-1">
@@ -458,13 +475,13 @@ export function PlayerMapToolbar({
                   type="button"
                   onClick={tool.onClick}
                   className={cn(
-                    "relative grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                    tool.active
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                    toolButton,
+                    "relative",
+                    tool.active && activeTool
                   )}
                   title={`${tool.label} (${tool.num})`}
                   aria-label={tool.label}
+                  aria-pressed={tool.active}
                 >
                   <Icon className="h-4 w-4" />
                   <span className="font-mono-num pointer-events-none absolute right-0.5 bottom-0.5 text-[8px] leading-none opacity-70">

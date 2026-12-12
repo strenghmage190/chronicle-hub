@@ -3,16 +3,52 @@ import {
   collection,
   deleteDoc,
   doc,
+  limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   updateDoc,
   where,
   type Unsubscribe,
 } from "firebase/firestore";
-import type { SessionEntry } from "@/lib/v5/types";
+import type { SessionEntry, SessionMoment } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
+
+export const SESSION_MOMENT_TEXT_LIMIT = 360;
+export const SESSION_MOMENT_PAGE_SIZE = 40;
+
+export async function createSessionMoment(
+  campaignId: string,
+  sessionId: string,
+  input: Pick<SessionMoment, "text" | "authorUid" | "authorName">,
+): Promise<void> {
+  const text = input.text.trim().slice(0, SESSION_MOMENT_TEXT_LIMIT);
+  if (!text) throw new Error("Escreva um momento antes de publicar.");
+  const db = requireFirebaseDb();
+  await addDoc(collection(db, "campaigns", campaignId, "sessions", sessionId, "moments"), {
+    text,
+    authorUid: input.authorUid,
+    authorName: input.authorName,
+    createdAt: serverTimestamp(),
+  });
+}
+
+export function subscribeSessionMoments(
+  campaignId: string,
+  sessionId: string,
+  pageSize: number,
+  onData: (moments: SessionMoment[]) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  const db = requireFirebaseDb();
+  const moments = collection(db, "campaigns", campaignId, "sessions", sessionId, "moments");
+  return onSnapshot(query(moments, orderBy("createdAt", "desc"), limit(pageSize)),
+    (snapshot) => onData(snapshot.docs.map((entry) => ({ ...entry.data(), id: entry.id }) as SessionMoment)),
+    onError,
+  );
+}
 
 export async function createSessionEntry(
   campaignId: string,

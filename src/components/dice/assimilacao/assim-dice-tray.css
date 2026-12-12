@@ -402,6 +402,7 @@
 
 /* Rodapé fixo */
 .assim-tray-footer {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
@@ -480,11 +481,12 @@
 /* Steppers customizados */
 .assim-steppers-grid {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
-@media (min-width: 480px) {
+@container (min-width: 33rem) {
   .assim-steppers-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -492,6 +494,7 @@
 
 .assim-stepper {
   --step-accent: var(--tray-cream);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -523,6 +526,8 @@
 }
 
 .assim-stepper__head {
+  flex: 1;
+  flex-wrap: wrap;
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -636,9 +641,19 @@
 }
 
 .assim-cta-secondary:disabled {
-  opacity: 0.38;
+  background: var(--tray-surface);
+  border-color: var(--tray-line-strong);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
+
+.assim-result-count {
+  border: 1px solid var(--tray-line-strong);
+  background: var(--tray-well);
+  color: var(--tray-cream);
+}
+.assim-result-count[data-kind="adaptacao"] { color: #bac89e; }
+.assim-result-count[data-kind="pressao"] { color: #dcafa2; }
 
 /* Botão Nova rolagem no palco de resultado */
 .assim-new-roll-btn {

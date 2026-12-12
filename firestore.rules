@@ -1238,7 +1238,7 @@ service cloud.firestore {
         (!('tarot' in data) || isTarotSpread(data.tarot)) &&
         hasRequiredFields(data, fields) &&
         data.kind is string &&
-        data.kind in ['npc', 'location', 'faction', 'document', 'custom'] &&
+        data.kind in ['npc', 'location', 'faction', 'document', 'mutation', 'custom'] &&
         isValidString(data.title, 0, 160) &&
         isValidString(data.subtitle, 0, 200) &&
         validImage(data, 'imageUrl', 1500) &&
@@ -2460,6 +2460,26 @@ service cloud.firestore {
           isValidSessionEntry(request.resource.data, campaignId));
 
         allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
+
+        match /moments/{momentId} {
+          function publishedSession() {
+            return get(/databases/$(database)/documents/campaigns/$(campaignId)/sessions/$(sessionId)).data.isPublished == true;
+          }
+
+          function validMoment() {
+            let data = request.resource.data;
+            let fields = ['text', 'authorUid', 'authorName', 'createdAt'];
+            return data.keys().hasOnly(fields) && data.keys().hasAll(fields) &&
+              isValidString(data.text, 1, 360) && data.text.matches('(?s).*[^\\s].*') &&
+              data.authorUid == request.auth.uid && isValidString(data.authorName, 1, 80) &&
+              data.authorName == get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.displayName &&
+              data.createdAt == request.time;
+          }
+
+          allow read: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) && publishedSession();
+          allow create: if canWriteCampaign() && (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
+            publishedSession() && validMoment();
+        }
       }
 
       // 13. Realtime Dice Logs (immutable results; only Assimilação spends can be updated)

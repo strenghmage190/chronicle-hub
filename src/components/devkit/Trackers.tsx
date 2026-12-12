@@ -25,7 +25,119 @@ import {
   HealthBands,
   TugOfWar,
 } from "@/components/character/shared/AssimilationTrackers";
-import { clampTugOfWar, getHealthPerLevel } from "@/lib/systems/assimilacao";
+import {
+  ASSIMILACAO_INSTINCTS,
+  applyAssimilacaoMutationPressure,
+  clampTugOfWar,
+  createDefaultAssimilacaoData,
+  getHealthPerLevel,
+  type AssimilacaoAnatomyBody,
+  type AssimilacaoFavoriteRoll,
+  type AssimilacaoMutationItem,
+} from "@/lib/systems/assimilacao";
+import { ASSIMILACAO_MUTATIONS_CATALOG } from "@/lib/compendium/assimilacao";
+import { MutationMap } from "@/components/rpg/MutationSpecimen";
+import { SpotlightView } from "@/components/live/SpotlightOverlay";
+import type { CampaignSpotlight } from "@/lib/v5/types";
+import { AssimilacaoPocket } from "@/components/character/AssimilacaoPocket";
+import { readAptitude } from "@/components/dice/AssimilacaoPoolSelector";
+
+function PocketPreview() {
+  const stress = useStress();
+  const [lastRoll, setLastRoll] = useState("");
+  const critical = stress === "Alerta Crítico";
+  const favorites: AssimilacaoFavoriteRoll[] = stress === "Vazio" ? [] : [
+    { instinct: "potencia", aptitude: "armas" },
+    { instinct: "percepcao", aptitude: "sobrevivencia" },
+    { instinct: "influencia", aptitude: "expressao" },
+    { instinct: "sagacidade", aptitude: "biologia" },
+    { instinct: "reacao", aptitude: "furtividade" },
+  ];
+  const data = {
+    ...createDefaultAssimilacaoData(),
+    healthDamage: critical ? 17 : 2,
+    determinationPoints: critical ? 0 : 6,
+    favoriteRolls: favorites,
+    mutations: critical ? [{
+      ...ASSIMILACAO_MUTATIONS_CATALOG[0],
+      rank: 1,
+      pressures: 8,
+    }] : [],
+  };
+  return (
+    <>
+      <AssimilacaoPocket
+        name={stress === "Texto Longo" ? longName : "Íris da Várzea"}
+        data={data}
+        onRoll={(roll) => setLastRoll(`${ASSIMILACAO_INSTINCTS.find(({ key }) => key === roll.instinct)?.label} + ${readAptitude(data, roll.aptitude).label}`)}
+      />
+      {lastRoll && <output className="text-xs" aria-live="polite">{lastRoll}</output>}
+    </>
+  );
+}
+
+const previewRegions = ["head", "arms", "head", "torso", "head", "skin", "head"] as const;
+
+function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
+  const stress = useStress();
+  const [open, setOpen] = useState(false);
+  const [spotlight, setSpotlight] = useState<CampaignSpotlight | null>(null);
+  const [anatomyBody, setAnatomyBody] = useState<AssimilacaoAnatomyBody>("a");
+  const [mutations, setMutations] = useState<AssimilacaoMutationItem[]>(() => {
+    if (stress === "Vazio") return [];
+    return ASSIMILACAO_MUTATIONS_CATALOG.slice(0, previewRegions.length).map((card, index) => ({
+      ...card,
+      name: stress === "Texto Longo" && index === 0 ? longName : card.name,
+      rank: 1,
+      acquiredLevels: [1],
+      anatomicalZone: previewRegions[index],
+      appearanceNote: index === 0 ? "Veios escuros junto à têmpora." : "",
+      pressures: stress === "Alerta Crítico" && index === 0 ? 9 : 0,
+    }));
+  });
+  return (
+    <>
+      <button type="button" className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-xs" onClick={() => setOpen(true)}>
+        Corpo anatômico
+      </button>
+      <MutationMap
+        open={open}
+        close={() => setOpen(false)}
+        specimen={{
+          name: stress === "Texto Longo" ? longName : "Íris da Várzea",
+          avatarUrl: stress === "Vazio" ? null : "/images/assimilacao/infectados/infectado-01.webp",
+          generation: "Pós-Colapso",
+        }}
+        anatomyBody={anatomyBody}
+        onChangeBody={setAnatomyBody}
+        onChangeAppearance={(id, appearanceNote) => setMutations((previous) => previous.map((mutation) =>
+          mutation.id === id ? { ...mutation, appearanceNote } : mutation
+        ))}
+        onProjectAppearance={(mutation) => {
+          setOpen(false);
+          setSpotlight({
+            kind: "mutation", title: mutation.name, subtitle: "Íris da Várzea",
+            body: mutation.appearanceNote?.trim() ?? "", imageUrl: null, triggeredBy: "demo", active: true,
+          });
+        }}
+        assimilationLevel={assimilationLevel}
+        mutations={mutations}
+        pendingCards={stress === "Alerta Crítico" ? 3 : 0}
+        onAdjustPressure={(id, delta) => setMutations((previous) =>
+          applyAssimilacaoMutationPressure({ ...createDefaultAssimilacaoData(), mutations: previous }, id, delta).mutations
+        )}
+        onOpenMutations={() => setOpen(false)}
+        onMoveMutation={(id, anatomicalZone) => setMutations((previous) => previous.map((mutation) =>
+          mutation.id === id ? { ...mutation, anatomicalZone } : mutation
+        ))}
+        levelAction={(_, level) => level > 1 ? (
+          <button type="button" disabled className="btn-accent min-h-11 px-3 text-xs">Símbolos insuficientes</button>
+        ) : null}
+      />
+      {spotlight && <SpotlightView spotlight={spotlight} isStoryteller={false} onDismiss={() => setSpotlight(null)} />}
+    </>
+  );
+}
 
 function OrdemResource({
   kind,
@@ -88,7 +200,12 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
       return { ...sheet, ...applyCharacterTrackerField(sheet, "stains", critical ? 4 : 1) };
     });
   if (stress === "Vazio" && system !== "generic")
-    return <p className="dk-empty">Nenhum recurso registrado.</p>;
+    return (
+      <>
+        <p className="dk-empty">Nenhum recurso registrado.</p>
+        {system === "assimilacao" && <><AnatomyPreview assimilationLevel={1} /><PocketPreview /></>}
+      </>
+    );
   if (system === "vtm_v5")
     return (
       <div className="dk-stack">
@@ -198,6 +315,8 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
           canEdit
           onDamage={setDamage}
         />
+        <AnatomyPreview assimilationLevel={10 - balance} />
+        <PocketPreview />
       </div>
     );
   if (system === "ordem_paranormal")

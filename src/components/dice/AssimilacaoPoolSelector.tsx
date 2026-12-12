@@ -5,12 +5,11 @@ import {
   ASSIMILACAO_KNOWLEDGES,
   ASSIMILACAO_PRACTICES,
   type AssimilacaoInstinctKey,
-  type AssimilacaoKnowledgeKey,
-  type AssimilacaoPracticeKey,
+  type AssimilacaoAptitude,
   type AssimilacaoSheetData,
 } from "@/lib/systems/assimilacao";
 
-export type Aptitude = AssimilacaoKnowledgeKey | AssimilacaoPracticeKey;
+export type Aptitude = AssimilacaoAptitude;
 
 export function readAptitude(sheet: AssimilacaoSheetData, key: Aptitude) {
   const knowledge = ASSIMILACAO_KNOWLEDGES.find((item) => item.key === key);

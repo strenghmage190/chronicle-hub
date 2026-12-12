@@ -533,11 +533,15 @@ export function SessionDashboard() {
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
   );
-  const masterActions = (
-        <div className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
-          <button type="button" className="btn-ghost-glass min-h-11" onClick={() => setRollerOpen(true)}>
+  const groupActions = campaignSystem === "assimilacao" && !combatOpen;
+  const openTrayAction = (
+    <button type="button" className="btn-ghost-glass min-h-11" onClick={() => setRollerOpen(true)}>
             <Dices size={16} /> Bandeja de Dados
           </button>
+  );
+  const masterActions = (
+        <div className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
+          {!groupActions && openTrayAction}
           <button disabled={!characters.length} onClick={openBulkXpModal}>
             <ShieldSealIcon kind="points" />
             {occult ? `Conceder ${unit}` : "Dar XP"}
@@ -649,7 +653,7 @@ export function SessionDashboard() {
         <details className="combat-actions"><summary className="btn-ghost-glass"><Zap size={15} /> Ações</summary>
           <div onClick={e => { if ((e.target as Element).closest("button")) e.currentTarget.closest("details")!.open = false; }}>{masterActions}</div>
         </details>
-      </header> : <header className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
+      </header> : <header className={`rounded-xl border border-[var(--border)] bg-[var(--bg-base)] ${groupActions ? "" : "overflow-hidden"}`}>
         <div
           className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6 xl:min-h-[112px] xl:py-3"
           style={{
@@ -681,7 +685,17 @@ export function SessionDashboard() {
             {copiedInvite ? "Copiado" : `Convite · ${campaign.inviteCode}`}
           </button>
         </div>
-        {masterActions}
+        {groupActions ? (
+          <div className="flex items-center gap-2 border-t border-[var(--border)] p-2 text-xs">
+            {openTrayAction}
+            <details className="combat-actions">
+              <summary className="btn-ghost-glass rounded-lg"><Zap size={15} /> Ações ▾</summary>
+              <div onClick={event => {
+                if ((event.target as Element).closest("button")) event.currentTarget.closest("details")!.open = false;
+              }}>{masterActions}</div>
+            </details>
+          </div>
+        ) : masterActions}
       </header>}
       {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
       {isStoryteller && !combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&

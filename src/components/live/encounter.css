@@ -185,3 +185,15 @@
 .investigation-links { display:flex; gap:.35rem; flex-wrap:wrap; }
 .investigation-links:empty { display:none; }
 .investigation-links small { display:inline-flex; align-items:center; gap:.25rem; background:var(--bg-surface); padding:.2rem .4rem; border-radius:.3rem; }
+
+.session-dashboard[data-edition="assimilacao"] :is(.assim-resource-step, .arena-meter button) {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+.session-dashboard[data-edition="assimilacao"] :is(.assim-resource-step, .arena-meter button):is(:hover, :focus-visible):not(:disabled) {
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  border-color: var(--assim-moss);
+}

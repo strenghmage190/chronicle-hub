@@ -438,6 +438,14 @@ function StandardDiceDrawer({
     [v5Mode,resistancePool,currentSheet?.humanityImpaired,specialty,campaign.id,planWillpower,willpowerAvailable,characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
   );
 
+  const presentAssimilacaoRoll = useCallback((result: Extract<TrayResult, { kind: "assimilacao" }>) => {
+    setTrayResult(result);
+    const { dice, keepCount } = result.res;
+    setAssimKeptIndices(dice.length <= keepCount ? dice.map((_, index) => index) : []);
+    setRollAnimKey((key) => key + 1);
+    setMobileTab("tray");
+  }, []);
+
   useEffect(() => {
     if (!rollRequest) return;
     const { detail, seq } = rollRequest;
@@ -503,6 +511,33 @@ function StandardDiceDrawer({
       lastAutoRollSeqRef.current = seq;
       void executeOrdemRoll(detail.ordemAttr ?? 1, detail.ordemBonus ?? 0, detail.label, detail.characterName || rollerName);
     }
+    if (
+      detail.autoRoll &&
+      system === "assimilacao" &&
+      user &&
+      !assimBusy.current &&
+      detail.assimInstinct &&
+      detail.assimAptitude &&
+      detail.characterId &&
+      (detail.assimD6 ?? 0) + (detail.assimD10 ?? 0) > 0
+    ) {
+      const res = rollAssimilacaoPool({
+        d6Count: detail.assimD6 ?? 0,
+        d10Count: detail.assimD10 ?? 0,
+        d12Count: 0,
+        keepCount: 1,
+      });
+      presentAssimilacaoRoll({
+        kind: "assimilacao",
+        label: detail.label,
+        res,
+        confirmed: false,
+        owner: detail.characterName || rollerName,
+        secret: isStoryteller && secretRoll,
+        sheetId: detail.characterId,
+        keepAll: false,
+      });
+    }
     if (detail.autoRoll && system === "vtm_v5" && (!detail.skillKey || detail.attributeKey) && lastAutoRollSeqRef.current !== seq) {
       lastAutoRollSeqRef.current = seq;
       void executeV5Roll({
@@ -515,7 +550,7 @@ function StandardDiceDrawer({
         surge: detail.v5Mode === "Remorso" || detail.npcRoll ? false : undefined,
       });
     }
-  }, [rollRequest, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger]);
+  }, [rollRequest, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll]);
 
   const combinedLogs = useMemo(() => {
     if (secretLogs.length === 0) return logs;
@@ -784,7 +819,7 @@ function StandardDiceDrawer({
       }
       const instinctName = ASSIMILACAO_INSTINCTS.find(i => i.key === secondInstinct)?.label;
       const label = byInstinct ? `Agir por Instinto · ${linked ? firstLabel : `${assimD6}d6`} + ${instinctName}` : assimLabel.trim() || "Teste de Assimilação";
-      setTrayResult({
+      presentAssimilacaoRoll({
         kind: "assimilacao",
         label,
         res,
@@ -795,9 +830,6 @@ function StandardDiceDrawer({
         keepAll,
         isAssimilationTest,
       });
-      setAssimKeptIndices(res.dice.length <= res.keepCount ? res.dice.map((_, i) => i) : []);
-      setRollAnimKey(k => k + 1);
-      setMobileTab("tray");
     } catch (err) {
       pushToast({ title: "Erro ao rolar dados", description: formatFirebaseError(err), variant: "error" });
     } finally {
@@ -1881,13 +1913,13 @@ function StandardDiceDrawer({
                           return (
                             <>
                               <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-                                <span className="rounded-lg border border-lime-500/45 bg-lime-950/40 px-2.5 py-1 text-lime-300">
+                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="sucesso">
                                   <AssimilationGlyph kind="sucesso" /> {sumS} Sucesso{sumS === 1 ? "" : "s"}
                                 </span>
-                                <span className="rounded-lg border border-sky-400/45 bg-sky-950/40 px-2.5 py-1 text-sky-300">
+                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="adaptacao">
                                   <AssimilationGlyph kind="adaptacao" /> {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
                                 </span>
-                                <span className="rounded-lg border border-rose-500/45 bg-rose-950/40 px-2.5 py-1 text-rose-300">
+                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="pressao">
                                   <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
                                 </span>
                               </div>
@@ -1929,7 +1961,7 @@ function StandardDiceDrawer({
                                           d.sucesso > 0
                                             ? "text-lime-300"
                                             : d.adaptacao > 0
-                                              ? "text-sky-300"
+                                              ? "text-[#bac89e]"
                                               : d.pressao > 0
                                                 ? "text-rose-300"
                                                 : "text-[var(--text-muted)]"
@@ -1953,7 +1985,7 @@ function StandardDiceDrawer({
                                       +1 Manter (Empenho)
                                     </button>
                                   )}
-                                  <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
+                                  <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="assim-cta-primary max-w-fit">
                                     Confirmar Seleção
                                   </button>
                                 </div>

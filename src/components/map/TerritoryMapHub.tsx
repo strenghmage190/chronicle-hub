@@ -640,7 +640,10 @@ export function TerritoryMapHub() {
       setLivePing(ping);
     });
     const u10 = subscribeMapCamera(campaign.id, (camera) => {
-      if (!camera) return;
+      if (!camera) {
+        lastCameraSeqRef.current ??= 0;
+        return;
+      }
       if (lastCameraSeqRef.current === null) {
         lastCameraSeqRef.current = camera.seq;
         return;
@@ -648,8 +651,8 @@ export function TerritoryMapHub() {
       if (camera.seq <= lastCameraSeqRef.current) return;
       lastCameraSeqRef.current = camera.seq;
       if (camera.triggeredBy === user?.uid) return;
-      if (!isStoryteller && isPlayerCartographyOnly) return;
       const targetMapId = normalizeMapId(camera.mapId);
+      if (!isStoryteller && isPlayerCartographyOnly && targetMapId !== "player_map") return;
       setActiveMapId(targetMapId);
       setFocusTarget({
         lat: camera.lat,
@@ -903,6 +906,7 @@ export function TerritoryMapHub() {
         setCreateMenuOpen(false);
       } else if (k === "p") {
         setPlacingMode("pin");
+        if (isPlayerMapView) setPlayerMapToolTab("explore");
         setCreateMenuOpen(false);
       } else if (k === "t" && canEditCurrentMap) {
         setPlacingMode("label");
@@ -2256,25 +2260,6 @@ export function TerritoryMapHub() {
           />}
         </div>
 
-        {isPlayerMapView && campaign.system === "assimilacao" && groupSheet ? (
-          <RefugeResourceRadar
-            groupSheet={groupSheet}
-            hexes={hexes}
-            pins={pins}
-            expeditions={expeditions}
-            highlightedResource={highlightedResource}
-            hoursPerHex={hoursPerHex}
-            onToggleResource={setHighlightedResource}
-            onCycleHoursPerHex={() =>
-              setHoursPerHex((h) => (h === 1 ? 2 : h === 2 ? 4 : 1))
-            }
-            onOpenExpeditions={() => {
-              setExpeditionInitialDest("");
-              setExpeditionModalOpen(true);
-            }}
-          />
-        ) : null}
-
         {isPlayerMapView && selectedHexTarget && !selectedPin && !selectedZone && !selectedRoute && !selectedLabel ? (
           <HexInspectorPanel
             key={selectedHexTarget.key}
@@ -2316,12 +2301,19 @@ export function TerritoryMapHub() {
           />
         ) : null}
 
-        {/* Top Floating HUD Bar — 1 clean row */}
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-          <div className="pointer-events-auto hidden min-w-0 items-center gap-2 rounded-xl border sm:flex border-[var(--border)] bg-[var(--bg-surface)]/95 px-2.5 py-1.5 shadow-xl">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-950/60 text-rose-400">
-              <Compass className="h-4 w-4" />
-            </div>
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5">
+          <div className="pointer-events-auto flex min-w-0 w-fit max-w-full items-center gap-1.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] py-0.5 pr-2 shadow-lg">
+            <button
+              type="button"
+              onClick={() => setListOpen((open) => !open)}
+              aria-label={listOpen ? "Recolher painel do mapa" : "Abrir painel do mapa"}
+              aria-expanded={listOpen}
+              aria-controls="map-legend-panel"
+              title={listOpen ? "Recolher painel do mapa" : "Abrir lista e legenda"}
+              className="btn-ghost-glass grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-control)] sm:h-8 sm:w-8"
+            >
+              <List className="h-4 w-4" />
+            </button>
             {activeMapId === "main" ? (
               <div className="hidden min-w-0 flex-col sm:flex">
                 <span className="text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
@@ -2332,14 +2324,9 @@ export function TerritoryMapHub() {
                 </strong>
               </div>
             ) : isPlayerMapView ? (
-              <div className="hidden min-w-0 flex-col sm:flex">
-                <span className="text-[9px] font-semibold tracking-wider text-amber-300/90 uppercase">
-                  Caderno de Exploração
-                </span>
-                <strong className="font-display truncate text-xs text-[var(--text-primary)]">
-                  Mapa dos Jogadores
-                </strong>
-              </div>
+              <h2 className="font-display truncate text-xs" title="Caderno de Exploração">
+                Caderno de Exploração
+              </h2>
             ) : (
               <div className="flex min-w-0 items-center gap-1.5 text-xs">
                 <DoorOpen className="h-3.5 w-3.5 shrink-0 text-amber-400" />
@@ -2440,6 +2427,17 @@ export function TerritoryMapHub() {
               </>
             ) : null}
 
+            {isStoryteller ? (
+              <button
+                type="button"
+                onClick={() => void handlePullTableGaze()}
+                className="btn-ghost-glass grid h-8 w-8 place-items-center rounded-[var(--radius-control)] text-[var(--accent)]"
+                title="Puxar olhar da mesa (sincronizar câmera)"
+                aria-label="Puxar câmera da mesa"
+              >
+                <Eye className="h-4 w-4" />
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => setIsFullscreen((prev) => !prev)}
@@ -2906,15 +2904,36 @@ export function TerritoryMapHub() {
               </div>
             ) : null}
           </div>
+          <div className="col-span-2 min-w-0 empty:hidden">
+            {isPlayerMapView && campaign.system === "assimilacao" && groupSheet ? (
+              <RefugeResourceRadar
+                groupSheet={groupSheet}
+                hexes={hexes}
+                pins={pins}
+                expeditions={expeditions}
+                highlightedResource={highlightedResource}
+                hoursPerHex={hoursPerHex}
+                onToggleResource={setHighlightedResource}
+                onCycleHoursPerHex={() =>
+                  setHoursPerHex((h) => (h === 1 ? 2 : h === 2 ? 4 : 1))
+                }
+                onOpenExpeditions={() => {
+                  setExpeditionInitialDest("");
+                  setExpeditionModalOpen(true);
+                }}
+              />
+            ) : null}
+          </div>
         </div>
 
         {/* Collapsible Left Panel (Legend / List / Wiki Dossier + Filters + Manage Layers) */}
         <section
+          id="map-legend-panel"
+          hidden={!listOpen}
           className={cn(
-            "pointer-events-auto absolute z-[500] flex flex-col rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 shadow-2xl transition-[width,height] duration-200",
-            listOpen
-              ? "top-16 bottom-24 left-3 w-[264px] max-w-[calc(100vw-24px)]"
-              : "top-16 left-3 h-[42px] w-[42px] items-center justify-center p-1"
+            "pointer-events-auto absolute bottom-28 left-3 z-[490] w-[264px] max-w-[calc(100%-24px)] flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] shadow-xl",
+            isPlayerMapView && campaign.system === "assimilacao" && groupSheet ? "top-28 sm:top-24" : "top-16",
+            listOpen && "flex"
           )}
         >
           {listOpen ? (
@@ -3260,7 +3279,7 @@ export function TerritoryMapHub() {
                                       [layer.id]: !prev[layer.id],
                                     }))
                                   }
-                                  className="h-3.5 w-3.5 accent-[#b83f55]"
+                                  className="h-3.5 w-3.5 accent-[var(--accent)]"
                                 />
                                 <span className={cn(locked && "opacity-60")}>{layer.label}</span>
                               </label>
@@ -3296,21 +3315,12 @@ export function TerritoryMapHub() {
                 </>
               )}
             </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setListOpen(true)}
-              aria-label="Abrir painel do mapa"
-              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-            >
-              <List className="h-4 w-4" />
-            </button>
-          )}
+          ) : null}
         </section>
 
         {/* Bottom-Center Icon Dock (Felt + LegendKeeper style) */}
-        {isPlayerMapView && (placingMode === "none" || placingMode === "pin") ? (
-          <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-2 py-1 shadow-xl backdrop-blur-md md:bottom-16">
+        {isPlayerMapView && placingMode === "pin" ? (
+          <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 shadow-xl backdrop-blur-md md:bottom-16">
             <span className="hidden px-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase sm:inline">
               Carimbos
             </span>
@@ -3318,22 +3328,23 @@ export function TerritoryMapHub() {
               (cat) => {
                 const meta = PIN_CATEGORY_META[cat];
                 const Icon = meta.icon;
-                const active = placingMode === "pin" && pendingPinCategory === cat;
+                const active = pendingPinCategory === cat;
                 return (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => {
                       setPendingPinCategory(cat);
-                      setPlacingMode(active ? "none" : "pin");
                     }}
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition",
+                      "btn-ghost-glass inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-[var(--radius-control)] px-2 text-[11px] font-medium sm:h-7 sm:min-w-7",
                       active
-                        ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
+                        ? "bg-[var(--accent)]! text-[var(--accent-foreground)]!"
                         : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
                     )}
                     title={`Carimbo rápido: ${meta.label}`}
+                    aria-label={`Carimbo rápido: ${meta.label}`}
+                    aria-pressed={active}
                   >
                     <span className="inline-flex" style={{ color: active ? undefined : meta.defaultColor }}>
                       <Icon className="h-3.5 w-3.5" />
@@ -3577,19 +3588,6 @@ export function TerritoryMapHub() {
             <Ruler className="h-4 w-4" />
           </button>
 
-          {isStoryteller ? (
-            <>
-              <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--border)]" />
-              <button
-                type="button"
-                onClick={() => void handlePullTableGaze()}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-amber-400 transition hover:bg-white/5 hover:text-amber-300"
-                title="Puxar olhar da mesa (sincronizar câmera)"
-              >
-                <Eye className="h-4 w-4" />
-              </button>
-            </>
-          ) : null}
         </nav>
         )}
 
@@ -3955,7 +3953,7 @@ export function TerritoryMapHub() {
               <>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#d25a6f] shadow-[0_0_8px_#b83f55]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
                     {PIN_CATEGORY_META[selectedPin.category].shortLabel}
                   </span>
                   <button
@@ -4156,7 +4154,7 @@ export function TerritoryMapHub() {
                                 className={cn(
                                   "rounded-md border py-1 text-[10px] font-semibold transition",
                                   currentMode === opt.id
-                                    ? "border-[#d25a6f] bg-[#9f3448] text-white"
+                                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                                     : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
                                 )}
                               >
@@ -4521,7 +4519,7 @@ export function TerritoryMapHub() {
                       }
                       clearSelections();
                     }}
-                    className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
+                    className="btn-accent rounded-[var(--radius-control)] px-3 py-1.5 text-[10px] font-semibold"
                   >
                     Concluído
                   </button>
@@ -4778,7 +4776,7 @@ export function TerritoryMapHub() {
                             isVisible: e.target.checked,
                           })
                         }
-                        className="h-3.5 w-3.5 accent-[#b83f55]"
+                        className="h-3.5 w-3.5 accent-[var(--accent)]"
                       />
                     </label>
                   </>
@@ -4868,7 +4866,7 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
+                    className="btn-accent rounded-[var(--radius-control)] px-3 py-1.5 text-[10px] font-semibold"
                   >
                     Concluído
                   </button>
@@ -5004,7 +5002,7 @@ export function TerritoryMapHub() {
                             weight: Number(e.target.value),
                           })
                         }
-                        className="w-full accent-[#b83f55]"
+                        className="w-full accent-[var(--accent)]"
                       />
                     </div>
 
@@ -5038,7 +5036,7 @@ export function TerritoryMapHub() {
                               directional: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 accent-[#b83f55]"
+                          className="h-3.5 w-3.5 accent-[var(--accent)]"
                         />
                       </label>
                       <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
@@ -5051,7 +5049,7 @@ export function TerritoryMapHub() {
                               isVisible: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 accent-[#b83f55]"
+                          className="h-3.5 w-3.5 accent-[var(--accent)]"
                         />
                       </label>
                     </div>
@@ -5130,7 +5128,7 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
+                    className="btn-accent rounded-[var(--radius-control)] px-3 py-1.5 text-[10px] font-semibold"
                   >
                     Concluído
                   </button>
@@ -5225,7 +5223,7 @@ export function TerritoryMapHub() {
                           className={cn(
                             "rounded-md border py-1 text-[10px] font-semibold uppercase",
                             selectedLabel.size === sz
-                              ? "border-[#d25a6f] bg-[#9f3448] text-white"
+                              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                               : "border-[var(--border)] text-[var(--text-secondary)]"
                           )}
                         >
@@ -5245,7 +5243,7 @@ export function TerritoryMapHub() {
                           className={cn(
                             "rounded-md border py-1 text-[10px] font-semibold capitalize",
                             selectedLabel.font === ft
-                              ? "border-[#d25a6f] bg-[#9f3448] text-white"
+                              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                               : "border-[var(--border)] text-[var(--text-secondary)]"
                           )}
                         >
@@ -5265,7 +5263,7 @@ export function TerritoryMapHub() {
                               outline: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 accent-[#b83f55]"
+                          className="h-3.5 w-3.5 accent-[var(--accent)]"
                         />
                       </label>
                       <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
@@ -5278,7 +5276,7 @@ export function TerritoryMapHub() {
                               isVisible: e.target.checked,
                             })
                           }
-                          className="h-3.5 w-3.5 accent-[#b83f55]"
+                          className="h-3.5 w-3.5 accent-[var(--accent)]"
                         />
                       </label>
                     </div>
@@ -5303,7 +5301,7 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
+                    className="btn-accent rounded-[var(--radius-control)] px-3 py-1.5 text-[10px] font-semibold"
                   >
                     Concluído
                   </button>

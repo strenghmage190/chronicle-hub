@@ -27,7 +27,7 @@ import { Trackers } from "./Trackers";
 import { DiceTray, Collection } from "./Collection";
 import { Primitives, Encounter } from "./Primitives";
 import { Abyss } from "./Abyss";
-import { FeedPreview, MissionsPreview, ProjectionPreview, TablePreview, WorldPreview } from "./LivePreviews";
+import { FeedPreview, MissionsPreview, MomentsPreview, ProjectionPreview, TablePreview, WorldPreview } from "./LivePreviews";
 import { BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 
 import { AssetBrowser, ShellMap } from "./StudioTools";
@@ -148,7 +148,7 @@ const specs = [
       "HungerTracker, ThreeStateTracker, HumanityTracker",
       "DotRating, V20HealthTrack",
       "OrdemBar, TrackerSymbol, PowerAccordionRow",
-      "TugOfWar, HealthBands",
+      "TugOfWar, HealthBands, MutationMap, AssimilacaoPocket",
       "GenericResources, GenericGauge, applyGenericResourceDelta",
     ],
   },
@@ -208,6 +208,7 @@ const specs = [
   { group: 9, component: "MissionsPreview", file: "LivePreviews", refs: ["BeyondersMissions, BeyondersMissionBoard"] },
   { group: 9, component: "ProjectionPreview", file: "LivePreviews", refs: ["SceneProjectionDialog, SpotlightView"] },
   { group: 10, component: "WorldPreview", file: "LivePreviews", refs: ["FogSeal, SecretNotesView, GroupHero, WorldInfobox, MentionText"] },
+  { group: 10, component: "MomentsPreview", file: "LivePreviews", refs: ["DiaryMoments, SessionMomentsView"] },
 ];
 const ids: CampaignSystem[] = [
   "beyonders",
@@ -279,6 +280,7 @@ const previews: Record<string, ComponentType<{ system: CampaignSystem; theme: Ca
   MissionsPreview,
   ProjectionPreview,
   WorldPreview,
+  MomentsPreview,
 };
 function Showcase({
   spec,
@@ -505,6 +507,7 @@ export function ChronicleDevKit({
     "Missões e formulário rápido",
     "Projetar cenário e Spotlight",
     "Névoa, verbetes, menções e organização",
+    "Mural de Momentos",
   ];
   const norm = (v: string) =>
     v

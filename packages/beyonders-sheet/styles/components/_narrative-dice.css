@@ -3631,3 +3631,27 @@ div.narrative-dice-modal-overlay div.narrative-dice-modal {
     font-size: 0.88rem;
 }
 }
+
+.fate-loom-setup .loom-skill-search {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .45rem .7rem;
+    margin-bottom: .45rem;
+}
+.fate-loom-setup .loom-skills-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)) !important;
+}
+.loom-skills-list .loom-option-item.compact {
+    height: auto;
+    min-height: 2.75rem;
+    gap: .65rem;
+    padding: .35rem .6rem;
+    text-align: start;
+}
+.loom-skills-list .loom-option-name {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+.loom-skills-list .dice-badge { flex: none; }

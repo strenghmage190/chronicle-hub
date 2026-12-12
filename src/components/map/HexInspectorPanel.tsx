@@ -188,261 +188,264 @@ export function HexInspectorPanel({
         </button>
       </div>
 
-      {refugeControls}
-
-      <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 flex flex-1 flex-col gap-3">
-        <div className="space-y-1">
-          <label className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Nome do setor (opcional)
-          </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={120}
-            placeholder={isRefuge ? refugeName || "Refúgio" : "Ex.: Supermercado Alagado"}
-            className="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Bioma / Terreno
-          </span>
-          <div className="grid grid-cols-2 gap-1">
-            {availableBiomes.map((b) => {
-              const active = biome === b.id;
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => setBiome(b.id)}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-[11px] font-medium transition",
-                    b.id === "refuge" && "col-span-2",
-                    active
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                      : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
-                  )}
-                >
-                  <span
-                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
-                    style={{
-                      backgroundColor: b.fillColor,
-                      border: `1px solid ${b.borderColor}`,
-                      color: b.accentColor,
-                    }}
-                    dangerouslySetInnerHTML={{ __html: b.svg }}
-                  />
-                  <span className="truncate">{b.shortLabel}</span>
-                </button>
-              );
-            })}
+      <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 flex min-h-0 flex-1 flex-col gap-3">
+        <div className="chronicle-scroll min-h-0 flex-1 space-y-3 overflow-y-auto">
+          {refugeControls}
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-[var(--text-secondary)]">
+              Nome do setor (opcional)
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={120}
+              placeholder={isRefuge ? refugeName || "Refúgio" : "Ex.: Supermercado Alagado"}
+              className="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs"
+            />
           </div>
-        </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
+          <div className="space-y-1">
             <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-              Recursos encontrados
-            </span>
-            <button
-              type="button"
-              onClick={() => setLooted((v) => !v)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
-                looted
-                  ? "border-rose-500/50 bg-rose-950/60 text-rose-200"
-                  : "border-[var(--border)] text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-            >
-              <PackageCheck className="h-3 w-3" />
-              {looted ? "Saqueado" : "Marcar Saqueado"}
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {HEX_RESERVE_KEYS.map((key) => {
-              const rMeta = HEX_RESERVE_META[key];
-              const status = resources[key];
-              const stMeta = status ? HEX_RESOURCE_STATUS_META[status] : null;
-              return (
-                <div
-                  key={key}
-                  className={cn(
-                    "flex items-center justify-between gap-1 rounded-lg border px-2 py-1 transition",
-                    status
-                      ? "border-white/20 bg-white/[0.04]"
-                      : "border-[var(--border)] opacity-75 hover:opacity-100"
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleToggleResource(key)}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-[11px] font-medium text-[var(--text-primary)]"
-                    title={status ? `Remover ${rMeta.label}` : `Adicionar ${rMeta.label}`}
-                  >
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: rMeta.color }}
-                    />
-                    <span className="truncate">{rMeta.label}</span>
-                  </button>
-                  {status && stMeta ? (
-                    <button
-                      type="button"
-                      onClick={() => handleCycleResource(key)}
-                      className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase transition hover:brightness-110"
-                      style={{
-                        backgroundColor: `${stMeta.color}22`,
-                        color: stMeta.color,
-                      }}
-                      title="Alternar disponibilidade"
-                    >
-                      {stMeta.shortLabel}
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1">
-            <span className="text-[11px] font-medium text-[var(--text-secondary)]">Certeza</span>
-            <div className="grid grid-cols-2 gap-1">
-              {(
-                [
-                  { id: "confirmed", label: "Confirm." },
-                  { id: "rumor", label: "Rumor ?" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setCertainty(opt.id)}
-                  className={cn(
-                    "rounded-md border py-1 text-[10px] font-semibold transition",
-                    certainty === opt.id
-                      ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
-                      : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
-              <ShieldAlert className="h-3 w-3" />
-              Perigo
+              Bioma / Terreno
             </span>
             <div className="grid grid-cols-2 gap-1">
-              {(["safe", "caution", "dangerous", "deadly"] as MapHexDanger[]).map((d) => {
-                const dm = HEX_DANGER_META[d];
-                const active = danger === d;
+              {availableBiomes.map((b) => {
+                const active = biome === b.id;
                 return (
                   <button
-                    key={d}
+                    key={b.id}
                     type="button"
-                    onClick={() => setDanger(d)}
+                    onClick={() => setBiome(b.id)}
                     className={cn(
-                      "rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition",
+                      "flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-[11px] font-medium transition",
                       active
-                        ? "border-white/40 bg-white/15 text-[var(--text-primary)]"
-                        : "border-[var(--border)] text-[var(--text-muted)] hover:bg-white/5"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                        : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
                     )}
-                    style={active ? { borderColor: dm.color, color: dm.color } : undefined}
                   >
-                    {dm.label}
+                    <span
+                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
+                      style={{
+                        backgroundColor: b.fillColor,
+                        border: `1px solid ${b.borderColor}`,
+                        color: b.accentColor,
+                      }}
+                      dangerouslySetInnerHTML={{ __html: b.svg }}
+                    />
+                    <span className="truncate">{b.shortLabel}</span>
                   </button>
                 );
               })}
             </div>
           </div>
-        </div>
 
-        <div className="space-y-1">
-          <label className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Notas rápidas
-          </label>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={2}
-            maxLength={2000}
-            placeholder="Vestígios, perigos, atalhos..."
-            className="input-dark w-full resize-none rounded-lg px-2.5 py-1.5 text-xs"
-          />
-        </div>
-
-        {onRollExplore && onExpandPointcrawl && onOpenExpedition ? (
-          <div className="space-y-1.5 border-t border-[var(--border)] pt-2.5">
-            <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-              Ações de Mesa
-            </span>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                Recursos encontrados
+              </span>
+              <button
+                type="button"
+                onClick={() => setLooted((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
+                  looted
+                    ? "border-rose-500/50 bg-rose-950/60 text-rose-200"
+                    : "border-[var(--border)] text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                )}
+              >
+                <PackageCheck className="h-3 w-3" />
+                {looted ? "Saqueado" : "Marcar Saqueado"}
+              </button>
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => onRollExplore("map", effectiveTitle)}
-                className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
-                title="Rolar Percepção + Geografia"
-              >
-                <Dices className="h-3.5 w-3.5 text-amber-300" />
-                <span className="truncate">Mapear</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onRollExplore("track", effectiveTitle)}
-                className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
-                title="Rolar Sagacidade + Sobrevivência"
-              >
-                <Compass className="h-3.5 w-3.5 text-amber-300" />
-                <span className="truncate">Rastrear</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const center = axialToLatLng(coords.q, coords.r);
-                  onExpandPointcrawl({
-                    label: effectiveTitle,
-                    lat: center.lat,
-                    lng: center.lng,
-                  });
-                }}
-                className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
-              >
-                <GitBranch className="h-3.5 w-3.5 text-amber-300" />
-                <span className="truncate">+ Expandir</span>
-              </button>
-              {canExpedition && !isRefuge ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenExpedition(effectiveTitle, `${coords.q}_${coords.r}`)}
-                  className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
-                >
-                  <Compass className="h-3.5 w-3.5 text-rose-300" />
-                  <span className="truncate">Expedição</span>
-                </button>
-              ) : null}
+              {HEX_RESERVE_KEYS.map((key) => {
+                const rMeta = HEX_RESERVE_META[key];
+                const status = resources[key];
+                const stMeta = status ? HEX_RESOURCE_STATUS_META[status] : null;
+                return (
+                  <div
+                    key={key}
+                    className={cn(
+                      "flex items-center justify-between gap-1 rounded-lg border px-2 py-1 transition",
+                      status
+                        ? "border-white/20 bg-white/[0.04]"
+                        : "border-[var(--border)] opacity-75 hover:opacity-100"
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleToggleResource(key)}
+                      className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-[11px] font-medium text-[var(--text-primary)]"
+                      title={status ? `Remover ${rMeta.label}` : `Adicionar ${rMeta.label}`}
+                    >
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: rMeta.color }}
+                      />
+                      <span className="truncate">{rMeta.label}</span>
+                    </button>
+                    {status && stMeta ? (
+                      <button
+                        type="button"
+                        onClick={() => handleCycleResource(key)}
+                        className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase transition hover:brightness-110"
+                        style={{
+                          backgroundColor: `${stMeta.color}22`,
+                          color: stMeta.color,
+                        }}
+                        title="Alternar disponibilidade"
+                      >
+                        {stMeta.shortLabel}
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </div>
-        ) : null}
 
-        {onPublishTerrain && hex ? (
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onPublishTerrain}
-            className="btn-ghost-glass rounded-[var(--radius-control)] px-3 py-2 text-xs font-semibold"
-          >
-            Revelar terreno aos jogadores
-          </button>
-        ) : null}
+          <details key={coords.q + "_" + coords.r} className="space-y-2">
+            <summary className="cursor-pointer text-xs font-medium text-[var(--text-secondary)]">Detalhes do setor</summary>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <span className="text-[11px] font-medium text-[var(--text-secondary)]">Certeza</span>
+                <div className="grid grid-cols-2 gap-1">
+                  {(
+                    [
+                      { id: "confirmed", label: "Confirm." },
+                      { id: "rumor", label: "Rumor ?" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setCertainty(opt.id)}
+                      className={cn(
+                        "rounded-md border py-1 text-[10px] font-semibold transition",
+                        certainty === opt.id
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                          : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-        <div className="mt-auto flex items-center gap-2 border-t border-[var(--border)] pt-2.5">
+              <div className="space-y-1">
+                <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                  <ShieldAlert className="h-3 w-3" />
+                  Perigo
+                </span>
+                <div className="grid grid-cols-2 gap-1">
+                  {(["safe", "caution", "dangerous", "deadly"] as MapHexDanger[]).map((d) => {
+                    const dm = HEX_DANGER_META[d];
+                    const active = danger === d;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setDanger(d)}
+                        className={cn(
+                          "rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition",
+                          active
+                            ? "border-white/40 bg-white/15 text-[var(--text-primary)]"
+                            : "border-[var(--border)] text-[var(--text-muted)] hover:bg-white/5"
+                        )}
+                        style={active ? { borderColor: dm.color, color: dm.color } : undefined}
+                      >
+                        {dm.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-[var(--text-secondary)]">
+                Notas rápidas
+              </label>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                maxLength={2000}
+                placeholder="Vestígios, perigos, atalhos..."
+                className="input-dark w-full resize-none rounded-lg px-2.5 py-1.5 text-xs"
+              />
+            </div>
+          </details>
+
+          {!isFrontier && onRollExplore && onExpandPointcrawl && onOpenExpedition ? (
+            <div className="space-y-1.5 border-t border-[var(--border)] pt-2.5">
+              <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                Ações de Mesa
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onRollExplore("map", effectiveTitle)}
+                  className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
+                  title="Rolar Percepção + Geografia"
+                >
+                  <Dices className="h-3.5 w-3.5 text-amber-300" />
+                  <span className="truncate">Mapear</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRollExplore("track", effectiveTitle)}
+                  className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
+                  title="Rolar Sagacidade + Sobrevivência"
+                >
+                  <Compass className="h-3.5 w-3.5 text-amber-300" />
+                  <span className="truncate">Rastrear</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const center = axialToLatLng(coords.q, coords.r);
+                    onExpandPointcrawl({
+                      label: effectiveTitle,
+                      lat: center.lat,
+                      lng: center.lng,
+                    });
+                  }}
+                  className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
+                >
+                  <GitBranch className="h-3.5 w-3.5 text-amber-300" />
+                  <span className="truncate">+ Expandir</span>
+                </button>
+                {canExpedition && !isRefuge ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenExpedition(effectiveTitle, `${coords.q}_${coords.r}`)}
+                    className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
+                  >
+                    <Compass className="h-3.5 w-3.5 text-rose-300" />
+                    <span className="truncate">Expedição</span>
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {onPublishTerrain && hex ? (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onPublishTerrain}
+              className="btn-ghost-glass rounded-[var(--radius-control)] px-3 py-2 text-xs font-semibold"
+            >
+              Revelar terreno aos jogadores
+            </button>
+          ) : null}
+
+        </div>
+        <div className="shrink-0 flex items-center gap-2 border-t border-[var(--border)] pt-2.5">
           {!isFrontier && !isRefuge && canDelete ? (
             <button
               type="button"

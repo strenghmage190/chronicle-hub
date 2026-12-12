@@ -12,6 +12,17 @@ import {
   SelecaoPool,
 } from './types';
 
+interface SkillOption {
+  name: string;
+  level?: number;
+  pts?: number;
+  points?: number;
+}
+
+function searchText(text: string) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+}
+
 interface SetupPhaseProps {
   modo: ModoNarrativeRoller;
   nomeMaestria: string;
@@ -130,6 +141,14 @@ export const SetupPhase: React.FC<SetupPhaseProps> = ({
   modificadorDados = 0,
   onSetModificadorDados,
 }) => {
+  const [skillQuery, setSkillQuery] = React.useState('');
+  const storedSkills = agentData?.habilidades;
+  const skills: SkillOption[] = Array.isArray(storedSkills)
+    ? storedSkills
+    : Object.values(storedSkills ?? {}).flatMap(group => Array.isArray(group) ? group : []);
+  const query = searchText(skillQuery);
+  const visibleSkills = skills.filter(skill => searchText(skill.name).includes(query));
+  const skillBonus = (selectedRollSkillBonus || 0) + (sefirahAutoModifiers?.autoBonusPericia || 0);
   const attrs = agentData?.attributes || {};
   const safeRollBuffOptions = Array.isArray(rollBuffOptions) ? rollBuffOptions : [];
   const atributosDisponiveis: Array<{ key: string; label: string; value: number }> = [
@@ -512,78 +531,37 @@ export const SetupPhase: React.FC<SetupPhaseProps> = ({
                 </div>
               </div>
 
-              <div className="loom-option-list grid-list grid-3 custom-scroll">
-                {agentData?.habilidades ? (
-                  Array.isArray(agentData.habilidades) ? (
-                    agentData.habilidades.map((skill: any) => {
-                      const skillQty = Number(skill.level ?? skill.pts ?? skill.points ?? 0);
-                      return (
-                        <div
-                          key={skill.name}
-                          className={`loom-option-item compact method ${periciaSelecionada?.nome === skill.name ? 'selected' : ''}`}
-                          onClick={() => {
-                            onSelecionarPericia({
-                              nome: skill.name,
-                              tipo: 'd10',
-                              quantidade: skillQty,
-                            });
-                            if (invocarPoder) {
-                              onSelecionarAtributo2(null);
-                            }
-                          }}
-                        >
-                          <span className="loom-option-name">{skill.name}</span>
-                          <span className="loom-option-value dice-badge">
-                            {skillQty > 0 ? skillQty : ''}
-                            {(selectedRollSkillBonus || 0) + (sefirahAutoModifiers?.autoBonusPericia || 0) > 0 && (
-                              <span className="bonus-qty" style={{ color: '#fbbf24', marginLeft: '2px' }}>
-                                +{(selectedRollSkillBonus || 0) + (sefirahAutoModifiers?.autoBonusPericia || 0)}
-                              </span>
-                            )}
-                            {lutarSangrando ? 'd12' : 'd10'}
-                          </span>
-                        </div>
-                      );
-                    })
-                  ) : typeof agentData.habilidades === 'object' ? (
-                    Object.entries(agentData.habilidades).map(([, skills]: any) => {
-                      if (!Array.isArray(skills)) return null;
-                      return skills.map((skill: any) => {
-                        const skillQty = Number(skill.level ?? skill.pts ?? skill.points ?? 0);
-                        return (
-                          <div
-                            key={skill.name}
-                            className={`loom-option-item compact method ${periciaSelecionada?.nome === skill.name ? 'selected' : ''}`}
-                            onClick={() => {
-                              onSelecionarPericia({
-                                nome: skill.name,
-                                tipo: 'd10',
-                                quantidade: skillQty,
-                              });
-                              if (invocarPoder) {
-                                onSelecionarAtributo2(null);
-                              }
-                            }}
-                          >
-                            <span className="loom-option-name">{skill.name}</span>
-                            <span className="loom-option-value dice-badge">
-                              {skillQty > 0 ? skillQty : ''}
-                              {(selectedRollSkillBonus || 0) + (sefirahAutoModifiers?.autoBonusPericia || 0) > 0 && (
-                                <span className="bonus-qty" style={{ color: '#fbbf24', marginLeft: '2px' }}>
-                                  +{(selectedRollSkillBonus || 0) + (sefirahAutoModifiers?.autoBonusPericia || 0)}
-                                </span>
-                              )}
-                              {lutarSangrando ? 'd12' : 'd10'}
-                            </span>
-                          </div>
-                        );
-                      });
-                    })
-                  ) : null
-                ) : (
-                  <div className="loom-skill-hint">
-                    {agentData ? "Ajuste os dados de perícia abaixo." : "Mesa livre: ajuste os dados de perícia abaixo ou escolha uma ficha no topo."}
-                  </div>
+              {skills.length > 0 && (
+                <input type="search" aria-label="Buscar perícia" placeholder="Buscar perícia"
+                  className="input-dark loom-skill-search" value={skillQuery}
+                  onChange={event => setSkillQuery(event.target.value)} />
+              )}
+              <div className="loom-option-list grid-list loom-skills-list custom-scroll">
+                {visibleSkills.map(skill => {
+                  const quantity = Number(skill.level ?? skill.pts ?? skill.points ?? 0);
+                  const selected = periciaSelecionada?.nome === skill.name;
+                  return (
+                    <button key={skill.name} type="button" aria-pressed={selected}
+                      className={`loom-option-item compact method ${selected ? 'selected' : ''}`}
+                      onClick={() => {
+                        onSelecionarPericia({ nome: skill.name, tipo: 'd10', quantidade: quantity });
+                        if (invocarPoder) onSelecionarAtributo2(null);
+                      }}>
+                      <span className="loom-option-name">{skill.name}</span>
+                      <span className="loom-option-value dice-badge">
+                        {quantity > 0 ? quantity : ''}
+                        {skillBonus > 0 && <span className="bonus-qty gold">+{skillBonus}</span>}
+                        {lutarSangrando ? 'd12' : 'd10'}
+                      </span>
+                    </button>
+                  );
+                })}
+                {!visibleSkills.length && (
+                  <p className="loom-skill-hint" role="status">
+                    {skills.length ? 'Nenhuma perícia encontrada.' : agentData
+                      ? 'Ajuste os dados de perícia abaixo.'
+                      : 'Mesa livre: ajuste os dados de perícia abaixo ou escolha uma ficha no topo.'}
+                  </p>
                 )}
               </div>
 

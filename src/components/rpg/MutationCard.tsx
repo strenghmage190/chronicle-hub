@@ -206,11 +206,13 @@ export function MutationAbilities({
   levels,
   ownedLevels = [],
   progressiveReveal = false,
+  visibleLevels,
   action,
 }: {
   levels: NonNullable<AssimilacaoMutationCatalogEntry["levels"]>;
   ownedLevels?: number[];
   progressiveReveal?: boolean;
+  visibleLevels?: readonly number[];
   action?: (level: number) => ReactNode;
 }) {
   const [probedLevels, setProbedLevels] = useState<number[]>([]);
@@ -221,6 +223,7 @@ export function MutationAbilities({
 
   return levels.map((ability, i) => {
     const levelNumber = i + 1;
+    if (visibleLevels && !visibleLevels.includes(levelNumber)) return null;
     const isOwned = ownedLevels.includes(levelNumber);
 
     if (progressiveReveal && !isOwned) {

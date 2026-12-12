@@ -6,6 +6,8 @@ import "./assim-sheet.css";
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   Backpack,
   BookOpen,
@@ -19,8 +21,11 @@ import {
   Plus,
   Sparkles,
   Sprout,
+  Smartphone,
+  Star,
   Target,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -48,16 +53,20 @@ import {
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
+import { publishSpotlight } from "@/lib/firebase/live";
 import {
+  adjustAssimilacaoPressureInSession,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
   manifestAssimilation,
+  setAssimilacaoFavoriteRoll,
   updateAssimilacaoFields,
 } from "@/lib/firebase/characters";
 import {
 
   ASSIMILACAO_EQUIPMENT_PACKAGES,
+  ASSIMILACAO_FAVORITE_LIMIT,
   ASSIMILACAO_HEALTH_LEVELS,
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
@@ -69,11 +78,14 @@ import {
 
   formatMutationDescription,
   getAccumulatedMutationPressures,
+  getAcquiredMutationLevels,
   getHealthPerLevel,
   getNaturalRecoveryAmount,
   getTotalHealthMax,
   getTotalPendingDraws,
   normalizeAssimilacaoData,
+  sameAssimilacaoRoll,
+  type AssimilacaoFavoriteRoll,
   type AssimilacaoInstinctKey,
   type AssimilacaoMutationCategory,
   type AssimilacaoMutationItem,
@@ -86,6 +98,7 @@ import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { readAptitude, type Aptitude } from "@/components/dice/AssimilacaoPoolSelector";
 import { AssimilationLivingVines } from "./AssimilationLivingVines";
 import { AssimilationTugOfWarCard } from "./AssimilationTugOfWarCard";
+import { AssimilacaoFavoriteRolls, AssimilacaoPocket } from "./AssimilacaoPocket";
 import { HealthBands } from "./shared/AssimilationTrackers";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { cn } from "@/lib/utils";
@@ -108,6 +121,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const [tab, setTab] = useState<AssimTab>("traits");
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [organicEffects, setOrganicEffects] = useState(true);
+  const [pocketMode, setPocketMode] = useState(false);
+  const [savingFavorite, setSavingFavorite] = useState(false);
 
 
   // Dice builder selection
@@ -126,6 +141,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
 
 
   const [mapOpen, setMapOpen] = useState(false);
+  const [projectingAppearance, setProjectingAppearance] = useState(false);
   const [manifesting, setManifesting] = useState(false);
   const manifestLock = useRef(false);
   const mutationBaseRef = useRef<AssimilacaoMutationItem[] | null>(null);
@@ -286,25 +302,45 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const instDice = data.instincts[selInstinct] ?? 1;
   const { label: secondLabel, value: secondDice } = readAptitude(data, aptitude);
 
-  const handleRollSelectedPool = (useEmpenho = false, chosenAptitude = aptitude) => {
+  const handleRollSelectedPool = (useEmpenho = false, chosenAptitude = aptitude, chosenInstinct = selInstinct, autoRoll = false) => {
     if (memorial) return;
     const selected = readAptitude(data, chosenAptitude);
+    const label = ASSIMILACAO_INSTINCTS.find(({ key }) => key === chosenInstinct)?.label ?? chosenInstinct;
     requestDiceRoll({
-      label: `${instLabel} + ${selected.label}${useEmpenho ? " (+Empenho)" : ""}`,
+      label: `${label} + ${selected.label}${useEmpenho ? " (+Empenho)" : ""}`,
       characterId: character.id,
       characterName: character.name,
-      assimInstinct: selInstinct,
+      assimInstinct: chosenInstinct,
       assimAptitude: chosenAptitude,
-      assimD6: instDice,
+      assimD6: data.instincts[chosenInstinct] ?? 1,
       assimD10: selected.value,
       assimD12: 0,
       assimKeep: useEmpenho ? 2 : 1,
+      autoRoll,
     });
+  };
+
+  const rollFavorite = (roll: AssimilacaoFavoriteRoll) =>
+    handleRollSelectedPool(false, roll.aptitude, roll.instinct, true);
+  const selectedRoll = { instinct: selInstinct, aptitude };
+  const isFavorite = data.favoriteRolls.some((favorite) => sameAssimilacaoRoll(favorite, selectedRoll));
+  const favoritesFull = data.favoriteRolls.length >= ASSIMILACAO_FAVORITE_LIMIT;
+  const changeFavorite = async (roll: AssimilacaoFavoriteRoll, enabled: boolean) => {
+    if (!canEdit || savingFavorite) return;
+    setSavingFavorite(true);
+    try {
+      await setAssimilacaoFavoriteRoll(campaign.id, characterId, roll, enabled);
+    } catch (error) {
+      pushToast({ title: "Erro ao salvar favorita", description: formatFirebaseError(error), variant: "error" });
+    } finally {
+      setSavingFavorite(false);
+    }
   };
 
   const handleRollAssimilationTest = (overrideLevel?: number) => {
     if (memorial) return;
     const level = overrideLevel ?? data.assimilationLevel;
+    setTab("mutacoes");
     requestDiceRoll({
       label: `Teste de Assimilação (Nível ${level})`,
       characterId: character.id,
@@ -349,11 +385,40 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     }
   };
 
+  const patchMutationAnatomy = (
+    id: string,
+    fields: Partial<Pick<AssimilacaoMutationItem, "anatomicalZone" | "appearanceNote">>,
+  ) => patchData((previous) => ({
+    ...previous,
+    mutations: previous.mutations.map((mutation) => mutation.id === id ? { ...mutation, ...fields } : mutation),
+  }));
+
+  const projectMutationAppearance = async (mutation: AssimilacaoMutationItem) => {
+    const note = mutation.appearanceNote?.trim();
+    if (!isStoryteller || !user || projectingAppearance || !note) return;
+    setProjectingAppearance(true);
+    try {
+      await publishSpotlight(campaign.id, {
+        kind: "mutation",
+        title: mutation.name,
+        subtitle: character.name,
+        body: note,
+        triggeredBy: user.uid,
+      });
+      setMapOpen(false);
+    } catch (error) {
+      pushToast({ title: "Erro ao projetar mutação", description: formatFirebaseError(error), variant: "error" });
+    } finally {
+      setProjectingAppearance(false);
+    }
+  };
+
   const levelAction = (code: string, level: number) => {
     const card = mutationByCode.get(code);
     const ability = card?.levels[level-1];
     if (!ability) return null;
-    const owned = data.mutations.find(m => m.cardCode === code && m.name === card?.name)?.acquiredLevels?.includes(level);
+    const mutation = data.mutations.find(m => m.cardCode === code && m.name === card?.name);
+    const owned = getAcquiredMutationLevels(mutation).includes(level);
     if (owned) return <button type="button" disabled={!canEdit} className="btn-ghost-glass" onClick={() =>
       requestDiceRoll({label: ability.name, characterId, characterName: character.name, assimD6: 0, assimD10: 0, assimD12: 1, assimKeep: 1})}>✓ Adquirido · Rolar d12</button>;
     const meetsLevel = data.assimilationLevel >= ability.minimum;
@@ -855,6 +920,12 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           >
             {t.id === "secrets" ? <Lock className="mr-1 inline h-3 w-3" /> : null}
             {t.label}
+            {t.id === "mutacoes" && totalPendingDraws > 0 && (
+              <span className="font-mono-num ml-1 rounded-[var(--radius-badge)] bg-amber-950/60 px-1.5 py-0.5 text-amber-200">
+                <span className="sr-only">, cartas pendentes: </span>
+                {totalPendingDraws}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -1011,8 +1082,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       {/* Assimilações e mutações */}
       <section data-inactive={tab !== "mutacoes"} className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Dna className="h-4 w-4 text-[var(--text-secondary)]" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Dna className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
               <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
                 Assimilações & Mutações
               </h3>
@@ -1030,6 +1101,14 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMapOpen(true)}
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold sm:min-h-8"
+              >
+                <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Corpo anatômico
+              </button>
               {isStoryteller && canEdit ? (
                 <button
                   type="button"
@@ -1137,11 +1216,47 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 const card = mutationByCode.get(code);
                 if (!card || data.passedMutationCards.includes(code)) return null;
                 const acquiredLevels = data.mutations.find(m => m.cardCode === code && m.name === card.name)?.acquiredLevels;
-                return <MutationCard key={code} mutation={{...card, acquiredLevels}} progressiveReveal levelAction={n => levelAction(code,n)}
-                  actions={canEdit && <button className="btn-ghost-glass" disabled={manifesting} onClick={() => manifest({type:"pass",code})}>Passar carta</button>}/>;
+                return (
+                  <MutationCard
+                    key={code}
+                    mutation={{ ...card, acquiredLevels }}
+                    progressiveReveal
+                    levelAction={(level) => levelAction(code, level)}
+                    actions={canEdit && (
+                      <button
+                        type="button"
+                        disabled={manifesting}
+                        onClick={() => manifest({ type: "pass", code })}
+                        aria-label={`Passar carta ${card.name} (${code})`}
+                        className="btn-ghost-glass inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs font-semibold"
+                      >
+                        <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        Passar carta
+                      </button>
+                    )}
+                  />
+                );
               })}
             </div>
-            {data.passedMutationCards.map(code => <button key={code} className="btn-ghost-glass" disabled={!canEdit || manifesting} onClick={() => manifest({type:"restore",code})}>Retomar {code}</button>)}
+            {data.passedMutationCards.length > 0 && (
+              <div className="space-y-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
+                <h4 className="text-xs font-semibold text-[var(--text-secondary)]">Cartas passadas</h4>
+                <div className="flex flex-wrap gap-2">
+                  {data.passedMutationCards.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      disabled={!canEdit || manifesting}
+                      onClick={() => manifest({ type: "restore", code })}
+                      className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+                    >
+                      <ArchiveRestore className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Retomar <span className="font-mono-num">{code}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </>}
           <h3>Mutações adquiridas</h3>
           {(() => {
@@ -1414,6 +1529,19 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <span style={{ color: "var(--assim-moss)" }}>{secondLabel} ({secondDice}d10)</span>
             </p>
           </div>
+          {canEdit && (
+            <button
+              type="button"
+              className="btn-ghost-glass inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
+              aria-label="Fixar parada selecionada nas favoritas"
+              aria-pressed={isFavorite}
+              title={isFavorite ? "Remover favorita" : favoritesFull ? "Limite de cinco favoritas" : "Fixar parada selecionada"}
+              disabled={savingFavorite || (!isFavorite && favoritesFull)}
+              onClick={() => void changeFavorite(selectedRoll, !isFavorite)}
+            >
+              <Star className={cn("size-4 text-amber-300", isFavorite && "fill-current")} aria-hidden="true" />
+            </button>
+          )}
         </div>
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           <button
@@ -1635,22 +1763,40 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           arsenalAction={!memorial && <Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
           saveStatusText={memorial ? "Memorial · Somente leitura" : saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
+          toolbar={!memorial && <AssimilacaoFavoriteRolls
+            data={data}
+            onRoll={rollFavorite}
+            onRemove={canEdit ? (roll) => void changeFavorite(roll, false) : undefined}
+            saving={savingFavorite}
+          />}
+          mobileContent={!memorial && pocketMode ? <AssimilacaoPocket name={character.name} data={data} onRoll={rollFavorite} /> : undefined}
           headerStatus={
-            <button
-              type="button"
-              aria-pressed={organicEffects}
-              onClick={() => setOrganicEffects((v) => !v)}
-              title="Ativar ou desativar vinhas e esporos orgânicos"
-              className={cn(
-                "inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition",
-                organicEffects
-                  ? "border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/15 text-[var(--text-primary)]"
-                  : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)]"
-              )}
-            >
-              <Sprout className="h-3.5 w-3.5 text-[#84cc16]" />
-              <span className="hidden md:inline">Efeitos orgânicos</span>
-            </button>
+            <>
+              <button
+                type="button"
+                aria-pressed={organicEffects}
+                onClick={() => setOrganicEffects((v) => !v)}
+                title="Ativar ou desativar vinhas e esporos orgânicos"
+                className={cn(
+                  "inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition",
+                  pocketMode && "hidden lg:inline-flex",
+                  organicEffects
+                    ? "border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/15 text-[var(--text-primary)]"
+                    : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)]"
+                )}
+              >
+                <Sprout className="h-3.5 w-3.5 text-[#84cc16]" />
+                <span className="hidden md:inline">Efeitos orgânicos</span>
+              </button>
+              {!memorial && <button
+                type="button"
+                onClick={() => setPocketMode((open) => !open)}
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold lg:hidden"
+              >
+                <Smartphone className="size-4" aria-hidden="true" />
+                {pocketMode ? "Ficha completa" : "Ficha de Bolso"}
+              </button>}
+            </>
           }
           mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}
           onOpenTree={() => setMapOpen(true)}
@@ -1665,8 +1811,40 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       <MutationMap
         open={mapOpen}
         close={() => setMapOpen(false)}
+        specimen={{
+          name: character.name,
+          avatarUrl: character.avatarUrl,
+          generation: data.geracao || "Pós-Colapso",
+        }}
+        anatomyBody={data.anatomyBody}
         mutations={data.mutations}
         assimilationLevel={data.assimilationLevel}
+        pendingCards={totalPendingDraws}
+        hasHand={data.mutationHand.length > 0}
+        onChangeBody={canEdit ? (anatomyBody) => patchData((previous) => ({ ...previous, anatomyBody })) : undefined}
+        onChangeAppearance={canEdit ? (id, appearanceNote) => patchMutationAnatomy(id, { appearanceNote }) : undefined}
+        onProjectAppearance={isStoryteller ? (mutation) => void projectMutationAppearance(mutation) : undefined}
+        projectingAppearance={projectingAppearance}
+        onAdjustPressure={canEdit ? async (id, delta) => {
+          try {
+            await adjustAssimilacaoPressureInSession(campaign.id, characterId, id, delta);
+          } catch (error) {
+            pushToast({
+              title: "Erro ao ajustar Pressão",
+              description: formatFirebaseError(error),
+              variant: "error",
+            });
+          }
+        } : undefined}
+        onMoveMutation={canEdit ? (id, anatomicalZone) => patchMutationAnatomy(id, { anatomicalZone }) : undefined}
+        onOpenMutations={canEdit ? () => {
+          setMapOpen(false);
+          setTab("mutacoes");
+          if (totalPendingDraws === 0 && data.mutationHand.length === 0) {
+            setCompendiumMode("mutations");
+            setCompendiumOpen(true);
+          }
+        } : undefined}
         levelAction={levelAction}
       />
       <AssimilacaoCompendiumDrawer

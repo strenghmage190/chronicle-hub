@@ -6,6 +6,11 @@ export interface AssimilacaoArtAsset {
   height: number;
 }
 
+export const ASSIMILACAO_ANATOMY_SCANS = {
+  a: "/images/assimilacao/corpo-anatomico.webp",
+  b: "/images/assimilacao/corpo-anatomico-b.webp",
+} as const;
+
 export const ASSIMILACAO_ART_GALLERY: AssimilacaoArtAsset[] = [
   {
     "id": "arte-01",

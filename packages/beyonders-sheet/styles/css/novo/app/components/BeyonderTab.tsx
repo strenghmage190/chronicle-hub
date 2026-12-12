@@ -1227,7 +1227,7 @@ export const BeyonderTab = memo(function BeyonderTab({
                       {onOpenImprovementModal && (
                         <button
                           onClick={() => onOpenImprovementModal(pathName)}
-                          className="w-full py-2 rounded-xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white transition-all text-xs border border-red-500/30"
+                          className="lotm-btn-gold w-full min-h-11 px-3 py-2 text-xs"
                         >
                           + Comprar Habilidades de {pathName}
                         </button>
@@ -1772,7 +1772,7 @@ export const BeyonderTab = memo(function BeyonderTab({
             {onOpenImprovementModal && selectedPathway && (
               <button
                 onClick={() => onOpenImprovementModal(selectedPathway)}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white transition-all text-xs border border-red-500/30 shadow-lg shadow-red-900/20"
+                className="lotm-btn-gold w-full min-h-11 px-3 py-2 text-xs"
               >
                 + Comprar Habilidades de {selectedPathway}
               </button>

@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Activity,
+  AlertTriangle,
   Amphora,
   Antenna,
   Apple,
@@ -31,6 +32,8 @@ import {
   Mountain,
   Network,
   PawPrint,
+  Plus,
+  Projector,
   Rabbit,
   Radar,
   ScanEye,
@@ -48,16 +51,27 @@ import {
   TreeDeciduous,
   Trees,
   Turtle,
+  UserRound,
   Waves,
   Wheat,
   Wind,
   Worm,
 } from "lucide-react";
-import type { AssimilacaoMutationItem } from "@/lib/systems/assimilacao";
+import {
+  ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH,
+  getAccumulatedMutationPressures,
+  getAcquiredMutationLevels,
+  type AnatomicalZoneId,
+  type AssimilacaoAnatomyBody,
+  type AssimilacaoMutationItem,
+} from "@/lib/systems/assimilacao";
 import { mutationByCode } from "@/lib/compendium/assimilacao";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
+import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { MutationAbilities } from "./MutationCard";
+import { ASSIMILACAO_ANATOMY_SCANS } from "@/lib/systems/assimilacaoArt";
+import "./assim-anatomy.css";
 
 const ranks = [
   "A",
@@ -149,8 +163,6 @@ export function Specimen({ code }: { code: string }) {
   return <Icon size={62} strokeWidth={1.1} aria-hidden />;
 }
 
-export type AnatomicalZoneId = "head" | "torso" | "arms" | "legs" | "skin";
-
 interface AnatomicalZone {
   id: AnatomicalZoneId;
   shortLabel: string;
@@ -162,6 +174,8 @@ interface AnatomicalZone {
   rootPath: string;
   secondaryPaths: string[];
   tone: string;
+  side: "left" | "right";
+  groupY: number;
 }
 
 const ANATOMICAL_ZONES: AnatomicalZone[] = [
@@ -171,14 +185,16 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Cabeça / Sentidos",
     subtitle: "Percepção neural, córtex & receptores",
     examples: "Perspicaz · Disfásica · Entorpecida",
-    cx: 80,
-    cy: 26,
-    rootPath: "M80 92 C78 70, 74 52, 80 26",
+    cx: 74,
+    cy: 12,
+    rootPath: "M80 62 C78 42, 78 27, 74 12",
     secondaryPaths: [
-      "M80 62 C70 50, 68 38, 72 28",
-      "M80 54 C90 44, 92 36, 87 26",
+      "M80 40 C74 29, 72 22, 74 13",
+      "M80 36 C87 28, 88 21, 86 13",
     ],
-    tone: "#84cc16",
+    tone: "#b1bd7b",
+    side: "left",
+    groupY: 22,
   },
   {
     id: "torso",
@@ -187,13 +203,15 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     subtitle: "Vísceras, circulação & núcleo micelial",
     examples: "Cardiovascular · Respiratória · Regenerativa",
     cx: 80,
-    cy: 72,
-    rootPath: "M80 92 C86 86, 86 78, 80 72",
+    cy: 46,
+    rootPath: "M80 62 C88 57, 86 50, 80 46",
     secondaryPaths: [
-      "M80 86 C68 80, 64 70, 70 62",
-      "M80 86 C92 80, 96 70, 90 62",
+      "M80 57 C69 55, 64 47, 66 40",
+      "M80 57 C91 55, 96 47, 94 40",
     ],
-    tone: "#52b788",
+    tone: "#d2b16c",
+    side: "right",
+    groupY: 37,
   },
   {
     id: "arms",
@@ -201,14 +219,16 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Braços / Mãos",
     subtitle: "Tendões, garras & manipulação",
     examples: "Brutal · Longo Alcance · Preênsil",
-    cx: 36,
-    cy: 96,
-    rootPath: "M80 92 C62 84, 48 82, 36 96",
+    cx: 51,
+    cy: 71,
+    rootPath: "M80 62 C65 53, 56 57, 51 71",
     secondaryPaths: [
-      "M80 92 C98 84, 112 82, 124 96",
-      "M48 84 C40 94, 34 106, 30 116",
+      "M80 62 C95 53, 104 57, 109 71",
+      "M51 71 C48 81, 38 92, 35 100",
     ],
-    tone: "#d99b26",
+    tone: "#c4a06d",
+    side: "left",
+    groupY: 72,
   },
   {
     id: "legs",
@@ -216,14 +236,16 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Pernas / Mobilidade",
     subtitle: "Locomoção, fibras musculares & ossos",
     examples: "Vigorosa · Óssea · Saltadora",
-    cx: 62,
-    cy: 150,
-    rootPath: "M80 92 C74 114, 68 132, 62 150",
+    cx: 67,
+    cy: 147,
+    rootPath: "M80 62 C77 94, 66 119, 67 147",
     secondaryPaths: [
-      "M80 92 C86 114, 92 132, 98 150",
-      "M62 150 C58 164, 56 174, 56 184",
+      "M80 62 C83 94, 94 119, 93 147",
+      "M67 147 C64 162, 65 179, 66 195",
     ],
-    tone: "#eab308",
+    tone: "#d9b261",
+    side: "left",
+    groupY: 144,
   },
   {
     id: "skin",
@@ -231,18 +253,22 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Pele / Sistema Nervoso",
     subtitle: "Carapaça dérmica, termorregulação & sinapses",
     examples: "Litodérmica · Termorreguladora · Camuflada",
-    cx: 112,
-    cy: 62,
-    rootPath: "M80 92 C96 86, 108 76, 112 62",
+    cx: 95,
+    cy: 91,
+    rootPath: "M80 62 C82 71, 93 71, 95 91",
     secondaryPaths: [
-      "M98 78 C110 76, 118 68, 122 58",
-      "M64 104 C54 110, 50 120, 52 132",
+      "M97 51 C102 50, 105 46, 104 41",
+      "M71 93 C66 102, 64 110, 63 120",
     ],
-    tone: "#38bdf8",
+    tone: "#a2b582",
+    side: "right",
+    groupY: 102,
   },
 ];
 
 export function resolveMutationZone(m: AssimilacaoMutationItem): AnatomicalZoneId {
+  const assigned = ANATOMICAL_ZONES.find((zone) => zone.id === m.anatomicalZone);
+  if (assigned) return assigned.id;
   const hay = `${m.name} ${m.description ?? ""}`.toLowerCase();
   if (/(perspicaz|disf[aá]s|entorpec|sentid|vis[aã]o|audi|olfat|c[eé]rebr|neural|olho)/.test(hay)) {
     return "head";
@@ -267,321 +293,470 @@ export function resolveMutationZone(m: AssimilacaoMutationItem): AnatomicalZoneI
   return "skin";
 }
 
+const suitByCategory = {
+  evolutiva: "hearts",
+  adaptativa: "diamonds",
+  inoportuna: "spades",
+  singular: "clubs",
+} as const;
+
+type PressureAdjustment = (id: string, delta: -1 | 1) => void | Promise<void>;
+
+function MutationPressureControls({ mutation, onAdjustPressure }: {
+  mutation: AssimilacaoMutationItem;
+  onAdjustPressure?: PressureAdjustment;
+}) {
+  const [adjusting, setAdjusting] = useState(false);
+  const amount = mutation.pressures || 0;
+
+  const adjust = async (delta: -1 | 1) => {
+    if (!onAdjustPressure || adjusting) return;
+    setAdjusting(true);
+    try {
+      await onAdjustPressure(mutation.id, delta);
+    } finally {
+      setAdjusting(false);
+    }
+  };
+
+  if (!onAdjustPressure && amount === 0) return null;
+
+  return (
+    <div className="assim-anatomy-pressure-controls">
+      <span className="assim-anatomy-zone-pressure font-mono-num">Pressão · {amount}/10</span>
+      {onAdjustPressure && (
+        <div role="group" aria-label={`Ajustar Pressão de ${mutation.name}`} aria-busy={adjusting}>
+          <button
+            type="button"
+            className="btn-ghost-glass"
+            aria-label={`Reduzir Pressão de ${mutation.name}`}
+            disabled={adjusting || amount <= 0}
+            onClick={() => void adjust(-1)}
+          >
+            −1
+          </button>
+          <button
+            type="button"
+            className="btn-ghost-glass"
+            aria-label={`Aumentar Pressão de ${mutation.name}`}
+            disabled={adjusting || amount >= 10}
+            onClick={() => void adjust(1)}
+          >
+            +1
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MutationMap({
   open,
   close,
+  specimen,
+  anatomyBody,
   mutations,
   assimilationLevel = 0,
+  pendingCards = 0,
+  hasHand = false,
+  onChangeBody,
+  onChangeAppearance,
+  onProjectAppearance,
+  projectingAppearance = false,
+  onAdjustPressure,
+  onOpenMutations,
+  onMoveMutation,
   levelAction,
 }: {
   open: boolean;
   close: () => void;
+  specimen: { name: string; avatarUrl?: string | null; generation: string };
+  anatomyBody: AssimilacaoAnatomyBody;
   mutations: AssimilacaoMutationItem[];
   assimilationLevel?: number;
+  pendingCards?: number;
+  hasHand?: boolean;
+  onChangeBody?: (body: AssimilacaoAnatomyBody) => void;
+  onChangeAppearance?: (id: string, note: string) => void;
+  onProjectAppearance?: (mutation: AssimilacaoMutationItem) => void;
+  projectingAppearance?: boolean;
+  onAdjustPressure?: PressureAdjustment;
+  onOpenMutations?: () => void;
+  onMoveMutation?: (id: string, zone: AnatomicalZoneId | null) => void;
   levelAction?: (code: string, level: number) => ReactNode;
 }) {
-  const activeMutations = useMemo(
-    () => mutations.filter((m) => (m.acquiredLevels?.length ?? (m.rank ? 1 : 0)) > 0),
-    [mutations],
-  );
+  const grouped = useMemo(() => {
+    const groups = ANATOMICAL_ZONES.map((zone) => ({
+      zone,
+      items: mutations.filter((mutation) =>
+        getAcquiredMutationLevels(mutation).length > 0 && resolveMutationZone(mutation) === zone.id
+      ),
+    }));
+    return groups.map((group) => ({
+      ...group,
+      pressures: getAccumulatedMutationPressures(group.items),
+    }));
+  }, [mutations]);
 
-  const grouped = useMemo(
-    () =>
-      ANATOMICAL_ZONES.map((zone) => {
-        const items = activeMutations.filter((m) => resolveMutationZone(m) === zone.id);
-        const totalPressures = items.reduce((acc, item) => acc + Math.max(0, item.pressures || 0), 0);
-        return { zone, items, totalPressures };
-      }),
-    [activeMutations],
-  );
-
-  const initialZone = useMemo<AnatomicalZoneId>(
-    () => grouped.find((g) => g.items.length > 0)?.zone.id ?? "head",
-    [grouped],
-  );
-
-  const [selectedZone, setSelectedZone] = useState<AnatomicalZoneId>(initialZone);
-
-  const currentGroup =
-    grouped.find((g) => g.zone.id === selectedZone) ??
-    grouped.find((g) => g.zone.id === initialZone) ??
-    grouped[0];
-
-  const clampedAssimilation = Math.max(0, Math.min(10, assimilationLevel));
-  const myceliumDensity = clampedAssimilation / 10;
+  const [selectedZone, setSelectedZone] = useState<AnatomicalZoneId | "all" | null>(null);
+  const [mode, setMode] = useState<"field" | "evolve">("field");
+  const levelLabelId = useId();
+  const zoneButtons = useRef<HTMLDivElement>(null);
+  const current = grouped.find(({ zone }) => zone.id === selectedZone)
+    ?? grouped.find(({ items }) => items.length > 0)
+    ?? grouped[0];
+  const level = Math.max(0, Math.min(10, assimilationLevel));
+  const pressures = getAccumulatedMutationPressures(mutations);
+  const activeGroups = grouped.filter(({ items }) => items.length > 0);
+  const activeCount = activeGroups.reduce((count, { items }) => count + items.length, 0);
+  const showAll = selectedZone === "all";
+  const visibleGroups = showAll ? activeGroups : [current];
+  const visibleCount = showAll ? activeCount : current.items.length;
+  const pressureAlert = pressures >= 10 ? "Limite atingido" : pressures >= 7 ? "Risco crítico" : "";
+  const RecordTitle = showAll ? "h5" : "h4";
 
   return (
     <Modal
       open={open}
       onClose={close}
       title="Corpo Anatômico de Assimilações"
-      subtitle={`Micélio Corporal · Assimilação ${clampedAssimilation}/10 — clique em um nó para inspecionar`}
+      subtitle={`${activeCount} ${activeCount === 1 ? "mutação ativa" : "mutações ativas"}`}
+      maxWidthClass="max-w-[78rem]"
+      frameClassName="assim-anatomy-frame max-h-[94dvh]"
+      bodyClassName="chronicle-scroll"
     >
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        <div className="flex w-full shrink-0 flex-col gap-3 sm:w-[240px]">
-          <div className="relative mx-auto flex w-full max-w-[240px] flex-col items-center rounded-[var(--radius-card)] border border-[var(--assim-moss,#52b788)]/40 bg-[#090e0b] p-3">
-            <svg
-              viewBox="0 0 160 205"
-              role="img"
-              aria-label="Silhueta anatômica com nós de mutação"
-              className="h-auto w-full"
-              fill="none"
-            >
-              {/* Silhueta humana */}
-              <g
-                stroke="rgba(215, 224, 210, 0.28)"
-                strokeWidth="1.5"
-                fill="rgba(82, 183, 136, 0.04)"
+      <div className="assim-anatomy-summary">
+        <div>
+          <span id={levelLabelId} className="font-mono-num text-xs">Assimilação {level}/10</span>
+          <div
+            className="chronicle-progress assim-anatomy-meter"
+            role="progressbar"
+            aria-labelledby={levelLabelId}
+            aria-valuenow={level}
+            aria-valuemin={0}
+            aria-valuemax={10}
+          >
+            {Array.from({ length: 10 }, (_, index) => (
+              <span key={index} data-filled={index < level} />
+            ))}
+          </div>
+        </div>
+        <span className="assim-anatomy-stat font-mono-num" data-critical={!!pressureAlert} aria-live="polite">
+          Pressões acumuladas · {pressures}/10{pressureAlert && ` · ${pressureAlert}`}
+        </span>
+        {pendingCards > 0 && (
+          <span className="assim-anatomy-stat font-mono-num">
+            {pendingCards} {pendingCards === 1 ? "carta pendente" : "cartas pendentes"} de Simbiose
+          </span>
+        )}
+        <button
+          type="button"
+          className="btn-ghost-glass assim-anatomy-all"
+          aria-pressed={showAll}
+          onClick={() => setSelectedZone("all")}
+        >
+          Todas
+        </button>
+      </div>
+      <div className="assim-anatomy-layout">
+        <div className="assim-anatomy-scanner" data-phase={level >= 7 ? "high" : level >= 4 ? "mid" : "low"}>
+          <div className="assim-anatomy-dossier">
+            <div className="assim-anatomy-stamp">
+              <div className="assim-anatomy-avatar">
+                {specimen.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={specimen.avatarUrl} alt="" width="44" height="44" />
+                ) : <UserRound className="size-5" aria-hidden="true" />}
+              </div>
+              <div className="min-w-0">
+                <p className="assim-anatomy-stamp-label font-mono-num">Prontuário</p>
+                <p className="font-display font-semibold [overflow-wrap:anywhere]">{specimen.name}</p>
+                <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                  Geração · {specimen.generation}
+                </p>
+              </div>
+            </div>
+            <div className="assim-anatomy-bodies" role="group" aria-label="Silhueta do espécime">
+              <button
+                type="button"
+                className="btn-ghost-glass"
+                aria-pressed={anatomyBody === "a"}
+                disabled={!onChangeBody}
+                onClick={() => onChangeBody?.("a")}
               >
-                <ellipse cx="80" cy="26" rx="15" ry="19" />
-                <path d="M68 44 Q50 47 43 66 L24 118 Q26 126 33 119 L55 78 L58 112 L50 186 Q55 196 63 185 L80 127 L97 185 Q105 196 110 186 L102 112 L105 78 L127 119 Q134 126 136 118 L117 66 Q110 47 92 44 Z" />
-              </g>
-
-              {/* Núcleo micelial central reativo ao nível de Assimilação */}
-              <g opacity={0.35 + myceliumDensity * 0.65}>
-                <circle
-                  cx="80"
-                  cy="92"
-                  r={4 + myceliumDensity * 5}
-                  fill="var(--assim-moss, #52b788)"
-                  fillOpacity={0.14 + myceliumDensity * 0.22}
-                />
-                <circle cx="80" cy="92" r="2.6" fill="var(--assim-spore, #84cc16)" />
-              </g>
-
-              {/* Filamentos e nós por zona anatômica */}
-              {grouped.map(({ zone, items, totalPressures }) => {
+                Corpo A
+              </button>
+              <button
+                type="button"
+                className="btn-ghost-glass"
+                aria-pressed={anatomyBody === "b"}
+                disabled={!onChangeBody}
+                onClick={() => onChangeBody?.("b")}
+              >
+                Corpo B
+              </button>
+            </div>
+          </div>
+          <div className="assim-anatomy-plate">
+            <svg viewBox="0 0 300 205" aria-hidden="true" className="assim-anatomy-figure" fill="none">
+              <image href={ASSIMILACAO_ANATOMY_SCANS[anatomyBody]} x="70" width="160" height="205" />
+              {grouped.map(({ zone, items, pressures: regionPressures }) => {
                 const active = items.length > 0;
-                const isSelected = currentGroup.zone.id === zone.id;
-                const hasPressure = totalPressures > 0;
-                const rootStrokeWidth = (active ? 2 : 1) + myceliumDensity * 1.1;
+                const selected = !showAll && current.zone.id === zone.id;
+                const tone = zone.tone;
+                const cardEdge = zone.side === "left" ? 78 : 222;
+                const direction = zone.side === "left" ? 1 : -1;
+                const pointX = zone.cx + 70;
+                const offset = Math.abs(zone.groupY - zone.cy);
+                const elbow = pointX - direction * (offset + 10);
 
                 return (
-                  <g
-                    key={zone.id}
-                    className="cursor-pointer"
-                    onClick={() => setSelectedZone(zone.id)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${zone.title}: ${items.length} mutações`}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedZone(zone.id);
-                      }
-                    }}
-                  >
+                  <g key={zone.id} data-pressure-alert={!!pressureAlert && regionPressures > 0} style={{ "--zone-tone": tone } as CSSProperties}>
                     <path
-                      d={zone.rootPath}
-                      stroke={hasPressure ? "var(--assim-rust, #c44536)" : zone.tone}
-                      strokeWidth={rootStrokeWidth}
-                      strokeLinecap="round"
-                      strokeDasharray={active ? undefined : "3 3"}
-                      opacity={active || isSelected ? 0.92 : 0.28 + myceliumDensity * 0.25}
+                      className="assim-anatomy-leader"
+                      data-selected={selected}
+                      d={`M${cardEdge} ${zone.groupY} H${elbow} L${pointX - direction * 10} ${zone.cy} H${pointX}`}
                     />
-                    {/* Ramificações secundárias conforme nível de Assimilação */}
-                    {clampedAssimilation >= 2 &&
-                      zone.secondaryPaths.map((d, idx) => (
-                        <path
-                          key={idx}
-                          d={d}
-                          stroke={hasPressure ? "var(--assim-rust, #c44536)" : zone.tone}
-                          strokeWidth={0.8 + myceliumDensity * 0.9}
-                          strokeLinecap="round"
-                          opacity={active ? 0.65 : 0.16 + myceliumDensity * 0.25}
-                        />
-                      ))}
-
-                    {/* Halo de pressão pulsante */}
-                    {hasPressure ? (
-                      <circle
-                        cx={zone.cx}
-                        cy={zone.cy}
-                        r={12 + Math.min(6, totalPressures)}
-                        fill="var(--assim-rust, #c44536)"
-                        fillOpacity="0.24"
-                        className="assim-pressure-node"
-                      />
-                    ) : active ? (
-                      <circle cx={zone.cx} cy={zone.cy} r="11" fill={zone.tone} fillOpacity="0.18" />
-                    ) : null}
-
-                    {/* Anel de seleção */}
-                    {isSelected ? (
-                      <circle
-                        cx={zone.cx}
-                        cy={zone.cy}
-                        r="14"
-                        stroke="var(--text-primary)"
-                        strokeWidth="1.2"
-                        strokeDasharray="2 2"
-                      />
-                    ) : null}
-
-                    {/* Área de toque invisível ampliada */}
-                    <circle cx={zone.cx} cy={zone.cy} r="16" fill="transparent" />
-
-                    {/* Nó principal */}
-                    <circle
-                      cx={zone.cx}
-                      cy={zone.cy}
-                      r={active ? 5.5 : 3.6}
-                      fill={
-                        hasPressure
-                          ? "var(--assim-rust, #c44536)"
-                          : active
-                            ? zone.tone
-                            : "rgba(215,224,210,0.38)"
-                      }
-                      stroke="#090e0b"
-                      strokeWidth="1.5"
-                    />
+                    <g transform="translate(70)" className="assim-anatomy-fibers" data-active={active}>
+                      <path d={zone.rootPath} />
+                      {level >= 4 && zone.secondaryPaths.map((path) => <path key={path} d={path} />)}
+                    </g>
+                    <g transform={`translate(${pointX} ${zone.cy})`}>
+                      {selected && (
+                        <g className="assim-anatomy-halo">
+                          <circle r="4.6" />
+                          <circle r="6.4" />
+                        </g>
+                      )}
+                      {!!pressureAlert && regionPressures > 0 && (
+                        <circle className="assim-anatomy-warning-ring" r="10.5" />
+                      )}
+                      <circle className="assim-anatomy-dot" r={active ? 1.7 : 1.25} data-active={active} />
+                      {active && (
+                        <text className="assim-anatomy-node-count" x={direction * -5} y="-4.6" textAnchor="middle">
+                          {items.length}
+                        </text>
+                      )}
+                      {Array.from({ length: Math.min(regionPressures, 10) }, (_, index) => {
+                        const angle = (index * Math.PI) / 5;
+                        return (
+                          <circle
+                            key={index}
+                            className="assim-anatomy-pressure-dot"
+                            cx={Math.sin(angle) * 8.5}
+                            cy={-Math.cos(angle) * 8.5}
+                            r="0.85"
+                          />
+                        );
+                      })}
+                      <circle r="9" className="assim-anatomy-hit" onClick={() => setSelectedZone(zone.id)} />
+                    </g>
                   </g>
                 );
               })}
             </svg>
-            <p className="font-mono-num mt-1 text-center text-[10px] text-[var(--text-muted)]">
-              {activeMutations.length} mutaç{activeMutations.length === 1 ? "ão ativa" : "ões ativas"} · Assimilação {clampedAssimilation}
-            </p>
           </div>
-
-          {/* Seletores táteis de zona (alvos >= 44px para mobile/teclado) */}
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-1">
-            {grouped.map(({ zone, items, totalPressures }) => {
-              const selected = currentGroup.zone.id === zone.id;
-              return (
-                <button
-                  key={zone.id}
-                  type="button"
-                  onClick={() => setSelectedZone(zone.id)}
-                  className={cn(
-                    "flex min-h-[44px] items-center justify-between gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-xs transition",
-                    selected
-                      ? "border-[var(--assim-moss,#52b788)] bg-[var(--assim-moss,#52b788)]/15 text-[var(--text-primary)]"
-                      : "border-[var(--border)] bg-[var(--bg-base)]/50 text-[var(--text-secondary)] hover:border-[var(--assim-moss,#52b788)]/50",
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2 truncate font-medium">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor:
-                          totalPressures > 0 ? "var(--assim-rust, #c44536)" : zone.tone,
-                      }}
-                    />
-                    <span className="truncate">{zone.shortLabel}</span>
-                  </span>
-                  <span className="font-mono-num flex shrink-0 items-center gap-1 text-[10px]">
-                    {totalPressures > 0 ? (
-                      <span className="rounded bg-[var(--assim-rust,#c44536)]/25 px-1.5 py-0.5 font-bold text-[#fca5a5]">
-                        P:{totalPressures}
-                      </span>
-                    ) : null}
-                    <span>{items.length}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Inspetor lateral da região selecionada */}
-        <div className="min-w-0 flex-1 space-y-3">
-          <section
-            className="rounded-[var(--radius-card)] border p-3.5 transition"
-            style={{
-              borderColor:
-                currentGroup.items.length > 0 ? `${currentGroup.zone.tone}66` : "var(--border)",
-              background:
-                currentGroup.items.length > 0
-                  ? `${currentGroup.zone.tone}10`
-                  : "rgba(9, 14, 11, 0.45)",
-            }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-              <div className="min-w-0">
-                <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                  {currentGroup.zone.title}
-                </h3>
-                <p className="text-[11px] text-[var(--text-muted)]">
-                  {currentGroup.zone.subtitle} · {currentGroup.zone.examples}
-                </p>
-              </div>
-              <span
-                className="font-mono-num rounded-[var(--radius-badge)] border px-2 py-0.5 text-[10px] font-bold"
+          <div ref={zoneButtons} className="assim-anatomy-zones" role="group" aria-label="Regiões anatômicas">
+            {grouped.map(({ zone, items, pressures: regionPressures }) => (
+              <button
+                key={zone.id}
+                type="button"
+                onClick={() => setSelectedZone(zone.id)}
+                aria-pressed={!showAll && current.zone.id === zone.id}
+                data-region={zone.id}
+                data-pressure-alert={!!pressureAlert && regionPressures > 0}
+                data-side={zone.side}
+                className="btn-ghost-glass assim-anatomy-zone font-sans"
                 style={{
-                  borderColor:
-                    currentGroup.items.length > 0 ? `${currentGroup.zone.tone}77` : "var(--border)",
-                  color:
-                    currentGroup.items.length > 0 ? currentGroup.zone.tone : "var(--text-muted)",
-                }}
+                  "--zone-tone": zone.tone,
+                  "--zone-position": `${(zone.groupY / 205) * 100}%`,
+                } as CSSProperties}
               >
-                {currentGroup.items.length}{" "}
-                {currentGroup.items.length === 1 ? "mutação" : "mutações"}
-              </span>
-            </div>
-
-            {currentGroup.items.length > 0 ? (
-              <div className="mt-3 space-y-3">
-                {currentGroup.items.map((m) => {
-                  const official = mutationByCode.get(m.cardCode);
-                  const levels =
-                    official?.name === m.name ? official.levels : undefined;
-                  const owned = m.acquiredLevels ?? (m.rank ? [m.rank] : []);
-
-                  return (
-                    <div
-                      key={m.id}
-                      className="rounded-[var(--radius-control)] border border-white/10 bg-black/35 p-3 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-semibold text-[var(--text-primary)]">
-                          <span
-                            className="font-mono-num mr-1.5 text-[11px]"
-                            style={{ color: currentGroup.zone.tone }}
-                          >
-                            {m.cardCode}
-                          </span>
-                          {m.name}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {m.pressures > 0 ? (
-                            <span className="font-mono-num rounded-[var(--radius-badge)] border border-[var(--assim-rust,#c44536)]/50 bg-[var(--assim-rust,#c44536)]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#fca5a5]">
-                              Pressões: {m.pressures}/10
-                            </span>
-                          ) : null}
-                          <span className="font-mono-num text-[10px] text-[var(--text-secondary)]">
-                            Nv. {owned.join(", ")}
-                          </span>
-                        </div>
-                      </div>
-                      {m.description ? (
-                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">{m.description}</p>
-                      ) : null}
-
-                      {levels ? (
-                        <div className="mt-2">
-                          <MutationAbilities
-                            levels={levels}
-                            ownedLevels={owned}
-                            progressiveReveal
-                            action={
-                              levelAction ? (lvl) => levelAction(m.cardCode, lvl) : undefined
-                            }
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="mt-3 text-xs italic text-[var(--text-muted)]">
-                Nenhuma mutação manifestada nesta região anatômica.
-              </p>
-            )}
-          </section>
+                <span className="assim-anatomy-zone-label">
+                  <span className="inline-flex items-center gap-1">
+                    {zone.shortLabel}
+                    {!!pressureAlert && regionPressures > 0 && (
+                      <span className="assim-anatomy-warning-label">
+                        <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
+                        <span className="sr-only"> · {pressureAlert}</span>
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-mono-num">
+                    {items.length}<span className="sr-only"> {items.length === 1 ? "mutação" : "mutações"}</span>
+                    {regionPressures > 0 && (
+                      <span className="assim-anatomy-zone-pressure">
+                        <span className="sr-only"> · Pressões </span>
+                        <span aria-hidden="true"> · P </span>{regionPressures}
+                      </span>
+                    )}
+                  </span>
+                </span>
+                {items.length > 0 && (
+                  <span className="assim-anatomy-cards" aria-hidden="true">
+                    {items.slice(0, 3).map((mutation) => (
+                      <span
+                        key={mutation.id}
+                        className="arcana assim-anatomy-card"
+                        data-system="assimilacao"
+                        data-suit={suitByCategory[mutation.category]}
+                        title={mutation.name}
+                      >
+                        <Specimen code={mutation.cardCode} />
+                        <span className="font-mono-num">{mutation.cardCode}</span>
+                      </span>
+                    ))}
+                    {items.length > 3 && <span className="font-mono-num">+{items.length - 3}</span>}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
+
+        <section className="assim-anatomy-inspector min-w-0 rounded-[var(--radius-card)] border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+            <div className="min-w-0">
+              <h3 className="font-display text-xl font-semibold">{showAll ? "Todas as mutações" : current.zone.title}</h3>
+              {!showAll && <p className="text-xs text-[var(--text-secondary)]">{current.zone.subtitle}</p>}
+            </div>
+            <span className="assim-anatomy-stat font-mono-num">
+              {visibleCount} {visibleCount === 1 ? "mutação" : "mutações"}
+            </span>
+          </div>
+
+          {visibleCount === 0 ? (
+            <div className="mt-4 space-y-2 text-xs text-[var(--text-secondary)]">
+              <p className="italic">{showAll ? "Nenhuma mutação manifestada." : "Nenhuma mutação manifestada nesta região."}</p>
+              {!showAll && <p>{current.zone.examples}</p>}
+              {onOpenMutations && (
+                <button
+                  type="button"
+                  onClick={onOpenMutations}
+                  className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 font-semibold"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  {pendingCards > 0 || hasHand ? "Abrir Simbiose" : "Adicionar mutação"}
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="assim-anatomy-mode" role="group" aria-label="Estágios da mutação">
+                <button type="button" className="btn-ghost-glass" aria-pressed={mode === "field"} onClick={() => setMode("field")}>Em Campo</button>
+                <button type="button" className="btn-ghost-glass" aria-pressed={mode === "evolve"} onClick={() => setMode("evolve")}>Evoluir</button>
+              </div>
+              <div className="space-y-4">
+                {visibleGroups.map(({ zone, items, pressures: regionPressures }) => (
+                  <div key={zone.id} className="space-y-3">
+                    {showAll && (
+                      <div className="assim-anatomy-region-title">
+                        <h4 className="font-display text-base font-semibold">{zone.title}</h4>
+                        {regionPressures > 0 && (
+                          <span className="assim-anatomy-zone-pressure font-mono-num text-xs">Pressões · {regionPressures}</span>
+                        )}
+                      </div>
+                    )}
+                    {items.map((mutation) => {
+                      const official = mutationByCode.get(mutation.cardCode);
+                      const levels = official?.name === mutation.name ? official.levels : undefined;
+                      const owned = getAcquiredMutationLevels(mutation);
+                      const currentLevel = Math.max(...owned);
+                      const visibleLevel = mode === "field" ? currentLevel : currentLevel + 1;
+
+                      return (
+                        <div key={mutation.id} className="assim-anatomy-record">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <RecordTitle className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">
+                              <span className="font-mono-num mr-1.5 text-xs text-[var(--accent-muted)]">{mutation.cardCode}</span>
+                              {mutation.name}
+                            </RecordTitle>
+                            <span className="font-mono-num text-xs text-[var(--text-secondary)]">Nv. {currentLevel}</span>
+                          </div>
+
+                          <MutationPressureControls mutation={mutation} onAdjustPressure={onAdjustPressure} />
+
+                          {levels?.[visibleLevel - 1] ? (
+                            <MutationAbilities
+                              levels={levels}
+                              ownedLevels={owned}
+                              visibleLevels={[visibleLevel]}
+                              action={levelAction ? (stage) => levelAction(mutation.cardCode, stage) : undefined}
+                            />
+                          ) : mode === "field" ? (
+                            <p className="mt-2 text-[var(--text-secondary)]">
+                              <AssimilationRuleText text={mutation.description} />
+                            </p>
+                          ) : (
+                            <p className="mt-2 italic text-[var(--text-secondary)]">
+                              {levels ? "Último estágio alcançado." : "Sem próximo estágio no compêndio."}
+                            </p>
+                          )}
+
+                          {onChangeAppearance ? (
+                            <label className="assim-anatomy-appearance">
+                              <span>Nota de aparência</span>
+                              <textarea
+                                className="input-dark w-full rounded-[var(--radius-control)]"
+                                aria-label={`Nota de aparência de ${mutation.name}`}
+                                rows={2}
+                                maxLength={ASSIMILACAO_APPEARANCE_NOTE_MAX_LENGTH}
+                                value={mutation.appearanceNote ?? ""}
+                                placeholder="Ex.: veias escuras no antebraço"
+                                onChange={(event) => onChangeAppearance(mutation.id, event.target.value)}
+                              />
+                            </label>
+                          ) : mutation.appearanceNote?.trim() ? (
+                            <div className="assim-anatomy-appearance">
+                              <span>Nota de aparência</span>
+                              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{mutation.appearanceNote}</p>
+                            </div>
+                          ) : null}
+
+                          {onProjectAppearance && mutation.appearanceNote?.trim() && (
+                            <button
+                              type="button"
+                              className="btn-ghost-glass mt-2 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+                              disabled={projectingAppearance}
+                              onClick={() => onProjectAppearance(mutation)}
+                            >
+                              <Projector className="size-4" aria-hidden="true" />
+                              Projetar no Spotlight
+                            </button>
+                          )}
+
+                          {onMoveMutation && (
+                            <label className="mt-2 flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
+                              <span>Região<span className="sr-only"> de {mutation.name}</span></span>
+                              <select
+                                className="input-dark min-h-11 min-w-0 max-w-full rounded-[var(--radius-control)] px-2"
+                                value={ANATOMICAL_ZONES.find((zone) => zone.id === mutation.anatomicalZone)?.id ?? ""}
+                                onChange={(event) => {
+                                  const newZone = ANATOMICAL_ZONES.find(({ id }) => id === event.target.value);
+                                  onMoveMutation(mutation.id, newZone?.id ?? null);
+                                  const destination = newZone?.id ?? resolveMutationZone({ ...mutation, anatomicalZone: null });
+                                  if (!showAll) setSelectedZone(destination);
+                                  if (destination !== zone.id) {
+                                    zoneButtons.current?.querySelector<HTMLButtonElement>(`[data-region="${destination}"]`)?.focus({ preventScroll: true });
+                                  }
+                                }}
+                              >
+                                <option value="">Automática</option>
+                                {ANATOMICAL_ZONES.map((zone) => (
+                                  <option key={zone.id} value={zone.id}>{zone.shortLabel}</option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
       </div>
     </Modal>
   );
