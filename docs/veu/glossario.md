@@ -10,6 +10,6 @@ Use estes termos na interface em pt-BR. Preserve nomes próprios, textos escrito
 | Beyonders | Mestre | Clube / Organização | Humanidade, Divindade, Vontade e Sussurros. Pathway → Caminho. | Nada inscrito no grimório · Consagrar, Selar, Consultar |
 | Assimilação | Assimilador | Grupo / Refúgio | Determinação e Assimilação. Shelter → Refúgio. Evite importar Sanidade de Ordem. | Amostra vazia · Registrar, Descartar, Cultivar |
 | Sistema Livre | Mestre ou título da mesa | Grupo / Base configurável | Use o nome e a unidade definidos pela mesa. Resource → Recurso. | Nenhum recurso · Adicionar recurso, Editar |
-| Etmos (Atlas) | Mestre | Santuário / Escola | Complexidade, Estresse, Dados de Empenho e Ferimentos. Stress → Estresse. | Seu grimório ainda está vazio · Traçar frase, Guardar no grimório |
+| Etmos | Mestre | Santuário / Escola | Complexidade, Estresse, Dados de Empenho e Ferimentos. Stress → Estresse. | Seu grimório ainda está vazio · Traçar frase, Guardar no grimório |
 
 Em Etmos, “Mestre” é a convenção da interface. O livro-base usa “narrador”. Mantenha essa distinção ao documentar fontes.
