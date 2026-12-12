@@ -520,6 +520,10 @@ export function refugeRingRadius(
   }, growth);
 }
 
+export function refugeEffectiveRadius(data: AssimilacaoGroupData): number {
+  return refugeRingRadius(data.stats.population.current, data.buildings, data.refugeRadius);
+}
+
 export function generateRefugeHexCoords(
   radius: number
 ): Array<{ q: number; r: number; key: string }> {
@@ -571,8 +575,9 @@ export function placeRefugeBuilding(
   if (q === 0 && r === 0) {
     throw new Error("O hexágono central pertence ao Núcleo do Refúgio.");
   }
-  const radius = refugeRingRadius(data.stats.population.current, data.buildings);
-  if (!Number.isInteger(q) || !Number.isInteger(r) || Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > radius) {
+  const radius = refugeEffectiveRadius(data);
+  const dist = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+  if (!Number.isInteger(q) || !Number.isInteger(r) || dist > radius) {
     throw new Error("Setor fora da planta do Refúgio.");
   }
   if (!data.buildings.some((building) => building.id === buildingId)) {
@@ -584,7 +589,12 @@ export function placeRefugeBuilding(
   const buildings = data.buildings.map((building) =>
     building.id === buildingId ? { ...building, hexQ: q, hexR: r } : building
   );
-  return { ...data, buildings };
+  const nextRadius = dist >= radius && radius < 8 ? Math.min(8, dist + 1) : data.refugeRadius;
+  return {
+    ...data,
+    ...(nextRadius != null ? { refugeRadius: nextRadius } : {}),
+    buildings,
+  };
 }
 
 export function remainingGroupHealth(total: number, damage: number) {

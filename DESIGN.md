@@ -101,6 +101,7 @@ Use o simulador A4 para inspecionar hierarquia e contraste sobre papel.
 | Upload e biblioteca do sistema | ImageUpload | src/components/ui/ImageUpload.tsx |
 | Barra de combate C.R.I.S. | ResourceBar usada pela BeyondersCombatArena | src/components/live/CombatRoster.tsx |
 | Ficha coletiva de coterie, refúgio ou base | GroupSheetHub e ficha específica | src/components/group/ |
+| Planta do Refúgio, reservas e botões SVG | RefugeHexBlueprint, RefugeReserveIcon, `.refuge-btn` | src/components/group/ e src/styles/leaflet-map.css |
 | Painel, cantoneiras e divisor | RpgPanel, OrnamentDivider | src/components/rpg/index.tsx |
 | Selo de visibilidade | FogSeal | src/components/rpg/index.tsx |
 | Carta Viva | LiveCardSummary | packages/beyonders-sheet/components/characterCreation |

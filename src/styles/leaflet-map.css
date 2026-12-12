@@ -375,6 +375,10 @@
   }
 }
 
+@media (max-width: 960px) {
+  .refuge-map-zoom { bottom: 4.5rem; }
+}
+
 @media (max-width: 640px) {
   .refuge-map-nav { max-width: calc(100% - 1.5rem); }
   .refuge-map-top-actions { top: 4.5rem; right: .75rem; }

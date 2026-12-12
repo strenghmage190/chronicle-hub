@@ -24,7 +24,7 @@ import {
   REFUGIO_RESERVE_TYPE_META,
   calculateRefugioSpentPoints,
   generateRefugeHexCoords,
-  refugeRingRadius,
+  refugeEffectiveRadius,
   resolveRefugeHexAssignments,
   type AssimilacaoBuilding,
   type GroupSheetData,
@@ -54,6 +54,7 @@ interface RefugeHexBlueprintProps {
   onAllocate: (building: AssimilacaoBuilding) => void;
   onUnassignWorker?: (worker: RefugeWorker) => Promise<boolean>;
   onRemoveBuilding?: (buildingId: string) => Promise<boolean>;
+  onUpgradeBuilding?: (buildingId: string, action: "upgrade" | "downgrade") => Promise<boolean>;
   onRadiusChange?: (nextRadius: number) => Promise<boolean>;
   onTerrainChange: (q: number, r: number, terrain: RefugeTerrain) => void;
   drawLayer?: (bounds: { x: number; y: number; width: number; height: number }) => ReactNode;
@@ -64,9 +65,21 @@ const ORIGIN_AXIAL = { q: 0, r: 0 };
 const ORIGIN = { lat: 0, lng: 0 };
 
 function splitHexLabel(name: string): [string, string?] {
-  if (name.length <= 13) return [name];
-  const words = name.trim().split(/\s+/);
-  if (words.length < 2) return [`${name.slice(0, 12)}…`];
+  const clean = name.trim();
+  if (clean.length <= 13) return [clean];
+  if (clean.includes("/")) {
+    const [head, ...tail] = clean.split("/");
+    const first = head.trim();
+    const second = tail.join("/").trim();
+    if (first && second) {
+      return [
+        first.length > 14 ? `${first.slice(0, 13)}…` : first,
+        second.length > 14 ? `${second.slice(0, 13)}…` : second,
+      ];
+    }
+  }
+  const words = clean.split(/\s+/);
+  if (words.length < 2) return [`${clean.slice(0, 12)}…`];
   let first = "";
   let restIdx = 0;
   for (let i = 0; i < words.length; i++) {
@@ -134,32 +147,14 @@ export function RefugeHexBlueprint({
   onAllocate,
   onUnassignWorker,
   onRemoveBuilding,
+  onUpgradeBuilding,
   onRadiusChange,
   onTerrainChange,
   drawLayer,
   drawing,
 }: RefugeHexBlueprintProps) {
   const assim = sheet.assimilacao;
-  const ringRadius = useMemo(() => {
-    const base = refugeRingRadius(assim.stats.population.current, assim.buildings, assim.refugeRadius);
-    let maxDist = 0;
-    for (const b of assim.buildings) {
-      if (b.hexQ != null && b.hexR != null) {
-        maxDist = Math.max(maxDist, hexDistance(ORIGIN_AXIAL, { q: b.hexQ, r: b.hexR }));
-      }
-    }
-    for (const [key, sec] of Object.entries(sectors)) {
-      if (!sec) continue;
-      if (sec.refugeTerrain === "clear" && !sec.hasRoad && !sec.hasRiver && sec.fortification === "none") continue;
-      const [qStr, rStr] = key.split("_");
-      const q = Number(qStr);
-      const r = Number(rStr);
-      if (Number.isFinite(q) && Number.isFinite(r)) {
-        maxDist = Math.max(maxDist, hexDistance(ORIGIN_AXIAL, { q, r }));
-      }
-    }
-    return maxDist >= base ? Math.min(8, maxDist + 1) : base;
-  }, [assim.buildings, assim.refugeRadius, assim.stats.population.current, sectors]);
+  const ringRadius = refugeEffectiveRadius(assim);
   const coords = useMemo(() => generateRefugeHexCoords(ringRadius), [ringRadius]);
   const assignments = useMemo(
     () => resolveRefugeHexAssignments(assim.buildings, coords),
@@ -758,11 +753,35 @@ export function RefugeHexBlueprint({
                   ) : null}
                 </div>
               ) : (
-                <div className="flex items-center justify-between rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
                   <span className="text-[var(--text-secondary)]">Nível atual</span>
-                  <span className="font-mono-num font-bold text-[var(--text-primary)]">
-                    Nv. {selectedBuilding.level}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {canEdit && onUpgradeBuilding && (
+                      <button
+                        type="button"
+                        aria-label="Diminuir nível"
+                        disabled={selectedBuilding.level <= 1}
+                        onClick={() => void onUpgradeBuilding(selectedBuilding.id, "downgrade")}
+                        className="grid h-7 w-7 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-primary)] transition hover:border-[var(--assim-amber,#d99b26)] disabled:opacity-40"
+                      >
+                        <Minus size={12} aria-hidden />
+                      </button>
+                    )}
+                    <span className="font-mono-num min-w-10 text-center font-bold text-[var(--text-primary)]">
+                      Nv. {selectedBuilding.level}
+                    </span>
+                    {canEdit && onUpgradeBuilding && (
+                      <button
+                        type="button"
+                        aria-label="Aumentar nível"
+                        disabled={selectedBuilding.level >= 10}
+                        onClick={() => void onUpgradeBuilding(selectedBuilding.id, "upgrade")}
+                        className="grid h-7 w-7 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
+                      >
+                        <Plus size={12} aria-hidden />
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
 

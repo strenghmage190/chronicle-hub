@@ -15,6 +15,10 @@ export type SceneBiome =
   | "plains"
   | "swamp"
   | "hills"
+  | "desert"
+  | "coast"
+  | "cave"
+  | "tundra"
   | "assimilated";
 
 export const SCENE_BIOMES: Array<{ id: SceneBiome; label: string }> = [
@@ -26,6 +30,10 @@ export const SCENE_BIOMES: Array<{ id: SceneBiome; label: string }> = [
   { id: "plains", label: "Campo" },
   { id: "swamp", label: "Pântano" },
   { id: "hills", label: "Morro" },
+  { id: "desert", label: "Deserto" },
+  { id: "coast", label: "Costa" },
+  { id: "cave", label: "Caverna" },
+  { id: "tundra", label: "Tundra" },
   { id: "assimilated", label: "Assimilada" },
 ];
 
@@ -173,6 +181,47 @@ const ASSIM_BIOME_SCENES: Record<
       assimAptitude: "biologia",
       effect: "Teste de Assimilação imediato ou +1 Pressão de Colapso. Sucesso colhe +2 Biomassa.",
       threatHint: "Núcleo Assimilado",
+    },
+  ],
+  desert: [
+    {
+      title: "Tempestade de Poeira Árida",
+      situation: "Uma parede de areia seca e cinzas encobre a visibilidade em minutos.",
+      suggestedTestLabel: "Sagacidade + Sobrevivência",
+      assimInstinct: "sagacidade",
+      assimAptitude: "sobrevivencia",
+      effect: "Falha consome 1 Água extra do grupo ou atrasa a travessia.",
+    },
+  ],
+  coast: [
+    {
+      title: "Maré Contaminada",
+      situation: "A maré sobe trazendo destroços enferrujados e algas bioluminescentes.",
+      suggestedTestLabel: "Percepção + Biologia",
+      assimInstinct: "percepcao",
+      assimAptitude: "biologia",
+      effect: "Sucesso rende +1 Minerais ou Biomassa; Pressão atrai ameaça costeira.",
+    },
+  ],
+  cave: [
+    {
+      title: "Galeria Subterrânea",
+      situation: "O eco de passos retorna de um túnel lateral sem saída aparente.",
+      suggestedTestLabel: "Percepção + Segurança",
+      assimInstinct: "percepcao",
+      assimAptitude: "seguranca",
+      effect: "Sucesso revela passagem segura ou depósito (+1 Minerais).",
+      threatHint: "Habitante do Subsolo",
+    },
+  ],
+  tundra: [
+    {
+      title: "Geada Cortante",
+      situation: "O vento congelante ameaça apagar fogueiras e congelar cantis.",
+      suggestedTestLabel: "Potência + Sobrevivência",
+      assimInstinct: "potencia",
+      assimAptitude: "sobrevivencia",
+      effect: "Falha causa fadiga (Cansado) até o grupo se aquecer.",
     },
   ],
 };

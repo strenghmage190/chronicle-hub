@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Clock, Music, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -12,6 +13,7 @@ import {
   subscribeSoundtrack,
   subscribeWorldClock,
 } from "@/lib/firebase/live";
+import { advanceCampaignRefugesOnNewDay } from "@/lib/firebase/refugeCycle";
 import { refugeMapId } from "@/lib/map/refugeMap";
 import { cn, safeUuid } from "@/lib/utils";
 import type {
@@ -67,6 +69,7 @@ export function LiveTableControlsModal({
   campaignId,
   system,
 }: LiveTableControlsModalProps) {
+  const { user } = useAuth();
   const { pushToast } = useToast();
   const [tab, setTab] = useState<"clock" | "sound">("clock");
   const [clock, setClock] = useState<CampaignWorldClock>(DEFAULT_WORLD_CLOCK);
@@ -109,9 +112,19 @@ export function LiveTableControlsModal({
   const handleSaveClock = async (next: CampaignWorldClock) => {
     setSaving(true);
     try {
+      const dayAdvanced = next.day > clock.day;
       await publishWorldClock(campaignId, next);
+      let refugesUpdated = 0;
+      if (dayAdvanced && system === "assimilacao" && user?.uid) {
+        refugesUpdated = await advanceCampaignRefugesOnNewDay(campaignId, user.uid);
+      }
       setClock(next);
-      pushToast({ title: "Relógio e clima sincronizados com a mesa", variant: "success" });
+      pushToast({
+        title: refugesUpdated > 0
+          ? "Relógio atualizado e ciclo diário dos Refúgios processado"
+          : "Relógio e clima sincronizados com a mesa",
+        variant: "success",
+      });
     } catch (err) {
       pushToast({
         title: err instanceof Error ? err.message : "Erro ao atualizar relógio",

@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import {
   Award,
+  ChevronDown,
   Crosshair,
   Droplets,
   Hammer,
@@ -340,11 +341,14 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
 
         <label className="block text-xs font-medium text-[var(--text-secondary)]">
           Construção alocada
-          <select className="input-dark mt-1 block min-h-11 w-full px-3" value={draft.buildingId ?? ""}
-            onChange={(event) => setDraft(assign(draft, buildings.find(({ id }) => id === event.target.value)))}>
-            <option value="">Sem alocação (reserva do pátio)</option>
-            {buildings.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.hexQ}, {item.hexR})</option>)}
-          </select>
+          <div className="relative mt-1">
+            <select className="input-dark block min-h-11 w-full appearance-none px-3 pr-9" value={draft.buildingId ?? ""}
+              onChange={(event) => setDraft(assign(draft, buildings.find(({ id }) => id === event.target.value)))}>
+              <option value="">Sem alocação (reserva do pátio)</option>
+              {buildings.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.hexQ}, {item.hexR})</option>)}
+            </select>
+            <ChevronDown size={15} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
+          </div>
         </label>
 
         <div className="space-y-1.5">

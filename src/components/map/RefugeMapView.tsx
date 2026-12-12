@@ -25,7 +25,7 @@ import { advanceRefugeCycle, refugeForecastKey, removeRefugeWorker, saveRefugeWo
 import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { paintRefugeSectors, saveRefugeTerrain, subscribeRefugeSectors } from "@/lib/firebase/refugeMap";
 import { refugeMapId, type RefugeFortification, type RefugeSector, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
-import type { GroupSheetData } from "@/lib/systems/groupSheet";
+import { refugeEffectiveRadius, type GroupSheetData } from "@/lib/systems/groupSheet";
 import type { CampaignMapHex, CampaignMapLabel, CampaignMapPin, CampaignMapPoint, CampaignMapRoute, CampaignMapSketch, NpcPublic } from "@/lib/v5/types";
 
 const actionClass = "refuge-btn";
@@ -263,7 +263,20 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
               canEdit={canEdit && !drawing && !brush}
               sectors={sectors}
               brushTerrain={brush?.refugeTerrain}
-              paint={canEdit && brush ? (keys) => void save("Falha ao pintar setores", () => paintRefugeSectors(campaignId, mapId, keys, brush)) : undefined}
+              paint={canEdit && brush ? (keys) => void save("Falha ao pintar setores", async () => {
+                await paintRefugeSectors(campaignId, mapId, keys, brush);
+                if (user && sheet && !erase && brush.refugeTerrain !== "clear") {
+                  const currentRadius = refugeEffectiveRadius(sheet.assimilacao);
+                  const maxPainted = keys.reduce((acc, key) => {
+                    const [q, r] = key.split("_").map(Number);
+                    if (!Number.isFinite(q) || !Number.isFinite(r)) return acc;
+                    return Math.max(acc, Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)));
+                  }, 0);
+                  if (maxPainted >= currentRadius && currentRadius < 8) {
+                    await saveGroupSheetSection(campaignId, user.uid, { "assimilacao.refugeRadius": Math.min(8, maxPainted + 1) }, "assimilacao", sheetId);
+                  }
+                }
+              }) : undefined}
               showBuildings={mode === "buildings"}
               onCloseBuildings={() => setMode("inspect")}
               onOpenBuildings={() => setMode("buildings")}
@@ -274,6 +287,9 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                 : Promise.resolve(false)}
               onRemoveBuilding={(id) => user
                 ? save("Falha ao demolir construção", () => updateRefugeBuilding(campaignId, user.uid, sheetId, id, "remove"))
+                : Promise.resolve(false)}
+              onUpgradeBuilding={(id, action) => user
+                ? save("Falha ao atualizar nível", () => updateRefugeBuilding(campaignId, user.uid, sheetId, id, action))
                 : Promise.resolve(false)}
               onRadiusChange={(nextRadius) => user
                 ? save("Falha ao ajustar tamanho da planta", () => saveGroupSheetSection(campaignId, user.uid, { "assimilacao.refugeRadius": nextRadius }, "assimilacao", sheetId))

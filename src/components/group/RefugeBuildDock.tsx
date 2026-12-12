@@ -32,13 +32,15 @@ export function RefugeBuildDock({
             <button
               key={id}
               type="button"
-              className={`refuge-btn shrink-0 ${active ? "refuge-btn--active" : ""}`}
+              title={label}
+              aria-label={label}
+              className={`refuge-btn shrink-0 px-2.5 sm:px-3 ${active ? "refuge-btn--active" : ""}`}
               aria-pressed={active}
               disabled={!canEdit && id !== "inspect" && id !== "drawing"}
               onClick={() => onTool(id)}
             >
-              <Icon size={14} aria-hidden />
-              <span>{label}</span>
+              <Icon size={15} aria-hidden />
+              <span className="hidden sm:inline">{label}</span>
             </button>
           );
         })}

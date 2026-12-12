@@ -2,7 +2,7 @@ import { hexDistance, hexKey, hexNeighbors } from "@/lib/map/hexGrid";
 import { refugeRoadAccess, type RefugeSectors } from "@/lib/map/refugeMap";
 import type { CampaignMapHex, MapHexResourceStatus } from "@/lib/v5/types";
 import {
-  advanceRefugeProject, applyRefugioStatDelta, calculateRefugioDependents, clampGroupMetric, refugeRingRadius,
+  advanceRefugeProject, applyRefugioStatDelta, calculateRefugioDependents, clampGroupMetric, refugeEffectiveRadius,
   type AssimilacaoBuilding, type GroupSheetData, type RefugioReserveBreakdown,
 } from "./groupSheet";
 import { emptyCargo } from "./expedition";
@@ -81,7 +81,7 @@ export function simulateRefugeCycle(
 ) {
   const data = sheet.assimilacao;
   const workers = data.workers ?? [];
-  const radius = refugeRingRadius(data.stats.population.current, data.buildings);
+  const radius = refugeEffectiveRadius(data);
   const sectors = Object.fromEntries(Object.entries(allSectors).filter(([key]) => {
     const [q, r] = key.split("_").map(Number);
     return hexDistance({ q: 0, r: 0 }, { q, r }) <= radius;

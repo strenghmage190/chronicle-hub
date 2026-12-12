@@ -2238,7 +2238,7 @@ export function LeafletMapCanvas({
       {overlayNode && blueprint && createPortal(blueprint.content, overlayNode)}
       {blankCanvas && (
         <div
-          className="pointer-events-none absolute bottom-16 right-4 z-[405] flex flex-col items-center gap-1 opacity-45 select-none"
+          className="pointer-events-none absolute bottom-20 right-4 z-[405] flex flex-col items-center gap-1 opacity-45 select-none"
           aria-hidden="true"
         >
           <svg

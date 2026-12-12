@@ -50,8 +50,10 @@ export function RefugeBalance({
     <div className="refuge-balance">
       <div className="flex flex-wrap items-center gap-2">
         <strong className="font-display text-xl">
-          {data.creationPointsTotal - calculateRefugioSpentPoints(data)} pts
-          disponíveis
+          {(() => {
+            const avail = data.creationPointsTotal - calculateRefugioSpentPoints(data);
+            return `${avail} ${avail === 1 ? "pt disponível" : "pts disponíveis"}`;
+          })()}
         </strong>
         <span className="text-xs">de {data.creationPointsTotal}</span>
         {onBudget && (
@@ -150,9 +152,9 @@ export function RefugeShopModal({
           onChange={(e) => setSearch(e.target.value)}
         />
       </label>
-      <div className="mb-4 flex flex-wrap gap-1">
+      <div className="chronicle-scroll mb-4 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <button
-          className="codex-filter"
+          className="codex-filter shrink-0"
           aria-pressed={!category}
           onClick={() => setCategory("")}
         >
@@ -161,7 +163,7 @@ export function RefugeShopModal({
         {Object.entries(BUILDING_CATEGORIES).map(([key, label]) => (
           <button
             key={key}
-            className="codex-filter"
+            className="codex-filter shrink-0"
             aria-pressed={category === key}
             onClick={() => setCategory(key as RefugioBuildingCategory)}
           >

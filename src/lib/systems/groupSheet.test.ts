@@ -8,6 +8,7 @@ import {
   calculateRefugioDependents,
   calculateRefugioSpentPoints,
   createDefaultGroupSheet,
+  editRefugeBuilding,
   generateRefugeHexCoords,
   getChasseHuntingDifficulty,
   normalizeGroupSheet,
@@ -238,5 +239,27 @@ describe("economia e obras do Refúgio", () => {
 
     const moved = placeRefugeBuilding(placed, "b1", -2, 1);
     expect(resolveRefugeHexAssignments(moved.buildings, generateRefugeHexCoords(2)).has("1_-1")).toBe(false);
+  });
+
+  it("persiste expansão de borda, limita refugeRadius e limpa obra/moradores ao demolir", () => {
+    const data = initial();
+    data.buildings.push({ ...wall, id: "b1", built: false, hexQ: 1, hexR: 0 });
+    data.projects.push({ id: "b1", title: "Muralha", current: 1, max: 3 });
+    data.workers = [
+      { id: "w1", npcId: null, name: "Ana", role: "builder", buildingId: "b1", sourceHexKey: null, status: "healthy", expeditionId: null, skillBonus: 0 },
+    ];
+
+    expect(refugeRingRadius(2, [], 5)).toBe(5);
+
+    const onEdge = placeRefugeBuilding(data, "b1", 2, 0);
+    expect(onEdge.refugeRadius).toBe(3);
+
+    const demolished = editRefugeBuilding(onEdge, "b1", "remove");
+    expect(demolished.buildings).toHaveLength(0);
+    expect(demolished.projects).toHaveLength(0);
+    expect(demolished.workers?.[0]).toMatchObject({ buildingId: null, role: "idle", sourceHexKey: null });
+
+    const normalized = normalizeGroupSheet({ assimilacao: { ...initial(), refugeRadius: 99 } }, "c1", "assimilacao", "main");
+    expect(normalized.assimilacao.refugeRadius).toBe(8);
   });
 });
