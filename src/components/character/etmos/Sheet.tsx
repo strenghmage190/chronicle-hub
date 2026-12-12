@@ -5,7 +5,11 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
-import { Modal } from "@/components/ui/Modal";
+import dynamic from "next/dynamic";
+import { LockKeyhole } from "lucide-react";
+import { EtmosModal } from "./EtmosModal";
+import { Board, useBoard } from "./Board";
+import { Evolution, rewards } from "./Evolution";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCharacter, updateCharacter, deleteCharacter } from "@/lib/firebase/characters";
 import { commitEtmos } from "@/lib/firebase/etmos";
@@ -38,7 +42,22 @@ import { defense } from "@/lib/systems/etmosScene";
 import { Interaction } from "./Actions";
 import { Grimoire } from "./Grimoire";
 
-export default function Sheet({ characterId: id }: { characterId: string }) {
+const Relations = dynamic(() => import("@/components/wiki/FamilyTreesHub").then((m) => m.FamilyTreesHub));
+const Compendium = dynamic(() =>
+  import("@/components/compendium/CompendiumHub").then((m) => m.CompendiumHub),
+);
+
+export default function Sheet({ characterId }: { characterId: string }) {
+  const { campaign, isStoryteller } = useCampaign();
+  const { user } = useAuth();
+  const scope = JSON.stringify([campaign.id, characterId, user?.uid, isStoryteller]);
+  return <CharacterSheet key={scope} scope={scope} id={characterId} />;
+}
+function CharacterSheet({ id, scope }: { id: string; scope: string }) {
+  const view = useBoard("etmos:board:" + scope);
+  const [panel, show] = useState("");
+  const [reward, choose] = useState<(typeof rewards)[number]>();
+  const close = () => show("");
   const { campaign, isStoryteller } = useCampaign(),
     { user } = useAuth(),
     router = useRouter(),
@@ -64,10 +83,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
   const [ask, setAsk] = useState(""),
     [secrets, setSecrets] = useState(false);
   const original = useRef<Etmos | null>(null);
-  useEffect(
-    () => subscribeCharacter(cid, id, setChar, (e) => setError(formatFirebaseError(e))),
-    [cid, id],
-  );
+  useEffect(() => subscribeCharacter(cid, id, setChar, (e) => setError(formatFirebaseError(e))), [cid, id]);
   const editable = !!user && (isStoryteller || char?.userId === user.uid);
   useEffect(() => {
     if (!char || !editable) return;
@@ -125,7 +141,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
       setDraft(null);
     });
   }
-  const left = (
+  const speaker = (
     <div className="et-studio">
       {char.avatarUrl && <img className="et-portrait" alt="" src={char.avatarUrl} />}
       <small>
@@ -135,133 +151,47 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
       <p>
         {char.concept} · {char.playerName}
       </p>
-      <p>Defesa física · DT {defense(d)}</p>
-      <p>
-        {d.origins.join(" · ")} {d.totem}
-      </p>
-      <div className="et-cols">
-        {attributes.map((k) => (
-          <button key={k} disabled={!editable} onClick={() => roll(k)}>
-            {k} <b>{d[k]}</b>
-          </button>
-        ))}
-      </div>
+      <strong className="ez-defense">DF {defense(d)} · Defesa física</strong>
+      <p>{d.origins.join(" · ")}</p>
+      {d.totem && <p className="ez-totem">Totem · {d.totem}</p>}
       <Meters
         d={d}
         proezas={proezas}
+        onStress={editable ? (target) => change((v) => adjust(v, "stress", target - v.stress)) : undefined}
         onAdjust={editable ? (k, n) => change((v) => adjust(v, k, n)) : undefined}
       />
       {editable && (
         <>
-          <details>
-            <summary>Dano e recuperação</summary>
-            <label>
-              Ferimentos do golpe
-              <input type="number" min={1} value={hits} onChange={(e) => setHits(+e.target.value)} />
-            </label>
-            {(d.origins.includes("Afinidade natural") ||
-              d.items.some((x) => x.active && x.effect === "Proteção Ígnea")) && (
-              <label>
-                Tipo de dano
-                <select value={element} onChange={(e) => setElement(e.target.value)}>
-                  <option value="">Comum</option>
-                  {elements.map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {braceUses(d) > 0 && (
-              <label>
-                <input type="checkbox" checked={brace} onChange={(e) => setBrace(e.target.checked)} />{" "}
-                Aperfeiçoamento corporal · −1 ({braceUses(d)} usos)
-              </label>
-            )}
-            <button
-              disabled={busy}
-              onClick={() => {
-                change((v) =>
-                  receiveHit(v, hits, proezas, element === "Fogo", brace && braceUses(v) > 0, element),
-                );
-                setBrace(false);
-                setElement("");
-              }}
-            >
-              Aplicar com fadiga
-            </button>
-            <p>Use + e − para corrigir marcas sem aplicar consequências.</p>
-            <label>
-              <input type="checkbox" checked={full} onChange={(e) => setFull(e.target.checked)} />{" "}
-              Descanso completo
-            </label>
-            <label>
-              <input type="checkbox" checked={home} onChange={(e) => setHome(e.target.checked)} /> Mundo
-              de origem
-            </label>
-            <label>
-              <input type="checkbox" checked={medical} onChange={(e) => setMedical(e.target.checked)} />{" "}
-              Tratamento médico
-            </label>
-            <button disabled={busy || d.dead} onClick={() => change((v) => rest(v, full, medical, home))}>
-              Descansar
-            </button>
-            {d.dead && (
-              <button onClick={() => change((v) => ({ ...v, dead: false }))}>
-                Corrigir registro de morte
-              </button>
-            )}
-          </details>
-          <details>
-            <summary>Dia letivo</summary>
-            <label>
-              Último exame
-              <select
-                value={d.exam}
-                onChange={(e) => {
-                  const exam = e.target.value;
-                  change((v) => ({ ...v, exam, examResult: exam ? "Nota ajustada · " + exam : "" }));
-                }}
-              >
-                <option value="">Sem efeito</option>
-                <option>Aprovado</option>
-                <option>Gabarito</option>
-                <option>Reprovado</option>
-              </select>
-            </label>
-            <button onClick={() => change((v) => earn(v))}>Aula · receber Empenho</button>
-            <button onClick={() => change((v) => adjust(damage(v, 1, proezas), "stress", 2))}>
-              Mais de 24 h sem descanso completo
-            </button>
-            <button onClick={() => change((v) => earn(v, 1, false))}>
-              Inspiração ou prêmio · receber Empenho
-            </button>
-            <details>
-              <summary>Refeição de Culinária</summary>
-              {d.meal ? (
-                <p>+1 na recuperação · {d.meal}</p>
-              ) : (
-                ["Comum", "Estresse", "Ferimentos"].map((meal) => (
-                  <button
-                    key={meal}
-                    disabled={d.fed}
-                    onClick={() => change((v) => (v.fed || v.meal ? v : { ...v, meal, fed: true }))}
-                  >
-                    {meal === "Comum" ? meal : "+1 limite de " + meal}
-                  </button>
-                ))
-              )}
-            </details>
-            <button onClick={() => setAsk("Novo dia")}>Iniciar outro dia</button>
-          </details>
+          <div className="ez-pair">
+            <button onClick={() => show("damage")}>Dano e recuperação</button>
+            <button onClick={() => show("day")}>Dia letivo</button>
+          </div>
         </>
       )}
     </div>
   );
-  const right = (
+  const plates = (
+    <div className="et-studio ez-plates">
+      {attributes.map((k) => (
+        <button
+          key={k}
+          data-best={d[k] === Math.max(...attributes.map((a) => d[a]))}
+          disabled={!editable}
+          onClick={() => roll(k)}
+          title={"Rolar " + k}
+        >
+          {k} <b>{d[k]}</b>
+          {editable && <span>Rolar</span>}
+        </button>
+      ))}
+    </div>
+  );
+  const formation = (
     <div className="et-studio">
-      <small>FORMAÇÃO / {proezas ? "PROEZAS" : "HABILIDADES"}</small>
-      <Interaction {...{ d, change }} disabled={busy || !editable} />
-      <Workshop {...{ d, change }} disabled={busy || !editable} />
+      <div className="ez-pair">
+        <Interaction {...{ d, change }} disabled={busy || !editable} />
+        <Workshop {...{ d, change }} disabled={busy || !editable} />
+      </div>
       {campaign.etmosFamiliar && (
         <Familiar key={d.familiar + d.bond} {...{ d, change }} disabled={busy || !editable} />
       )}
@@ -273,32 +203,42 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
         />
       )}
       {proezas && <p>{d.rudiments.join(" · ")}</p>}
-      {[...new Set(skills(d))].map((k) =>
-        !skillBonus(d, k) && !["Comunicação de intenção", "Rituais de adivinhação"].includes(k) ? (
-          <span key={k}> · {k} </span>
-        ) : (
-          <button
-            key={k}
-            disabled={!editable || (proezas && k !== "Rituais de adivinhação")}
-            onClick={() => (k === "Comunicação de intenção" ? roll("Alma", k, 8) : roll(k))}
-          >
-            {k}
-            {skillBonus(d, k) ? " +" + skillBonus(d, k) : ""}
-          </button>
-        ),
-      )}
+      <div className="ez-badges">
+        {[...new Set(skills(d))].map((k) =>
+          !skillBonus(d, k) && !["Comunicação de intenção", "Rituais de adivinhação"].includes(k) ? (
+            <span key={k}>{k}</span>
+          ) : (
+            <button
+              key={k}
+              disabled={!editable || (proezas && k !== "Rituais de adivinhação")}
+              onClick={() => (k === "Comunicação de intenção" ? roll("Alma", k, 8) : roll(k))}
+            >
+              {k}
+              {skillBonus(d, k) ? " +" + skillBonus(d, k) : ""}
+            </button>
+          ),
+        )}
+      </div>
       {editable && (d.ritual || d.memory) && (
         <button onClick={() => change((v) => ({ ...v, memory: false, ritual: false }))}>
           Nova sessão de jogo · renovar memória e adivinhação
         </button>
       )}
       <School {...{ d, change, roll, proezas }} disabled={busy || !editable} />
-      <h3>Desenvolvimento</h3>
+    </div>
+  );
+  const year = (
+    <div className="et-studio ez-year">
       {tracks.map((k) => (
-        <div key={k}>
+        <div key={k} className="ez-track">
           <b>
             {trackName(k)} · {Math.floor(d[k] / 5)}/5
           </b>
+          <span className="ez-chalk" aria-hidden>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <i key={n} data-on={d[k] >= n * 5} />
+            ))}
+          </span>
           <p>{d[k] === 25 ? "Categoria concluída" : (d[k] % 5) + " de 5 marcos para o próximo ponto"}</p>
           {editable && (
             <div className="et-row">
@@ -321,38 +261,39 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
         </div>
       ))}
       {d.level < 6 && (
-        <>
-          <p>
-            Ao fechar cada categoria, escolha um bônus e distribua na edição da ficha. Os colegas recebem
-            um ponto à escolha.
-          </p>
-          {["Partículas", "Atributo", "Habilidades"].map((title) => (
-            <button
-              key={title}
-              disabled={
-                !editable ||
-                busy ||
-                (!d.bonuses.includes(title) &&
-                  d.bonuses.length >= tracks.filter((k) => d[k] === 25).length)
-              }
-              aria-pressed={d.bonuses.includes(title)}
-              onClick={() =>
-                change((v) => {
-                  if (v.bonuses.includes(title))
-                    return {
-                      ...v,
-                      exchanged: v.exchanged.filter((x) => x !== v.level + "-" + title),
-                      bonuses: v.bonuses.filter((b) => b !== title),
-                    };
-                  if (v.bonuses.length >= tracks.filter((t) => v[t] === 25).length)
-                    throw Error("Conclua outra categoria primeiro.");
-                  return { ...v, bonuses: [...v.bonuses, title] };
-                })
-              }
-            >
-              {title}
-            </button>
-          ))}
+        <details open={tracks.some((k) => d[k] === 25)} className="ez-bonuses">
+          <summary>
+            Ano letivo · {d.bonuses.length}/{tracks.filter((k) => d[k] === 25).length} bônus
+          </summary>
+          <p>Ao fechar cada categoria, aplique ou reserve um bônus. Os colegas recebem um ponto à escolha.</p>
+          <div className="ez-pair">
+            {rewards.map((title) => (
+              <button
+                key={title}
+                disabled={
+                  !editable ||
+                  busy ||
+                  (!d.bonuses.includes(title) && d.bonuses.length >= tracks.filter((k) => d[k] === 25).length)
+                }
+                aria-pressed={d.bonuses.includes(title)}
+                onClick={() => choose(title)}
+              >
+                {title}
+              </button>
+            ))}
+            {editable && d.level < 6 && (
+              <button
+                disabled={
+                  busy ||
+                  d.bonuses.length !== tracks.filter((k) => d[k] === 25).length ||
+                  (!d.recovered && tracks.some((t) => d[t] < 25))
+                }
+                onClick={() => setAsk("Encerrar ano")}
+              >
+                Encerrar ano letivo
+              </button>
+            )}
+          </div>
           {proezas &&
             d.bonuses
               .filter((t) => ["Partículas", "Habilidades"].includes(t))
@@ -367,140 +308,356 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
                   Trocar {t} por um Rudimento
                 </label>
               ))}
-        </>
+        </details>
       )}
-      {editable && d.level < 6 && (
-        <button
-          disabled={
-            d.bonuses.length !== tracks.filter((k) => d[k] === 25).length ||
-            (!d.recovered && tracks.some((t) => d[t] < 25))
-          }
-          onClick={() => setAsk("Encerrar ano")}
-        >
-          Encerrar ano letivo
-        </button>
-      )}
+    </div>
+  );
+  const notes = (
+    <div className="et-studio ez-notes">
       <h3>Equipamentos</h3>
       <p>{d.equipment || "Mochila vazia"}</p>
       <h3>Caderno público</h3>
       <p>{d.notes || "Sem anotações"}</p>
-      {isStoryteller && <button onClick={() => setSecrets(true)}>Notas privadas</button>}
+      {isStoryteller && (
+        <button className="ez-envelope" onClick={() => setSecrets(true)}>
+          <LockKeyhole size={18} /> Notas privadas
+        </button>
+      )}
     </div>
   );
   return (
-    <SheetCockpitLayout
-      backHref={base + "/characters"}
-      backLabel="Oradores"
-      saveStatusText={busy ? "Salvando…" : "Etmos"}
-      headerStatus={
-        editable ? (
-          <button
-            className="btn-ghost-glass min-h-11 px-3"
-            onClick={() => {
-              original.current = d;
-              setDraft(d);
-              setName(char.name);
-              setAvatar(char.avatarUrl ?? null);
-              setConcept(char.concept || "");
-            }}
-          >
-            Editar ficha
-          </button>
-        ) : null
-      }
-      onOpenTree={() => router.push(base + "/relations")}
-      onOpenCompendium={() => router.push(base + "/compendium")}
-      onPrint={() => window.print()}
-      onOpenDice={editable ? () => roll("Corpo") : undefined}
-      mobileLabels={{ vitals: "Orador", center: "Grimório", skills: "Formação" }}
-      leftColumn={left}
-      centerColumn={
-        <Grimoire
-          key={cid + id}
-          variants={campaign}
-          change={change}
-          familiars={!!campaign.etmosFamiliar}
-          studyEnabled={!!campaign.etmosStudy}
-          {...{ d, proezas, editable, run, busy, roll, id }}
-          name={char.name}
-          uid={user.uid}
-          campaign={cid}
-        />
-      }
-      rightColumn={right}
-      dialogs={
-        <>
-          <Modal
-            open={!!draft}
-            title="Editar orador"
-            maxWidthClass="max-w-2xl"
-            onClose={() => setDraft(null)}
-            footer={
-              <button className="et-mark" disabled={!name.trim() || busy || upload} onClick={save}>
-                Salvar ficha
-              </button>
-            }
-          >
-            {draft && (
-              <div className="et-studio">
-                <label>
-                  Nome
-                  <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-                </label>
-                <label>
-                  Conceito
-                  <input value={concept} maxLength={180} onChange={(e) => setConcept(e.target.value)} />
-                </label>
-                <ImageUpload value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
-                <Editor lineages={campaign.etmosLineages} data={draft} set={setDraft} proezas={proezas} />
-                <button
-                  onClick={() => {
-                    setDraft(null);
-                    setAsk("Excluir orador");
-                  }}
-                >
-                  Excluir orador…
-                </button>
-              </div>
-            )}
-          </Modal>
-          <Modal open={!!ask} title={ask} onClose={() => setAsk("")}>
-            <div className="et-studio">
-              <p>
-                {ask === "Novo dia"
-                  ? "O Empenho acumulado será perdido e usos diários serão restaurados."
-                  : ask === "Encerrar ano"
-                    ? "Os marcos serão zerados. Só as categorias concluídas dão bônus. Distribua as escolhas na edição."
-                    : "A ficha será excluída definitivamente."}
-              </p>
+    <div className="ez-sheet" data-world={d.world} data-fx={view.layout.light ? "off" : undefined}>
+      <SheetCockpitLayout
+        backHref={base + "/characters"}
+        backLabel="Oradores"
+        treeLabel="Relações"
+        saveStatusText={busy ? "Salvando…" : "Etmos"}
+        headerStatus={
+          <>
+            {view.controls}
+            {editable ? (
               <button
-                disabled={busy}
-                onClick={() =>
+                className="btn-ghost-glass min-h-11 px-3"
+                onClick={() => {
+                  original.current = d;
+                  setDraft(d);
+                  setName(char.name);
+                  setAvatar(char.avatarUrl ?? null);
+                  setConcept(char.concept || "");
+                }}
+              >
+                Editar ficha
+              </button>
+            ) : null}
+          </>
+        }
+        onOpenTree={() => show("relations")}
+        onOpenCompendium={() => show("compendium")}
+        onPrint={() => window.print()}
+        onOpenDice={editable ? () => roll("Corpo") : undefined}
+        leftColumn={null}
+        rightColumn={null}
+        centerColumn={null}
+        board={
+          <Board
+            view={view}
+            blocks={{
+              speaker,
+              attributes: plates,
+              skills: formation,
+              notes,
+              year,
+              magic: (
+                <Grimoire
+                  key={cid + id}
+                  variants={campaign}
+                  change={change}
+                  familiars={!!campaign.etmosFamiliar}
+                  studyEnabled={!!campaign.etmosStudy}
+                  {...{ d, proezas, editable, run, busy, roll, id }}
+                  name={char.name}
+                  uid={user.uid}
+                  campaign={cid}
+                />
+              ),
+            }}
+          />
+        }
+        dialogs={
+          <>
+            {editable && (
+              <EtmosModal open={panel === "damage"} title="Dano e recuperação" onClose={close}>
+                <div className="et-studio">
+                  <label>
+                    Ferimentos do golpe
+                    <input type="number" min={1} value={hits} onChange={(e) => setHits(+e.target.value)} />
+                  </label>
+                  {(d.origins.includes("Afinidade natural") ||
+                    d.items.some((x) => x.active && x.effect === "Proteção Ígnea")) && (
+                    <label>
+                      Tipo de dano
+                      <select value={element} onChange={(e) => setElement(e.target.value)}>
+                        <option value="">Comum</option>
+                        {elements.map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {braceUses(d) > 0 && (
+                    <label>
+                      <input type="checkbox" checked={brace} onChange={(e) => setBrace(e.target.checked)} />{" "}
+                      Aperfeiçoamento corporal · −1 ({braceUses(d)} usos)
+                    </label>
+                  )}
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      change((v) =>
+                        receiveHit(v, hits, proezas, element === "Fogo", brace && braceUses(v) > 0, element),
+                      );
+                      setBrace(false);
+                      setElement("");
+                    }}
+                  >
+                    Aplicar com fadiga
+                  </button>
+                  <p>Use + e − para corrigir marcas sem aplicar consequências.</p>
+                  <label>
+                    <input type="checkbox" checked={full} onChange={(e) => setFull(e.target.checked)} />{" "}
+                    Descanso completo
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={home} onChange={(e) => setHome(e.target.checked)} /> Mundo
+                    de origem
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={medical} onChange={(e) => setMedical(e.target.checked)} />{" "}
+                    Tratamento médico
+                  </label>
+                  <button
+                    disabled={busy || d.dead}
+                    onClick={() => change((v) => rest(v, full, medical, home))}
+                  >
+                    Descansar
+                  </button>
+                  {d.dead && (
+                    <button onClick={() => change((v) => ({ ...v, dead: false }))}>
+                      Corrigir registro de morte
+                    </button>
+                  )}
+                </div>
+              </EtmosModal>
+            )}
+            {editable && (
+              <EtmosModal open={panel === "day"} title="Dia letivo" onClose={close}>
+                <div className="et-studio">
+                  <label>
+                    Último exame
+                    <select
+                      value={d.exam}
+                      onChange={(e) => {
+                        const exam = e.target.value;
+                        change((v) => ({ ...v, exam, examResult: exam ? "Nota ajustada · " + exam : "" }));
+                      }}
+                    >
+                      <option value="">Sem efeito</option>
+                      <option>Aprovado</option>
+                      <option>Gabarito</option>
+                      <option>Reprovado</option>
+                    </select>
+                  </label>
+                  <button onClick={() => change((v) => earn(v))}>Aula · receber Empenho</button>
+                  <button onClick={() => change((v) => adjust(damage(v, 1, proezas), "stress", 2))}>
+                    Mais de 24 h sem descanso completo
+                  </button>
+                  <button onClick={() => change((v) => earn(v, 1, false))}>
+                    Inspiração ou prêmio · receber Empenho
+                  </button>
+                  <details>
+                    <summary>Refeição de Culinária</summary>
+                    {d.meal ? (
+                      <p>+1 na recuperação · {d.meal}</p>
+                    ) : (
+                      ["Comum", "Estresse", "Ferimentos"].map((meal) => (
+                        <button
+                          key={meal}
+                          disabled={d.fed}
+                          onClick={() => change((v) => (v.fed || v.meal ? v : { ...v, meal, fed: true }))}
+                        >
+                          {meal === "Comum" ? meal : "+1 limite de " + meal}
+                        </button>
+                      ))
+                    )}
+                  </details>
+                  <button
+                    onClick={() => {
+                      close();
+                      setAsk("Novo dia");
+                    }}
+                  >
+                    Iniciar outro dia
+                  </button>
+                </div>
+              </EtmosModal>
+            )}
+            {editable && reward && (
+              <Evolution
+                title={reward}
+                d={d}
+                proezas={proezas}
+                busy={busy}
+                close={() => choose(undefined)}
+                commit={(apply) =>
                   run(async () => {
-                    if (ask === "Excluir orador") {
-                      await deleteCharacter(cid, id);
-                      router.push(base + "/characters");
-                    } else await commitEtmos(cid, id, ask === "Novo dia" ? nextDay : advance);
-                    setAsk("");
+                    await commitEtmos(cid, id, apply);
+                    choose(undefined);
                   })
                 }
-              >
-                Confirmar · {ask}
-              </button>
-            </div>
-          </Modal>
-          <Modal open={secrets} title="Notas privadas" onClose={() => setSecrets(false)}>
-            {isStoryteller && secrets && (
-              <SecretNotesPanel
-                campaignId={cid}
-                entityType="character"
-                entityId={id}
-                entityTitle={char.name}
               />
             )}
-          </Modal>
-        </>
-      }
-    />
+            {panel === "relations" && (
+              <EtmosModal
+                open
+                title="Relações da campanha"
+                size="lg"
+                onClose={close}
+                footer={
+                  <button onClick={() => router.push(base + "/relations")}>Abrir página completa</button>
+                }
+              >
+                <Relations />
+              </EtmosModal>
+            )}
+            {panel === "compendium" && (
+              <EtmosModal
+                open
+                title="Compêndio"
+                size="lg"
+                onClose={close}
+                footer={
+                  <button onClick={() => router.push(base + "/compendium")}>Abrir página completa</button>
+                }
+              >
+                <Compendium />
+              </EtmosModal>
+            )}
+            <EtmosModal
+              open={editable && !!draft}
+              title="Editar orador"
+              size="lg"
+              onClose={() => setDraft(null)}
+              footer={
+                <button className="et-mark" disabled={!name.trim() || busy || upload} onClick={save}>
+                  Salvar ficha
+                </button>
+              }
+            >
+              {draft && (
+                <div className="et-studio">
+                  <label>
+                    Nome
+                    <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+                  </label>
+                  <label>
+                    Conceito
+                    <input value={concept} maxLength={180} onChange={(e) => setConcept(e.target.value)} />
+                  </label>
+                  <ImageUpload value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
+                  <Editor lineages={campaign.etmosLineages} data={draft} set={setDraft} proezas={proezas} />
+                  <button
+                    onClick={() => {
+                      setDraft(null);
+                      setAsk("Excluir orador");
+                    }}
+                  >
+                    Excluir orador…
+                  </button>
+                </div>
+              )}
+            </EtmosModal>
+            <EtmosModal
+              open={editable && !!ask}
+              variant={ask === "Encerrar ano" ? "evolucao" : "alerta"}
+              size={ask === "Encerrar ano" ? "md" : "sm"}
+              title={ask}
+              onClose={() => setAsk("")}
+            >
+              <div className="et-studio">
+                <p>
+                  {ask === "Novo dia"
+                    ? "O Empenho acumulado será perdido e usos diários serão restaurados."
+                    : ask === "Encerrar ano"
+                      ? "Os marcos serão zerados. Só as categorias concluídas dão bônus. Distribua as escolhas na edição."
+                      : "A ficha será excluída definitivamente."}
+                </p>
+                {ask === "Encerrar ano" && (
+                  <ul className="ez-report">
+                    <li>
+                      Nível {d.level} → {d.level + 1}
+                    </li>
+                    {tracks.map((k) => (
+                      <li key={k}>
+                        {trackName(k)} · {Math.floor(d[k] / 5)}/5 → 0/5
+                      </li>
+                    ))}
+                    <li>Bônus · {d.bonuses.join(" · ") || "Nenhum"}</li>
+                    <li>Marcos registrados · {d.marks.length} → 0</li>
+                  </ul>
+                )}
+                <button
+                  className="et-mark"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      if (ask === "Excluir orador") {
+                        await deleteCharacter(cid, id);
+                        router.push(base + "/characters");
+                      } else
+                        await commitEtmos(
+                          cid,
+                          id,
+                          ask === "Novo dia"
+                            ? nextDay
+                            : (latest) => {
+                                if (
+                                  latest.level !== d.level ||
+                                  latest.bonuses.length !== tracks.filter((k) => latest[k] === 25).length
+                                )
+                                  throw Error("O ano letivo mudou. Confira os bônus antes de encerrar.");
+                                return advance(latest);
+                              },
+                        );
+                      setAsk("");
+                    })
+                  }
+                >
+                  {ask === "Encerrar ano"
+                    ? "Carimbar fim do ano letivo"
+                    : ask === "Excluir orador"
+                      ? "Excluir definitivamente"
+                      : "Confirmar novo dia"}
+                </button>
+              </div>
+            </EtmosModal>
+            <EtmosModal
+              variant="privado"
+              open={isStoryteller && secrets}
+              title="Notas privadas"
+              onClose={() => setSecrets(false)}
+            >
+              {isStoryteller && secrets && (
+                <SecretNotesPanel
+                  campaignId={cid}
+                  entityType="character"
+                  entityId={id}
+                  entityTitle={char.name}
+                />
+              )}
+            </EtmosModal>
+          </>
+        }
+      />
+    </div>
   );
 }

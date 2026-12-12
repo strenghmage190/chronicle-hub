@@ -1,4 +1,5 @@
 "use client";
+import { EtmosModal } from "./EtmosModal";
 import { useState } from "react";
 import { tracks } from "@/lib/systems/etmos";
 import {
@@ -18,6 +19,7 @@ export function School({
   roll,
   proezas,
 }: ModuleProps & { roll: (k: string, l: string, n: number) => void; proezas: boolean }) {
+  const [ask,confirm] = useState<"return"|"exam"|null>(null);
   const [text, setText] = useState(""),
     [key, setKey] = useState<(typeof tracks)[number]>(tracks[0]);
   return (
@@ -38,17 +40,15 @@ export function School({
               key={k}
               disabled={disabled || (k === "Memória fotográfica" && d.memory)}
               onClick={() => {
-                if (
-                  k !== "Meio humano" ||
-                  window.confirm("Confirmar o retorno com Ferimentos e Estresse no limite?")
-                )
-                  change((v) => originAction(v, k, proezas));
+                if (k==="Meio humano") confirm("return");
+                else change((v)=>originAction(v,k,proezas));
               }}
             >
               {k} · {hint[k] || "10 min no Mundano · +1 Estresse"}
             </button>
           );
         })}
+      <div className="ez-pair">
       <details className="et-print">
         <summary>Período de exames · +{examBonus(d)}</summary>
         <p>
@@ -79,16 +79,7 @@ export function School({
           )}
           <button
             onClick={() => {
-              if (window.confirm("Encerrar os efeitos da nota anterior e zerar os bônus de prova?"))
-                change((v) => ({
-                  ...v,
-                  classes: 0,
-                  studyBonus: 0,
-                  exam: "",
-                  examResult: "",
-                  todayClasses: 0,
-                  studied: false,
-                }));
+              confirm("exam");
             }}
           >
             Novo período de exames
@@ -125,6 +116,23 @@ export function School({
           </fieldset>
         </details>
       )}
+      </div>
+      <EtmosModal open={!!ask} variant="alerta" size="sm" title={ask==="exam"?"Novo período de exames":"Meio humano"} onClose={()=>confirm(null)}
+        footer={<button disabled={disabled} onClick={()=>{
+          if(ask==="exam") change((v) => ({
+                  ...v,
+                  classes: 0,
+                  studyBonus: 0,
+                  exam: "",
+                  examResult: "",
+                  todayClasses: 0,
+                  studied: false,
+                }));
+          else change(v=>originAction(v,"Meio humano",proezas));
+          confirm(null);
+        }}>Confirmar</button>}>
+        {ask==="exam"?"Encerrar os efeitos da nota anterior e zerar os bônus de prova?":"Confirmar o retorno com Ferimentos e Estresse no limite?"}
+      </EtmosModal>
     </>
   );
 }

@@ -25,6 +25,8 @@ interface SheetCockpitLayoutProps {
   leftColumn: ReactNode;
   centerColumn: ReactNode;
   rightColumn: ReactNode;
+  board?: ReactNode;
+  treeLabel?: string;
   toolbar?: ReactNode;
   mobileContent?: ReactNode;
   lockDesktopViewport?: boolean;
@@ -54,6 +56,8 @@ export function SheetCockpitLayout({
   leftColumn,
   centerColumn,
   rightColumn,
+  board,
+  treeLabel = "Relações da campanha",
   toolbar,
   mobileContent,
   lockDesktopViewport = false,
@@ -110,7 +114,7 @@ export function SheetCockpitLayout({
               className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
             >
               <GitBranch className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Relações da campanha</span>
+              <span className="hidden sm:inline">{treeLabel}</span>
             </button>
           ) : null}
 
@@ -161,6 +165,7 @@ export function SheetCockpitLayout({
       {toolbar && <div className={cn("shrink-0 no-print", mobileContent && "hidden lg:block")}>{toolbar}</div>}
       {mobileContent && <div className="lg:hidden no-print">{mobileContent}</div>}
 
+      {board ?? <>
       {/* Mobile (< lg): barra segmentada fixa no topo alternando as 3 colunas */}
       <div className={cn("no-print grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden", mobileContent ? "hidden" : "grid")}>
         {(["vitals", "center", "skills"] as const).map((pane) => {
@@ -222,6 +227,7 @@ export function SheetCockpitLayout({
         </aside>
       </div>
 
+      </>}
       {dialogs}
     </div>
   );

@@ -16,7 +16,7 @@ import { contextual, defaults, alive, totemic } from "@/lib/systems/etmosModules
 import { vocabulary, complements, codeOf, skills, composeWords } from "@/lib/systems/etmosLexicon";
 import { rollEtmos } from "@/lib/dice/etmos";
 import { commitEtmos } from "@/lib/firebase/etmos";
-import { Modal } from "@/components/ui/Modal";
+import { EtmosModal } from "./EtmosModal";
 import { Card } from "./Editor";
 
 export function Grimoire({
@@ -283,6 +283,9 @@ export function Grimoire({
               ) : null,
             )}
           </div>
+      <h3 key={words} className="et-phrase">
+        {words}
+      </h3>
           <div className="et-cols">
             {[d.actions, d.objects].map((terms, i) => (
               <label key={i}>
@@ -296,7 +299,7 @@ export function Grimoire({
             ))}
           </div>
           {(!a || !b) && <p>Escolha uma função e um objeto na edição da ficha.</p>}
-          <div className="et-row">
+          <div className="et-row ez-traits">
             {d.traits.map((t) => (
               <button
                 key={t}
@@ -359,9 +362,7 @@ export function Grimoire({
         </label>
       )}
       {magic && composed.error && <p role="alert">{composed.error}</p>}
-      <h3 key={words} className="et-phrase">
-        {words}
-      </h3>
+      {!magic && <h3 key={words} className="et-phrase">{words}</h3>}
       <label>
         Intenção
         <input
@@ -557,7 +558,7 @@ export function Grimoire({
       )}
       {temporary.length > 0 && <strong>Do inventário · {temporary.join(" · ")}</strong>}
       {learning && <strong>Em estudo · {term} · Estresse ×3</strong>}
-      <output aria-live="polite">
+      <output data-limit={!focus && rule.allowed && d.stress+rule.cost>=limits(d,proezas).stress} aria-live="polite">
         {variant.error ||
           (rule.allowed
             ? focus
@@ -582,7 +583,7 @@ export function Grimoire({
       </output>
       {editable && (
         <>
-          <div className="et-row">
+          <div className="et-row ez-cast">
             <button
               className="et-mark"
               disabled={
@@ -624,11 +625,11 @@ export function Grimoire({
         </>
       )}
       <h3>Grimório · {d.spells.length}</h3>
-      {!d.spells.length && <p>Seu grimório ainda está vazio.</p>}
+      {!d.spells.length && <p className="ez-empty">Guarde suas frases favoritas para pregar aqui no grimório.</p>}
       {d.spells.map((p) => (
-        <div key={key(p)} className="et-row">
+        <div key={key(p)} className="et-row ez-slip">
           <button onClick={() => choose(p)}>
-            {p.words} · {grades[p.grade]}
+            <b>{p.words}</b> · {grades[p.grade]} · Carregar
             {variants.etmosPrepared && d.prepared.includes(key(p)) ? " · preparada" : ""}
             <br />
             {p.intent}
@@ -651,10 +652,10 @@ export function Grimoire({
           )}
         </div>
       ))}
-      <Modal open={!!selected} onClose={() => setSelected("")} title={selected} bodyClassName="et-poster">
+      <EtmosModal size="sm" open={!!selected} onClose={() => setSelected("")} title={selected} bodyClassName="et-poster">
         <Card term={selected} />
-      </Modal>
-      <Modal open={confirm} onClose={() => setConfirm(false)} title={words} bodyClassName="et-poster">
+      </EtmosModal>
+      <EtmosModal variant={rule.check !== null ? "alerta" : "padrao"} open={confirm} onClose={() => setConfirm(false)} title={words} bodyClassName="et-poster">
         <div className="et-studio">
           <p>
             {intent} · {grades[grade]}
@@ -676,7 +677,7 @@ export function Grimoire({
             Confirmar ação
           </button>
         </div>
-      </Modal>
+      </EtmosModal>
     </div>
   );
 }

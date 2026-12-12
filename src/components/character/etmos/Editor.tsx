@@ -22,7 +22,7 @@ export function Card({ term }: { term: string }) {
   ) : null;
 }
 const grants: Record<string, string[]> = { ...gifted, "Afinidade natural": elements };
-const repeatable = [
+export const repeatable = [
   "Aparar",
   "Artesão",
   "Armas brancas",
@@ -45,7 +45,7 @@ const repeatable = [
   "Treinamento mágico",
   ...subjects,
 ];
-function cap(term: string) {
+export function cap(term: string) {
   return ["Direção e montaria", "Expert corpo a corpo"].includes(term)
     ? 2
     : ["Treinamento mágico", "Artesão", "Expert em oratória"].includes(term)

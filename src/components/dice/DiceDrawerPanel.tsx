@@ -86,6 +86,7 @@ import { cn, safeUuid } from "@/lib/utils";
 import { getBloodPotencyInfo, getV5RemorsePool, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
+const EtmosModal = dynamic(()=>import("../character/etmos/EtmosModal").then(m=>m.EtmosModal));
 const EtmosTray = dynamic(()=>import("../character/etmos/Tray"));
 const BeyondersDiceTray = dynamic(() => import("./BeyondersDiceTray"));
 
@@ -954,74 +955,7 @@ function StandardDiceDrawer({
 
   const effectiveV5Pool = Math.max(1, Math.min(30, v5Pool + Number(specialty) + (v5BloodSurge ? bloodSurgeBonus : 0) - (currentSheet?.humanityImpaired ? 2 : 0)));
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm md:items-center md:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) closeTray();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label="Rolador de Dados e Feed da Mesa"
-        data-edition={system==="beyonders"?undefined:system}
-        data-loom={system === "beyonders" || undefined}
-        className="system-surface session-dice edition-dice flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88dvh] md:max-w-4xl md:rounded-[var(--radius-card)]"
-      >
-        {/* Modal Header */}
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Dices className="h-5 w-5 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
-                  {system==="vtm_v5"?"Tecelão do Sangue":"Bandeja de Dados"}
-                </h2>
-                {characterName ? (
-                  <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                    {system === "beyonders" && typeof currentSheet?.systemData?.pathway === "string" && getPathwaySymbolSrc(currentSheet.systemData.pathway) && <img className="mr-1 inline size-5" alt="" src={getPathwaySymbolSrc(currentSheet.systemData.pathway)!}/>}
-                    Vinculado: {characterName}
-                    {system === "vtm_v5" ? ` · Fome ${v5Hunger}` : ""}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {isStoryteller ? (
-              <label
-                className={cn(
-                  "flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs transition",
-                  secretRoll
-                    ? "border-amber-500/60 bg-amber-950/40 text-amber-200"
-                    : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
-                )}
-              >
-                <EyeOff className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Secreta</span>
-                <input
-                  type="checkbox"
-                  disabled={!!assimilation}
-                  checked={assimilation?.secret ?? secretRoll}
-                  onChange={(e) => setSecretRoll(e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--accent)]"
-                />
-              </label>
-            ) : null}
-            <button
-              type="button"
-              onClick={closeTray}
-              disabled={!!assimilation && rolling}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--text-muted)] transition hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]"
-              aria-label="Fechar rolador de dados"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </header>
-
+  const panels = <>
         <nav className="edition-dice-tabs shrink-0" aria-label="Painéis de dados">
           <button type="button" aria-current={mobileTab==="tray"&&(system!=="vtm_v5"||!oracle)?"page":undefined} onClick={()=>{setOracle(false);setMobileTab("tray");}}>Bandeja</button>
           {system==="vtm_v5" && <button type="button" aria-current={mobileTab==="tray"&&oracle?"page":undefined} onClick={()=>{setOracle(true);setMobileTab("tray");}}>Oráculo de ressonância</button>}
@@ -2484,6 +2418,88 @@ function StandardDiceDrawer({
             </>}
           </div>
         </div>
+  </>;
+  if (system==="etmos") return (
+    <div className="ez-dice" data-world={String(currentSheet?.systemData?.world ?? "")}>
+      <EtmosModal open size="lg" title="Bandeja de Dados" subtitle={characterName} onClose={closeTray}
+        bodyClassName="session-dice edition-dice ez-tray">
+        {isStoryteller && <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={secretRoll} onChange={e=>setSecretRoll(e.target.checked)} />
+          Rolagem secreta
+        </label>}
+        {panels}
+      </EtmosModal>
+    </div>
+  );
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm md:items-center md:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeTray();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Rolador de Dados e Feed da Mesa"
+        data-edition={system==="beyonders"?undefined:system}
+        data-loom={system === "beyonders" || undefined}
+        className="system-surface session-dice edition-dice flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88dvh] md:max-w-4xl md:rounded-[var(--radius-card)]"
+      >
+        {/* Modal Header */}
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Dices className="h-5 w-5 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
+                  {system==="vtm_v5"?"Tecelão do Sangue":"Bandeja de Dados"}
+                </h2>
+                {characterName ? (
+                  <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                    {system === "beyonders" && typeof currentSheet?.systemData?.pathway === "string" && getPathwaySymbolSrc(currentSheet.systemData.pathway) && <img className="mr-1 inline size-5" alt="" src={getPathwaySymbolSrc(currentSheet.systemData.pathway)!}/>}
+                    Vinculado: {characterName}
+                    {system === "vtm_v5" ? ` · Fome ${v5Hunger}` : ""}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isStoryteller ? (
+              <label
+                className={cn(
+                  "flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs transition",
+                  secretRoll
+                    ? "border-amber-500/60 bg-amber-950/40 text-amber-200"
+                    : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
+                )}
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Secreta</span>
+                <input
+                  type="checkbox"
+                  disabled={!!assimilation}
+                  checked={assimilation?.secret ?? secretRoll}
+                  onChange={(e) => setSecretRoll(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--accent)]"
+                />
+              </label>
+            ) : null}
+            <button
+              type="button"
+              onClick={closeTray}
+              disabled={!!assimilation && rolling}
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--text-muted)] transition hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]"
+              aria-label="Fechar rolador de dados"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </header>
+
+        {panels}
       </section>
     </div>
   );

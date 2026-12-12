@@ -5,9 +5,11 @@ export function Meters({
   d,
   onAdjust,
   proezas = false,
+  onStress,
 }: {
   d: Etmos;
   onAdjust?: Adjust;
+  onStress?: (value:number)=>void;
   proezas?: boolean;
 }) {
   const max = limits(d,proezas);
@@ -28,7 +30,17 @@ export function Meters({
               </span>{" "}
               {k === "stress" ? fatigue(d, proezas) : k === "wounds" ? condition : ""}
             </b>
-            <div aria-hidden="true">
+            {k==="stress" && onStress ? (
+              <div className="ez-stress" data-high={value>=limit}>
+                {Array.from({length:limit},(_,i)=>{
+                  const target=value===i+1 ? i : i+1;
+                  return <button key={i} type="button" aria-label={"Definir Estresse em "+target}
+                    aria-pressed={i<value} onClick={()=>onStress(target)}>
+                    <i className={i<value?"ink":""} style={{height:Math.min(22,8+value)}}/>
+                  </button>
+                })}
+              </div>
+            ) : <div aria-hidden="true">
               {Array.from({ length: limit || Math.min(10, value) }, (_, i) => (
                 <i
                   key={i}
@@ -36,7 +48,7 @@ export function Meters({
                   style={{ height: k === "stress" ? Math.min(22, 8 + value) : undefined }}
                 />
               ))}
-            </div>
+            </div>}
             {onAdjust && (
               <>
                 <button
