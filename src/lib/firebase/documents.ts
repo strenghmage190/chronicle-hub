@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  or,
   query,
   serverTimestamp,
   updateDoc,
@@ -115,66 +116,16 @@ export function subscribeCampaignDocuments(
     (emitData, emitError) => {
       const docsCol = collection(db, "campaigns", campaignId, "documents");
 
-      if (isStoryteller) {
-        return onSnapshot(
-          docsCol,
-          (snap) => {
-            const list = snap.docs
-              .map((d) => ({
-                id: d.id,
-                ...(d.data() as Omit<DiscoveredDocument, "id">),
-              }))
-              .sort((a, b) => a.title.localeCompare(b.title));
-            emitData(list);
-          },
-          (err) => emitError(err)
-        );
-      }
-
-      const visibleMap = new Map<string, DiscoveredDocument>();
-      const ownMap = new Map<string, DiscoveredDocument>();
-
-      const emitMerged = () => {
-        const merged = new Map<string, DiscoveredDocument>();
-        for (const [id, item] of visibleMap.entries()) merged.set(id, item);
-        for (const [id, item] of ownMap.entries()) merged.set(id, item);
-        emitData(Array.from(merged.values()).sort((a, b) => a.title.localeCompare(b.title)));
-      };
-
-      const unsubVisible = onSnapshot(
-        query(docsCol, where("isVisible", "==", true)),
-        (snap) => {
-          visibleMap.clear();
-          for (const d of snap.docs) {
-            visibleMap.set(d.id, {
-              id: d.id,
-              ...(d.data() as Omit<DiscoveredDocument, "id">),
-            });
-          }
-          emitMerged();
-        },
-        (err) => emitError(err)
-      );
-
-      const unsubOwn = onSnapshot(
-        query(docsCol, where("submittedBy", "==", uid)),
-        (snap) => {
-          ownMap.clear();
-          for (const d of snap.docs) {
-            ownMap.set(d.id, {
-              id: d.id,
-              ...(d.data() as Omit<DiscoveredDocument, "id">),
-            });
-          }
-          emitMerged();
-        },
-        (err) => emitError(err)
-      );
-
-      return () => {
-        unsubVisible();
-        unsubOwn();
-      };
+      const visible = where("isVisible", "==", true);
+      const source = isStoryteller
+        ? docsCol
+        : uid
+          ? query(docsCol, or(visible, where("submittedBy", "==", uid)))
+          : query(docsCol, visible);
+      return onSnapshot(source, snap => {
+        const list = snap.docs.map(row => ({ ...row.data(), id: row.id } as DiscoveredDocument));
+        emitData(list.sort((a, b) => a.title.localeCompare(b.title)));
+      }, emitError);
     },
     onData,
     onError

@@ -16,6 +16,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { formatFirebaseError } from "@/lib/firebase/auth";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -95,15 +96,19 @@ export function LiveWorldBar({
   useEffect(() => {
     const u1 = subscribeWorldClock(campaignId, setClock);
     const u2 = subscribeSoundtrack(campaignId, setSoundtrack);
-    const u3 = isStoryteller
-      ? () => {}
-      : subscribePlayerWhispers(campaignId, false, userId, setMyWhispers);
     return () => {
       u1();
       u2();
-      u3();
     };
-  }, [campaignId, isStoryteller, userId]);
+  }, [campaignId]);
+
+  useEffect(() => {
+    if (!whisperOpen || isStoryteller || !userId) return;
+    return subscribePlayerWhispers(campaignId, false, userId, setMyWhispers, error => {
+      setMyWhispers([]);
+      pushToast({ title: "Erro ao carregar bilhetes", description: formatFirebaseError(error), variant: "error" });
+    });
+  }, [campaignId, userId, isStoryteller, whisperOpen, pushToast]);
 
   const ytVideoId = useMemo(
     () => (soundtrack?.url ? extractYouTubeVideoId(soundtrack.url) : null),
@@ -323,7 +328,7 @@ export function LiveWorldBar({
                   Seus últimos bilhetes
                 </span>
                 <div className="chronicle-scroll max-h-40 space-y-1.5 overflow-y-auto pr-1">
-                  {myWhispers.slice(0, 8).map((w) => (
+                  {myWhispers.map((w) => (
                     <div
                       key={w.id}
                       className="rounded-lg border border-[var(--border)] bg-black/25 px-2.5 py-2 text-xs"

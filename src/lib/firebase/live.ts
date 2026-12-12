@@ -5,6 +5,7 @@ import {
   doc,
   onSnapshot,
   getDocFromServer,
+  limit,
   orderBy,
   query,
   runTransaction,
@@ -497,7 +498,7 @@ export function subscribePlayerWhispers(
   const col = collection(db, "campaigns", campaignId, "playerWhispers");
   const q = isStoryteller
     ? query(col, orderBy("createdAt", "desc"))
-    : query(col, where("senderUid", "==", uid), orderBy("createdAt", "desc"));
+    : query(col, where("senderUid", "==", uid), orderBy("createdAt", "desc"), limit(8));
 
   return onSnapshot(
     q,

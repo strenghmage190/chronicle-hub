@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
+import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";
 import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
@@ -93,29 +94,36 @@ export function QuickSearchModal({
 
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const campaignSystem = campaign.system ?? "vtm_v5";
-  const officialItems = useOfficialCompendiumItems(campaignSystem, open);
+  const needsEntities = open && Boolean(queryText.trim());
+  const officialItems = useOfficialCompendiumItems(campaignSystem, needsEntities);
   const sysMeta = getSystemMeta(campaignSystem);
   const base = `/c/${campaign.id}`;
 
-  // Subscribe to live campaign entities only while search modal is open
+  // The empty palette offers local navigation without starting data subscriptions.
   useEffect(() => {
-    if (!open || !user) return;
+    if (!needsEntities || !user) return;
+    let reported = false;
+    const report = (error: unknown) => {
+      if (reported) return;
+      reported = true;
+      pushToast({ title: "Busca incompleta", description: formatFirebaseError(error), variant: "error" });
+    };
 
     const unsubs = [
-      subscribeCampaignCharacters(campaign.id, setCharacters, () => {}),
-      subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs, () => {}),
-      subscribeCampaignFactions(campaign.id, isStoryteller, setFactions, () => {}),
-      subscribeCampaignLocations(campaign.id, isStoryteller, setLocations, () => {}),
-      subscribeCampaignDocuments(campaign.id, isStoryteller, user.uid, setDocuments, () => {}),
-      subscribeCampaignSessions(campaign.id, isStoryteller, setSessions, () => {}),
-      subscribeFamilyTrees(campaign.id, isStoryteller, user.uid, setFamilyTrees, () => {}),
-      subscribeHomebrewItems(campaign.id, setHomebrewItems, () => {}),
+      subscribeCampaignCharacters(campaign.id, setCharacters, report),
+      subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs, report),
+      subscribeCampaignFactions(campaign.id, isStoryteller, setFactions, report),
+      subscribeCampaignLocations(campaign.id, isStoryteller, setLocations, report),
+      subscribeCampaignDocuments(campaign.id, isStoryteller, user.uid, setDocuments, report),
+      subscribeCampaignSessions(campaign.id, isStoryteller, setSessions, report),
+      subscribeFamilyTrees(campaign.id, isStoryteller, user.uid, setFamilyTrees, report),
+      subscribeHomebrewItems(campaign.id, setHomebrewItems, report),
     ];
 
     return () => {
       for (const unsub of unsubs) unsub();
     };
-  }, [open, campaign.id, isStoryteller, user]);
+  }, [needsEntities, campaign.id, isStoryteller, user, pushToast]);
 
   useEffect(() => {
     if (open) {
@@ -126,7 +134,7 @@ export function QuickSearchModal({
     }
   }, [open]);
 
-  const items = useMemo<SearchResultItem[]>(() => {
+  const choices = useMemo<SearchResultItem[]>(() => {
     const go = (href: string) => {
       onClose();
       router.push(href);
@@ -269,6 +277,8 @@ export function QuickSearchModal({
       },
     ];
 
+    if (!needsEntities) return navAndActions.slice(0, 12);
+
     const entityItems: SearchResultItem[] = [
       ...characters.map((ch) => ({
         id: `char-${ch.id}`,
@@ -339,18 +349,7 @@ export function QuickSearchModal({
       })),
     ];
 
-    const normalized = queryText.trim().toLowerCase();
-    const combined = [...navAndActions, ...entityItems];
-    if (!normalized) {
-      return combined.slice(0, 12);
-    }
-
-    return combined
-      .filter((item) => {
-        const hay = `${item.label} ${item.category} ${item.subtitle ?? ""}`.toLowerCase();
-        return hay.includes(normalized);
-      })
-      .slice(0, 14);
+    return [...navAndActions, ...entityItems];
   }, [
     base,
     campaign.ecdiseCaseUrl,
@@ -369,11 +368,23 @@ export function QuickSearchModal({
     onOpenAppearance,
     onOpenDice,
     pushToast,
-    queryText,
+    needsEntities,
     router,
     sessions,
     sysMeta.factionLabel,
   ]);
+
+  const items = useMemo(() => {
+    const normalized = queryText.trim().toLowerCase();
+    if (!normalized) return choices;
+    const matches: SearchResultItem[] = [];
+    for (const item of choices) {
+      const hay = `${item.label} ${item.category} ${item.subtitle ?? ""}`.toLowerCase();
+      if (hay.includes(normalized)) matches.push(item);
+      if (matches.length === 14) break;
+    }
+    return matches;
+  }, [choices, queryText]);
 
   useEffect(() => {
     setSelectedIndex(0);

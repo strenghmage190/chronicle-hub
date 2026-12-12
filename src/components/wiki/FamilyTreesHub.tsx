@@ -26,6 +26,7 @@ import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 import { DetailDrawer, InfoboxRow } from "@/components/ui/DetailDrawer";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   StructuredTreeCanvas,
@@ -49,7 +50,7 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import {
   createNpc,
   subscribeCampaignFactions,
-  subscribeCampaignNpcs,
+  subscribeNpcDirectory,
 } from "@/lib/firebase/wiki";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import type {
@@ -122,7 +123,8 @@ export function FamilyTreesHub() {
       setSecretsMap
     );
     const unsubChars = subscribeCampaignCharacters(campaign.id, setCharacters);
-    const unsubNpcs = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
+    const unsubNpcs = subscribeNpcDirectory(campaign.id, isStoryteller, setNpcs, error =>
+          pushToast({ title: "Erro ao carregar NPCs", description: formatFirebaseError(error), variant: "error" }));
     const unsubFactions = subscribeCampaignFactions(
       campaign.id,
       isStoryteller,
@@ -136,7 +138,7 @@ export function FamilyTreesHub() {
       unsubNpcs();
       unsubFactions();
     };
-  }, [campaign.id, isStoryteller, currentUid]);
+  }, [campaign.id, isStoryteller, currentUid, pushToast]);
 
   // Sync deep link params (?tree=...&focus=...)
   useEffect(() => {

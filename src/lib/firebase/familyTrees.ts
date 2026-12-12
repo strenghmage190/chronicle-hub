@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  or,
   query,
   serverTimestamp,
   setDoc,
@@ -77,74 +78,23 @@ export function subscribeFamilyTrees(
     return () => {};
   }
 
-  const key = `familyTrees:${campaignId}:${isStoryteller ? "gm" : currentUid || "anon"}`;
+  const key = `familyTrees:${campaignId}:${isStoryteller ? "gm" : `player:${currentUid}`}`;
 
   return subscribeCached<FamilyTreeRecord[]>(
     key,
     (emitData, emitError) => {
       const col = collection(db, "campaigns", campaignId, "familyTrees");
 
-      if (isStoryteller) {
-        return onSnapshot(
-          col,
-          (snap) => {
-            const list = snap.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<FamilyTreeRecord, "id">),
-            }));
-            emitData(sortTrees(list));
-          },
-          (err) => emitError(err)
-        );
-      }
-
-      const publicMap = new Map<string, FamilyTreeRecord>();
-      const ownMap = new Map<string, FamilyTreeRecord>();
-
-      const emitMerged = () => {
-        const merged = new Map<string, FamilyTreeRecord>();
-        for (const [id, tree] of publicMap) merged.set(id, tree);
-        for (const [id, tree] of ownMap) merged.set(id, tree);
-        emitData(sortTrees(Array.from(merged.values())));
-      };
-
-      const unsubPublic = onSnapshot(
-        query(col, where("isVisible", "==", true)),
-        (snap) => {
-          publicMap.clear();
-          for (const d of snap.docs) {
-            publicMap.set(d.id, {
-              id: d.id,
-              ...(d.data() as Omit<FamilyTreeRecord, "id">),
-            });
-          }
-          emitMerged();
-        },
-        (err) => emitError(err)
-      );
-
-      let unsubOwn: Unsubscribe = () => {};
-      if (currentUid) {
-        unsubOwn = onSnapshot(
-          query(col, where("createdBy", "==", currentUid)),
-          (snap) => {
-            ownMap.clear();
-            for (const d of snap.docs) {
-              ownMap.set(d.id, {
-                id: d.id,
-                ...(d.data() as Omit<FamilyTreeRecord, "id">),
-              });
-            }
-            emitMerged();
-          },
-          (err) => emitError(err)
-        );
-      }
-
-      return () => {
-        unsubPublic();
-        unsubOwn();
-      };
+      const visible = where("isVisible", "==", true);
+      const source = isStoryteller
+        ? col
+        : currentUid
+          ? query(col, or(visible, where("createdBy", "==", currentUid)))
+          : query(col, visible);
+      return onSnapshot(source, snap => {
+        const list = snap.docs.map(row => ({ ...row.data(), id: row.id } as FamilyTreeRecord));
+        emitData(sortTrees(list));
+      }, emitError);
     },
     onData,
     onError

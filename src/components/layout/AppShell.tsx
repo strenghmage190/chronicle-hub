@@ -802,6 +802,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         )}
       >
         {!creating && <LiveWorldBar
+          key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
           campaignId={campaign.id}
           showDawnCountdown={campaign.system === "vtm_v5" || campaign.system === "vtm_v20"}
           userId={member.uid}
@@ -886,6 +887,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
       {searchOpen ? (
         <QuickSearchModal
+          key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
           open={searchOpen}
           onClose={handleCloseSearch}
           campaign={campaign}

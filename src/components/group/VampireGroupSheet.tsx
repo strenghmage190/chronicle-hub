@@ -20,11 +20,11 @@ import {
   type GroupSheetData,
   type VampireCoterieMeritFlaw,
 } from "@/lib/systems/groupSheet";
-import type { Campaign, CharacterData, NpcComposite } from "@/lib/v5/types";
+import type { Campaign, CharacterData, NpcPublic } from "@/lib/v5/types";
 
 interface VampireGroupSheetProps {
   campaign: Campaign;
-  npcs:NpcComposite[];
+  npcs:NpcPublic[];
   sheet: GroupSheetData;
   draft: GroupSheetData;
   setDraft: Dispatch<SetStateAction<GroupSheetData>>;

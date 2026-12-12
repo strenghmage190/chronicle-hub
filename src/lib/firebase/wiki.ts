@@ -409,6 +409,33 @@ export async function deleteNpc(campaignId: string, npcId: string): Promise<void
   await batch.commit();
 }
 
+// Name-only selectors never need the separate NPC dossiers.
+export function subscribeNpcDirectory(
+  campaignId: string,
+  isStoryteller: boolean,
+  onData: (rows: NpcPublic[]) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+  return subscribeCached<NpcPublic[]>(
+    `npcDirectory:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emit, fail) => {
+      const ref = collection(db, "campaigns", campaignId, "npcs");
+      const source = isStoryteller ? ref : query(ref, where("visibilityState", "in", ["partial", "revealed"]));
+      return onSnapshot(source, snap => {
+        const rows = snap.docs.map(row => ({ ...row.data(), id: row.id } as NpcPublic));
+        emit(rows.sort((a, b) => a.name.localeCompare(b.name)));
+      }, fail);
+    },
+    onData,
+    onError,
+  );
+}
+
 export function subscribeCampaignNpcs(
   campaignId: string,
   isStoryteller: boolean,

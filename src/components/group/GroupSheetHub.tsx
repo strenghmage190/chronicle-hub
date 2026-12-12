@@ -38,7 +38,7 @@ import {
   setGroupSheetAllowPlayerEdit,
   subscribeGroupSheet,
 } from "@/lib/firebase/groupSheet";
-import { subscribeCampaignLocations, subscribeCampaignNpcs } from "@/lib/firebase/wiki";
+import { subscribeCampaignLocations, subscribeNpcDirectory } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import {
   createDefaultGroupSheet,
@@ -46,7 +46,7 @@ import {
   type RefugioReserveTypeKey,
   type RefugioStatKey,
 } from "@/lib/systems/groupSheet";
-import type { CampaignLocation, CharacterData, NpcComposite } from "@/lib/v5/types";
+import type { CampaignLocation, CharacterData, NpcPublic } from "@/lib/v5/types";
 
 export function GroupSheetHub() {
   const { campaign } = useCampaign();
@@ -84,7 +84,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
-  const [npcs, setNpcs] = useState<NpcComposite[]>([]);
+  const [npcs, setNpcs] = useState<NpcPublic[]>([]);
 
   useEffect(() => {
     setLoading(true);
@@ -112,7 +112,8 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
     const unsubLocs = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
     const unsubNpcs =
       system === "assimilacao"
-        ? subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs)
+        ? subscribeNpcDirectory(campaign.id, isStoryteller, setNpcs, error =>
+          pushToast({ title: "Erro ao carregar NPCs", description: formatFirebaseError(error), variant: "error" }))
         : () => {};
 
     return () => {
