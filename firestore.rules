@@ -243,6 +243,7 @@ rules_version = '2';
 //   - label: string (required, 1..160 chars)
 //   - summary: string (required, 1..300 chars)
 //   - details: map (required, max 20 keys)
+//     characterId, when present, links an active campaign sheet owned by the roller or managed by the storyteller.
 //   - outcome: string (required, 1..40 chars)
 //   - createdAt: timestamp (required)
 //
@@ -1183,6 +1184,12 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function canRollForCharacter(campaignId, characterId) {
+      let sheet = get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId));
+      return sheet != null && !('assimilationMemorialAt' in sheet.data) &&
+        (sheet.data.userId == request.auth.uid || isStoryteller(campaignId));
+    }
+
     function isValidDiceLog(data, expectedCampaignId) {
       let fields = [
         'campaignId',
@@ -1209,6 +1216,10 @@ service cloud.firestore {
         isValidString(data.summary, 1, 300) &&
         data.details is map &&
         data.details.keys().size() <= 20 &&
+        (!('characterId' in data.details) ||
+          (isValidString(data.details.characterId, 1, 128) &&
+            !data.details.characterId.matches('.*[/].*') &&
+            canRollForCharacter(expectedCampaignId, data.details.characterId))) &&
         isValidString(data.outcome, 1, 40) &&
         data.createdAt == request.time;
     }

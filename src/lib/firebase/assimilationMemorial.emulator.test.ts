@@ -6,6 +6,7 @@ import {
 import { expect, it, vi } from "vitest";
 import { safeUuid } from "@/lib/utils";
 import { createCharacter, deleteCharacter, subscribeCampaignCharacters } from "./characters";
+import { logDiceRoll } from "./dice";
 import { transformLostInfected } from "./wiki";
 
 let db: Firestore;
@@ -98,6 +99,11 @@ it.skipIf(!host)("cria uma ameaça oculta e arquiva a ficha perdida atomicamente
     expect(await list()).toEqual([]);
     expect(await list(true)).toEqual([id]);
     await expect(updateDoc(playerSheet, { name: "Editada" })).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(logDiceRoll(campaignId, {
+      rollerUid: "gm", rollerName: "Lia do Brejo", system: "assimilacao",
+      rollType: "assimilacao_pool", label: "Percepção", summary: "1 sucesso",
+      details: { characterId: id }, outcome: "success",
+    })).rejects.toMatchObject({ code: "permission-denied" });
     await expect(deleteCharacter(campaignId, id)).rejects.toMatchObject({ code: "permission-denied" });
   } finally {
     await Promise.all(clients.map(terminate));
