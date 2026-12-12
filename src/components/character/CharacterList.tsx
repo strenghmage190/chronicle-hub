@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, query, where } from "firebase/firesto
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users, Zap } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -28,7 +29,14 @@ import { cn } from "@/lib/utils";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData } from "@/lib/v5/types";
 
+const Enrollment = dynamic(() => import("./etmos/Enrollment"));
+
 export function CharacterList() {
+  const { campaign, member } = useCampaign();
+  return <Roster key={JSON.stringify([campaign.id,member.uid,member.role])} />;
+}
+
+function Roster() {
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const router = useRouter();
@@ -67,6 +75,7 @@ export function CharacterList() {
     }
   }
 
+  const [quick, setQuick] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const creation = useCreationButton(campaign, () => setCreateOpen(true));
 
@@ -102,7 +111,11 @@ export function CharacterList() {
     ];
   }, [characters, user?.uid]);
 
-  return (
+  return <>
+    {campaignSystem === "etmos" ? <Enrollment characters={active} campaignId={campaign.id}
+      uid={user?.uid} master={isStoryteller} proezas={campaign.etmosProezas}
+      loading={loading} exporting={exporting} download={downloadMySheets}
+      create={(fast) => {setQuick(fast); creation.button.onClick();}} /> : (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
       <CampaignHero
         title={member.role === "storyteller" ? "Fichas da Mesa" : "Fichas de Personagem"}
@@ -173,9 +186,11 @@ export function CharacterList() {
         </section>
       )}
 
+    </div>)}
       {createOpen && user ? (
         <CharacterCreationWizard
           open={createOpen}
+          initialMode={quick ? "quick" : undefined}
           onClose={() => setCreateOpen(false)}
           campaign={campaign}
           userId={user.uid}
@@ -184,8 +199,7 @@ export function CharacterList() {
           onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
         />
       ) : null}
-    </div>
-  );
+    </>;
 }
 
 export function CharacterListCard({ char, campaignId, campaignSystem, proezas, isMine, beyondersPathway }: {
