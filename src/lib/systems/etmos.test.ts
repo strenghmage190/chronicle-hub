@@ -1,0 +1,57 @@
+import {it,expect} from "vitest";
+import {initialEtmos,normalizeEtmos,creationErrors,limits,casting,cast,damage,fatigue,rest,advance,quotas} from "./etmos";
+import {rollEtmos,rerollEtmos,winsContest} from "../dice/etmos";
+import {sampleEtmos} from "./etmosLexicon";
+import {buildEtmosItems} from "../compendium/systems/etmos";
+const d={...initialEtmos(),...sampleEtmos};
+it("criação e escolhas de origem",()=>{
+ expect(creationErrors(d)).toEqual([]);
+ expect(creationErrors({...d,Corpo:5})).not.toEqual([]);
+ expect(limits(d)).toEqual({wounds:6,stress:6});
+ expect(quotas({...d,level:6})).toMatchObject({actions:5,objects:7,traits:8,practice:5,theory:5});
+ expect(creationErrors({...d,actions:d.actions.slice(1),rudiments:["Vigor","Técnica","Precisão"]},true)).toEqual([]);
+ expect(creationErrors(d,true).length).toBeGreaterThan(0);
+});
+it("ficha antiga e valores válidos iguais a zero",()=>{
+ expect(normalizeEtmos({Alma:0,spells:[null],Corpo:-1})).toMatchObject({Alma:0,spells:[],Corpo:0,Mente:2});
+});
+it("complexidade, teto, estresse e proeza composta",()=>{
+ expect([0,1,2,3,4].map(g=>casting(d,g).cost)).toEqual([0,1,2,4,7]);
+ expect(casting(d,3).allowed).toBe(false);
+ expect(casting(d,2,true,true).cost).toBe(3);
+ expect(cast(d,casting(d,2),null).data.stress).toBe(2);
+ expect(d.stress).toBe(0);
+});
+it("fadiga aplica penalidades na fronteira correta",()=>{
+ expect([6,7,11,12,14,15].map(stress=>fatigue({...d,stress},true))).toEqual(["","Cansado","Cansado","Exausto","Exausto","Esgotado"]);
+ const exhausted={...d,stress:12},spent={...d,stress:15};
+ expect(cast(exhausted,casting(exhausted,1),6).effect).toBe(true);
+ expect(cast(exhausted,casting(exhausted,1),7).effect).toBe(false);
+ expect(cast(spent,casting(spent,1),6)).toMatchObject({effect:true,data:{dead:true}});
+ expect(casting(spent,0).check).toBe(null);
+});
+it("inconsciência, dano seguinte e recuperação",()=>{
+ expect(damage({...d,wounds:6},1).dead).toBe(false);
+ expect(damage({...d,wounds:7},1).dead).toBe(true);
+ expect(damage({...d,wounds:5},5).dead).toBe(true);
+ expect(rest({...d,wounds:6,stress:6},true,false,true)).toMatchObject({wounds:5,stress:3,partial:true});
+ expect(()=>rest({...d,partial:true},false,false,true)).toThrow();
+ expect(rest({...d,wounds:6,stress:6},true,true,true)).toMatchObject({wounds:2,stress:0});
+});
+it("empate, empenho e iniciativa",()=>{
+ const r=rollEtmos(2,6,()=>.2);
+ expect(r.success).toBe(true);
+ expect(rerollEtmos(r,0,()=>0).total).toBe(6);
+ expect(rerollEtmos(r,1,()=>.99).total).toBe(10);
+ expect(winsContest(7,2,7,3,true)).toBe(false);
+ expect(winsContest(7,2,7,2,true)).toBe(true);
+});
+it("desenvolvimento requer três categorias completas",()=>{
+ expect(()=>advance(d)).toThrow();
+ expect(advance({...d,Físico:25,Mental:25,Emocional:25})).toMatchObject({level:2,Físico:0});
+});
+it("indexa os quatro grupos de partículas sem colisão",()=>{
+ const items=buildEtmosItems();
+ expect(new Set(items.map(i=>i.id)).size).toBe(items.length);
+ expect(items.filter(i=>i.categoria==="Função")).toHaveLength(17);
+});
