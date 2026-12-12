@@ -5,7 +5,7 @@ description: Implementar ou revisar interfaces do Chronicle Hub em TSX e CSS com
 
 Antes de mudar TSX ou CSS de interface, leia o `DESIGN.md` na raiz do checkout.
 Escolha um dos quatro shells e procure a peça no mapa de reuso. Consulte os módulos de `src/styles/` (importados por `src/app/globals.css`) e a folha dedicada do sistema (`v5-hunger-sheet.css`, `v20-codex-sheet.css`, `ordem-sheet.css`, `assim-sheet.css`, `generic-sheet.css`).
-Para um sistema específico, use Copiar spec e procure o símbolo no Asset Browser de `/devkit`. Importe o componente de produção e mantenha dados de demonstração locais.
+Use o [Atlas do Véu](../../../docs/veu/README.md) para decisões de composição e exemplos de CSS. Use o Asset Browser e Copiar spec de `/devkit` para localizar símbolos e contratos disponíveis. A aparência da galeria não limita a solução visual. Importe o componente de produção e mantenha dados de demonstração locais.
 
 ## Implementação
 
@@ -26,5 +26,5 @@ Para vistas reativas, compare repouso, intensidade alta e retorno ao repouso. Co
 
 
 Confira repouso, hover, foco por teclado, pressionado, selecionado e desabilitado quando aplicáveis. Mantenha ações descobríveis no toque. Verifique contraste de texto comum de pelo menos 4,5:1 e indicadores essenciais de 3:1 contra áreas adjacentes, inclusive nas extremidades de gradientes.
-Confira a lista negra do `DESIGN.md`. Valide o componente a 375 px, com foco por teclado e nos estados relevantes do seletor de estresse.
+Confira a lista negra do `DESIGN.md`. Valide o componente a 375 px, com foco por teclado e nos estados relevantes da tela ou do seletor de estresse.
 Se mudar o contrato compartilhado, atualize o exemplo vivo e a seção correspondente do `DESIGN.md`. Rode `npx vitest run src/lib/designGuard.test.ts` para verificar as sete regras automatizadas.

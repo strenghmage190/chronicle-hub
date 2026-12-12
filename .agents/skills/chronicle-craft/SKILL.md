@@ -16,6 +16,10 @@ Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN
 
 ## 2. Direção de arte a partir da cena
 
+Abra o [Atlas do Véu](../../../docs/veu/README.md) e veja a [prancha](../../../docs/veu/estudos.png) em criações e redesenhos. Escolha uma referência relevante e identifique uma decisão para experimentar, como recorte, escala ou gesto. Se faltar repertório, pesquise uma obra, acervo ou site interativo específico para a tarefa. Registre no atlas apenas referências úteis e duráveis com link direto e aplicação concreta.
+
+Quando faltar uma fotografia, gravura ou textura importante, confira o acervo e gere arte original se necessário e disponível. Planeje o recorte móvel e o espaço para texto antes de gerar. Mantenha a interface interativa em HTML, CSS e SVG. Não use um mockup inteiro como fundo da tela.
+
 Aplique a direção camaleônica do Véu em `DESIGN.md`, seção 3. No lobby, mantenha a base neutra e antecipe cada universo na própria capa. Dentro da mesa, parta de um gesto real. Se duas telas usam o mesmo grafo, por exemplo, V5 pode privilegiar o vínculo entre pessoas e Ordem pode privilegiar o exame de uma pista. Reuse o motor e desenhe a interação certa para cada caso.
 
 Em criações e redesenhos, compare mentalmente duas composições com hierarquias diferentes. Escolha pela tarefa mais frequente e pelo conteúdo real. Em ajustes pontuais, preserve a composição que já funciona.
@@ -51,7 +55,7 @@ Em mudanças amplas, comunique brevemente a escolha visual e o efeito esperado n
 
 Oculte mentalmente o título e os botões. O que ainda identifica a cena? Se a mesma grade servir para todos os sistemas trocando apenas a cor, reveja a composição. Em escala de cinza, confira se a seleção e a ação principal continuam reconhecíveis. Em cores, confira se a atmosfera chega ao conteúdo ou ficou restrita aos controles.
 
-Exercite **Normal**, **Texto Longo**, **Vazio**, **Desabilitado** e **Alerta Crítico** a `1280px` e `375px` em `/devkit`. Para modais, confira também se a última ação continua acessível em 1280×720 e 1366×768. Revise contra a Lista Negra da seção 6 de `DESIGN.md` e rode na raiz:
+Valide na tela real e, quando houver preview, exercite **Normal**, **Texto Longo**, **Vazio**, **Desabilitado** e **Alerta Crítico** a `1280px` e `375px` em `/devkit`. Para modais, confira também se a última ação continua acessível em 1280×720 e 1366×768. Revise contra a Lista Negra da seção 6 de `DESIGN.md` e rode na raiz:
 
 ```sh
 npx vitest run src/lib/designGuard.test.ts

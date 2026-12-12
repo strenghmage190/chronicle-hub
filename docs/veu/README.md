@@ -1,0 +1,95 @@
+# Véu · Atlas de direção de arte
+
+Escolha a linha que corresponde à tarefa. Abra a obra para estudar a composição ou a experiência interativa para entender o gesto. Os exemplos da última coluna são propostas para o Chronicle Hub. As obras externas ficam nos sites de origem.
+
+![Estudos de Fome, investigação, digestão e mutação](./estudos.png)
+
+A prancha é um estudo original gerado por IA. Observe o recorte, as massas de cor e a escala. Recrie rótulos, números e ações em HTML e use os símbolos oficiais do projeto. Descarte texto inventado, anatomia imprecisa ou controles decorativos da imagem.
+
+## Repertório por tarefa
+
+| Onde | Referência e detalhe a observar | Como levar isso para a mesa |
+|---|---|---|
+| Lobby | [Letterboxd · Favorite Posters](https://letterboxd.com/thebrightsun/list/favorite-posters/) explora o ritmo de capas lado a lado. | Deixe a arte das mesas formar a paleta. Use uma linha de créditos para sistema e última sessão. Sem capa, componha uma lombada tipográfica com a inicial da campanha. |
+| V5 | [Criterion · Vampyr](https://www.criterion.com/films/661-vampyr) para silhueta, luz difusa e espaço vazio. | Recorte a foto no eixo do olhar e deixe o nome invadir a área escura. Na Fome alta, aproxime o vermelho da borda do retrato sem pintar cada controle. |
+| V20 | [Morgan Library · Hours of Henry VIII](https://www.themorgan.org/collection/Hours-of-Henry-VIII) para proporção entre iluminura, margem e bloco de leitura. | Reserve a iluminura para a abertura da disciplina. Alinhe níveis e custos numa coluna estreita de tinta rubi. No celular, converta a coluna em primeira linha. |
+| Ordem | [National Archives · telegrama, folha 45](https://www.archives.gov/files/iwg/japanese-war-crimes/select-documents.pdf#page=45) para a sobreposição de texto datilografado, carimbos e marcas à mão. | Faça a data parecer impressa na folha e a revisão parecer acrescentada depois. O carimbo inclinado ocupa uma margem reservada. Corte a textura antes de atingir o texto. |
+| Beyonders | [Royal Museums Greenwich · Astrolabe](https://www.rmg.co.uk/collections/objects/rmgc-object-10704) para a relação entre ponteiro, centro e escala. | Use um arco SVG graduado para digestão. Em largura estreita, mostre o percentual junto ao nome da poção e reduza o arco. Deixe o metal na agulha. |
+| Assimilação | [NYBG · Virtual Herbarium](https://sweetgum.nybg.org/science/vh/) para estudar como uma amostra e sua identificação dividem uma folha. | Faça uma mutação ocupar a página. Numere os pontos anatômicos e associe cada um à nota correspondente. No toque, selecionar a nota ilumina o ponto e vice-versa. |
+| Livre | [Ableton · Play with beats](https://learningmusic.ableton.com/make-beats/play-with-beats.html) para experimentar uma grade que responde diretamente à seleção. | Num recurso segmentado, experimente acender a faixa até a posição escolhida. Exiba o valor também em texto. Preserve teclado, desfazer e as regras do recurso real. |
+
+## Três estudos de CSS
+
+Trechos independentes para adaptar dentro do módulo. Os nomes de classes e estados abaixo são ilustrativos. Confira os seletores de produção antes de integrar.
+
+### V5 · luz na fotografia
+
+Aplique a camada à foto decorativa. O tracker continua legível ao lado, inclusive quando os efeitos estão desligados.
+
+```css
+.v5-foto { position: relative; isolation: isolate; }
+.v5-foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 38% 42%, transparent 45%, var(--accent));
+  opacity: 0;
+}
+.v5-foto[data-fome="4"]::after { opacity: .32; }
+.v5-foto[data-fome="5"]::after { opacity: .58; }
+:is([data-fx="off"], [data-beast-effects="off"]) .v5-foto::after { display: none; }
+```
+
+### Ordem · carimbo que cabe no papel
+
+O carimbo é texto de estado. A rotação é dispensável quando a folha encolhe no Inspector.
+
+```css
+.folha { container-type: inline-size; }
+.folha-cabecalho {
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.folha-selo {
+  justify-self: start;
+  padding: .25em .6em;
+  border: .15em double currentColor;
+  letter-spacing: .08em;
+}
+@container (min-width: 30rem) {
+  .folha-cabecalho { grid-template-columns: minmax(0, 1fr) fit-content(40%); }
+  .folha-selo { rotate: -3deg; margin: .5rem; }
+}
+```
+
+### Beyonders · escala gravada
+
+Coloque uma coroa de marcas atrás do valor textual. Para representar o progresso, use o componente de recurso real. O anel decorativo pode desaparecer sem perda de informação.
+
+```css
+.astrolabio { position: relative; isolation: isolate; }
+.astrolabio::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100%, 14rem);
+  aspect-ratio: 1;
+  pointer-events: none;
+  background: repeating-conic-gradient(var(--text-secondary) 0 1deg, transparent 1deg 6deg);
+  mask-image: radial-gradient(circle closest-side, transparent 89%, black 90% 98%, transparent 99%);
+  z-index: -1;
+}
+[data-fx="off"] .astrolabio::before { display: none; }
+```
+
+## Encomendar arte para uma tela
+
+Separe a arte que precisa ser desenhada do que muda durante o jogo. Para a ficha de V5, por exemplo:
+
+> Retrato fotográfico horizontal 3:2 de uma violinista adulta fictícia na saída de um teatro vazio sob chuva. Perfil no terço esquerdo, olhar para a direita, luz fria de rua, reflexo vermelho na gola, grão de filme. Preserve a metade direita em sombra uniforme para receber o nome em HTML. Sem letras, números, marcas ou interface.
+
+Confira o recorte em 375 px e no desktop. Se o rosto competir com o texto, mude a posição da imagem ou separe a legenda. Guarde arte aprovada no acervo adequado. Use texto alternativo para informação visual relevante e alt vazio para decoração.

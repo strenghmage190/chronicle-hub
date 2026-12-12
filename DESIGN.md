@@ -4,7 +4,7 @@
 
 1. Leia este contrato antes de alterar TSX ou CSS.
 2. Consulte a seção 5 antes de criar um componente.
-3. Exercite Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico em `/devkit` a 1280 e 375 px.
+3. Para criar ou redesenhar uma tela, consulte o [Atlas do Véu](docs/veu/README.md) e a [prancha visual](docs/veu/estudos.png). Valide a composição na tela real a 1280 e 375 px. Use o DevKit como bancada técnica para testar componentes em Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico quando houver preview.
 4. Rode `npx vitest run src/lib/designGuard.test.ts` e `npm run typecheck`.
 
 ## 1. Quatro shells oficiais
@@ -53,7 +53,7 @@ Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
 
 Use caminhos reais sob `/images/`. O Asset Browser oferece o caminho e a expressão de acesso quando há catálogo.
 Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Na ficha de Ordem, o toggle Ardósia / Papel Manila (`data-paper="manila"`) preserva o visual de pasta física da criação de personagem.
-Copie a spec do sistema ativo antes de transportar uma peça para outra tela.
+Ao transportar uma peça, confira a spec disponível para preservar comportamento e acessibilidade. Adapte a composição ao destino.
 
 ### Cor, composição e ações
 
