@@ -1,5 +1,17 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+import type { CampaignSystem } from "@/lib/systems/types";
+
+export function creationDraftKey(system: CampaignSystem, campaignId: string, userId: string) {
+  return "chronicle:creation:v1:" + JSON.stringify([system, campaignId, userId]);
+}
+
+export function draftStep(value: number, set: (step: number) => void, count: number, first = 0) {
+  return draftField(value, saved => {
+    if (Number.isInteger(saved) && saved >= first && saved < first + count) set(saved);
+  });
+}
+
 export function draftField<T>(value: T, restore: (value: T) => void) {
   return {
     value,
@@ -16,14 +28,21 @@ export function draftField<T>(value: T, restore: (value: T) => void) {
   };
 }
 
-export function useRitualDraft(key: string | null, fields: Record<string, ReturnType<typeof draftField>>) {
+type DraftFields = Record<string, ReturnType<typeof draftField>>;
+
+function serialize(fields: DraftFields) {
+  return JSON.stringify(Object.fromEntries(
+    Object.entries(fields).map(([name, field]) => [name, field.value]),
+  ));
+}
+
+export function useRitualDraft(key: string | null, fields: DraftFields) {
   const [status, setStatus] = useState<"saved" | "unavailable">();
+  const defaults = useRef(fields);
   const last = useRef<string | null>(null);
   const complete = useRef(false);
   const restored = useRef(false);
-  const snapshot = key ? JSON.stringify(Object.fromEntries(
-    Object.entries(fields).map(([name, field]) => [name, field.value]),
-  )) : null;
+  const snapshot = key ? serialize(fields) : null;
 
   useLayoutEffect(() => {
     if (!key || complete.current) return;
@@ -34,7 +53,7 @@ export function useRitualDraft(key: string | null, fields: Record<string, Return
         const saved = localStorage.getItem(key);
         if (saved) {
           const values: unknown = JSON.parse(saved);
-          if (values && typeof values === "object") {
+          if (values && typeof values === "object" && !Array.isArray(values)) {
             for (const [name, field] of Object.entries(fields)) {
               if (Object.hasOwn(values, name)) field.restore((values as Record<string, unknown>)[name]);
             }
@@ -54,6 +73,18 @@ export function useRitualDraft(key: string | null, fields: Record<string, Return
 
   return {
     status,
+    reset() {
+      if (!key || complete.current) return;
+      try {
+        localStorage.removeItem(key);
+        const initial = defaults.current;
+        last.current = serialize(initial);
+        for (const field of Object.values(initial)) field.restore(field.value);
+        setStatus(undefined);
+      } catch {
+        setStatus("unavailable");
+      }
+    },
     clear() {
       if (!key) return;
       complete.current = true;

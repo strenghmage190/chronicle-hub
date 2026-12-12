@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { BeyondersWizard, VampireWizard } from "@/components/character/CharacterCreationWizard";
+import { creationDraftKey } from "@/components/character/wizard/useRitualDraft";
 import { SectionLoading } from "@/components/layout/SectionLoading";
 import { createCharacter } from "@/lib/firebase/characters";
 
@@ -38,6 +39,7 @@ export default function NewCharacterPage() {
           />
         ) : (
           <BeyondersWizard
+            draftKey={creationDraftKey(system, campaign.id, member.uid)}
             permissions={member.beyondersPermissions ?? defaultPermissions}
             playerName={member.displayName}
             defaultAvatar=""

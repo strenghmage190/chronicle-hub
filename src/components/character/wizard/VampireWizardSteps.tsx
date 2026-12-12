@@ -11,7 +11,7 @@ import havenStyles from "./HavenStudio.module.css";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
 import { LastMortalNight, bloodAges, EmbraceEchoes } from "./LastMortalNight";
-import { draftField, useRitualDraft } from "./useRitualDraft";
+import { creationDraftKey, draftStep, draftField, useRitualDraft } from "./useRitualDraft";
 import { HuntArchive, type HuntChoice } from "./HuntArchive";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { DotRating } from "@/components/ui/DotRating";
@@ -455,7 +455,36 @@ export function VampireWizardSteps({
   const [v20Merits, setV20Merits] = useState<V20NamedTrait[]>([]);
   const [v20Flaws, setV20Flaws] = useState<V20NamedTrait[]>([]);
 
-  const draft = useRitualDraft(presentation === "page"
+  const v20Draft = useRitualDraft(isV20 ? creationDraftKey("vtm_v20", campaign.id, userId) : null, {
+    step: draftStep(step, setStep, V20_STEPS.length),
+    mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
+    name: draftField(name, setName),
+    playerName: draftField(playerName, setPlayerName),
+    avatarUrl: draftField(avatarUrl, setAvatarUrl),
+    concept: draftField(concept, setConcept),
+    sire: draftField(sire, setSire),
+    clan: draftField(clan, setClan),
+    generation: draftField(generation, setGeneration),
+    allowHouseRules: draftField(allowHouseRules, value => setAllowHouseRules(isStoryteller && value)),
+    v20Nature: draftField(v20Nature, setV20Nature),
+    v20Demeanor: draftField(v20Demeanor, setV20Demeanor),
+    v20AttrPrio: draftField(v20AttrPrio, setV20AttrPrio),
+    v20Attrs: draftField(v20Attrs, setV20Attrs),
+    v20AbPrio: draftField(v20AbPrio, setV20AbPrio),
+    v20BonusAttributes: draftField(v20BonusAttributes, setV20BonusAttributes),
+    v20BonusHumanity: draftField(v20BonusHumanity, setV20BonusHumanity),
+    v20BonusWillpower: draftField(v20BonusWillpower, setV20BonusWillpower),
+    v20BonusAbilities: draftField(v20BonusAbilities, setV20BonusAbilities),
+    v20Abilities: draftField(v20Abilities, setV20Abilities),
+    v20Virtues: draftField(v20Virtues, setV20Virtues),
+    v20Disciplines: draftField(v20Disciplines, setV20Disciplines),
+    v20AddDiscName: draftField(v20AddDiscName, setV20AddDiscName),
+    v20Backgrounds: draftField(v20Backgrounds, setV20Backgrounds),
+    v20BgPick: draftField(v20BgPick, setV20BgPick),
+    v20Merits: draftField(v20Merits, setV20Merits),
+    v20Flaws: draftField(v20Flaws, setV20Flaws),
+  });
+  const draft = useRitualDraft(!isV20 && presentation === "page"
     ? `chronicle:v5-ritual:v1:${campaign.id}:${userId}`
     : null, {
     mode: draftField(mode, setMode),
@@ -516,7 +545,7 @@ export function VampireWizardSteps({
   });
 
   useEffect(() => {
-    if (!open || presentation === "page") return;
+    if (!open || isV20 || presentation === "page") return;
     setAwakening(false);
     submitLock.current = false;
     setMode(initialMode);
@@ -958,7 +987,8 @@ export function VampireWizardSteps({
   };
 
   function finishCreation(id: string, awakened = false) {
-    draft.clear();
+    if (isV20) v20Draft.clear();
+    else draft.clear();
     if (presentation === "dialog") onClose();
     onCreated(id, awakened);
   }
@@ -1760,6 +1790,7 @@ export function VampireWizardSteps({
       onClose={onClose}
       presentation={presentation}
       draftStatus={draft.status}
+      draft={isV20 ? v20Draft : undefined}
       system={system}
       title={isV20 ? "Ritual do Abraço (V20)" : "Ritual do Abraço (V5)"}
       subtitle={

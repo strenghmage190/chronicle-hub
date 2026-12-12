@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { Specimen } from "@/components/rpg/MutationSpecimen";
+import { creationDraftKey, draftField, draftStep, useRitualDraft } from "./useRitualDraft";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ASSIMILACAO_TRAITS_CATALOG } from "@/lib/compendium/assimilacao";
@@ -212,6 +213,28 @@ export function AssimilacaoWizardSteps({
 
   const [determinationLevel, setDeterminationLevel] = useState(9);
   const [allowHouseRules, setAllowHouseRules] = useState(false);
+
+  const draft = useRitualDraft(creationDraftKey("assimilacao", campaign.id, userId), {
+    stepIndex: draftStep(stepIndex, setStepIndex, STEPS.length),
+    mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
+    name: draftField(name, setName),
+    playerName: draftField(playerName, setPlayerName),
+    avatarUrl: draftField(avatarUrl ?? "", value => setAvatarUrl(value || null)),
+    allowHouseRules: draftField(allowHouseRules, value => setAllowHouseRules(isStoryteller && value)),
+    geracao: draftField(geracao, setGeracao),
+    refugio: draftField(refugio, setRefugio),
+    eventoMarcante: draftField(eventoMarcante, setEventoMarcante),
+    ocupacao: draftField(ocupacao, setOcupacao),
+    instincts: draftField(instincts, setInstincts),
+    knowledges: draftField(knowledges, setKnowledges),
+    practices: draftField(practices, setPractices),
+    aptitudeUpgrades: draftField(aptitudeUpgrades, setAptitudeUpgrades),
+    personalPurpose1: draftField(personalPurpose1, setPersonalPurpose1),
+    personalPurpose2: draftField(personalPurpose2, setPersonalPurpose2),
+    collectivePurpose: draftField(collectivePurpose, setCollectivePurpose),
+    selectedTraits: draftField(selectedTraits, setSelectedTraits),
+    determinationLevel: draftField(determinationLevel, setDeterminationLevel),
+  });
 
   const strict = mode === "guided" && !allowHouseRules;
 
@@ -447,6 +470,7 @@ export function AssimilacaoWizardSteps({
       });
 
       pushToast({ title: "Registro de Infectado criado!", variant: "success" });
+      draft.clear();
       onClose();
       onCreated(id);
     } catch (err) {
@@ -561,6 +585,7 @@ export function AssimilacaoWizardSteps({
 
   return (
     <WizardShell
+      draft={draft}
       open={open}
       onClose={onClose}
       system="assimilacao"

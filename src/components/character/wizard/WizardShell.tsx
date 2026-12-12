@@ -2,6 +2,8 @@
 
 import { Minimize2, Maximize2, ListChecks, Check, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { CreationDraftStatus } from "./CreationDraftStatus";
+import type { useRitualDraft } from "./useRitualDraft";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
 import "./ritual-studio.css";
@@ -44,6 +46,7 @@ interface WizardShellProps {
   previewPulse?: number;
   presentation?: "page" | "dialog";
   draftStatus?: "saved" | "unavailable";
+  draft?: ReturnType<typeof useRitualDraft>;
   children: ReactNode;
 }
 
@@ -95,6 +98,7 @@ export function WizardShell({
   previewPulse = 0,
   presentation = "dialog",
   draftStatus,
+  draft,
   children,
 }: WizardShellProps) {
   const [issuesOpen,setIssuesOpen]=useState(false);
@@ -227,6 +231,7 @@ export function WizardShell({
                 </button>
               ))}
             </div>
+            {draft && <CreationDraftStatus draft={draft} busy={submitting} />}
             {presentation === "page" && <span className="studio-draft" role="status">
               {draftStatus === "saved" ? "Rascunho salvo" : draftStatus === "unavailable" ? "Rascunho indisponível" : ""}
             </span>}

@@ -2,6 +2,7 @@
 
 import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { creationDraftKey, draftField, draftStep, useRitualDraft } from "./useRitualDraft";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useWizardCatalog } from "@/lib/compendium/wizardCatalog";
@@ -196,6 +197,17 @@ export function GenericWizardSteps({
   const [data, setData] = useState<GenericSystemData>(() => structuredClone(BUILTIN_PRESETS[0].data));
   const [allowHouseRules, setAllowHouseRules] = useState(false);
 
+  const draft = useRitualDraft(creationDraftKey("generic", campaign.id, userId), {
+    stepIndex: draftStep(stepIndex, setStepIndex, STEPS.length),
+    mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
+    name: draftField(name, setName),
+    playerName: draftField(playerName, setPlayerName),
+    avatarUrl: draftField(avatarUrl, setAvatarUrl),
+    allowHouseRules: draftField(allowHouseRules, value => setAllowHouseRules(isStoryteller && value)),
+    selectedPresetId: draftField(selectedPresetId, setSelectedPresetId),
+    data: draftField(data, value => setData(normalizeGenericData({ ...value }))),
+  });
+
   const validation = useMemo(() => validateGenericCreation({ data }), [data]);
 
   const { homebrewItems } = useWizardCatalog({
@@ -239,6 +251,7 @@ export function GenericWizardSteps({
       });
 
       pushToast({ title: "Ficha criada!", variant: "success" });
+      draft.clear();
       onClose();
       onCreated(id);
     } catch (err) {
@@ -431,6 +444,7 @@ const renderPresetGrid = () => (
 
   return (
     <WizardShell
+      draft={draft}
       open={open}
       onClose={onClose}
       system="generic"

@@ -193,10 +193,12 @@ const isAmmunitionEquipment = (item: Equipment): item is Ammunition => {
     return item.category === 'Munição';
 };
 
+import { CreationDraftStatus } from "@/components/character/wizard/CreationDraftStatus";
+import { draftField, draftStep, useRitualDraft } from "@/components/character/wizard/useRitualDraft";
 import type { WizardProps } from '../../wizard';
 
 
-export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar, onCreate, onCancel }: WizardProps) => {
+export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar, onCreate, onCancel, draftKey }: WizardProps) => {
     const [mobileSummary, setMobileSummary] = useState(false);
     const [act, setAct] = useState(1);
     const content = React.useRef<HTMLElement>(null);
@@ -250,14 +252,15 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const [selectedHumanInnateAbility, setSelectedHumanInnateAbility] = useState<string>('');
 
     useEffect(() => {
-        if (!PATHWAYS.includes(selectedPathway)) setSelectedPathway('');
-        if (!PATHWAYS.includes(companionPathway)) setCompanionPathway('');
+        // Validate the restored value, even when the first render still has an empty path.
+        setSelectedPathway(path => PATHWAYS.includes(path) ? path : '');
+        setCompanionPathway(path => PATHWAYS.includes(path) ? path : '');
         const limit = permissions.can_create_pathways ? Math.max(0, (permissions.max_pathways ?? 1) - 1) : 0;
         setSelectedSecondaryPathways(previous => {
             const next = previous.filter(path => PATHWAYS.includes(path)).slice(0, limit);
             return next.length === previous.length ? previous : next;
         });
-    }, [PATHWAYS, permissions, selectedPathway, companionPathway]);
+    }, [PATHWAYS, permissions]);
 
     // Step 5: Bloodline
     const [selectedBloodline, setSelectedBloodline] = useState<string>('none');
@@ -650,6 +653,45 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             return { ...bg, points: newPoints };
         }));
     };
+
+    const draft = useRitualDraft(draftKey ?? null, {
+        act: draftStep(act, setAct, 8, 1),
+        characterName: draftField(characterName, setCharacterName),
+        portrait: draftField(portrait, setPortrait),
+        clubCard: draftField(clubCard, setClubCard),
+        characterConcept: draftField(characterConcept, setCharacterConcept),
+        companionType: draftField(companionType, setCompanionType),
+        humanStartMode: draftField(humanStartMode, setHumanStartMode),
+        companionOrigin: draftField(companionOrigin, setCompanionOrigin),
+        companionMold: draftField(companionMold, mold => {
+            if (Object.hasOwn(BEYONDERS_ANIMAL_MOLD_BONUSES, mold)) setCompanionMold(mold);
+        }),
+        companionPathway: draftField(companionPathway, setCompanionPathway),
+        attributePriorities: draftField(attributePriorities, setAttributePriorities),
+        attributes: draftField(attributes, setAttributes),
+        skillPriorities: draftField(skillPriorities, setSkillPriorities),
+        skills: draftField(skills, setSkills),
+        animalParticleChoices: draftField(animalParticleChoices, setAnimalParticleChoices),
+        investigativeSpecializations: draftField(investigativeSpecializations, setInvestigativeSpecializations),
+        selectedPathway: draftField(selectedPathway, setSelectedPathway),
+        startingNodeId: draftField(startingNodeId, setStartingNodeId),
+        selectedSecondaryPathways: draftField(selectedSecondaryPathways, setSelectedSecondaryPathways),
+        selectedBloodline: draftField(selectedBloodline, setSelectedBloodline),
+        selectedSefirahId: draftField(selectedSefirahId, setSelectedSefirahId),
+        selectedAffiliation: draftField(selectedAffiliation, setSelectedAffiliation),
+        swornRank: draftField(swornRank, setSwornRank),
+        allocatedBackgrounds: draftField(allocatedBackgrounds, setAllocatedBackgrounds),
+        customBackgrounds: draftField(customBackgrounds, setCustomBackgrounds),
+        isCreatingCustomBg: draftField(isCreatingCustomBg, setIsCreatingCustomBg),
+        newBgName: draftField(newBgName, setNewBgName),
+        newBgDesc: draftField(newBgDesc, setNewBgDesc),
+        newBgPoints: draftField(newBgPoints, setNewBgPoints),
+        newBgNaBonus: draftField(newBgNaBonus, setNewBgNaBonus),
+        packedItems: draftField(packedItems, setInventory),
+        equipmentTab: draftField(equipmentTab, setEquipmentTab),
+        anchorSlots: draftField(anchorSlots, setAnchorSlots),
+        anchorDogmas: draftField(anchorDogmas, setAnchorDogmas),
+    });
 
     const [isCreating, setIsCreating] = useState(false);
     const [saveError, setSaveError] = useState("");
@@ -1300,6 +1342,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             };
 
             await onCreate(newAgentData);
+            draft.clear();
         } catch (error) {
             console.error("Erro ao criar personagem:", error);
             setSaveError(error instanceof Error ? error.message : "Erro ao criar personagem. Tente novamente.");
@@ -1351,7 +1394,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             <header className="relative z-20 shrink-0 border-b border-[#d6aa5e]/15 bg-[#090b12]/90 backdrop-blur-md px-4 py-3 sm:px-8">
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
                     <div><p className="ritual-inscription text-xs uppercase tracking-[0.22em] text-[#d6aa5e]">Clube do Tarô</p>
-                        <h1 className="font-display text-lg sm:text-2xl">Ritual Acima da Névoa Cinza</h1></div>
+                        <h1 className="font-display text-lg sm:text-2xl">Ritual Acima da Névoa Cinza</h1>
+                        <CreationDraftStatus draft={draft} busy={isCreating || uploadingPortrait} />
+                    </div>
                     <div className="flex shrink-0 items-center gap-2 sm:gap-4"><span className="tabular-nums text-sm text-slate-300">{position + 1} / {sequence.length}</span><button className="min-h-11 px-2 text-sm text-slate-300" disabled={isCreating} onClick={onCancel}>Sair</button></div>
                 </div>
             </header>

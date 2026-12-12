@@ -64,7 +64,7 @@ export function CharacterCreationWizard(props: CharacterCreationWizardProps) {
   if (!props.open) return null;
   const system = props.campaign.system ?? "vtm_v5";
   return (
-    <Suspense fallback={
+    <Suspense key={JSON.stringify([system, props.campaign.id, props.userId, props.isStoryteller])} fallback={
       <Modal open title="Nova ficha" onClose={props.onClose}>
         <p role="status" className="text-sm text-[var(--text-secondary)]">Preparando a criação de personagem…</p>
       </Modal>

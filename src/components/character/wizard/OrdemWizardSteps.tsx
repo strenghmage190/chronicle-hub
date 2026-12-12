@@ -2,6 +2,8 @@
 
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, FileText, Sparkles, UserCheck, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { CreationDraftStatus } from "./CreationDraftStatus";
+import { creationDraftKey, draftField, draftStep, useRitualDraft } from "./useRitualDraft";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ordemRitualFromCompendium } from "@/lib/compendium/ordemElement";
@@ -88,7 +90,7 @@ export function OrdemWizardSteps({
   const [stampedApproved, setStampedApproved] = useState(false);
   const [mobileCredentialOpen, setMobileCredentialOpen] = useState(false);
 
-  const [protocolNumber] = useState(() => {
+  const [protocolNumber, setProtocolNumber] = useState(() => {
     const a = Math.floor(100000 + Math.random() * 899999);
     const b = Math.floor(100 + Math.random() * 899);
     return `${a}/${b}`;
@@ -136,6 +138,32 @@ export function OrdemWizardSteps({
     backstory: "",
     goal: "",
     signature: "",
+  });
+
+  const draft = useRitualDraft(creationDraftKey("ordem_paranormal", campaign.id, userId), {
+    stepIndex: draftStep(stepIndex, setStepIndex, DOSSIER_STEPS.length),
+    mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
+    name: draftField(name, setName),
+    playerName: draftField(playerName, setPlayerName),
+    avatarUrl: draftField(avatarUrl, setAvatarUrl),
+    allowHouseRules: draftField(allowHouseRules, value => setAllowHouseRules(isStoryteller && value)),
+    protocolNumber: draftField(protocolNumber, setProtocolNumber),
+    nex: draftField(nex, setNex),
+    survivorStage: draftField(survivorStage, setSurvivorStage),
+    optionalRules: draftField(optionalRules, setOptionalRules),
+    origem: draftField(origem, setOrigem),
+    amnesicoSkills: draftField(amnesicoSkills, setAmnesicoSkills),
+    classe: draftField(classe, setClasse),
+    trilha: draftField(trilha, setTrilha),
+    affinity: draftField(affinity, setAffinity),
+    patente: draftField(patente, setPatente),
+    attributes: draftField(attributes, setAttributes),
+    manualSkills: draftField(manualSkills, setManualSkills),
+    improvedAt35: draftField(improvedAt35, setImprovedAt35),
+    improvedAt70: draftField(improvedAt70, setImprovedAt70),
+    selectedRituals: draftField(selectedRituals, setSelectedRituals),
+    selectedEquipment: draftField(selectedEquipment, setSelectedEquipment),
+    dossierMeta: draftField(dossierMeta, setDossierMeta),
   });
 
   const { items: catalogItems } = useWizardCatalog({
@@ -397,6 +425,7 @@ export function OrdemWizardSteps({
       });
 
       pushToast({ title: "Dossiê arquivado na Ordo Realitas", variant: "success" });
+      draft.clear();
       onCreated(id);
     } catch (error) {
       pushToast({ title: formatFirebaseError(error), variant: "error" });
@@ -421,6 +450,7 @@ export function OrdemWizardSteps({
   if (mode === "quick") {
     return (
       <WizardShell
+        draft={draft}
         open={open}
         onClose={onClose}
         system="ordem_paranormal"
@@ -683,6 +713,7 @@ export function OrdemWizardSteps({
                 <p className="ordem-typewriter truncate text-[11px] text-[#8f131b]">
                   Documento oficial nº {protocolNumber} · CONFIDENCIAL
                 </p>
+                <CreationDraftStatus draft={draft} busy={submitting} />
               </div>
             </div>
 
