@@ -1,10 +1,21 @@
 ---
 name: chronicle-ui
-description: Implementar ou revisar interfaces do Chronicle Hub em TSX e CSS usando os componentes das fichas, os temas do RPG e a galeria /devkit.
+description: Implementar ou revisar interfaces do Chronicle Hub em TSX e CSS com variantes locais de controles, contraste, estados e temas de RPG no /devkit.
 ---
 
-Antes de mudar TSX ou CSS de interface, leia o DESIGN.md na raiz do checkout.
-Escolha um dos quatro shells e procure a peça no mapa de reuso. Abra a implementação indicada pela aba Código do /devkit.
-Para um sistema específico, use Copiar spec e procure o símbolo no Asset Browser. Importe o componente de produção e mantenha dados de demonstração locais.
-Confira a lista negra do DESIGN.md. Valide o componente a 375 px, com foco por teclado e nos estados relevantes do seletor de estresse.
-Se mudar o contrato compartilhado, atualize o exemplo vivo e a seção correspondente do DESIGN.md. Rode o teste src/lib/designGuard.test.ts para verificar as três regras automatizadas.
+Antes de mudar TSX ou CSS de interface, leia o `DESIGN.md` na raiz do checkout.
+Escolha um dos quatro shells e procure a peça no mapa de reuso. Consulte os módulos de `src/styles/` (importados por `src/app/globals.css`) e a folha dedicada do sistema (`v5-hunger-sheet.css`, `v20-codex-sheet.css`, `ordem-sheet.css`, `assim-sheet.css`, `generic-sheet.css`).
+Para um sistema específico, use Copiar spec e procure o símbolo no Asset Browser de `/devkit`. Importe o componente de produção e mantenha dados de demonstração locais.
+
+## Implementação
+
+- Aplique a seção 3 de [DESIGN.md](../../../DESIGN.md) e a direção de arte de [chronicle-craft](../chronicle-craft/SKILL.md). Inspecione o tema efetivo e a cascata em `src/styles/tokens-themes.css` e `src/styles/controls-modals.css`. O acento de Obsidian e o gradiente fixo de `.lotm-btn-gold` podem produzir dourado mesmo sem um hexadecimal no TSX.
+- Para mudar apenas a tinta de `.btn-accent`, verifique `--btn-top`, `--btn-bottom`, `--btn-ink` e `--btn-rim` no elemento. Para um comando plano, use uma variante local de botão sem o gradiente e o brilho herdados. Evite disputar a cascata com `!important` ou alterar o tema global por causa de uma tela.
+- Exemplo de índice de capítulos em uma Wiki com capa azul. A aba atual pode usar uma barra azul na margem, título em peso maior e `aria-current="page"` no link da página. Reserve o preenchimento forte para uma decisão como publicar. Confira o contraste do marcador nos fundos reais.
+- Preserve `--radius-card`, `--radius-control`, `--radius-badge`, `.chronicle-scroll`, `.chronicle-progress` e `[data-fx="off"]`. Use `text-[var(--accent-foreground)]` sobre `bg-[var(--accent)]`.
+
+## Verificação
+
+Confira repouso, hover, foco por teclado, pressionado, selecionado e desabilitado quando aplicáveis. Mantenha ações descobríveis no toque. Verifique contraste de texto comum de pelo menos 4,5:1 e indicadores essenciais de 3:1 contra áreas adjacentes, inclusive nas extremidades de gradientes.
+Confira a lista negra do `DESIGN.md`. Valide o componente a 375 px, com foco por teclado e nos estados relevantes do seletor de estresse.
+Se mudar o contrato compartilhado, atualize o exemplo vivo e a seção correspondente do `DESIGN.md`. Rode `npx vitest run src/lib/designGuard.test.ts` para verificar as sete regras automatizadas.

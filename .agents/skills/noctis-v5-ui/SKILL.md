@@ -13,9 +13,10 @@ description: >-
    - NUNCA use `<progress>` nativo, `var(--font-mono)`, `background-attachment: fixed` ou `text-white` sobre `bg-[var(--accent)]`.
 
 2. **Estética "Horror Editorial" & Continuidade Ritual → Ficha (`v5-hunger-sheet.css`):**
-   - Paleta: Obsidiana `#07050a`, vidro fumê `rgba(11, 7, 10, 0.80)`, chumbo escuro `#050306`, carmesim arterial `#DC143C` / `#9F1239`, ouro envelhecido `#D4AF37` / `#C9A66B`.
+   - Componha como uma página de horror editorial. Contraponha áreas de sombra a uma fotografia recortada e texto de osso. Explore sombras frias no retrato para separar o carmesim da Fome. O ouro pode ficar restrito a uma relíquia quando a narrativa pedir.
+   - Na lista de poderes, alinhe custo e reserva e integre a rolagem à linha de `PowerAccordionRow`. Na criação, reserve o lacre `.v5-ritual-btn` para concluir o ritual. Use a hierarquia de ações e as variantes locais da seção 3 de [DESIGN.md](../../../DESIGN.md).
    - Tipografia: `Cinzel` (`.font-display`) para títulos/atos, `Cormorant Garamond` / `Newsreader` (`.rpg-prose`) para citações e verbetes, `Inter` para regras, `JetBrains Mono` (`.font-mono-num` / `var(--font-jetbrains)`) para metadados técnicos.
-   - Geometria e controles: `rounded-[var(--radius-card)]` (`4px` em `crimson-gothic`), `.rpg-portrait` em arco gótico, Polaroids em Pilares & Convicções, botões canônicos (`.btn-accent`, `.btn-ghost-glass`, `.v5-ritual-btn`), `.chronicle-scroll` e suporte completo a `[data-fx="off"]` / `[data-beast-effects="off"]` e `prefers-reduced-motion: reduce`.
+   - Geometria e controles: `rounded-[var(--radius-card)]` (`4px` em `crimson-gothic`), `.rpg-portrait` em arco gótico, Polaroids em Pilares & Convicções, `.chronicle-scroll` e suporte completo a `[data-fx="off"]` / `[data-beast-effects="off"]` e `prefers-reduced-motion: reduce`.
    - Zero emojis no lugar de ícones — use exclusivamente SVGs limpos e coerentes (`WodSymbol`, `PredatorEmblem`, ícones Lucide).
 
 3. **Fidelidade Mecânica V5 (Galápagos PT-BR):**

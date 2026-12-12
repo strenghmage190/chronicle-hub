@@ -1,11 +1,11 @@
 ---
 name: chronicle-craft
-description: Planeja, projeta e implementa telas, fichas, Escudo do Mestre, modais, barras de recurso, temas e CSS do Chronicle Hub com direção de arte de RPG por sistema, reutilizando os componentes e assets oficiais de DESIGN.md e /devkit.
+description: Planeja, projeta e implementa telas, fichas, Escudo do Mestre, modais, barras de recurso, temas e CSS do Chronicle Hub com composição, paleta e controles próprios de cada RPG, reutilizando os componentes e assets oficiais de DESIGN.md e /devkit.
 ---
 
 # Chronicle Craft
 
-Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN.md](../../../DESIGN.md) é a fonte única da verdade para o contrato visual, `src/app/globals.css` define os tokens reais e `/devkit` mostra o contrato aplicado ao vivo.
+Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN.md](../../../DESIGN.md) é a fonte única da verdade para o contrato visual, `src/styles/` define os tokens reais importados por `src/app/globals.css`, as fichas têm folhas dedicadas (`v5-hunger-sheet.css`, `v20-codex-sheet.css`, `ordem-sheet.css`, `assim-sheet.css`, `generic-sheet.css`) e `/devkit` mostra o contrato aplicado ao vivo.
 
 ## 1. Inventário rápido (antes de inventar)
 
@@ -14,25 +14,40 @@ Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN
 3. Confira o catálogo oficial de assets do sistema ativo (`beyondersAssets.ts`, `wodAssets.ts`, `assimilacaoArt.ts`, `ordemAssets.ts`) e valide caminhos no Asset Browser de `/devkit`.
 4. Cheque riscos de dados/segurança do módulo: updates granulares (nunca sobrescrever `systemData` inteiro), isolamento de `secrets` / `npcStatblocks` / `npcDetails` e `isStoryteller = false` em telas de projeção/TV (`/display`).
 
-## 2. Conceito visual e plano curto (pensar antes de codar)
+## 2. Direção de arte a partir da cena
 
-Antes de editar múltiplos arquivos, apresente um **plano curto (6 a 10 linhas)** com as decisões abaixo.
+Em criações e redesenhos, compare mentalmente duas composições com hierarquias diferentes. Escolha pela tarefa mais frequente e pelo conteúdo real. Em ajustes pontuais, preserve a composição que já funciona.
 
-- **Shell oficial** (seção 1 de `DESIGN.md`) adequado à tarefa;
-- **Metáfora visual do sistema ativo** vinculada a peças concretas do acervo (ex.: tarô/latão em Beyonders, laca carmesim em Vampiro, dossiê tático em Ordem, diário pós-colapso sem `emerald-*` neon em Assimilação). Misturar paletas ou usar visual SaaS genérico é proibido;
-- **Hierarquia:** destaque primário em jogo, detalhes no Inspector e campos reservados ao Modo Edição.
+- Defina o primeiro olhar, a próxima ação e o que pode ficar no Inspector ou no Modo Edição. Em uma lista densa, explore alinhamento, recuo e ritmo entre linhas antes de encaixotar cada item.
+- Escolha uma característica do sistema que mude a organização da tela. Reaproveite essa linguagem da criação à ficha. Os exemplos abaixo são possibilidades.
 
-Se houver bifurcação real de UX ou regra que mude a estrutura, faça **até três perguntas objetivas, cada uma com uma recomendação** antes de codar.
+| Contexto | Experimento de composição e cor |
+|---|---|
+| Hub e Wiki | Deixe a imagem do capítulo ocupar a margem do verbete. Traga uma cor da capa para o índice ativo. Sem imagem, componha uma abertura tipográfica com data e título em escalas distintas. |
+| V5 | Corte o retrato junto à lombada escura da página, alinhe o nome em osso ao olhar e concentre o carmesim na Fome. Trate Pilares como fotos anotadas. |
+| V20 | Faça uma página de códice com colunas de perícias e uma régua de sangue rubi. Use o Ankh em marca d’água no espaço livre. |
+| Ordem | Faça as abas do dossiê organizarem as seções. Use tinta azul-petróleo na indexação e um carimbo para o estado da missão. Confira Ardósia e Papel Manila. |
+| Assimilação | Ancore as anotações na prancha anatômica. Diferencie terreno em musgo e marcas de desgaste em ferrugem. |
+| Beyonders | Ponha a carta em primeiro plano sobre azul profundo. Ligue etapas por uma constelação prateada. O latão pode aparecer só na gravação do arcano. |
+| Livre | Deixe o recurso prioritário da mesa definir a escala. Compare uma régua ciano em Cyber-Noir com uma inscrição em argila em Dark Fantasy. |
 
-## 3. Execução padrão Chronicle Hub (anti-slop)
+Em mudanças amplas, comunique brevemente a escolha visual e o efeito esperado no uso. Esclareça dúvidas que mudem o fluxo ou as regras de jogo.
 
-- **Classes canônicas e blindagem Tailwind v4:** nenhum `<button>`, `<select>` ou `<input>` pode ficar pelado. Use `.btn-accent` (primária), `.btn-ghost-glass` (secundária), `.lotm-btn-gold` (Beyonders), `.btn-danger` (destrutiva), `.input-dark`, `.rpg-panel` + `.rpg-corner` e `.lotm-arena-scope` (Arena Beyonders). Estados `:disabled` devem permanecer legíveis e o foco deve usar o accent do tema (nunca outline branco padrão).
-- **Tipografia estrita:** `.font-display` em títulos/nomes, `font-sans` em controles, `.font-mono-num` em números/frações/dados e `.rpg-prose` em textos narrativos. **Proibido `font-serif` genérico.**
-- **Controles RPG reais:** importe as barras e trackers reais da seção 5 (`StatusBar`, `ResourceBar`, `TugOfWar`, `HealthBands`, `ThreeStateTracker`, `HungerTracker`, `HumanityTracker`). **Proibido `<input type="range">` em recursos RPG, `<progress>` nativo, `crypto.randomUUID()` (use `safeUuid` de `@/lib/utils`) e dados fake hardcoded no `value` (use `placeholder`).**
-- **Ergonomia de layout:** use grids simétricos em barras de ação (sem botões órfãos ou rótulos quebrando em 2 linhas) e mantenha um título por bloco e uma única instância de cada ação na barra. Em modais, use `Modal.tsx` com `max-h-[90vh] flex flex-col` e corpo `flex-1 min-h-0 overflow-y-auto` para não cortar em telas `720px`.
-- **Mobile (`375px`) e performance:** `min-w-0` em filhos flex/grid com texto variável, alvos `>= 44×44px`, `pb-24` onde FAB/nav fixa cobrir o rodapé, `loading="lazy"` + dimensões reservadas em galerias com 20+ imagens, animações curtas (`180–300ms`) respeitando `prefers-reduced-motion`.
+## 3. Execução em CSS
 
-## 4. Gate de qualidade final
+- **Composição responsiva.** Explore `grid-template-areas` para aproximar ações de seus objetos, `clamp()` para escala tipográfica e `@container` quando a mesma peça vive na ficha e no Inspector. Em uma coluna, mantenha ação e valor juntos e preserve a ordem de leitura e de foco.
+- **Material e profundidade.** Use luz localizada, recorte de imagem ou textura em pseudo-elemento com `pointer-events: none` onde ajude a separar planos. Mantenha texto e foco fora de máscaras. Evite repetir vidro, halos, cápsulas e molduras em toda seção.
+- **Ações.** Siga a seção 3 de `DESIGN.md`. Exemplo de combate com várias linhas de iniciativa — marque o turno atual por uma faixa e um símbolo, integre a rolagem à reserva de cada linha e dê destaque a “Encerrar turno” apenas para quem pode agir. Evite uma coluna de botões dourados repetidos.
+
+- **Geometria dirigida por tema:** use `rounded-[var(--radius-card)]`, `rounded-[var(--radius-control)]` e `rounded-[var(--radius-badge)]` (definidos por `[data-theme]` em `src/styles/tokens-themes.css`). **Proibido `rounded-2xl` genérico** em Ordem, Vampiro, Assimilação e Cyber-Noir.
+- **Tipografia estrita:** `.font-display` em títulos/nomes, `font-sans` em controles, `.font-mono-num` em números/frações/dados (usando `var(--font-jetbrains)` — **proibido `var(--font-mono)`**) e `.rpg-prose` em textos narrativos. **Proibido `font-serif` genérico.**
+- **Controles RPG reais e contratos globais:** importe as barras e trackers reais da seção 5 (`StatusBar`, `ResourceBar`, `TugOfWar`, `HealthBands`, `ThreeStateTracker`, `HungerTracker`, `HumanityTracker`). Use `.chronicle-scroll` em painéis roláveis e `.chronicle-progress` (`role="progressbar"`) para barras de progresso. **Proibido `<input type="range">` em recursos RPG, `<progress>` nativo, `background-attachment: fixed`, `crypto.randomUUID()` (use `safeUuid` de `@/lib/utils`) e dados fake hardcoded no `value` (use `placeholder`).**
+- **Ergonomia de layout:** agrupe ações por finalidade, preserve rótulos inteiros e mantenha um título por bloco e uma única instância de cada ação na barra. Em modais, use `Modal.tsx` com `max-h-[90vh] flex flex-col` e corpo `flex-1 min-h-0 overflow-y-auto` para não cortar em telas `720px`.
+- **Mobile (`375px`) e Modo Foco:** `min-w-0` em filhos flex/grid com texto variável, alvos `>= 44×44px`, `pb-24` onde FAB/nav fixa cobrir o rodapé, `loading="lazy"` + dimensões reservadas em galerias com 20+ imagens, animações curtas (`180–300ms`) respeitando `prefers-reduced-motion` e o contrato global `[data-fx="off"]`.
+
+## 4. Revisão visual
+
+Oculte mentalmente o título e os botões. O que ainda identifica a cena? Se a mesma grade servir para todos os sistemas trocando apenas a cor, reveja a composição. Em escala de cinza, confira se a seleção e a ação principal continuam reconhecíveis. Em cores, confira se a atmosfera chega ao conteúdo ou ficou restrita aos controles.
 
 Exercite **Normal**, **Texto Longo**, **Vazio**, **Desabilitado** e **Alerta Crítico** a `1280px` e `375px` em `/devkit`. Para modais, confira também se a última ação continua acessível em 1280×720 e 1366×768. Revise contra a Lista Negra da seção 6 de `DESIGN.md` e rode na raiz:
 
@@ -41,14 +56,15 @@ npx vitest run src/lib/designGuard.test.ts
 npm run typecheck
 ```
 
-Quando alterar a lógica ou a atualização de dados de um sistema, execute também `npx vitest run <teste-do-modulo>` com o caminho do teste afetado.
+O `designGuard.test.ts` valida automaticamente as **7 regras** (UUID, `font-serif`, `emerald-*` em Assimilação, `var(--font-mono)`, `<progress>`, `background-attachment: fixed` e `bg-[var(--accent)]` + `text-white`). Quando alterar a lógica ou a atualização de dados de um sistema, execute também `npx vitest run <teste-do-modulo>` com o caminho do teste afetado.
 
-## Referências Ouro do Projeto
+## Referências do Projeto
 
 Caminhos relativos à raiz do repositório.
 
+- Tokens, módulos CSS e folhas por ficha — `src/styles/*`, `src/components/character/ordem-sheet.css`, `v5-hunger-sheet.css`, `v20-codex-sheet.css`, `assim-sheet.css`, `generic-sheet.css`.
 - Galeria e previews interativos — `src/app/devkit/page.tsx` e `src/components/devkit/*`.
-- Diálogos, tokens e classes canônicas — `src/components/ui/Modal.tsx` e `src/app/globals.css`.
+- Diálogos, tokens e classes canônicas — `src/components/ui/Modal.tsx` e `src/styles/controls-modals.css`.
 - Criação de personagem Beyonders — em `packages/beyonders-sheet/components/characterCreation/`, consulte `LiveCardSummary.tsx`, `steps/Step5Bloodline.tsx`, `TotemTable.tsx` e `steps/Step9Anchors.tsx`.
 - Combate e barras de recurso — `src/components/storyteller/beyonders/BeyondersCombatArena.tsx` e `src/components/live/CombatRoster.tsx`.
 - Trackers de Assimilação e composição de ficha — `src/components/character/shared/AssimilationTrackers.tsx` e `src/components/character/shared/SheetCockpitLayout.tsx`.

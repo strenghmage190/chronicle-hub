@@ -52,8 +52,17 @@ Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
 | Livre · noir | cyber-noir | #06070c / #22d3ee | Use ciano para destaque e contraste no grafite. |
 
 Use caminhos reais sob `/images/`. O Asset Browser oferece o caminho e a expressão de acesso quando há catálogo.
-Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Em `SheetCockpitLayout` e barras de ação, use botões canônicos (`.btn-accent`, `.btn-ghost-glass`, `.btn-danger`, `.lotm-btn-gold`, `.ordem-tactical-btn`, `.v5-ritual-btn`). Na ficha de Ordem, o toggle Ardósia / Papel Manila (`data-paper="manila"`) preserva o visual de pasta física da criação de personagem.
+Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Na ficha de Ordem, o toggle Ardósia / Papel Manila (`data-paper="manila"`) preserva o visual de pasta física da criação de personagem.
 Copie a spec do sistema ativo antes de transportar uma peça para outra tela.
+
+### Cor, composição e ações
+
+Escolha o que merece o primeiro olhar. Na ficha pode ser o valor que mudou, na Wiki uma ilustração, no combate quem age agora. Dê espaço e cor a esse conteúdo antes de destacar a barra de ações. Em uma tela de leitura, todas as ações podem ser discretas.
+
+- **Cor com função.** Combine um campo de cor perceptível (papel, mapa, retrato ou faixa de iniciativa) com uma tinta contrastante para seleção ou mudança. Preserve as cores de perigo e dos recursos. Identifique estados também por forma, símbolo ou texto. Use a arte da campanha para orientar a paleta quando disponível.
+- **Dourado é opcional.** Em Obsidian até as bordas herdam tons de ouro. Evite empilhar borda, ícone, título e botão no mesmo tom. Reserve o metal para detalhes que tenham sentido na cena, como a gravação de um arcano. Uma tela inteira pode dispensá-lo.
+- **Ações por importância.** Em geral, destaque uma ação por decisão. Use controles integrados à linha para editar, texto para voltar e abas com marcador para navegar. Preserve a área clicável e dê nome acessível aos ícones. Ações equivalentes podem compartilhar o mesmo peso visual.
+- **Variantes locais são bem-vindas.** Reutilize comportamento e semântica. Escolha entre classes existentes, como `.btn-accent`, `.btn-ghost-glass`, `.btn-danger`, `.ordem-tactical-btn` e `.v5-ritual-btn`, ou uma variante CSS do módulo. Reserve `.lotm-btn-gold` para um destaque intencional de Beyonders. Defina cores novas em propriedades locais com pares de fundo e texto testados nos temas suportados. Sobre `--accent`, use `--accent-foreground`.
 
 ### Identidade em jogo
 
@@ -137,7 +146,7 @@ Use a aba Código para identificar o arquivo importado e a aba Tokens para inspe
 ## 6. Lista negra
 
 1. Proíba chamadas diretas a `crypto.randomUUID()`. Importe `safeUuid` de `@/lib/utils`.
-2. Use `.btn-accent`, `.btn-ghost-glass`, `.lotm-btn-gold`, `.btn-danger` e o alias `.lotm-btn-danger` nos botões, `.input-dark` nos campos e seletores, e `.lotm-arena-scope` na Arena Beyonders. Confira foco e estado desabilitado.
+2. Siga a hierarquia da seção 3. Preserve foco visível, contraste e estados de interação nas variantes. Mantenha `.input-dark` nos campos e seletores e `.lotm-arena-scope` na Arena Beyonders.
 3. Use barras gravadas, segmentos ou trackers de ficha para recursos RPG. Proíba o slider nativo de intervalo nesse papel.
 4. Use `placeholder` para exemplos de entrada; reserve `value` aos dados reais e fixtures explícitas do DevKit.
 5. Aplique patches por campo e transações para recursos compartilhados. Proíba substituir todo o `systemData` em debounce.
