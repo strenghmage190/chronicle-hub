@@ -158,7 +158,7 @@ export function GaugeResourceRow({
               onClick={() => onDelta(-5)}
               disabled={current <= min}
               aria-label={`Reduzir ${label} em 5`}
-              className="btn-ghost-glass font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
+              className="btn-ghost-glass resource-step font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
             >
               -5
             </button>
@@ -168,7 +168,7 @@ export function GaugeResourceRow({
             onClick={() => onDelta(-1)}
             disabled={current <= min}
             aria-label={`Reduzir ${label}`}
-            className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35"
+            className="btn-ghost-glass resource-step flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
@@ -177,10 +177,7 @@ export function GaugeResourceRow({
             onClick={() => onDelta(1)}
             disabled={current >= max}
             aria-label={`Aumentar ${label}`}
-            className={cn(
-              "btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35",
-              GAUGE_TEXT_CLASS[color]
-            )}
+            className="btn-ghost-glass resource-step flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -190,10 +187,7 @@ export function GaugeResourceRow({
               onClick={() => onDelta(5)}
               disabled={current >= max}
               aria-label={`Aumentar ${label} em 5`}
-              className={cn(
-                "btn-ghost-glass font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35",
-                GAUGE_TEXT_CLASS[color]
-              )}
+              className="btn-ghost-glass resource-step font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
             >
               +5
             </button>

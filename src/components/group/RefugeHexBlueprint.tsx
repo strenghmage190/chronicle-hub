@@ -753,7 +753,7 @@ export function RefugeHexBlueprint({
                       <button
                         type="button"
                         onClick={() => onAdjustProject(selectedProject.id, 1)}
-                        className="btn-accent inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[var(--radius-control)] py-1 text-xs font-semibold"
+                        className="btn-ghost-glass inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[var(--radius-control)] py-1 text-xs font-semibold"
                       >
                         <Plus className="h-3 w-3" /> Avançar
                       </button>

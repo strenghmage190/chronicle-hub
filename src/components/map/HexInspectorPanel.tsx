@@ -160,7 +160,7 @@ export function HexInspectorPanel({
   return (
     <aside
       aria-label="Inspetor de Hexágono"
-      className="chronicle-scroll pointer-events-auto absolute top-16 right-3 bottom-24 z-[510] flex w-[340px] max-w-[calc(100vw-24px)] flex-col overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3.5 shadow-2xl backdrop-blur-md md:bottom-20"
+      className="chronicle-scroll pointer-events-auto absolute top-16 right-3 bottom-24 z-[510] flex w-[340px] max-w-[calc(100vw-24px)] flex-col overflow-y-auto map-floating-panel p-3.5 md:bottom-20"
     >
       <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-2.5">
         <div className="min-w-0">

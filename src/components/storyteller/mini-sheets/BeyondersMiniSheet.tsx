@@ -60,7 +60,7 @@ function Step({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="font-mono-num whitespace-nowrap tabular-nums text-[10px] grid size-6 shrink-0 place-items-center rounded text-zinc-200 hover:bg-white/10 focus-visible:ring-1 disabled:opacity-25"
+      className="btn-ghost-glass resource-step font-mono-num grid size-6 shrink-0 place-items-center whitespace-nowrap text-[10px] tabular-nums"
     >
       {five ? (up ? "+5" : "−5") : <Icon size={13} />}
     </button>

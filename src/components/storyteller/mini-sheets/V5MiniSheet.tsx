@@ -360,7 +360,7 @@ export function V5MiniSheet({
             onClick={() => onAdjustV5("hunger", -1)}
             disabled={char.hunger <= 0}
             aria-label="Reduzir Fome"
-            className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-35"
+            className="btn-ghost-glass resource-step flex h-8 w-8 items-center justify-center rounded-lg"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
@@ -369,7 +369,7 @@ export function V5MiniSheet({
             onClick={() => onAdjustV5("hunger", 1)}
             disabled={char.hunger >= 5}
             aria-label="Aumentar Fome"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/50 bg-rose-900/70 text-white transition-colors hover:bg-rose-800 disabled:opacity-35"
+            className="btn-ghost-glass resource-step flex h-8 w-8 items-center justify-center rounded-lg"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>

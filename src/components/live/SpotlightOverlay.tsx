@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { TarotSpread } from "@/components/dice/TarotOracle";
 import { Building2, Dna, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
@@ -9,6 +10,10 @@ import { clearSpotlight, subscribeSpotlight } from "@/lib/firebase/live";
 import { cn } from "@/lib/utils";
 import type { CampaignTheme } from "@/lib/systems/types";
 import type { CampaignSpotlight, SpotlightKind } from "@/lib/v5/types";
+
+const MutationEmblem = dynamic(() =>
+  import("@/components/rpg/MutationSpecimen").then((module) => module.MutationEmblem)
+);
 
 const KIND_LABEL: Record<SpotlightKind, { label: string; Icon: typeof Users }> = {
   npc: { label: "Personagem em Destaque", Icon: Users },
@@ -68,6 +73,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
   theme?: CampaignTheme;
 }) {
   const themeId = useThemeId(theme);
+  const mutation = spotlight.kind === "mutation";
   const scene = spotlight.imageUrl?.startsWith("/images/beyonders/art/");
   const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
   const Icon = meta.Icon;
@@ -83,11 +89,18 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
         className={cn(
           "w-full overflow-y-auto shadow-2xl",
           scene || spotlight.tarot ? "h-full max-w-none bg-black" : "max-h-[88vh] max-w-2xl",
+          mutation && "mutation-spotlight",
           themeId === "terminal-ecdise" && "ordem-dossier-surface"
         )}
       >
         <div className="relative">
-          {!spotlight.tarot && !spotlight.imageUrl && <div className="h-12" aria-hidden="true" />}
+          {!spotlight.tarot && !spotlight.imageUrl && (
+            mutation ? (
+              <div className="mutation-emblem" aria-hidden="true">
+                <MutationEmblem name={spotlight.title} />
+              </div>
+            ) : <div className="h-12" aria-hidden="true" />
+          )}
           {spotlight.tarot && <TarotSpread cards={spotlight.tarot} />}
           {spotlight.imageUrl ? (
             <div className="relative w-full overflow-hidden border-b border-[var(--border)] bg-black">
@@ -147,7 +160,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
             <button
               type="button"
               onClick={onDismiss}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+              className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-4 py-2 text-xs font-medium"
             >
               Fechar na minha tela
             </button>
@@ -155,7 +168,10 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
               <button
                 type="button"
                 onClick={onClear}
-                className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+                className={cn(
+                  mutation ? "btn-ghost-glass" : "btn-accent",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-4 py-2 text-xs font-semibold"
+                )}
               >
                 <Radio className="h-3.5 w-3.5" />
                 Encerrar projeção para a mesa

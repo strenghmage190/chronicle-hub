@@ -179,7 +179,7 @@ export function ResourceBar({
   const step = (d: number) => (
     <button
       type="button"
-      className="btn-ghost-glass font-mono-num"
+      className="btn-ghost-glass resource-step font-mono-num"
       aria-label={`${label} ${d > 0 ? "+" : ""}${d}`}
       disabled={d < 0 ? current <= 0 : current >= max}
       onClick={() => adjust(d)}

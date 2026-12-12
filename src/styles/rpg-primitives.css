@@ -568,6 +568,25 @@
 .assim-glyph[data-kind="pressao"] { color: var(--assim-rust, #c4553d); }
 
 
+.mutation-emblem {
+  display: grid;
+  place-items: center;
+  min-height: clamp(7rem, 20vh, 11rem);
+  color: var(--assim-amber, var(--accent-muted));
+  background: radial-gradient(ellipse 45% 78% at center, var(--accent-soft), transparent);
+  border-bottom: 1px solid var(--border);
+}
+.mutation-emblem svg {
+  width: clamp(4.5rem, 12vh, 6rem);
+  height: auto;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, currentColor 35%, transparent));
+}
+[data-fx="off"] .mutation-emblem svg { filter: none; }
+.mutation-spotlight .rpg-prose {
+  font-size: clamp(1.15rem, 2.7vw, 1.4rem);
+  line-height: 1.55;
+}
+
 /* Contrato global de Modo Foco ([data-fx="off"]) */
 [data-fx="off"] .atmo-grain,
 [data-fx="off"] .atmo-vignette {

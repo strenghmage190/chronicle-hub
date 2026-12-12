@@ -436,7 +436,7 @@ export function InitiativeTracker({
               type="button"
               disabled={!customName.trim()}
               onClick={addCustom}
-              className="btn-accent inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold"
+              className={`${state.entries.length ? "btn-ghost-glass" : "btn-accent"} inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold`}
             >
               <Plus className="h-3.5 w-3.5" /> Adicionar
             </button>

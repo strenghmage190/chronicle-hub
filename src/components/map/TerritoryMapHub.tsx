@@ -2361,7 +2361,7 @@ export function TerritoryMapHub() {
             )}
           </div>
 
-          <div className="pointer-events-auto relative ml-auto flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-1 shadow-xl">
+          <div className="pointer-events-auto relative ml-auto flex items-center gap-1 map-floating-panel p-1">
             {storytellerTabs}
             {isStoryteller && isPlayerMapView ? (
               <button
@@ -2455,7 +2455,7 @@ export function TerritoryMapHub() {
 
             {/* City Navigation & Terrain Limit Popover */}
             {cityPopoverOpen && config.mode === "geo" ? (
-              <div className="absolute top-12 right-0 z-[520] w-[340px] max-w-[calc(100vw-24px)] space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/98 p-3.5 shadow-2xl">
+              <div className="absolute top-12 right-0 z-[520] w-[340px] max-w-[calc(100vw-24px)] space-y-3 map-floating-panel p-3.5">
                 <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                   <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
                     {isStoryteller ? "Escolher Cidade do Mapa" : "Ir para Cidade / Região"}
@@ -2487,7 +2487,7 @@ export function TerritoryMapHub() {
                     type="button"
                     disabled={citySearching || cityQuery.trim().length < 2}
                     onClick={() => void handleCitySearch()}
-                    className="btn-accent h-8 rounded-lg px-3 text-xs font-semibold disabled:opacity-50"
+                    className="btn-ghost-glass h-8 rounded-lg px-3 text-xs font-semibold disabled:opacity-50"
                   >
                     {citySearching ? "..." : "Buscar"}
                   </button>
@@ -2654,7 +2654,7 @@ export function TerritoryMapHub() {
             ) : null}
             {/* Fog of War & Party Token Popover (GM only) */}
             {fogPanelOpen && isStoryteller ? (
-              <div className="absolute top-12 right-0 z-[520] w-[330px] max-w-[calc(100vw-24px)] space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/98 p-3.5 shadow-2xl">
+              <div className="absolute top-12 right-0 z-[520] w-[330px] max-w-[calc(100vw-24px)] space-y-3 map-floating-panel p-3.5">
                 <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                   <span className="font-display inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                     <CloudFog className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
@@ -2932,7 +2932,7 @@ export function TerritoryMapHub() {
           id="map-legend-panel"
           hidden={!listOpen}
           className={cn(
-            "pointer-events-auto absolute bottom-28 left-3 z-[490] w-[264px] max-w-[calc(100%-24px)] flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] shadow-xl",
+            "pointer-events-auto absolute bottom-28 left-3 z-[490] w-[264px] max-w-[calc(100%-24px)] flex-col map-floating-panel",
             isPlayerMapView && campaign.system === "assimilacao" && groupSheet ? "top-28 sm:top-24" : "top-16",
             listOpen && "flex"
           )}
@@ -3038,7 +3038,7 @@ export function TerritoryMapHub() {
                     </button>
 
                     {filtersOpen ? (
-                      <div className="absolute top-10 right-0 left-0 z-[530] space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-2.5 shadow-2xl">
+                      <div className="absolute top-10 right-0 left-0 z-[530] space-y-1.5 map-floating-panel p-2.5">
                         <div className="flex items-center justify-between text-[10px]">
                           <strong className="text-[var(--text-primary)]">Filtrar categorias</strong>
                           <button
@@ -3247,7 +3247,7 @@ export function TerritoryMapHub() {
                     </button>
 
                     {layersPopoverOpen ? (
-                      <div className="absolute bottom-12 left-0 z-[530] w-64 space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-3 shadow-2xl">
+                      <div className="absolute bottom-12 left-0 z-[530] w-64 space-y-1.5 map-floating-panel p-3">
                         <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                           <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
                             Camadas Temáticas
@@ -3321,7 +3321,7 @@ export function TerritoryMapHub() {
 
         {/* Bottom-Center Icon Dock (Felt + LegendKeeper style) */}
         {isPlayerMapView && placingMode === "pin" ? (
-          <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 shadow-xl backdrop-blur-md md:bottom-16">
+          <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-1 overflow-x-auto map-floating-panel px-2 py-1 md:bottom-16">
             <span className="hidden px-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase sm:inline">
               Carimbos
             </span>
@@ -3413,7 +3413,7 @@ export function TerritoryMapHub() {
         ) : (
           <nav
             aria-label="Ferramentas do mapa"
-            className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 p-1 shadow-2xl md:bottom-5"
+            className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto map-floating-panel p-1 md:bottom-5"
           >
           <button
             type="button"
@@ -3593,7 +3593,7 @@ export function TerritoryMapHub() {
         )}
 
         {/* Bottom-Left Custom Zoom Pill */}
-        <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 p-1 shadow-xl sm:flex md:bottom-5">
+        <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center map-floating-panel p-1 sm:flex md:bottom-5">
           <div className="flex items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)]">
             <span className="font-mono-num">
               {Math.round(currentViewport?.zoom ?? config.zoom)}z
@@ -3949,7 +3949,7 @@ export function TerritoryMapHub() {
 
         {/* Floating Right Contextual Inspector (Felt + LegendKeeper style) */}
         {(selectedPin || selectedZone || selectedRoute || selectedLabel) ? (
-          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[304px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 p-3.5 shadow-2xl">
+          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[304px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto map-floating-panel p-3.5">
             {selectedPin ? (
               <>
                 <div className="flex items-center justify-between">
@@ -5420,7 +5420,7 @@ export function TerritoryMapHub() {
                       type="button"
                       disabled={citySearching || cityQuery.trim().length < 2}
                       onClick={() => void handleCitySearch()}
-                      className="btn-accent h-8 rounded-lg px-3 text-xs font-semibold disabled:opacity-50"
+                      className="btn-ghost-glass h-8 rounded-lg px-3 text-xs font-semibold disabled:opacity-50"
                     >
                       {citySearching ? "..." : "Buscar"}
                     </button>

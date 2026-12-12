@@ -619,3 +619,26 @@
   box-shadow: none;
   transform: none;
 }
+
+.assim-result-dice[data-selected="true"] .assim-die[aria-pressed="false"]:not(:hover, :focus-visible) {
+  opacity: .35;
+  filter: saturate(.2);
+}
+.assim-result-dice .assim-die[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--assim-amber);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .assim-result-dice .assim-die[aria-pressed="true"] {
+    animation: assim-die-kept 240ms ease-out;
+  }
+  @keyframes assim-die-kept {
+    45% { transform: translateY(-3px) scale(1.06); }
+  }
+}
+[data-fx="off"] .assim-result-dice .assim-die[aria-pressed] {
+  transition: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assim-result-dice .assim-die { transition: none; }
+}
