@@ -200,6 +200,10 @@ export interface Campaign {
   ecdiseCaseUrl?: string | null;
   allowPlayerHomebrew?: boolean;
   playerCartographyMode?: boolean;
+  etmosPrepared?: boolean;
+  etmosFocus?: boolean;
+  etmosSource?: boolean;
+  etmosScarcity?: boolean;
   etmosFamiliar?: boolean;
   etmosStudy?: boolean;
   etmosProezas?: boolean;

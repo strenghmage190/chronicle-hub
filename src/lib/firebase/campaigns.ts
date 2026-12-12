@@ -341,6 +341,10 @@ export async function updateCampaignSettings(
       | "ecdiseCaseUrl"
       | "allowPlayerHomebrew"
       | "playerCartographyMode"
+      | "etmosPrepared"
+      | "etmosFocus"
+      | "etmosSource"
+      | "etmosScarcity"
       | "etmosFamiliar"
       | "etmosStudy"
       | "etmosProezas"
@@ -391,6 +395,10 @@ export async function updateCampaignSettings(
   if (patch.playerCartographyMode !== undefined) {
     sanitized.playerCartographyMode = Boolean(patch.playerCartographyMode);
   }
+  if (typeof patch.etmosPrepared === "boolean") sanitized.etmosPrepared = patch.etmosPrepared;
+  if (typeof patch.etmosFocus === "boolean") sanitized.etmosFocus = patch.etmosFocus;
+  if (typeof patch.etmosSource === "boolean") sanitized.etmosSource = patch.etmosSource;
+  if (typeof patch.etmosScarcity === "boolean") sanitized.etmosScarcity = patch.etmosScarcity;
   if (typeof patch.etmosFamiliar === "boolean") sanitized.etmosFamiliar = patch.etmosFamiliar;
   if (typeof patch.etmosStudy === "boolean") sanitized.etmosStudy = patch.etmosStudy;
   if (typeof patch.etmosProezas === "boolean") sanitized.etmosProezas = patch.etmosProezas;

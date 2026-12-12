@@ -27,7 +27,35 @@ function validItem(v: Enchantment) {
     typeof v.consumable === "boolean"
   );
 }
+const sceneFields = () => ({
+  inspired: false,
+  interaction: false,
+  strike: 0,
+  petAction: "",
+  shared: [] as string[],
+  senseMinutes: 0,
+  link: "",
+  accept: 0,
+  shareLeft: 0,
+  sharedBy: [] as string[],
+  wear: 0,
+  capacity: 0,
+  prepared: [] as string[],
+  drained: [] as string[],
+});
+export const isSceneField = (key: string) => Object.hasOwn(sceneFields(), key);
+export function packEtmos(data: Record<string, unknown>) {
+  const stored = { ...data };
+  const scene: Record<string, unknown> = { ...(typeof data.scene === "object" ? data.scene : {}) };
+  for (const key of Object.keys(data))
+    if (isSceneField(key)) {
+      scene[key] = data[key];
+      delete stored[key];
+    }
+  return { ...stored, scene };
+}
 const additions = () => ({
+  ...sceneFields(),
   exam: "",
   classReceived: false,
   meal: "",
@@ -114,7 +142,10 @@ export function normalizeEtmos(input: unknown): Etmos {
   if (!input || typeof input !== "object") return result;
   const raw = input as Record<string, unknown>;
   for (const [key, fallback] of Object.entries(result)) {
-    const v = raw[key];
+    const v =
+      isSceneField(key) && raw.scene && typeof raw.scene === "object"
+        ? ((raw.scene as Record<string, unknown>)[key] ?? raw[key])
+        : raw[key];
     if (Array.isArray(fallback)) {
       if (Array.isArray(v))
         Object.assign(result, {

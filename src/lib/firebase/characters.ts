@@ -1,3 +1,4 @@
+import {packEtmos} from "../systems/etmos";
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import {
   applySymbiosisCommit,
@@ -167,7 +168,7 @@ export async function createCharacter(params: {
       ...(params.initialSystemData ?? {}),
     };
   } else if (system === "etmos") {
-    systemData = { ...(params.initialSystemData ?? {}) };
+    systemData = packEtmos(params.initialSystemData ?? {});
   } else if (system === "generic") {
     systemData = {
       ...createDefaultGenericData(),

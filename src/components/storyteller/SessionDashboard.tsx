@@ -522,7 +522,7 @@ export function SessionDashboard() {
           {bar("Sangue",v.bloodPoolCurrent,v.bloodPoolMax,energy,d => handleAdjustV20(id,"blood",d))}</>;
       }
       case "etmos": return <EtmosMeters d={normalizeEtmos(char.systemData)} proezas={campaign.etmosProezas}
-       onAdjust={(key,delta)=>adjustSystem(id,c=>({...c.systemData,...adjustEtmos(normalizeEtmos(c.systemData),key,delta)}))}/>;
+       onAdjust={(key,delta)=>adjustSystem(id,c=>({...c.systemData,[key]:adjustEtmos(normalizeEtmos(c.systemData),key,delta)[key]}))}/>;
       case "assimilacao": {
         const a = normalizeAssimilacaoData(char.systemData);
         const max = getTotalHealthMax(a.instincts.potencia,a.instincts.resolucao);
@@ -995,7 +995,7 @@ export function SessionDashboard() {
                   }
                   if(charSystem==="etmos")return <EtmosMini key={char.id} char={char} campaignId={campaign.id} onSecret={onSecret} onWhisper={onWhisper}
                     proezas={campaign.etmosProezas} roll={()=>etmosRoll({characterId:char.id,characterName:char.name,label:"Teste do Mestre",secret:true})}
-                    onAdjust={(key,delta)=>adjustSystem(char.id,c=>({...c.systemData,...adjustEtmos(normalizeEtmos(c.systemData),key,delta)}))}/>;
+                    onAdjust={(key,delta)=>adjustSystem(char.id,c=>({...c.systemData,[key]:adjustEtmos(normalizeEtmos(c.systemData),key,delta)[key]}))}/>;
                   return (
                     <GenericMiniSheet
                       key={char.id}

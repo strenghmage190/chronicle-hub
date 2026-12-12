@@ -11,8 +11,8 @@ import { expect, it, vi } from "vitest";
 import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
 import { createCharacter } from "./characters";
 import { logSecretDiceRoll } from "./dice";
-import { commitEtmos } from "./etmos";
-import { initialEtmos, adjust } from "../systems/etmos";
+import { applyEtmosPair, commitEtmos } from "./etmos";
+import { normalizeEtmos, initialEtmos, adjust } from "../systems/etmos";
 import { receivedItem, activateItem } from "../systems/etmosItems";
 import { sampleEtmos } from "../systems/etmosLexicon";
 let db: ReturnType<typeof getFirestore>;
@@ -39,7 +39,15 @@ it.skipIf(!host)(
         system: "etmos",
         theme: "etmos-mural",
       });
-      await updateCampaignSettings(id, { etmosProezas: true, etmosFamiliar: true, etmosStudy: true });
+      await updateCampaignSettings(id, {
+        etmosPrepared: true,
+        etmosSource: true,
+        etmosFocus: true,
+        etmosScarcity: true,
+        etmosProezas: true,
+        etmosFamiliar: true,
+        etmosStudy: true,
+      });
       const room = doc(db, "campaigns", id);
       expect((await getDocFromServer(room)).get("etmosProezas")).toBe(true);
       expect((await getDocFromServer(room)).get("etmosStudy")).toBe(true);
@@ -100,6 +108,37 @@ it.skipIf(!host)(
         code: "permission-denied",
       });
       db = gm.connection;
+      const friend = await createCharacter({
+        campaignId: id,
+        userId: gm.user.uid,
+        name: "Sol",
+        playerName: "Mestre",
+        system: "etmos",
+        clan: "Mundano",
+        concept: "Orador",
+        initialSystemData: { ...initialEtmos(), wounds: 2 },
+      });
+      const read = async (idChar: string) =>
+        normalizeEtmos(
+          (await getDocFromServer(doc(gm.connection, "campaigns", id, "characters", idChar))).get(
+            "systemData",
+          ),
+        );
+      await commitEtmos(id, char, (v) => ({
+        ...v,
+        items: [receivedItem("p", "Kit", "Cura Menor", true, "")],
+      }));
+      const aa = await read(char),
+        bb = await read(friend);
+      const heal = () => applyEtmosPair(id, char, friend, "Cura Menor", 1, [aa, bb]);
+      db = player.connection;
+      await expect(heal()).rejects.toBeDefined();
+      db = gm.connection;
+      expect((await read(char)).items[0].charges).toBe(10);
+      const parallel = await Promise.allSettled([heal(), heal()]);
+      expect(parallel.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+      expect((await read(char)).items[0].charges).toBe(9);
+      expect((await read(friend)).wounds).toBe(1);
       const secret = await logSecretDiceRoll(id, { ...log, rollerUid: gm.user.uid });
       await expect(
         getDocFromServer(doc(player.connection, "campaigns", id, "secretDiceLogs", secret)),

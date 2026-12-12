@@ -577,7 +577,7 @@ service cloud.firestore {
         'wallpaperBlur',
         'ecdiseCaseUrl',
         'allowPlayerHomebrew',
-        'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
+        'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
         'playerCartographyMode',
         'createdAt',
         'updatedAt'
@@ -611,6 +611,10 @@ service cloud.firestore {
         (!('wallpaperBlur' in data) || isValidIntRange(data.wallpaperBlur, 0, 24)) &&
         isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
         (!('allowPlayerHomebrew' in data) || data.allowPlayerHomebrew is bool) &&
+        (!('etmosPrepared' in data) || (data.system == 'etmos' && data.etmosPrepared is bool)) &&
+        (!('etmosFocus' in data) || (data.system == 'etmos' && data.etmosFocus is bool)) &&
+        (!('etmosSource' in data) || (data.system == 'etmos' && data.etmosSource is bool)) &&
+        (!('etmosScarcity' in data) || (data.system == 'etmos' && data.etmosScarcity is bool)) &&
         (!('etmosFamiliar' in data) || (data.system == 'etmos' && data.etmosFamiliar is bool)) &&
         (!('etmosStudy' in data) || (data.system == 'etmos' && data.etmosStudy is bool)) &&
         (!('etmosProezas' in data) || (data.system == 'etmos' && data.etmosProezas is bool)) &&
@@ -2093,7 +2097,7 @@ service cloud.firestore {
               'wallpaperBlur',
               'ecdiseCaseUrl',
               'allowPlayerHomebrew',
-              'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
+              'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
               'playerCartographyMode',
               'updatedAt'
             ])
