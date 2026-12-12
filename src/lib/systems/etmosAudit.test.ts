@@ -9,7 +9,7 @@ import {
   limits,
   rest,
 } from "./etmos";
-import { sampleEtmos, skills, skillBonus, trainingErrors } from "./etmosLexicon";
+import { sampleEtmos, expertDamage, skills, skillBonus, trainingErrors } from "./etmosLexicon";
 import { pair } from "./etmosScene";
 import { receiveHit, nextDay } from "./etmosModules";
 import { exam, recordSegment, recoveryDT, reactTo, mark, opposition, originAction } from "./etmosSchool";
@@ -128,4 +128,11 @@ it("retirar o bônus da refeição ainda deixa o orador inconsciente acima de se
     wounds: 7,
     stress: 0,
   });
+});
+it("Expert à distância não tem o limite de corpo a corpo nem altera acerto", () => {
+  const a = { ...d, origins: [], practice: Array(3).fill("Expert à distância") };
+  expect(trainingErrors(a)).toEqual([]);
+  expect(expertDamage(a, "Armas de longo alcance")).toBe(3);
+  expect(skillBonus(a, "Armas de longo alcance")).toBe(0);
+  expect(trainingErrors({ ...a, practice: Array(3).fill("Expert corpo a corpo") })).not.toEqual([]);
 });

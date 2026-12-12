@@ -219,7 +219,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
                 value={d.exam}
                 onChange={(e) => {
                   const exam = e.target.value;
-                  change((v) => ({ ...v, exam }));
+                  change((v) => ({ ...v, exam, examResult: exam ? "Nota ajustada · " + exam : "" }));
                 }}
               >
                 <option value="">Sem efeito</option>
@@ -299,10 +299,10 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
           <b>
             {trackName(k)} · {Math.floor(d[k] / 5)}/5
           </b>
-          <p>{d[k] % 5} de 5 marcos para o próximo ponto</p>
+          <p>{d[k] === 25 ? "Categoria concluída" : (d[k] % 5) + " de 5 marcos para o próximo ponto"}</p>
           {editable && (
             <div className="et-row">
-              {[-1, 1, 5].map((n) => (
+              {[-1, 5].map((n) => (
                 <button
                   key={n}
                   disabled={
@@ -313,7 +313,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
                   }
                   onClick={() => change((v) => ({ ...v, [k]: Math.min(25, Math.max(0, v[k] + n)) }))}
                 >
-                  {n === 5 ? "+1 ponto" : n === 1 ? "+1 marco" : "−1"}
+                  {n === 5 ? "+1 ponto" : "Corrigir −1 marco"}
                 </button>
               ))}
             </div>

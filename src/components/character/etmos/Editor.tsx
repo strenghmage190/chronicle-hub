@@ -133,7 +133,7 @@ export function Editor({
                 selected.includes(term) &&
                 (!repeatable.includes(term) ||
                   selected.filter((x) => x === term).length >=
-                    (["Direção e montaria", "Expert à distância", "Expert corpo a corpo"].includes(term)
+                    (["Direção e montaria", "Expert corpo a corpo"].includes(term)
                       ? 2
                       : ["Treinamento mágico", "Artesão", "Expert em oratória"].includes(term)
                         ? 3

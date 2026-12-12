@@ -81,6 +81,16 @@ export function skills(d: Etmos) {
     all.push("Conhecimento em…");
   return all;
 }
+// p. 76. O bônus de Expert aumenta os Ferimentos, nunca o teste de acerto.
+export function expertDamage(d: Etmos, k: string) {
+  const expert =
+    k === "Armas brancas"
+      ? "Expert corpo a corpo"
+      : k === "Armas de longo alcance"
+        ? "Expert à distância"
+        : null;
+  return skills(d).filter((x) => x === expert).length;
+}
 export function skillBonus(d: Etmos, name: string) {
   return [
     "Armas brancas",
@@ -165,7 +175,7 @@ export function trainingErrors(d: Etmos) {
     "Direção e montaria": 2,
     Artesão: 3,
     "Expert em oratória": 3,
-    "Expert à distância": 2,
+
     "Expert corpo a corpo": 2,
     "Treinamento mágico": 3,
   })) {

@@ -7,6 +7,7 @@ export const trackName = (k: string) => (k === "Mental" ? "Intelectual" : k);
 export const recoveryDT = (d: Etmos) => 11 + tracks.reduce((n, k) => n + 5 - Math.floor(d[k] / 5), 0);
 export const examBonus = (d: Etmos) => Math.min(5, d.classes) + Math.min(5, d.studyBonus);
 export function recordSegment(d: Etmos, kind: "Aula" | "Estudo") {
+  if (d.examResult) throw Error("Abra outro período de exames.");
   if (kind === "Estudo") {
     if (d.studied) throw Error("Estudo já registrado hoje.");
     return { ...d, studied: true, studyBonus: Math.min(5, d.studyBonus + 1) };

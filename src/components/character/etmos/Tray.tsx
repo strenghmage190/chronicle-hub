@@ -4,7 +4,7 @@ import { exam, examBonus, opposition, recoveryDT } from "@/lib/systems/etmosScho
 import { grades } from "@/lib/systems/etmos";
 import { divine } from "@/lib/systems/etmosModules";
 import { attributes, normalizeEtmos, type Attribute } from "@/lib/systems/etmos";
-import { skills, skillBonus } from "@/lib/systems/etmosLexicon";
+import { skills, skillBonus, vocabulary, expertDamage } from "@/lib/systems/etmosLexicon";
 import { rollEtmos, rerollEtmos, winsContest } from "@/lib/dice/etmos";
 import { commitEtmos } from "@/lib/firebase/etmos";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
@@ -52,6 +52,8 @@ export default function Tray({
     [rival, setRival] = useState(0);
   const [mine, theirs] = contest && kind === "Conjuração" ? opposition(own, rival) : [0, 0];
   const opposing = other + theirs;
+  const [recorded, setRecorded] = useState(false);
+  const injury = d ? expertDamage(d, kind) : 0;
   const ritual = kind === "Rituais de adivinhação";
   const trait = ritual || kind === "Conjuração" ? "Alma" : kind;
   const attrRoll = attributes.some((a) => a === trait);
@@ -154,7 +156,7 @@ export default function Tray({
       <label>
         Teste
         <select
-          disabled={busy || academic}
+          disabled={busy || academic || !!last}
           value={kind}
           onChange={(e) => {
             setCircumstances([]);
@@ -173,8 +175,18 @@ export default function Tray({
           ].map((k) => (
             <option key={k}>{k}</option>
           ))}
+          {d && !proezas && !academic && !request?.npcRoll && (
+            <optgroup label="Sem treinamento · +0">
+              {[...vocabulary.practice, ...vocabulary.theory]
+                .filter((k) => !skills(d).includes(k) && k !== "Rituais de adivinhação")
+                .map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+            </optgroup>
+          )}
         </select>
       </label>
+      {injury > 0 && <p>Expert · +{injury} em Ferimentos se acertar o ataque.</p>}
       {!!available.length && (
         <details>
           <summary>Condições do teste · +{conditional}</summary>
@@ -321,7 +333,10 @@ export default function Tray({
           busy ||
           !!last ||
           (academic &&
-            (!d || (!recovery && (!!d.examResult || top <= difficulty)) || (recovery && d.recovered))) ||
+            (recorded ||
+              !d ||
+              (!recovery && (!!d.examResult || top <= difficulty)) ||
+              (recovery && d.recovered))) ||
           (ritual && d?.ritual)
         }
         onClick={() => submit()}
@@ -333,7 +348,12 @@ export default function Tray({
         <div aria-live="polite">
           <b>
             {last.secret ? "Reservado · " : ""}
-            {last.label} · {last.roll.total} · {last.roll.success ? "Sucesso" : "Falha"}
+            {last.label} · {last.roll.total} ·{" "}
+            {academic && !recovery && last.roll.total >= top
+              ? "Gabarito"
+              : last.roll.success
+                ? "Sucesso"
+                : "Falha"}
           </b>
           <p>
             {last.roll.dice.join(" + ")} + ({last.roll.bonus})
@@ -377,7 +397,7 @@ export default function Tray({
                     );
                   });
                   setLast(null);
-                  setError("Resultado registrado na ficha.");
+                  setRecorded(true);
                 } catch (e) {
                   setError(formatFirebaseError(e));
                 } finally {
@@ -394,6 +414,7 @@ export default function Tray({
           )}
         </div>
       )}
+      {recorded && <p role="status">Resultado registrado na ficha.</p>}
       {error && <p role="alert">{error}</p>}
     </div>
   );
