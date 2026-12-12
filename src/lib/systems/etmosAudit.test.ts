@@ -1,5 +1,14 @@
 import { expect, it } from "vitest";
-import { initialEtmos, tradeQuotas, advance, limits, rest } from "./etmos";
+import {
+  initialEtmos,
+  quotas,
+  exchange,
+  composedRule,
+  tradeQuotas,
+  advance,
+  limits,
+  rest,
+} from "./etmos";
 import { sampleEtmos, skills, skillBonus, trainingErrors } from "./etmosLexicon";
 import { pair } from "./etmosScene";
 import { receiveHit, nextDay } from "./etmosModules";
@@ -48,8 +57,9 @@ it("respeita prova, gabarito, limites independentes e recuperação do exemplo d
   const b = { ...a, classes: 5, studyBonus: 5 };
   expect(exam(b, 6, false).exam).toBe("Gabarito");
   expect(exam(b, 3, true).recovered).toBe(false);
-  const passed = exam(b, 4, true);
+  const passed = exam({ ...b, bonuses: ["Atributo"] }, 4, true);
   expect(advance(passed).level).toBe(2);
+  expect(quotas(advance(passed))).toMatchObject({ practice: 2, objects: 3, points: 7 });
   expect(() => advance(a)).toThrow();
   expect(exam({ ...b, classes: 8, studyBonus: 9 }, 5, false).exam).toBe("Aprovado");
 });
@@ -93,4 +103,29 @@ it("custos de origem e retorno do Meio humano", () => {
 it("o bônus temporário da refeição não antecipa o despertar", () => {
   const a = { ...d, meal: "Ferimentos", wounds: 10 };
   expect(rest(a, true, true, true)).toMatchObject({ wounds: 5, stress: 3 });
+});
+it("mantém as trocas por rudimentos após o fim do ano", () => {
+  const a = {
+    ...d,
+    Físico: 25,
+    Mental: 25,
+    Emocional: 25,
+    bonuses: ["Habilidades", "Partículas", "Atributo"],
+  };
+  const b = exchange(exchange(a, "Partículas"), "Habilidades");
+  expect(quotas(b)).toMatchObject({ practice: 2, objects: 3, rudiments: 4 });
+  expect(quotas(advance(b))).toEqual(quotas(b));
+  expect(quotas({ ...d, level: 5 })).toMatchObject({ actions: 4, objects: 6, traits: 7 });
+});
+it("valida separadamente os graus de uma proeza composta", () => {
+  const a = { ...d, Corpo: 4, Mente: 1, practice: ["Proezas práticas"] };
+  expect(composedRule(a, 1, false, 3, true)).toMatchObject({ allowed: true, cost: 5 });
+  expect(composedRule(a, 3, false, 1, true).allowed).toBe(false);
+  expect(composedRule({ ...a, Corpo: 1, Mente: 4 }, 3, true, 1, false).allowed).toBe(true);
+});
+it("retirar o bônus da refeição ainda deixa o orador inconsciente acima de seis", () => {
+  expect(rest({ ...d, meal: "Ferimentos", wounds: 12 }, true, true, true)).toMatchObject({
+    wounds: 7,
+    stress: 0,
+  });
 });

@@ -145,6 +145,7 @@ export default function EtmosScene({
                   ))}
               </select>
             </label>
+            {effect === "Apresentação" && <p>Após 10 minutos de apresentação, aplique a cada espectador. Cada um recupera até 3 de Estresse uma vez por dia.</p>}
             {effect === "Partilhar" && (
               <label>
                 Estresse da última magia recebido pelo aliado

@@ -86,7 +86,7 @@ export function Editor({
       label = key === "rudiments" ? "Rudimentos" : labels[key];
     const count =
       key === "rudiments"
-        ? 2 +
+        ? quotas(d).rudiments +
           Number(d.actions.length === quotas(d).actions - 1) +
           Number(d.objects.length === quotas(d).objects - 1 && d.traits.length === quotas(d).traits - 1)
         : quotas(d)[key];
@@ -198,8 +198,7 @@ export function Editor({
       {(step === undefined || step === 1) && (
         <>
           <strong>
-            {d.Corpo + d.Mente + d.Alma} / {5 + d.level + Number(d.bonuses.includes("Atributo"))} pontos
-            de atributo
+            {d.Corpo + d.Mente + d.Alma} / {quotas(d).points} pontos de atributo
           </strong>
           <div className="et-cols">
             {attributes.map((a) => (

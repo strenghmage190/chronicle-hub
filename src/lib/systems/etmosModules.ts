@@ -1,4 +1,4 @@
-import { damage, casting, type Etmos, attributes } from "./etmos";
+import { damage, casting, composedRule, type Etmos, attributes } from "./etmos";
 import { skills, vocabulary } from "./etmosLexicon";
 
 // Livro-base 77–79, 181, 186. Gabarito incide só sobre o primeiro segmento.
@@ -126,8 +126,12 @@ export function contextual(
   compound: boolean,
   silent: boolean,
   proezas: boolean,
+  parts?: [number, number, boolean],
 ) {
-  const base = casting(d, grade, proezas, compound, silent);
+  const base = parts
+    ? composedRule(d, parts[0], false, parts[1], parts[2])
+    : casting(d, grade, proezas, compound, silent);
+  if (parts && silent) base.cost++;
   const { place, rank, channel, indirect, field } = options;
   const local = place === "Fantástico" ? 0 : place === "Familiar" ? 2 : rank;
   const blocked =

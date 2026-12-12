@@ -2,7 +2,16 @@
 import { useState } from "react";
 import { carried, consumeParticles } from "@/lib/systems/etmosItems";
 import { prepare, scenario, settle, type Variants } from "@/lib/systems/etmosScene";
-import { costs, cast, casting, grades, limits, type Etmos, type Phrase } from "@/lib/systems/etmos";
+import {
+  costs,
+  cast,
+  composedRule,
+  casting,
+  grades,
+  limits,
+  type Etmos,
+  type Phrase,
+} from "@/lib/systems/etmos";
 import { contextual, defaults, alive, totemic } from "@/lib/systems/etmosModules";
 import { vocabulary, complements, codeOf, skills, composeWords } from "@/lib/systems/etmosLexicon";
 import { rollEtmos } from "@/lib/dice/etmos";
@@ -130,8 +139,19 @@ export function Grimoire({
           combined,
           whisper,
           proezas,
+          combined ? [variant.grade, secondary, alternate === "Corpo"] : undefined,
         )
-      : { ...casting(v, grade, proezas, compound, false, type === "Física"), blocked: false, refund: 0 };
+      : combined
+        ? {
+            ...composedRule(v, variant.grade, type === "Física", secondary, alternate === "Corpo"),
+            blocked: false,
+            refund: 0,
+          }
+        : {
+            ...casting(v, grade, proezas, compound, false, type === "Física"),
+            blocked: false,
+            refund: 0,
+          };
   }
   const rule = resolve(record);
   const ready = (!magic || !!(a && b && !composed.error)) && !!intent.trim();

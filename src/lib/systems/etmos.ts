@@ -30,6 +30,8 @@ function validItem(v: Enchantment) {
 const sceneFields = () => ({
   inspired: false,
   concert: false,
+  waived: [] as string[],
+  exchanged: [] as string[],
   reactions: 0,
   classes: 0,
   studyBonus: 0,
@@ -224,33 +226,52 @@ export function fatigue(d: Etmos, proezas = false) {
           : "";
 }
 export function quotas(d: Etmos) {
-  const [actions, objects, traits] = [
-    [2, 3, 4],
-    [2, 4, 5],
-    [3, 4, 5],
-    [3, 5, 6],
-    [4, 6, 7],
-    [5, 7, 8],
-  ][d.level - 1];
-  const bonus = d.level < 6 && d.bonuses.includes("Partículas");
-  const addBoth = bonus && d.level === 5;
-  const extra = bonus && (addBoth || d.level % 2 === 1) ? 1 : 0;
-  return {
+  // Livro 85. Fichas anteriores não têm histórico e mantêm a progressão integral.
+  const q = {
     origins: 2,
-    practice:
-      2 + Math.floor(d.level / 2) + Number(d.bonuses.includes("Habilidades") && d.level % 2 === 1),
-    theory:
-      2 +
-      Math.floor((d.level - 1) / 2) +
-      Number(d.level === 6) +
-      Number(d.bonuses.includes("Habilidades") && (d.level === 5 || d.level % 2 === 0)),
-    actions: actions + Number(bonus && (addBoth || d.level % 2 === 0)),
-    objects: objects + extra,
+    practice: 2,
+    theory: 2,
+    actions: 2,
+    objects: 3,
     traits:
-      traits +
-      extra +
+      4 +
       Number(d.origins.includes("Orador prodígio")) +
       d.theory.filter((t) => t === "Treinamento mágico").length,
+    points: 6,
+    rudiments: 2,
+  };
+  for (let year = 1; year <= Math.min(5, d.level); year++) {
+    const has = (k: string) =>
+      (year < d.level || d.bonuses.includes(k)) && !d.waived.includes(year + "-" + k);
+    for (const k of ["Habilidades", "Partículas"]) {
+      if (!has(k)) continue;
+      if (d.exchanged.includes(year + "-" + k)) {
+        q.rudiments++;
+        continue;
+      }
+      if (k === "Habilidades") {
+        if (year % 2) q.practice++;
+        if (year % 2 === 0 || year === 5) q.theory++;
+      } else {
+        // A tabela de partículas da p. 69 prevalece sobre o resumo da p. 85 no nível 5.
+        if (year % 2 || year === 4) {
+          q.objects++;
+          q.traits++;
+        }
+        if (year % 2 === 0 || year === 5) q.actions++;
+      }
+    }
+    if (has("Atributo")) q.points++;
+  }
+  return q;
+}
+export function exchange(d: Etmos, title: string) {
+  if (!["Partículas", "Habilidades"].includes(title) || !d.bonuses.includes(title) || d.level >= 6)
+    throw Error("Escolha um bônus disponível.");
+  const id = d.level + "-" + title;
+  return {
+    ...d,
+    exchanged: d.exchanged.includes(id) ? d.exchanged.filter((x) => x !== id) : [...d.exchanged, id],
   };
 }
 export function creationErrors(d: Etmos, proezas = false) {
@@ -347,12 +368,22 @@ export function casting(
   };
 }
 export function advance(d: Etmos) {
+  if (d.recovered && d.bonuses.length !== tracks.filter((k) => d[k] === 25).length)
+    throw Error("Escolha o bônus de cada categoria concluída.");
   if (d.level >= 6 || (!d.recovered && tracks.some((k) => d[k] < 25)))
     throw Error("Conclua as três categorias e o ano letivo.");
   const rank = d.level === 3 ? 4 : d.level === 5 ? 2 : 0;
   return {
     ...d,
     level: d.level + 1,
+    waived: d.recovered
+      ? [
+          ...d.waived,
+          ...["Partículas", "Atributo", "Habilidades"]
+            .filter((k) => !d.bonuses.includes(k))
+            .map((k) => d.level + "-" + k),
+        ]
+      : d.waived,
     rank: rank || d.rank,
     totem: d.totem || (rank ? "Totem de graduação" : ""),
     recovered: false,
@@ -378,6 +409,25 @@ export function etmosSummary(d: Etmos, proezas = false) {
     " · Empenho " +
     d.effort
   );
+}
+// Módulos 46–47. Cada componente exige sua própria aptidão. O custo é único.
+export function composedRule(
+  d: Etmos,
+  first: number,
+  physical: boolean,
+  second: number,
+  otherPhysical: boolean,
+) {
+  const a = casting(d, first, true, false, false, physical);
+  const b = casting(d, second, true, false, false, otherPhysical);
+  const exceed = a.exceed || b.exceed;
+  const allowed = a.allowed && b.allowed;
+  return {
+    ...a,
+    allowed,
+    exceed,
+    cost: costs[Math.max(first, second)] + 1 + Number(exceed && allowed) * 2,
+  };
 }
 export function cast(d: Etmos, rule: ReturnType<typeof casting>, roll: number | null) {
   if (!rule.allowed || d.dead || d.wounds > limits(d).wounds) throw Error("Conjuração indisponível.");

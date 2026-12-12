@@ -14,6 +14,7 @@ import { setActiveCharacter, clearActiveCharacter } from "@/lib/dice/activeChara
 import {
   adjust,
   advance,
+  exchange,
   damage,
   rest,
   attributes,
@@ -338,7 +339,11 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
               onClick={() =>
                 change((v) => {
                   if (v.bonuses.includes(title))
-                    return { ...v, bonuses: v.bonuses.filter((b) => b !== title) };
+                    return {
+                      ...v,
+                      exchanged: v.exchanged.filter((x) => x !== v.level + "-" + title),
+                      bonuses: v.bonuses.filter((b) => b !== title),
+                    };
                   if (v.bonuses.length >= tracks.filter((t) => v[t] === 25).length)
                     throw Error("Conclua outra categoria primeiro.");
                   return { ...v, bonuses: [...v.bonuses, title] };
@@ -348,11 +353,28 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
               {title}
             </button>
           ))}
+          {proezas &&
+            d.bonuses
+              .filter((t) => ["Partículas", "Habilidades"].includes(t))
+              .map((t) => (
+                <label key={t}>
+                  <input
+                    type="checkbox"
+                    disabled={!editable || busy}
+                    checked={d.exchanged.includes(d.level + "-" + t)}
+                    onChange={() => change((v) => exchange(v, t))}
+                  />
+                  Trocar {t} por um Rudimento
+                </label>
+              ))}
         </>
       )}
       {editable && d.level < 6 && (
         <button
-          disabled={!d.recovered && (d.bonuses.length !== 3 || tracks.some((t) => d[t] < 25))}
+          disabled={
+            d.bonuses.length !== tracks.filter((k) => d[k] === 25).length ||
+            (!d.recovered && tracks.some((t) => d[t] < 25))
+          }
           onClick={() => setAsk("Encerrar ano")}
         >
           Encerrar ano letivo
@@ -448,7 +470,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
                 {ask === "Novo dia"
                   ? "O Empenho acumulado será perdido e usos diários serão restaurados."
                   : ask === "Encerrar ano"
-                    ? "Os marcos serão zerados. Distribua na edição os bônus ainda não recebidos."
+                    ? "Os marcos serão zerados. Só as categorias concluídas dão bônus. Distribua as escolhas na edição."
                     : "A ficha será excluída definitivamente."}
               </p>
               <button
