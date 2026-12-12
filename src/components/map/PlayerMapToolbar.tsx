@@ -452,7 +452,7 @@ export function PlayerMapToolbar({
                         onClick={() => {
                           setMoreOpen(false);
                           moreButton.current?.focus();
-                          onClick();
+                          onClick?.();
                         }}
                         className="btn-ghost-glass flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-left text-xs aria-pressed:text-[var(--accent)]! sm:min-h-8"
                       >
