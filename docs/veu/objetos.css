@@ -26,8 +26,8 @@
  box-shadow:2px 8px 16px #21361e30;rotate:-1.4deg}
  .card::before{content:"";position:absolute;top:-10px;left:29%;width:42%;height:32px;background:#d2b66cb8;rotate:4deg;z-index:1}
  .print{aspect-ratio:1.32}
- .print::before{scale:calc(1 + .09 * var(--lit))}
- .print i{inset:0;background:radial-gradient(circle,#fff6b5 1px,transparent 3px) 0 0/49px 41px;
+ .print::before{scale:calc(1 + .045 * var(--lit))}
+ .print i{inset:0;background:radial-gradient(circle,#fff6b5 1px,transparent 3px) 0 0/93px 71px,radial-gradient(circle,#fffdcf 1px,transparent 2px) 0 0/64px 87px;
  opacity:var(--lit);transform:translateY(calc(-24px * var(--lit)))}
  .open{text-align:right}
  .card strong,.field input{font:italic 25px Georgia,serif}
@@ -41,11 +41,11 @@
 [data-system=beyonders]{
  .card{max-width:310px;grid-template-areas:"code" "photo" "title" "action";padding:19px 18px 22px;gap:11px;
  text-align:center;color:#f9e3b6;background:#0a2c31;outline:1px solid #bd9d64;outline-offset:-8px;
- border-radius:12px;box-shadow:0 15px 25px #37251442;transition:transform .45s;
- transform:perspective(900px) rotateY(calc(-7deg * var(--lit))) translateY(calc(-5px * var(--lit)))}
+ border-radius:12px;box-shadow:0 15px 25px #37251442;transition:transform .35s ease-out;
+ transform:perspective(900px) rotateY(calc(var(--x,0) * 12deg)) rotateX(calc(var(--y,0) * -10deg)) translateY(calc(-3px * var(--lit)))}
  .card:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
  .print{aspect-ratio:1;border-radius:50% 50% 0 0;border:1px solid #b49163}
- .print i{inset:0;background:linear-gradient(120deg,transparent 38%,#ffedbb80,transparent 62%);transform:translateX(calc(-100% + 200% * var(--lit)));mix-blend-mode:screen}
+ .print i{inset:0;background:linear-gradient(120deg,transparent 38%,#ffedbb80,transparent 62%);transform:translateX(calc(var(--x,0)*85%));opacity:var(--lit);mix-blend-mode:screen}
  #code{letter-spacing:.4em}
  .open{font:italic 16px Georgia,serif}
  .field span{border-block:1px solid #845639;background:#fffcdd55}
@@ -58,9 +58,9 @@
 [data-system=ordem_paranormal]{
  .card{grid-template-areas:"photo photo" "title action";align-items:center;gap:12px;padding:10px 10px 18px;background:#f9f4df;color:#172925;box-shadow:0 7px 15px #253a3550}
  .print{aspect-ratio:1.5}
- .print::before{filter:contrast(1.3) brightness(calc(.72 + var(--lit)*.52));translate:0 calc(-4% * var(--lit))}
+ .print::before{filter:contrast(1.18) brightness(calc(.82 + var(--lit)*.23))}
  .print i{inset:0;background:repeating-linear-gradient(transparent 0 3px,#05090640 3px 5px)}
- .print::after{inset:0;background:linear-gradient(transparent 40%,#cfffcc77 50%,transparent 54%);transform:translateY(calc(-70% + 140% * var(--lit)))}
+ .print::after{inset:0;background:radial-gradient(circle,#e8ffbf60,transparent 34%);opacity:var(--lit);transform:translate(calc(var(--x,0)*80%),calc(var(--y,0)*58%))}
  #code{grid-area:photo;align-self:end;justify-self:start;background:#0c1311de;color:white;padding:4px 9px;z-index:1}
  .card strong{font:bold 17px monospace}
  .open{color:var(--accent);border:2px solid;padding:4px;rotate:-3deg;font:12px monospace;text-transform:uppercase}
@@ -75,7 +75,8 @@
 [data-system=vtm_v5]{
  .card{grid-template-areas:"photo";color:#fff1e8;background:#10080d}
  .print{aspect-ratio:.94}
- .print::before{filter:grayscale(var(--rest));scale:calc(1.08 + var(--lit)*.08)}
+ .print::before{filter:saturate(calc(.65 + var(--lit)*.5));scale:calc(1.04 + var(--lit)*.035)}
+ .print i{inset:-12%;background:radial-gradient(ellipse at center 36%,#ff3d2055,transparent 43%);opacity:var(--lit);mix-blend-mode:screen;transform:translateX(calc(var(--x,0)*22%))}
  .print::after{inset:0;background:linear-gradient(transparent 34%,#10030aea 96%)}
  .card strong,#code,.open{grid-area:photo;z-index:1;margin:20px}
  #code{align-self:start;justify-self:start;background:#8c0c2c;padding:4px 7px}
@@ -90,8 +91,8 @@
 [data-system=vtm_v20]{
  .card{grid-template-areas:"code" "photo" "title" "action";gap:12px;justify-items:center;text-align:center;padding:22px 10px;background:radial-gradient(ellipse at center,#5b2830,#1c1019);border:5px double #ba9084}
  .print{width:66%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #ae7462,0 0 0 5px #2b1720,0 0 0 6px #90644e}
- .print::before{scale:1.35;rotate:calc(-9deg * var(--lit));transition:rotate .6s}
- .print i{inset:0;background:radial-gradient(ellipse at 35% 22%,#ffc79266,transparent 50%);opacity:var(--lit)}
+ .print::before{scale:calc(1.35 + var(--lit)*.05)}
+ .print i{inset:0;background:radial-gradient(ellipse at 35% 22%,#ffc79266,transparent 50%);opacity:var(--lit);transform:translate(calc(var(--x,0)*50%),calc(var(--y,0)*50%))}
  .open{font:italic 17px Georgia,serif;color:#ffbeae}
  .field span{border:4px double #b98c78;background:#21121c}
  .field input{padding-left:58px;font:21px Georgia,serif}
@@ -103,7 +104,7 @@
  .card{grid-template-areas:"photo photo" "code action" "title title";gap:14px;padding:0 18px 20px;background:#071a2d;border-radius:12px}
  .print{aspect-ratio:1.7;margin-inline:-18px;border-radius:12px 12px 0 0}
  .print::before{translate:calc(-3% * var(--lit)) 0;scale:1.12}
- .print i{inset:0;background:linear-gradient(#abf3ff,#abf3ff) center/1px 100% no-repeat,linear-gradient(#abf3ff,#abf3ff) center/100% 1px no-repeat;transform:translate(calc(-18% * var(--rest)),calc(14% * var(--rest)))}
+ .print i{inset:0;background:linear-gradient(#abf3ff,#abf3ff) center/1px 100% no-repeat,linear-gradient(#abf3ff,#abf3ff) center/100% 1px no-repeat;transform:translate(calc(-18% * var(--rest) + var(--x,0)*74%),calc(14% * var(--rest) + var(--y,0)*65%))}
  .open{text-align:right;color:var(--accent)}
  .field span{border-radius:8px;background:#091d2d;box-shadow:inset 0 0 0 1px #4e809d}
  .field input{padding-left:48px;font-family:monospace}
@@ -125,3 +126,11 @@
  *::before{transition:none!important}
  .card{transform:none!important}
 }
+
+@media(prefers-reduced-motion:no-preference){
+ article:not([data-fx=off]) .card .print::before{translate:calc(var(--x,0)*-2%) calc(var(--y,0)*-2%)}
+ .card .print i,.card .print::after{transition:transform .27s ease-out,opacity .3s}
+ [data-system=assimilacao]:not([data-fx=off]) .card:is(:hover,:focus-visible) .print i{animation:float-pollen 5s linear infinite}
+ @keyframes float-pollen{to{background-position:0 -71px,0 -87px}}
+}
+[data-fx=off] .card{transform:none}

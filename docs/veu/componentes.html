@@ -80,11 +80,13 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 <h1></h1>
 <div id="sheet">
 <label class="field"><b>Nome em jogo</b><span><input maxlength="64" autocomplete="off" id="name"><i aria-hidden="true"></i></span></label>
+<div class="resource">
 <div class="row"><b>Vida</b><output aria-live="polite"></output></div>
 <div class="meter" aria-hidden="true"></div>
 <div class="row">
 <button aria-label="Diminuir vida">−</button>
 <button aria-label="Aumentar vida">+</button>
+</div>
 </div>
 </div>
 <div id="journal" hidden>
@@ -95,6 +97,7 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 </div>
 <dialog aria-labelledby="detail" aria-describedby="story">
 <div class="scene">
+<div class="ashes" aria-hidden="true"></div>
 <div class="vision" aria-hidden="true"></div>
 <div class="copy">
 <small class="tag"></small>
@@ -110,6 +113,11 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 const $ = selector => document.querySelector(selector)
 const select = $('select'), article = $('article'), card = $('.card'), modal = $('dialog')
 const repeat = (n,draw) => Array.from({length:n},(_,i)=>draw(i)).join('')
+// Fases independentes para evitar padrões em mosaico no céu do Eclipse.
+$('.ashes').innerHTML=repeat(34,i=>{
+ const x=(i*61.803)%100
+ return `<i style="left:${x}%;--delay:-${(i*3.71)%9}s;--life:${5+(i*2.63)%5}s;--wind:${Math.round(45*Math.sin(i))}px;--size:${1+i%3*.6}px"></i>`
+})
 const scenes = [
  ['assimilacao','Assimilação','Estufa inundada','AMOSTRA 03','Folha de vidro','Iara',
  'A folha é transparente. Sob a luz do sol, cada nervura projeta a sombra de uma planta diferente.', 'Examinar amostra'],
@@ -139,13 +147,15 @@ const designs={
  },
  beyonders:{
   label:'Vitalidade',max:12,
-  draw:()=>`<svg viewBox="0 0 300 132" stroke="currentColor" fill="none">
-  <path d="M45 115A105 105 0 0 1 255 115H45" />
-  ${repeat(25,i=>`<path d="M150 10v${i%2?5:13}" transform="rotate(${i*7.5-90} 150 115)"/>`)}
-  <path d="M66 115A84 84 0 0 1 234 115" opacity=".18" stroke-width="8"/>
-  <path class="ink" d="M66 115A84 84 0 0 1 234 115" pathLength="1" stroke-width="8"/>
-  <path class="needle" d="M143 115L150 41L157 115Z" fill="currentColor"/>
-  <circle cx="150" cy="115" r="9" fill="var(--sheet)"/>
+  draw:()=>`<svg viewBox="0 0 336 76" fill="none">
+   <path d="M3 38Q168 -22 333 38Q168 98 3 38Z" stroke="#ccac78" opacity=".55"/>
+   ${repeat(12,i=>{
+    const x=14+i*28, y=38+10*Math.sin(i*Math.PI/11)
+    return `<g transform="translate(${x} ${y})">
+     <circle r="10" stroke="#ddb77b" stroke-width=".8"/>
+     <path class="spark" d="M0 -13L2 -3L7 -7L3 -2L11 0L3 2L7 7L2 3L0 13L-2 3L-7 7L-3 2L-11 0L-3 -2L-7 -7L-2 -3Z"/>
+    </g>`
+   })}
   </svg>`
  },
  ordem_paranormal:{
@@ -186,7 +196,7 @@ function meter(delta=0){
  }
  if(id==='vtm_v20'&&hp<max)$('output').value+=' · '+levels[max-hp-1]
  if($('.ink'))$('.ink').style.strokeDasharray=f+' 1'
- if($('.needle'))$('.needle').style.transform='rotate('+(180*f-90)+'deg)'
+ gauge.querySelectorAll('.spark').forEach((el,i)=>el.classList.toggle('lit',i<hp))
  if($('.pulse'))$('.pulse').style.strokeDasharray=f+' 1'
  if($('.rail i'))$('.rail i').style.transform='scaleX('+f+')'
 }
@@ -234,7 +244,24 @@ $('#focusMode').onchange=e=>article.dataset.fx=e.target.checked?'off':'on'
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{if(i!==Number(diary))show(i)})
 minus.onclick=()=>meter(-1)
 plus.onclick=()=>meter(1)
-card.onclick=()=>modal.showModal()
+// A luz segue o ponteiro sem mover a área clicável.
+const still=matchMedia('(prefers-reduced-motion: reduce)')
+function restCard(){
+ card.style.removeProperty('--x')
+ card.style.removeProperty('--y')
+}
+card.onpointermove=e=>{
+ if(e.pointerType==='touch'||still.matches||article.dataset.fx==='off'||modal.open)return
+ const bounds=card.getBoundingClientRect()
+ card.style.setProperty('--x',((e.clientX-bounds.left)/bounds.width-.5).toFixed(3))
+ card.style.setProperty('--y',((e.clientY-bounds.top)/bounds.height-.5).toFixed(3))
+}
+card.onpointerleave=card.onpointercancel=restCard
+card.onclick=()=>{
+ restCard()
+ modal.showModal()
+ modal.scrollTop=0
+}
 $('dialog button').onclick=()=>modal.close()
 load()
 </script>

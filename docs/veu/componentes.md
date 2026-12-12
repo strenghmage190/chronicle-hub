@@ -13,7 +13,7 @@ Os tempos abaixo são pontos de partida. Uma mesa de combate pede respostas mais
 | Sistema | Card e campo | Vida ou recurso | Modal e troca de vista |
 |---|---|---|---|
 | Assimilação | A nervura percorre a amostra e uma folha abre na margem. No campo, um traço de lápis acompanha a pauta sob o valor. | A folha cheia ganha volume a partir do pecíolo. Na perda, a tinta seca no lugar. No cabo de guerra, mova a divisa compartilhada uma vez. | Abra a nota como folha presa pela lateral. No diário, a próxima página sobe alguns pixels e a etiqueta da amostra continua visível. |
-| Beyonders | Ligue estrelas da carta por um traço. O foco abre uma linha fina do centro para as pontas como as réguas de um astrolábio. | Um marcador percorre a escala graduada do recurso. Reserve o círculo para um valor focal, como digestão, e deixe o percentual imóvel. | Apresente o detalhe como uma lâmina de tarô com filete duplo. A nova vista se abre a partir do centro. Preserve o Caminho na margem. |
+| Beyonders | Ligue estrelas da carta por um traço. O foco abre uma linha fina do centro para as pontas como as réguas de um astrolábio. | Para a vida, acenda estrelas da mesma gravura do arcano. Reserve o círculo para um valor focal, como digestão, e deixe o percentual imóvel. | Apresente o detalhe como uma lâmina de tarô com filete duplo. A nova vista se abre a partir do centro. Preserve o Caminho na margem. |
 | Ordem | No fotograma, faça aparecer o traço do áudio. Um sublinhado descontínuo e o número da evidência remetem ao formulário de arquivo. | Marque a nova faixa com tinta de carimbo. Separe os recursos pelos nomes e pelos símbolos adotados na ficha. | O laudo entra pela lateral da pasta. Um carimbo se assenta uma única vez. Ao trocar de pista, segure o índice no lugar. |
 | V5 | Revele a borda da fotografia em luz vermelha. Uma linha de laca cresce sob o campo de nome. | Preserve caixa vazia, risco e cruz. Anime somente o risco acrescentado ou retirado. Reserve a vinheta para Fome autorizada. | Uma faixa carmesim anuncia o detalhe. Dissolva o texto novo sobre o fundo escuro, mantendo o retrato e a Fome estáveis. |
 | V20 | Destaque a inicial no fólio e trace um segundo filete no campo ativo. | Mantenha as sete linhas e os estados reais. Um traço de tinta marca a linha alterada sem deslocar as penalidades. | Abra uma glosa na margem do códice. Uma inclinação sutil a partir da lombada sugere a troca de página. |
@@ -25,13 +25,14 @@ Confira o [CSS de objetos e campos](objetos.css) com o [estudo aberto](component
 
 | Sistema | Card em repouso e interação | Campo em foco e durante a escrita |
 |---|---|---|
-| Assimilação | Amostra presa por fita em papel pautado. Aproxime a imagem e solte pólen. | Uma nervura avança da direita e a folha cresce com a escrita. |
+| Assimilação | Amostra presa por fita em papel pautado. Aproxime levemente a imagem e solte pólen. | Uma nervura avança da direita e a folha cresce com a escrita. |
 | Beyonders | Carta vertical com janela em arco. Incline o papel e atravesse a gravura com luz. | Um pequeno astro gira com a digitação entre duas réguas de tinta. |
 | Ordem | Fotograma com hora impressa e ação em carimbo. Passe a luz pela emulsão. | Um lápis aparece sobre a ficha datilografada e a linha avança com o texto. |
 | V5 | Cartaz com título sobre a fotografia. Revele a cor do eclipse. | Uma linha de laca se abre e forma uma gota abaixo do nome. |
 | V20 | Fólio com lacre circular. Desloque o brilho na cera. | A primeira letra do valor vira uma capitular no espaço reservado junto ao campo. |
 | Livre | Mostre uma janela do mapa. Desloque a mira até a rota. | A mira contrai no foco e a régua indica a fração do limite preenchida. |
 
+- Para uma luz que acompanha o ponteiro, normalize a posição no card entre −0,5 e 0,5. Use o resultado para deslocar o reflexo sobre a cera ou inclinar o tarô em poucos graus. Ao sair, recoloque a luz no centro. O teclado recebe o realce central e um toque abre o detalhe imediatamente.
 - Em repouso, mostre o nome, o estado atual e a ação possível. Escolha uma parte expressiva, como o fio que liga duas estrelas. Deixe as demais em repouso.
 - Em hover com ponteiro fino ou foco de teclado, dê sinal em 120 ms e deixe o detalhe terminar em 350–650 ms. Em SVG, normalize o caminho com `pathLength="1"` e transicione `stroke-dashoffset`. Recorte a arte dentro de uma camada própria, preservando o contorno de foco.
 - Em seleção persistente, mantenha marca e texto após a saída. No toque, abra o detalhe no primeiro gesto. Para uma única ação use link ou botão. Para uma ficha com editar, favoritar e excluir, use um contêiner com controles irmãos e foco individual.
@@ -70,7 +71,7 @@ Faça um teste de silhueta. Sem a cor ou o título, ainda dá para distinguir os
 | Estudo em Cenas de mesa | Onde olhar | Como responde |
 |---|---|---|
 | Ramo de Assimilação | Folhas em lados alternados da nervura | A folha abre pela base ou encolhe deixando um vestígio. |
-| Astrolábio de Beyonders | Ponteiro sobre o arco graduado | O arco acompanha o ângulo até o valor novo. |
+| Constelação de Beyonders | Estrelas iluminadas sobre a órbita | Cada estrela representa uma unidade. A perda deixa o círculo vazio e mantém o total visível. |
 | Monitor de Ordem | Traçado e régua inferior | A extensão disponível avança ou recua. O pulso é uma ilustração fictícia. |
 | Vitalidade V5 | Caixas com risco e cruz | Preserve a marca existente e desenhe só o risco novo. A cruz inicial da demo é um exemplo. |
 | Códice V20 | Linha nomeada | O losango preenchido identifica cada nível ocupado. |
@@ -88,11 +89,11 @@ Consulte o desenho em `designs` e a atualização em `meter()` no [HTML](compone
 
 Para um detalhe narrativo, desenhe três planos. O [estudo em CSS](cenas.css) usa a [prancha de seis cenas](visoes.png) como exemplo.
 
-1. **Ambiente.** Enquanto o detalhe está aberto, uma versão escurecida da paisagem ocupa a janela. Um deslocamento lento entre dois enquadramentos dá profundidade. Para fundos sem arte, experimente luz lateral na cor da cena.
+1. **Ambiente.** Enquanto o detalhe está aberto, uma versão escurecida da paisagem ocupa o interior do painel. Um deslocamento lento entre dois enquadramentos dá profundidade. Para fundos sem arte, experimente luz lateral na cor da cena.
 2. **Objeto.** Escolha uma ação própria do material. Esporos sobem diante da amostra, a escala astronômica gira, uma faixa atravessa a fita, a coroa do eclipse respira, o lacre reflete uma vela ou o radar varre o mapa. Preserve um ponto de atenção de cada vez.
 3. **Leitura.** Título, texto e saída ficam imóveis e contrastados. Em celular, diminua a área da imagem e confira o acesso a Fechar. Para confirmações rápidas e ações destrutivas, priorize a decisão com um fundo discreto.
 
-No exemplo, `article:has(dialog[open])::after` ocupa a janela atrás do diálogo. Cada sistema escolhe uma animação contínua própria. Pólen passa pela estufa, anéis giram no céu, uma lanterna vasculha a mata, a coroa do eclipse pulsa, a vela ilumina as margens do fólio ou uma faixa percorre o mapa. Compare duas capturas da margem da janela depois da entrada. No produto, limite esse plano ao portal certo e impeça que intercepte cliques.
+No exemplo, `dialog[open] .scene::after` ocupa a superfície interna. A camada externa só escurece a página. No Eclipse, a fotografia preenche o painel e as brasas sobem com velocidades e fases distintas. O degradê fixa o contraste sob o texto. Cada sistema escolhe uma animação contínua própria. Pólen passa pela estufa, anéis giram no céu, uma lanterna vasculha a mata, a coroa do eclipse pulsa, a vela ilumina as margens do fólio ou uma faixa percorre o mapa. Compare duas capturas do interior do painel depois da entrada. No produto, limite esse plano ao portal certo e impeça que intercepte cliques.
 
 Limite o movimento ambiente ao período aberto. Ofereça Modo foco antes de abrir e respeite movimento reduzido desde o primeiro quadro. Use somente arte autorizada para o público atual. Evite animações de tela inteira em vários diálogos empilhados.
 

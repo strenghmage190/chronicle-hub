@@ -12,18 +12,15 @@ dialog{
  background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--glow) 16%,var(--shade)),var(--shade) 66%);
  color:#fff5e6;--accent:var(--glow);--art:url('visoes.png');
 }
-article:has(dialog[open])::before{
- content:"";position:fixed;inset:0;margin:auto;width:102vmax;height:102vmax;
- z-index:5;pointer-events:none;background:var(--shade) url('visoes.png') var(--pos)/300% 200% no-repeat;
+dialog[open] .scene::before{
+ content:"";position:absolute;inset:50% auto auto 50%;translate:-50% -50%;width:106%;aspect-ratio:1;
+ z-index:-3;opacity:.29;pointer-events:none;background:var(--shade) url('visoes.png') var(--pos)/300% 200% no-repeat;
  animation:drift 18s ease-in-out infinite alternate
 }
 @keyframes drift{to{transform:scale(1.09) translate(1%,1%)}}
-dialog::backdrop{
- background:radial-gradient(ellipse at 25% 35%,color-mix(in srgb,var(--glow) 18%,transparent),transparent 53%),#04080ab8;
- background-size:165% 160%;animation:breathe 9s ease-in-out infinite alternate
-}
+dialog::backdrop{background:#04070bd9}
 dialog[open]{animation:var(--reveal) 360ms ease-out}
-.scene{display:grid;grid-template-columns:48% 1fr;align-items:center}
+.scene{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:48% 1fr;align-items:center}
 .vision{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1;background:var(--shade);align-self:center}
 .vision::before,.vision::after{content:"";position:absolute;inset:-2%;pointer-events:none}
 .vision::before{background:var(--art) var(--pos)/300% 200% no-repeat}
@@ -54,17 +51,24 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
  animation:scan 5s linear infinite
 }
 [data-system=ordem_paranormal] .vision::before{filter:sepia(.17)}
-[data-system=vtm_v5] .scene{grid-template-columns:1fr 46%}
-[data-system=vtm_v5] .vision{order:2;mask-image:linear-gradient(90deg,transparent,#000 28%)}
-[data-system=vtm_v5] .vision::after{background:radial-gradient(circle,#ff162f85,transparent 56%);animation:ember 4s ease-in-out infinite alternate}
-[data-system=vtm_v5] h2{font-size:clamp(44px,6vw,80px);font-style:italic}
+/* A cidade ocupa todo o negativo. Não há miniatura repetida. */
+[data-system=vtm_v5] dialog{width:min(760px,92vw);border:1px solid #8e4245;--reveal:develop}
+[data-system=vtm_v5] .scene{display:flex;align-items:end;min-height:min(80dvh,560px)}
+[data-system=vtm_v5] .copy{width:100%;padding:clamp(22px,5vw,48px);padding-top:clamp(170px,32dvh,268px);
+ background:linear-gradient(transparent 15%,#14030d80 37%,#10050cec 70%,#0b040a)}
+[data-system=vtm_v5] .copy .tag{color:#fff2df;letter-spacing:.24em}
+[data-system=vtm_v5] dialog h2{margin:5px 0 12px;font-size:clamp(52px,10vw,88px)}
+[data-system=vtm_v5] .copy p{max-width:50ch;margin:0}
+[data-system=vtm_v5] dialog footer{margin-top:18px;padding-top:12px}
+[data-system=vtm_v5] dialog .vision{display:none}
+@keyframes develop{from{opacity:0;transform:translateY(10px)}}
+
 [data-system=vtm_v20] dialog{border:5px double #caa782}
 [data-system=vtm_v20] .vision{margin:18px;border-radius:50% 50% 2px 2px}
 [data-system=vtm_v20] .vision::after{background:linear-gradient(115deg,transparent 42%,#ffc37555 50%,transparent 59%);animation:glint 7s ease infinite}
 [data-system=vtm_v20] dialog p{font:19px/1.55 Georgia,serif}
 [data-system=generic] .scene{grid-template-columns:42% 1fr}
 [data-system=generic] .vision::after{background:conic-gradient(transparent 75%,#62e5ff66 99%,transparent);animation:orbit 6s linear infinite}
-@keyframes breathe{to{background-position:100% 80%}}
 @keyframes spores{from{transform:translate(-3%,12%);opacity:0}25%,70%{opacity:.86}to{transform:translate(6%,-12%);opacity:0}}
 @keyframes orbit{to{rotate:360deg}}
 @keyframes scan{from{background-position:0 100%,0 0}to{background-position:0 0,0 0}}
@@ -73,14 +77,22 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
 @keyframes sprout{from{opacity:0;transform:translateY(20px)}}
 @keyframes turn{from{opacity:0;transform:perspective(900px) rotateY(-14deg)}}
 @keyframes tune{from{opacity:0;clip-path:inset(49% 0)}to{clip-path:inset(0)}}
-@keyframes eclipse{from{opacity:0;scale:1.03}}
 /* A escala é da bancada. Somente os elementos de tinta recebem transições. */
 .meter{margin:10px 0 18px;color:var(--accent)}
 .meter svg{display:block;width:100%;height:auto;max-height:140px;overflow:visible}
 .meter .ink{transition:stroke-dasharray 430ms ease-out}
 .meter .bud{transform-box:fill-box;transform-origin:left center;transition:scale 380ms,opacity 240ms}
 .bud.empty{opacity:.2;scale:.65}
-.meter .needle{transition:transform 500ms ease-out;transform-origin:150px 115px}
+[data-system=beyonders] .resource{
+ padding:18px 20px;background:radial-gradient(ellipse at 50% 115%,#23505a,#09282e 80%);
+ color:#f8e2bd;border:1px solid #0a2c31;outline:1px solid #b3986f;outline-offset:-6px
+}
+[data-system=beyonders] .resource b{font:20px Georgia,serif}
+[data-system=beyonders] .resource output{color:#fff1d2;font:22px Georgia,serif}
+[data-system=beyonders] .resource button{border-color:#b3986f}
+.meter .spark{fill:#ffe1a2;transform-box:fill-box;transform-origin:center;scale:.18;opacity:.4;
+ transition:scale .38s cubic-bezier(.2,.9,.25,1.5),opacity .2s,filter .3s}
+.meter .spark.lit{scale:1;opacity:1;filter:drop-shadow(0 0 3px #ffb548a1)}
 .meter .pulse{transition:stroke-dasharray 350ms}
 .wounds{display:flex;gap:8px;padding:10px 0;flex-wrap:wrap}
 .wounds i{height:34px;width:28px;border:1px solid;position:relative;transform:skew(-9deg)}
@@ -109,27 +121,27 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
  dialog::backdrop,*::before,*::after{animation:none!important}
 }
 
-/* Ambiente contínuo atrás do diálogo. A arte e o texto do painel ficam em outro plano. */
-article:has(dialog[open])::after{
- content:"";position:fixed;inset:0;z-index:6;pointer-events:none;
+/* A paisagem e os efeitos ficam dentro do painel, abaixo do texto. */
+dialog[open] .scene::after{
+ content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
  mix-blend-mode:screen;animation:var(--ambience) var(--period) linear infinite
 }
-[data-system=assimilacao]:has(dialog[open])::after{
+[data-system=assimilacao] dialog[open] .scene::after{
  --ambience:pollen;--period:8s;
  background:radial-gradient(circle,#fffac4 1px,#d1ff7280 2px,transparent 6px) 0 0/149px 183px,
  radial-gradient(circle,#fffddd 1px,transparent 3px) 0 0/79px 113px,
  radial-gradient(ellipse at bottom left,#95d22a80,transparent 55%)
 }
 @keyframes pollen{to{background-position:149px -366px,-79px -113px,0 0}}
-[data-system=beyonders]:has(dialog[open])::after{
+[data-system=beyonders] dialog[open] .scene::after{
  --ambience:sky;--period:38s;
- width:150vmax;height:150vmax;inset:50% auto auto 50%;translate:-50% -50%;
+ width:136%;height:auto;aspect-ratio:1;inset:50% auto auto 50%;translate:-50% -50%;
  background:repeating-conic-gradient(#ffdd99 0deg .14deg,transparent .14deg 3deg),
  repeating-conic-gradient(#fff5db 0deg .4deg,transparent .4deg 30deg);
  mask:radial-gradient(circle closest-side,transparent 34%,black 34% 37%,transparent 37% 49%,black 49% 50%,transparent 50% 64%,black 64% 69%,transparent 69%)
 }
 @keyframes sky{to{transform:rotate(360deg)}}
-[data-system=ordem_paranormal]:has(dialog[open])::after{
+[data-system=ordem_paranormal] dialog[open] .scene::after{
  --ambience:searchlight;--period:9s;
  background:radial-gradient(ellipse 12% 16%,#eeffcfb0,#cfe8aa31 55%,transparent 100%) 0 0/180% 180%,
  repeating-linear-gradient(#bdffec26 0 1px,transparent 1px 5px)
@@ -140,25 +152,48 @@ article:has(dialog[open])::after{
  65%{background-position:1% 50%,0 25px}
  82%{background-position:22% 0%,0 30px}
 }
-[data-system=vtm_v5]:has(dialog[open])::after{
+[data-system=vtm_v5] dialog[open] .scene::after{
  --ambience:corona;--period:6s;
- background:radial-gradient(ellipse at center,transparent 53%,#ff062974 64%,transparent 73%),
- radial-gradient(ellipse at bottom,#ff0c39ad,transparent 63%)
+ background:radial-gradient(ellipse at 50% 28%,#ff340c6b,transparent 48%);
+ mask-image:linear-gradient(black 44%,transparent 72%)
 }
-@keyframes corona{0%,100%{opacity:.35;scale:1}45%{opacity:1;scale:1.17}}
-[data-system=vtm_v20]:has(dialog[open])::after{
+@keyframes corona{0%,100%{opacity:.3}47%{opacity:.98}}
+.ashes{display:none}
+@media(prefers-reduced-motion:no-preference){
+ [data-system=vtm_v5]:not([data-fx=off]) dialog[open] .ashes{
+  display:block;position:absolute;inset:0 0 41%;pointer-events:none;overflow:hidden;
+  mask-image:linear-gradient(transparent,black 14% 75%,transparent)
+ }
+ .ashes i{position:absolute;bottom:0;width:var(--size);height:var(--size);background:#ffdf99;
+  border-radius:50%;box-shadow:0 0 5px 1px #ff5628;animation:rise var(--life) var(--delay) linear infinite}
+}
+@keyframes rise{
+ 0%{opacity:0;transform:translate(0,0)}
+ 24%{opacity:.8}
+ 52%{opacity:.32;transform:translate(var(--wind),-170px)}
+ 77%{opacity:1}
+ 100%{opacity:0;transform:translate(calc(var(--wind)*.45),-345px)}
+}
+[data-system=vtm_v20] dialog[open] .scene::after{
  --ambience:candle;--period:5s;
  background:radial-gradient(ellipse at bottom left,#ffac46bb,transparent 46%),
  radial-gradient(ellipse at top right,#ff933cad,transparent 48%);
  animation-timing-function:ease-in-out
 }
 @keyframes candle{0%,100%{opacity:.45}22%,60%{opacity:.95;scale:1.09}42%,72%{opacity:.65}84%{opacity:1}}
-[data-system=generic]:has(dialog[open])::after{
+[data-system=generic] dialog[open] .scene::after{
  --ambience:sweep;--period:7s;
  background:linear-gradient(90deg,transparent 33%,#30deff55 49.7%,#aeffff 50%,transparent 50.2%) 0 0/230% 100%,
  repeating-linear-gradient(90deg,#97e4ff33 0 1px,transparent 1px 68px)
 }
 @keyframes sweep{to{background-position:100% 0,0 0}}
-dialog::backdrop{background-color:#04080a85}
-article[data-fx=off]::after{display:none}
-@media(prefers-reduced-motion:reduce){article:has(dialog[open])::after{display:none}}
+.copy{background:linear-gradient(90deg,transparent,#04080a88 16%);text-shadow:0 1px 4px #000}
+[data-system=vtm_v5] dialog[open] .scene::before{opacity:1;top:-7%;translate:-50% 0;background-position:0 100%;animation:film 14s ease-in-out infinite alternate}
+@keyframes film{to{transform:scale(1.085) translate(-1%,1%)}}
+@media(max-width:680px){
+ dialog[open] .scene::before{width:155%}
+ [data-system=vtm_v5] dialog[open] .scene::before{width:130%;top:-7%}
+ .copy{background:linear-gradient(transparent,#04080aa6 28%)}
+}
+article[data-fx=off] .scene::after{display:none}
+@media(prefers-reduced-motion:reduce){dialog[open] .scene::after{display:none}}
