@@ -6,9 +6,9 @@ import "./assim-sheet.css";
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
-  Archive,
-  ArchiveRestore,
   ArrowLeft,
+  ArrowRight,
+  Undo2,
   Backpack,
   BookOpen,
   Check,
@@ -1228,10 +1228,9 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         disabled={manifesting}
                         onClick={() => manifest({ type: "pass", code })}
                         aria-label={`Passar carta ${card.name} (${code})`}
-                        className="btn-ghost-glass inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs font-semibold"
+                        className="btn-ghost-glass assim-hand-action w-full"
                       >
-                        <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        Passar carta
+                        Passar carta <ArrowRight size={15} aria-hidden="true" />
                       </button>
                     )}
                   />
@@ -1248,9 +1247,10 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                       type="button"
                       disabled={!canEdit || manifesting}
                       onClick={() => manifest({ type: "restore", code })}
-                      className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+                      className="btn-ghost-glass assim-hand-action"
+                      title={mutationByCode.get(code)?.name}
                     >
-                      <ArchiveRestore className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <Undo2 size={15} aria-hidden="true" />
                       Retomar <span className="font-mono-num">{code}</span>
                     </button>
                   ))}

@@ -149,23 +149,21 @@
   height: auto;
   max-height: 42vh;
 }
-.arcana[data-suit="hearts"],
 .arcana[data-element="sangue"] {
   --ground: #560e20;
   --ink: #fb929d;
 }
-.arcana[data-suit="diamonds"] {
-  --ground: #492906;
-  --ink: #f8be59;
+/* O naipe colore a inscrição; a superfície continua a do herbário. */
+.arcana[data-system="assimilacao"] {
+  --ground: #343d29;
+  --ink: #e6c688;
+  --suit-ink: #e6c688;
+  background: #1c2219;
 }
-.arcana[data-suit="clubs"] {
-  --ground: #133b23;
-  --ink: #70d29e;
-}
-.arcana[data-suit="spades"] {
-  --ground: #2f233c;
-  --ink: #c0a5cf;
-}
+.arcana[data-suit="hearts"] { --suit-ink: #ddb49b; }
+.arcana[data-suit="clubs"] { --suit-ink: #bfd398; }
+.arcana[data-suit="spades"] { --suit-ink: #dbaaa1; }
+.arcana[data-system="assimilacao"] :is(.arcana-index, .assim-card-corner) { color: var(--suit-ink); }
 .arcana[data-element="morte"] {
   --ground: #242427;
   --ink: #ceced5;
@@ -451,10 +449,25 @@
 .arcana[data-system="assimilacao"][data-revealed="true"] .arcana-cover { min-height:3.5rem; padding:.75rem; }
 .arcana[data-system="assimilacao"][data-revealed="true"] .arcana-cover :is(em,.arcana-cost) { display:none; }
 .arcana[data-system="assimilacao"] .arcana-rules { max-height:18rem; overflow:auto; animation:none; }
-.arcana[data-system="assimilacao"] .arcana-cost { display:flex; flex-wrap:wrap; justify-content:center; gap:.2rem; }
+.arcana[data-system="assimilacao"] .arcana-cost {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .3rem;
+  width: min(100%, 15rem);
+}
 .arcana[data-system="assimilacao"] .arcana-art { background:radial-gradient(ellipse, var(--ground), transparent 69%); }
-.assim-level { border:1px solid currentColor; border-radius:1rem; padding:.1rem .35rem; font-size:.65rem; }
-.assim-level[data-owned="true"] { background:var(--ink); color:var(--ground); }
+.assim-level {
+  display: grid;
+  place-items: center;
+  border: 1px solid #777b57;
+  border-radius: var(--radius-badge, .35rem);
+  min-height: 1.55rem;
+  font-size: .75rem;
+  font-weight: 600;
+  color: #e4ddc5;
+  background: #232a1f;
+}
+.assim-level[data-owned="true"] { background: var(--ink); border-color: var(--ink); color: #302414; }
 .assim-ability { margin-top:.65rem; padding-top:.65rem; border-top:1px solid var(--ink); }
 .assim-ability small { display:block; color:var(--ink); }
 .assim-ability button { margin-top:.3rem; min-height:2.75rem; padding:.3rem .6rem; }

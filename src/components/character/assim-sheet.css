@@ -266,3 +266,23 @@
   .assim-portrait :is(label, input, p) { display: none; }
   .assim-sheet :is(input, textarea, select, strong, span, small, p) { color: #32362d; }
 }
+
+.assim-hand-action.btn-ghost-glass {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .45rem .8rem;
+  border-radius: var(--radius-control);
+  border-color: #737451;
+  background: #272e22;
+  color: #ebdfbe;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.assim-hand-action.btn-ghost-glass:is(:hover, :focus-visible):not(:disabled) {
+  color: #ffe1a0;
+  background: #343b2b;
+  border-color: #c5a664;
+}
