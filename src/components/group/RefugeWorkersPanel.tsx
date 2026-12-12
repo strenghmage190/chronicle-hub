@@ -1,51 +1,170 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import {
+  Award,
+  ChevronDown,
+  Crosshair,
+  Droplets,
+  Hammer,
+  HeartPulse,
+  Pause,
+  Pencil,
+  Shield,
+  Sprout,
+  Trash2,
+  Trees,
+  UserCheck,
+  UserPlus,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { hexKey } from "@/lib/map/hexGrid";
 import type { RefugeSectors } from "@/lib/map/refugeMap";
 import { canGatherInHex, refugeActivity, refugeBuildingKey, simulateRefugeCycle } from "@/lib/systems/refugeCycle";
 import { REFUGIO_RESERVE_TYPE_META, type AssimilacaoBuilding, type GroupSheetData } from "@/lib/systems/groupSheet";
-import { REFUGE_HEALTH, REFUGE_ROLES, type RefugeWorker } from "@/lib/systems/refugeWorkers";
-import { safeUuid } from "@/lib/utils";
+import { REFUGE_HEALTH, REFUGE_ROLES, type RefugeHealth, type RefugeRole, type RefugeWorker } from "@/lib/systems/refugeWorkers";
+import { cn, safeUuid } from "@/lib/utils";
 import type { CampaignMapHex, NpcPublic } from "@/lib/v5/types";
 import { Modal } from "@/components/ui/Modal";
+import { RefugeOrganicDivider } from "@/components/group/RefugeReserveIcon";
 
-const control = "btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-sm";
+const ROLE_ICONS: Record<RefugeRole, typeof Hammer> = {
+  idle: Pause,
+  keeper: Droplets,
+  hunter: Crosshair,
+  farmer: Sprout,
+  gatherer: Trees,
+  builder: Hammer,
+  artisan: Wrench,
+  medic: HeartPulse,
+  guard: Shield,
+};
+
+const HEALTH_STYLE: Record<RefugeHealth, string> = {
+  healthy: "border-[var(--assim-moss,#52b788)]/60 bg-[var(--assim-moss,#52b788)]/15 text-[var(--assim-moss,#52b788)]",
+  tired: "border-[var(--assim-amber,#d99b26)]/60 bg-[var(--assim-amber,#d99b26)]/15 text-[var(--assim-amber,#d99b26)]",
+  injured: "border-[var(--assim-rust,#c44536)]/60 bg-[var(--assim-rust,#c44536)]/15 text-[var(--assim-rust,#c44536)]",
+  sick: "border-rose-500/60 bg-rose-950/40 text-rose-300",
+};
+
+const QUICK_NAMES = ["Equipe de Obra", "Grupo de Coleta", "Patrulha", "Vigias"];
 
 export type RefugeWorkerRequest = { building?: AssimilacaoBuilding; worker?: RefugeWorker };
 
-export function RefugeWorkersPanel({ sheet, canEdit, onOpen }: {
+export function RefugeWorkersPanel({ sheet, canEdit, onOpen, onRemove }: {
   sheet: GroupSheetData; canEdit: boolean; onOpen: (request: RefugeWorkerRequest) => void;
+  onRemove?: (workerId: string) => Promise<boolean>;
 }) {
   const workers = sheet.assimilacao.workers ?? [];
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   return (
-    <section aria-label="Moradores e equipes">
-      <div className="space-y-2">
-        {canEdit && <button type="button" className={control} onClick={() => onOpen({})}>Cadastrar morador ou equipe</button>}
-        {workers.length === 0 && <p className="text-sm text-[var(--text-secondary)]">Nenhum morador cadastrado para trabalhar.</p>}
-        <ul className="grid gap-2 sm:grid-cols-2">
+    <section aria-label="Moradores e equipes" className="space-y-3 p-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Users size={15} className="text-[var(--assim-moss,#52b788)]" aria-hidden />
+          <h2 className="font-display text-sm font-bold tracking-wide text-[var(--text-primary)]">
+            Moradores &amp; Equipes ({workers.length})
+          </h2>
+        </div>
+        {canEdit && (
+          <button
+            type="button"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--assim-moss,#52b788)]/60 bg-[var(--assim-moss,#52b788)]/15 px-3 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--assim-moss,#52b788)]/25"
+            onClick={() => onOpen({})}
+          >
+            <UserPlus size={14} className="text-[var(--assim-moss,#52b788)]" aria-hidden />
+            Novo morador
+          </button>
+        )}
+      </div>
+      <RefugeOrganicDivider />
+      {workers.length === 0 ? (
+        <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] bg-[var(--bg-base)]/50 p-3 text-center text-xs text-[var(--text-secondary)]">
+          Nenhum morador cadastrado para trabalhar ainda.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-2">
           {workers.map((worker) => {
             const location = sheet.assimilacao.buildings.find((building) => building.id === worker.buildingId);
+            const RoleIcon = ROLE_ICONS[worker.role] ?? Pause;
             return (
-              <li key={worker.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2">
-                <div className="min-w-0">
-                  <p className="break-words text-sm font-medium">{worker.name}</p>
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    {worker.expeditionId ? "Em expedição" : `${REFUGE_ROLES[worker.role]} · ${REFUGE_HEALTH[worker.status]}`}
-                    {location ? ` · ${location.name}` : ""}
-                  </p>
+              <li
+                key={worker.id}
+                className="flex min-w-0 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 py-2"
+              >
+                <div className="flex min-w-0 items-start gap-2">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--assim-moss,#52b788)]">
+                    <RoleIcon size={14} aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 break-words text-sm font-medium text-[var(--text-primary)]">
+                      <span className="truncate">{worker.name}</span>
+                      {worker.skillBonus > 0 && (
+                        <span className="font-mono-num rounded bg-[var(--assim-amber,#d99b26)]/20 px-1 text-[10px] font-bold text-[var(--assim-amber,#d99b26)]">
+                          +1
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      {worker.expeditionId ? "Em expedição" : `${REFUGE_ROLES[worker.role]} · ${REFUGE_HEALTH[worker.status]}`}
+                      {location ? ` · ${location.name}` : ""}
+                    </p>
+                  </div>
                 </div>
-                {canEdit && !worker.expeditionId && <button type="button" className={control} onClick={() => onOpen({ worker })}>Editar</button>}
+                {canEdit && !worker.expeditionId && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    {confirmId === worker.id && onRemove ? (
+                      <button
+                        type="button"
+                        disabled={removingId === worker.id}
+                        className="btn-danger min-h-8 rounded-[var(--radius-control)] px-2 text-[11px] font-semibold"
+                        onClick={async () => {
+                          setRemovingId(worker.id);
+                          try {
+                            if (await onRemove(worker.id)) setConfirmId(null);
+                          } finally {
+                            setRemovingId(null);
+                          }
+                        }}
+                      >
+                        {removingId === worker.id ? "…" : "Confirmar"}
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={`Editar ${worker.name}`}
+                          className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                          onClick={() => onOpen({ worker })}
+                        >
+                          <Pencil size={13} aria-hidden />
+                        </button>
+                        {onRemove && (
+                          <button
+                            type="button"
+                            aria-label={`Remover ${worker.name}`}
+                            className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] transition hover:border-rose-500/50 hover:text-rose-300"
+                            onClick={() => setConfirmId(worker.id)}
+                          >
+                            <Trash2 size={13} aria-hidden />
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
-      </div>
+      )}
     </section>
   );
 }
 
-export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, close, save }: {
+export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, close, save, remove }: {
   sheet: GroupSheetData;
   request: RefugeWorkerRequest;
   npcs: NpcPublic[];
@@ -53,6 +172,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
   macroHexes: CampaignMapHex[];
   close: () => void;
   save: (worker: RefugeWorker) => Promise<boolean>;
+  remove?: (workerId: string) => Promise<boolean>;
 }) {
   const workers = sheet.assimilacao.workers ?? [];
   const makeWorker = (): RefugeWorker => ({
@@ -62,6 +182,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
   const [draft, setDraft] = useState<RefugeWorker>(() =>
     request.building ? assign(request.worker ?? makeWorker(), request.building) : request.worker ?? makeWorker());
   const [pending, setPending] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const inFlight = useRef(false);
   const [sourceFilter, setSourceFilter] = useState("");
   const buildings = sheet.assimilacao.buildings.filter((building) => refugeBuildingKey(building));
@@ -107,60 +228,208 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
     }
   }
 
+  const isExisting = workers.some(({ id }) => id === draft.id);
+  const availableWorkers = workers.filter((worker) => !worker.expeditionId);
+
   return (
-    <Modal open onClose={close} title={request.building ? "Alocar morador" : request.worker ? "Editar morador" : "Cadastrar morador ou equipe"}
+    <Modal open onClose={close} title={request.building ? `Alocar em ${request.building.name}` : request.worker ? "Editar morador" : "Novo morador ou equipe"}
       bodyClassName="chronicle-scroll" frameClassName="assim-paper-surface">
-      <form className="grid gap-3 p-4 text-sm" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-        {request.building && <label>
-          Morador
-          <select className="input-dark mt-1 block min-h-11 w-full" value={workers.some(({ id }) => id === draft.id) ? draft.id : ""}
-            onChange={(event) => setDraft(assign(workers.find(({ id }) => id === event.target.value) ?? makeWorker(), request.building))}>
-            <option value="">Cadastrar novo</option>
-            {workers.filter((worker) => !worker.expeditionId).map((worker) => <option key={worker.id} value={worker.id}>{worker.name}</option>)}
-          </select>
-        </label>}
-        {residentNpcs.length > 0 && <label>
-          NPC da ficha
-          <select className="input-dark mt-1 block min-h-11 w-full" value={draft.npcId ?? ""} onChange={(event) => {
-            const npc = residentNpcs.find(({ id }) => id === event.target.value);
-            setDraft({ ...draft, npcId: npc?.id ?? null, name: npc?.name ?? draft.name });
-          }}>
-            <option value="">Sem vínculo com NPC</option>
-            {residentNpcs.map((npc) => <option key={npc.id} value={npc.id}>{npc.name}</option>)}
-          </select>
-        </label>}
-        <label>
-          Nome
-          <input className="input-dark mt-1 block min-h-11 w-full" required maxLength={100} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-        </label>
-        <label>
-          Construção
-          <select className="input-dark mt-1 block min-h-11 w-full" value={draft.buildingId ?? ""}
-            onChange={(event) => setDraft(assign(draft, buildings.find(({ id }) => id === event.target.value)))}>
-            <option value="">Sem alocação</option>
-            {buildings.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.hexQ}, {item.hexR})</option>)}
-          </select>
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <label>
-            Função
-            <select className="input-dark mt-1 block min-h-11 w-full" value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value as RefugeWorker["role"] })}>
-              {Object.entries(REFUGE_ROLES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
+      <form className="grid gap-3.5 px-5 pt-4 pb-6 text-sm" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+        {request.building && availableWorkers.length > 0 && (
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              Seleção rápida
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                aria-pressed={!isExisting}
+                onClick={() => setDraft(assign(makeWorker(), request.building))}
+                className={cn(
+                  "inline-flex min-h-8 items-center gap-1 rounded-[var(--radius-control)] border px-2.5 text-xs transition",
+                  !isExisting
+                    ? "border-[var(--assim-moss,#52b788)] bg-[var(--assim-moss,#52b788)]/15 font-semibold text-[var(--text-primary)]"
+                    : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <UserPlus size={12} aria-hidden /> Novo
+              </button>
+              {availableWorkers.map((worker) => {
+                const selected = draft.id === worker.id;
+                return (
+                  <button
+                    key={worker.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraft(assign(worker, request.building))}
+                    className={cn(
+                      "inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 text-xs transition",
+                      selected
+                        ? "border-[var(--assim-moss,#52b788)] bg-[var(--assim-moss,#52b788)]/15 font-semibold text-[var(--text-primary)]"
+                        : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    )}
+                  >
+                    <span>{worker.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {residentNpcs.length > 0 && (
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              NPCs residentes da ficha
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {residentNpcs.map((npc) => {
+                const selected = draft.npcId === npc.id;
+                return (
+                  <button
+                    key={npc.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraft({
+                      ...draft,
+                      npcId: selected ? null : npc.id,
+                      name: selected ? "" : npc.name,
+                    })}
+                    className={cn(
+                      "inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 text-xs transition",
+                      selected
+                        ? "border-[var(--assim-amber,#d99b26)] bg-[var(--assim-amber,#d99b26)]/15 font-semibold text-[var(--text-primary)]"
+                        : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    )}
+                  >
+                    {npc.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-medium text-[var(--text-secondary)]">
+            Nome do morador ou equipe
+            <input
+              autoFocus
+              className="input-dark mt-1 block min-h-11 w-full px-3"
+              placeholder="Ex: Clara, Equipe Alfa, Vigias…"
+              required
+              maxLength={100}
+              value={draft.name}
+              onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+            />
           </label>
-          <label>
-            Estado
-            <select className="input-dark mt-1 block min-h-11 w-full" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value as RefugeWorker["status"] })}>
-              {Object.entries(REFUGE_HEALTH).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
+          {!draft.name && !isExisting && (
+            <div className="flex flex-wrap gap-1">
+              {QUICK_NAMES.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, name: preset })}
+                  className="rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-base)]/50 px-2 py-0.5 text-[11px] text-[var(--text-muted)] transition hover:border-[var(--assim-moss,#52b788)]/60 hover:text-[var(--text-primary)]"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        <button type="button" className={control} aria-pressed={draft.skillBonus > 0} onClick={() => setDraft({ ...draft, skillBonus: draft.skillBonus ? 0 : 1 })}>
-          Especialista (+1 na função)
+
+        <label className="block text-xs font-medium text-[var(--text-secondary)]">
+          Construção alocada
+          <div className="relative mt-1">
+            <select className="input-dark block min-h-11 w-full appearance-none px-3 pr-9" value={draft.buildingId ?? ""}
+              onChange={(event) => setDraft(assign(draft, buildings.find(({ id }) => id === event.target.value)))}>
+              <option value="">Sem alocação (reserva do pátio)</option>
+              {buildings.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.hexQ}, {item.hexR})</option>)}
+            </select>
+            <ChevronDown size={15} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
+          </div>
+        </label>
+
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+            Função
+          </span>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" role="group" aria-label="Função">
+            {(Object.entries(REFUGE_ROLES) as [RefugeRole, string][]).map(([key, label]) => {
+              const RoleIcon = ROLE_ICONS[key];
+              const active = draft.role === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setDraft({ ...draft, role: key })}
+                  className={cn(
+                    "flex min-h-9 items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-1 text-left text-xs transition",
+                    active
+                      ? "border-[var(--assim-moss,#52b788)] bg-[var(--assim-moss,#52b788)]/15 font-semibold text-[var(--text-primary)]"
+                      : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  <RoleIcon size={12} className={active ? "text-[var(--assim-moss,#52b788)]" : "text-[var(--text-muted)]"} aria-hidden />
+                  <span className="min-w-0 truncate">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+            Estado
+          </span>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="group" aria-label="Estado">
+            {(Object.entries(REFUGE_HEALTH) as [RefugeHealth, string][]).map(([key, label]) => {
+              const active = draft.status === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setDraft({ ...draft, status: key })}
+                  className={cn(
+                    "min-h-9 rounded-[var(--radius-control)] border px-2 py-1 text-xs transition",
+                    active
+                      ? `${HEALTH_STYLE[key]} font-semibold`
+                      : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-pressed={draft.skillBonus > 0}
+          onClick={() => setDraft({ ...draft, skillBonus: draft.skillBonus ? 0 : 1 })}
+          className={cn(
+            "flex min-h-10 items-center justify-between gap-2 rounded-[var(--radius-control)] border px-3 text-xs transition",
+            draft.skillBonus > 0
+              ? "border-[var(--assim-amber,#d99b26)] bg-[var(--assim-amber,#d99b26)]/15 font-semibold text-[var(--text-primary)]"
+              : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          )}
+        >
+          <span className="inline-flex items-center gap-2">
+            <Award size={14} className={draft.skillBonus > 0 ? "text-[var(--assim-amber,#d99b26)]" : "text-[var(--text-muted)]"} aria-hidden />
+            Especialista na função
+          </span>
+          <span className="font-mono-num rounded px-1.5 py-0.5 text-[11px] font-bold text-[var(--assim-amber,#d99b26)]">
+            {draft.skillBonus > 0 ? "+1 ativo" : "+1"}
+          </span>
         </button>
+
         {resource && <>
           {possibleSources.length > 8 && <input aria-label="Filtrar setores de coleta" className="input-dark min-h-11 w-full" placeholder="Buscar setor" value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)} />}
-          <label>
+          <label className="block text-xs font-medium text-[var(--text-secondary)]">
             Fonte no Mapa dos Jogadores
             <select className="input-dark mt-1 block min-h-11 w-full" value={draft.sourceHexKey ?? ""}
               onChange={(event) => setDraft({ ...draft, sourceHexKey: event.target.value || null })}>
@@ -173,8 +442,48 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
             </select>
           </label>
         </>}
-        {allocationEffects.length > 0 && <p role="status" className="text-amber-300">{allocationEffects.join(" · ")}</p>}
-        <button type="submit" className="btn-accent min-h-11 rounded-[var(--radius-control)] px-3" disabled={pending}>Salvar alocação</button>
+        {allocationEffects.length > 0 && (
+          <p role="status" className="rounded-[var(--radius-control)] border border-[var(--assim-moss,#52b788)]/40 bg-[var(--assim-moss,#52b788)]/10 px-3 py-2 font-mono-num text-xs font-semibold text-[var(--assim-moss,#52b788)]">
+            Impacto diário: {allocationEffects.join(" · ")}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {isExisting && !draft.expeditionId && remove && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={async () => {
+                if (!confirmRemove) {
+                  setConfirmRemove(true);
+                  return;
+                }
+                setPending(true);
+                try {
+                  if (await remove(draft.id)) close();
+                } finally {
+                  setPending(false);
+                }
+              }}
+              className={cn(
+                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-xs font-semibold transition",
+                confirmRemove
+                  ? "btn-danger"
+                  : "border-[var(--border)] text-rose-300 hover:border-rose-500/50 hover:bg-rose-950/30"
+              )}
+            >
+              <Trash2 size={14} aria-hidden />
+              {confirmRemove ? "Confirmar remoção" : "Remover"}
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--assim-moss,#52b788)]/70 bg-[var(--assim-moss,#52b788)]/20 px-4 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--assim-moss,#52b788)]/30 disabled:opacity-50"
+          >
+            <UserCheck size={16} className="text-[var(--assim-moss,#52b788)]" aria-hidden />
+            {pending ? "Salvando…" : "Salvar alocação"}
+          </button>
+        </div>
       </form>
     </Modal>
   );

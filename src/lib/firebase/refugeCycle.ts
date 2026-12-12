@@ -1,11 +1,11 @@
-import { collection, doc, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp } from "firebase/firestore";
 import { buildMapHexUpdateData, normalizeMapHexDocument } from "./map";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { normalizeWorldClock } from "./live";
 import { refugeSectorRef } from "./refugeMap";
 import { refugeMapId, normalizeRefugeSector } from "@/lib/map/refugeMap";
 import {
-  generateRefugeHexCoords, normalizeGroupSheet, REFUGIO_RESERVE_TYPE_META, refugeRingRadius,
+  generateRefugeHexCoords, normalizeGroupSheet, REFUGIO_RESERVE_TYPE_META, refugeEffectiveRadius,
 } from "@/lib/systems/groupSheet";
 import {
   normalizeRefugeWorkers, REFUGE_WORKER_LIMIT, type RefugeWorker,
@@ -70,6 +70,25 @@ export async function saveRefugeWorker(campaignId: string, sheetId: string, uid:
   });
 }
 
+export async function removeRefugeWorker(campaignId: string, sheetId: string, uid: string, workerId: string) {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "groupSheets", sheetId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const sheet = normalizeGroupSheet(snap.data(), campaignId, "assimilacao", sheetId);
+    const workers = sheet.assimilacao.workers ?? [];
+    const target = workers.find((item) => item.id === workerId);
+    if (!target) return;
+    if (target.expeditionId) throw new Error("O morador ainda está em expedição.");
+    tx.update(ref, {
+      "assimilacao.workers": workers.filter((item) => item.id !== workerId),
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
 export function refugeForecastKey(result: ReturnType<typeof simulateRefugeCycle>) {
   return JSON.stringify([
     result.production, result.consumed, result.adjustments, result.reserves,
@@ -79,7 +98,7 @@ export function refugeForecastKey(result: ReturnType<typeof simulateRefugeCycle>
 
 export async function advanceRefugeCycle(
   campaignId: string, sheetId: string, uid: string,
-  expectedDay: number, expectedForecast: string, overrides: RefugeCycleOverrides, advanceClock: boolean,
+  expectedDay: number | null, expectedForecast: string | null, overrides: RefugeCycleOverrides, advanceClock: boolean,
 ) {
   const db = requireFirebaseDb();
   const base = ["campaigns", campaignId] as const;
@@ -89,11 +108,11 @@ export async function advanceRefugeCycle(
     const groupSnap = await tx.get(ref);
     const sheet = normalizeGroupSheet(groupSnap.data(), campaignId, "assimilacao", sheetId);
     const day = (sheet.assimilacao.refugeDay ?? 0) + 1;
-    if (day !== expectedDay || day > 9999) throw new Error("O ciclo mudou. Revise o balanço atualizado.");
-    const { stats, buildings, workers = [] } = sheet.assimilacao;
+    if ((expectedDay != null && day !== expectedDay) || day > 9999) throw new Error("O ciclo mudou. Revise o balanço atualizado.");
+    const { workers = [] } = sheet.assimilacao;
     const mapId = refugeMapId(sheetId);
     const externalKeys = [...new Set(workers.flatMap((worker) => worker.sourceHexKey ? [worker.sourceHexKey] : []))];
-    const coordinates = generateRefugeHexCoords(refugeRingRadius(stats.population.current, buildings));
+    const coordinates = generateRefugeHexCoords(refugeEffectiveRadius(sheet.assimilacao));
     const externalRefs = externalKeys.map((key) => doc(db, ...base, "mapHexes", key));
     const [interior, outside, clock] = await Promise.all([
       Promise.all(coordinates.filter(({ key }) => key !== "0_0")
@@ -104,7 +123,7 @@ export async function advanceRefugeCycle(
     const macroHexes = outside.flatMap((snap) => snap.exists() && snap.get("mapId") === "player_map"
       ? [normalizeMapHexDocument(campaignId, snap.id, snap.data())] : []);
     const result = simulateRefugeCycle(sheet, Object.fromEntries(interior), macroHexes, overrides);
-    if (refugeForecastKey(result) !== expectedForecast) throw new Error("O balanço mudou. Revise a prévia antes de avançar.");
+    if (expectedForecast != null && refugeForecastKey(result) !== expectedForecast) throw new Error("O balanço mudou. Revise a prévia antes de avançar.");
     const { next } = result;
     const changes = {
       refugeDay: day, workers: next.workers, stats: next.stats, morale: next.morale,
@@ -134,4 +153,23 @@ export async function advanceRefugeCycle(
     });
     return day;
   });
+}
+
+export async function advanceCampaignRefugesOnNewDay(campaignId: string, uid: string): Promise<number> {
+  const db = requireFirebaseDb();
+  const snap = await getDocs(collection(db, "campaigns", campaignId, "groupSheets"));
+  const ids = snap.docs
+    .filter((row) => Boolean(row.data()?.assimilacao))
+    .map((row) => row.id);
+  const targets = ids.length > 0 ? ids : ["main"];
+  let advanced = 0;
+  for (const sheetId of targets) {
+    try {
+      await advanceRefugeCycle(campaignId, sheetId, uid, null, null, {}, false);
+      advanced++;
+    } catch {
+      // Skip refuges that hit day limit or cannot advance independently.
+    }
+  }
+  return advanced;
 }

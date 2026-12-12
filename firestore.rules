@@ -1835,7 +1835,7 @@ service cloud.firestore {
         isValidString(data.name, 0, 120) &&
         isValidString(data.notes, 0, 2000) &&
         data.biome is string &&
-        data.biome in ['refuge', 'forest', 'ruins', 'water', 'road', 'plains', 'swamp', 'hills', 'assimilated'] &&
+        data.biome in ['refuge', 'forest', 'ruins', 'water', 'road', 'plains', 'swamp', 'hills', 'desert', 'coast', 'cave', 'tundra', 'assimilated'] &&
         data.danger is string &&
         data.danger in ['safe', 'caution', 'dangerous', 'deadly'] &&
         data.certainty is string &&

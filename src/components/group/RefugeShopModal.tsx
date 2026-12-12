@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { GroupEmblem } from "@/components/rpg/GroupEmblems";
+import { RefugeOrganicDivider, RefugeReserveIcon, RESERVE_VISUAL } from "@/components/group/RefugeReserveIcon";
 import {
   ASSIMILACAO_BUILDING_CATALOG,
   BUILDING_CATEGORIES,
@@ -49,8 +50,10 @@ export function RefugeBalance({
     <div className="refuge-balance">
       <div className="flex flex-wrap items-center gap-2">
         <strong className="font-display text-xl">
-          {data.creationPointsTotal - calculateRefugioSpentPoints(data)} pts
-          disponíveis
+          {(() => {
+            const avail = data.creationPointsTotal - calculateRefugioSpentPoints(data);
+            return `${avail} ${avail === 1 ? "pt disponível" : "pts disponíveis"}`;
+          })()}
         </strong>
         <span className="text-xs">de {data.creationPointsTotal}</span>
         {onBudget && (
@@ -72,10 +75,18 @@ export function RefugeBalance({
           </>
         )}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+      <ul className="mt-3 grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-3">
         {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
-          <li key={key}>
-            {label} <b>{data.reserveBreakdown[key]}</b>
+          <li
+            key={key}
+            title={label}
+            className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 px-2.5 py-1.5"
+          >
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
+              <RefugeReserveIcon reserve={key} size={13} />
+              <span className="truncate">{RESERVE_VISUAL[key].short}</span>
+            </span>
+            <b className="font-mono-num shrink-0 text-[var(--text-primary)]">{data.reserveBreakdown[key]}</b>
           </li>
         ))}
       </ul>
@@ -131,19 +142,19 @@ export function RefugeShopModal({
       maxWidthClass="rpg-panel max-w-4xl"
     >
       <RefugeBalance data={data} onBudget={onBudget} />
-      <label className="my-4 flex items-center gap-2">
-        <Search size={16} />
+      <label className="my-4 flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 focus-within:border-[var(--assim-moss,var(--accent))]">
+        <Search size={15} className="shrink-0 text-[var(--text-muted)]" />
         <input
           aria-label="Buscar construção"
-          placeholder="Buscar construção"
-          className="min-w-0 flex-1 rounded border border-[var(--border)] p-2"
+          placeholder="Buscar construção ou benefício…"
+          className="min-h-10 min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </label>
-      <div className="mb-4 flex flex-wrap gap-1">
+      <div className="chronicle-scroll mb-4 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         <button
-          className="codex-filter"
+          className="codex-filter shrink-0"
           aria-pressed={!category}
           onClick={() => setCategory("")}
         >
@@ -152,7 +163,7 @@ export function RefugeShopModal({
         {Object.entries(BUILDING_CATEGORIES).map(([key, label]) => (
           <button
             key={key}
-            className="codex-filter"
+            className="codex-filter shrink-0"
             aria-pressed={category === key}
             onClick={() => setCategory(key as RefugioBuildingCategory)}
           >
@@ -174,14 +185,19 @@ export function RefugeShopModal({
               key={plan.name}
               className="refuge-blueprint space-y-3 rounded border border-[var(--border)] p-4"
             >
-              <div className="flex items-center gap-2">
-                <GroupEmblem kind={motifs[plan.category]} />
-                <div>
-                  <small>{BUILDING_CATEGORIES[plan.category]} · 3 etapas</small>
-                  <h3 className="font-display text-xl">{plan.name}</h3>
+              <div className="flex items-start gap-2.5">
+                <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]">
+                  <GroupEmblem kind={motifs[plan.category]} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <small className="font-mono-num text-[10px] font-semibold tracking-wider text-[var(--assim-moss,var(--accent))] uppercase">
+                    {BUILDING_CATEGORIES[plan.category]} · 3 etapas
+                  </small>
+                  <h3 className="font-display text-lg font-bold leading-snug text-[var(--text-primary)]">{plan.name}</h3>
                 </div>
               </div>
-              <p className="text-sm">{plan.effect}</p>
+              <RefugeOrganicDivider />
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{plan.effect}</p>
               <span className="codex-tag">
                 {BUILDING_TERMS[plan.name].benefit}
               </span>

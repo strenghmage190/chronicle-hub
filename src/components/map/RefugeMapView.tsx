@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Maximize, Minimize, Trash2, Undo2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowLeft, Clock3, Eye, EyeOff, Maximize, Minimize, Trash2, Undo2, Users } from "lucide-react";
 import { RefugeHexBlueprint } from "@/components/group/RefugeHexBlueprint";
 import { RefugeBuildDock, type RefugeTool } from "@/components/group/RefugeBuildDock";
 import { RefugeCyclePanel } from "@/components/group/RefugeCyclePanel";
@@ -14,20 +15,21 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { adjustGroupProjectStep, moveRefugeBuildingHex, purchaseRefugeBuilding, subscribeGroupSheet } from "@/lib/firebase/groupSheet";
+import { adjustGroupProjectStep, moveRefugeBuildingHex, purchaseRefugeBuilding, saveGroupSheetSection, subscribeGroupSheet, updateRefugeBuilding } from "@/lib/firebase/groupSheet";
 import {
   createMapLabel, createMapPin, createMapRoute, createMapSketch,
   deleteMapLabel, deleteMapPin, deleteMapRoute, deleteMapSketch,
   subscribeMapHexes, subscribeMapLabels, subscribeMapPins, subscribeMapRoutes, subscribeMapSketches,
 } from "@/lib/firebase/map";
-import { advanceRefugeCycle, refugeForecastKey, saveRefugeWorker, subscribeRefugeCycleLog } from "@/lib/firebase/refugeCycle";
+import { advanceRefugeCycle, refugeForecastKey, removeRefugeWorker, saveRefugeWorker, subscribeRefugeCycleLog } from "@/lib/firebase/refugeCycle";
 import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { paintRefugeSectors, saveRefugeTerrain, subscribeRefugeSectors } from "@/lib/firebase/refugeMap";
 import { refugeMapId, type RefugeFortification, type RefugeSector, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
-import type { GroupSheetData } from "@/lib/systems/groupSheet";
+import { refugeEffectiveRadius, type GroupSheetData } from "@/lib/systems/groupSheet";
 import type { CampaignMapHex, CampaignMapLabel, CampaignMapPin, CampaignMapPoint, CampaignMapRoute, CampaignMapSketch, NpcPublic } from "@/lib/v5/types";
 
-const actionClass = "btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium";
+const actionClass = "refuge-btn";
+const activeActionClass = "refuge-btn refuge-btn--active";
 
 export function RefugeMapView({ sheetId }: { sheetId: string }) {
   const { campaign, isStoryteller } = useCampaign();
@@ -141,25 +143,35 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
   ];
 
   return (
-    <main className={`isolate overflow-hidden bg-[var(--bg-base)] ${fullscreen ? "fixed inset-0 z-40 h-dvh" : "relative h-full w-full"}`}>
+    <main className={`refuge-map-shell isolate overflow-hidden bg-[var(--bg-base)] ${fullscreen ? "fixed inset-0 z-40 h-dvh" : "relative h-full w-full"}`}>
         <nav aria-label="Caminho do mapa" className="refuge-map-nav refuge-map-panel">
           <Link className={actionClass} href={`/c/${campaignId}/map${hasPlayerMap ? "?map=player_map" : ""}`}>
-            {hasPlayerMap ? "Mapa dos Jogadores" : "Mapa de Territórios"}
+            <ArrowLeft size={14} aria-hidden />
+            <span>{hasPlayerMap ? "Mapa dos Jogadores" : "Mapa de Territórios"}</span>
           </Link>
-          <ChevronRight size={16} aria-hidden />
-          <span className="min-w-0 truncate font-display text-sm" aria-current="page">{sheet?.name || "Refúgio"}</span>
+          <span className="h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden />
+          <span className="min-w-0 truncate px-1.5 font-display text-xs font-semibold tracking-wide text-[var(--text-primary)]" aria-current="page">{sheet?.name || "Refúgio"}</span>
         </nav>
 
         {loadError ? <p className="p-4 pt-20" role="alert">{loadError}</p> : !sheet ? <p className="p-4 pt-20" role="status">Carregando ficha do Refúgio…</p> : (
           <>
-            <div className="refuge-map-top-actions">
-              <button type="button" className={actionClass} aria-expanded={panel === "production"} aria-controls="refuge-production"
-                onClick={() => setPanel(panel === "production" ? null : "production")}>Produção · Dia {(sheet.assimilacao.refugeDay ?? 0) + 1}</button>
-              <button type="button" className={actionClass} aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} aria-pressed={fullscreen} onClick={() => setFullscreen(!fullscreen)}>
-                {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+            <div className="refuge-map-top-actions refuge-map-panel">
+              <button
+                type="button"
+                className={panel === "production" ? activeActionClass : actionClass}
+                aria-expanded={panel === "production"}
+                aria-controls="refuge-production"
+                onClick={() => setPanel(panel === "production" ? null : "production")}
+              >
+                <Clock3 size={14} aria-hidden />
+                <span className="font-mono-num">Produção · Dia {(sheet.assimilacao.refugeDay ?? 0) + 1}</span>
+              </button>
+              <span className="h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden />
+              <button type="button" className={`${actionClass} px-2`} aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} aria-pressed={fullscreen} onClick={() => setFullscreen(!fullscreen)}>
+                {fullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
               </button>
             </div>
-            <div id="refuge-production" hidden={panel !== "production"} className="refuge-map-popover refuge-production refuge-map-panel">
+            <div id="refuge-production" hidden={panel !== "production"} className="refuge-map-popover refuge-production refuge-map-panel chronicle-scroll">
               <RefugeCyclePanel
                 sheet={sheet}
                 sectors={sectors}
@@ -174,60 +186,114 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                 }}
               />
             </div>
-            <div className="refuge-map-workers">
-              <button type="button" className={actionClass} aria-expanded={panel === "workers"} aria-controls="refuge-workers"
-                onClick={() => setPanel(panel === "workers" ? null : "workers")}>Moradores ({sheet.assimilacao.workers?.length ?? 0})</button>
-            </div>
-            <div hidden={panel !== "workers"} id="refuge-workers" className="refuge-map-popover refuge-workers refuge-map-panel">
-              <RefugeWorkersPanel sheet={sheet} canEdit={canEdit} onOpen={setWorkerRequest} />
-            </div>
-
-            <div className="refuge-map-annotation-tools">
-              {!drawing && <button type="button" className={actionClass} aria-pressed={showAnnotations} onClick={() => setShowAnnotations((visible) => !visible)}>Anotações</button>}
-
-              {drawing && (canEdit ? (
-                <div className="flex flex-wrap items-end gap-3">
-                  <label className="text-sm">
-                    Ferramenta
-                    <select className="input-dark mt-1 block min-h-11" value={tool} onChange={(event) => setTool(event.target.value as RefugeDrawingTool)}>
-                      {Object.entries(REFUGE_DRAWING_TOOLS).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
-                    </select>
-                  </label>
-                  {isNamedTool && <label className="min-w-0 text-sm">
-                    Nome
-                    <input className="input-dark mt-1 block min-h-11 max-w-full" maxLength={120} value={annotation} onChange={(event) => setAnnotation(event.target.value)} />
-                  </label>}
-                  <label className="text-sm">
-                    Cor
-                    <input type="color" className="input-dark mt-1 block h-11 w-14" value={color} onChange={(event) => setColor(event.target.value)} />
-                  </label>
-                  <label className="text-sm">
-                    Espessura
-                    <select className="input-dark mt-1 block min-h-11" value={weight} onChange={(event) => setWeight(Number(event.target.value))}>
-                      {[1, 3, 5, 8].map((width) => <option key={width}>{width}</option>)}
-                    </select>
-                  </label>
-                  <button type="button" className={actionClass} aria-pressed={dashed} onClick={() => setDashed((active) => !active)}>Tracejado</button>
-                  <button type="button" className={actionClass} disabled={!lastSketch} onClick={() => {
-                    if (lastSketch) void save("Falha ao apagar traço", () => deleteMapSketch(campaignId, lastSketch.id));
-                  }}>
-                    <Undo2 size={16} aria-hidden /> Desfazer traço
+            <div className="refuge-map-quickbar refuge-map-panel">
+              <button
+                type="button"
+                className={panel === "workers" ? activeActionClass : actionClass}
+                aria-expanded={panel === "workers"}
+                aria-controls="refuge-workers"
+                onClick={() => setPanel(panel === "workers" ? null : "workers")}
+              >
+                <Users size={14} aria-hidden />
+                <span>Moradores (<span className="font-mono-num">{sheet.assimilacao.workers?.length ?? 0}</span>)</span>
+              </button>
+              {!drawing && (
+                <>
+                  <span className="h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden />
+                  <button
+                    type="button"
+                    className={showAnnotations ? `${actionClass} refuge-btn--subtle` : actionClass}
+                    aria-pressed={showAnnotations}
+                    onClick={() => setShowAnnotations((visible) => !visible)}
+                  >
+                    {showAnnotations ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
+                    <span>Anotações</span>
                   </button>
-                </div>
-              ) : <p className="text-sm text-[var(--text-secondary)]">Desenho em modo de leitura.</p>)}
+                </>
+              )}
             </div>
+            <div hidden={panel !== "workers"} id="refuge-workers" className="refuge-map-popover refuge-workers refuge-map-panel chronicle-scroll">
+              <RefugeWorkersPanel
+                sheet={sheet}
+                canEdit={canEdit}
+                onOpen={setWorkerRequest}
+                onRemove={(workerId) => user
+                  ? save("Falha ao remover morador", () => removeRefugeWorker(campaignId, sheetId, user.uid, workerId))
+                  : Promise.resolve(false)}
+              />
+            </div>
+
+            {drawing && (
+              <div className="refuge-map-annotation-tools refuge-map-panel chronicle-scroll">
+                {canEdit ? (
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label className="text-xs font-medium text-[var(--text-secondary)]">
+                      Ferramenta
+                      <select className="input-dark mt-1 block min-h-11" value={tool} onChange={(event) => setTool(event.target.value as RefugeDrawingTool)}>
+                        {Object.entries(REFUGE_DRAWING_TOOLS).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+                      </select>
+                    </label>
+                    {isNamedTool && <label className="min-w-0 text-xs font-medium text-[var(--text-secondary)]">
+                      Nome
+                      <input className="input-dark mt-1 block min-h-11 max-w-full" maxLength={120} value={annotation} onChange={(event) => setAnnotation(event.target.value)} />
+                    </label>}
+                    <label className="text-xs font-medium text-[var(--text-secondary)]">
+                      Cor
+                      <input type="color" className="input-dark mt-1 block h-11 w-14" value={color} onChange={(event) => setColor(event.target.value)} />
+                    </label>
+                    <label className="text-xs font-medium text-[var(--text-secondary)]">
+                      Espessura
+                      <select className="input-dark mt-1 block min-h-11" value={weight} onChange={(event) => setWeight(Number(event.target.value))}>
+                        {[1, 3, 5, 8].map((width) => <option key={width}>{width}</option>)}
+                      </select>
+                    </label>
+                    <button type="button" className={dashed ? activeActionClass : actionClass} aria-pressed={dashed} onClick={() => setDashed((active) => !active)}>Tracejado</button>
+                    <button type="button" className={actionClass} disabled={!lastSketch} onClick={() => {
+                      if (lastSketch) void save("Falha ao apagar traço", () => deleteMapSketch(campaignId, lastSketch.id));
+                    }}>
+                      <Undo2 size={16} aria-hidden /> Desfazer traço
+                    </button>
+                  </div>
+                ) : <p className="text-sm text-[var(--text-secondary)]">Desenho em modo de leitura.</p>}
+              </div>
+            )}
             <RefugeHexBlueprint
               viewerId={user?.uid}
               sheet={sheet}
               canEdit={canEdit && !drawing && !brush}
               sectors={sectors}
               brushTerrain={brush?.refugeTerrain}
-              paint={canEdit && brush ? (keys) => void save("Falha ao pintar setores", () => paintRefugeSectors(campaignId, mapId, keys, brush)) : undefined}
+              paint={canEdit && brush ? (keys) => void save("Falha ao pintar setores", async () => {
+                await paintRefugeSectors(campaignId, mapId, keys, brush);
+                if (user && sheet && !erase && brush.refugeTerrain !== "clear") {
+                  const currentRadius = refugeEffectiveRadius(sheet.assimilacao);
+                  const maxPainted = keys.reduce((acc, key) => {
+                    const [q, r] = key.split("_").map(Number);
+                    if (!Number.isFinite(q) || !Number.isFinite(r)) return acc;
+                    return Math.max(acc, Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)));
+                  }, 0);
+                  if (maxPainted >= currentRadius && currentRadius < 8) {
+                    await saveGroupSheetSection(campaignId, user.uid, { "assimilacao.refugeRadius": Math.min(8, maxPainted + 1) }, "assimilacao", sheetId);
+                  }
+                }
+              }) : undefined}
               showBuildings={mode === "buildings"}
               onCloseBuildings={() => setMode("inspect")}
               onOpenBuildings={() => setMode("buildings")}
               residentAvatars={residentAvatars}
               onAllocate={(building) => setWorkerRequest({ building })}
+              onUnassignWorker={(worker) => user
+                ? save("Falha ao desalocar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, { ...worker, buildingId: null, role: "idle", sourceHexKey: null }))
+                : Promise.resolve(false)}
+              onRemoveBuilding={(id) => user
+                ? save("Falha ao demolir construção", () => updateRefugeBuilding(campaignId, user.uid, sheetId, id, "remove"))
+                : Promise.resolve(false)}
+              onUpgradeBuilding={(id, action) => user
+                ? save("Falha ao atualizar nível", () => updateRefugeBuilding(campaignId, user.uid, sheetId, id, action))
+                : Promise.resolve(false)}
+              onRadiusChange={(nextRadius) => user
+                ? save("Falha ao ajustar tamanho da planta", () => saveGroupSheetSection(campaignId, user.uid, { "assimilacao.refugeRadius": nextRadius }, "assimilacao", sheetId))
+                : Promise.resolve(false)}
               drawing={drawing && canEdit}
               onAdjustProject={(id, delta) => {
                 if (user) void save("Falha ao atualizar obra", () => adjustGroupProjectStep(campaignId, user.uid, id, delta, "assimilacao", sheetId));
@@ -271,20 +337,6 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
               </ul></details>
             )}
 
-            {canEdit && workerRequest && (
-              <RefugeWorkerDialog
-                sheet={sheet}
-                request={workerRequest}
-                npcs={npcs}
-                sectors={sectors}
-                macroHexes={macroHexes}
-                close={() => setWorkerRequest(null)}
-                save={(worker) => user
-                  ? save("Falha ao salvar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, worker))
-                  : Promise.resolve(false)}
-              />
-            )}
-
             <RefugeBuildDock
               tool={mode}
               onTool={(next) => {
@@ -302,16 +354,38 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
               setErase={setErase}
             />
 
-            <RefugeShopModal
-              open={Boolean(catalogSector && canEdit)}
-              onClose={() => setCatalogSector(null)}
-              data={sheet.assimilacao}
-              isStoryteller={isStoryteller}
-              buy={(plan, payment, completed, steps) => {
-                if (!user || !catalogSector || ((payment === "grant" || completed) && !isStoryteller)) return Promise.resolve(false);
-                return save("Falha ao iniciar construção", () => purchaseRefugeBuilding(campaignId, user.uid, sheetId, plan, payment, completed, steps, catalogSector));
-              }}
-            />
+            {typeof document !== "undefined" && createPortal(
+              <div className="relative z-[600]">
+                {canEdit && workerRequest && (
+                  <RefugeWorkerDialog
+                    sheet={sheet}
+                    request={workerRequest}
+                    npcs={npcs}
+                    sectors={sectors}
+                    macroHexes={macroHexes}
+                    close={() => setWorkerRequest(null)}
+                    save={(worker) => user
+                      ? save("Falha ao salvar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, worker))
+                      : Promise.resolve(false)}
+                    remove={(workerId) => user
+                      ? save("Falha ao remover morador", () => removeRefugeWorker(campaignId, sheetId, user.uid, workerId))
+                      : Promise.resolve(false)}
+                  />
+                )}
+
+                <RefugeShopModal
+                  open={Boolean(catalogSector && canEdit)}
+                  onClose={() => setCatalogSector(null)}
+                  data={sheet.assimilacao}
+                  isStoryteller={isStoryteller}
+                  buy={(plan, payment, completed, steps) => {
+                    if (!user || !catalogSector || ((payment === "grant" || completed) && !isStoryteller)) return Promise.resolve(false);
+                    return save("Falha ao iniciar construção", () => purchaseRefugeBuilding(campaignId, user.uid, sheetId, plan, payment, completed, steps, catalogSector));
+                  }}
+                />
+              </div>,
+              document.body
+            )}
           </>
         )}
     </main>

@@ -138,6 +138,7 @@ export interface AssimilacaoGroupData {
   residentNpcIds: string[];
   workers?: RefugeWorker[];
   refugeDay?: number;
+  refugeRadius?: number;
   threats: string[];
   stockpile: GroupInventoryItem[];
 }
@@ -476,7 +477,7 @@ export function advanceRefugeProject(data: AssimilacaoGroupData, id: string, del
 }
 
 export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, action: "remove" | "upgrade" | "downgrade") {
-  const building = data.buildings.find(b => b.id === id && b.built);
+  const building = data.buildings.find(b => b.id === id && (action === "remove" || b.built));
   if (!building) throw new Error("A construção já foi removida.");
   if (action !== "remove") {
     const level = applyNumericDelta(building.level, action === "upgrade" ? 1 : -1, 1, 10);
@@ -490,18 +491,37 @@ export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, actio
   const stats = bonus && terms?.stat ? applyRefugioStatDelta(data.stats, terms.stat, "max", -bonus) : data.stats;
   const infrastructure = {...data.infrastructure};
   if (bonus && terms?.facility) infrastructure[terms.facility] = applyNumericDelta(infrastructure[terms.facility], -bonus, 0, 10);
-  return {...data, stats, population: stats.population.current, morale: stats.morale.current,
-    infrastructure, buildings: data.buildings.filter(b => b.id !== id)};
+  const workers = (data.workers ?? []).map((w) =>
+    w.buildingId === id ? { ...w, buildingId: null, role: "idle" as const, sourceHexKey: null } : w
+  );
+  return {
+    ...data,
+    stats,
+    population: stats.population.current,
+    morale: stats.morale.current,
+    infrastructure,
+    buildings: data.buildings.filter(b => b.id !== id),
+    projects: data.projects.filter(p => p.id !== id),
+    workers,
+  };
 }
 
-export function refugeRingRadius(populationCurrent: number, buildings: AssimilacaoBuilding[]): number {
-  let growth = 2;
-  if (populationCurrent >= 15 || buildings.length >= 36) growth = 4;
-  else if (populationCurrent >= 9 || buildings.length >= 18) growth = 3;
+export function refugeRingRadius(
+  populationCurrent: number,
+  buildings: AssimilacaoBuilding[],
+  minRadius = 2
+): number {
+  let growth = Math.max(2, Math.min(8, Math.round(minRadius)));
+  if (populationCurrent >= 15 || buildings.length >= 36) growth = Math.max(growth, 4);
+  else if (populationCurrent >= 9 || buildings.length >= 18) growth = Math.max(growth, 3);
   return buildings.reduce((radius, { hexQ, hexR }) => {
     if (hexQ == null || hexR == null) return radius;
     return Math.max(radius, Math.min(8, Math.max(Math.abs(hexQ), Math.abs(hexR), Math.abs(hexQ + hexR))));
   }, growth);
+}
+
+export function refugeEffectiveRadius(data: AssimilacaoGroupData): number {
+  return refugeRingRadius(data.stats.population.current, data.buildings, data.refugeRadius);
 }
 
 export function generateRefugeHexCoords(
@@ -555,8 +575,9 @@ export function placeRefugeBuilding(
   if (q === 0 && r === 0) {
     throw new Error("O hexágono central pertence ao Núcleo do Refúgio.");
   }
-  const radius = refugeRingRadius(data.stats.population.current, data.buildings);
-  if (!Number.isInteger(q) || !Number.isInteger(r) || Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > radius) {
+  const radius = refugeEffectiveRadius(data);
+  const dist = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+  if (!Number.isInteger(q) || !Number.isInteger(r) || dist > radius) {
     throw new Error("Setor fora da planta do Refúgio.");
   }
   if (!data.buildings.some((building) => building.id === buildingId)) {
@@ -568,7 +589,12 @@ export function placeRefugeBuilding(
   const buildings = data.buildings.map((building) =>
     building.id === buildingId ? { ...building, hexQ: q, hexR: r } : building
   );
-  return { ...data, buildings };
+  const nextRadius = dist >= radius && radius < 8 ? Math.min(8, dist + 1) : data.refugeRadius;
+  return {
+    ...data,
+    ...(nextRadius != null ? { refugeRadius: nextRadius } : {}),
+    buildings,
+  };
 }
 
 export function remainingGroupHealth(total: number, damage: number) {
@@ -905,6 +931,9 @@ export function normalizeGroupSheet(
             .map(b => ({id: b.id, title: b.name, current: 0, max: 3}))],
         workers: normalizeRefugeWorkers(rawAssim.workers),
         refugeDay: clampGroupMetric(Number(rawAssim.refugeDay ?? 0), 0, 9999),
+        ...(rawAssim.refugeRadius != null
+          ? { refugeRadius: clampGroupMetric(Number(rawAssim.refugeRadius), 2, 8) }
+          : {}),
         residentNpcIds: Array.isArray(rawAssim.residentNpcIds)
           ? rawAssim.residentNpcIds.map(String)
           : [],

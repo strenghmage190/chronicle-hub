@@ -311,6 +311,9 @@ export async function updateCharacter(
   if (partial.stains !== undefined) {
     sanitized.stains = clampInt(partial.stains, 0, 10);
   }
+  if (partial.humanityImpaired !== undefined) {
+    sanitized.humanityImpaired = Boolean(partial.humanityImpaired);
+  }
   if (partial.xpCurrent !== undefined) {
     sanitized.xpCurrent = Math.max(0, Math.trunc(partial.xpCurrent) || 0);
   }
