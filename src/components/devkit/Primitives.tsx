@@ -132,6 +132,7 @@ const encounters: Record<CampaignSystem, [string, string]> = {
   vtm_v20: ["Sentinela do Elísio", "Preservar o domínio"],
   ordem_paranormal: ["Manifestação de Medo", "Interromper o ritual"],
   assimilacao: ["Infectado errante", "Proteger o refúgio"],
+  etmos: ["Orador da viela","Traçar frase"],
   generic: ["Vigia da fronteira", "Atravessar o portão"],
 };
 export function Encounter({ system }: { system: CampaignSystem }) {
@@ -177,6 +178,7 @@ export function Encounter({ system }: { system: CampaignSystem }) {
       Defesa: block.defense,
       "Presença Perturbadora": block.disturbingPresence,
     },
+  etmos: { Ferimentos: hp+"/"+max, Ação: block.attacks[0]?.name ?? "" },
     generic: {
       Resistência: hp + "/" + max,
       Ação: block.attacks[0]?.name ?? "",

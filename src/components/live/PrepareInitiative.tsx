@@ -58,6 +58,7 @@ export function PrepareInitiative({
         {system === "vtm_v20" && (
           <small>Ferimentos entram no cálculo. Ajuste a Rapidez disponível antes de confirmar.</small>
         )}
+        {system==="etmos"&&<small>Teste de Corpo para fichas vinculadas. Insira o total dos NPCs e desempate entre jogadores por acordo. Artes de combate permite escolher a posição.</small>}
         {system === "generic" && method === "sheet" && (
           <small>Combatentes sem o atributo Iniciativa conservam o valor atual.</small>
         )}

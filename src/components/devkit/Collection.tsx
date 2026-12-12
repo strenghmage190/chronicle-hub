@@ -39,6 +39,7 @@ const sizes: Record<CampaignSystem, number[]> = {
   vtm_v20: [10, 10, 10],
   assimilacao: [6, 10, 12],
   ordem_paranormal: [20, 20, 20],
+  etmos: [6,6],
   generic: [6, 12, 20],
 };
 const glyphs = ["sucesso", "adaptacao", "pressao"] as const;

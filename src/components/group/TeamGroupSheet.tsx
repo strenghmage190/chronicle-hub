@@ -45,7 +45,7 @@ export function TeamGroupSheet({
                 <>
                   <div>
                     <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Nome da {system === "ordem_paranormal" ? "Base / Equipe" : "Grupo"}
+                      Nome da {system === "ordem_paranormal" ? "Base / Equipe" : system === "etmos" ? "Santuário" : "Grupo"}
                     </label>
                     <input
                       value={draft.name}
@@ -55,7 +55,7 @@ export function TeamGroupSheet({
                   </div>
                   <div>
                     <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      {system === "ordem_paranormal" ? "Patente / Divisão" : "Classificação"}
+                      {system === "ordem_paranormal" ? "Patente / Divisão" : system === "etmos" ? "Escola" : "Classificação"}
                     </label>
                     <input
                       value={draft.team.rankOrTier}
@@ -73,7 +73,7 @@ export function TeamGroupSheet({
                 <>
                   <div>
                     <span className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
-                      {system === "ordem_paranormal" ? "Patente / Divisão" : "Classificação"}
+                      {system === "ordem_paranormal" ? "Patente / Divisão" : system === "etmos" ? "Escola" : "Classificação"}
                     </span>
                     <p className="text-base font-semibold text-[var(--text-primary)]">
                       {sheet.team.rankOrTier || "Não definida"}

@@ -87,6 +87,7 @@ import { cn, safeUuid } from "@/lib/utils";
 import { getBloodPotencyInfo, getV5RemorsePool, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
+const EtmosTray = dynamic(()=>import("../character/etmos/Tray"));
 const BeyondersDiceTray = dynamic(() => import("./BeyondersDiceTray"));
 
 export interface QueuedDiceRollRequest {
@@ -486,7 +487,7 @@ function StandardDiceDrawer({
       setAptitude(detail.assimAptitude ?? "sobrevivencia");
       setManualPool(!detail.assimInstinct && detail.assimD6 !== undefined);
     }
-    if (detail.onBeyondersSaved) setSecretRoll(isStoryteller && detail.secret === true);
+    if (detail.onBeyondersSaved || system === "etmos") setSecretRoll(isStoryteller && detail.secret === true);
     if (detail.npcRoll) {
       setSecretRoll(isStoryteller && detail.secret === true);
       setV5BloodSurge(false);
@@ -2239,6 +2240,9 @@ function StandardDiceDrawer({
                   </>
                 )}
               </div>
+            ) : system === "etmos" ? (
+              <EtmosTray key={[campaign.id,sheetId,rollRequest?.seq].join("/")} sheet={currentSheet} request={rollRequest?.detail}
+                campaign={campaign.id} proezas={!!campaign.etmosProezas} secret={isStoryteller && secretRoll} uid={member.uid} roller={rollerName}/>
             ) : system === "beyonders" ? (
               <BeyondersDiceTray
                 key={[campaign.id, sheetId, rollRequest?.seq].join("/")}

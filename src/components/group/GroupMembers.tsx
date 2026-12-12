@@ -1,3 +1,4 @@
+import { etmosSummary,normalizeEtmos } from "@/lib/systems/etmos";
 import { remainingGroupHealth } from "@/lib/systems/groupSheet";
 import Link from "next/link";
 import { RpgPanel } from "@/components/rpg";
@@ -20,6 +21,7 @@ function memberDetails(character: CharacterData, system: CampaignSystem) {
     const max = getTotalHealthMax(data.instincts.potencia, data.instincts.resolucao);
     return { detail: data.geracao, state: `Saúde ${remainingGroupHealth(max, data.healthDamage)}/${max}` };
   }
+  if (system === "etmos") { const d=normalizeEtmos(character.systemData); return {detail:d.world+" · Nível "+d.level,state:etmosSummary(d)}; }
   if (system === "generic") {
     const data = normalizeGenericData(character.systemData);
     const resource = data.resources[0];

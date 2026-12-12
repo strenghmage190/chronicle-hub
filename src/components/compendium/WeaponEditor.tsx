@@ -43,6 +43,7 @@ const tagOptions: Record<CompendiumItem["sistema"], string[]> = {
   ],
   vtm_v20: [],
   ordem_paranormal: [],
+  etmos: [],
   generic: [],
   assimilacao: [
     "Improvisado",

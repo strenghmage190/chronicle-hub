@@ -92,7 +92,7 @@ export function TablePreview({ system }: PreviewProps) {
 
 function demoRolls(character: CharacterData, system: CampaignSystem, critical: boolean): DiceLogEntry[] {
   const base = { campaignId, rollerUid: "demo-player", rollerName: character.playerName, system, outcome: "success" };
-  const data = system === "beyonders"
+  const data = system==="etmos"?{dice:[4,5],total:11,bonus:2,difficulty:6}:system === "beyonders"
     ? {
         ...combatRollDetails({ sucessos: 2, corrupcao: critical ? 4 : 1, atuacao: 1 },
           { kind: "absorption", sequence: 9 }),
@@ -101,7 +101,7 @@ function demoRolls(character: CharacterData, system: CampaignSystem, critical: b
     : system === "vtm_v5" ? { normalDice: [8, 6], hungerDice: critical ? [1, 1, 3, 7, 8] : [9] }
       : { dice: [8, 6] };
   const roll = {
-    ...base, id: "roll", label: "Decifrar o livro de bordo", summary: "Duas pistas recuperadas.",
+    ...base, id: "roll", label: "Decifrar o livro de bordo", summary: system==="etmos"?"4 + 5 + 2 = 11 · DT 6 · Sucesso":"Duas pistas recuperadas.",
     rollType: system === "beyonders" ? "narrative" : "check", details: { ...data, characterName: character.name },
   };
   const secret = { ...roll, id: "secret", label: "O vigia da doca", isSecret: true };

@@ -690,12 +690,14 @@ function defaultGroupName(system: CampaignSystem): string {
       return "Refúgio sem Nome";
     case "ordem_paranormal":
       return "Base da Equipe";
+    case "etmos": return "Santuário de Brasilis";
     default:
       return "Grupo";
   }
 }
 
 function defaultTeamResources(system: CampaignSystem): GroupResourceBar[] {
+  if(system==="etmos") return [];
   if (system === "ordem_paranormal") {
     return [
       { id: "budget", label: "Verba / Recursos", current: 3, max: 5 },

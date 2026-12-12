@@ -1,108 +1,282 @@
 // Etmos, livro-base pp. 56–87, 118–120, 146–149, 181. Módulos pp. 40–46.
-export const attributes = ["Corpo","Mente","Alma"] as const;
-export type Attribute = typeof attributes[number];
-export const grades = ["Trivial","Regular","Difícil","Complexa","Milagre"];
-export const costs = [0,1,2,4,7];
-export const thresholds = [0,0,2,4,6];
-export const worlds = ["Mundano","Fantástico"];
-export const tracks = ["Físico","Mental","Emocional"] as const;
-export const partitions = ["origins","practice","theory","actions","objects","traits"] as const;
-export type Partition = typeof partitions[number];
-export type Phrase = {words:string; intent:string; grade:number};
-export type Etmos = Record<Attribute | typeof tracks[number] | "level" | "stress" | "effort" | "wounds",number> &
- Record<Partition,string[]> & {
- world:string; rudiments:string[]; totem:string; notes:string; equipment:string; spells:Phrase[];
- partial:boolean; dead:boolean; exceeded:boolean; dedicated:boolean; lucky:boolean; extras:string[];
- };
-export function initialEtmos():Etmos {
- return { Corpo:2,Mente:2,Alma:2,Físico:0,Mental:0,Emocional:0,level:1,stress:0,effort:0,wounds:0,
-  origins:[],practice:[],theory:[],actions:[],objects:[],traits:[],world:worlds[0],
-  rudiments:[],totem:"",notes:"",equipment:"",spells:[],partial:false,dead:false,exceeded:false,dedicated:false,lucky:false,extras:[] };
+export const attributes = ["Corpo", "Mente", "Alma"] as const;
+export type Attribute = (typeof attributes)[number];
+export const grades = ["Trivial", "Regular", "Difícil", "Complexa", "Milagre"];
+export const costs = [0, 1, 2, 4, 7];
+export const thresholds = [0, 0, 2, 4, 6];
+export const worlds = ["Mundano", "Fantástico"];
+export const tracks = ["Físico", "Mental", "Emocional"] as const;
+export const partitions = ["origins", "practice", "theory", "actions", "objects", "traits"] as const;
+export type Partition = (typeof partitions)[number];
+export type Phrase = { words: string; intent: string; grade: number; parts?: string[]; derived?: string };
+export type Etmos = Record<
+  Attribute | (typeof tracks)[number] | "level" | "stress" | "effort" | "wounds",
+  number
+> &
+  Record<Partition, string[]> & {
+    bonuses: string[];
+    world: string;
+    rudiments: string[];
+    totem: string;
+    notes: string;
+    equipment: string;
+    spells: Phrase[];
+    partial: boolean;
+    dead: boolean;
+    exceeded: boolean;
+    dedicated: boolean;
+    lucky: boolean;
+    extras: string[];
+  };
+export function initialEtmos(): Etmos {
+  return {
+    Corpo: 2,
+    Mente: 2,
+    Alma: 2,
+    Físico: 0,
+    Mental: 0,
+    Emocional: 0,
+    level: 1,
+    stress: 0,
+    effort: 0,
+    wounds: 0,
+    origins: [],
+    practice: [],
+    theory: [],
+    actions: [],
+    objects: [],
+    traits: [],
+    world: worlds[0],
+    bonuses: [],
+    rudiments: [],
+    totem: "",
+    notes: "",
+    equipment: "",
+    spells: [],
+    partial: false,
+    dead: false,
+    exceeded: false,
+    dedicated: false,
+    lucky: false,
+    extras: [],
+  };
 }
-export function normalizeEtmos(input:unknown):Etmos {
- const result = initialEtmos();
- if(!input || typeof input!=="object") return result;
- const raw = input as Record<string,unknown>;
- for(const [key,fallback] of Object.entries(result)){
-  const v=raw[key];
-  if(Array.isArray(fallback)){
-   if(Array.isArray(v)) Object.assign(result,{[key]:v.filter(x=>key==="spells"?
-    x && typeof x.words==="string" && typeof x.intent==="string" && Number.isInteger(x.grade) && grades[x.grade]:
-    typeof x==="string")});
-  } else if(typeof fallback==="number"){
-   if(Number.isSafeInteger(v)) Object.assign(result,{[key]:Math.max(key==="level"?1:0,Math.min(v as number,
-    [...attributes,"level"].includes(key)?6:tracks.some(t=>t===key)?25:Number.MAX_SAFE_INTEGER))});
-  } else if(typeof fallback===typeof v) Object.assign(result,{[key]:v});
- }
- return result;
+export function normalizeEtmos(input: unknown): Etmos {
+  const result = initialEtmos();
+  if (!input || typeof input !== "object") return result;
+  const raw = input as Record<string, unknown>;
+  for (const [key, fallback] of Object.entries(result)) {
+    const v = raw[key];
+    if (Array.isArray(fallback)) {
+      if (Array.isArray(v))
+        Object.assign(result, {
+          [key]: v.filter((x) =>
+            key === "spells"
+              ? x &&
+                typeof x.words === "string" &&
+                typeof x.intent === "string" &&
+                Number.isInteger(x.grade) &&
+                grades[x.grade] &&
+                (x.parts === undefined ||
+                  (Array.isArray(x.parts) && x.parts.every((p: unknown) => typeof p === "string"))) &&
+                (x.derived === undefined || typeof x.derived === "string")
+              : typeof x === "string",
+          ),
+        });
+    } else if (typeof fallback === "number") {
+      if (Number.isSafeInteger(v))
+        Object.assign(result, {
+          [key]: Math.max(
+            key === "level" ? 1 : 0,
+            Math.min(
+              v as number,
+              [...attributes, "level"].includes(key)
+                ? 6
+                : tracks.some((t) => t === key)
+                  ? 25
+                  : Number.MAX_SAFE_INTEGER,
+            ),
+          ),
+        });
+    } else if (typeof fallback === typeof v) Object.assign(result, { [key]: v });
+  }
+  return result;
 }
-export function limits(d:Etmos) {
- return {stress:4+d.Alma+(d.origins.includes("Espírito forte")?2:0),
- wounds:4+Math.floor(d.Corpo/2)+Number(d.origins.includes("Atleta"))};
+export function limits(d: Etmos) {
+  return {
+    stress: 4 + d.Alma + (d.origins.includes("Espírito forte") ? 2 : 0),
+    wounds: 4 + Math.floor(d.Corpo / 2) + Number(d.origins.includes("Atleta")),
+  };
 }
-export function fatigue(d:Etmos,proezas=false) {
- const excess=d.stress-limits(d).stress;
- return excess>=9?"Esgotado":excess>=6?"Exausto":excess>=(proezas?1:5)?"Cansado":excess>0?"Acima do limite":"";
+export function fatigue(d: Etmos, proezas = false) {
+  const excess = d.stress - limits(d).stress;
+  return excess >= 9
+    ? "Esgotado"
+    : excess >= 6
+      ? "Exausto"
+      : excess >= (proezas ? 1 : 5)
+        ? "Cansado"
+        : excess > 0
+          ? "Acima do limite"
+          : "";
 }
-export function quotas(d:Etmos){
- const [actions,objects,traits]=[[2,3,4],[2,4,5],[3,4,5],[3,5,6],[4,6,7],[5,7,8]][d.level-1];
- return {origins:2,practice:2+Math.floor(d.level/2),theory:2+Math.floor((d.level-1)/2)+Number(d.level===6),
- actions,objects,traits:traits+Number(d.origins.includes("Orador prodígio"))+d.theory.filter(t=>t==="Treinamento mágico").length};
+export function quotas(d: Etmos) {
+  const [actions, objects, traits] = [
+    [2, 3, 4],
+    [2, 4, 5],
+    [3, 4, 5],
+    [3, 5, 6],
+    [4, 6, 7],
+    [5, 7, 8],
+  ][d.level - 1];
+  const bonus = d.level < 6 && d.bonuses.includes("Partículas");
+  const addBoth = bonus && d.level === 5;
+  const extra = bonus && (addBoth || d.level % 2 === 1) ? 1 : 0;
+  return {
+    origins: 2,
+    practice:
+      2 + Math.floor(d.level / 2) + Number(d.bonuses.includes("Habilidades") && d.level % 2 === 1),
+    theory:
+      2 +
+      Math.floor((d.level - 1) / 2) +
+      Number(d.level === 6) +
+      Number(d.bonuses.includes("Habilidades") && (d.level === 5 || d.level % 2 === 0)),
+    actions: actions + Number(bonus && (addBoth || d.level % 2 === 0)),
+    objects: objects + extra,
+    traits:
+      traits +
+      extra +
+      Number(d.origins.includes("Orador prodígio")) +
+      d.theory.filter((t) => t === "Treinamento mágico").length,
+  };
 }
-export function creationErrors(d:Etmos,proezas=false){
- const q=quotas(d);
- const problems:string[]=[];
- if(proezas && !tradeQuotas(d,true)) problems.push("Escolha dois rudimentos e mais um por função ou par objeto + característica trocado.");
- if(attributes.some(k=>d[k]>4)||attributes.reduce((sum,k)=>sum+d[k],0)!==6) problems.push("Distribua 6 pontos, até 4 por atributo.");
- partitions.forEach((key,i)=>{
-  if(!(i>=3 && tradeQuotas(d,proezas)) && d[key].length!==q[key]) problems.push("Escolha "+q[key]+" "+["traços de origem","habilidades práticas","habilidades teóricas","funções","objetos","características"][i]+".");
-  if(key!=="practice" && key!=="theory" && new Set(d[key]).size!==d[key].length) problems.push("Revise escolhas repetidas.");
- });
- return problems;
+export function creationErrors(d: Etmos, proezas = false) {
+  const q = quotas(d);
+  const problems: string[] = [];
+  if (proezas && !tradeQuotas(d, true))
+    problems.push("Escolha dois rudimentos e mais um por função ou par objeto + característica trocado.");
+  if (attributes.some((k) => d[k] > 4) || attributes.reduce((sum, k) => sum + d[k], 0) !== 6)
+    problems.push("Distribua 6 pontos, até 4 por atributo.");
+  partitions.forEach((key, i) => {
+    if (!(i >= 3 && tradeQuotas(d, proezas)) && d[key].length !== q[key])
+      problems.push(
+        "Escolha " +
+          q[key] +
+          " " +
+          [
+            "traços de origem",
+            "habilidades práticas",
+            "habilidades teóricas",
+            "funções",
+            "objetos",
+            "características",
+          ][i] +
+          ".",
+      );
+    if (key !== "practice" && key !== "theory" && new Set(d[key]).size !== d[key].length)
+      problems.push("Revise escolhas repetidas.");
+  });
+  return problems;
 }
-export function adjust(d:Etmos,key:"stress"|"effort"|"wounds",delta:number){
- if(!Number.isSafeInteger(delta)) throw Error("Ajuste inválido.");
- return {...d,[key]:Math.max(0,d[key]+delta)};
+export function adjust(d: Etmos, key: "stress" | "effort" | "wounds", delta: number) {
+  if (!Number.isSafeInteger(delta)) throw Error("Ajuste inválido.");
+  return { ...d, [key]: Math.max(0, d[key] + delta) };
 }
-export function damage(d:Etmos,hits:number,proezas=false){
- if(hits<1 || !Number.isInteger(hits)) throw Error("Indique os ferimentos.");
- const n=adjust(d,"wounds",hits+Number(["Cansado","Exausto","Esgotado"].includes(fatigue(d,proezas))));
- const limit=limits(d).wounds;
- return {...n,dead:d.dead || d.wounds>limit || n.wounds>=limit+4};
+export function damage(d: Etmos, hits: number, proezas = false) {
+  if (hits < 1 || !Number.isInteger(hits)) throw Error("Indique os ferimentos.");
+  const n = adjust(
+    d,
+    "wounds",
+    hits + Number(["Cansado", "Exausto", "Esgotado"].includes(fatigue(d, proezas))),
+  );
+  const limit = limits(d).wounds;
+  return { ...n, dead: d.dead || d.wounds > limit || n.wounds >= limit + 4 };
 }
-export function rest(d:Etmos,full:boolean,medical:boolean,home:boolean){
- const impaired=!medical && d.wounds>=limits(d).wounds;
- const complete=full && home && !impaired;
- if(!complete && (d.partial || (impaired && (!full || !home)))) throw Error("Sem recuperação. Verifique tratamento, mundo e descanso anterior.");
- return {...d,partial:!complete,stress:complete?0:Math.max(0,d.stress-3),wounds:Math.max(0,d.wounds-(complete?2:1)-(medical?2:0))};
+export function rest(d: Etmos, full: boolean, medical: boolean, home: boolean) {
+  const impaired = !medical && d.wounds >= limits(d).wounds;
+  const complete = full && home && !impaired;
+  if (!complete && (d.partial || (!full && !home) || (impaired && (!full || !home))))
+    throw Error("Sem recuperação. Verifique tratamento, mundo e descanso anterior.");
+  const wounds = Math.max(0, d.wounds - (complete ? 2 : 1) - (medical ? 2 : 0));
+  const wakes = d.wounds > limits(d).wounds && wounds <= limits(d).wounds;
+  return {
+    ...d,
+    partial: !complete,
+    stress: (complete ? 0 : Math.max(0, d.stress - 3)) + (wakes ? 3 : 0),
+    wounds,
+  };
 }
-export function casting(d:Etmos,grade:number,proezas=false,compound=false,whisper=false,physical=false){
- if(!Number.isInteger(grade)||!grades[grade]) throw Error("Complexidade inválida.");
- const mind=physical && proezas && d.practice.includes("Proezas práticas")?d.Corpo:d.Mente;
- const exceed=mind<thresholds[grade];
- const allowed=!exceed || (d.practice.includes("Exceder os limites") && !d.exceeded && mind>=thresholds[grade-1]);
- const state=fatigue(d,proezas);
- const check=(grade || proezas) ? state==="Exausto"?d.Corpo+4:state==="Esgotado"?d.Corpo+3:null : null;
- return {allowed,exceed,check,cost:costs[grade]+Number(proezas && compound)+Number(whisper)+(exceed && allowed?2:0)};
+export function casting(
+  d: Etmos,
+  grade: number,
+  proezas = false,
+  compound = false,
+  whisper = false,
+  physical = false,
+) {
+  if (!Number.isInteger(grade) || !grades[grade]) throw Error("Complexidade inválida.");
+  const mind = physical && proezas && d.practice.includes("Proezas práticas") ? d.Corpo : d.Mente;
+  const exceed = mind < thresholds[grade];
+  const allowed =
+    !exceed ||
+    (d.practice.includes("Exceder os limites") && !d.exceeded && mind >= thresholds[grade - 1]);
+  const state = fatigue(d, proezas);
+  const check =
+    grade || proezas
+      ? state === "Exausto"
+        ? d.Corpo + 4
+        : state === "Esgotado"
+          ? d.Corpo + 3
+          : null
+      : null;
+  return {
+    allowed,
+    exceed,
+    check,
+    cost: costs[grade] + Number(proezas && compound) + Number(whisper) + (exceed && allowed ? 2 : 0),
+  };
 }
-export function advance(d:Etmos){
- if(d.level>=6 || tracks.some(k=>d[k]<25)) throw Error("Conclua as três categorias e o ano letivo.");
- return {...d,level:d.level+1,Físico:0,Mental:0,Emocional:0};
+export function advance(d: Etmos) {
+  if (d.level >= 6 || tracks.some((k) => d[k] < 25))
+    throw Error("Conclua as três categorias e o ano letivo.");
+  return { ...d, level: d.level + 1, bonuses: [], Físico: 0, Mental: 0, Emocional: 0 };
 }
-export function etmosSummary(d:Etmos){
- const max=limits(d);
- return "Ferimentos "+d.wounds+"/"+max.wounds+" · Estresse "+d.stress+"/"+max.stress+" · Empenho "+d.effort;
+export function etmosSummary(d: Etmos) {
+  const max = limits(d);
+  return (
+    "Ferimentos " +
+    d.wounds +
+    "/" +
+    max.wounds +
+    " · Estresse " +
+    d.stress +
+    "/" +
+    max.stress +
+    " · Empenho " +
+    d.effort
+  );
 }
-export function cast(d:Etmos,rule:ReturnType<typeof casting>,roll:number|null){
- if(!rule.allowed || d.dead || d.wounds>limits(d).wounds) throw Error("Conjuração indisponível.");
- if(rule.check!==null && (roll===null || roll<2 || roll>12)) throw Error("Teste de fadiga necessário.");
- const failed=rule.check!==null && roll!==null && roll>rule.check;
- const lethal=failed && rule.check===d.Corpo+3;
- return {effect:!failed||lethal,data:{...d,dead:lethal,stress:d.stress+rule.cost,exceeded:d.exceeded||rule.exceed}};
+export function cast(d: Etmos, rule: ReturnType<typeof casting>, roll: number | null) {
+  if (!rule.allowed || d.dead || d.wounds > limits(d).wounds) throw Error("Conjuração indisponível.");
+  if (rule.check !== null && (roll === null || roll < 2 || roll > 12))
+    throw Error("Teste de fadiga necessário.");
+  const failed = rule.check !== null && roll !== null && roll > rule.check;
+  const lethal = failed && rule.check === d.Corpo + 3;
+  return {
+    effect: !failed || lethal,
+    data: { ...d, dead: lethal, stress: d.stress + rule.cost, exceeded: d.exceeded || rule.exceed },
+  };
 }
-export function tradeQuotas(d:Etmos,proezas:boolean){
- const q=quotas(d);
- const actions=q.actions-d.actions.length,objects=q.objects-d.objects.length;
- return proezas && actions>=0 && objects>=0 && q.traits-d.traits.length===objects &&
-  d.rudiments.length===2+actions+objects && new Set(d.rudiments).size===d.rudiments.length;
+export function tradeQuotas(d: Etmos, proezas: boolean) {
+  const q = quotas(d);
+  const actions = q.actions - d.actions.length,
+    objects = q.objects - d.objects.length;
+  return (
+    proezas &&
+    actions >= 0 &&
+    objects >= 0 &&
+    q.traits - d.traits.length === objects &&
+    d.rudiments.length === 2 + actions + objects &&
+    new Set(d.rudiments).size === d.rudiments.length
+  );
 }

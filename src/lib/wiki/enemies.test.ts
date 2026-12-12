@@ -15,6 +15,15 @@ describe("presets de inimigos", () => {
       let health = 0;
       for (const tier of Object.keys(tiers) as EnemyTier[]) {
         const block = enemyPreset(system, tier);
+        if(system==="etmos"){
+          // As fichas-base são por criatura, sem multiplicador de perigo ou rolagem de dano.
+          expect(block.hpMax).toBe(7);
+          for(const action of block.attacks){
+            expect(action.damageFormula).toBe("");
+            expect(enemyRoll(system,"NPC",action.name,action.poolOrFormula)).toMatchObject({genMod:expect.any(Number)});
+          }
+          continue;
+        }
         expect(block.hpMax).toBeGreaterThan(health);
         health = block.hpMax;
         for (const a of block.attacks) {

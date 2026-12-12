@@ -32,6 +32,7 @@ import {
   subscribeInitiativeState,
 } from "@/lib/firebase/live";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
+import { etmosSummary, normalizeEtmos } from "@/lib/systems/etmos";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -64,6 +65,7 @@ const QUICK_CONDITIONS_BY_SYSTEM: Record<CampaignSystem, string[]> = {
     "Pressionado",
   ],
   beyonders: ["Ferido", "Sangrando", "Atordoado", "Vulnerável", "Caído", "Em agonia"],
+  etmos: ["Cansado","Exausto","Esgotado","Inconsciente"],
   generic: ["Ferido", "Sangrando", "Atordoado", "Vulnerável", "Caído", "Incapacitado"],
 };
 
@@ -87,6 +89,7 @@ function getCharacterLiveBadge(char: CharacterData, sys: CampaignSystem): string
     const cur = Math.max(0, total - assim.healthDamage);
     return `Saúde ${cur}/${total} · Det ${assim.determinationPoints} · Assim ${assim.assimilationPoints}`;
   }
+  if (sys === "etmos") return etmosSummary(normalizeEtmos(char.systemData));
   const gen = normalizeGenericData(char.systemData);
   const first = gen.resources[0];
   return first ? `${first.label} ${first.current}/${first.max}` : null;

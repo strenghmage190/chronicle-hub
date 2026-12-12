@@ -44,8 +44,7 @@ export function prepareInitiative(
       value = Number((entry.kind === "pc") === (method === "players"));
     else if (method === "roll" && system === "etmos" && c) {
       const d = normalizeEtmos(c.systemData);
-      tie = d.Corpo;
-      value = rollEtmos(tie + (d.practice.includes("Pronto para ação") ? 3 : 0), 6, rng).total;
+      value = rollEtmos(d.Corpo + (d.practice.includes("Pronto para ação") ? 3 : 0), 6, rng).total;
     }
     else if (method === "roll" && system === "generic") value = 1 + Math.floor(rng() * 20);
     else if (c && method !== "manual") {
@@ -73,7 +72,7 @@ export function prepareInitiative(
     .sort(
       (a, b) =>
         b.entry.initiative - a.entry.initiative ||
-        (system === "vtm_v5" && method === "sheet"
+        ((system === "vtm_v5" && method === "sheet") || (system==="etmos" && method==="roll")
           ? Number(b.entry.kind === "pc") - Number(a.entry.kind === "pc")
           : 0) ||
         b.tie - a.tie,

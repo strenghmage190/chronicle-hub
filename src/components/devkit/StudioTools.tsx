@@ -10,6 +10,7 @@ const folderRoots: Record<CampaignSystem, string> = {
   vtm_v20: "wod",
   assimilacao: "assimilacao",
   ordem_paranormal: "ordem",
+  etmos: "etmos",
   generic: "generic",
 };
 const normalize = (text: string) =>
@@ -67,6 +68,7 @@ export function AssetBrowser({
       vtm_v20: ["crimson-gothic"],
       ordem_paranormal: ["terminal-ecdise"],
       assimilacao: ["assimilacao"],
+  etmos: ["etmos"],
       generic: ["chronicle-obsidian", "dark-fantasy", "cyber-noir"],
     };
     return themes[system].includes(file.split(".")[0]);

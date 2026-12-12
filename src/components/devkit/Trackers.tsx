@@ -352,6 +352,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
         />
       </div>
     );
+  if (system === "etmos") return <EtmosPreview/>;
   if (system === "generic") return <FreeResources />;
   return (
     <div className="dk-stack">
@@ -435,4 +436,15 @@ function FreeResources() {
       onAdjust={(id, delta) => setData((current) => applyGenericResourceDelta(current, id, delta))}
     />
   );
+}
+
+import { initialEtmos,adjust as adjustEtmos } from "@/lib/systems/etmos";
+import { sampleEtmos } from "@/lib/systems/etmosLexicon";
+import { Meters } from "../character/etmos/Meters";
+import { Card } from "../character/etmos/Editor";
+function EtmosPreview(){
+ const critical=useStress()==="Alerta Crítico";
+ const [d,set]=useState({...initialEtmos(),...sampleEtmos,stress:critical?15:3,effort:2,wounds:critical?7:1});
+ return <div className="et-studio"><h3>Orador de Brasilis</h3><div className="et-row">{[d.actions[0],d.objects[0],d.traits[0]].map(t=><Card key={t} term={t}/>)}</div>
+ <Meters d={d} onAdjust={(k,n)=>set({...d,...adjustEtmos(d,k,n)})}/></div>
 }

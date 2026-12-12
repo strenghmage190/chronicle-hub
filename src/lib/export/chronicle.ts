@@ -1,3 +1,4 @@
+import { normalizeEtmos } from "@/lib/systems/etmos";
 import type { SharedChronicle } from "./sharedChronicle";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import type {
@@ -54,7 +55,10 @@ export function buildChronicleMarkdown(payload: CampaignExportPayload | SharedCh
   if (payload.characters.length > 0) {
     lines.push("## Personagens");
     for (const c of payload.characters) {
-      lines.push(`- **${c.name}** (${c.clan} · Jogador: ${c.playerName || "—"})`);
+      const etmos = (("system" in c && c.system) || payload.campaign.system) === "etmos";
+      const orator = etmos && "systemData" in c ? normalizeEtmos(c.systemData) : null;
+      const detail = orator ? `${orator.world} · Nível ${orator.level}` : etmos ? "Orador" : c.clan;
+      lines.push(`- **${c.name}** (${detail} · Jogador: ${c.playerName || "—"})`);
       if (c.concept) lines.push(`  - Conceito: ${c.concept}`);
     }
     lines.push("");

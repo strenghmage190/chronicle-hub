@@ -98,6 +98,11 @@ const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => 
 const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m => m.V20MiniSheet), { loading: LoadingSheet });
 const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
 const AssimilacaoMiniSheet = dynamic(() => import("./mini-sheets/AssimilacaoMiniSheet").then(m => m.AssimilacaoMiniSheet), { loading: LoadingSheet });
+import { adjust as adjustEtmos,normalizeEtmos } from "@/lib/systems/etmos";
+import { updateCampaignSettings as setEtmosOptions } from "@/lib/firebase/campaigns";
+import { requestDiceRoll as etmosRoll } from "@/lib/dice/dispatch";
+import { Meters as EtmosMeters } from "../character/etmos/Meters";
+const EtmosMini = dynamic(()=>import("./mini-sheets/EtmosMiniSheet").then(m=>m.EtmosMiniSheet),{loading:LoadingSheet});
 const GenericMiniSheet = dynamic(() => import("./mini-sheets/GenericMiniSheet").then(m => m.GenericMiniSheet), { loading: LoadingSheet });
 const BeyondersMiniSheet = dynamic(() => import("./mini-sheets/BeyondersMiniSheet").then(m => m.BeyondersMiniSheet), { loading: LoadingSheet });
 const AwardPreview = dynamic(() => import("./mini-sheets/BeyondersMiniSheet").then(m => m.AwardPreview));
@@ -154,6 +159,7 @@ export function SessionDashboard() {
       vtm_v20: "/images/themes/crimson-gothic.jpg",
       ordem_paranormal: "/images/ordem/papers/paper-page-01.webp",
       assimilacao: "/images/themes/assimilacao.jpg",
+  etmos: "/images/themes/etmos.svg",
       generic: "/images/themes/chronicle-obsidian.jpg",
     }[campaignSystem];
   const [grayFogMeeting, setGrayFogMeeting] = useState(false);
@@ -515,6 +521,8 @@ export function SessionDashboard() {
           {bar("Vontade",v.willpowerTemp,v.willpowerPerm,will,d => handleAdjustV20(id,"willpowerTemp",d))}
           {bar("Sangue",v.bloodPoolCurrent,v.bloodPoolMax,energy,d => handleAdjustV20(id,"blood",d))}</>;
       }
+      case "etmos": return <EtmosMeters d={normalizeEtmos(char.systemData)} proezas={campaign.etmosProezas}
+       onAdjust={(key,delta)=>adjustSystem(id,c=>({...c.systemData,...adjustEtmos(normalizeEtmos(c.systemData),key,delta)}))}/>;
       case "assimilacao": {
         const a = normalizeAssimilacaoData(char.systemData);
         const max = getTotalHealthMax(a.instincts.potencia,a.instincts.resolucao);
@@ -551,10 +559,10 @@ export function SessionDashboard() {
   const masterActions = (
         <div className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
           {!groupActions && openTrayAction}
-          <button disabled={!characters.length} onClick={openBulkXpModal}>
+          {campaignSystem!=="etmos" && <button disabled={!characters.length} onClick={openBulkXpModal}>
             <ShieldSealIcon kind="points" />
             {occult ? `Conceder ${unit}` : "Dar XP"}
-          </button>
+          </button>}
           <button onClick={() => openWhisperModal()}>
             <ShieldSealIcon kind="whisper" />
             Sussurro / Projetar
@@ -687,8 +695,17 @@ export function SessionDashboard() {
               ordem_paranormal: "Mesa da Ordo Realitas",
               assimilacao: "Escudo do Assimilador",
               beyonders: "Salão Sefirah",
+              etmos: "Santuário do Mestre",
               generic: "Escudo do Mestre",
             })[campaignSystem]}</h1>
+            {campaignSystem==="etmos"&&<details className="et-studio">
+             <summary>Guia de cena · {campaign.etmosProezas?"Proezas":"Livro-base"}</summary>
+             <p>Turno · até 10 m, uma interação e uma magia, ataque ou uso de objeto. Iniciativa por Corpo, jogadores antes dos NPCs em empate. Empate em disputa favorece o maior atributo e depois quem iniciou.</p>
+             <p>{campaign.etmosProezas?"DT fácil 6–8 · mediana 9–11 · árdua 12–16 · difícil 17+":"DT fácil 6 · mediana 7–10 · árdua 11–14 · difícil 15+"}</p>
+             <p>Uma reação por adversário até seu próximo turno. Magia de reação não fere e termina com a resposta. Contra ataque não mágico, limite a Trivial ou Regular, salvo Reflexos Mágicos.</p>
+             <p>Estresse por grau · 0 / 1 / 2 / 4 / 7. Ao concluir uma categoria, cada colega pode marcar um ponto em uma categoria à escolha.</p>
+             <label><input type="checkbox" disabled={campaign.storytellerId!==user?.uid} checked={!!campaign.etmosProezas} onChange={e=>void setEtmosOptions(campaign.id,{etmosProezas:e.target.checked}).catch(err=>pushToast({title:formatFirebaseError(err),variant:"error"}))}/> Módulo de Proezas para toda a campanha</label>
+            </details>}
             <p className="mt-1 text-sm text-zinc-200">
               {occult && "O Trono Acima da Névoa Cinza · "}
               {members.length} participantes · {characters.length} fichas · {npcs.length} NPCs
@@ -974,6 +991,9 @@ export function SessionDashboard() {
                       />
                     );
                   }
+                  if(charSystem==="etmos")return <EtmosMini key={char.id} char={char} campaignId={campaign.id} onSecret={onSecret} onWhisper={onWhisper}
+                    proezas={campaign.etmosProezas} roll={()=>etmosRoll({characterId:char.id,characterName:char.name,label:"Teste do Mestre",secret:true})}
+                    onAdjust={(key,delta)=>adjustSystem(char.id,c=>({...c.systemData,...adjustEtmos(normalizeEtmos(c.systemData),key,delta)}))}/>;
                   return (
                     <GenericMiniSheet
                       key={char.id}

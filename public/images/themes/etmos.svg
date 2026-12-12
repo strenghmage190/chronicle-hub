@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560">
+<defs>
+ <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.1" fill="#12151c"/></pattern>
+ <pattern id="cut" width="18" height="18" patternUnits="userSpaceOnUse"><path fill="#12151c" d="M0 0H5L18 18h-2Z"/></pattern>
+</defs>
+<rect width="1200" height="560" fill="#1b2a4a"/>
+<circle cx="970" cy="249" r="212" fill="#f2b830"/><circle cx="970" cy="249" r="205" fill="url(#dots)"/>
+<path fill="#2ea873" d="M0 368 510 330 440 325 1200 166V322L80 466Z"/>
+<path fill="#12151c" d="M0 160 85 128V290L120 287V380H191V320H236V360H280V217H303V178H309V220H340V382L485 315V410L720 387V296L753 253L775 294V399L868 390V325L932 291V400L1120 432V319L1200 289V560H0Z"/>
+<path fill="#e35336" d="M441 560Q516 350 844 397T1113 293Q1084 236 950 277L798 306 673 242 769 196 825 105 989 189Q1030 145 996 63Q1103 109 1100 202C1267 245 1213 548 904 493Q592 451 441 560"/>
+<path fill="#12151c" d="M714 244L850 217 762 258M806 182L903 192 843 217ZM934 170Q837 147 858 54Q886 114 923 102L919 17Q1025 116 934 170"/>
+<path fill="none" stroke="#f6e4bc" stroke-width="8" d="M617 462Q723 422 904 454T1156 332M945 446l28-40m8 43 34-51m10 41 30-42M909 257l37-54m-4 43 30-41m3 30 23-29"/>
+<path fill="url(#cut)" d="M0 0H595L380 165 0 217ZM0 474 1200 502V560H0Z"/>
+</svg>

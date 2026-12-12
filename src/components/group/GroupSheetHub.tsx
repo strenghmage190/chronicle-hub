@@ -350,7 +350,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
   return (
     <div className="group-sheet mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-24 sm:px-6"
-      data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : system === "generic" ? campaign.theme : "crimson-gothic"}>
+      data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : (system === "generic" || system === "etmos") ? campaign.theme : "crimson-gothic"}>
       <GroupSheetPicker campaignId={campaign.id} system={system} selected={sheet} onSelect={selectSheet}
         locked={editMode || saving} canCreate={isStoryteller} />
       <GroupHero campaign={campaign} sheet={activeSheet} label={sysMeta.groupSheetLabel}>
@@ -556,7 +556,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
         />
       )}
 
-      {(system === "ordem_paranormal" || system === "generic") && (
+      {(system === "ordem_paranormal" || system === "generic" || system === "etmos") && (
         <TeamGroupSheet
           system={system}
           sheet={activeSheet}

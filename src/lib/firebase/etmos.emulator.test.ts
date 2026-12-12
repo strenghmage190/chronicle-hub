@@ -1,44 +1,95 @@
-import type {User} from "firebase/auth";
-import {initializeApp,deleteApp} from "firebase/app";
-import {connectFirestoreEmulator,doc,getDocFromServer,getFirestore,updateDoc} from "firebase/firestore";
-import {expect,it,vi} from "vitest";
-import {createCampaign,joinCampaignByCode,updateCampaignSettings} from "./campaigns";
-import {createCharacter} from "./characters";
-import {logSecretDiceRoll} from "./dice";
-import {commitEtmos} from "./etmos";
-import {initialEtmos,adjust} from "../systems/etmos";
-import {sampleEtmos} from "../systems/etmosLexicon";
-let db:ReturnType<typeof getFirestore>;
-vi.mock("./config",()=>({requireFirebaseDb:()=>db,getFirebaseDb:()=>db}));
-const host=process.env.FIRESTORE_EMULATOR_HOST;
-it.skipIf(!host)("Etmos · mesa, criação, módulo opcional, recursos concorrentes e histórico",async()=>{
- const url=new URL("http://"+host);
- expect(["127.0.0.1","localhost"]).toContain(url.hostname);
- function client(uid:string){
-  const app=initializeApp({projectId:"demo-vampiras"},uid);
-  const connection=getFirestore(app);
-  connectFirestoreEmulator(connection,url.hostname,+url.port,{mockUserToken:{sub:uid}});
-  return {app,connection,user:{uid,displayName:uid,email:uid+"@example.org"} as User};
- }
- const gm=client("etmos-gm"),player=client("etmos-player"),visitor=client("etmos-visitor");
- try{
-  db=gm.connection;
-  const {id,inviteCode}=await createCampaign(gm.user,{name:"Brasilis",system:"etmos",theme:"etmos-mural"});
-  await updateCampaignSettings(id,{etmosProezas:true});
-  const room=doc(db,"campaigns",id);
-  expect((await getDocFromServer(room)).get("etmosProezas")).toBe(true);
-  await expect(updateDoc(room,{system:"etmos-not-valid"})).rejects.toMatchObject({code:"permission-denied"});
-  db=player.connection;
-  await joinCampaignByCode(player.user,inviteCode);
-  await expect(updateCampaignSettings(id,{etmosProezas:false})).rejects.toMatchObject({code:"permission-denied"});
-  const char=await createCharacter({campaignId:id,userId:player.user.uid,name:"Rosa",playerName:"Cris",system:"etmos",clan:"Mundano",concept:"Orador",initialSystemData:{...initialEtmos(),...sampleEtmos}});
-  const log={system:"etmos" as const,rollerName:"Rosa",rollerUid:player.user.uid,label:"Corpo",summary:"2d6 + 2",details:{characterId:char},outcome:"success",rollType:"etmos_test"};
-  await Promise.all([commitEtmos(id,char,d=>adjust(d,"stress",2),log),commitEtmos(id,char,d=>adjust(d,"effort",1))]);
-  const path="campaigns/"+id+"/characters/"+char;
-  expect((await getDocFromServer(doc(gm.connection,path))).get("systemData")).toMatchObject({stress:2,effort:1,traits:sampleEtmos.traits});
-  await expect(getDocFromServer(doc(visitor.connection,path))).rejects.toMatchObject({code:"permission-denied"});
-  db=gm.connection;
-  const secret=await logSecretDiceRoll(id,{...log,rollerUid:gm.user.uid});
-  await expect(getDocFromServer(doc(player.connection,"campaigns",id,"secretDiceLogs",secret))).rejects.toMatchObject({code:"permission-denied"});
- }finally{await Promise.all([gm,player,visitor].map(c=>deleteApp(c.app)))}
-},30000);
+import type { User } from "firebase/auth";
+import { initializeApp, deleteApp } from "firebase/app";
+import {
+  connectFirestoreEmulator,
+  doc,
+  getDocFromServer,
+  getFirestore,
+  updateDoc,
+} from "firebase/firestore";
+import { expect, it, vi } from "vitest";
+import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
+import { createCharacter } from "./characters";
+import { logSecretDiceRoll } from "./dice";
+import { commitEtmos } from "./etmos";
+import { initialEtmos, adjust } from "../systems/etmos";
+import { sampleEtmos } from "../systems/etmosLexicon";
+let db: ReturnType<typeof getFirestore>;
+vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+it.skipIf(!host)(
+  "Etmos · mesa, criação, módulo opcional, recursos concorrentes e histórico",
+  async () => {
+    const url = new URL("http://" + host);
+    expect(["127.0.0.1", "localhost"]).toContain(url.hostname);
+    function client(uid: string) {
+      const app = initializeApp({ projectId: "demo-vampiras" }, uid);
+      const connection = getFirestore(app);
+      connectFirestoreEmulator(connection, url.hostname, +url.port, { mockUserToken: { sub: uid } });
+      return { app, connection, user: { uid, displayName: uid, email: uid + "@example.org" } as User };
+    }
+    const gm = client("etmos-gm"),
+      player = client("etmos-player"),
+      visitor = client("etmos-visitor");
+    try {
+      db = gm.connection;
+      const { id, inviteCode } = await createCampaign(gm.user, {
+        name: "Brasilis",
+        system: "etmos",
+        theme: "etmos-mural",
+      });
+      await updateCampaignSettings(id, { etmosProezas: true });
+      const room = doc(db, "campaigns", id);
+      expect((await getDocFromServer(room)).get("etmosProezas")).toBe(true);
+      await expect(updateDoc(room, { system: "etmos-not-valid" })).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      db = player.connection;
+      await joinCampaignByCode(player.user, inviteCode);
+      await expect(updateCampaignSettings(id, { etmosProezas: false })).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      const char = await createCharacter({
+        campaignId: id,
+        userId: player.user.uid,
+        name: "Rosa",
+        playerName: "Cris",
+        system: "etmos",
+        clan: "Mundano",
+        concept: "Orador",
+        initialSystemData: { ...initialEtmos(), ...sampleEtmos },
+      });
+      const log = {
+        system: "etmos" as const,
+        rollerName: "Rosa",
+        rollerUid: player.user.uid,
+        label: "Corpo",
+        summary: "2d6 + 2",
+        details: { characterId: char },
+        outcome: "success",
+        rollType: "etmos_test",
+      };
+      await Promise.all([
+        commitEtmos(id, char, (d) => adjust(d, "stress", 2), log),
+        commitEtmos(id, char, (d) => adjust(d, "effort", 1)),
+      ]);
+      const path = "campaigns/" + id + "/characters/" + char;
+      expect((await getDocFromServer(doc(gm.connection, path))).get("systemData")).toMatchObject({
+        stress: 2,
+        effort: 1,
+        traits: sampleEtmos.traits,
+      });
+      await expect(getDocFromServer(doc(visitor.connection, path))).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      db = gm.connection;
+      const secret = await logSecretDiceRoll(id, { ...log, rollerUid: gm.user.uid });
+      await expect(
+        getDocFromServer(doc(player.connection, "campaigns", id, "secretDiceLogs", secret)),
+      ).rejects.toMatchObject({ code: "permission-denied" });
+    } finally {
+      await Promise.all([gm, player, visitor].map((c) => deleteApp(c.app)));
+    }
+  },
+  30000,
+);

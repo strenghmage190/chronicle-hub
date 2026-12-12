@@ -15,6 +15,7 @@ const labels = {
   assimilacao: { noun: "Refúgio", add: "Novo refúgio", plural: "Refúgios" },
   ordem_paranormal: { noun: "Base", add: "Nova base", plural: "Bases" },
   beyonders: { noun: "Organização", add: "Nova organização", plural: "Organizações" },
+  etmos: { noun:"Santuário", add:"Novo santuário", plural:"Santuários" },
   generic: { noun: "Grupo", add: "Novo grupo", plural: "Grupos" },
 } satisfies Record<CampaignSystem, typeof coterie>;
 

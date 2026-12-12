@@ -20,6 +20,7 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { getSystemMeta } from "@/lib/systems/catalog";
+import { etmosSummary,normalizeEtmos } from "@/lib/systems/etmos";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { normalizeV20Data } from "@/lib/systems/v20";
@@ -287,7 +288,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
               </p>
             ) : (
               <p className="text-xs font-medium text-[var(--text-secondary)]">
-                {charSystem === "beyonders" ? (beyondersPathway ?? <BeyondersSheetBadge campaignId={campaignId} characterId={char.id} ownerId={char.userId} field="pathway" />) : [genericData?.archetype || "Personagem", genericData?.levelLabel].filter(Boolean).join(" · ")}
+                {charSystem === "etmos" ? normalizeEtmos(char.systemData).world+" · Nível "+normalizeEtmos(char.systemData).level : charSystem === "beyonders" ? (beyondersPathway ?? <BeyondersSheetBadge campaignId={campaignId} characterId={char.id} ownerId={char.userId} field="pathway" />) : [genericData?.archetype || "Personagem", genericData?.levelLabel].filter(Boolean).join(" · ")}
               </p>
             )}
 
@@ -440,6 +441,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2 text-center">
+            {charSystem === "etmos" && <span className="col-span-3 text-xs">{etmosSummary(normalizeEtmos(char.systemData))}</span>}
             {(genericData?.resources ?? []).slice(0, 3).map((res) => (
               <div
                 key={res.id}
