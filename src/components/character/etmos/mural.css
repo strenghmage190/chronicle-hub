@@ -1,0 +1,570 @@
+@font-face {
+  font-family: Staatliches;
+  src: url("/fonts/staatliches/staatliches-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+.ritual-studio[data-edition="etmos"] {
+  --paper: #ffe7b6;
+  --coal: #101923;
+  --sun: #ffc446;
+  --spray: #ff6841;
+  --mint: #61dfb0;
+  --display: Staatliches, Impact, sans-serif;
+  --ritual-title: var(--display);
+  --btn-top: var(--spray);
+  --btn-bottom: var(--spray);
+  --btn-ink: var(--coal);
+  .studio-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 12px;
+  }
+  .studio-heading h2,
+  .studio-bar h1 {
+    font: 400 clamp(32px, 4vw, 58px)/1 var(--display);
+    color: var(--paper);
+    letter-spacing: 0.02em;
+  }
+  .studio-bar h1 {
+    font-size: 26px;
+  }
+  .studio-heading .ritual-inscription {
+    color: var(--coal);
+    background: var(--mint);
+    padding: 7px 12px;
+    font: bold 13px monospace;
+    transform: rotate(-4deg);
+  }
+  .studio-heading:after {
+    content: "";
+    height: 22px;
+    flex: 1;
+    background: radial-gradient(var(--sun) 1px, transparent 1.6px) 0 0/7px 7px;
+    mask-image: linear-gradient(90deg, #000, transparent);
+  }
+  .studio-main {
+    padding-top: 18px;
+  }
+  .studio-card {
+    background: var(--coal);
+    border: 0;
+    border-radius: 0;
+  }
+  .studio-card-content {
+    padding: 12px;
+  }
+  .studio-card-content > .ritual-inscription {
+    display: none;
+  }
+  .studio-checklist button[aria-current="step"] {
+    background: #245444;
+    color: white;
+    border-inline-start: 5px solid var(--mint);
+  }
+  .studio-next {
+    border: 0;
+    border-radius: 0;
+    background: var(--spray);
+    box-shadow: none;
+    color: var(--coal);
+    font: 400 21px var(--display);
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+  }
+  .studio-next:before,
+  .print-tabs button:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--sun);
+    clip-path: polygon(0 7%, 95% 0, 89% 15%, 100% 9%, 98% 70%, 90% 76%, 100% 82%, 1% 100%);
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.23s ease-out;
+    z-index: -1;
+  }
+  .studio-next:enabled:is(:hover, :focus-visible):before,
+  .print-tabs button[aria-pressed="true"]:before {
+    transform: scaleX(1);
+  }
+  .print-studio {
+    position: relative;
+    isolation: isolate;
+    padding: clamp(12px, 1.5vw, 22px);
+    border: 0;
+    background: linear-gradient(135deg, #212d42, #111923 70%);
+    gap: 14px;
+    box-shadow: 0 5px 20px #0004;
+  }
+  .print-studio:before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 0;
+    right: 0;
+    height: 9px;
+    background: var(--spray);
+    clip-path: polygon(
+      0 22%,
+      18% 51%,
+      21% 0,
+      36% 36%,
+      73% 0,
+      71% 30%,
+      100% 11%,
+      85% 70%,
+      90% 91%,
+      33% 74%,
+      3% 100%
+    );
+    transform-origin: left;
+  }
+  .print-guide {
+    font: 600 15px/1.4 system-ui;
+    color: var(--paper);
+    margin: 0;
+  }
+  .print-fields,
+  .print-id {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+  .print-id {
+    grid-template-columns: 1fr 1fr;
+  }
+  .print-id > :nth-child(n + 3) {
+    grid-column: 1/-1;
+  }
+  .print-id summary {
+    font-weight: bold;
+    cursor: pointer;
+    color: var(--mint);
+    padding-block: 9px;
+    min-height: 44px;
+  }
+  .print-studio label {
+    color: var(--paper);
+  }
+  .print-studio :is(input:not([type="checkbox"], [type="file"]), select, textarea) {
+    background: #0d1623;
+    color: white;
+    border: 0;
+    border-bottom: 2px solid var(--mint);
+    outline-offset: 2px;
+  }
+  .print-studio textarea {
+    min-height: 74px;
+  }
+  .print-studio input:focus,
+  .print-studio textarea:focus {
+    background: #142138;
+    border-color: var(--sun);
+  }
+  .print-studio button {
+    border-radius: 0;
+    color: var(--paper);
+    line-height: 1.18;
+    min-height: 44px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .print-studio button[aria-pressed="true"]:before {
+    content: none;
+  }
+  .print-tabs,
+  .print-hand,
+  .print-tools {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .print-tabs button {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    padding: 9px 10px;
+    text-align: center;
+    background: var(--coal);
+    border: 1px solid #8291a0;
+    font: 400 21px/1.1 var(--display);
+  }
+  .print-tabs button[aria-pressed="true"] {
+    color: var(--coal);
+    background: transparent;
+    border-color: transparent;
+  }
+  .print-tabs button[aria-pressed="true"]:before {
+    content: "";
+  }
+  .print-picker {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+  .print-tools {
+    justify-content: space-between;
+  }
+  .print-tools strong {
+    font: 400 22px/1.1 var(--display);
+    color: var(--mint);
+  }
+  .print-tools label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .print-tools input[type="search"] {
+    max-width: 220px;
+  }
+  .print-hand button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #164c42;
+    border: 1px solid var(--mint);
+    color: white;
+  }
+  .print-hand svg,
+  .print-stickers svg {
+    flex: none;
+  }
+  .print-stickers,
+  .print-deck {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(172px, 100%), 1fr));
+  }
+  .print-stickers button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    background: var(--paper);
+    color: var(--coal);
+    border: none;
+    font: 600 14px/1.25 system-ui;
+    clip-path: polygon(0 4%, 85% 0, 87% 4%, 100% 0, 99% 89%, 93% 100%, 19% 96%, 16% 100%, 0 97%);
+  }
+  .print-stickers svg {
+    color: #a33119;
+  }
+  .print-stickers button:nth-child(3n) svg {
+    color: #126249;
+  }
+  .print-stickers button[aria-pressed="true"] {
+    background: var(--mint);
+    color: var(--coal);
+  }
+  .print-stickers button[aria-pressed="true"] svg {
+    color: var(--coal);
+    stroke-width: 4;
+  }
+  .print-stickers button:is(:hover, :focus-visible) {
+    background: var(--sun);
+    color: var(--coal);
+    transform: rotate(-1deg);
+  }
+  .print-stickers button:focus-visible {
+    box-shadow: inset 0 0 0 4px var(--spray);
+  }
+  .print-deck {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    align-items: stretch;
+  }
+  .print-deck button {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 7px 4px;
+    text-align: center;
+    align-content: start;
+    background: #0a1019;
+    border: 1px solid #435164;
+    font: 400 18px/1.1 var(--display);
+  }
+  .print-deck img {
+    width: 94px;
+    aspect-ratio: 112/165;
+    object-fit: contain;
+    transition: transform 0.22s ease;
+  }
+  .print-deck button:is(:hover, :focus-visible) img {
+    transform: translateY(-5px) rotate(-4deg) scale(1.05);
+  }
+  .print-deck button[aria-pressed="true"] {
+    border: 2px solid var(--mint);
+    background: #164238;
+    color: white;
+    padding: 6px 3px;
+  }
+  .print-deck svg {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    background: var(--mint);
+    color: var(--coal);
+    stroke-width: 4;
+    transform: rotate(6deg);
+  }
+  .print-poster {
+    padding: 12px 13px 19px;
+    color: var(--coal);
+    background: linear-gradient(110deg, #fff3ce, transparent 60%), #f5d9a0;
+    text-align: center;
+    overflow-wrap: anywhere;
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 98%,
+      96% 99%,
+      83% 98%,
+      73% 100%,
+      52% 99%,
+      48% 98%,
+      30% 99%,
+      18% 98%,
+      8% 100%,
+      0 99%
+    );
+  }
+  .print-poster .print-art {
+    display: block;
+    width: 100%;
+    aspect-ratio: 400/210;
+    object-fit: cover;
+    margin: 6px 0;
+  }
+  .print-poster h3 {
+    font: 400 clamp(28px, 2.5vw, 40px)/1 var(--display);
+    color: var(--coal);
+    margin: 9px 0;
+    letter-spacing: 0.02em;
+  }
+  .print-poster p {
+    color: var(--coal);
+    font: 600 14px/1.3 system-ui;
+    margin: 7px 0;
+  }
+  .print-cover strong {
+    display: inline-block;
+    padding: 2px 12px;
+    background: var(--coal);
+    color: var(--paper);
+    transform: rotate(-3deg);
+    font: 400 18px var(--display);
+    margin-bottom: 8px;
+  }
+  .print-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-block: 2px solid;
+    padding: 4px 0;
+    font: 400 17px/1.2 var(--display);
+  }
+  .print-line b {
+    color: #952513;
+  }
+  .print-full {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 20px;
+    align-items: center;
+  }
+  .print-spread {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .print-spread img {
+    width: 17%;
+    max-width: 64px;
+    object-fit: contain;
+    aspect-ratio: 112/165;
+  }
+  .print-spread img:nth-child(odd) {
+    rotate: -4deg;
+  }
+  @media (max-width: 700px) {
+    .print-full,
+    .print-id {
+      grid-template-columns: 1fr;
+    }
+    .print-stickers,
+    .print-deck {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .print-stickers button {
+      font-size: 13px;
+      padding: 8px;
+      gap: 4px;
+    }
+    .print-tabs button {
+      font-size: 17px;
+      padding: 6px;
+      flex-basis: 82px;
+    }
+    .print-studio {
+      padding: 10px;
+    }
+    .print-tools label {
+      flex: 1 1 100%;
+    }
+    .print-tools input[type="search"] {
+      max-width: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-fx="off"]) .print-studio:not([data-fx="off"] *) {
+    animation: et-paste 0.32s ease-out;
+  }
+  html:not([data-fx="off"]) .print-studio:not([data-fx="off"] *):before {
+    animation: et-stroke 0.55s ease-out;
+  }
+  html:not([data-fx="off"])
+    :is(
+      .print-spread img,
+      .print-hand button,
+      .print-deck svg,
+      .print-stickers button[aria-pressed="true"] svg
+    ):not([data-fx="off"] *) {
+    animation: et-stamp 0.26s ease-out;
+  }
+}
+@keyframes et-paste {
+  from {
+    opacity: 0.3;
+    transform: translateY(8px);
+  }
+}
+@keyframes et-stroke {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes et-stamp {
+  from {
+    opacity: 0.2;
+    transform: scale(1.28) rotate(-10deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ritual-studio[data-edition="etmos"]
+    :is(.print-deck button img, .print-tabs button:before, .studio-next:before) {
+    transition: none;
+    transform: none;
+  }
+}
+[data-fx="off"]
+  .ritual-studio[data-edition="etmos"]
+  :is(.print-deck button img, .print-tabs button:before, .studio-next:before) {
+  transition: none;
+}
+.ritual-studio[data-edition="etmos"] {
+  .print-fixed {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 5px 0;
+    background: #1b2638;
+  }
+  .print-stickers button,
+  .print-deck button {
+    scroll-margin-top: 85px;
+  }
+  .print-studio button:disabled {
+    opacity: 0.68;
+    cursor: default;
+  }
+  .print-stickers button:disabled {
+    background: #b8b7a8;
+  }
+  .print-proof {
+    padding: 18px 4px;
+    color: var(--paper);
+    overflow-wrap: anywhere;
+  }
+  .print-proof strong {
+    font: 400 30px var(--display);
+  }
+  .print-proof p {
+    padding: 9px 0;
+    border-bottom: 1px dashed #eddfbb55;
+  }
+  .print-proof b {
+    display: inline-block;
+    font: 400 23px var(--display);
+    color: var(--mint);
+    border: 3px double;
+    padding: 7px;
+    transform: rotate(-6deg);
+    margin: 24px 0;
+  }
+  .print-tag {
+    font: 400 60px var(--display);
+    letter-spacing: -0.04em;
+    position: relative;
+    isolation: isolate;
+    transform: rotate(-8deg) skew(-11deg);
+    color: var(--paper);
+    text-shadow:
+      3px 4px var(--coal),
+      5px 6px var(--sun);
+    margin-bottom: 32px;
+  }
+  .print-tag span {
+    color: var(--mint);
+  }
+  .print-tag:before {
+    content: "";
+    position: absolute;
+    inset: 18% 0 -16%;
+    background: var(--spray);
+    clip-path: polygon(
+      0 34%,
+      18% 18%,
+      10% 0,
+      98% 16%,
+      88% 34%,
+      100% 33%,
+      84% 67%,
+      95% 69%,
+      72% 96%,
+      75% 76%,
+      6% 92%,
+      13% 78%,
+      0 70%,
+      15% 45%
+    );
+    z-index: -1;
+  }
+  .print-studio .print-deck button:disabled:hover img {
+    transform: none;
+  }
+  @media (max-width: 700px) {
+    .print-studio .print-tabs button {
+      font-size: 16px;
+    }
+    .print-fixed {
+      gap: 3px;
+    }
+    .print-studio .print-fixed button {
+      padding: 4px;
+      flex-basis: 0;
+    }
+    .print-studio .print-stickers button {
+      scroll-margin-top: 95px;
+    }
+  }
+}

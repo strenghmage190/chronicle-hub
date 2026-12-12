@@ -1,4 +1,5 @@
 "use client";
+import { PrintChoices } from "./Mural";
 import { useState } from "react";
 import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
 import {
@@ -51,19 +52,30 @@ const repeatable = [
   "Treinamento mágico",
   ...subjects,
 ];
+function cap(term: string) {
+  return ["Direção e montaria", "Expert corpo a corpo"].includes(term)
+    ? 2
+    : ["Treinamento mágico", "Artesão", "Expert em oratória"].includes(term)
+      ? 3
+      : Infinity;
+}
 export function Editor({
   data: d,
+  house = false,
   set,
   step,
   lineages,
   proezas,
 }: {
   data: Etmos;
+  house?: boolean;
   set: (d: Etmos) => void;
   step?: number;
   lineages?: string;
   proezas: boolean;
 }) {
+  const [tab, setTab] = useState(0);
+  const [category, setCategory] = useState(0);
   const [focus, setFocus] = useState("Ev Invocar");
   const custom = [
     ...new Set(
@@ -98,6 +110,15 @@ export function Editor({
           ? { extras: next.map((origin) => d.extras[d.origins.indexOf(origin)] || "") }
           : {}),
       });
+    if (step !== undefined)
+      return (
+        <PrintChoices
+          key={key}
+          {...{ terms, selected, update, label, count, cap, house }}
+          repeat={repeatable}
+          deck={step === 2}
+        />
+      );
     return (
       <fieldset key={key}>
         <legend>
@@ -131,13 +152,7 @@ export function Editor({
               key={term}
               disabled={
                 selected.includes(term) &&
-                (!repeatable.includes(term) ||
-                  selected.filter((x) => x === term).length >=
-                    (["Direção e montaria", "Expert corpo a corpo"].includes(term)
-                      ? 2
-                      : ["Treinamento mágico", "Artesão", "Expert em oratória"].includes(term)
-                        ? 3
-                        : Infinity))
+                (!repeatable.includes(term) || selected.filter((x) => x === term).length >= cap(term))
               }
             >
               {term}
@@ -148,20 +163,40 @@ export function Editor({
     );
   };
   return (
-    <div className="et-studio">
+    <div className={step === undefined ? "et-studio" : "print-fields"}>
       {(step === undefined || step === 0) && (
         <>
-          <label>
-            Mundo de origem
-            <select
-              value={d.world}
-              onChange={(e) => set({ ...d, world: e.target.value, origins: [], extras: [] })}
-            >
+          {step === undefined ? (
+            <>
+              {" "}
+              <label>
+                Mundo de origem
+                <select
+                  value={d.world}
+                  onChange={(e) => set({ ...d, world: e.target.value, origins: [], extras: [] })}
+                >
+                  {worlds.map((w) => (
+                    <option key={w}>{w}</option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : (
+            <div className="print-tabs" role="group" aria-label="Mundo de origem">
               {worlds.map((w) => (
-                <option key={w}>{w}</option>
+                <button
+                  type="button"
+                  key={w}
+                  aria-pressed={d.world === w}
+                  onClick={() => {
+                    if (d.world !== w) set({ ...d, world: w, origins: [], extras: [] });
+                  }}
+                >
+                  {w}
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          )}
           {group("origins")}
           {d.origins.map(
             (o, i) =>
@@ -212,8 +247,28 @@ export function Editor({
               </label>
             ))}
           </div>
-          {group("practice")}
-          {group("theory")}
+          {step === undefined ? (
+            <>
+              {group("practice")}
+              {group("theory")}
+            </>
+          ) : (
+            <>
+              <div className="print-tabs print-fixed">
+                {(["practice", "theory"] as const).map((k, i) => (
+                  <button
+                    type="button"
+                    key={k}
+                    aria-pressed={category === i}
+                    onClick={() => setCategory(i)}
+                  >
+                    {labels[k]} · {d[k].length}/{quotas(d)[k]}
+                  </button>
+                ))}
+              </div>
+              {group(category ? "theory" : "practice")}
+            </>
+          )}
           {skills(d).includes("Artesão") && (
             <label>
               Especialização de Artesão
@@ -237,14 +292,29 @@ export function Editor({
       )}
       {(step === undefined || step === 2) && (
         <>
-          <div className="et-specimen">
-            <Card term={focus} />
-            <div>
-              <b>Cartas de palavras</b>
-              <p>Una uma função e um objeto. Características refinam o efeito.</p>
-            </div>
-          </div>
-          {partitions.slice(3).map(group)}
+          {step === undefined ? (
+            <>
+              <div className="et-specimen">
+                <Card term={focus} />
+                <div>
+                  <b>Cartas de palavras</b>
+                  <p>Una uma função e um objeto. Características refinam o efeito.</p>
+                </div>
+              </div>
+              {partitions.slice(3).map(group)}
+            </>
+          ) : (
+            <>
+              <div className="print-tabs print-fixed">
+                {partitions.slice(3).map((k, i) => (
+                  <button type="button" key={k} aria-pressed={tab === i} onClick={() => setTab(i)}>
+                    {labels[k]} · {d[k].length}/{quotas(d)[k]}
+                  </button>
+                ))}
+              </div>
+              {group(partitions[3 + tab])}
+            </>
+          )}
           {skills(d)
             .filter((x) => x === "Expert em oratória")
             .map((_, i, list) => (

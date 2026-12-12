@@ -1,0 +1,245 @@
+"use client";
+import { useState } from "react";
+import {
+  Feather,
+  Compass,
+  Camera,
+  Orbit,
+  GraduationCap,
+  Footprints,
+  Gem,
+  Library,
+  Lightbulb,
+  Shield,
+  Bike,
+  Brush,
+  Eye,
+  Leaf,
+  Sparkles,
+  Ear,
+  Moon,
+  Bird,
+  Sun,
+  BookOpen,
+  Hand,
+  Check,
+  Search,
+  Star,
+  X,
+} from "lucide-react";
+import { attributes, limits, quotas, type Etmos } from "@/lib/systems/etmos";
+import { cardArt, skills } from "@/lib/systems/etmosLexicon";
+const symbols: Record<string, typeof Sun> = {
+  Viajado: Compass,
+  "Memória fotográfica": Camera,
+  "Criado em dois mundos": Orbit,
+  "Aluno modelo": GraduationCap,
+  Atleta: Footprints,
+  "Berço de ouro": Gem,
+  "Ensino formal mundano": Library,
+  "Inteligência das ruas": Lightbulb,
+  "Treinamento formal em combate": Shield,
+  Piloto: Bike,
+  Artista: Brush,
+  Perspicácia: Eye,
+  Herbologia: Leaf,
+  Dedicado: Star,
+  "Afinidade natural": Leaf,
+  "Audição sensível": Ear,
+  "Visão no escuro": Moon,
+  Voo: Bird,
+  "Charme fantástico": Sparkles,
+};
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+export function PrintChoices({
+  terms,
+  house,
+  selected,
+  update,
+  label,
+  count,
+  deck,
+  repeat,
+  cap,
+}: {
+  terms: string[];
+  house: boolean;
+  selected: string[];
+  update: (next: string[]) => void;
+  label: string;
+  count: number;
+  deck: boolean;
+  repeat: string[];
+  cap: (term: string) => number;
+}) {
+  const [query, search] = useState("");
+  const visible = terms.filter((term) => fold(term).includes(fold(query)));
+  const remove = (i: number) => update(selected.filter((_, j) => j !== i));
+  return (
+    <section className="print-picker" aria-label={label}>
+      <div className="print-tools">
+        <strong aria-live="polite">
+          {label} · {selected.length}/{count}
+        </strong>
+        {terms.length > 12 && (
+          <label>
+            <Search size={16} />
+            <input
+              type="search"
+              aria-label={"Buscar " + label}
+              placeholder={deck ? "Nome ou sílaba" : "Buscar habilidade"}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+        )}
+      </div>
+      {selected.length > 0 && (
+        <div className="print-hand">
+          {selected.map((s, i) => (
+            <button key={i} type="button" aria-label={"Remover " + s} onClick={() => remove(i)}>
+              {s}
+              <X size={15} />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={deck ? "print-deck" : "print-stickers"}>
+        {visible.map((term) => {
+          const n = selected.filter((t) => t === term).length;
+          const canRepeat = repeat.includes(term) && n < cap(term);
+          const full = !house && selected.length >= count;
+          const toggle = n > 0 && (!canRepeat || full);
+          const Icon = n
+            ? Check
+            : (symbols[term] ??
+              (label === "Teórica"
+                ? BookOpen
+                : label === "Prática"
+                  ? Hand
+                  : label === "Origem"
+                    ? Sun
+                    : Feather));
+          return (
+            <button
+              key={term}
+              disabled={full && !n}
+              type="button"
+              aria-label={(toggle ? "Retirar " : "Adicionar ") + term}
+              aria-pressed={!!n}
+              onClick={() => (toggle ? remove(selected.indexOf(term)) : update([...selected, term]))}
+            >
+              {deck ? (
+                <>
+                  <img src={cardArt(term)} alt="" width="112" height="165" loading="lazy" />
+                  {!!n && <Check />}
+                </>
+              ) : (
+                <Icon size={18} />
+              )}
+              <span>{term}</span>
+              {!!n && canRepeat && (
+                <b>
+                  ×{n} {!full && "+"}
+                </b>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {!visible.length && (
+        <button type="button" onClick={() => search("")}>
+          Sem resultados · limpar busca
+        </button>
+      )}
+    </section>
+  );
+}
+export function Proof({ d, player, ready }: { d: Etmos; player: string; ready: boolean }) {
+  return (
+    <section className="print-proof">
+      <div className="print-tag" aria-hidden="true">
+        Brasil<span>is</span>
+      </div>
+      <strong>{player || "Jogador"}</strong>
+      <p>{d.world} · Nível 1</p>
+      <p>{d.origins.length} traços de origem</p>
+      <p>
+        {d.practice.length} práticas · {d.theory.length} teóricas
+      </p>
+      <p>{d.actions.length + d.objects.length + d.traits.length} cartas no grimório</p>
+      <b>{ready ? "Pronto para a mesa" : "Em revisão"}</b>
+    </section>
+  );
+}
+export function Poster({
+  d,
+  name,
+  concept,
+  avatar,
+  proezas,
+  full = false,
+}: {
+  d: Etmos;
+  name: string;
+  concept: string;
+  avatar: string | null;
+  proezas: boolean;
+  full?: boolean;
+}) {
+  const words = [...d.actions, ...d.objects, ...d.traits],
+    q = quotas(d);
+  const list = [
+    ...skills(d),
+    ...d.rudiments,
+    ...d.oral,
+    d.specialty,
+    d.extras[d.origins.indexOf("Afinidade natural")],
+  ].filter(Boolean);
+  return (
+    <article className={"print-poster" + (full ? " print-full" : "")}>
+      <div className="print-cover">
+        <div className="print-line">
+          <Star size={15} fill="currentColor" /> Brasilis · Orador 01{" "}
+          <Star size={15} fill="currentColor" />
+        </div>
+        <img className="print-art" src={avatar || "/images/etmos/tucano.svg"} alt="" />
+        <h3>{name.trim() || "Novo orador"}</h3>
+        {concept && <p>{concept}</p>}
+        <strong>{d.world}</strong>
+      </div>
+      <div className="print-info">
+        <div className="print-line">
+          {attributes.map((a) => (
+            <span key={a}>
+              {a} <b>{d[a]}</b>
+            </span>
+          ))}
+        </div>
+        <p>
+          Ferimentos 0/{limits(d).wounds} · Estresse 0/{limits(d, proezas).stress}
+        </p>
+        {d.origins.length > 0 && <p>{d.origins.join(" • ")}</p>}
+        {d.totem && <p>Totem · {d.totem}</p>}
+        {list.length > 0 && <p>{list.join(" • ")}</p>}
+        <div className="print-line">
+          Grimório{" "}
+          <span>
+            {words.length} / {q.actions + q.objects + q.traits}
+          </span>
+        </div>
+        <div className="print-spread">
+          {words.map((w) => (
+            <img key={w} src={cardArt(w)} alt={w} title={w} />
+          ))}
+        </div>
+        {full && <p>{words.join(" • ")}</p>}
+      </div>
+    </article>
+  );
+}

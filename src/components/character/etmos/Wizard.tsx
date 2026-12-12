@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
-import { initialEtmos, creationErrors, limits, attributes } from "@/lib/systems/etmos";
-import { sampleEtmos, trainingErrors, skills } from "@/lib/systems/etmosLexicon";
+import { initialEtmos, creationErrors } from "@/lib/systems/etmos";
+import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
 import { createCharacter } from "@/lib/firebase/characters";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import type { Campaign } from "@/lib/v5/types";
+import { Poster, Proof } from "./Mural";
+import "./mural.css";
 import { Editor } from "./Editor";
 
 const steps = ["Origem", "Formação", "Grimório", "Revisão"].map((label, i) => ({ id: String(i), label }));
@@ -67,31 +69,7 @@ export default function Wizard(p: {
       setBusy(false);
     }
   }
-  const review = (
-    <div className="et-studio">
-      <small>BRASILIS · 01 / ORADOR</small>
-      <h3>{name || "Novo orador"}</h3>
-      <p>
-        {d.world} · {d.origins.join(" · ")}
-      </p>
-      <p>{attributes.map((k) => k + " " + d[k]).join(" · ")}</p>
-      <p>
-        Ferimentos 0/{limits(d, proezas).wounds} · Estresse 0/{limits(d, proezas).stress}
-      </p>
-      <p>
-        {[
-          ...skills(d),
-          ...d.rudiments,
-          ...d.oral,
-          d.specialty,
-          d.extras[d.origins.indexOf("Afinidade natural")],
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      <p>{[...d.actions, ...d.objects, ...d.traits].join(" · ")}</p>
-    </div>
-  );
+  const poster = { d, name, concept, avatar, proezas };
   return (
     <WizardShell
       open={p.open}
@@ -113,11 +91,25 @@ export default function Wizard(p: {
       submitLabel="Criar orador"
       onSubmit={submit}
       backdropUrl="/images/themes/etmos.svg"
-      livePreview={review}
+      livePreview={
+        quick || step === 3 ? <Proof d={d} player={player} ready={allowed} /> : <Poster {...poster} />
+      }
     >
-      <div className="et-studio">
+      <div className="et-studio print-studio" key={quick ? "quick" : step}>
+        {!quick && (
+          <p className="print-guide">
+            {
+              [
+                "Dê um nome ao orador e escolha dois traços de origem.",
+                "Distribua seis pontos. Cole duas habilidades de cada tipo. Use + para repetir e × para retirar.",
+                "Escolha as cartas do seu grimório. Toque de novo para retirar.",
+                "Confira o cartaz e registre o que leva para a rua.",
+              ][step]
+            }
+          </p>
+        )}
         {(quick || step === 0) && (
-          <>
+          <div className="print-id">
             <label>
               Nome
               <input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
@@ -135,21 +127,25 @@ export default function Wizard(p: {
                 onChange={(e) => setConcept(e.target.value)}
               />
             </label>
-            <ImageUpload
-              label="Retrato"
-              value={avatar}
-              onChange={setAvatar}
-              onUploadingChange={setUpload}
-            />
-          </>
+            <details>
+              <summary>Retrato {avatar ? "· trocar" : "· adicionar"}</summary>
+              <ImageUpload
+                label="Retrato"
+                value={avatar}
+                onChange={setAvatar}
+                onUploadingChange={setUpload}
+              />
+            </details>
+          </div>
         )}
         {quick ? (
           <>
             <p>Modelo pronto · Orador de elementos. Volte ao guiado para personalizar.</p>
-            {review}
+            <Poster {...poster} full />
           </>
         ) : (
           <Editor
+            house={house && p.isStoryteller}
             lineages={p.campaign.etmosLineages}
             data={data}
             set={set}
@@ -157,7 +153,7 @@ export default function Wizard(p: {
             proezas={proezas}
           />
         )}
-        {!quick && step === 3 && review}
+        {!quick && step === 3 && <Poster {...poster} full />}
         {error && <p role="alert">{error}</p>}
       </div>
     </WizardShell>
