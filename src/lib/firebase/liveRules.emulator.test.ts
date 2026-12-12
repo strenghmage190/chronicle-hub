@@ -2,6 +2,8 @@ import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator,
+  disableNetwork,
+  enableNetwork,
   doc,
   getDocFromServer,
   getFirestore,
@@ -12,6 +14,8 @@ import {
   deletePlayerWhisper,
   markPlayerWhisperRead,
   publishSoundtrack,
+  publishSpotlight,
+  subscribeSpotlight,
   publishWorldClock,
   sendPlayerWhisper,
 } from "./live";
@@ -111,3 +115,37 @@ it.skipIf(!host)(
   },
   30000
 );
+
+it.skipIf(!host)("separa a cena da mesa da mensagem individual", async () => {
+  const owner = client("scene-owner");
+  const recipient = client("scene-recipient");
+  const observer = client("scene-observer");
+  db = owner.connection;
+  const { id, inviteCode } = await createCampaign(owner.user, "Projeção");
+  for (const member of [recipient, observer]) {
+    db = member.connection;
+    await joinCampaignByCode(member.user, inviteCode);
+  }
+  db = owner.connection;
+  const scene = { kind: "custom" as const, triggeredBy: owner.user.uid };
+  await publishSpotlight(id, { ...scene, title: "Mesa" });
+  await publishSpotlight(id, { ...scene, title: "Individual", targetUid: recipient.user.uid });
+  db = recipient.connection;
+  const messages: Array<string | null> = [];
+  const stop = subscribeSpotlight(id, value => {
+    messages.push(value?.targetUid === recipient.user.uid ? value.title : null);
+  }, undefined, recipient.user.uid);
+  try {
+    await vi.waitFor(() => expect(messages).toContain("Individual"), { timeout: 5000 });
+    await disableNetwork(recipient.connection);
+    await vi.waitFor(() => expect(messages.at(-1)).toBeNull());
+    await enableNetwork(recipient.connection);
+    await vi.waitFor(() => expect(messages.at(-1)).toBe("Individual"), { timeout: 5000 });
+    const shared = await getDocFromServer(doc(observer.connection, "campaigns", id, "liveState", "spotlight"));
+    expect(shared.get("title")).toBe("Mesa");
+    await expect(getDocFromServer(doc(observer.connection, "campaigns", id, "whispers", recipient.user.uid)))
+      .rejects.toMatchObject({ code: "permission-denied" });
+  } finally {
+    stop();
+  }
+}, 30000);

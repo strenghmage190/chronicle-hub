@@ -906,7 +906,13 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
       {/* Realtime Handout Spotlight */}
       {campaign.system === "beyonders" && !isStoryteller && <BeyondersChallengeListener key={campaign.id + member.uid} campaignId={campaign.id} uid={member.uid} />}
-      <SpotlightOverlay campaignId={campaign.id} isStoryteller={isStoryteller} />
+      {user && user.uid === member.uid && (
+        <SpotlightOverlay
+          key={JSON.stringify([campaign.id, user.uid, isStoryteller])}
+          campaignId={campaign.id}
+          isStoryteller={isStoryteller}
+        />
+      )}
     </div>
   );
 }

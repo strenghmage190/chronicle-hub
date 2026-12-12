@@ -91,14 +91,20 @@ export function subscribeSpotlight(
 
   return onSnapshot(
     targetUid ? doc(db, "campaigns", campaignId, "whispers", targetUid) : doc(db, "campaigns", campaignId, "liveState", "spotlight"),
+    { includeMetadataChanges: true },
     (snap) => {
-      if (!snap.exists()) {
+      // A cached scene belongs to a previous authorization state. Wait for
+      // confirmation even if the server sends only a metadata change.
+      if (!snap.exists() || snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
         onData(null);
         return;
       }
-      onData({ ...snap.data(), ...(targetUid && {targetUid}) } as CampaignSpotlight);
+      onData({ ...snap.data(), targetUid: targetUid ?? null } as CampaignSpotlight);
     },
-    (err) => onError?.(err)
+    (err) => {
+      onData(null);
+      onError?.(err);
+    }
   );
 }
 
