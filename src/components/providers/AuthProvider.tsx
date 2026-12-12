@@ -3,6 +3,7 @@
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/config";
+import { clearCharacterCounts } from "@/lib/firebase/characterCounts";
 import { clearLiveStore } from "@/lib/firebase/liveStore";
 
 interface AuthContextValue {
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const nextUid = nextUser?.uid ?? null;
       if (prevUidRef.current !== null && prevUidRef.current !== nextUid) {
         clearLiveStore();
+        clearCharacterCounts();
       }
       prevUidRef.current = nextUid;
       setUser(nextUser);

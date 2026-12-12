@@ -17,7 +17,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import type { CompendiumItem } from "@/lib/compendium/schema";
-import { buildChronicleMarkdown, type CampaignExportPayload } from "@/lib/export/chronicle";
+import type { CampaignExportPayload } from "@/lib/export/chronicle";
 import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { CAMPAIGN_INVITE_PATTERN, generateInviteCode } from "@/lib/v5/rules";
@@ -39,7 +39,7 @@ import type {
   SessionEntry,
   TimelineEvent,
 } from "@/lib/v5/types";
-import { sharedChronicle, type SharedChronicle } from "@/lib/export/sharedChronicle";
+import type { SharedChronicle } from "@/lib/export/sharedChronicle";
 import { getFirebaseAuth, getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
 
@@ -478,7 +478,9 @@ export async function exportCampaignSnapshot(
     return { ...snap.data(), id: cId } as Campaign;
   }
 
-  const current = await currentCampaign();
+  const [current, { buildChronicleMarkdown }, { sharedChronicle }] = await Promise.all([
+    currentCampaign(), import("@/lib/export/chronicle"), import("@/lib/export/sharedChronicle"),
+  ]);
   if (!includeOwnerArchive) {
     async function read(name: string, ...filters: ReturnType<typeof where>[]) {
       const snapshot = await getDocsFromServer(query(collection(db, "campaigns", cId, name), ...filters));

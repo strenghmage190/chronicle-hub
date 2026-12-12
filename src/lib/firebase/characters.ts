@@ -14,7 +14,6 @@ import {
   arrayUnion,
   collection,
   doc,
-  getCountFromServer,
   increment,
   onSnapshot,
   orderBy,
@@ -71,27 +70,7 @@ import type {
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { getCachedSnapshot, subscribeCached } from "./liveStore";
 
-const COUNT_CACHE_TTL_MS = 60_000;
-const characterCountCache = new Map<string, { count: number; at: number }>();
-
-export async function getCampaignCharacterCount(campaignId: string): Promise<number | null> {
-  const cached = characterCountCache.get(campaignId);
-  if (cached && Date.now() - cached.at < COUNT_CACHE_TTL_MS) {
-    return cached.count;
-  }
-
-  const db = getFirebaseDb();
-  if (!db) return null;
-
-  try {
-    const snap = await getCountFromServer(collection(db, "campaigns", campaignId, "characters"));
-    const count = snap.data().count;
-    characterCountCache.set(campaignId, { count, at: Date.now() });
-    return count;
-  } catch {
-    return null;
-  }
-}
+import { rememberCharacterCount } from "./characterCounts";
 
 export async function createCharacter(params: {
   campaignId: string;
@@ -412,7 +391,7 @@ export function subscribeCampaignCharacters(
             ...(d.data() as Omit<CharacterData, "id">),
             avatarUrl: sanitizeImageUrl(d.get("avatarUrl")),
           }));
-          characterCountCache.set(campaignId, { count: items.length, at: Date.now() });
+          rememberCharacterCount(campaignId, items.length);
           emitData(items);
         },
         (err) => emitError(err)

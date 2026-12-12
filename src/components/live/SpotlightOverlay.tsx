@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { TarotSpread } from "@/components/dice/TarotOracle";
 import { Building2, Dna, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -10,6 +9,8 @@ import { clearSpotlight, subscribeSpotlight } from "@/lib/firebase/live";
 import { cn } from "@/lib/utils";
 import type { CampaignTheme } from "@/lib/systems/types";
 import type { CampaignSpotlight, SpotlightKind } from "@/lib/v5/types";
+
+const TarotSpread = dynamic(() => import("@/components/dice/TarotOracle").then(m => m.TarotSpread), { ssr: false });
 
 const MutationEmblem = dynamic(() =>
   import("@/components/rpg/MutationSpecimen").then((module) => module.MutationEmblem)

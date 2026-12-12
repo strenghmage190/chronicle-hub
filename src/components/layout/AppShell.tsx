@@ -1,6 +1,6 @@
 "use client";
 
-import { UserProfileModal } from "@/components/ui/UserProfileModal";
+
 
 import {
   BookOpen,
@@ -36,6 +36,8 @@ import type { AppearancePreview } from "@/components/layout/CampaignAppearanceMo
 import { CampaignBackdrop } from "@/components/layout/CampaignBackdrop";
 import { CampaignSwitcher } from "@/components/layout/CampaignSwitcher";
 import { OrnamentDivider } from "@/components/rpg";
+
+const UserProfileModal = dynamic(() => import("@/components/ui/UserProfileModal").then(m => m.UserProfileModal), { ssr: false });
 
 const QuickSearchModal = dynamic(
   () => import("@/components/layout/QuickSearchModal").then((m) => m.QuickSearchModal),
