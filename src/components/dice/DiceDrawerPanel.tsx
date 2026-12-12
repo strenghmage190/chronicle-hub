@@ -8,6 +8,7 @@ import { ResonanceOracle } from "./ResonanceOracle";
 import "../character/wizard/blood-ritual.css";
 import "../storyteller/session-tension.css";
 import "./assimilacao/assim-dice-tray.css";
+import "./v5/v5-dice-tray.css";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { normalizeV20Data, V20_ABILITIES } from "@/lib/systems/v20";
@@ -18,6 +19,8 @@ import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
 import { AssimTrayStepper } from "./assimilacao/AssimTrayStepper";
+import { V5PoolSelector } from "./v5/V5PoolSelector";
+import { V5TrayStepper } from "./v5/V5TrayStepper";
 import { AssimilationGlyph } from "./AssimilationGlyph";
 import { AssimilationAdaptationSpend } from "./AssimilationAdaptationSpend";
 import { spendableAssimilationSymbols } from "@/lib/systems/assimilationRollSymbols";
@@ -991,7 +994,7 @@ function StandardDiceDrawer({
           {/* Left Column: Controls + Visual Dice Tray */}
           <div
             className={cn(
-              system === "assimilacao"
+              system === "assimilacao" || system === "vtm_v5"
                 ? "flex min-h-0 flex-col overflow-hidden p-0"
                 : "flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-5 [&>*]:shrink-0",
               mobileTab !== "tray" && "hidden"
@@ -1007,201 +1010,460 @@ function StandardDiceDrawer({
               </div>
             )}
             {system === "vtm_v5" ? (
-              <>
-              {<div hidden={!oracle}>
-                <ResonanceOracle
-                  campaignId={campaign.id}
-                  uid={member.uid}
-                  canProject={isStoryteller}
-                  characterName={currentSheet?.name ?? characterName}
-                  onApplyResonance={currentSheet ? async (resonance) => {
-                    await updateCharacter(campaign.id, currentSheet.id, {
-                      systemData: {
-                        ...(currentSheet.systemData ?? {}),
-                        activeResonance: resonance,
-                      },
-                    });
-                    pushToast({
-                      title: `Ressonância ${resonance.humor} aplicada`,
-                      description: resonance.bonus,
-                      variant: "blood",
-                    });
-                  } : undefined}
-                />
-              </div>}
-              <div hidden={oracle || trayResult?.kind==="v5" && !trayResult.confirmed} className="space-y-3">
-                <h3 className="font-display text-lg">I · Construir a parada</h3>
-                <div className="blood-chips">{["Padrão","Despertar o Sangue","Frenesi","Remorso"].map(m=><button type="button" key={m} aria-pressed={v5Mode===m} onClick={()=>setV5Mode(m)}>{m}</button>)}</div>
-                {v5Mode!=="Padrão"?<div className="space-y-2">{v5Mode==="Frenesi"&&<label>Dificuldade <input type="number" min={1} max={15} value={v5Diff} onChange={e=>setV5Diff(Math.max(1,Math.min(15,Number(e.target.value))))}/></label>}<button type="button" className="blood-seal" disabled={rolling||(v5Mode==="Remorso"&&(!currentSheet || (!currentSheet.stains && !currentSheet.humanityImpaired)))||(v5Mode==="Frenesi"&&!currentSheet)} onClick={()=>v5Mode==="Despertar o Sangue"?void handleRouseCheck():void executeV5Roll()}>{v5Mode==="Despertar o Sangue"?"Testar o sangue · 1d10":v5Mode+" · "+resistancePool+"d10 normais"}</button>{v5Mode==="Remorso" && !currentSheet?.stains && !currentSheet?.humanityImpaired &&<p>O teste exige uma ficha com Manchas.</p>}</div>:<>
-                {options && (
-                  <div className="space-y-2.5">
-                    <fieldset className="rounded-lg border border-white/15 p-2.5">
-                      <legend className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Atributos (9)
-                      </legend>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {options.attrs.map((t) => (
-                          <button
-                            type="button"
-                            key={t.key}
-                            className="codex-filter justify-between px-2 py-1 text-xs"
-                            aria-pressed={t.key === attributeKey}
-                            onClick={() => chooseTraits(t.key, skillKey)}
-                          >
-                            <span className="truncate">{t.label}</span>
-                            <b className="font-mono-num shrink-0">{t.value}</b>
-                          </button>
-                        ))}
+              <div className="v5-tray-shell flex min-h-0 flex-1 flex-col overflow-hidden">
+                {oracle ? (
+                  <div className="v5-tray-body chronicle-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+                    <ResonanceOracle
+                      campaignId={campaign.id}
+                      uid={member.uid}
+                      canProject={isStoryteller}
+                      characterName={currentSheet?.name ?? characterName}
+                      onApplyResonance={currentSheet ? async (resonance) => {
+                        await updateCharacter(campaign.id, currentSheet.id, {
+                          systemData: {
+                            ...(currentSheet.systemData ?? {}),
+                            activeResonance: resonance,
+                          },
+                        });
+                        pushToast({
+                          title: `Ressonância ${resonance.humor} aplicada`,
+                          description: resonance.bonus,
+                          variant: "blood",
+                        });
+                      } : undefined}
+                    />
+                  </div>
+                ) : trayResult?.kind === "v5" || trayResult?.kind === "rouse" ? (
+                  <div className="v5-tray-body chronicle-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                          {trayResult.kind === "rouse" ? "Despertar o Sangue" : "II · O julgamento da Besta"}
+                        </p>
+                        <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                          {trayResult.kind === "rouse" ? "Teste de Sangue (Rouse Check)" : trayResult.label}
+                        </p>
                       </div>
-                    </fieldset>
-                    <fieldset className="rounded-lg border border-white/15 p-2.5">
-                      <legend className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        Perícias
-                      </legend>
-                      <div className="mb-2 flex flex-wrap gap-1">
-                        {([
-                          { id: "all", label: "Todas" },
-                          { id: "physical", label: "Físicas" },
-                          { id: "social", label: "Sociais" },
-                          { id: "mental", label: "Mentais" },
-                        ] as const).map((cat) => (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            aria-pressed={v5SkillCat === cat.id}
-                            onClick={() => setV5SkillCat(cat.id)}
-                            className={cn(
-                              "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
-                              v5SkillCat === cat.id
-                                ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
-                                : "border-white/15 text-[var(--text-muted)]"
-                            )}
-                          >
-                            {cat.label}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="vtm-scroll grid max-h-52 grid-cols-2 gap-1 overflow-y-auto pr-1 sm:grid-cols-3">
-                        {options.skills
-                          .filter((_, idx) =>
-                            v5SkillCat === "all"
-                              ? true
-                              : v5SkillCat === "physical"
-                                ? idx < 9
-                                : v5SkillCat === "social"
-                                  ? idx >= 9 && idx < 18
-                                  : idx >= 18
-                          )
-                          .map((t) => (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTrayResult(null);
+                          setWillpowerMode(false);
+                          setSelectedNormalIndices([]);
+                          setCompulsionModal(null);
+                        }}
+                        className="v5-new-roll-btn"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Nova rolagem
+                      </button>
+                    </div>
+
+                    <div
+                      className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
+                      style={{
+                        backgroundImage: "url('/images/dice/tray-texture.png')",
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                      }}
+                    >
+                      <div className="relative z-10 space-y-4">
+                        {trayResult.kind === "v5" ? (
+                          <>
+                            <div
+                              className={cn(
+                                "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5",
+                                trayResult.res.outcome === "messy_critical" ||
+                                  trayResult.res.outcome === "bestial_failure"
+                                  ? "vtm-beast-verdict border-red-600/80 bg-red-950/70 text-red-100"
+                                  : trayResult.res.outcome === "critical"
+                                    ? "border-amber-400/70 bg-amber-950/50 text-amber-100"
+                                    : trayResult.res.outcome === "success"
+                                      ? "border-[var(--accent)]/60 bg-[var(--bg-surface-elevated)]/90 text-[var(--text-primary)]"
+                                      : "border-[var(--border)] bg-[var(--bg-surface)]/90 text-[var(--text-secondary)]"
+                              )}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <span className="font-mono-num text-2xl font-extrabold">
+                                  {trayResult.res.successes}
+                                </span>
+                                <div className="text-xs leading-tight">
+                                  <p className="font-bold">
+                                    {trayResult.res.outcome === "messy_critical"
+                                      ? "Triunfo Brutal!"
+                                      : trayResult.res.outcome === "bestial_failure"
+                                        ? "Falha Bestial!"
+                                        : trayResult.res.outcome === "critical"
+                                          ? "Crítico!"
+                                          : trayResult.res.outcome === "success"
+                                            ? "Sucesso"
+                                            : "Falha"}
+                                  </p>
+                                  <p className="text-[11px] opacity-80">
+                                    {trayResult.label} · Dif {trayResult.res.difficulty}
+                                    {trayResult.rerolled ? " · Re-rolado c/ 1 FdV" : ""}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="edition-verdict">
+                              <span><b>{trayResult.res.successes}</b> sucessos</span>
+                              <span>Besta · {trayResult.res.outcome === "messy_critical" ? "Triunfo brutal" : trayResult.res.outcome === "bestial_failure" ? "Falha bestial" : "Calma"}</span>
+                              <span>Margem <b>{trayResult.res.successes - trayResult.res.difficulty}</b></span>
+                            </div>
+
+                            <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5 py-2">
+                              {trayResult.res.normalDice.map((val, idx) => (
+                                <DiceFace
+                                  key={`tray-n-${idx}`}
+                                  value={val}
+                                  kind="v5-normal"
+                                  animate
+                                  delayMs={idx * 45}
+                                  selectable={willpowerMode}
+                                  selected={selectedNormalIndices.includes(idx)}
+                                  onToggleSelect={() => toggleSelectNormalDie(idx)}
+                                />
+                              ))}
+                              {trayResult.res.hungerDice.map((val, idx) => (
+                                <DiceFace
+                                  key={`tray-h-${idx}`}
+                                  value={val}
+                                  kind="v5-hunger"
+                                  animate
+                                  delayMs={(trayResult.res.normalDice.length + idx) * 45}
+                                  selectable={willpowerMode}
+                                />
+                              ))}
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                              {!willpowerMode ? (
+                                <button
+                                  type="button"
+                                  disabled={
+                                    rolling || trayResult.mode !== "Padrão" ||
+                                    trayResult.res.normalDice.length === 0 ||
+                                    trayResult.rerolled || trayResult.confirmed || !trayResult.sheetId ||
+                                    willpowerAvailable <= 0
+                                  }
+                                  onClick={() => {
+                                    setWillpowerMode(true);
+                                    setSelectedNormalIndices([]);
+                                  }}
+                                  title={
+                                    !characterId
+                                      ? "Abra a rolagem a partir da ficha para gastar Força de Vontade"
+                                      : willpowerAvailable <= 0
+                                        ? "Sem Força de Vontade disponível"
+                                        : "Selecionar até 3 dados normais para re-rolar"
+                                  }
+                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-950/40 px-3 text-xs font-semibold text-amber-200 transition hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                  Gastar 1 Força de Vontade (Re-rolar até 3 dados)
+                                </button>
+                              ) : (
+                                <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                                  <span className="text-xs text-amber-200">
+                                    Selecione até 3 dados normais ({selectedNormalIndices.length}/3)
+                                  </span>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setWillpowerMode(false);
+                                        setSelectedNormalIndices([]);
+                                      }}
+                                      className="min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)]"
+                                    >
+                                      Cancelar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={rolling || selectedNormalIndices.length === 0}
+                                      onClick={() => void handleConfirmWillpowerReroll()}
+                                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-amber-500 px-3 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                                    >
+                                      <Check className="h-3.5 w-3.5" />
+                                      Confirmar (-1 FdV Superficial)
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+
+                              {(trayResult.res.outcome === "messy_critical" ||
+                                trayResult.res.outcome === "bestial_failure") && (
+                                <div className="space-y-1.5">
+                                  <p className="text-xs text-red-200">A Besta exige seu tributo.</p>
+                                  {trayResult.sheetId && (
+                                    <div className="blood-chips">
+                                      {(["hunger", "stains"] as const).map((v) => (
+                                        <button
+                                          type="button"
+                                          key={v}
+                                          disabled={trayResult.confirmed}
+                                          aria-pressed={tribute === v}
+                                          onClick={() => {
+                                            setTribute(tribute === v ? undefined : v);
+                                            setCompulsionModal(null);
+                                          }}
+                                        >
+                                          {v === "hunger" ? "+1 Fome" : "+1 Mancha"}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={trayResult.confirmed || !!compulsionModal}
+                                    onClick={handleDrawCompulsion}
+                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/60 bg-red-950/60 px-3 text-xs font-semibold text-red-200 hover:bg-red-900/70"
+                                  >
+                                    <ShieldAlert className="h-3.5 w-3.5" />
+                                    Aceitar compulsão
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
                             <button
                               type="button"
-                              key={t.key}
-                              className="codex-filter justify-between px-2 py-1 text-xs"
-                              aria-pressed={t.key === skillKey}
-                              onClick={() => chooseTraits(attributeKey, t.key)}
+                              disabled={rolling || willpowerMode || trayResult.confirmed}
+                              className="btn-accent w-full rounded-lg p-3"
+                              onClick={() => void confirmBloodRoll()}
                             >
-                              <span className="truncate">{t.label}</span>
-                              <b className="font-mono-num shrink-0">{t.value}</b>
+                              {trayResult.confirmed ? "Destino confirmado" : "Confirmar destino"}
+                            </button>
+
+                            {compulsionModal ? (
+                              <div className="rounded-xl border border-red-700/60 bg-red-950/50 p-3 text-xs text-red-100">
+                                <p className="font-bold">{compulsionModal.title}</p>
+                                <p className="mt-1 text-red-200/90">{compulsionModal.desc}</p>
+                              </div>
+                            ) : null}
+                          </>
+                        ) : (
+                          <div className="flex flex-col items-center gap-3 py-2 text-center">
+                            <div key={rollAnimKey}>
+                              <DiceFace value={trayResult.die} kind="v5-hunger" animate />
+                            </div>
+                            <p
+                              className={cn(
+                                "text-sm font-bold",
+                                trayResult.passed ? "text-emerald-300" : "text-red-300"
+                              )}
+                            >
+                              {trayResult.summary}
+                            </p>
+                            {!trayResult.passed && (characterId ?? sheetId) ? (
+                              <button
+                                type="button"
+                                disabled={rolling || trayResult.hungerApplied}
+                                onClick={() => void handleApplyRouseHunger()}
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/70 bg-red-700 px-4 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-60"
+                              >
+                                <Flame className="h-4 w-4" />
+                                {trayResult.hungerApplied
+                                  ? "Fome aplicada (+1)"
+                                  : `Aplicar +1 Fome em ${characterName ?? "Ficha"}`}
+                              </button>
+                            ) : null}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="v5-tray-body flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 sm:p-4">
+                      <div className="v5-mode-bar">
+                        <div className="v5-segmented" role="group" aria-label="Tipo de teste V5">
+                          {["Padrão", "Despertar o Sangue", "Frenesi", "Remorso"].map((m) => (
+                            <button
+                              type="button"
+                              key={m}
+                              className="v5-segmented__btn"
+                              aria-pressed={v5Mode === m}
+                              onClick={() => setV5Mode(m)}
+                            >
+                              {m}
                             </button>
                           ))}
+                        </div>
                       </div>
-                    </fieldset>
-                  </div>
-                )}
-                <input
-                  type="text"
-                  value={v5Label}
-                  onChange={(e) => setV5Label(e.target.value)}
-                  placeholder="Nome do teste (ex.: Destreza + Furtividade)"
-                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-                />
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] font-medium text-[var(--text-muted)] uppercase">
-                      Parada (d10)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={25}
-                      disabled={v5NeedsAttribute}
-                      value={v5NeedsAttribute ? "" : v5Pool}
-                      onChange={(e) => setV5Pool(Math.max(1, Number(e.target.value) || 1))}
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)] focus:outline-none"
-                    />
-                  </div>
-                  <div className="rounded-xl border border-red-900/60 bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] font-medium text-red-400 uppercase">
-                      Fome (0–5)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={5}
-                      value={v5Hunger}
-                      onChange={(e) =>
-                        setV5Hunger(Math.max(0, Math.min(5, Number(e.target.value) || 0)))
-                      }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-red-400 focus:outline-none"
-                    />
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] font-medium text-[var(--text-muted)] uppercase">
-                      Dificuldade
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={12}
-                      value={v5Diff}
-                      onChange={(e) => setV5Diff(Math.max(1, Number(e.target.value) || 1))}
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)] focus:outline-none"
-                    />
-                  </div>
-                </div>
 
-                {/* Blood Surge Toggle */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 px-3 py-2">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
-                    <input
-                      type="checkbox"
-                      checked={v5BloodSurge}
-                      onChange={(e) => setV5BloodSurge(e.target.checked)}
-                      className="h-4 w-4 accent-[var(--accent)]"
-                    />
-                    <span>
-                      Surto de Sangue{" "}
-                      <strong className="text-[var(--text-primary)]">
-                        (+{bloodSurgeBonus}d)
-                      </strong>
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={planWillpower} disabled={willpowerAvailable <= 0 || !(characterId ?? sheetId)} onChange={e=>setPlanWillpower(e.target.checked)} />Preparar Força de Vontade</label>
-                  <label><input type="checkbox" checked={specialty} onChange={e=>setSpecialty(e.target.checked)}/> Especialidade aplicável (+1 dado)</label>
+                      {v5Mode !== "Padrão" ? (
+                        <div className="v5-special-mode">
+                          <div className="v5-special-mode__card">
+                            <p className="font-display text-base font-semibold text-[var(--text-primary)]">
+                              {v5Mode}
+                            </p>
+                            <p className="text-xs text-[var(--text-secondary)]">
+                              {v5Mode === "Despertar o Sangue"
+                                ? "Rola 1d10 de Sangue. Resultados de 1 a 5 aumentam a Fome em +1."
+                                : v5Mode === "Frenesi"
+                                  ? `Teste de resistência usando ${resistancePool}d10 normais (Força de Vontade + 1/3 da Humanidade).`
+                                  : `Teste de Remorso usando ${resistancePool}d10 normais ao fim da sessão.`}
+                            </p>
 
-                </div>
+                            {v5Mode === "Frenesi" && (
+                              <div className="max-w-[180px]">
+                                <V5TrayStepper
+                                  label="Dificuldade"
+                                  tone="diff"
+                                  value={v5Diff}
+                                  min={1}
+                                  max={15}
+                                  onChange={setV5Diff}
+                                />
+                              </div>
+                            )}
 
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={rolling || v5NeedsAttribute}
-                    onClick={() => void executeV5Roll()}
-                    className="btn-accent min-h-[44px] flex-1 rounded-xl px-4 text-xs font-bold"
-                  >
-                    {v5NeedsAttribute ? "Selecione o atributo do teste" : (
-                      <>Rolar {Math.max(0,effectiveV5Pool-v5Hunger)} normais + {Math.min(effectiveV5Pool, v5Hunger)} de Fome</>
+                            {v5Mode === "Remorso" && !currentSheet?.stains && !currentSheet?.humanityImpaired && (
+                              <p className="rounded-lg border border-red-900/50 bg-red-950/30 px-3 py-2 text-xs text-red-200">
+                                O teste exige uma ficha com Manchas.
+                              </p>
+                            )}
+
+                            <button
+                              type="button"
+                              className="v5-cta-primary w-full sm:w-auto"
+                              disabled={
+                                rolling ||
+                                (v5Mode === "Remorso" && (!currentSheet || (!currentSheet.stains && !currentSheet.humanityImpaired))) ||
+                                (v5Mode === "Frenesi" && !currentSheet)
+                              }
+                              onClick={() => (v5Mode === "Despertar o Sangue" ? void handleRouseCheck() : void executeV5Roll())}
+                            >
+                              <Droplet className="h-4 w-4 shrink-0" />
+                              <span>
+                                {v5Mode === "Despertar o Sangue"
+                                  ? "Testar o sangue · 1d10"
+                                  : `${v5Mode} · ${resistancePool}d10 normais`}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : options ? (
+                        <V5PoolSelector
+                          attrs={options.attrs}
+                          skills={options.skills}
+                          attributeKey={attributeKey}
+                          skillKey={skillKey}
+                          skillCategory={v5SkillCat}
+                          onSkillCategory={setV5SkillCat}
+                          onSelect={chooseTraits}
+                        />
+                      ) : (
+                        <div className="v5-empty-note">
+                          <Dices className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                          <span>
+                            Rolagem livre sem ficha vinculada. Ajuste a parada, a Fome e a Dificuldade abaixo.
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {v5Mode === "Padrão" && (
+                      <footer className="v5-tray-footer shrink-0">
+                        <div className="v5-label-and-mods">
+                          <input
+                            type="text"
+                            value={v5Label}
+                            onChange={(e) => setV5Label(e.target.value)}
+                            placeholder="Nome do teste (ex.: Destreza + Furtividade)"
+                            aria-label="Nome do teste"
+                            className="v5-formula-input"
+                          />
+                          <div className="v5-mod-pills" role="group" aria-label="Modificadores da parada">
+                            <button
+                              type="button"
+                              className="v5-mod-pill"
+                              aria-pressed={v5BloodSurge}
+                              onClick={() => setV5BloodSurge((v) => !v)}
+                            >
+                              Surto (+{bloodSurgeBonus}d)
+                            </button>
+                            <button
+                              type="button"
+                              className="v5-mod-pill"
+                              aria-pressed={planWillpower}
+                              disabled={willpowerAvailable <= 0 || !(characterId ?? sheetId)}
+                              onClick={() => setPlanWillpower((v) => !v)}
+                            >
+                              Força de Vontade
+                            </button>
+                            <button
+                              type="button"
+                              className="v5-mod-pill"
+                              aria-pressed={specialty}
+                              onClick={() => setSpecialty((v) => !v)}
+                            >
+                              Especialidade (+1d)
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="v5-steppers-grid">
+                          <V5TrayStepper
+                            label="Parada (d10)"
+                            tone="pool"
+                            min={1}
+                            max={25}
+                            disabled={v5NeedsAttribute}
+                            value={v5Pool}
+                            emptyDisplay={v5NeedsAttribute ? "—" : undefined}
+                            onChange={setV5Pool}
+                          />
+                          <V5TrayStepper
+                            label="Fome (0–5)"
+                            tone="hunger"
+                            min={0}
+                            max={5}
+                            value={v5Hunger}
+                            onChange={setV5Hunger}
+                          />
+                          <V5TrayStepper
+                            label="Dificuldade"
+                            tone="diff"
+                            min={1}
+                            max={12}
+                            value={v5Diff}
+                            onChange={setV5Diff}
+                          />
+                        </div>
+
+                        <div className="v5-cta-row">
+                          <button
+                            type="button"
+                            disabled={rolling || v5NeedsAttribute}
+                            onClick={() => void executeV5Roll()}
+                            className="v5-cta-primary"
+                          >
+                            <Dices className="h-4 w-4 shrink-0" />
+                            <span>
+                              {v5NeedsAttribute
+                                ? "Selecione o atributo do teste"
+                                : `Rolar ${Math.max(0, effectiveV5Pool - v5Hunger)} normais + ${Math.min(effectiveV5Pool, v5Hunger)} de Fome`}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={rolling}
+                            onClick={handleRouseCheck}
+                            className="v5-cta-secondary"
+                          >
+                            <Droplet className="h-4 w-4 shrink-0" />
+                            <span>Sangue</span>
+                          </button>
+                        </div>
+                      </footer>
                     )}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={rolling}
-                    onClick={handleRouseCheck}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-800/60 bg-red-950/60 px-3.5 text-xs font-semibold text-red-200 transition hover:bg-red-900/70"
-                  >
-                    <Droplet className="h-4 w-4" /> Sangue
-                  </button>
-                </div>
-              </>}</div></>
+                  </>
+                )}
+              </div>
             ) : system === "vtm_v20" ? (
               <div className="space-y-3">
                 <input
@@ -1975,7 +2237,7 @@ function StandardDiceDrawer({
             )}
 
             {/* Visual Dice Tray Stage */}
-            {system !== "beyonders" && system !== "assimilacao" && !(system==="vtm_v5"&&oracle) && <div
+            {system !== "beyonders" && system !== "assimilacao" && system !== "vtm_v5" && <div
               className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
               style={{
                 backgroundImage: "url('/images/dice/tray-texture.png')",
@@ -1991,181 +2253,7 @@ function StandardDiceDrawer({
                       Clique em <strong>Rolar</strong> para lançar os dados na bandeja.
                     </p>
                   </div>
-                ) : trayResult.kind === "v5" ? (
-                  <>
-                    <h3 className="font-display text-lg">II · O julgamento da Besta</h3>
-                    {/* Outcome Banner */}
-                    <div
-                      className={cn(
-                        "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5",
-                        trayResult.res.outcome === "messy_critical" ||
-                          trayResult.res.outcome === "bestial_failure"
-                          ? "vtm-beast-verdict border-red-600/80 bg-red-950/70 text-red-100"
-                          : trayResult.res.outcome === "critical"
-                            ? "border-amber-400/70 bg-amber-950/50 text-amber-100"
-                            : trayResult.res.outcome === "success"
-                              ? "border-[var(--accent)]/60 bg-[var(--bg-surface-elevated)]/90 text-[var(--text-primary)]"
-                              : "border-[var(--border)] bg-[var(--bg-surface)]/90 text-[var(--text-secondary)]"
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono-num text-2xl font-extrabold">
-                          {trayResult.res.successes}
-                        </span>
-                        <div className="text-xs leading-tight">
-                          <p className="font-bold">
-                            {trayResult.res.outcome === "messy_critical"
-                              ? "Triunfo Brutal!"
-                              : trayResult.res.outcome === "bestial_failure"
-                                ? "Falha Bestial!"
-                                : trayResult.res.outcome === "critical"
-                                  ? "Crítico!"
-                                  : trayResult.res.outcome === "success"
-                                    ? "Sucesso"
-                                    : "Falha"}
-                          </p>
-                          <p className="text-[11px] opacity-80">
-                            {trayResult.label} · Dif {trayResult.res.difficulty}
-                            {trayResult.rerolled ? " · Re-rolado c/ 1 FdV" : ""}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="edition-verdict"><span><b>{trayResult.res.successes}</b> sucessos</span><span>Besta · {trayResult.res.outcome==="messy_critical"?"Triunfo brutal":trayResult.res.outcome==="bestial_failure"?"Falha bestial":"Calma"}</span><span>Margem <b>{trayResult.res.successes-trayResult.res.difficulty}</b></span></div>
-                    {/* Dice Grid */}
-                    <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5 py-2">
-                      {trayResult.res.normalDice.map((val, idx) => (
-                        <DiceFace
-                          key={`tray-n-${idx}`}
-                          value={val}
-                          kind="v5-normal"
-                          animate
-                          delayMs={idx * 45}
-                          selectable={willpowerMode}
-                          selected={selectedNormalIndices.includes(idx)}
-                          onToggleSelect={() => toggleSelectNormalDie(idx)}
-                        />
-                      ))}
-                      {trayResult.res.hungerDice.map((val, idx) => (
-                        <DiceFace
-                          key={`tray-h-${idx}`}
-                          value={val}
-                          kind="v5-hunger"
-                          animate
-                          delayMs={(trayResult.res.normalDice.length + idx) * 45}
-                          selectable={willpowerMode}
-                        />
-                      ))}
-                    </div>
-
-                    {/* Interactive Willpower Reroll & Compulsion Controls */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                      {!willpowerMode ? (
-                        <button
-                          type="button"
-                          disabled={
-                            rolling || trayResult.mode!=="Padrão" ||
-                            trayResult.res.normalDice.length === 0 ||
-                            trayResult.rerolled || trayResult.confirmed || !trayResult.sheetId ||
-                            willpowerAvailable <= 0
-                          }
-                          onClick={() => {
-                            setWillpowerMode(true);
-                            setSelectedNormalIndices([]);
-                          }}
-                          title={
-                            !characterId
-                              ? "Abra a rolagem a partir da ficha para gastar Força de Vontade"
-                              : willpowerAvailable <= 0
-                                ? "Sem Força de Vontade disponível"
-                                : "Selecionar até 3 dados normais para re-rolar"
-                          }
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-950/40 px-3 text-xs font-semibold text-amber-200 transition hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          Gastar 1 Força de Vontade (Re-rolar até 3 dados)
-                        </button>
-                      ) : (
-                        <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs text-amber-200">
-                            Selecione até 3 dados normais ({selectedNormalIndices.length}/3)
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setWillpowerMode(false);
-                                setSelectedNormalIndices([]);
-                              }}
-                              className="min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)]"
-                            >
-                              Cancelar
-                            </button>
-                            <button
-                              type="button"
-                              disabled={rolling || selectedNormalIndices.length === 0}
-                              onClick={() => void handleConfirmWillpowerReroll()}
-                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-amber-500 px-3 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-50"
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                              Confirmar (-1 FdV Superficial)
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {(trayResult.res.outcome === "messy_critical" ||
-                        trayResult.res.outcome === "bestial_failure") && (
-                        <div><p>A Besta exige seu tributo.</p>{trayResult.sheetId && <div className="blood-chips">{(["hunger","stains"] as const).map(v=><button type="button" key={v} disabled={trayResult.confirmed} aria-pressed={tribute===v} onClick={()=>{setTribute(tribute===v?undefined:v);setCompulsionModal(null);}}>{v==="hunger"?"+1 Fome":"+1 Mancha"}</button>)}</div>}
-                        <button
-                          type="button"
-                          disabled={trayResult.confirmed || !!compulsionModal}
-                          onClick={handleDrawCompulsion}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/60 bg-red-950/60 px-3 text-xs font-semibold text-red-200 hover:bg-red-900/70"
-                        >
-                          <ShieldAlert className="h-3.5 w-3.5" />
-                          Aceitar compulsão
-                        </button></div>
-                      )}
-                    </div>
-
-                    <button type="button" disabled={rolling || willpowerMode || trayResult.confirmed} className="btn-accent w-full rounded-lg p-3" onClick={()=>void confirmBloodRoll()}>{trayResult.confirmed?"Destino confirmado":"Confirmar destino"}</button>
-                    {compulsionModal ? (
-                      <div className="rounded-xl border border-red-700/60 bg-red-950/50 p-3 text-xs text-red-100">
-                        <p className="font-bold">{compulsionModal.title}</p>
-                        <p className="mt-1 text-red-200/90">{compulsionModal.desc}</p>
-                      </div>
-                    ) : null}
-                  </>
-                ) : trayResult.kind === "rouse" ? (
-                  <div className="flex flex-col items-center gap-3 py-2 text-center">
-                    <div key={rollAnimKey}>
-                      <DiceFace value={trayResult.die} kind="v5-hunger" animate />
-                    </div>
-                    <p
-                      className={cn(
-                        "text-sm font-bold",
-                        trayResult.passed ? "text-emerald-300" : "text-red-300"
-                      )}
-                    >
-                      {trayResult.summary}
-                    </p>
-                    {!trayResult.passed && (characterId??sheetId) ? (
-                      <button
-                        type="button"
-                        disabled={rolling || trayResult.hungerApplied}
-                        onClick={() => void handleApplyRouseHunger()}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/70 bg-red-700 px-4 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-60"
-                      >
-                        <Flame className="h-4 w-4" />
-                        {trayResult.hungerApplied
-                          ? "Fome aplicada (+1)"
-                          : `Aplicar +1 Fome em ${characterName ?? "Ficha"}`}
-                      </button>
-                    ) : null}
-                  </div>
-                ) : trayResult.kind === "v20" ? (
+                ) : trayResult.kind === "v5" || trayResult.kind === "rouse" ? null : trayResult.kind === "v20" ? (
                   <div className="space-y-3">
                     {trayResult.res.outcome === "botch" && <strong role="status" className="block text-center text-rose-300">Falha Crítica (Botch)</strong>}
                     <p className="text-center text-xs font-semibold text-[var(--text-primary)]">
