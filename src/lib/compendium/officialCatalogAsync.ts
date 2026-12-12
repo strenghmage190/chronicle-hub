@@ -43,9 +43,8 @@ export async function loadOfficialCompendiumItems(
 
     const merged = [...systemItems, ...equipmentCatalog(system)];
     ASYNC_CACHE[system] = merged;
-    delete IN_FLIGHT[system];
     return merged;
-  })();
+  })().finally(() => { delete IN_FLIGHT[system]; });
 
   IN_FLIGHT[system] = promise;
   return promise;
@@ -57,29 +56,32 @@ export function getCachedOfficialCompendiumItems(
   return ASYNC_CACHE[system];
 }
 
-export function useOfficialCompendiumItems(
-  system: CampaignSystem,
-  enabled = true
-): CompendiumItem[] {
-  const cached = enabled ? ASYNC_CACHE[system] : undefined;
-  const [loaded, setLoaded] = useState<{
-    system: CampaignSystem;
-    items: CompendiumItem[];
+export function useOfficialCatalog(system: CampaignSystem, enabled = true) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    system: CampaignSystem; attempt: number; failed: boolean;
   } | null>(null);
+  const cached = enabled ? ASYNC_CACHE[system] : undefined;
 
   useEffect(() => {
-    if (!enabled || ASYNC_CACHE[system]) return;
+    if (!enabled || cached) return;
     let active = true;
-    void loadOfficialCompendiumItems(system).then((items) => {
-      if (active) setLoaded({ system, items });
-    });
-    return () => {
-      active = false;
+    const finish = (failed: boolean) => {
+      if (active) setResult({ system, attempt, failed });
     };
-  }, [enabled, system]);
+    void loadOfficialCompendiumItems(system).then(() => finish(false), () => finish(true));
+    return () => { active = false; };
+  }, [enabled, system, attempt, cached]);
 
-  if (!enabled) return EMPTY_ITEMS;
-  if (cached) return cached;
-  if (loaded && loaded.system === system) return loaded.items;
-  return EMPTY_ITEMS;
+  const failed = enabled && !cached && result?.system === system && result.attempt === attempt && result.failed;
+  return {
+    items: cached ?? EMPTY_ITEMS,
+    loading: enabled && !cached && !failed,
+    failed,
+    retry: () => setAttempt(n => n + 1),
+  };
+}
+
+export function useOfficialCompendiumItems(system: CampaignSystem, enabled = true) {
+  return useOfficialCatalog(system, enabled).items;
 }

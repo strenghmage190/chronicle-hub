@@ -28,6 +28,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { loadOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
 import { LiveWorldBar } from "@/components/live/LiveWorldBar";
@@ -204,6 +205,27 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
 
   const hasEcdiseLinked = Boolean(campaign.ecdiseCaseUrl?.trim());
   const isMapPage = pathname === `${base}/map` || pathname.startsWith(`${base}/map/`);
+
+  function navigationProps(href: string) {
+    function prepare() {
+      if (href === pathname || !/\/(npcs|locations|factions|compendium|characters)$/.test(href)) return;
+      router.prefetch(href);
+      if (href === base + "/compendium") {
+        // Only public, system-specific assets. The page handles errors and retries.
+        void loadOfficialCompendiumItems(campaign.system ?? "vtm_v5").catch(() => {});
+      }
+    }
+    return {
+      onFocus: prepare,
+      onMouseEnter: prepare,
+      onTouchStart: prepare,
+      onNavigate: () => {
+        setPendingHref(href === pathname ? null : href);
+        setMobileMenuOpen(false);
+      },
+      "aria-current": href === pathname ? "page" as const : undefined,
+    };
+  }
 
   const navGroups = useMemo<NavGroup[]>(() => {
     return [
@@ -445,12 +467,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                       <Link
                         key={item.href}
                         href={item.href}
-                        onClick={() => {
-                          if (item.href !== pathname) {
-                            setPendingHref(item.href);
-                          }
-                          if (isMobileDrawer) setMobileMenuOpen(false);
-                        }}
+                        {...navigationProps(item.href)}
                         className={cn(
                           "flex items-center justify-between gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-[13px] font-medium transition",
                           active
@@ -465,7 +482,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                               active
                                 ? "text-[var(--accent-muted)]"
                                 : "text-[var(--text-muted)]",
-                              isPending && "animate-pulse"
+                              isPending && "motion-safe:animate-pulse"
                             )}
                             strokeWidth={1.75}
                           />
@@ -615,7 +632,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
       {pendingHref ? (
         <div
           aria-hidden="true"
-          className="no-print pointer-events-none fixed top-0 right-0 left-0 z-[var(--z-popover)] h-0.5 animate-pulse bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"
+          className="no-print pointer-events-none fixed top-0 right-0 left-0 z-[var(--z-popover)] h-0.5 motion-safe:animate-pulse bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"
         />
       ) : null}
       <CampaignBackdrop
@@ -674,6 +691,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      {...navigationProps(item.href)}
                       title={item.label}
                       aria-label={item.label}
                       className={cn(
@@ -839,11 +857,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
             <Link
               key={item.key}
               href={item.href}
-              onClick={() => {
-                if (item.href !== pathname) {
-                  setPendingHref(item.href);
-                }
-              }}
+              {...navigationProps(item.href)}
               className={cn(
                 "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-[10px] font-medium transition",
                 active

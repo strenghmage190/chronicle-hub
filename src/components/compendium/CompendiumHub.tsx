@@ -14,7 +14,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useDeferredValue, useMemo, useRef, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
@@ -31,7 +31,8 @@ import { getThemeMeta } from "@/lib/systems/catalog";
 import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
-import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
+import { LoadingRows } from "@/components/layout/SectionLoading";
+import { useOfficialCatalog } from "@/lib/compendium/officialCatalogAsync";
 import { Arsenal } from "./Arsenal";
 import { gearKind } from "@/lib/compendium/arsenal";
 import { WeaponActions } from "./WeaponActions";
@@ -73,8 +74,8 @@ function downloadJsonFile(filename: string, payload: unknown) {
 }
 
 export function CompendiumHub() {
-  const { campaign, isStoryteller } = useCampaign();
-  return <CampaignCompendium key={JSON.stringify([campaign.id, campaign.system, isStoryteller])} />;
+  const { campaign, member, isStoryteller } = useCampaign();
+  return <CampaignCompendium key={JSON.stringify([campaign.id, campaign.system, member.uid, isStoryteller])} />;
 }
 
 function CampaignCompendium() {
@@ -83,6 +84,7 @@ function CampaignCompendium() {
   const { pushToast } = useToast();
   const campaignSystem: CampaignSystem = campaign.system ?? "vtm_v5";
 
+  const [homebrewStatus, setHomebrewStatus] = useState<"loading" | "ready" | "error">("loading");
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
@@ -91,7 +93,8 @@ function CampaignCompendium() {
   const [detail, setDetail] = useState("");
   const [level, setLevel] = useState("");
   const [visibleCount, setVisibleCount] = useState(120);
-  const [search, setSearch] = useState("");
+  const [query, setSearch] = useState("");
+  const search = useDeferredValue(query);
   const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CompendiumItem | null>(null);
@@ -117,14 +120,25 @@ function CampaignCompendium() {
   useEffect(() => {
     const unsub = subscribeHomebrewItems(
       campaign.id,
-      (items) => setHomebrewItems(items.filter(item => item.sistema === campaignSystem)),
-      (err) => pushToast({ variant: "error", title: "Compêndio", description: err }),
+      (items) => {
+        setHomebrewItems(items.filter(item => item.sistema === campaignSystem));
+        setHomebrewStatus("ready");
+      },
+      (err) => {
+        setHomebrewItems([]);
+        setHomebrewStatus("error");
+        pushToast({ variant: "error", title: "Compêndio", description: err });
+      },
       isStoryteller
     );
     return () => unsub();
   }, [campaign.id, campaignSystem, isStoryteller, pushToast]);
 
-  const officialItems = useOfficialCompendiumItems(campaignSystem, true);
+  const { items: officialItems, loading, failed, retry } = useOfficialCatalog(campaignSystem);
+  const waiting = (originFilter !== "homebrew" && loading) ||
+    (originFilter !== "oficial" && homebrewStatus === "loading");
+  const unavailable = (originFilter !== "homebrew" && failed) ||
+    (originFilter !== "oficial" && homebrewStatus === "error");
 
   const allItems = useMemo(
     () => mergeCompendiumItems(officialItems, homebrewItems),
@@ -143,14 +157,13 @@ function CampaignCompendium() {
     return ["Todas", ...Array.from(new Set([...presetCats, ...dynamicCats]))];
   }, [campaignSystem, mergedItems]);
 
+  const matches = useMemo(
+    () => filterCompendiumItems(mergedItems, { origin: originFilter, search }),
+    [mergedItems, originFilter, search]
+  );
   const categoryItems = useMemo(
-    () =>
-      filterCompendiumItems(mergedItems, {
-        origin: originFilter,
-        category: categoryFilter,
-        search,
-      }),
-    [mergedItems, originFilter, categoryFilter, search]
+    () => categoryFilter === "Todas" ? matches : matches.filter(item => item.categoria === categoryFilter),
+    [matches, categoryFilter]
   );
 
   const ordem = campaignSystem === "ordem_paranormal";
@@ -375,11 +388,11 @@ function CampaignCompendium() {
   const reader = useRef<HTMLElement>(null);
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const item of filterCompendiumItems(mergedItems, {origin: originFilter, search})) {
+    for (const item of matches) {
       counts.set(item.categoria, (counts.get(item.categoria) ?? 0) + 1);
     }
     return counts;
-  }, [mergedItems, originFilter, search]);
+  }, [matches]);
   const project = async (item: CompendiumItem) => {
     if (!isStoryteller || !user || projecting) return;
     setProjecting(true);
@@ -407,7 +420,7 @@ function CampaignCompendium() {
           <CompendiumEmblem system={campaignSystem} item={{categoria: vampire ? "Códice" : "Regra"}} size="lg"/>
           <div><p className="text-xs text-stone-300">{campaign.name}{ordem && " · ARQUIVO CLASSIFICADO"}</p>
             <h1 className="font-display text-3xl text-stone-100 sm:text-4xl">{title}</h1>
-            <p className="mt-1 text-sm text-stone-300">{officialItems.length} oficiais · {homebrewItems.length} Homebrew</p>
+            <p className="mt-1 text-sm text-stone-300">{failed ? "Catálogo indisponível" : loading ? "Carregando catálogo…" : officialItems.length + " oficiais"} · {homebrewStatus === "error" ? "Homebrew indisponível" : homebrewStatus === "loading" ? "Carregando Homebrew…" : homebrewItems.length + " Homebrew"}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -495,7 +508,7 @@ function CampaignCompendium() {
               </button>
             </div>
             <label className="flex items-center gap-2 rounded border border-[var(--border)] bg-black/20 px-3">
-              <Search size={16}/><input aria-label="Buscar no acervo" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar nome, tag ou regra" className="min-w-0 flex-1 bg-transparent py-2 text-sm"/>
+              <Search size={16}/><input aria-label="Buscar no acervo" value={query} onChange={e => setSearch(e.target.value)} placeholder="Buscar nome, tag ou regra" className="min-w-0 flex-1 bg-transparent py-2 text-sm"/>
             </label>
             <div id="acervo-filtros" hidden={!filtersOpen}>
               {filtersOpen && <div className="compendium-filter-fields grid grid-cols-2 gap-2">
@@ -513,7 +526,10 @@ function CampaignCompendium() {
               </div>}
             </div>
           </div>
-          <div className="max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1">{filteredItems.slice(0, visibleCount).map(item =>
+          <div className="max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1" aria-busy={waiting || query !== search}>
+            {failed && originFilter !== "homebrew" && <button className="codex-filter" onClick={retry}>Tentar carregar o catálogo novamente</button>}
+            {waiting && !filteredItems.length && <LoadingRows label="Buscando entradas…"/>}
+            {filteredItems.slice(0, visibleCount).map(item =>
             <button key={item.origem + item.id} aria-pressed={selectedItem?.id === item.id && selectedItem.origem === item.origem} className="codex-entry" onClick={() => readItem(item)}>
               <CompendiumArtwork item={item} />
               <span className="min-w-0"><strong className="block break-words font-display">{stripMarkdown(item.nome)}</strong>
@@ -525,7 +541,7 @@ function CampaignCompendium() {
             {categoryFilter === "Arma" && campaignSystem !== "beyonders" && <div className="mt-3 border-t border-[var(--border)] p-2"><h3 className="font-display">Modelos para criar arma</h3>
               {weaponModels.filter(name => name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))).map(name =>
                 <button key={name} className="codex-filter m-1" onClick={() => openWeapon(name)}><Plus size={14}/>{name}</button>)}</div>}
-            {!filteredItems.length && categoryFilter !== "Arma" && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
+            {!waiting && !unavailable && !filteredItems.length && categoryFilter !== "Arma" && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
           </div>
         </RpgPanel>
         <RpgPanel className="min-h-0">
@@ -563,10 +579,10 @@ function CampaignCompendium() {
             <BookOpen size={40} className="text-[var(--accent-muted)]"/>
             <h2 className="font-display text-3xl">{title}</h2><OrnamentDivider/>
             <div className="grid gap-2 sm:grid-cols-2">{[...categoryCounts].slice(0,8).map(([cat,count]) =>
-              <button className="codex-entry" key={cat} onClick={() => {resetDetails(); setCategoryFilter(cat); const first = mergedItems.find(i => i.categoria === cat && filterCompendiumItems([i],{origin:originFilter,search}).length); if(first) readItem(first);}}>
+              <button className="codex-entry" key={cat} onClick={() => {resetDetails(); setCategoryFilter(cat); const first = matches.find(i => i.categoria === cat); if(first) readItem(first);}}>
                 <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/><span>{cat}<small className="block">{count} entradas</small></span>
               </button>)}</div>
-            {!categoryCounts.size && <button className="codex-filter" onClick={handleNewHomebrew}><Plus size={14}/>Novo Homebrew</button>}
+            {!waiting && !unavailable && !categoryCounts.size && <button className="codex-filter" onClick={handleNewHomebrew}><Plus size={14}/>Novo Homebrew</button>}
           </>}
           </section>
         </RpgPanel>
