@@ -77,3 +77,31 @@ export function Relic({ ready, value, children }: { ready: boolean; value: strin
     </div>
   );
 }
+
+// Pegadas de costas para o caminho. O texto do contador continua sendo a fonte acessível.
+export function CurupiraTrail({ total, used }: { total: number; used: number }) {
+  return (
+    <svg className="bv-trail" aria-hidden="true" viewBox={`0 0 ${total * 22} 36`}>
+      {Array.from({ length: total }, (_, i) => (
+        <g key={i} transform={`translate(${i * 22 + 12} ${i % 2 ? 25 : 11}) scale(1 ${i % 2 ? -1 : 1})`}
+          fill="currentColor" opacity={i < used ? 1 : 0.24}>
+          <path d="M-6-3Q-2-6 2-3C6-1 9-5 10 0S5 5 2 4Q-9 7-6-3Z" />
+          <circle cx="-9" cy="-3" r="2.1" />
+          <circle cx="-9" cy="1.5" r="1.5" />
+          <circle cx="-7" cy="5" r="1.2" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function ForestEyes() {
+  return (
+    <svg className="bv-eyes" viewBox="0 0 110 52" aria-hidden="true">
+      <path fill="#100b1c" d="m0 52 8-16 11 7-5-26 18 15L25 5l27 16L67 0l-2 20L91 6 79 31l23-13-9 24 17-5v15Z" />
+      <path fill="#ffda69" d="M32 26q20 2 19 11-13 0-19-11Zm48-1Q60 27 59 37q14-2 21-12Z" />
+      <path fill="#100b1c" d="m41 27 5 1-1 9Zm25 0h5l-5 10Z" />
+      <path stroke="#80edb7" strokeWidth="1.5" d="m18 44 6 5m2-10 4 7m49 0 8-10m-1 12 10-6" />
+    </svg>
+  );
+}

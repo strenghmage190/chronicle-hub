@@ -3,7 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { ArrowLeft, Feather, SprayCan } from "lucide-react";
 import { worlds } from "@/lib/systems/etmos";
-import { RedCap } from "./Cordel";
+import { CurupiraTrail, ForestEyes, RedCap } from "./Cordel";
 import "./brasil-verso.css";
 
 export function WallMode({ light, toggle }: { light: boolean; toggle: () => void }) {
@@ -110,7 +110,7 @@ export function Crossroads({ choose }: { choose: (world: string) => void }) {
     <div className="bv-fork" role="group" aria-label="Mundo de origem">
       {worlds.map((world, i) => (
         <button key={world} type="button" className="bv-dots" onClick={() => choose(world)}>
-          {!i && <Street />}
+          {i ? <ForestEyes /> : <Street />}
           <strong className="font-display">{world}</strong>
           <span>{i ? "O folclore te chama pelo nome." : "Pés no asfalto. Olhos na rua."}</span>
         </button>
@@ -125,7 +125,10 @@ export function Placard({ back, children }: { back: () => void; children: ReactN
       <button className="bv-back" type="button" onClick={back}>
         <ArrowLeft size={18} /> Trocar lado do véu
       </button>
-      <div className="bv-paste">{children}</div>
+      <div className="bv-paste">
+        <CurupiraTrail total={3} used={3} />
+        {children}
+      </div>
     </div>
   );
 }

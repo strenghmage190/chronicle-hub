@@ -1,5 +1,5 @@
 "use client";
-import { Relic } from "./Cordel";
+import { CurupiraTrail, Relic } from "./Cordel";
 import { PrintChoices } from "./Mural";
 import { useState } from "react";
 import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
@@ -70,6 +70,7 @@ export function Editor({
   const [tab, setTab] = useState(0);
   const [category, setCategory] = useState(0);
   const [focus, setFocus] = useState("Ev Invocar");
+  const spent = d.Corpo + d.Mente + d.Alma;
   const totem = (
     <input
       className="input-dark"
@@ -218,8 +219,9 @@ export function Editor({
       )}
       {(step === undefined || step === 1) && (
         <>
-          <strong>
-            {d.Corpo + d.Mente + d.Alma} / {quotas(d).points} pontos de atributo
+          <strong className={step === 1 ? "bv-budget" : undefined} aria-live="polite">
+            {spent} / {quotas(d).points} pontos de atributo
+            {step === 1 && <CurupiraTrail total={quotas(d).points} used={spent} />}
           </strong>
           <div className="et-cols">
             {attributes.map((a) => (

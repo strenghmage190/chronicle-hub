@@ -337,18 +337,18 @@
 .bv-saci {
   position: absolute;
   pointer-events: none;
-  width: min(16%, 142px);
+  width: min(10%, 84px);
   bottom: 5%;
   left: 1%;
 }
 @container (max-width: 740px) {
   .bv-alley .bv-saci {
-    width: 60px;
+    width: 38px;
     top: 0;
     left: 0;
   }
   .bv-alley:has(.bv-saci) {
-    padding-top: 82px;
+    padding-top: 52px;
   }
 }
 .ritual-studio[data-edition="etmos"] .bv-stage {
@@ -542,4 +542,40 @@
   from {
     transform: translateX(12px);
   }
+}
+
+.bv-eyes {
+  position: absolute;
+  pointer-events: none;
+  bottom: 0;
+  right: 4%;
+  width: min(20%, 94px);
+}
+.bv-placard .bv-trail {
+  pointer-events: none;
+  position: absolute;
+  width: 40px;
+  top: -12px;
+  right: calc(6% + 25px);
+  color: #432318;
+  transform: rotate(8deg);
+}
+.bv-budget {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  & .bv-trail {
+    width: 112px;
+    color: var(--bv-key);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-stage[data-live="true"]:not([data-fx="off"] *) {
+    .bv-budget .bv-trail g { transition: opacity 160ms; }
+    .bv-eyes { animation: bv-peek 500ms steps(6, end); }
+  }
+}
+@keyframes bv-peek {
+  from { transform: translateY(85%); }
 }
