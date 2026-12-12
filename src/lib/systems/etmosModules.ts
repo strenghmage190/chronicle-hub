@@ -91,7 +91,14 @@ export function study(d: Etmos, step: string) {
   const n = { ...d, evidence: [...d.evidence, step] };
   return phase(n) === -1 ? { ...n, [key]: [...d[key], d.studying], studying: "", evidence: [] } : n;
 }
-export const defaults = { place: "Fantástico", rank: 0, channel: false, indirect: false, field: false };
+export const defaults = {
+  place: "Fantástico",
+  rank: 0,
+  channel: false,
+  indirect: false,
+  field: false,
+  support: false,
+};
 export function contextual(
   d: Etmos,
   grade: number,
@@ -116,7 +123,15 @@ export function contextual(
   return {
     ...base,
     allowed: base.allowed && !blocked,
-    cost: (base.cost + surcharge) * (learning ? 3 : 1) - refund,
+    cost:
+      Math.max(
+        0,
+        base.cost +
+          surcharge -
+          Number(options.support && skills(d).includes("Técnicas de apoio") && base.cost + surcharge > 1),
+      ) *
+        (learning ? 3 : 1) -
+      refund,
     refund,
     blocked,
   };

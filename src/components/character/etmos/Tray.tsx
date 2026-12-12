@@ -34,7 +34,7 @@ export default function Tray({
   );
   const [label, setLabel] = useState(request?.label || "");
   const [mod, setMod] = useState(request?.genMod || 0),
-    [difficulty, setDifficulty] = useState(6);
+    [difficulty, setDifficulty] = useState(request?.etmosDifficulty ?? 6);
   const [contest, setContest] = useState(false),
     [other, setOther] = useState(6),
     [attr, setAttr] = useState(2),
@@ -45,7 +45,21 @@ export default function Tray({
   const trait = kind === "Conjuração" ? "Alma" : kind;
   const attrRoll = attributes.some((a) => a === trait);
   const base = d ? (attrRoll ? d[trait as Attribute] : skillBonus(d, kind)) : 0;
-  const bonus = base + mod;
+  const [circumstances, setCircumstances] = useState<string[]>([]);
+  const available =
+    d && !request?.npcRoll
+      ? skills(d).filter((x) =>
+          [
+            "Protetor",
+            "Pesquisador",
+            "Fanático por Mundanos",
+            "Fanático por Fantásticos",
+            ...(kind === "Conjuração" ? ["Acuidade mágica"] : []),
+          ].includes(x),
+        )
+      : [];
+  const applied = [...new Set(available.filter((x) => circumstances.includes(x)))];
+  const bonus = base + mod + applied.length;
   async function submit(index?: 0 | 1, lucky = false) {
     if (busy) return;
     setBusy(true);
@@ -53,7 +67,7 @@ export default function Tray({
     try {
       const reroll = index !== undefined && last && sheet;
       const r = reroll ? rerollEtmos(last.roll, index) : rollEtmos(bonus, difficulty);
-      const name = reroll ? last.label : [kind, label].filter(Boolean).join(" · ");
+      const name = reroll ? last.label : [kind, label, ...applied].filter(Boolean).join(" · ");
       const hidden = reroll ? last.secret : secret;
       const value = reroll ? last.attribute : base;
       const passed = contest ? winsContest(r.total, value, other, attr, started) : r.success;
@@ -126,6 +140,23 @@ export default function Tray({
           ))}
         </select>
       </label>
+      {!!available.length && (
+        <details>
+          <summary>Condições do teste · +{applied.length}</summary>
+          {[...new Set(available)].map((x) => (
+            <label key={x}>
+              <input
+                type="checkbox"
+                checked={applied.includes(x)}
+                onChange={() =>
+                  setCircumstances(applied.includes(x) ? applied.filter((t) => t !== x) : [...applied, x])
+                }
+              />{" "}
+              {x} · +1
+            </label>
+          ))}
+        </details>
+      )}
       <label>
         Ação
         <input value={label} maxLength={90} onChange={(e) => setLabel(e.target.value)} />

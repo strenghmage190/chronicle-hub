@@ -77,6 +77,10 @@ export function skillBonus(d: Etmos, name: string) {
   return [
     "Armas brancas",
     "Armas de longo alcance",
+    "Medicina",
+    "Mecânica e engenharia",
+    "Magia entre nós",
+    "Zoologia",
     "Diplomacia",
     "Enganar",
     "Direção e montaria",

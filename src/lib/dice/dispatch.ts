@@ -41,6 +41,7 @@ export interface DiceRollRequest {
   attackFormula?: string;
   genCount?: number;
   genSides?: number;
+  etmosDifficulty?: number;
   genMod?: number;
   assimInstinct?: AssimilacaoInstinctKey;
   assimAptitude?: AssimilacaoKnowledgeKey | AssimilacaoPracticeKey;

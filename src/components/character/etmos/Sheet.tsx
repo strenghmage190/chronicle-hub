@@ -27,6 +27,9 @@ import { SheetCockpitLayout } from "../shared/SheetCockpitLayout";
 import { SecretNotesPanel } from "../SecretNotesPanel";
 import { Editor } from "./Editor";
 import { Meters } from "./Meters";
+import { Familiar, Study } from "./Modules";
+import { Workshop } from "./Workshop";
+import { earn, nextDay } from "@/lib/systems/etmosModules";
 import { Grimoire } from "./Grimoire";
 
 export default function Sheet({ characterId: id }: { characterId: string }) {
@@ -85,9 +88,10 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
     }
   }
   const change = (fn: (v: Etmos) => Etmos) => run(() => commitEtmos(cid, id, fn));
-  function roll(kind: string, label = "") {
+  function roll(kind: string, label = "", etmosDifficulty?: number) {
     requestDiceRoll({
       label,
+      etmosDifficulty,
       characterId: id,
       characterName: char?.name,
       ...(kind === "Conjuração" || attributes.some((k) => k === kind)
@@ -173,20 +177,43 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
           </details>
           <details>
             <summary>Dia letivo</summary>
-            <button
-              onClick={() =>
-                change((v) => ({
-                  ...v,
-                  effort: v.effort + (v.theory.includes("Dedicado") && !v.dedicated ? 2 : 1),
-                  dedicated: true,
-                }))
-              }
-            >
-              Aula · receber Empenho
-            </button>
+            <label>
+              Último exame
+              <select
+                value={d.exam}
+                onChange={(e) => {
+                  const exam = e.target.value;
+                  change((v) => ({ ...v, exam }));
+                }}
+              >
+                <option value="">Sem efeito</option>
+                <option>Gabarito</option>
+                <option>Reprovado</option>
+              </select>
+            </label>
+            <button onClick={() => change((v) => earn(v))}>Aula · receber Empenho</button>
             <button onClick={() => change((v) => adjust(damage(v, 1, proezas), "stress", 2))}>
               24 h sem descanso completo
             </button>
+            <button onClick={() => change((v) => earn(v, 1, false))}>
+              Inspiração ou prêmio · receber Empenho
+            </button>
+            <details>
+              <summary>Refeição de Culinária</summary>
+              {d.meal ? (
+                <p>+1 na recuperação · {d.meal}</p>
+              ) : (
+                ["Comum", "Estresse", "Ferimentos"].map((meal) => (
+                  <button
+                    key={meal}
+                    disabled={d.fed}
+                    onClick={() => change((v) => (v.fed || v.meal ? v : { ...v, meal, fed: true }))}
+                  >
+                    {meal === "Comum" ? meal : "+1 limite de " + meal}
+                  </button>
+                ))
+              )}
+            </details>
             <button onClick={() => setAsk("Novo dia")}>Iniciar outro dia</button>
           </details>
         </>
@@ -196,6 +223,17 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
   const right = (
     <div className="et-studio">
       <small>FORMAÇÃO / {proezas ? "PROEZAS" : "HABILIDADES"}</small>
+      <Workshop {...{ d, change }} disabled={busy || !editable} />
+      {campaign.etmosFamiliar && (
+        <Familiar key={d.familiar + d.bond} {...{ d, change }} disabled={busy || !editable} />
+      )}
+      {campaign.etmosStudy && (
+        <Study
+          {...{ d, change }}
+          disabled={busy || !editable}
+          check={() => roll("Mente", "Estudo · " + d.studying, 12)}
+        />
+      )}
       {proezas && <p>{d.rudiments.join(" · ")}</p>}
       {[...new Set(skills(d))].map((k) => (
         <button key={k} disabled={!editable || proezas} onClick={() => roll(k)}>
@@ -305,6 +343,8 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
       leftColumn={left}
       centerColumn={
         <Grimoire
+          familiars={!!campaign.etmosFamiliar}
+          studyEnabled={!!campaign.etmosStudy}
           {...{ d, proezas, editable, run, busy, roll, id }}
           name={char.name}
           uid={user.uid}
@@ -364,14 +404,7 @@ export default function Sheet({ characterId: id }: { characterId: string }) {
                     if (ask === "Excluir orador") {
                       await deleteCharacter(cid, id);
                       router.push(base + "/characters");
-                    } else
-                      await commitEtmos(
-                        cid,
-                        id,
-                        ask === "Novo dia"
-                          ? (v) => ({ ...v, effort: 0, lucky: false, dedicated: false, exceeded: false })
-                          : advance,
-                      );
+                    } else await commitEtmos(cid, id, ask === "Novo dia" ? nextDay : advance);
                     setAsk("");
                   })
                 }

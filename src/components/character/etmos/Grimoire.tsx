@@ -1,14 +1,17 @@
 "use client";
 import { useState } from "react";
 import { cast, casting, grades, limits, type Etmos, type Phrase } from "@/lib/systems/etmos";
-import { complements, codeOf, skills, composeWords } from "@/lib/systems/etmosLexicon";
+import { contextual, defaults, alive, totemic } from "@/lib/systems/etmosModules";
+import { vocabulary, complements, codeOf, skills, composeWords } from "@/lib/systems/etmosLexicon";
 import { rollEtmos } from "@/lib/dice/etmos";
 import { commitEtmos } from "@/lib/firebase/etmos";
 import { Modal } from "@/components/ui/Modal";
 import { Card } from "./Editor";
 
 export function Grimoire({
-  d,
+  d: record,
+  familiars,
+  studyEnabled,
   proezas,
   uid,
   id,
@@ -21,6 +24,8 @@ export function Grimoire({
 }: {
   name: string;
   d: Etmos;
+  familiars: boolean;
+  studyEnabled: boolean;
   proezas: boolean;
   uid: string;
   id: string;
@@ -30,6 +35,19 @@ export function Grimoire({
   run: (task: () => Promise<void>) => void;
   roll: (kind: string, label: string) => void;
 }) {
+  const [context, setContext] = useState(defaults);
+  const term = studyEnabled ? record.studying : "";
+  function withStudy(key: "actions" | "objects" | "traits") {
+    return term && vocabulary[key].includes(term) && !record[key].includes(term)
+      ? [...record[key], term]
+      : record[key];
+  }
+  const d = {
+    ...record,
+    actions: withStudy("actions"),
+    objects: withStudy("objects"),
+    traits: withStudy("traits"),
+  };
   const [action, setAction] = useState(""),
     [object, setObject] = useState(""),
     [parts, setParts] = useState<string[]>([]);
@@ -61,7 +79,21 @@ export function Grimoire({
     ? composed.words
     : [type, ...trained.filter((k) => d.rudiments.includes(k))].join(" · ");
   const whisper = magic && silent && skills(d).includes("Conjuração silenciosa");
-  const rule = casting(d, grade, proezas, compound, whisper, !magic && type === "Física");
+  const learning = !!(term && magic && [a, b, ...suffix, target].includes(term));
+  const options = familiars
+    ? context
+    : {
+        ...context,
+        channel: false,
+        indirect: false,
+        place: context.place === "Familiar" ? "Sem proteção" : context.place,
+      };
+  function resolve(v: Etmos) {
+    return magic
+      ? contextual(v, grade, options, learning, compound, whisper, proezas)
+      : { ...casting(v, grade, proezas, compound, false, type === "Física"), blocked: false, refund: 0 };
+  }
+  const rule = resolve(record);
   const ready = (!magic || !!(a && b && !composed.error)) && !!intent.trim();
   const phrase = { words, intent: intent.trim(), grade, parts: suffix, derived: target };
   const key = (p: Phrase) => JSON.stringify([p.words, p.intent, p.grade]);
@@ -99,7 +131,7 @@ export function Grimoire({
   function apply() {
     run(async () => {
       const dice = rule.check === null ? null : rollEtmos(0, 0);
-      const result = cast(d, rule, dice?.total ?? null);
+      const result = cast(record, rule, dice?.total ?? null);
       const message = [
         words,
         grades[grade],
@@ -118,12 +150,11 @@ export function Grimoire({
         id,
         (current) => {
           if (
+            current.studying !== record.studying ||
             current.stress !== d.stress ||
             current.exceeded !== d.exceeded ||
             current.Corpo !== d.Corpo ||
-            JSON.stringify(
-              casting(current, grade, proezas, compound, whisper, !magic && type === "Física"),
-            ) !== JSON.stringify(rule)
+            JSON.stringify(resolve(current)) !== JSON.stringify(rule)
           )
             throw Error("A ficha mudou. Confira o custo.");
           return cast(current, rule, dice?.total ?? null).data;
@@ -277,6 +308,66 @@ export function Grimoire({
           Composta · use o maior grau e some 1 Estresse
         </label>
       )}
+      {magic && (
+        <details className="et-print">
+          <summary>
+            Cena · {options.place}
+            {rule.refund ? " · Refluxo −1" : ""}
+          </summary>
+          <fieldset>
+            <label>
+              Onde está o orador?
+              <select
+                value={options.place}
+                onChange={(e) => setContext({ ...context, place: e.target.value })}
+              >
+                <option>Fantástico</option>
+                <optgroup label="Mundano">
+                  <option>Santuário</option>
+                  <option>Totem</option>
+                  {familiars && totemic(d) && <option>Familiar</option>}
+                  <option>Sem proteção</option>
+                </optgroup>
+              </select>
+            </label>
+            {["Santuário", "Totem"].includes(options.place) && (
+              <label>
+                Rank · adicional acima de Trivial
+                <input
+                  type="number"
+                  min={0}
+                  value={context.rank}
+                  onChange={(e) => setContext({ ...context, rank: +e.target.value })}
+                />
+              </label>
+            )}
+            {(["field", "channel", "indirect", "support"] as const).map((key, i) =>
+              (
+                key === "support"
+                  ? !skills(d).includes("Técnicas de apoio")
+                  : key !== "field" && (!familiars || !alive(d))
+              ) ? null : (
+                <label key={key}>
+                  <input
+                    type="checkbox"
+                    checked={context[key]}
+                    onChange={(e) => setContext({ ...context, [key]: e.target.checked })}
+                  />{" "}
+                  {
+                    [
+                      "Campo de distorção · +1 acima de Trivial",
+                      "Conjurar pelo familiar · +1",
+                      "Afetar pelo vínculo · +2",
+                      "Alvo voluntário · Técnicas de apoio",
+                    ][i]
+                  }
+                </label>
+              ),
+            )}
+          </fieldset>
+        </details>
+      )}
+      {learning && <strong>Em estudo · {term} · Estresse ×3</strong>}
       <output aria-live="polite">
         {rule.allowed
           ? "+" +
@@ -286,7 +377,9 @@ export function Grimoire({
             "/" +
             limits(d).stress +
             (rule.exceed ? " · Exceder os limites" : "")
-          : "Complexidade acima do limite"}
+          : rule.blocked
+            ? "Confira o vínculo e a proteção no Mundano"
+            : "Complexidade acima do limite"}
       </output>
       {editable && (
         <>
@@ -299,7 +392,7 @@ export function Grimoire({
               {magic ? "Conjurar" : "Executar"}
             </button>
             {magic && (
-              <button disabled={!ready || busy} onClick={save}>
+              <button disabled={!ready || busy || learning} onClick={save}>
                 Guardar frase
               </button>
             )}

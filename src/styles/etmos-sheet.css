@@ -409,3 +409,26 @@
     transition: none !important;
   }
 }
+
+.et-studio .et-print {
+  padding-inline: 0.65rem;
+  border-inline-start: 3px solid var(--et-fire);
+  background: linear-gradient(116deg, #1b2a4a85, transparent 80%);
+}
+.et-studio .et-print[open] {
+  border-inline-start-color: var(--et-mata);
+}
+.et-studio .et-print[open] > summary {
+  color: var(--et-sun);
+  background: linear-gradient(170deg, transparent 78%, #e3533633 79% 88%, transparent 89%) left bottom / 100% 100% no-repeat;
+}
+.et-print fieldset > * { min-width: 0; max-width: 100%; }
+.et-print fieldset > button { white-space: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-fx="off"]) .et-print[open] > summary {
+    animation: etmos-marker-pass 320ms ease-out;
+  }
+}
+@keyframes etmos-marker-pass {
+  from { background-size: 0 100%; }
+}
