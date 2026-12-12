@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useId, type ReactNode } from "react";
 import { ArrowLeft, Feather, SprayCan } from "lucide-react";
 import { worlds } from "@/lib/systems/etmos";
 import { CurupiraTrail, ForestEyes, RedCap } from "./Cordel";
@@ -129,6 +129,56 @@ export function Placard({ back, children }: { back: () => void; children: ReactN
         <CurupiraTrail total={3} used={3} />
         {children}
       </div>
+    </div>
+  );
+}
+
+export function Departure({
+  name,
+  avatar,
+  world,
+  finish,
+}: {
+  name: string;
+  avatar: string | null;
+  world: string;
+  finish: () => void;
+}) {
+  const opened = useRef(false);
+  const openSheet = useCallback(() => {
+    if (opened.current) return;
+    opened.current = true;
+    finish();
+  }, [finish]);
+  useEffect(() => {
+    const timer = window.setTimeout(openSheet, 1300);
+    return () => window.clearTimeout(timer);
+  }, [openSheet]);
+  return (
+    <div
+      className="ritual-studio"
+      data-edition="etmos"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Orador criado"
+    >
+      <button
+        type="button"
+        className="bv-departure bv-stage"
+        data-world={world}
+        autoFocus
+        onClick={openSheet}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") openSheet();
+        }}
+      >
+        <span className="bv-cut-in bv-dots">
+          <img alt="" src={avatar || "/images/etmos/tucano.svg"} />
+          <span>{name}</span>
+        </span>
+        <strong className="font-display">Pronto para a rua!</strong>
+        <span>Abrir ficha agora</span>
+      </button>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
 import { initialEtmos, creationErrors } from "@/lib/systems/etmos";
 import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
@@ -11,13 +11,13 @@ import { Poster, Proof } from "./Mural";
 import "./mural.css";
 import { FireSerpent } from "./Cordel";
 import { Editor } from "./Editor";
-import { Alley, Crossroads, Placard, WallMode } from "./BrasilVerso";
+import { Alley, Crossroads, Departure, Placard, WallMode } from "./BrasilVerso";
 
 const opening = ["O Becão", "Encruzilhada", "Cartaz do Orador"];
 const steps = [...opening, "Raízes e Totem", "Formação", "Grimório", "Revisão"].map((label, i) => ({
   id: String(i),
   label,
-  caption: ["Cena 0", "Cena 1A", "Cena 1B", "Cena 2", "Ato II", "Ato III", "Ato IV"][i],
+  caption: ["Cena 0", "Cena 1A", "Cena 1B", "Cena 2", "Ato II", "Ato III", "Cena 6"][i],
 }));
 export default function Wizard(p: {
   campaign: Campaign;
@@ -41,8 +41,13 @@ export default function Wizard(p: {
     [busy, setBusy] = useState(false),
     [upload, setUpload] = useState(false),
     [error, setError] = useState("");
+  const [departure, setDeparture] = useState<React.ComponentProps<typeof Departure> | null>(null);
   const [light, setLight] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const errorMessage = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorMessage.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
   const editorStep = step - opening.length;
   function goToScene(index: number) {
     setStep(index);
@@ -64,6 +69,7 @@ export default function Wizard(p: {
   async function submit() {
     if (!allowed) return;
     setBusy(true);
+    setError("");
     try {
       const id = await createCharacter({
         campaignId: p.campaign.id,
@@ -76,13 +82,27 @@ export default function Wizard(p: {
         initialCharacter: { avatarUrl: avatar },
         initialSystemData: { ...d },
       });
-      p.onClose();
-      p.onCreated(id);
+      if (!stage.current) return;
+      const finish = () => {
+        p.onClose();
+        p.onCreated(id);
+      };
+      if (
+        quick ||
+        light ||
+        stage.current.closest('[data-fx="off"]') ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        finish();
+      } else {
+        setDeparture({ name: name.trim(), avatar, world: d.world, finish });
+      }
     } catch (e) {
       setError(formatFirebaseError(e));
       setBusy(false);
     }
   }
+  if (departure) return <Departure {...departure} />;
   const identity = (
     <>
       <label>
@@ -184,7 +204,7 @@ export default function Wizard(p: {
             {portrait}
           </Placard>
         ) : (
-          <div className="et-studio print-studio" key={quick ? "quick" : step}>
+          <div className="et-studio print-studio" inert={busy} key={quick ? "quick" : step}>
             {!quick && editorStep === 0 ? (
               <div className="bv-roots">
                 <p>
@@ -193,13 +213,28 @@ export default function Wizard(p: {
                 <FireSerpent />
               </div>
             ) : (
-              !quick && editorStep !== 2 && (
+              !quick &&
+              editorStep === 1 && (
                 <p className="print-guide">
-                  {editorStep === 1
-                    ? "Distribua seis pontos. Cole duas habilidades de cada tipo. Use + para repetir e × para retirar."
-                    : "Confira o cartaz e registre o que leva para a rua."}
+                  Distribua seis pontos. Cole duas habilidades de cada tipo. Use + para repetir e × para
+                  retirar.
                 </p>
               )
+            )}
+            {!quick && editorStep === 3 && (
+              <section className="bv-proof" aria-label="Cartaz do orador">
+                <Poster {...poster} full />
+                <details>
+                  <summary>Editar escolhas</summary>
+                  <nav aria-label="Voltar para editar">
+                    {steps.slice(0, -1).map(({ id, label }, i) => (
+                      <button key={id} type="button" disabled={busy} onClick={() => goToScene(i)}>
+                        {i === 0 ? "Nome e jogador" : label}
+                      </button>
+                    ))}
+                  </nav>
+                </details>
+              </section>
             )}
             {quick && (
               <div className="print-id">
@@ -222,10 +257,25 @@ export default function Wizard(p: {
                 proezas={proezas}
               />
             )}
-            {!quick && editorStep === 3 && <Poster {...poster} full />}
+            {!quick && editorStep === 3 && issues.length > 0 && (
+              <details className="bv-check">
+                <summary>
+                  {house && p.isStoryteller ? "Regras da Casa" : "Revisar antes de criar"} · {issues.length}
+                </summary>
+                <ul>
+                  {issues.map((issue, i) => (
+                    <li key={i}>{issue}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </div>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert" ref={errorMessage}>
+            {error}
+          </p>
+        )}
       </div>
     </WizardShell>
   );

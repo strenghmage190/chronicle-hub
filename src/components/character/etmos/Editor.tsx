@@ -168,7 +168,7 @@ export function Editor({
     );
   };
   return (
-    <div className={step === undefined ? "et-studio" : "print-fields"}>
+    <div className={step === undefined ? "et-studio" : "print-fields"} data-notebook={step === 3 || undefined}>
       {(step === undefined || step === 0) && (
         <>
           {step === undefined && (
@@ -340,9 +340,11 @@ export function Editor({
       )}
       {(step === undefined || step === 3) && (
         <>
+          {step === 3 && <h3 className="font-display">Caderno de campo</h3>}
           <label>
-            Equipamentos
+            {step === 3 ? "Equipamentos na mochila" : "Equipamentos"}
             <textarea
+              placeholder={step === 3 ? "O que você leva para a rua?" : undefined}
               value={d.equipment}
               maxLength={4000}
               onChange={(e) => set({ ...d, equipment: e.target.value })}
@@ -351,6 +353,7 @@ export function Editor({
           <label>
             História, especializações e notas públicas
             <textarea
+              placeholder={step === 3 ? "O que trouxe você até aqui?" : undefined}
               value={d.notes}
               maxLength={8000}
               onChange={(e) => set({ ...d, notes: e.target.value })}
