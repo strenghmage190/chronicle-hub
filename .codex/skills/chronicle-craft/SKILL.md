@@ -43,6 +43,8 @@ Em mudanças amplas, comunique brevemente a escolha visual e o efeito esperado n
 
 Ao desenhar cards, campos, barras de vida, modais ou mudanças de tela, consulte a linha do sistema em [Cenas de mesa](../../../docs/veu/componentes.md#repertório-por-sistema). Experimente a [bancada interativa](../../../docs/veu/componentes.html) quando precisar comparar ritmos. As propostas podem variar por cena.
 
+Para a vida, desenhe a silhueta conforme a mecânica. Compare o ramo, o astrolábio, o traçado e as duas trilhas de ferimentos em [Vida e dano](../../../docs/veu/componentes.md#3-vida-dano-e-recuperação). Evite trocar só a cor ou o raio das mesmas dez células. Em detalhes narrativos, componha ambiente, objeto e leitura. Use a [prancha de cenas](../../../docs/veu/visoes.png) para explorar materiais, luz e enquadramento. Em confirmações rotineiras, preserve a rapidez da decisão.
+
 Escolha o que fica imóvel e qual objeto conduz o olhar. Na seleção de uma pista, a foto ganha definição, o laudo abre e o índice conserva a posição. Se o jogador recebe dano enquanto lê o laudo, atualize só o marcador. Diferencie o gesto local, a confirmação persistida e o evento vindo da mesa. Em ações frequentes, encurte o movimento e reduza ornamentos.
 
 ## 3. Execução em CSS

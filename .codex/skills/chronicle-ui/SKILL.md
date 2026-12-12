@@ -20,8 +20,8 @@ Consulte a seção correspondente de [Cenas de mesa](../../../docs/veu/component
 
 - **Cards.** Separe seleção de hover. Anime a ilustração dentro de sua área, mantenha o foco visível e evite ações interativas aninhadas.
 - **Inputs.** Use o entorno do campo para desenhar o foco. Preserve rótulo, cursor, composição de texto e mensagens de erro. Diferencie edição local de gravação confirmada.
-- **Vida.** Escolha o tracker do sistema. Exiba o valor autorizado imediatamente e anime só o trecho alterado. Distinga dano, cura, primeira carga e reversão de erro.
-- **Modais.** Preserve foco inicial, Escape, retorno ao acionador e acesso às ações com teclado virtual. Anime o painel dentro do shell compartilhado.
+- **Vida.** Escolha o tracker do sistema. Diferencie posição contínua, contagem discreta e estados por ferimento. Preserve o valor e a geometria funcional ao desligar efeitos. Exiba o valor autorizado imediatamente e anime só o trecho alterado. Distinga dano, cura, primeira carga e reversão de erro.
+- **Modais.** Preserve foco inicial, Escape, retorno ao acionador e acesso às ações com teclado virtual. Em detalhes narrativos, separe a entrada do painel, o fundo ambiente e o objeto em movimento. Consulte [cenas.css](../../../docs/veu/cenas.css). Limite o efeito à instância aberta, sem mover o texto. Confira também pseudo-elementos e backdrop em modo foco e movimento reduzido.
 - **Telas.** Mantenha o contexto de navegação. Anime a região nova sem remontar campos ou carregar conteúdo da mesa anterior durante a transição.
 
 ## Hover, foco e pressão

@@ -1,6 +1,6 @@
 # Cenas de mesa · componentes em movimento
 
-Abra [o estudo interativo](componentes.html) no navegador. Troque o sistema, examine a gravura, edite o nome, ajuste a vida e passe de Ficha para Diário. Compare com o Modo foco. Os desenhos SVG, dados e controles são locais. A demonstração compara sensações com a mesma escala fictícia. Em produção consulte o [mapa de reuso](../../DESIGN.md#5-mapa-de-reuso) e as regras do módulo.
+Abra [o estudo interativo](componentes.html) no navegador. Troque o sistema, examine a gravura, edite o nome, ajuste a vida e passe de Ficha para Diário. Compare com o Modo foco. Os desenhos SVG, dados e controles são locais. Os valores e os limites são ilustrativos. A demonstração usa seis desenhos diferentes para explorar a leitura do recurso. Em produção consulte o [mapa de reuso](../../DESIGN.md#5-mapa-de-reuso) e as regras do módulo.
 
 ## Comece pela mudança que importa
 
@@ -52,6 +52,19 @@ Na validação, explique como corrigir o valor com texto associado por `aria-des
 
 ## 3. Vida, dano e recuperação
 
+Faça um teste de silhueta. Sem a cor ou o título, ainda dá para distinguir os recursos? A escolha começa na informação. Escalas contínuas pedem posição ou extensão. Ferimentos pedem marcas discretas que preservem o tipo do dano. Um recurso configurável pode precisar dos dois formatos.
+
+| Estudo em Cenas de mesa | Onde olhar | Como responde |
+|---|---|---|
+| Ramo de Assimilação | Folhas em lados alternados da nervura | A folha abre pela base ou encolhe deixando um vestígio. |
+| Astrolábio de Beyonders | Ponteiro sobre o arco graduado | O arco acompanha o ângulo até o valor novo. |
+| Monitor de Ordem | Traçado e régua inferior | A extensão disponível avança ou recua. O pulso é uma ilustração fictícia. |
+| Vitalidade V5 | Caixas com risco e cruz | Preserve a marca existente e desenhe só o risco novo. A cruz inicial da demo é um exemplo. |
+| Códice V20 | Linha nomeada | O losango preenchido identifica cada nível ocupado. |
+| Reserva livre | Posição do cursor na régua | A tinta muda de extensão e o número exato permanece visível. |
+
+Consulte o desenho em `designs` e a atualização em `meter()` no [HTML](componentes.html). Os controles de soma e subtração servem à comparação visual. Não transporte esses cálculos para a ficha real.
+
 1. Identifique o tracker real. V5 usa `ThreeStateTracker` para dano, V20 usa `V20HealthTrack`, Assimilação tem `HealthBands` e `TugOfWar`. Uma barra contínua serve apenas quando a mecânica é contínua.
 2. Compare dois valores autorizados da mesma entidade. Na primeira carga ou mudança de personagem, desenhe o estado final sem simular cura. Atualize texto e semântica imediatamente. Para indicadores somente de leitura, exponha nome, valor e limites. Em caixas interativas, dê nome e estado a cada controle.
 3. Em perda, mantenha a cor antiga só no trecho perdido e apague em 240–360 ms. Em cura, abra o trecho novo pela base em 180–280 ms. Evite piscar a tela. Preserve o valor legível em zero, máximo e valores desconhecidos.
@@ -59,6 +72,14 @@ Na validação, explique como corrigir o valor com texto associado por `aria-des
 5. Em barras horizontais, derive a fração visual entre 0 e 1 somente com máximo válido. Use `transform: scaleX(var(--fracao))` na tinta com origem à esquerda. Mantenha o texto fora dessa camada. Para mostrar o trecho perdido, sobreponha uma segunda tinta atrás da atual com a fração anterior e transicione até a nova.
 
 ## 4. Modais e painéis
+
+Para um detalhe narrativo, desenhe três planos. O [estudo em CSS](cenas.css) usa a [prancha de seis cenas](visoes.png) como exemplo.
+
+1. **Ambiente.** Enquanto o detalhe está aberto, uma versão escurecida da paisagem ocupa a janela. Um deslocamento lento entre dois enquadramentos dá profundidade. Para fundos sem arte, experimente luz lateral na cor da cena.
+2. **Objeto.** Escolha uma ação própria do material. Esporos sobem diante da amostra, a escala astronômica gira, uma faixa atravessa a fita, a coroa do eclipse respira, o lacre reflete uma vela ou o radar varre o mapa. Preserve um ponto de atenção de cada vez.
+3. **Leitura.** Título, texto e saída ficam imóveis e contrastados. Em celular, diminua a área da imagem e confira o acesso a Fechar. Para confirmações rápidas e ações destrutivas, priorize a decisão com um fundo discreto.
+
+Limite o movimento ambiente ao período aberto. Ofereça Modo foco antes de abrir e respeite movimento reduzido desde o primeiro quadro. Use somente arte autorizada para o público atual. Evite animações de tela inteira em vários diálogos empilhados.
 
 Use o `Modal.tsx` compartilhado no app. A bancada offline usa `dialog` nativo para demonstrar o gesto isoladamente.
 
