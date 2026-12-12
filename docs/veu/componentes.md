@@ -1,6 +1,6 @@
 # Cenas de mesa · componentes em movimento
 
-Abra [o estudo interativo](componentes.html) no navegador. Troque o sistema, examine a gravura, edite o nome, ajuste a vida e passe de Ficha para Diário. Compare com o Modo foco. Os desenhos SVG, dados e controles são locais. Os valores e os limites são ilustrativos. A demonstração usa seis desenhos diferentes para explorar a leitura do recurso. Em produção consulte o [mapa de reuso](../../DESIGN.md#5-mapa-de-reuso) e as regras do módulo.
+Abra [o estudo interativo](componentes.html) no navegador. Troque o sistema, examine a gravura, use **Editar** para mudar o nome, ajuste a vida e passe de Ficha para Diário. Compare com o Modo foco. Os desenhos SVG, dados e controles são locais. Os valores e os limites são ilustrativos. A demonstração usa seis desenhos diferentes para explorar a leitura do recurso. Em produção consulte o [mapa de reuso](../../DESIGN.md#5-mapa-de-reuso) e as regras do módulo.
 
 ## Comece pela mudança que importa
 
@@ -106,9 +106,9 @@ Para um detalhe narrativo, desenhe três planos. O [estudo em CSS](cenas.css) us
 2. **Objeto.** Escolha uma ação própria do material. Esporos sobem diante da amostra, a escala astronômica gira, uma faixa atravessa a fita, a coroa do eclipse respira, o lacre reflete uma vela ou o radar varre o mapa. Preserve um ponto de atenção de cada vez.
 3. **Leitura.** Título, texto e saída ficam imóveis e contrastados. Em celular, diminua a área da imagem e confira o acesso a Fechar. Para confirmações rápidas e ações destrutivas, priorize a decisão com um fundo discreto.
 
-No exemplo, `dialog[open] .scene::after` ocupa a superfície interna. A camada externa só escurece a página. No Eclipse, o traço do sigilo envolve um disco incandescente e as brasas sobem com velocidades e fases distintas. Veja os [ornamentos SVG](ornamentos.js). Em Assimilação, cada folha abre a partir do caule conforme o traço chega ao seu ponto de inserção. O degradê fixa o contraste sob o texto. Cada sistema escolhe uma animação contínua própria. Pólen passa pela estufa, anéis giram no céu, uma lanterna vasculha a mata, a coroa do eclipse pulsa, a vela ilumina as margens do fólio ou uma faixa percorre o mapa. Compare duas capturas do interior do painel depois da entrada. No produto, limite esse plano ao portal certo e impeça que intercepte cliques.
+No exemplo, `dialog[open] .scene::after` ocupa a superfície interna. A camada externa só escurece a página. No Eclipse, o traço do sigilo envolve um disco incandescente e as brasas sobem com velocidades e fases distintas. Veja os [ornamentos SVG](ornamentos.js). Em Assimilação, cada folha abre a partir do caule conforme o traço chega ao seu ponto de inserção. O degradê fixa o contraste sob o texto. Cada sistema executa uma sequência por abertura e repousa. Pólen passa pela estufa, anéis giram no céu, uma lanterna vasculha a mata, a coroa do eclipse pulsa, a vela ilumina as margens do fólio ou uma faixa percorre o mapa. Compare a entrada e o repouso com o painel aberto. No produto, limite esse plano ao portal certo e impeça que intercepte cliques.
 
-Limite o movimento ambiente ao período aberto. Ofereça Modo foco antes de abrir e respeite movimento reduzido desde o primeiro quadro. Use somente arte autorizada para o público atual. Evite animações de tela inteira em vários diálogos empilhados.
+Reserve repetições para estados críticos autorizados. Interrompa ao normalizar ou fechar. Ofereça Modo foco antes de abrir e respeite movimento reduzido desde o primeiro quadro. Use somente arte autorizada para o público atual. Evite animações de tela inteira em vários diálogos empilhados.
 
 Use o `Modal.tsx` compartilhado no app. A bancada offline usa `dialog` nativo para demonstrar o gesto isoladamente.
 

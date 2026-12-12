@@ -1,6 +1,6 @@
 # Véu · Atlas de direção de arte
 
-Escolha a linha que corresponde à tarefa. Abra a obra para estudar a composição ou a experiência interativa para entender o gesto. Os exemplos da última coluna são propostas para o Chronicle Hub. As obras externas ficam nos sites de origem.
+Comece pelo [mapa de texturas, símbolos e fontes](acervo.md). Escolha a [obra-irmã](obras.md) que corresponde à tarefa. Abra a obra para estudar a composição ou a experiência interativa para entender o gesto. Os exemplos da última coluna são propostas para o Chronicle Hub. As obras externas ficam nos sites de origem.
 
 ![Estudos de Fome, investigação, digestão e mutação](./estudos.png)
 

@@ -7,20 +7,27 @@ description: Planeja, projeta e implementa telas, fichas, Escudo do Mestre, moda
 
 Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN.md](../../../DESIGN.md) é a fonte única da verdade para o contrato visual, `src/styles/` define os tokens reais importados por `src/app/globals.css`, as fichas têm folhas dedicadas (`v5-hunger-sheet.css`, `v20-codex-sheet.css`, `ordem-sheet.css`, `assim-sheet.css`, `generic-sheet.css`) e `/devkit` mostra o contrato aplicado ao vivo.
 
-## Material da edição
+## Antes de criar ou redesenhar uma peça
 
-Para cards de habilidades, abas, modais e recursos, consulte a linha do sistema em [Identidade em jogo](../../../DESIGN.md#identidade-em-jogo) e a seção correspondente da [leitura visual dos livros](../../../docs/veu/livros.md). Confira o recorte local indicado em `pdfs/atlas/` se disponível. Extraia uma decisão de hierarquia e uma de material para a tela. Preserve a separação entre níveis e pontos no cabo de guerra e entre a laca de V5 e a filigrana sobre mármore verde de V20.
+1. **Acervo local.** Antes do CSS ou SVG, consulte [DESIGN.md](../../../DESIGN.md#identidade-em-jogo), [assets.ts](../../../src/app/devkit/assets.ts) e [Gestos de mesa](../../../docs/veu/botoes.html). Use o [mapa do acervo](../../../docs/veu/acervo.md) para localizar a textura ou símbolo no sistema ativo. Confira a prévia em `public/images/` ou no Asset Browser. Confira `--bg-base`, `--bg-surface`, `--accent` e `--border` em `src/styles/tokens-themes.css`. Não fixe cores de outro sistema.
+2. **Pesquisa visual.** Compare a [edição da mesa](../../../docs/veu/livros.md) com uma referência da [lista de obras-irmãs por tarefa](../../../docs/veu/obras.md). Extraia uma decisão de composição e um gesto. Priorize fontes oficiais e confira termos das wikis no material adotado.
+3. **Execução original.** Implemente em CSS e SVG próprios sobre os assets autorizados. Mantenha fanarts sem licença e textos de livros ou wikis fora do código. Para arquivos novos, siga a [verificação de origem](../../../docs/veu/acervo.md#3-implemente-e-confira-a-origem).
+
+## Identidade, gesto e leitura
+
+- Aplique o material, o gesto e as proibições da [linha do sistema](../../../DESIGN.md#identidade-em-jogo). Diferencie V5 e V20 pelo sistema ativo, mesmo quando compartilham o tema.
+- Um gesto por interação e depois repouso. Só repita em estado crítico autorizado. Pare ao normalizar, fechar, ativar modo foco ou reduzir movimento.
+- No máximo uma ação forte por bloco ou tela. Ajustes repetidos ficam neutros. Separe leitura de **Editar**, preserve ações de jogo e reorganize a grade antes de truncar dados. Mantenha diagnósticos técnicos fora da interface.
 
 ## 1. Inventário rápido (antes de inventar)
 
 1. Siga o [AGENTS.md](../../../AGENTS.md): crie uma branch a partir da `main` antes de editar e consulte `CONTEXTO.md`.
 2. Consulte a seção 5 de `DESIGN.md` (Mapa de reuso) e localize as peças em `graphify-out/GRAPH_REPORT.md` / `graphify-out/graph.json`. Abra apenas os arquivos relevantes.
-3. Confira o catálogo oficial de assets do sistema ativo (`beyondersAssets.ts`, `wodAssets.ts`, `assimilacaoArt.ts`, `ordemAssets.ts`) e valide caminhos no Asset Browser de `/devkit`.
-4. Cheque riscos de dados/segurança do módulo: updates granulares (nunca sobrescrever `systemData` inteiro), isolamento de `secrets` / `npcStatblocks` / `npcDetails` e `isStoryteller = false` em telas de projeção/TV (`/display`).
+3. Cheque riscos de dados/segurança do módulo: updates granulares (nunca sobrescrever `systemData` inteiro), isolamento de `secrets` / `npcStatblocks` / `npcDetails` e `isStoryteller = false` em telas de projeção/TV (`/display`).
 
 ## 2. Direção de arte a partir da cena
 
-Abra o [Atlas do Véu](../../../docs/veu/README.md) em criações e redesenhos. Veja a [prancha inicial](../../../docs/veu/estudos.png) ou as [variações de tarô, eco-horror e gravação encontrada](../../../docs/veu/inspiracoes.png) conforme a tarefa. Trate as obras como inspiração livre, sem impor uma paleta ou reproduzir uma tela existente. Escolha uma referência relevante e identifique uma decisão para experimentar, como recorte, escala ou gesto. Se faltar repertório, pesquise uma obra, acervo ou site interativo específico para a tarefa. Registre no atlas apenas referências úteis e duráveis com link direto e aplicação concreta.
+Abra o [Atlas do Véu](../../../docs/veu/README.md) em criações e redesenhos. Veja a [prancha inicial](../../../docs/veu/estudos.png) ou as [variações de tarô, eco-horror e gravação encontrada](../../../docs/veu/inspiracoes.png) conforme a tarefa. Trate as obras como inspiração livre, sem impor uma paleta ou reproduzir uma tela existente. Escolha uma referência relevante e identifique uma decisão para experimentar, como recorte, escala ou gesto. Registre no atlas apenas referências úteis e duráveis com link direto e aplicação concreta.
 
 Quando faltar uma fotografia, gravura ou textura importante, confira o acervo e gere arte original se necessário e disponível. Planeje o recorte móvel e o espaço para texto antes de gerar. Mantenha a interface interativa em HTML, CSS e SVG. Não use um mockup inteiro como fundo da tela.
 
@@ -47,7 +54,7 @@ Em mudanças amplas, comunique brevemente a escolha visual e o efeito esperado n
 
 Ao desenhar cards, campos, barras de vida, modais ou mudanças de tela, consulte a linha do sistema em [Cenas de mesa](../../../docs/veu/componentes.md#repertório-por-sistema). Experimente a [bancada interativa](../../../docs/veu/componentes.html) quando precisar comparar ritmos. As propostas podem variar por cena.
 
-Para cards e campos, escolha o objeto e o jeito de escrever nele. Compare a amostra colada e sua pauta, a carta e sua régua celeste, o fotograma e sua ficha datilografada em [Cards e listas](../../../docs/veu/componentes.md#1-cards-e-listas). Varie enquadramento, posição do título, verbo da ação e resposta ao foco. Faça a luz responder à posição do ponteiro e preserve o objeto em foco ao abrir o detalhe. Reserve a fotografia para o card. No modal, desenhe um gesto próprio com CSS e SVG, como folhas surgindo ao longo de um caule ou um sigilo se formando em volta do eclipse. Em detalhes narrativos, permita que a paisagem dentro do painel continue em movimento após a entrada. Preserve o plano de leitura imóvel.
+Para cards e campos, escolha o objeto e o jeito de escrever nele. Compare a amostra colada e sua pauta, a carta e sua régua celeste, o fotograma e sua ficha datilografada em [Cards e listas](../../../docs/veu/componentes.md#1-cards-e-listas). Varie enquadramento, posição do título, verbo da ação e resposta ao foco. Faça a luz responder à posição do ponteiro e preserve o objeto em foco ao abrir o detalhe. Reserve a fotografia para o card. No modal, desenhe um gesto próprio com CSS e SVG, como folhas surgindo ao longo de um caule ou um sigilo se formando em volta do eclipse. Preserve o plano de leitura imóvel.
 
 Para cada [recurso da ficha](../../../docs/veu/componentes.md#outros-recursos-da-ficha), escolha um desenho que o distinga dos demais e preserve o vínculo entre trilhas dependentes. Para a vida, desenhe a silhueta conforme a mecânica. Compare o ramo, a constelação do tarô, o traçado e as duas trilhas de ferimentos em [Vida e dano](../../../docs/veu/componentes.md#3-vida-dano-e-recuperação). Evite trocar só a cor ou o raio das mesmas dez células. Em detalhes narrativos, componha ambiente, objeto e leitura. Use a [prancha de cenas](../../../docs/veu/visoes.png) para explorar materiais, luz e enquadramento. Em confirmações rotineiras, preserve a rapidez da decisão.
 
@@ -89,3 +96,13 @@ Caminhos relativos à raiz do repositório.
 - Criação de personagem Beyonders — em `packages/beyonders-sheet/components/characterCreation/`, consulte `LiveCardSummary.tsx`, `steps/Step5Bloodline.tsx`, `TotemTable.tsx` e `steps/Step9Anchors.tsx`.
 - Combate e barras de recurso — `src/components/storyteller/beyonders/BeyondersCombatArena.tsx` e `src/components/live/CombatRoster.tsx`.
 - Trackers de Assimilação e composição de ficha — `src/components/character/shared/AssimilationTrackers.tsx` e `src/components/character/shared/SheetCockpitLayout.tsx`.
+
+## Checklist final obrigatório
+
+Aplique os [cinco testes visuais](../../../DESIGN.md#checklist-visual-de-entrega) nas vistas afetadas.
+
+1. 1280 e 375 px sem colisões ou cortes.
+2. Ordem em Ardósia e Manila, incluindo autofill, popovers e modais.
+3. V20 sem carmesim de V5 nas abas e bordas.
+4. Assimilação sem `emerald-*`, neon ou azul elétrico.
+5. Vazio, texto longo, foco, movimento reduzido, repouso e alvos móveis de 44 × 44 px ou mais.

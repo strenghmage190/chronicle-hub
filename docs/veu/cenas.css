@@ -85,24 +85,24 @@ dialog footer small{letter-spacing:.04em;font-weight:400}
 /* A paisagem e os efeitos ficam dentro do painel, abaixo do texto. */
 dialog[open] .scene::after{
  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
- mix-blend-mode:screen;animation:var(--ambience) var(--period) linear infinite
+ mix-blend-mode:screen;animation:var(--ambience) 1.6s ease-out both
 }
 [data-system=assimilacao] dialog[open] .scene::after{
- --ambience:pollen;--period:8s;
+ --ambience:pollen;
  background:radial-gradient(ellipse at bottom left,#95d22a65,transparent 55%)
 }
 @keyframes pollen{0%,100%{opacity:.3}55%{opacity:.95}}
 [data-system=assimilacao] .ashes{filter:hue-rotate(42deg)}
 [data-system=beyonders] dialog[open] .scene::after{
- --ambience:sky;--period:38s;
+ --ambience:sky;
  width:136%;height:auto;aspect-ratio:1;inset:50% auto auto 50%;translate:-50% -50%;
  background:repeating-conic-gradient(#ffdd99 0deg .14deg,transparent .14deg 3deg),
  repeating-conic-gradient(#fff5db 0deg .4deg,transparent .4deg 30deg);
  mask:radial-gradient(circle closest-side,transparent 34%,black 34% 37%,transparent 37% 49%,black 49% 50%,transparent 50% 64%,black 64% 69%,transparent 69%)
 }
-@keyframes sky{to{transform:rotate(360deg)}}
+@keyframes sky{to{transform:rotate(30deg)}}
 [data-system=ordem_paranormal] dialog[open] .scene::after{
- --ambience:searchlight;--period:9s;
+ --ambience:searchlight;
  background:radial-gradient(ellipse 12% 16%,#eeffcfb0,#cfe8aa31 55%,transparent 100%) 0 0/180% 180%,
  repeating-linear-gradient(#bdffec26 0 1px,transparent 1px 5px)
 }
@@ -113,7 +113,7 @@ dialog[open] .scene::after{
  82%{background-position:22% 0%,0 30px}
 }
 [data-system=vtm_v5] dialog[open] .scene::after{
- --ambience:corona;--period:6s;
+ --ambience:corona;
  background:radial-gradient(ellipse at 50% 28%,#ff340c6b,transparent 48%);
  mask-image:linear-gradient(black 44%,transparent 72%)
 }
@@ -125,7 +125,7 @@ dialog[open] .scene::after{
   mask-image:linear-gradient(transparent,black 14% 75%,transparent)
  }
  .ashes i{position:absolute;bottom:0;width:var(--size);height:var(--size);background:#ffdf99;
-  border-radius:50%;box-shadow:0 0 5px 1px #ff5628;animation:rise var(--life) var(--delay) linear infinite}
+  border-radius:50%;box-shadow:0 0 5px 1px #ff5628;animation:rise var(--life) var(--delay) ease-out both}
 }
 @keyframes rise{
  0%{opacity:0;transform:translate(0,0)}
@@ -135,14 +135,14 @@ dialog[open] .scene::after{
  100%{opacity:0;transform:translate(calc(var(--wind)*.45),-345px)}
 }
 [data-system=vtm_v20] dialog[open] .scene::after{
- --ambience:candle;--period:5s;
+ --ambience:candle;
  background:radial-gradient(ellipse at bottom left,#ccab6488,transparent 46%),
  radial-gradient(ellipse at top right,#e8cb7280,transparent 48%);
  animation-timing-function:ease-in-out
 }
 @keyframes candle{0%,100%{opacity:.45}22%,60%{opacity:.95;scale:1.09}42%,72%{opacity:.65}84%{opacity:1}}
 [data-system=generic] dialog[open] .scene::after{
- --ambience:sweep;--period:7s;
+ --ambience:sweep;
  background:linear-gradient(90deg,transparent 33%,#30deff55 49.7%,#aeffff 50%,transparent 50.2%) 0 0/230% 100%,
  repeating-linear-gradient(90deg,#97e4ff33 0 1px,transparent 1px 68px)
 }
@@ -158,18 +158,19 @@ article[data-fx=off] .scene::after{display:none}
 .vision svg{display:block;width:100%;overflow:visible}
 .vision .traco{stroke-dasharray:1;animation:inscrever 1.65s var(--inicio) linear backwards}
 .vision .folha{animation:brotar .52s var(--inicio) cubic-bezier(.2,.7,.3,1.35) backwards}
-.vision .lume{fill:currentColor;stroke:none;animation:brilhar 3s var(--inicio) ease-in-out infinite alternate}
-.vision .orbita,.vision .radar{transform-origin:160px 124px;animation:girar 52s linear infinite}
-.vision .radar{animation-duration:6s}
-.vision .bobina{animation:girar 7s linear infinite}
+.vision .lume{fill:currentColor;stroke:none;animation:brilhar 1.2s var(--inicio) ease-in-out both}
+.vision .orbita,.vision .radar{transform-origin:160px 124px;animation:girar 2s ease-out both}
+.vision .radar{animation:varrer 1.8s ease-out both}
+@keyframes varrer{to{transform:rotate(360deg)}}
+.vision .bobina{animation:girar 1.8s ease-out both}
 .vision .halo{filter:drop-shadow(0 0 9px #ff3216)}
-.vision .gota{animation:escorrer 4s ease-in infinite}
+.vision .gota{animation:escorrer 1.7s ease-in both}
 @keyframes inscrever{from{stroke-dashoffset:1}}
 @keyframes brotar{from{transform:scale(0) rotate(25deg)}}
 @keyframes brilhar{from{opacity:.42;transform:scale(.7)}to{opacity:1;transform:scale(1.12)}}
-@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes girar{to{transform:rotate(54deg)}}
 @keyframes escorrer{0%{opacity:0;translate:0 -9px}35%{opacity:1}100%{opacity:0;translate:0 46px}}
-[data-system=assimilacao] .vision svg{transform-origin:bottom;animation:brisa 6s ease-in-out infinite alternate}
+[data-system=assimilacao] .vision svg{transform-origin:bottom;animation:brisa 1.8s ease-in-out both}
 @keyframes brisa{to{transform:rotate(3deg)}}
 @media(max-width:680px){
  article .scene .vision{width:min(76vw,39dvh)}

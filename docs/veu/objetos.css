@@ -130,7 +130,7 @@
 @media(prefers-reduced-motion:no-preference){
  article:not([data-fx=off]) .card .print::before{translate:calc(var(--x,0)*-2%) calc(var(--y,0)*-2%)}
  .card .print i,.card .print::after{transition:transform .27s ease-out,opacity .3s}
- [data-system=assimilacao]:not([data-fx=off]) .card:is(:hover,:focus-visible) .print i{animation:float-pollen 5s linear infinite}
+ [data-system=assimilacao]:not([data-fx=off]) .card:is(:hover,:focus-visible) .print i{animation:float-pollen 1.4s ease-out both}
  @keyframes float-pollen{to{background-position:0 -71px,0 -87px}}
 }
 [data-fx=off] .card{transform:none}

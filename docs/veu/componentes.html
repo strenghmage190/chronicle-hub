@@ -55,6 +55,10 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 @media(prefers-reduced-motion:reduce){
  *,*::after{transition:none!important;animation:none!important}
 }
+[hidden]{display:none!important}
+#reading{flex:1;min-width:0;white-space:pre-wrap}
+#edit{font-size:14px}
+#sheet{margin-top:18px}
 </style>
 <link rel="stylesheet" href="cenas.css">
 <link rel="stylesheet" href="objetos.css">
@@ -79,6 +83,7 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 <div>
 <small class="tag"></small>
 <h1></h1>
+<div class="row"><span id="reading"></span><button id="edit" aria-pressed="false">Editar</button></div>
 <div id="sheet">
 <label class="field"><b>Nome em jogo</b><span><input maxlength="64" autocomplete="off" id="name"><i aria-hidden="true"></i></span></label>
 <div class="resource">
@@ -120,7 +125,7 @@ const repeat = (n,draw) => Array.from({length:n},(_,i)=>draw(i)).join('')
 // Fases independentes para evitar padrões em mosaico no céu do Eclipse.
 $('.ashes').innerHTML=repeat(34,i=>{
  const x=(i*61.803)%100
- return `<i style="left:${x}%;--delay:-${(i*3.71)%9}s;--life:${5+(i*2.63)%5}s;--wind:${Math.round(45*Math.sin(i))}px;--size:${1+i%3*.6}px"></i>`
+ return `<i style="left:${x}%;--delay:${(i%6)*.065}s;--life:${1.2+(i%5)*.17}s;--wind:${Math.round(45*Math.sin(i))}px;--size:${1+i%3*.6}px"></i>`
 })
 const scenes = [
  ['assimilacao','Assimilação','Estufa inundada','AMOSTRA 03','Folha de vidro','Iara',
@@ -204,6 +209,16 @@ function meter(delta=0){
  if($('.pulse'))$('.pulse').style.strokeDasharray=f+' 1'
  if($('.rail i'))$('.rail i').style.transform='scaleX('+f+')'
 }
+function editar(active){
+ const input=diary?$('#note'):$('#name')
+ document.querySelectorAll('.field').forEach(field=>field.hidden=!active)
+ $('#reading').hidden=active
+ $('#reading').textContent=input.value.trim()||(diary?'Sem anotação':'Sem nome')
+ $('#edit').textContent=active?'Concluir':'Editar'
+ $('#edit').setAttribute('aria-pressed',String(active))
+ if(active)input.focus()
+}
+$('#edit').onclick=()=>editar($('#edit').getAttribute('aria-pressed')!=='true')
 function show(index){
  document.querySelectorAll(".appear").forEach(el=>el.classList.remove("appear"))
  diary=index===1
@@ -213,6 +228,7 @@ function show(index){
  $('h1').textContent=diary?'Diário de cena':current.title
  $('.tag').textContent=current.label.toUpperCase()
  const area=diary?$('#journal'):$('#sheet')
+ editar(false)
  area.classList.add('appear')
 }
 function load(){
