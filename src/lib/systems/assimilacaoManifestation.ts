@@ -22,6 +22,7 @@ export type ManifestationAction =
   | { type: "draw"; category?: AssimilacaoMutationCategory }
   | { type: "grant" }
   | { type: "pass" | "restore"; code: string }
+  | { type: "unmark"; code: string; level: number }
   | { type: "acquire"; code: string; level: number };
 
 export function remainingSymbols(
@@ -80,6 +81,17 @@ export function resolveManifestation(
     );
     if (action.type === "pass") passed.push(action.code);
     return { ...sheet, passedMutationCards: passed };
+  }
+  // A correção da ficha não gera símbolos nem neutraliza Pressões do teste.
+  if (action.type === "unmark") {
+    if (!owned || !getAcquiredMutationLevels(owned).includes(action.level)) return sheet;
+    const acquiredLevels = getAcquiredMutationLevels(owned).filter(n => n !== action.level);
+    return {
+      ...sheet,
+      mutations: sheet.mutations.map(m => m === owned
+        ? { ...m, acquiredLevels, rank: Math.max(0, ...acquiredLevels) }
+        : m),
+    };
   }
   if (action.type !== "acquire") return sheet;
   const ability = card.levels[action.level - 1];

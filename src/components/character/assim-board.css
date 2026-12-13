@@ -1270,3 +1270,143 @@
     background: #222 !important;
   }
 }
+.af-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  & button,
+  & span {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    min-height: 33px;
+    border-radius: 5px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+    padding: 3px;
+  }
+  & button {
+    background: #222f26;
+    color: #f3e9d5;
+    border: 1px solid #b6c8a842;
+  }
+  & span {
+    color: #edc68b;
+  }
+  & [data-alert="true"] {
+    color: #ffb9a7;
+    background: #481d19;
+  }
+}
+.af-deck {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.af-strip-card {
+  --ink: #e19c86;
+  &[data-kind="adaptativa"] {
+    --ink: #80cbc9;
+  }
+  &[data-kind="inoportuna"] {
+    --ink: #a2c2f2;
+  }
+  &[data-kind="singular"] {
+    --ink: #deb3ee;
+  }
+  border-left: 3px solid var(--ink);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--ink) 12%, #0d1613), #101a16);
+  & .af-card-title {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px;
+    text-align: left;
+    width: 100%;
+    padding: 4px 7px;
+    min-height: 48px;
+    border: 1px solid #b7d1b622;
+    color: var(--ink);
+  }
+  & .af-card-title[aria-expanded="true"] {
+    border-color: var(--ink);
+  }
+  & .af-card-title[aria-expanded="true"] svg:last-child {
+    rotate: 180deg;
+  }
+  & .af-card-title svg:first-of-type {
+    width: 23px;
+    height: 23px;
+  }
+  & .af-card-title strong {
+    display: block;
+    font:
+      700 16px/1.2 var(--font-cormorant),
+      Georgia,
+      serif;
+    color: #ffefd6;
+  }
+  & .af-card-title b {
+    font:
+      700 16px Georgia,
+      serif;
+    min-width: 25px;
+  }
+  & .af-card-title small {
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  & em {
+    display: inline-block;
+    margin-left: 4px;
+    padding-inline: 5px;
+    border-radius: 4px;
+    background: #0005;
+    color: #f5e8d1;
+    font-style: normal;
+  }
+}
+.af-card-body {
+  padding: 10px;
+  line-height: 1.42;
+  font-size: 14px;
+  color: #eee6d6;
+  & .assim-ability {
+    border-top: 1px dashed var(--af-rule);
+    padding-top: 8px;
+    margin: 9px 0;
+  }
+  & [data-owned="true"] strong {
+    color: #c1e5a5;
+  }
+  & small {
+    color: var(--ink);
+  }
+  & .assim-glyph {
+    width: 20px;
+    height: 20px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  & button {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  & > .af-row {
+    border-top: 1px solid var(--af-rule);
+    padding-top: 8px;
+  }
+}
+@media print {
+  .assim-sheet .af-strip-card .af-card-title {
+    display: grid;
+    color: black;
+  }
+  .af-strip-card .af-card-title strong,
+  .af-card-body {
+    color: black;
+  }
+}

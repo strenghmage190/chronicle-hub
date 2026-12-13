@@ -426,3 +426,34 @@ describe("carteira de símbolos do Ritual da Simbiose", () => {
     });
   });
 });
+
+describe("Habilidades independentes · livro base, p. 124", () => {
+  const sheet = {
+    ...createDefaultAssimilacaoData(),
+    assimilationLevel: 3,
+    mutationHand: ["7♥", "3♣", "2♠"],
+    mutationBudget: { A: 6, B: 1, C: 2 },
+  };
+  it("adquire Perfeccionista diretamente e mantém a escolha ao baixar a Assimilação", () => {
+    const third = resolveManifestation(sheet, {type:"acquire",code:"7♥",level:3});
+    expect(third.mutations[0].acquiredLevels).toEqual([3]);
+    expect(third.mutationBudget.A).toBe(3);
+    expect(resolveManifestation(third,{type:"acquire",code:"7♥",level:4})).toBe(third);
+    const fourth = resolveManifestation(sheet,{type:"acquire",code:"7♥",level:4});
+    const both = resolveManifestation(fourth,{type:"acquire",code:"7♥",level:2});
+    const lower = normalizeAssimilacaoData({...both,determinationLevel:9,assimilationLevel:1});
+    expect(lower.mutations[0].acquiredLevels).toEqual([2,4]);
+    const corrected = resolveManifestation(lower,{type:"unmark",code:"7♥",level:2});
+    expect(corrected.mutations[0].acquiredLevels).toEqual([4]);
+    expect(corrected.mutationBudget).toEqual(lower.mutationBudget);
+  });
+  it("não apaga Pressões ao desmarcar, nem inventa a primeira habilidade ao reabrir", () => {
+    const acquired = resolveManifestation(sheet,{type:"acquire",code:"2♠",level:2});
+    const corrected = resolveManifestation(acquired,{type:"unmark",code:"2♠",level:2});
+    expect(normalizeAssimilacaoData(corrected).mutations[0]).toMatchObject({acquiredLevels:[],pressures:2});
+    expect(corrected.mutationBudget.C).toBe(0);
+    expect(resolveManifestation(corrected,{type:"acquire",code:"2♠",level:2})).toBe(corrected);
+    expect(resolveManifestation(sheet,{type:"acquire",code:"3♣",level:4})).toBe(sheet);
+    expect(resolveManifestation(sheet,{type:"acquire",code:"3♣",level:3}).mutations[0].acquiredLevels).toEqual([3]);
+  });
+});

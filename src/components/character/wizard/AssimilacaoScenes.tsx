@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useId, useCallback, useEffect, useRef } from "react";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import type { AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 
@@ -161,14 +161,20 @@ export function Heartbeat(){return (
           </svg>
 )}
 export function TensionWire({ determinationLevel }: { determinationLevel: number }) {
+  const id = useId();
+  const split = determinationLevel * 10 + "%";
   return (
     <svg viewBox="0 0 600 42" preserveAspectRatio="none" fill="none" strokeWidth="2" aria-hidden>
-      {Array.from({ length: 10 }, (_, i) => (
-        <g key={i} transform={`translate(${60 * i} 21)`} stroke={i < determinationLevel ? "#e78168" : "#62c6d0"}>
-          <path d="M0 0Q30 -14 60 0M0 0Q30 14 60 0" />
-          <path d="M18 -15L40 13M18 12L39 -14M24 -1L20 -9L31 -5L36 6L41 4" />
-        </g>
-      ))}
+      <defs>
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="600">
+          <stop offset={split} stopColor="#e78168" />
+          <stop offset={split} stopColor="#62c6d0" />
+        </linearGradient>
+      </defs>
+      <path stroke={`url(#${id})`} d={Array.from({length:10},(_,i)=>{
+        const x=60*i;
+        return `M${x} 21q30 -14 60 0M${x} 21q30 14 60 0M${x+18} 6l22 28m-22 -1l21 -26m-15 13l-4 -8 11 4 5 11 5 -2`;
+      }).join(" ")} />
     </svg>
   );
 }

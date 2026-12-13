@@ -7,6 +7,7 @@ import { useCharacterWrites } from "./useCharacterAutoSave";
 import { changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
+  ChevronDown,
   ArrowLeft,
   ArrowRight,
   Undo2,
@@ -75,8 +76,8 @@ import {
   type AssimilacaoSheetData,
 } from "@/lib/systems/assimilacao";
 import { remainingSymbols, type ManifestationAction } from "@/lib/systems/assimilacaoManifestation";
-import { MutationMap } from "@/components/rpg/MutationSpecimen";
-import { MutationCard } from "@/components/rpg/MutationCard";
+import { MutationMap, Specimen } from "@/components/rpg/MutationSpecimen";
+import { MutationAbilities } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { readAptitude, type Aptitude } from "@/components/dice/AssimilacaoPoolSelector";
 import { AssimilationLivingVines } from "./AssimilationLivingVines";
@@ -105,6 +106,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const pressureDialog = useRef<HTMLDialogElement>(null);
   const [offsetId, setOffsetId] = useState("");
   const [wild, setWild] = useState<AssimilacaoInstinctKey | null>(null);
+  const [expandedCard, expandCard] = useState("");
   const [suit, setSuit] = useState<AssimilacaoMutationCategory | null>(null);
   const [notebook, setNotebook] = useState("Mochila");
   const organicEffects = board.layout.effects;
@@ -387,30 +389,49 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
     const owned = getAcquiredMutationLevels(mutation).includes(level);
     if (owned)
       return (
-        <button
-          type="button"
-          disabled={!canEdit}
-          className="btn-ghost-glass"
-          onClick={() =>
-            requestDiceRoll({
-              label: ability.name,
-              characterId,
-              characterName: character.name,
-              assimD6: 0,
-              assimD10: 0,
-              assimD12: 1,
-              assimKeep: 1,
-            })
-          }
-        >
-          ✓ Adquirido · Rolar d12
-        </button>
+        <div className="af-row">
+          {canEdit && (
+            <button
+              disabled={manifesting}
+              aria-pressed="true"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Desmarcar " + ability.name + "? Os símbolos gastos e as Pressões serão mantidos.",
+                  )
+                )
+                  void manifest({ type: "unmark", code, level });
+              }}
+            >
+              ✓ Desmarcar
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={!canEdit}
+            className="btn-ghost-glass"
+            onClick={() =>
+              requestDiceRoll({
+                label: ability.name,
+                characterId,
+                characterName: character.name,
+                assimD6: 0,
+                assimD10: 0,
+                assimD12: 1,
+                assimKeep: 1,
+              })
+            }
+          >
+            Rolar d12
+          </button>
+        </div>
       );
     const meetsLevel = data.assimilationLevel >= ability.minimum;
     const canPay = remainingSymbols(data.mutationBudget, ability.cost) !== null;
     return (
       <button
         type="button"
+        aria-pressed="false"
         className="btn-accent"
         disabled={!canEdit || manifesting || !meetsLevel || !canPay}
         onClick={() => manifest({ type: "acquire", code, level })}
@@ -905,7 +926,56 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       }
     />
   );
-  const activeMutations = data.mutations.filter((m) => (m.acquiredLevels?.length ?? (m.rank ? 1 : 0)) > 0);
+  const activeMutations = data.mutations;
+  function strip(
+    m: Pick<AssimilacaoMutationItem, "cardCode" | "category" | "name" | "description">,
+    key: string,
+    owned: number[],
+    controls: React.ReactNode,
+  ) {
+    const card = mutationByCode.get(m.cardCode);
+    const levels = card?.name === m.name ? card.levels : undefined;
+    const open = expandedCard === key;
+    const labels = {
+      evolutiva: "Evolutiva",
+      adaptativa: "Adaptativa",
+      inoportuna: "Inoportuna",
+      singular: "Singular",
+    };
+    const names = owned.map((n) => levels?.[n - 1]?.name).filter(Boolean);
+    return (
+      <div className="af-strip-card" key={key} data-kind={m.category}>
+        <button
+          type="button"
+          className="af-card-title"
+          aria-expanded={open}
+          onClick={() => expandCard(open ? "" : key)}
+        >
+          <b>{m.cardCode || "✦"}</b>
+          <Specimen code={m.cardCode || ""} />
+          <span>
+            <strong>{m.name}</strong>
+            <small title={names.join(" · ")}>
+              {labels[m.category]}{" "}
+              {names.map((name) => (
+                <em key={name}>{name}</em>
+              ))}
+            </small>
+          </span>
+          <ChevronDown size={17} aria-hidden />
+        </button>
+        <div className="af-card-body" data-inactive={!open}>
+          <p>
+            <AssimilationRuleText text={card?.name === m.name ? card.description : m.description} />
+          </p>
+          {levels && (
+            <MutationAbilities levels={levels} ownedLevels={owned} action={(n) => levelAction(m.cardCode, n)} />
+          )}
+          <div className="af-row no-print">{controls}</div>
+        </div>
+      </div>
+    );
+  }
   const archive = (
     <>
       <div className="af-row af-switch no-print" role="group" aria-label="Arquivo biológico">
@@ -916,20 +986,47 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           Características ({data.traits.length})
         </button>
       </div>
-      <div className="af-row no-print">
+      <div className="af-tools no-print">
         {canEdit && (
-          <button className="af-action no-print" onClick={() => evolutionDialog.current?.showModal()}>
-            Evoluir · {data.xpDisponivel} XP livres
+          <button className="af-action" onClick={() => evolutionDialog.current?.showModal()}>
+            Evoluir · {data.xpDisponivel} XP
           </button>
         )}
         {!showTraits && (
-          <button
-            className="af-action no-print"
-            disabled={!canEdit || !data.assimilationLevel}
-            onClick={() => handleRollAssimilationTest()}
-          >
-            Teste de Assimilação
-          </button>
+          <>
+            <button
+              disabled={!canEdit || !data.assimilationLevel}
+              onClick={() => handleRollAssimilationTest()}
+              aria-label="Teste de Assimilação"
+            >
+              Teste de Assim.
+            </button>
+            <button onClick={() => setMapOpen(true)} aria-label="Corpo anatômico">
+              <UserRound size={14} /> Corpo
+            </button>
+            <span data-alert={accumulatedPressures >= 7} title="Pressões em Inoportunas">
+              Pressões {accumulatedPressures}/10
+              {accumulatedPressures >= 10
+                ? " · Perda de controle"
+                : accumulatedPressures >= 7
+                  ? " · Risco crítico"
+                  : ""}
+            </span>
+            {isStoryteller && canEdit && (
+              <button disabled={manifesting} onClick={() => manifest({ type: "grant" })}>
+                +1 Singular ♣
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setCompendiumMode("mutations");
+                setCompendiumOpen(true);
+              }}
+              title="Compêndio de 52 cartas"
+            >
+              <BookOpen size={14} /> Compêndio
+            </button>
+          </>
         )}
       </div>
       <section
@@ -1002,58 +1099,6 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         )}
       </section>
       <section data-inactive={showTraits} className="af-mutations">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={cn(
-                "rounded-md border px-2 py-0.5 text-[11px] font-bold",
-                accumulatedPressures >= 10
-                  ? "border-rose-500 bg-rose-950/60 text-rose-200"
-                  : accumulatedPressures >= 7
-                    ? "border-amber-500/50 bg-amber-950/40 text-amber-200"
-                    : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]",
-              )}
-            >
-              Pressões Inoportunas: {accumulatedPressures} / 10
-              {accumulatedPressures >= 10
-                ? " · Perda de controle"
-                : accumulatedPressures >= 7
-                  ? " · Risco crítico"
-                  : ""}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMapOpen(true)}
-              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold sm:min-h-8"
-            >
-              <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Corpo anatômico
-            </button>
-            {isStoryteller && canEdit ? (
-              <button
-                type="button"
-                disabled={manifesting}
-                onClick={() => manifest({ type: "grant" })}
-                className="rounded-[var(--radius-control)] border border-[var(--assim-moss)]/45 bg-[var(--assim-moss)]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--assim-moss)]/25"
-              >
-                +1 Singular ♣ (Mestre)
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                setCompendiumMode("mutations");
-                setCompendiumOpen(true);
-              }}
-              className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-[11px] font-semibold"
-            >
-              <BookOpen className="h-3.5 w-3.5" /> Compêndio (52 Cartas)
-            </button>
-          </div>
-        </div>
-
         {totalPendingDraws > 0 ? (
           <div className="rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-950/20 p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1142,33 +1187,22 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               Símbolos disponíveis · Sucessos {data.mutationBudget.A} · Adaptações {data.mutationBudget.B} ·
               Pressões {data.mutationBudget.C}
             </p>
-            <div className="arcana-grid">
+            <div className="af-deck">
               {data.mutationHand.map((code) => {
                 const card = mutationByCode.get(code);
                 if (!card || data.passedMutationCards.includes(code)) return null;
                 const acquiredLevels = data.mutations.find(
                   (m) => m.cardCode === code && m.name === card.name,
                 )?.acquiredLevels;
-                return (
-                  <MutationCard
-                    key={code}
-                    mutation={{ ...card, acquiredLevels }}
-                    progressiveReveal
-                    levelAction={(level) => levelAction(code, level)}
-                    actions={
-                      canEdit && (
-                        <button
-                          type="button"
-                          disabled={manifesting}
-                          onClick={() => manifest({ type: "pass", code })}
-                          aria-label={`Passar carta ${card.name} (${code})`}
-                          className="btn-ghost-glass assim-hand-action w-full"
-                        >
-                          Passar carta <ArrowRight size={15} aria-hidden="true" />
-                        </button>
-                      )
-                    }
-                  />
+                return strip(
+                  card,
+                  "hand-" + code,
+                  acquiredLevels ?? [],
+                  canEdit && (
+                    <button disabled={manifesting} onClick={() => manifest({ type: "pass", code })}>
+                      Passar carta <ArrowRight size={15} />
+                    </button>
+                  ),
                 );
               })}
             </div>
@@ -1197,104 +1231,93 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
 
         <div className="af-suits no-print">
           {(["evolutiva", "adaptativa", "inoportuna", "singular"] as const).map((key, i) => (
-            <button key={key} aria-pressed={key === suit} onClick={() => setSuit(key === suit ? null : key)}>
+            <button
+              key={key}
+              aria-pressed={key === suit}
+              onClick={() => {
+                expandCard("");
+                setSuit(key === suit ? null : key);
+              }}
+            >
               <b>{["♥", "♦", "♠", "♣"][i]}</b> {["Evolutivas", "Adaptativas", "Inoportunas", "Singulares"][i]}
             </button>
           ))}
         </div>
-        {(() => {
-          return activeMutations.length === 0 ? (
-            <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
-              Nenhuma Assimilação manifestada ainda.
-            </p>
-          ) : (
-            <div className="arcana-grid">
-              {activeMutations.map((m) => (
-                <div key={m.id} data-inactive={!!suit && m.category !== suit}>
-                  {m.category === "inoportuna" && (
-                    <div className="af-row">
-                      {Array.from(
-                        {
-                          length: Math.min(10, m.pressures + (m.neutralized ?? 0)),
-                        },
-                        (_, i) => (
-                          <button
-                            key={i}
-                            disabled={!canEdit || i >= m.pressures}
-                            onClick={() => {
-                              setOffsetId(m.id);
-                              pressureDialog.current?.showModal();
-                            }}
-                            title="Concluir um propósito para neutralizar uma Pressão"
-                            aria-label={"Pressão " + (i + 1)}
-                          >
-                            {i < m.pressures ? "◉" : "✕"}
-                          </button>
-                        ),
-                      )}
-                      {m.pressures === 0 && !!m.neutralized && <strong>Efeito superado</strong>}
-                    </div>
-                  )}
-                  <MutationCard
-                    key={m.id}
-                    mutation={m}
-                    progressiveReveal
-                    levelAction={(n) => levelAction(m.cardCode, n)}
-                    actions={
-                      <>
-                        {canEdit ? (
-                          <button
-                            type="button"
-                            aria-label={`Remover ${m.name}`}
-                            onClick={() =>
-                              patchData((p) => ({
-                                ...p,
-                                mutations: p.mutations.filter((item) => item.id !== m.id),
-                              }))
-                            }
-                            className="text-[var(--text-muted)] hover:text-rose-400"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        ) : null}
-                        {(m.category === "inoportuna" || m.pressures > 0) && (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[var(--text-muted)]">Pressões:</span>
-                            <input
-                              aria-label={`Pressões de ${m.name}`}
-                              type="number"
-                              min={0}
-                              max={10}
-                              disabled={!canEdit}
-                              value={m.pressures}
-                              onChange={(e) =>
-                                patchData((p) => ({
-                                  ...p,
-                                  mutations: p.mutations.map((item) =>
-                                    item.id === m.id
-                                      ? {
-                                          ...item,
-                                          pressures: Math.min(
-                                            10,
-                                            Math.max(0, Math.trunc(Number(e.target.value) || 0)),
-                                          ),
-                                        }
-                                      : item,
-                                  ),
-                                }))
-                              }
-                              className="font-mono-num w-12 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-center text-xs text-rose-300"
-                            />
-                          </div>
-                        )}
-                      </>
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-          );
-        })()}
+        {activeMutations.length === 0 ? (
+          <p>Nenhuma Assimilação manifestada ainda.</p>
+        ) : (
+          <div className="af-deck">
+            {activeMutations.map((m) => (
+              <div key={m.id} data-inactive={!!suit && m.category !== suit}>
+                {strip(
+                  m,
+                  "owned-" + m.id,
+                  getAcquiredMutationLevels(m),
+                  <>
+                    {m.category === "inoportuna" &&
+                      (m.pressures > 0
+                        ? canEdit && (
+                            <button
+                              onClick={() => {
+                                setOffsetId(m.id);
+                                pressureDialog.current?.showModal();
+                              }}
+                            >
+                              Neutralizar Pressão
+                            </button>
+                          )
+                        : !!m.neutralized && <strong>Efeito superado</strong>)}
+                    {canEdit ? (
+                      <button
+                        type="button"
+                        aria-label={`Remover ${m.name}`}
+                        onClick={() =>
+                          patchData((p) => ({
+                            ...p,
+                            mutations: p.mutations.filter((item) => item.id !== m.id),
+                          }))
+                        }
+                        className="text-[var(--text-muted)] hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                    {(m.category === "inoportuna" || m.pressures > 0) && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[var(--text-muted)]">Pressões:</span>
+                        <input
+                          aria-label={`Pressões de ${m.name}`}
+                          type="number"
+                          min={0}
+                          max={10}
+                          disabled={!canEdit}
+                          value={m.pressures}
+                          onChange={(e) =>
+                            patchData((p) => ({
+                              ...p,
+                              mutations: p.mutations.map((item) =>
+                                item.id === m.id
+                                  ? {
+                                      ...item,
+                                      pressures: Math.min(
+                                        10,
+                                        Math.max(0, Math.trunc(Number(e.target.value) || 0)),
+                                      ),
+                                    }
+                                  : item,
+                              ),
+                            }))
+                          }
+                          className="font-mono-num w-12 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-center text-xs text-rose-300"
+                        />
+                      </div>
+                    )}
+                  </>,
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {!showTraits &&

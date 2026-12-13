@@ -7,6 +7,7 @@ import { useState } from "react";
 import {
   ASSIMILACAO_HEALTH_LEVELS,
   ASSIMILACAO_INSTINCTS,
+  getAcquiredMutationLevels,
   getAccumulatedMutationPressures,
   getHealthPerLevel,
   getTotalHealthMax,
@@ -176,7 +177,7 @@ export function AssimilacaoMiniSheet({
                       key={m.id}
                       className="rounded-md border border-white/[0.08] bg-black/50 px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
                     >
-                      {m.name} ({m.category.slice(0, 4)} · Nv. {(m.acquiredLevels ?? [m.rank]).join(", ")})
+                      {m.name} ({m.category.slice(0, 4)} · Ativas · {getAcquiredMutationLevels(m).length})
                     </span>
                   ))}
                 </div>

@@ -647,7 +647,7 @@ export function MutationMap({
             </div>
           ) : (
             <>
-              <div className="assim-anatomy-mode" role="group" aria-label="Estágios da mutação">
+              <div className="assim-anatomy-mode" role="group" aria-label="Habilidades da carta">
                 <button type="button" className="btn-ghost-glass" aria-pressed={mode === "field"} onClick={() => setMode("field")}>Em Campo</button>
                 <button type="button" className="btn-ghost-glass" aria-pressed={mode === "evolve"} onClick={() => setMode("evolve")}>Evoluir</button>
               </div>
@@ -666,8 +666,8 @@ export function MutationMap({
                       const official = mutationByCode.get(mutation.cardCode);
                       const levels = official?.name === mutation.name ? official.levels : undefined;
                       const owned = getAcquiredMutationLevels(mutation);
-                      const currentLevel = Math.max(...owned);
-                      const visibleLevel = mode === "field" ? currentLevel : currentLevel + 1;
+                      const visibleLevels = mode === "field" ? owned :
+                        levels?.map((_,i)=>i+1).filter(n=>!owned.includes(n));
 
                       return (
                         <div key={mutation.id} className="assim-anatomy-record">
@@ -676,16 +676,16 @@ export function MutationMap({
                               <span className="font-mono-num mr-1.5 text-xs text-[var(--accent-muted)]">{mutation.cardCode}</span>
                               {mutation.name}
                             </RecordTitle>
-                            <span className="font-mono-num text-xs text-[var(--text-secondary)]">Nv. {currentLevel}</span>
+                            <span className="font-mono-num text-xs text-[var(--text-secondary)]">{owned.length} {owned.length === 1 ? "ativa" : "ativas"}</span>
                           </div>
 
                           <MutationPressureControls mutation={mutation} onAdjustPressure={onAdjustPressure} />
 
-                          {levels?.[visibleLevel - 1] ? (
+                          {levels && visibleLevels?.length ? (
                             <MutationAbilities
                               levels={levels}
                               ownedLevels={owned}
-                              visibleLevels={[visibleLevel]}
+                              visibleLevels={visibleLevels}
                               action={levelAction ? (stage) => levelAction(mutation.cardCode, stage) : undefined}
                             />
                           ) : mode === "field" ? (
@@ -694,7 +694,7 @@ export function MutationMap({
                             </p>
                           ) : (
                             <p className="mt-2 italic text-[var(--text-secondary)]">
-                              {levels ? "Último estágio alcançado." : "Sem próximo estágio no compêndio."}
+                              {levels ? "Todas as habilidades adquiridas." : "Sem habilidades no compêndio."}
                             </p>
                           )}
 
