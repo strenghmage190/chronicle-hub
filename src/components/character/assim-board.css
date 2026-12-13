@@ -120,10 +120,10 @@
   box-shadow: 0 9px 25px #0004;
 }
 .af-cover {
-  padding: 0.8rem;
+  padding: 0.4rem 0.65rem;
   background-size: cover;
   background-position: center 53%;
-  min-height: 5.4rem;
+  min-height: 3.3rem;
   border-radius: 3px 10px 0 0;
   border-bottom: 1px solid #a79c77;
 }
@@ -151,11 +151,11 @@
   color: #e0d3ae;
 }
 .af-content {
-  padding: 0.95rem;
+  padding: 0.65rem;
   overflow-wrap: anywhere;
 }
 .af-content > * + * {
-  margin-top: 0.85rem;
+  margin-top: 0.5rem;
 }
 .assim-sheet .af-content :is(section, .assim-paper-surface) {
   background: none;
@@ -299,7 +299,7 @@
   min-height: 2rem;
 }
 .af-balance .grid:has(.assim-resource) {
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .af-health {
   --pulse: #afce89;
@@ -365,7 +365,7 @@
 .af-stats {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 .af-stat {
   gap: 0.15rem;
@@ -384,7 +384,7 @@
   color: #f2cd94;
 }
 .af-roll {
-  padding: 0.85rem;
+  padding: 0.5rem;
   box-shadow: 0 -5px 16px #0004;
   border-block: 1px solid #988259;
   background: #101d17;
@@ -431,7 +431,7 @@
 }
 .af-slots > span,
 .af-slots button {
-  min-height: 5rem;
+  min-height: 3.6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -619,14 +619,6 @@
   padding: 0.6rem;
 }
 @container (max-width: 650px) {
-  .af-stats[data-edit="false"] > div {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 0.3rem;
-  }
-  .af-stats h3 {
-    grid-column: 1/-1;
-  }
   .af-stat button[aria-pressed] {
     padding: 0.35rem 0.45rem;
     font-size: 0.8rem;
@@ -759,12 +751,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin: 8px 0 14px;
+  margin: 4px 0;
   & span {
     display: grid;
     place-items: center;
-    width: 37px;
-    height: 37px;
+    width: 31px;
+    height: 31px;
     font: 700 13px monospace;
     color: #172219;
     background: #e4d5ad;
@@ -784,8 +776,10 @@
 }
 .af-stats .af-stat[data-instinct] button[aria-pressed] {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px;
+  grid-template-columns: 1fr;
+  text-align: center;
+  gap: 2px;
+  justify-items: center;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -793,7 +787,7 @@
   border-radius: 3px;
   background: #111e19;
   color: #fbf2da;
-  padding: 8px;
+  padding: 5px;
   &::before {
     content: "";
     position: absolute;
@@ -805,8 +799,8 @@
   }
   & svg {
     grid-column: 1/-1;
-    height: 61px;
-    width: 100%;
+    height: 40px;
+    width: 60%;
     filter: drop-shadow(1px 2px 2px #0c100b);
   }
   & small {
@@ -814,7 +808,11 @@
     color: #dedaca;
   }
   & b {
-    font: 700 24px Georgia;
+    position: absolute;
+    right: 4px;
+    top: 5px;
+    font: 700 18px Georgia;
+    color: #ffe3a6;
   }
   &[aria-pressed="true"] {
     outline: 2px solid #eec581;
@@ -829,9 +827,9 @@
 .af-stats .af-stat[data-instinct]:nth-child(even) button[aria-pressed]::before {
   background-image: linear-gradient(#0e161866, #0a1412 86%), url(/images/assimilacao/artes/arte-37.webp);
 }
-.af-board .af-stats[data-edit="false"] > div:first-child {
+.af-board .af-stats[data-edit="false"] > .af-group:first-child {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   & h3 {
     grid-column: 1/-1;
@@ -856,17 +854,19 @@
 }
 .af-suits {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
   & button {
     display: flex;
     align-items: center;
-    gap: 6px;
-    border-radius: 3px;
-    font-size: 13px;
+    flex-direction: column;
+    gap: 0;
+    padding: 3px;
+    border-radius: 18px;
+    font-size: 12px;
   }
   & b {
-    font: 25px Georgia;
+    font: 21px/1 Georgia;
     color: #e9dfbe;
   }
   & button:nth-child(-n + 2) b {
@@ -943,5 +943,228 @@
   .af-health .assim-drop {
     width: 36px;
     height: 40px;
+  }
+}
+.af-balance .assim-resource {
+  padding: 0.38rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  & > div:first-child {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  & > div:nth-child(2) {
+    gap: 4px;
+  }
+  & .af-points {
+    margin-top: auto;
+    padding-top: 5px;
+  }
+  & .af-points button {
+    min-width: 24px;
+    min-height: 28px;
+  }
+  & button {
+    padding-inline: 4px;
+  }
+}
+.af-content .af-actions,
+.af-content .af-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  & button {
+    padding: 4px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  & svg {
+    flex-shrink: 0;
+  }
+}
+.af-content .af-switch button:nth-child(3) {
+  grid-column: 1/-1;
+  color: var(--assim-spore);
+}
+.af-content .af-actions {
+  grid-template-columns: 1.15fr 1fr 0.85fr;
+}
+.af-content .af-care {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr 1fr 1fr;
+  gap: 4px;
+  & button,
+  & input[type="number"],
+  & select {
+    width: 100%;
+    font-size: 13px;
+    padding: 0.3rem;
+  }
+  & select {
+    grid-column: 1/3;
+    min-height: 38px;
+  }
+  & button:nth-child(2) {
+    grid-column: 2/4;
+  }
+  & button:last-child {
+    grid-column: 4;
+  }
+}
+.af-origins {
+  display: grid;
+  gap: 0.45rem;
+}
+.af-origins .af-session {
+  gap: 4px;
+}
+.af-goals .af-purpose {
+  & .af-row {
+    gap: 4px;
+  }
+  & b {
+    margin-right: auto;
+  }
+  & button,
+  & select {
+    padding: 3px 6px;
+    font-size: 13px;
+    min-height: 32px;
+  }
+  & [data-status] {
+    font: 12px system-ui;
+    padding: 2px 6px;
+    border-radius: 12px;
+    color: #f0d2ad;
+    background: #473725;
+  }
+  & [data-status="ativo"] {
+    background: #2c483c;
+    color: #c4e5c9;
+  }
+  & p {
+    white-space: pre-wrap;
+    margin-top: 0.2rem;
+    font:
+      16px/1.2 Georgia,
+      serif;
+  }
+}
+.af-slots button.af-empty {
+  background: transparent;
+  border: 1px dashed #a69f83;
+  box-shadow: none;
+  color: #d2ceb9;
+  font-size: 13px;
+}
+.af-file .af-dialog input {
+  width: 100%;
+}
+.af-content .af-pool,
+.af-stats,
+.af-content .af-health,
+.af-goals {
+  gap: 0.4rem;
+}
+.af-pool .af-stat {
+  min-width: 0;
+}
+.af-stats .af-group:not(:first-child) .af-stat button[aria-pressed] {
+  padding-block: 4px;
+}
+.af-stats[data-edit="false"] .af-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 5px;
+}
+.af-stats h3 {
+  grid-column: 1/-1;
+}
+@media screen {
+  .assim-sheet .af-board [data-inactive="true"] {
+    display: none;
+  }
+  .af-health .af-pulse svg {
+    height: 26px;
+  }
+  .af-wire {
+    margin-block: 4px;
+  }
+  .af-wire svg {
+    height: 36px;
+  }
+}
+@container (max-width: 380px) {
+  .af-stats .af-switch button svg {
+    display: none;
+  }
+  .af-stats .af-stat[data-instinct] button[aria-pressed] {
+    font-size: 12px;
+    padding: 3px;
+  }
+  .af-suits button {
+    font-size: 11px;
+  }
+}
+.af-mutations > * + * {
+  margin-top: 0.45rem;
+}
+.af-mutations .arcana[data-system="assimilacao"]:not([data-revealed="true"]) .arcana-cover {
+  min-height: 0;
+  padding: 0.55rem 0.85rem;
+  gap: 0.2rem;
+  & .arcana-art {
+    min-height: 0;
+  }
+  & .arcana-art > * {
+    height: 3rem;
+  }
+  & strong {
+    margin-top: 0;
+  }
+}
+.af-slots button[aria-pressed] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px;
+  & svg {
+    width: 17px;
+  }
+  & small,
+  & span {
+    grid-column: 1/-1;
+  }
+}
+.af-content .af-origins {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  & > div:first-child:not(.af-session) {
+    grid-column: 1/-1;
+  }
+  & .af-session {
+    justify-content: start;
+  }
+  & .af-session small {
+    width: 100%;
+  }
+}
+@container (min-width:360px) {
+  .af-roll {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2px;
+    & .af-dice {
+      grid-column: 2;
+      grid-row: 1/3;
+      max-width: 175px;
+    }
+    & .af-row {
+      grid-column: 1/-1;
+    }
+    & p {
+      margin: 0;
+    }
   }
 }

@@ -13,10 +13,8 @@ import {
   Backpack,
   BookOpen,
   Dices,
-  Dna,
   Loader2,
   Pencil,
-  Plus,
   Sparkles,
   Sprout,
   Smartphone,
@@ -136,8 +134,8 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const [compendiumMode, setCompendiumMode] = useState<AssimilacaoCompendiumMode>("traits");
 
   const [pkgMenuOpen, setPkgMenuOpen] = useState(false);
-  const [newEquipName, setNewEquipName] = useState("");
-  const [newEquipNotes, setNewEquipNotes] = useState("");
+  const [showPurposes, setShowPurposes] = useState(false);
+  const [showTraits, setShowTraits] = useState(false);
 
   const [mapOpen, setMapOpen] = useState(false);
   const [projectingAppearance, setProjectingAppearance] = useState(false);
@@ -296,6 +294,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const handleRollAssimilationTest = (overrideLevel?: number) => {
     if (!canEdit) return;
     const level = overrideLevel ?? data.assimilationLevel;
+    setShowTraits(false);
     board.focus("archive");
     requestDiceRoll({
       label: `Teste de Assimilação (Nível ${level})`,
@@ -689,85 +688,98 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 </button>
               ) : null}
             </div>
-
-            <div className="space-y-1.5 border-t border-[var(--border)] pt-2 text-[11px]">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <p className="truncate text-[var(--text-secondary)]" title={data.eventoMarcante}>
-                  <span className="text-[var(--text-muted)]">Evento: </span>
-                  {data.eventoMarcante || "—"}
-                </p>
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  aria-pressed={data.eventoMarcanteUsado}
-                  onClick={() =>
-                    patchData((p) => ({
-                      ...p,
-                      eventoMarcanteUsado: !p.eventoMarcanteUsado,
-                    }))
-                  }
-                  className={cn(
-                    "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
-                    data.eventoMarcanteUsado
-                      ? "border-amber-500/60 bg-amber-950/45 text-amber-200"
-                      : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
-                  )}
-                >
-                  {data.eventoMarcanteUsado ? "Usado" : "Disponível"}
-                </button>
-              </div>
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <p className="truncate text-[var(--text-secondary)]" title={data.ocupacao}>
-                  <span className="text-[var(--text-muted)]">Ocupação: </span>
-                  {data.ocupacao || "—"}
-                </p>
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  aria-pressed={data.ocupacaoUsada}
-                  onClick={() =>
-                    patchData((p) => ({
-                      ...p,
-                      ocupacaoUsada: !p.ocupacaoUsada,
-                    }))
-                  }
-                  className={cn(
-                    "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
-                    data.ocupacaoUsada
-                      ? "border-amber-500/60 bg-amber-950/45 text-amber-200"
-                      : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
-                  )}
-                >
-                  {data.ocupacaoUsada ? "Usada" : "Disponível"}
-                </button>
-              </div>
-            </div>
           </div>
         )}
       </section>
 
-      <div className="af-row af-session no-print">
-        <small>Origens · 1 uso por sessão</small>
-        <button
-          disabled={!canEdit}
-          onClick={() =>
-            patchData((d) => ({
-              ...d,
-              ocupacaoUsada: false,
-              eventoMarcanteUsado: false,
-              equipment: d.equipment.map((i) => (i.bonuses ? { ...i, bonuses: 0 } : i)),
-            }))
-          }
-        >
-          ↻ Nova sessão
+      <div className="af-row af-switch no-print" role="group" aria-label="Prontuário">
+        <button aria-pressed={!showPurposes} onClick={() => setShowPurposes(false)}>
+          Origens & XP
+        </button>
+        <button aria-pressed={showPurposes} onClick={() => setShowPurposes(true)}>
+          Propósitos ({data.purposes.filter((p) => p.text.trim()).length}/4)
         </button>
       </div>
-      {canEdit && (
-        <button className="af-action no-print" onClick={() => evolutionDialog.current?.showModal()}>
-          Evoluir · {data.xpDisponivel} XP livres
-        </button>
-      )}
-      <PurposeFile {...props} />
+      <div data-inactive={showPurposes} className="af-origins">
+        {!(profileEditorOpen && canEdit) && (
+          <div className="space-y-1.5 border-t border-[var(--border)] pt-2 text-[11px]">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <p className="truncate text-[var(--text-secondary)]" title={data.eventoMarcante}>
+                <span className="text-[var(--text-muted)]">Evento: </span>
+                {data.eventoMarcante || "—"}
+              </p>
+              <button
+                type="button"
+                disabled={!canEdit}
+                aria-pressed={data.eventoMarcanteUsado}
+                onClick={() =>
+                  patchData((p) => ({
+                    ...p,
+                    eventoMarcanteUsado: !p.eventoMarcanteUsado,
+                  }))
+                }
+                className={cn(
+                  "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
+                  data.eventoMarcanteUsado
+                    ? "border-amber-500/60 bg-amber-950/45 text-amber-200"
+                    : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
+                )}
+              >
+                {data.eventoMarcanteUsado ? "Usado" : "Disponível"}
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <p className="truncate text-[var(--text-secondary)]" title={data.ocupacao}>
+                <span className="text-[var(--text-muted)]">Ocupação: </span>
+                {data.ocupacao || "—"}
+              </p>
+              <button
+                type="button"
+                disabled={!canEdit}
+                aria-pressed={data.ocupacaoUsada}
+                onClick={() =>
+                  patchData((p) => ({
+                    ...p,
+                    ocupacaoUsada: !p.ocupacaoUsada,
+                  }))
+                }
+                className={cn(
+                  "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
+                  data.ocupacaoUsada
+                    ? "border-amber-500/60 bg-amber-950/45 text-amber-200"
+                    : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
+                )}
+              >
+                {data.ocupacaoUsada ? "Usada" : "Disponível"}
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="af-row af-session no-print">
+          <small>Origens · 1 uso por sessão</small>
+          <button
+            disabled={!canEdit}
+            onClick={() =>
+              patchData((d) => ({
+                ...d,
+                ocupacaoUsada: false,
+                eventoMarcanteUsado: false,
+                equipment: d.equipment.map((i) => (i.bonuses ? { ...i, bonuses: 0 } : i)),
+              }))
+            }
+          >
+            ↻ Nova sessão
+          </button>
+        </div>
+        {canEdit && (
+          <button className="af-action no-print" onClick={() => evolutionDialog.current?.showModal()}>
+            Evoluir · {data.xpDisponivel} XP livres
+          </button>
+        )}
+      </div>
+      <div data-inactive={!showPurposes}>
+        <PurposeFile {...props} />
+      </div>
       {canEdit && profileEditorOpen ? (
         <button
           type="button"
@@ -817,10 +829,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           onRevertLost={() => patchData((p) => ({ ...p, lostToAssimilation: false }))}
         />
       </div>
-      <div className="af-row no-print">
-        <button disabled={!canEdit || !data.determinationPoints} onClick={() => handleRollSelectedPool(true)}>
-          Empenho · −1 ▶
-        </button>
+      <div className="af-row af-actions no-print">
         <button
           disabled={!canEdit || !data.determinationPoints}
           title="Ignorar uma penalidade nesta ação"
@@ -831,7 +840,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             }))
           }
         >
-          Perseverança · −1 ▶
+          Perseverança −1
         </button>
         <button
           aria-pressed={!!wild}
@@ -881,7 +890,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             d.determinationPoints + 1 + d.instincts.resolucao,
           ),
         }));
-        if (totalPendingDraws) board.focus("archive");
+        if (totalPendingDraws) {
+          setShowTraits(false);
+          board.focus("archive");
+        }
       }}
     />
   );
@@ -919,14 +931,37 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       }
     />
   );
+  const activeMutations = data.mutations.filter((m) => (m.acquiredLevels?.length ?? (m.rank ? 1 : 0)) > 0);
   const archive = (
     <>
-      {canEdit && (
-        <button className="af-action no-print" onClick={() => evolutionDialog.current?.showModal()}>
-          Evoluir · {data.xpDisponivel} XP livres
+      <div className="af-row af-switch no-print" role="group" aria-label="Arquivo biológico">
+        <button aria-pressed={!showTraits} onClick={() => setShowTraits(false)}>
+          Mutações ({activeMutations.length})
         </button>
-      )}
-      <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3">
+        <button aria-pressed={showTraits} onClick={() => setShowTraits(true)}>
+          Características ({data.traits.length})
+        </button>
+      </div>
+      <div className="af-row no-print">
+        {canEdit && (
+          <button className="af-action no-print" onClick={() => evolutionDialog.current?.showModal()}>
+            Evoluir · {data.xpDisponivel} XP livres
+          </button>
+        )}
+        {!showTraits && (
+          <button
+            className="af-action no-print"
+            disabled={!canEdit || !data.assimilationLevel}
+            onClick={() => handleRollAssimilationTest()}
+          >
+            Teste de Assimilação
+          </button>
+        )}
+      </div>
+      <section
+        data-inactive={!showTraits}
+        className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3"
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-400" />
@@ -992,13 +1027,9 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           </div>
         )}
       </section>
-      <section className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3">
+      <section data-inactive={showTraits} className="af-mutations">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Dna className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
-            <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
-              Assimilações & Mutações
-            </h3>
             <span
               className={cn(
                 "rounded-md border px-2 py-0.5 text-[11px] font-bold",
@@ -1197,18 +1228,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             </button>
           ))}
         </div>
-        <button
-          className="af-action no-print"
-          disabled={!canEdit || !data.assimilationLevel}
-          onClick={() => handleRollAssimilationTest()}
-        >
-          Teste de Assimilação
-        </button>
-        <h3>Mutações adquiridas</h3>
         {(() => {
-          const activeMutations = data.mutations.filter(
-            (m) => (m.acquiredLevels?.length ?? (m.rank ? 1 : 0)) > 0,
-          );
           return activeMutations.length === 0 ? (
             <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
               Nenhuma Assimilação manifestada ainda.
@@ -1303,9 +1323,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         })()}
       </section>
 
-      {suit && !data.mutations.some((m) => m.category === suit) && data.mutations.length > 0 && (
-        <p>Nenhuma mutação deste naipe.</p>
-      )}
+      {!showTraits &&
+        suit &&
+        !activeMutations.some((m) => m.category === suit) &&
+        activeMutations.length > 0 && <p>Nenhuma mutação deste naipe.</p>}
     </>
   );
   const pack = (
@@ -1369,49 +1390,6 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                   + {pkg.name}
                 </button>
               ))}
-            </div>
-          ) : null}
-
-          {canEdit ? (
-            <div className="flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={newEquipName}
-                onChange={(e) => setNewEquipName(e.target.value)}
-                placeholder="Novo equipamento ou artefato..."
-                className="flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
-              />
-              <input
-                type="text"
-                value={newEquipNotes}
-                onChange={(e) => setNewEquipNotes(e.target.value)}
-                placeholder="Obs."
-                className="w-28 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
-              />
-              <button
-                type="button"
-                aria-label="Adicionar equipamento"
-                onClick={() => {
-                  if (!newEquipName.trim()) return;
-                  patchData((p) => ({
-                    ...p,
-                    equipment: [
-                      ...p.equipment,
-                      {
-                        id: `eq-${Date.now()}`,
-                        name: newEquipName.trim(),
-                        quality: "Intacto",
-                        notes: newEquipNotes.trim(),
-                      },
-                    ],
-                  }));
-                  setNewEquipName("");
-                  setNewEquipNotes("");
-                }}
-                className="btn-accent rounded-[var(--radius-control)] px-3 text-xs font-bold"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
             </div>
           ) : null}
 
@@ -1645,6 +1623,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           canEdit
             ? () => {
                 setMapOpen(false);
+                setShowTraits(false);
                 board.focus("archive");
                 if (totalPendingDraws === 0 && data.mutationHand.length === 0) {
                   setCompendiumMode("mutations");
