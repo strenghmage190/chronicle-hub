@@ -506,7 +506,7 @@ function CampaignsLobbyContent() {
               const base = `/c/${spotlight.id}`;
               const themeId = normalizeCampaignTheme(spotlight.theme);
               return (
-                <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#101016]">
+                <div data-theme={spotlight.system === "assimilacao" ? "assimilacao-overgrown" : undefined} data-lobby-cover className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#101016]">
                   <div className="pointer-events-none absolute inset-0" aria-hidden="true">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -641,7 +641,7 @@ function CampaignsLobbyContent() {
                 const themeId = normalizeCampaignTheme(camp.theme);
                 return (
                   <li key={camp.id}>
-                    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#101016] transition hover:border-[#d4a359]/35">
+                    <article data-theme={camp.system === "assimilacao" ? "assimilacao-overgrown" : undefined} data-lobby-cover className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#101016] transition hover:border-[#d4a359]/35">
                       <CoverArt url={camp.wallpaperUrl} theme={themeId} seed={camp.id}>
                         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                           <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-100 backdrop-blur-sm">
@@ -703,7 +703,7 @@ function CampaignsLobbyContent() {
           <ul className="grid gap-5 md:grid-cols-3">
             {QUICK_STARTS.map((qs) => (
               <li key={qs.title}>
-                <button
+                <button data-theme={qs.system === "assimilacao" ? "assimilacao-overgrown" : undefined} data-lobby-cover
                   type="button"
                   onClick={() => openCreate({ system: qs.system, theme: qs.theme })}
                   className="group relative block w-full overflow-hidden rounded-2xl border border-white/10 bg-[#101016] text-left transition hover:border-[#d4a359]/35"

@@ -356,7 +356,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const renderSidebarBody = (isMobileDrawer = false) => (
     <div className="flex h-full flex-col">
       {/* Top: Campaign Switcher */}
-      <div className="space-y-2.5 border-b border-[var(--border)] p-3.5">
+      <div data-shell-masthead className="space-y-2.5 border-b border-[var(--border)] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <CampaignSwitcher
@@ -628,6 +628,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   return (
     <div
       data-theme={effectiveTheme}
+      data-campaign-shell=""
       data-etmos-shell={campaign.system === "etmos" || undefined}
       data-creating={creating || undefined}
       className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"

@@ -78,13 +78,13 @@
   --btn-rim: #99efffc9;
 }
 [data-theme="assimilacao-overgrown"] {
-  --btn-top: #9e572b;
-  --btn-bottom: #7c3f1d;
-  --btn-ink: #fff5df;
-  --btn-rim: #bb906c88;
-  --btn-halo: #35221966;
-  --btn-radius: 3px 8px 4px 6px;
-  --modal-aura: #84834b33;
+  --btn-top: #ded8cc;
+  --btn-bottom: var(--assim-bone);
+  --btn-ink: #111615;
+  --btn-rim: #789e9f80;
+  --btn-halo: #15445055;
+  --btn-radius: 2px;
+  --modal-aura: #16485455;
 }
 .btn-accent,
 .btn-ghost-glass,
@@ -138,11 +138,9 @@
 }
 [data-theme="assimilacao-overgrown"] .btn-accent {
   background-image:
-    repeating-linear-gradient(112deg, transparent 0 4px, #46281814 4px 5px),
+    repeating-linear-gradient(112deg, transparent 0 4px, #18222009 4px 5px),
     linear-gradient(var(--btn-top), var(--btn-bottom));
-  box-shadow:
-    inset 0 1px 0 #ccab82,
-    0 3px 7px #1c171160;
+  box-shadow: -3px -2px #9e2a2b, 3px 2px #2694a6;
 }
 .btn-ghost-glass {
   color: var(--text-primary);

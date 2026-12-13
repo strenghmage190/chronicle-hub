@@ -4,6 +4,7 @@ import { BEYONDERS_ART_GALLERY } from "@/lib/systems/beyondersAssets";
 import { Check, Copy, Crown, Eye, EyeOff, HelpCircle } from "lucide-react";
 import { useContext, useState, type ReactNode } from "react";
 import { CampaignContext } from "@/components/providers/CampaignProvider";
+import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getThemeMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
@@ -203,7 +204,7 @@ export function CopyCode({ code, label = "Código", className }: { code: string;
       )}
     >
       {copied ? (
-        <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2} />
+        <Check className="copy-confirmed h-3.5 w-3.5 text-emerald-400" strokeWidth={2} />
       ) : (
         <Copy className="h-3.5 w-3.5 text-[var(--accent-muted)]" strokeWidth={1.75} />
       )}
@@ -276,11 +277,11 @@ export function WorldHero({
               ) : null}
             </div>
           </div>
-          {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+          {actions ? <div className="world-actions flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
 
         {stats?.length || inviteCode ? (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-3 text-xs">
+          <div className="world-stats flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-3 text-xs">
             {stats?.map((s) => (
               <span key={s.label} className="inline-flex items-baseline gap-1.5 text-[var(--text-secondary)]">
                 <span className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">{s.value}</span>
@@ -303,6 +304,7 @@ export function WorldHero({
 
 /** Theme-aware hero that reads the current campaign. For wiki and storyteller pages. */
 export function CampaignHero({
+  fieldCover,
   title,
   epigraph,
   icon,
@@ -311,6 +313,7 @@ export function CampaignHero({
   compact = true,
   children,
 }: {
+  fieldCover?: "diary" | "documents";
   title: string;
   epigraph?: string;
   icon?: ReactNode;
@@ -322,13 +325,17 @@ export function CampaignHero({
   const ctx = useContext(CampaignContext);
   if (!ctx) return null;
   const { campaign, isStoryteller } = ctx;
+  const field = campaign.system === "assimilacao";
+  const fieldArt = fieldCover && field && campaign.theme === "assimilacao-overgrown"
+    ? ASSIMILACAO_ART_GALLERY.find(({ id }) => id === (fieldCover === "diary" ? "arte-01" : "arte-30"))?.src
+    : undefined;
   return (
     <WorldHero
       title={title}
       epigraph={epigraph}
-      eyebrowIcon={icon}
-      systemLabel={campaign.name}
-      bannerUrl={campaign.wallpaperUrl}
+      eyebrowIcon={icon ?? (field ? <AssimilationGlyph kind="adaptacao" /> : undefined)}
+      systemLabel={field && title === campaign.name ? "Assimilação RPG" : campaign.name}
+      bannerUrl={campaign.wallpaperUrl || fieldArt}
       theme={campaign.theme}
       stats={stats}
       inviteCode={isStoryteller ? campaign.inviteCode : null}

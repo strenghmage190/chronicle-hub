@@ -467,6 +467,7 @@ export function DiaryHub() {
       {navigation}
       {events.length === eventLimit && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>}
       <CampaignHero
+        fieldCover="diary"
         title="Timeline & Sessões"
         epigraph="Cronologia in-game por eras, eventos marcantes, resumos e pistas da campanha."
         icon={<BookOpen className="h-7 w-7" strokeWidth={1.5} />}

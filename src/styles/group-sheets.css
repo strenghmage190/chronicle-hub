@@ -50,7 +50,7 @@
 }
 /* Grain stays beneath the text and leaves the artwork in the banner visible. */
 .group-sheet[data-theme="assimilacao-overgrown"] .rpg-panel:not(.group-hero) {
-  background-image: linear-gradient(120deg, #31291ee8, #191e16f2), url("/images/grain.jpg");
+  background-image: linear-gradient(120deg, #172d2de8, #151e1cf2), url("/images/grain.jpg");
   background-size: auto, 16rem;
 }
 .group-sheet[data-theme="assimilacao-overgrown"] [data-stat] {

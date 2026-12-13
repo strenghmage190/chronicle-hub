@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
+import { VitalSigns } from "@/components/character/VitalSigns";
 import { CampaignHero, RpgPanel } from "@/components/rpg";
 import { MentionText } from "@/components/wiki/MentionText";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
@@ -151,7 +152,7 @@ export function PlayerChronicleHome() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-              Seu Personagem
+              {campaign.system === "assimilacao" ? "Seus Infectados" : "Seu Personagem"}
             </h2>
             <Link
               href={`${base}/characters`}
@@ -170,6 +171,33 @@ export function PlayerChronicleHome() {
               const gen = charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
               const healthLeft = Math.max(0, char.healthMax - char.healthSuperficial - char.healthAggravated);
 
+              if (assim) {
+                const max = getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao);
+                return (
+                  <RpgPanel key={char.id} interactive>
+                    <Link className="field-infected grid gap-3 p-4" href={`${base}/characters/${char.id}`}>
+                      <div className="flex items-center gap-3">
+                        {char.avatarUrl && (
+                          <img src={char.avatarUrl} loading="lazy" alt="" width={52} height={52}
+                            className="h-[52px] w-[52px] shrink-0 object-cover" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-display text-xl font-semibold">{char.name}</h3>
+                          <p className="text-sm text-[var(--text-secondary)]">{assim.ocupacao || "Infectado"}</p>
+                        </div>
+                        <ArrowRight className="h-5 w-5 shrink-0 text-[var(--accent-muted)]" />
+                      </div>
+                      <VitalSigns data={assim} />
+                      <div className="font-mono-num flex flex-wrap justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                        <span>Saúde total {Math.max(0, max - assim.healthDamage)}/{max}</span>
+                        <span>Det. {assim.determinationPoints}/{assim.determinationLevel}</span>
+                        <span>Assim. {assim.assimilationPoints}/{assim.assimilationLevel}</span>
+                      </div>
+                    </Link>
+                  </RpgPanel>
+                );
+              }
+
               return (
                 <RpgPanel key={char.id} interactive className="p-4">
                   <Link
@@ -185,9 +213,7 @@ export function PlayerChronicleHome() {
                           ? `${char.clan} · ${char.generation}ª Geração`
                           : charSystem === "ordem_paranormal" && ordem
                             ? `${ordem.classe} · NEX ${ordem.nex}%`
-                            : charSystem === "assimilacao" && assim
-                              ? `${assim.ocupacao || "Infectado"} · Det ${assim.determinationLevel}/Assim ${assim.assimilationLevel}`
-                              : orador?orador.world+" · Nível "+orador.level:gen?.archetype || "Personagem"}
+                            : orador?orador.world+" · Nível "+orador.level:gen?.archetype || "Personagem"}
                       </p>
                       <p className="font-mono-num mt-1.5 text-xs text-[var(--text-muted)]">
                         {charSystem === "vtm_v5"
@@ -196,9 +222,7 @@ export function PlayerChronicleHome() {
                             ? `Sangue ${v20.bloodPoolCurrent}/${v20.bloodPoolMax} · FdV ${v20.willpowerTemp}/${v20.willpowerPerm}`
                             : charSystem === "ordem_paranormal" && ordem
                               ? `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax} · PE ${ordem.peCurrent}/${ordem.peMax}`
-                              : charSystem === "assimilacao" && assim
-                                ? `Saúde ${Math.max(0, getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao) - assim.healthDamage)}/${getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao)} · Det ${assim.determinationPoints}/${assim.determinationLevel} · Assim ${assim.assimilationPoints}/${assim.assimilationLevel}`
-                                : orador?etmosSummary(orador,campaign.etmosProezas): `XP disp.: ${char.xpCurrent}`}
+                              : orador?etmosSummary(orador,campaign.etmosProezas): `XP disp.: ${char.xpCurrent}`}
                       </p>
                     </div>
                     <ArrowRight className="h-5 w-5 shrink-0 text-[var(--accent-muted)]" />

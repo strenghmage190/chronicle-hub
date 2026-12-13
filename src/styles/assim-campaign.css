@@ -1,0 +1,183 @@
+/* Papel de campo e tinta. O lobby só recebe o tema na capa da própria mesa. */
+@media screen {
+  [data-theme="assimilacao-overgrown"] {
+    --field-rule: linear-gradient(90deg, #9e2a2b 0 36%, var(--assim-bone) 36% 37%, var(--assim-teal) 37%);
+    --field-fibre: repeating-linear-gradient(115deg, transparent 0 4px, #d8d2c506 4px 5px);
+    --field-page: #121d1b;
+    --map-key: #132522;
+    --map-key-hover: var(--assim-oil);
+
+    &[data-campaign-shell] { isolation: isolate; }
+    & .world-hero .assim-glyph { width: 36px; height: 36px; color: var(--text-primary); filter: none; }
+    & .field-infected { overflow-wrap: anywhere; }
+    & .field-infected img { border: 1px solid var(--border-strong); rotate: -2deg; }
+    & .rpg-panel:only-child:has(> .field-infected) {
+      grid-column: 1 / -1;
+      container-type: inline-size;
+    }
+    @container (min-width: 620px) {
+      & .field-infected {
+        grid-template-columns: minmax(0, 2fr) minmax(320px, 3fr);
+        column-gap: 2rem;
+        & > div:first-child { grid-row: span 2; }
+        & img { width: 84px; height: 102px; }
+      }
+    }
+    & .copy-confirmed, & [data-shell-menu] [aria-haspopup="listbox"] svg { color: var(--accent-muted); }
+    @media (min-width: 768px) {
+      & [data-shell-masthead] > div:first-child { padding-inline-end: 30px; }
+    }
+    &[data-lobby-cover] {
+      border-radius: 3px;
+      background: var(--field-fibre), var(--field-page);
+      border-color: var(--border-strong);
+
+      & .rpg-cover { border-bottom: 2px solid var(--assim-teal); }
+      & h3 { font-family: var(--font-display); color: var(--text-primary); }
+      & p { color: var(--text-secondary); }
+      & > div > svg { color: var(--accent); }
+      &:is(:hover, :focus-within) { border-color: var(--accent); }
+      & a.btn-ghost-glass { background: var(--assim-oil); }
+    }
+
+    & :is([data-shell-menu], [data-shell-bottom]),
+    &[data-campaign-shell] > header {
+      background: var(--field-fibre), #0c1615;
+      border-color: var(--border-strong);
+    }
+    & [data-shell-masthead] {
+      background: linear-gradient(#08100eb3, #0c1615ed), url("/images/assimilacao/artes/arte-32.webp") center/cover;
+      border-image: var(--field-rule) 1;
+    }
+    & :is([data-shell-search], [data-shell-appearance]) {
+      border-radius: 2px;
+      border-color: var(--border-strong);
+      background: #101c1bed;
+      color: var(--text-secondary);
+    }
+    & [data-shell-links] button[aria-expanded] {
+      color: var(--accent-muted);
+      font: 600 12px var(--font-jetbrains), monospace;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+    & :is([data-shell-menu], [data-shell-bottom]) :is(a,button)[data-shell-current] {
+      background: var(--field-fibre), var(--assim-oil);
+      box-shadow: inset 4px 0 var(--assim-teal);
+      border-color: transparent;
+      border-radius: 2px;
+      color: var(--text-primary);
+      font-weight: 700;
+      & svg { color: var(--text-primary); }
+    }
+    & [data-shell-bottom] :is(a,button)[data-shell-current] {
+      box-shadow: inset 0 3px var(--assim-teal);
+    }
+    & :is([data-shell-links], [data-shell-bottom]) :is(a,button):not([data-shell-current]):is(:hover,:focus-visible),
+    & :is([data-shell-search], [data-shell-appearance]):hover {
+      color: var(--text-primary);
+      background: var(--accent-soft);
+    }
+
+    & :is(.world-hero, .group-hero, .compendium-hero, .world-studio > header) {
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      border-bottom: 3px solid var(--assim-teal);
+      overflow-wrap: anywhere;
+    }
+    & .world-hero::after {
+      background: linear-gradient(90deg,#07100ff5, #09100db0 49%,#09100d26),
+        linear-gradient(0deg,#08100ff2,transparent 70%);
+    }
+    & .world-hero .rpg-portrait {
+      border-radius: 0;
+      border: 0;
+      background: var(--field-fibre), var(--assim-blood-ink);
+      color: var(--text-primary);
+      box-shadow: none;
+      clip-path: var(--assim-cut);
+      rotate: -3deg;
+    }
+    & .world-hero h1 { font-size: clamp(2rem, 3.6vw, 3.5rem); }
+    & .world-hero .rpg-prose { max-width: 58ch; color: var(--text-primary); }
+    & .world-actions {
+      max-width: 100%;
+      & :is(button,a) { max-width: 100%; height: auto; min-height: 44px; padding-block: 8px; }
+    }
+    & .world-stats {
+      border-color: var(--border-strong);
+      & span.font-mono-num { color: var(--accent-muted); font-size: 1rem; }
+    }
+    & .world-studio > header {
+      padding: 1rem 1.25rem;
+      background: linear-gradient(100deg,#091210f5,#091210aa), url("/images/assimilacao/artes/arte-32.webp") center/cover;
+    }
+    & .world-studio .studio-heading, & .rpg-panel h2.font-display {
+      border-inline-start: 3px solid var(--assim-teal);
+      padding-inline-start: .65rem;
+    }
+    & .rpg-panel:not(.group-hero) {
+      background-color: var(--field-page);
+      border-color: var(--border-strong);
+      border-radius: 2px;
+    }
+    & .rpg-panel[data-interactive=true]:is(:hover,:focus-within), & .arsenal-card:is(:hover,:focus-within) {
+      border-color: var(--assim-teal);
+      box-shadow: inset 3px 0 var(--assim-teal);
+    }
+    & .rpg-modal-frame {
+      border-color: var(--border-strong);
+      box-shadow: 0 16px 50px #030807aa;
+    }
+    & .rpg-modal-head {
+      background: var(--field-fibre), #102b2c;
+      &::before { inset: 0 0 auto; height: 3px; background: var(--field-rule); }
+    }
+    & .rpg-modal-close { border-radius: 2px; }
+    & .input-dark:not(:disabled):focus {
+      border-color: var(--accent);
+      box-shadow: inset 0 -2px var(--assim-teal);
+    }
+    & .btn-ghost-glass:not(:disabled):hover {
+      background: var(--assim-oil);
+      color: var(--text-primary);
+    }
+    & .btn-accent:not(:disabled):hover {
+      color: var(--btn-ink);
+      box-shadow: -4px -2px #9e2a2b, 4px 2px #2694a6;
+    }
+    & :is([data-shell-menu], [data-shell-bottom], .world-hero, .rpg-modal-frame) :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @media (max-width: 767px) {
+      & [data-shell-links] :is(a,button), & :is([data-shell-search],[data-shell-appearance]),
+      & [data-shell-masthead] button, & .world-stats button, & .rpg-modal-frame :is(.btn-accent,.btn-ghost-glass) { min-height: 44px; }
+      & .world-stats { column-gap: 14px; }
+      & [data-shell-masthead] button { min-width: 44px; }
+      & .world-stats > span { flex-wrap: wrap; margin-inline-start: 0; }
+    }
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  html:not([data-fx=off]):not(:has([data-fx=off])) [data-theme="assimilacao-overgrown"] {
+    & .field-infected:is(:hover,:focus-visible) [data-band] svg { animation: as-beat 1.3s ease-out; }
+    & [data-shell-current] svg, & .world-hero .rpg-portrait svg { animation: as-stamp 170ms ease-out; }
+    & :is(.world-stats, .world-studio > header) { animation: as-arrive 210ms ease-out; }
+    & :is(.btn-accent, [data-shell-current]):not(:disabled):is(:hover,:focus-visible) {
+      animation: as-split 140ms;
+    }
+    & [data-shell-links] :is(a,button):not([aria-expanded],[data-shell-current]):is(:hover,:focus-visible),
+    & .btn-ghost-glass:not(:disabled):is(:hover,:focus-visible) {
+      background-image: linear-gradient(var(--assim-oil),var(--assim-oil));
+      background-repeat: no-repeat;
+      animation: field-brush 180ms ease-out;
+    }
+    & .rpg-modal-head::before { transform-origin: left; animation: field-rule 260ms ease-out; }
+    & .rpg-cover > img { transition: scale 260ms ease-out; }
+    &[data-lobby-cover]:is(:hover,:focus-within) .rpg-cover > img { scale: 1.035; }
+  }
+}
+@keyframes field-rule { from {scale: 0 1} }
+@keyframes field-brush { from {background-size: 0 100%} to {background-size: 100% 100%} }
