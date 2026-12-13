@@ -16,8 +16,6 @@
   background: var(--bg-base);
   font-family: var(--font-inter), sans-serif;
 
-  &:has([data-generation="Pré-Colapso"]) { --aj-light: #eeb366; }
-  &:has([data-generation="Colapso"]) { --aj-light: #b9c2ba; }
   &[data-act="propositos"] { --aj-light: #ffca79; }
   &::before {
     background: linear-gradient(180deg, #1017155c, #101715eb 76%), #10171566;
@@ -89,9 +87,7 @@
   }
   legend { font-size: .96rem; margin-bottom: .8rem; color: var(--text-primary); }
   label { display: block; min-width: 0; }
-  button, summary { min-height: 44px; cursor: pointer; }
-  summary { color: var(--accent); padding-block: .7rem; }
-  details { border-top: 1px solid var(--border); }
+  button { min-height: 44px; cursor: pointer; }
   .input-dark {
     width: 100%;
     min-height: 46px;
@@ -100,63 +96,14 @@
     border-radius: var(--radius-control);
     font-size: 1rem;
   }
-  input.input-dark.aj-name {
-    width: min(100%, 29rem);
-    justify-self: center;
-    text-align: center;
-    font-size: 1.25rem;
-    border: 0;
-    border-bottom: 1px solid var(--aj-light);
-    border-radius: 0;
-    background: transparent;
-    margin: 0;
-  }
   .input-dark::placeholder { color: var(--text-muted); }
 }
-.aj-generations, .aj-fields, .aj-pair, .aj-records {
+.aj-pair, .aj-records {
   display: grid;
   grid-template-columns: repeat(3, minmax(0,1fr));
   gap: 1rem;
 }
-.aj-fields { grid-template-columns: 1fr 2fr 2fr; }
 .aj-pair, .aj-records { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.aj-generations button {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  background: #101715c9;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  transition: border-color .2s;
-  &:hover { border-color: var(--text-secondary); }
-  &[aria-pressed="true"] {
-    border-color: var(--aj-light);
-    background: color-mix(in srgb, var(--aj-light) 15%, var(--bg-base));
-    .aj-landscape { filter: none; }
-  }
-}
-.aj-landscape {
-  width: 100%;
-  height: clamp(5rem, 12vh, 8rem);
-  background-position: center;
-  background-size: cover;
-  filter: saturate(.45) brightness(.8);
-  transition: filter .25s;
-}
-.aj-caption {
-  padding: .85rem;
-  font-size: .835rem;
-  line-height: 1.45;
-  strong {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 1.35rem;
-    color: var(--text-primary);
-    margin-bottom: .3rem;
-  }
-}
 .studio-main .aj-records > div {
   background: #e8e2d2;
   color: #364335;
@@ -210,16 +157,11 @@
 [data-fx="off"] .aj-page::before { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .aj-page::before { animation: none; }
-  .ritual-studio[data-edition="assimilacao"]::after, .aj-landscape { transition: none; }
+  .ritual-studio[data-edition="assimilacao"]::after { transition: none; }
 }
 @media (max-width: 720px) {
-  .aj-pair, .aj-generations, .aj-records { grid-template-columns: minmax(0,1fr); }
-  .aj-generations { gap: .6rem; }
-  .aj-generations button { flex-direction: row; }
-  .aj-landscape { flex: 0 0 24%; height: auto; align-self: stretch; }
-  .aj-caption { flex: 1; padding: .6rem .8rem; }
-  .aj-fields { grid-template-columns: 1fr 2fr; }
-  .aj-fields label:last-child { grid-column: 1/-1; }
+  .aj-pair, .aj-records { grid-template-columns: minmax(0,1fr); }
+  .studio-main .aj-page { gap: 1rem; }
   .aj-seeds { display: none; }
   .ritual-studio[data-edition="assimilacao"] {
     .studio-bar-inner > div:first-child { display: none; }
@@ -234,28 +176,6 @@
   }
 }
 
-.aj-frond {
-  width: min(8vw, 6rem);
-  height: auto;
-  position: absolute;
-  top: -1.6rem;
-  color: var(--aj-light);
-  opacity: .68;
-  pointer-events: none;
-}
-.aj-frond:last-of-type { right: 0; transform: scaleX(-1); }
-@media (max-width: 720px) {
-  .aj-frond { width: 3rem; top: -2rem; }
-  .studio-main .aj-page { gap: 1rem; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .aj-frond path { animation: aj-unfurl 650ms ease-out; }
-}
-@keyframes aj-unfurl {
-  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
-}
-[data-fx="off"] .aj-frond { display: none; }
 @media (max-width: 720px) {
   .ritual-studio[data-edition="assimilacao"] {
     .studio-actions > [role="status"] { flex-basis: 100%; }

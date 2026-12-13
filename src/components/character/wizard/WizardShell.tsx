@@ -37,6 +37,7 @@ interface WizardShellProps {
   submitting?: boolean;
   submitLabel?: string;
   secondaryAction?: ReactNode;
+  footerStatus?: ReactNode;
   atmosphere?: CSSProperties;
   nextLabel?: string;
   nextAction?: {label:string; disabled:boolean; run:()=>void};
@@ -90,6 +91,7 @@ export function WizardShell({
   canSubmit = true,
   submitting = false,
   secondaryAction,
+  footerStatus,
   nextLabel,
   nextAction,
   atmosphere,
@@ -336,6 +338,7 @@ export function WizardShell({
         </aside>
       </div>
       <footer className="studio-footer" data-dev-indicator={process.env.NODE_ENV === "development" || undefined}>
+        {footerStatus}
         <div className="studio-footer-inner">
           <button
             ref={previewButton}

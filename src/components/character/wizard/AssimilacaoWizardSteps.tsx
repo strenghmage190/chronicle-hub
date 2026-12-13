@@ -43,8 +43,10 @@ import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
-import { GenerationCards, JournalEntry, JournalFrond } from "./AssimilacaoJournal";
+import { JournalEntry } from "./AssimilacaoJournal";
+import { AssimilacaoBench, BenchTension } from "./AssimilacaoBench";
 import "./assimilacao-journal.css";
+import "./assimilacao-bench.css";
 
 interface AssimilacaoWizardStepsProps {
   open: boolean;
@@ -515,6 +517,7 @@ export function AssimilacaoWizardSteps({
     }
   };
 
+  const atBench = mode === "guided" && stepIndex === 0;
   const backdropArt =
     ASSIMILACAO_ART_GALLERY.find((asset) => asset.id === "arte-03")?.src ??
     "/images/themes/assimilacao.jpg";
@@ -646,8 +649,23 @@ export function AssimilacaoWizardSteps({
       submitting={submitting}
       submitLabel="Registrar Infectado"
       onSubmit={handleSubmit}
-      backdropUrl={backdropArt}
-      livePreview={assimilacaoLivePreview}
+      backdropUrl={atBench ? "/images/assimilacao/scenes/overgrown-desk.webp" : backdropArt}
+      footerStatus={atBench && <BenchTension {...tugOfWar} />}
+      livePreview={atBench ? (
+        <div className="ab-archive font-mono-num">
+          <strong key={geracao}>{geracao}</strong>
+          <h3>{name.trim() || "Sem identificação"}</h3>
+          <svg className="ab-ecg" viewBox="0 0 210 35" aria-hidden>
+            <path d="M0 19h17q4-7 8 0h11l4 5 5-22 5 30 4-13h8q8-13 17 0h23l3 3 5-15 4 20 3-8h9q7-9 14 0h12l4 6 5-23 5 30 4-13h9q9-13 17 0h14" />
+          </svg>
+          <dl>
+            <dt>Saúde total</dt><dd>{healthMax}</dd>
+            <dt>Por nível</dt><dd>{healthPerLevel}</dd>
+            <dt>Instintos</dt><dd>{instinctTotal}</dd>
+            <dt>Aptidões</dt><dd>{aptitudeSpent}</dd>
+          </dl>
+        </div>
+      ) : assimilacaoLivePreview}
     >
       {mode === "quick" ? (
         <div className="space-y-4">
@@ -754,21 +772,8 @@ export function AssimilacaoWizardSteps({
           </div>
         </div>
       ) : stepIndex === 0 ? (
-        <section className="aj-page" data-generation={geracao}>
-          <JournalFrond />
-          <JournalFrond />
-          <h3 className="font-display">Quem você quer viver?</h3>
-          <input className="input-dark aj-name" aria-label="Nome do Infectado" required placeholder="Nome do Infectado"
-            value={name} onChange={e => setName(e.target.value)} />
-          <GenerationCards value={geracao} onChange={setGeracao} />
-          <div className="aj-fields">
-            <label>Idade<input className="input-dark font-mono-num" inputMode="numeric" placeholder="Anos"
-              value={age} onChange={e => setAge(e.target.value.replace(/[^0-9]/g, ""))} /></label>
-            <label>Jogador<input className="input-dark" value={playerName} onChange={e => setPlayerName(e.target.value)} /></label>
-            <label>Refúgio<input className="input-dark" placeholder="Onde o grupo se abriga" value={refugio} onChange={e => setRefugio(e.target.value)} /></label>
-          </div>
-          <details>
-            <summary>Retrato · escolher ou anexar imagem</summary>
+        <AssimilacaoBench name={[name, setName]} player={[playerName, setPlayerName]} age={[age, setAge]}
+          refuge={[refugio, setRefugio]} generation={[geracao, setGeracao]} photo={avatarUrl}>
             <ImageUpload
               value={avatarUrl}
               onChange={setAvatarUrl}
@@ -809,8 +814,7 @@ export function AssimilacaoWizardSteps({
                 ))}
               </div>
             </div>
-          </details>
-        </section>
+        </AssimilacaoBench>
       ) : stepIndex === 1 ? (
         <section className="aj-page">
           <h3 className="font-display">O que te moldou e como você sobrevive hoje?</h3>

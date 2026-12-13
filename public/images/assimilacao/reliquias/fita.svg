@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 164">
+ <defs>
+  <linearGradient id="case" x2=".2" y2="1"><stop stop-color="#777466"/><stop offset=".09" stop-color="#363733"/><stop offset="1" stop-color="#171915"/></linearGradient>
+  <linearGradient id="ivory" x2="1" y2=".2"><stop stop-color="#b7a581"/><stop offset=".45" stop-color="#f4e1b9"/><stop offset="1" stop-color="#d3b880"/></linearGradient>
+  <pattern id="ridge" width="3" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h3" stroke="#89806c"/></pattern>
+  <g id="wheel"><circle r="21" fill="#100f0c" stroke="#635b49"/><circle r="15" fill="#2b231b" stroke="#eee2c0" stroke-width="4"/><circle r="12" fill="none" stroke="#eee2c0" stroke-width="5" stroke-dasharray="4 8.566"/></g>
+  <g id="s"><circle r="4" fill="#88795f" stroke="#171614"/><path d="M-2 0h4M0-2v4" stroke="#292826" stroke-width="1.5"/></g>
+ </defs>
+ <path d="M112 122C30 159 4 128 31 84S67 106 24 137Q11 146 3 138M162 120C236 151 275 152 259 86S245 93 274 76" stroke="#482817" stroke-width="4" fill="none"/>
+ <g transform="rotate(-8 140 82)">
+  <rect x="37" y="19" width="206" height="133" rx="9" fill="#0f100e"/>
+  <rect x="37" y="15" width="206" height="131" rx="8" fill="url(#case)" stroke="#a89775"/>
+  <rect x="41" y="18" width="198" height="125" rx="6" stroke="#10100e" fill="url(#ridge)"/>
+  <rect x="49" y="25" width="182" height="92" rx="8" fill="url(#ivory)" stroke="#12120f" stroke-width="4"/>
+  <path d="M51 55H229V98H51Z" fill="#c04a26"/><path d="M51 62H229V68H51Z" fill="#dc9a36"/><path d="M51 70H229V89H51Z" fill="#382f26"/>
+  <rect x="77" y="56" width="126" height="46" rx="22" fill="#25211c" stroke="#b7a581" stroke-width="2"/>
+  <use href="#wheel" x="101" y="79"/><use href="#wheel" x="179" y="79"/>
+  <rect x="123" y="68" width="34" height="21" rx="3" fill="#120f0c" stroke="#6e6251"/>
+  <path d="M146 69Q140 79 146 88H154V69" fill="#9a8868"/>
+  <path d="M123 92h34" stroke="#e8dbbc" stroke-width="3" stroke-dasharray="1 3"/>
+  <path d="M65 145L74 120H206L215 145" fill="url(#case)" stroke="#675f53"/>
+  <g fill="#070906" stroke="#8e7e67"><circle cx="86" cy="134" r="6"/><circle cx="194" cy="134" r="6"/><circle cx="110" cy="130" r="4"/><circle cx="170" cy="130" r="4"/></g>
+  <use href="#s" x="44" y="22"/><use href="#s" x="236" y="22"/><use href="#s" x="44" y="138"/><use href="#s" x="236" y="138"/><use href="#s" x="140" y="123"/>
+  <g fill="#31251e" font-family="monospace" font-weight="bold"><text x="57" y="48" font-size="21">A</text><text x="58" y="112" font-size="10">NORMAL • TYPE I</text><text x="195" y="112" font-size="14">C90</text></g>
+  <text x="94" y="46" font-family="serif" font-weight="bold" font-size="16" font-style="italic" fill="#453425">Antes do fim</text>
+  <path stroke="#675543" d="M81 49h139"/><path stroke="#fff0cb" opacity=".43" d="M45 66l19-12m-17 8 17-13m33 53 20-13m75-28 32-29m-9 3 14-8m-28 108 27-24m-102 21 7-10M60 87l11-15"/>
+ </g>
+</svg>
