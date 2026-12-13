@@ -37,6 +37,7 @@ interface WizardShellProps {
   submitting?: boolean;
   submitLabel?: string;
   secondaryAction?: ReactNode;
+  previousAction?: () => void;
   footerStatus?: ReactNode;
   atmosphere?: CSSProperties;
   nextLabel?: string;
@@ -91,6 +92,7 @@ export function WizardShell({
   canSubmit = true,
   submitting = false,
   secondaryAction,
+  previousAction,
   footerStatus,
   nextLabel,
   nextAction,
@@ -178,6 +180,14 @@ export function WizardShell({
     ? steps.findIndex((s) => (stepErrors?.[s.id]?.length ?? 0) > 0)
     : -1;
   const issues = ruleErrors.length ? ruleErrors : warnings;
+  function switchScene(run: () => void) {
+    setMobilePreviewOpen(false);
+    run();
+    requestAnimationFrame(() => {
+      main.current?.scrollTo(0, 0);
+      main.current?.focus({ preventScroll: true });
+    });
+  }
   function navigate(index: number) {
     setMobilePreviewOpen(false);
     onStepChange(index);
@@ -365,10 +375,10 @@ export function WizardShell({
               type="button"
               disabled={submitting}
               onClick={() =>
-                guided && stepIndex > 0 ? navigate(stepIndex - 1) : onClose()
+                previousAction ? switchScene(previousAction) : guided && stepIndex > 0 ? navigate(stepIndex - 1) : onClose()
               }
             >
-              {guided && stepIndex > 0 ? "Voltar" : "Cancelar"}
+              {previousAction || (guided && stepIndex > 0) ? "Voltar" : "Cancelar"}
             </button>
             <button
               className="studio-next"
@@ -380,7 +390,7 @@ export function WizardShell({
                 ((!guided || last) && !canSubmit)
               }
               onClick={() =>
-                nextAction ? nextAction.run() : guided && !last ? navigate(stepIndex + 1) : onSubmit()
+                nextAction ? (system === "assimilacao" ? switchScene(nextAction.run) : nextAction.run()) : guided && !last ? navigate(stepIndex + 1) : onSubmit()
               }
             >
               {submitting

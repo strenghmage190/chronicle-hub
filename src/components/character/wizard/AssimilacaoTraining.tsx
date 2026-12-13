@@ -1,3 +1,4 @@
+import { InstinctArt } from "./AssimilacaoScenes";
 import { useState } from "react";
 import {
   Backpack,
@@ -57,6 +58,7 @@ export function TrainingRow({
   onChange,
   extra = 0,
   instinct = false,
+  full = false,
 }: {
   stat: { key: keyof typeof ranks; label: string };
   value: number;
@@ -64,21 +66,65 @@ export function TrainingRow({
   onChange: (value: number) => void;
   extra?: number;
   instinct?: boolean;
+  full?: boolean;
 }) {
   const [preview, setPreview] = useState<number>();
+  if (instinct) {
+    return (
+      <div
+        className="ak-row"
+        role="group"
+        aria-label={stat.label}
+        data-instinct="true"
+        data-kind={stat.key}
+        data-raised={value > 1}
+      >
+        <InstinctArt kind={stat.key as AssimilacaoInstinctKey} />
+        <strong className="font-display">{stat.label}</strong>
+        <small key={value}>{ranks[stat.key][value]}</small>
+        <div className="ac-meter">
+          <button
+            type="button"
+            disabled={value <= 1}
+            onClick={() => onChange(value - 1)}
+            aria-label={`Diminuir ${stat.label}`}
+          >
+            −
+          </button>
+          <span aria-live="polite" className="font-mono-num">
+            {value}d6
+          </span>
+          <button
+            type="button"
+            disabled={full || value >= max}
+            onClick={() => onChange(value + 1)}
+            aria-label={`Aumentar ${stat.label}`}
+          >
+            +
+          </button>
+        </div>
+        <div className="ac-bars" aria-hidden>
+          {Array.from({ length: max }, (_, i) => (
+            <i key={i} data-lit={i < value} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   const rank = ranks[stat.key][(preview ?? value) + extra];
   return (
-    <div className="ak-row" role="group" aria-label={stat.label} data-instinct={instinct}>
+    <div className="ak-row" role="group" aria-label={stat.label} data-instinct="false" data-raised={value > 0}>
       <div>
         <strong>{stat.label}</strong>
         <small key={rank}>
-          {preview !== undefined && preview !== value ? "→ " : ""}{rank}
+          {preview !== undefined && preview !== value ? "→ " : ""}
+          {rank}
           {extra > 0 && ` · +${extra} por XP`}
         </small>
       </div>
       <div onPointerLeave={() => setPreview(undefined)} onBlur={() => setPreview(undefined)}>
         {Array.from({ length: max }, (_, i) => i + 1).map((dot) => {
-          const next = dot === value ? Math.max(Number(instinct), dot - 1) : dot;
+          const next = dot === value ? dot - 1 : dot;
           return (
             <button
               key={dot}
@@ -94,7 +140,7 @@ export function TrainingRow({
                 onChange(next);
               }}
             >
-              {instinct ? "■" : "◆"}
+              <span aria-hidden>◆</span> {dot}
             </button>
           );
         })}
@@ -162,14 +208,17 @@ export function KitSelection({
 }) {
   return (
     <section className="ak-kit">
-      <h3 className="font-display ak-scene">O que você leva consigo?</h3>
+      <h3 className="font-display">O que você leva consigo?</h3>
       <div className="ak-packs">
-        {ASSIMILACAO_EQUIPMENT_PACKAGES.map((pack) => {
+        {ASSIMILACAO_EQUIPMENT_PACKAGES.map((pack, i) => {
           const Insignia = insignia[pack.id] ?? Backpack;
           return (
             <button
               type="button"
               key={pack.id}
+              style={{
+                backgroundImage: `linear-gradient(#121a1655,#0e1412f5),url(/images/assimilacao/artes/arte-${["12", "13", "18", "11", "15", "36", "16", "26", "04"][i]}.webp)`,
+              }}
               aria-pressed={packageId === pack.id}
               onClick={() => choose(packageId === pack.id ? "" : pack.id)}
             >
@@ -212,6 +261,15 @@ export function KitSelection({
       <h4 className="font-mono-num">
         Corpo {kit.body}/3 · Mochila {kit.bag}/6
       </h4>
+      <div className="ac-slots" aria-hidden>
+        {[3, 6].map((n, i) => (
+          <div key={n}>
+            {Array.from({ length: n }, (_, j) => (
+              <i key={j} data-lit={j < (i ? kit.bag : kit.body)} />
+            ))}
+          </div>
+        ))}
+      </div>
       {!kit.valid && <p role="alert">Redistribua os itens antes de registrar a ficha.</p>}
       {kit.entries.map(({ name, slot }) => (
         <div className="ak-item" key={slot}>
@@ -219,9 +277,7 @@ export function KitSelection({
           <button
             type="button"
             aria-label={`Mover ${name} para ${carried.includes(slot) ? "a mochila" : "o corpo"}`}
-            onClick={() =>
-              move(carried.includes(slot) ? carried.filter((n) => n !== slot) : [...carried, slot])
-            }
+            onClick={() => move(carried.includes(slot) ? carried.filter((n) => n !== slot) : [...carried, slot])}
           >
             {carried.includes(slot) ? "Corpo" : "Mochila"} ⇄
           </button>

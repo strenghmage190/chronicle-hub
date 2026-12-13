@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertTriangle, Check, Plus, Search, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Leaf, Plus, Search, Trash2 } from "lucide-react";
 import { useMemo, useState, useRef, type CSSProperties } from "react";
-import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
+import { AssimilationGlyph, AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { Specimen } from "@/components/rpg/MutationSpecimen";
 import { creationDraftKey, draftField, useRitualDraft } from "./useRitualDraft";
@@ -49,6 +49,8 @@ import "./assimilacao-bench.css";
 import { startingKit, type ExtraMode } from "@/lib/systems/assimilacaoKit";
 import { HealthLadder, KitSelection, TrainingRow } from "./AssimilacaoTraining";
 import "./assimilacao-training.css";
+import { FieldBanner, Notes, Registered, Symbology } from "./AssimilacaoScenes";
+import "./assimilacao-scenes.css";
 
 interface AssimilacaoWizardStepsProps {
   open: boolean;
@@ -94,6 +96,7 @@ export function AssimilacaoWizardSteps({
 }: AssimilacaoWizardStepsProps) {
   const { pushToast } = useToast();
   const [mode, setMode] = useState<WizardMode>(initialMode);
+  const [crossing, setCrossing] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
@@ -155,6 +158,9 @@ export function AssimilacaoWizardSteps({
   const extras = extraMode === "artefato" ? [artifact] : common;
   const kit = startingKit(packageId, extraMode, extras, carried);
   const completion = useRef<HTMLDivElement>(null);
+  const [registered, setRegistered] = useState<{id:string;name:string;photo:string|null} | null>(null);
+  const [lastInstinct, setLastInstinct] = useState(ASSIMILACAO_INSTINCTS[0]);
+  const [lastAptitude, setLastAptitude] = useState<{key:AssimilacaoAptitudeKey;label:string}>(ASSIMILACAO_KNOWLEDGES[0]);
   const [traitQuery, setTraitQuery] = useState("");
 
   const [determinationLevel, setDeterminationLevel] = useState(9);
@@ -183,6 +189,7 @@ export function AssimilacaoWizardSteps({
     playerName: draftField(playerName, setPlayerName),
     avatarUrl: draftField(avatarUrl ?? "", value => setAvatarUrl(value || null)),
     allowHouseRules: draftField(allowHouseRules, value => setAllowHouseRules(isStoryteller && value)),
+    crossing: draftField(crossing, setCrossing),
     geracao: draftField(geracao, setGeracao),
     refugio: draftField(refugio, setRefugio),
     eventoMarcante: draftField(eventoMarcante, setEventoMarcante),
@@ -460,11 +467,10 @@ export function AssimilacaoWizardSteps({
       });
 
       draft.clear();
-      const seal = completion.current;
-      if (seal && typeof seal.animate === "function" && !seal.closest('[data-fx="off"]') && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        seal.querySelector("b")?.animate([{ scale: "1" }, { scale: "1.1" }, { scale: "1" }], {duration: 900});
-        await seal.animate([{ opacity: 0 }, { opacity: 1, offset: .4 }, { opacity: 1 }], {duration: 950, fill: "forwards"}).finished.catch(() => {});
-        if (!seal.isConnected) return;
+      if (!completion.current) return;
+      if (mode === "guided") {
+        setRegistered({id, name: cleanName, photo: avatarUrl});
+        return;
       }
       pushToast({ title: "Registro de Infectado criado!", variant: "success" });
       onClose();
@@ -581,6 +587,19 @@ export function AssimilacaoWizardSteps({
     </div>
   );
 
+  if (!open) return null;
+  if (registered) return <Registered name={registered.name} photo={registered.photo} finish={()=>{
+    onClose();
+    onCreated(registered.id);
+  }}/>;
+
+  const d10 = {...knowledges,...practices}[lastAptitude.key] + (strict ? aptitudeUpgrades[lastAptitude.key] ?? 0 : 0);
+  const banner = <FieldBanner
+    title={stepIndex===3 ? "O que o corpo lembra?" : stepIndex===4 ? "Cabo de guerra" : equipmentOpen ? "Diário de sobrevivência" : "Características"}
+    detail={stepIndex===3 ? `Prévia · ${lastInstinct.label} + ${lastAptitude.label}` :
+      stepIndex===4 ? `Saúde ${healthMax} · Teste de Assimilação` : `${kit.equipment.length} itens · ${xpRemaining} XP livres · Assimilação`}
+    pool={stepIndex===3 ? `${instincts[lastInstinct.key]}d6 + ${d10}d10` : `${tugOfWar.assimilationLevel}d12`}
+  />;
   return (
     <WizardShell
       draft={draft}
@@ -593,7 +612,12 @@ export function AssimilacaoWizardSteps({
       onModeChange={setMode}
       steps={STEPS}
       stepIndex={stepIndex}
-      onStepChange={setStepIndex}
+      onStepChange={index=>{
+        setCrossing(index===0 && stepIndex===1);
+        setStepIndex(index);
+      }}
+      previousAction={atBench && stepIndex===0 && crossing ? ()=>setCrossing(false) : undefined}
+      nextAction={atBench && stepIndex===0 && !crossing ? {label:"Geração",disabled:false,run:()=>setCrossing(true)} : undefined}
       ruleErrors={mode === "guided" ? validation.errors : []}
       nextLabel={stepIndex === 3 ? "Cabo de guerra" : STEPS[stepIndex + 1]?.label}
       secondaryAction={mode === "guided" && (
@@ -614,7 +638,7 @@ export function AssimilacaoWizardSteps({
       submitting={submitting}
       submitLabel="Registrar Infectado"
       onSubmit={handleSubmit}
-      backdropUrl={atBench ? "/images/assimilacao/scenes/overgrown-desk.webp" : backdropArt}
+      backdropUrl={atBench ? `/images/assimilacao/artes/arte-${["33","04","28","32","37","30"][stepIndex]}.webp` : backdropArt}
       footerStatus={atBench && (stepIndex === 3 ? (
         <p className="ak-formula font-mono-num" aria-live="polite">
           Saúde por nível · 1 + {instincts.potencia} + {instincts.resolucao} = {healthPerLevel} · Total {healthMax}
@@ -637,9 +661,7 @@ export function AssimilacaoWizardSteps({
         </div>
       ) : assimilacaoLivePreview}
     >
-      {atBench && <div ref={completion} className="ak-seal" aria-hidden>
-        <b>A</b><strong className="font-display">{name}</strong>{geracao}
-      </div>}
+      <div ref={completion} hidden />
       {mode === "quick" ? (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -745,7 +767,7 @@ export function AssimilacaoWizardSteps({
           </div>
         </div>
       ) : stepIndex === 0 ? (
-        <AssimilacaoBench name={[name, setName]} player={[playerName, setPlayerName]} age={[age, setAge]}
+        <AssimilacaoBench crossing={crossing} name={[name, setName]} player={[playerName, setPlayerName]} age={[age, setAge]}
           refuge={[refugio, setRefugio]} generation={[geracao, setGeracao]} photo={avatarUrl}>
             <ImageUpload
               value={avatarUrl}
@@ -790,6 +812,7 @@ export function AssimilacaoWizardSteps({
         </AssimilacaoBench>
       ) : stepIndex === 1 ? (
         <section className="aj-page">
+          <Symbology/>
           <h3 className="font-display">O que te moldou e como você sobrevive hoje?</h3>
           <div className="aj-records">
             <div>
@@ -798,6 +821,7 @@ export function AssimilacaoWizardSteps({
               <label>Memória do evento (opcional)
                 <textarea className="input-dark" rows={3} placeholder="O que ficou daquele dia?" value={memory} onChange={e => setMemory(e.target.value)} />
               </label>
+              <Notes lines={[memory]}/>
             </div>
             <div>
               <p className="font-mono-num">02 / Presente</p>
@@ -809,6 +833,7 @@ export function AssimilacaoWizardSteps({
         </section>
       ) : stepIndex === 2 ? (
         <section className="aj-page">
+          <Symbology/>
           <h3 className="font-display">Pelo que você ainda luta?</h3>
           <div className="aj-pair">
             <JournalEntry kind="personal" title="Propósito pessoal 1" value={personalPurpose1} exclude={personalPurpose2} onChange={setPersonalPurpose1} />
@@ -818,7 +843,7 @@ export function AssimilacaoWizardSteps({
             <legend>Propósitos coletivos</legend>
             <div className="aj-pair">
               <JournalEntry kind="group" title="Sua proposta ao grupo" value={collectivePurpose} onChange={setCollectivePurpose} />
-              <label>Proposta de um aliado<input className="input-dark" placeholder="Escolha com o grupo" value={allyPurpose} onChange={e => setAllyPurpose(e.target.value)} /></label>
+              <div><label>Proposta de um aliado<input className="input-dark" placeholder="Escolha com o grupo" value={allyPurpose} onChange={e => setAllyPurpose(e.target.value)} /></label><Notes lines={[allyPurpose]}/></div>
             </div>
             <div className="aj-status">
               {["Inerte", "Ativo"].map((label, index) => (
@@ -831,7 +856,7 @@ export function AssimilacaoWizardSteps({
         </section>
       ) : stepIndex === 3 ? (
         <section className="ak-sheet">
-          <h3 className="font-display ak-scene">O que o corpo lembra?</h3>
+          {banner}
           {strict && aptitudeXp > 0 && (
             <button type="button" className="studio-back" onClick={()=>setAptitudeUpgrades({})}>
               Desfazer melhorias de Aptidões · recuperar {aptitudeXp} XP
@@ -840,11 +865,16 @@ export function AssimilacaoWizardSteps({
           <div className="ak-columns">
             <section>
               <h4>Instintos · d6</h4>
-              <p>{instinctSpent} / {ASSIMILACAO_INSTINCT_BUDGET} livres · base 1</p>
+              <p className="ac-seeds" aria-live="polite">
+                {strict ? <>{Array.from({length:ASSIMILACAO_INSTINCT_BUDGET},(_,i)=>
+                  <i key={i} data-lit={i<ASSIMILACAO_INSTINCT_BUDGET-instinctSpent} aria-hidden/>)}
+                  {ASSIMILACAO_INSTINCT_BUDGET-instinctSpent}/{ASSIMILACAO_INSTINCT_BUDGET} livres</> : "Regras da casa"}
+              </p>
               {ASSIMILACAO_INSTINCTS.map(stat =>
                 <TrainingRow key={stat.key} stat={stat} instinct value={instincts[stat.key]}
                   max={strict ? ASSIMILACAO_INSTINCT_MAX_CREATION : 5}
-                  onChange={value => setInstincts(prev=>({...prev,[stat.key]:value}))} />
+                  full={strict && instinctSpent >= ASSIMILACAO_INSTINCT_BUDGET}
+                  onChange={value => { setLastInstinct(stat); setInstincts(prev=>({...prev,[stat.key]:value})); }} />
               )}
             </section>
             {[ASSIMILACAO_KNOWLEDGES, ASSIMILACAO_PRACTICES].map((group, index) => (
@@ -856,6 +886,7 @@ export function AssimilacaoWizardSteps({
                     extra={strict ? aptitudeUpgrades[stat.key] : 0}
                     max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
                     onChange={value => {
+                      setLastAptitude(stat);
                       if (index) setPractices(prev=>({...prev,[stat.key]:value}));
                       else setKnowledges(prev=>({...prev,[stat.key]:value}));
                       setAptitudeUpgrades(prev=>({...prev,[stat.key]:Math.min(prev[stat.key] ?? 0, 5-value)}));
@@ -868,7 +899,7 @@ export function AssimilacaoWizardSteps({
         </section>
       ) : stepIndex === 4 ? (
         <section className="ak-sheet">
-          <h3 className="font-display ak-scene">Cabo de guerra</h3>
+          {banner}
           <div className="ak-balance">
             <button type="button" disabled={!canAdjustDetermination || determinationLevel <= minDetermination}
               onClick={()=>setDeterminationLevel(determinationLevel-1)}>−1 Determinação</button>
@@ -925,16 +956,31 @@ export function AssimilacaoWizardSteps({
         </section>
       ) : (
         <div className="ak-sheet">
+          {banner}
           <div className="ak-choices">
             <button type="button" aria-pressed={!equipmentOpen} onClick={()=>setEquipmentOpen(false)}>Características · {xpRemaining} XP</button>
             <button type="button" aria-pressed={equipmentOpen} onClick={()=>setEquipmentOpen(true)}>Equipamentos · {kit.equipment.length}</button>
           </div>
           {!kit.valid && !equipmentOpen && <p role="alert">Confira o espaço no corpo e na mochila em Equipamentos.</p>}
-          {!name.trim() && <button type="button" className="studio-back" onClick={() => setStepIndex(0)}>Informar nome do Infectado</button>}
+          {!name.trim() && <button type="button" className="studio-back" onClick={() => { setCrossing(false); setStepIndex(0); }}>Informar nome do Infectado</button>}
           {equipmentOpen ? (
+            <div className="ac-review">
+            <article>
+              <h3 className="font-display">{name || "Sem identificação"}</h3>
+              <p>{geracao} · {refugio || "Sem refúgio"}</p>
+              <h4>Origens</h4>
+              <Notes lines={[eventoMarcante,ocupacao]}/>
+              <h4>Propósitos</h4>
+              <Notes lines={[personalPurpose1,personalPurpose2,collectivePurpose,allyPurpose]}/>
+              <h4>Características</h4>
+              <Notes lines={selectedTraits.map(t=>t.name)}/>
+              <h4>Inventário</h4>
+              <Notes lines={kit.entries.map(e=>e.name)}/>
+            </article>
             <KitSelection kit={kit} packageId={packageId} choose={choosePackage} mode={extraMode}
               changeMode={setExtraMode} extras={extras} carried={carried} move={setCarried}
               edit={values => extraMode === "artefato" ? setArtifact(values[0]) : setCommon(values)}/>
+            </div>
           ) : (
             <div className="space-y-3">
               {strict && <details className="ak-fold">
@@ -1038,7 +1084,11 @@ export function AssimilacaoWizardSteps({
               <div className="ak-catalog">
                 {!visibleTraits.length && <p>Nenhuma característica encontrada. Revise os filtros.</p>}
                 {visibleTraits.slice(0, traitLimit).map((trait) => {
-                  const selected = selectedTraits.some((t) => t.id === trait.id);
+                  const order = selectedTraits.findIndex(t=>t.id===trait.id);
+                  const selected = order >= 0;
+                  const emblem = /\b(C|Pressão)\b/.test(trait.description) ? "pressao" :
+                    /\b(B|Adaptação)\b/.test(trait.description) ? "adaptacao" :
+                    /\bSucesso\b|\d+ A\b/.test(trait.description) ? "sucesso" : null;
                   const meetsReq =
                     !trait.requirement ||
                     meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap);
@@ -1047,6 +1097,7 @@ export function AssimilacaoWizardSteps({
                     <button
                       key={trait.id}
                       aria-pressed={selected}
+                      data-faded={strict && !selected && (locked || trait.cost>xpRemaining)}
                       type="button"
                       onClick={() => toggleTrait(trait)}
                       className={cn(
@@ -1058,8 +1109,12 @@ export function AssimilacaoWizardSteps({
                             : "border-white/10 bg-black/30 hover:border-white/25"
                       )}
                     >
+                      <div className="ac-emblem" aria-hidden>
+                        {emblem ? <AssimilationGlyph kind={emblem}/> : <Leaf size={48} strokeWidth={1.4}/>}
+                        {selected && <b className="ac-stamp">{String(order+1).padStart(2,"0")}</b>}
+                      </div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-semibold text-[var(--text-primary)]">
                             {trait.name}
                           </span>

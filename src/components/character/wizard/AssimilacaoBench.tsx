@@ -2,6 +2,8 @@ import { Camera, Check, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ASSIMILACAO_GENERATIONS } from "@/lib/systems/assimilacao";
 
+import { RoadSign } from "./AssimilacaoScenes";
+
 const memories = [
   ["Pré-Colapso", "Lembra da civilização e da eletricidade.", "fita"],
   ["Geração-Colapso", "Viveu o pânico e o Colapso na infância.", "caderno"],
@@ -96,11 +98,12 @@ interface BenchProps {
   player: Field;
   refuge: Field;
   generation: Field;
+  crossing: boolean;
   photo: string | null;
   children: ReactNode;
 }
 
-export function AssimilacaoBench({name, age, player, refuge, generation, photo, children}: BenchProps) {
+export function AssimilacaoBench({name, age, player, refuge, generation, crossing, photo, children}: BenchProps) {
   const [sound, setSound] = useState(false);
   const [gallery, setGallery] = useState(false);
   const audio = useRef<AudioContext | null>(null);
@@ -141,8 +144,9 @@ export function AssimilacaoBench({name, age, player, refuge, generation, photo, 
   return (
     <section className="ab-bench" data-generation={generation[0]}>
       <Spores />
+      {!crossing && <RoadSign name={name[0]} />}
       <header>
-        <h3 className="font-display" key={generation[0]}>Quem você quer viver?</h3>
+        <h3 className="font-display" key={generation[0]}>{crossing ? "Quando o Colapso te alcançou?" : "Quem você quer viver?"}</h3>
         {typeof AudioContext !== "undefined" && (
           <button type="button" className="ab-sound" aria-label="Efeitos sonoros" aria-pressed={sound}
             onClick={() => {
@@ -157,6 +161,7 @@ export function AssimilacaoBench({name, age, player, refuge, generation, photo, 
           </button>
         )}
       </header>
+      {!crossing ? <>
       <div className="ab-board">
         <div className="ab-paper">
           <span className="ab-clip" aria-hidden />
@@ -183,14 +188,14 @@ export function AssimilacaoBench({name, age, player, refuge, generation, photo, 
         </div>
       </div>
       {gallery && <div className="ab-gallery" ref={picker}>{children}</div>}
-      <fieldset>
-        <legend>Quando o Colapso te alcançou?</legend>
+      </> : <fieldset className="ac-crossing">
+        <legend>Escolha a sua geração</legend>
         <div className="aj-generations">
           {ASSIMILACAO_GENERATIONS.map((value,i) => {
             const [title, memory, asset] = memories[i];
             const selected = generation[0] === value;
             return (
-              <button type="button" key={value} aria-pressed={selected} onPointerEnter={e=>{if(e.pointerType==="mouse") play(asset);}}
+              <button type="button" key={value} style={{backgroundImage:`url(/images/assimilacao/artes/arte-${["15","06","25"][i]}.webp)`}} aria-pressed={selected} onPointerEnter={e=>{if(e.pointerType==="mouse") play(asset);}}
                 onClick={()=>{generation[1](value); play("wire");}}>
                 {asset === "fotos" ? (
                   <span className="ab-relic ab-prints" aria-hidden><i/><i/></span>
@@ -206,7 +211,7 @@ export function AssimilacaoBench({name, age, player, refuge, generation, photo, 
             );
           })}
         </div>
-      </fieldset>
+      </fieldset>}
     </section>
   );
 }

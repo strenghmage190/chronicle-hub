@@ -1,0 +1,823 @@
+/* Placa de quarentena e três memórias do Colapso. */
+.ac-road,
+.ac-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, #111c17b3, transparent 60%, #081415a8),
+    url(/images/assimilacao/artes/arte-32.webp) center 44% / cover;
+  box-shadow: inset 0 -40px 35px #09120f78;
+  border-bottom: 2px solid #aa9365;
+}
+.ac-road {
+  min-height: clamp(14rem, 31vh, 22rem);
+  display: flex;
+  align-items: center;
+  padding: 1.5rem 3% 3rem;
+  margin-bottom: -2rem;
+  container-type: inline-size;
+  clip-path: polygon(0 2%, 50% 0, 99% 3%, 100% 96%, 50% 100%, 1% 96%);
+}
+.ac-stag {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 35%;
+  height: 100%;
+  filter: drop-shadow(1px 3px 3px #0a0f0d);
+  pointer-events: none;
+}
+.ac-sign {
+  position: relative;
+  width: 65%;
+  text-align: center;
+  transform: rotate(-3deg);
+  color: #f1dfb2;
+  background:
+    radial-gradient(ellipse, #334337b0, #202e25c2 69%, #693820),
+    var(--fiber) center/cover;
+  outline: 2px solid #642e1c;
+  border: 4px double #d7b783;
+  box-shadow: 0 8px 14px #070a08ac;
+  padding: 0.55rem 0.4rem;
+  text-shadow: 1px 2px 0 #0e1009;
+  small {
+    font:
+      700 clamp(0.63rem, 1.4cqi, 0.9rem) var(--font-jetbrains),
+      monospace;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  strong {
+    display: block;
+    font-family: var(--font-jetbrains), monospace;
+    font-weight: 900;
+    line-height: 1.14;
+    letter-spacing: -0.045em;
+  }
+  span {
+    display: inline-block;
+    animation: ac-letter 0.33s cubic-bezier(0.21, 1.64, 0.39, 1);
+  }
+  em {
+    font-style: normal;
+  }
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    width: 7%;
+    top: 100%;
+    height: 12rem;
+    left: 10%;
+    z-index: -1;
+    background: linear-gradient(90deg, #39251b, #8c6f4d, #383225);
+  }
+  &::after {
+    left: 82%;
+  }
+}
+@keyframes ac-letter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.55em) rotate(-10deg) scale(1.55);
+  }
+}
+.ab-bench:has(.ac-road) {
+  header {
+    z-index: 1;
+    margin: 0 auto 1.7rem;
+    background: #101914de;
+    width: 94%;
+    padding: 0.55rem 0;
+  }
+  h3 {
+    font-size: clamp(1.4rem, 2.45vw, 2.2rem);
+  }
+  .ab-sound {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .ab-board {
+    position: relative;
+  }
+}
+/* Registros de campo. */
+.ac-symbols {
+  display: flex;
+  gap: clamp(0.5rem, 2vw, 1.5rem);
+  align-items: center;
+  justify-content: center;
+  span {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: #f0d7a6;
+    font-size: 0.8rem;
+  }
+  .assim-glyph {
+    width: 2.35rem;
+    height: 2.35rem;
+    color: inherit;
+  }
+  span:nth-child(2) {
+    color: #9addd3;
+  }
+  span:last-child {
+    color: #f0a791;
+  }
+}
+.ac-notes {
+  color: #342817;
+  background:
+    repeating-linear-gradient(transparent 0 1.85rem, #6d776e70 1.85rem 1.9rem),
+    var(--fiber) center/cover,
+    #eddfb9;
+  background-blend-mode: normal, soft-light, normal;
+  padding: 0.5rem 1.1rem 0.8rem;
+  margin-top: 0.65rem;
+  transform: rotate(-0.75deg);
+  clip-path: polygon(0 3%, 60% 0, 100% 4%, 99% 95%, 83% 100%, 57% 94%, 12% 100%, 1% 92%);
+  overflow-wrap: anywhere;
+  &:empty {
+    display: none;
+  }
+}
+.ritual-studio .ac-notes p {
+  font:
+    600 1.35rem/1.9rem var(--font-signature),
+    var(--font-cormorant),
+    Georgia,
+    serif;
+  color: #412c1d;
+  margin: 0;
+}
+.aj-records .aj-ideas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+  .ac-pick {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    padding: 0.75rem 0.3rem;
+    font-weight: 650;
+    font-size: 0.8rem;
+    border: 1px solid #755b35;
+    background: #b4a47745;
+    line-height: 1.25;
+    .assim-glyph {
+      width: 3.1rem;
+      height: 3.1rem;
+      color: #604126;
+    }
+    &[aria-pressed="true"] {
+      background: #335341;
+      color: #faf0db;
+      .assim-glyph {
+        color: #efd194;
+      }
+    }
+  }
+  &[data-filled="true"] .ac-pick[aria-pressed="false"]:not(:hover, :focus-visible) {
+    filter: grayscale(1);
+    opacity: 0.74;
+  }
+  > button:last-child {
+    grid-column: 1/-1;
+  }
+}
+.ac-stamp {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.25rem;
+  background: #983e29;
+  color: #fff2ce;
+  border: 3px double;
+  font:
+    700 1rem var(--font-jetbrains),
+    monospace;
+  padding: 0.12rem 0.33rem;
+  transform: rotate(7deg);
+  animation: ab-stamp 0.27s;
+}
+.ac-banner {
+  display: flex;
+  align-items: center;
+  padding: 1.1rem 29% 1.1rem 1.4rem;
+  min-height: 10rem;
+  background:
+    linear-gradient(90deg, #09120cf4 5%, #121b1699 64%, #10222055),
+    url(/images/assimilacao/artes/arte-37.webp) center 66% / cover;
+  .ac-stag {
+    width: 30%;
+  }
+  .ac-symbols {
+    justify-content: flex-start;
+    margin: 0.5rem 0;
+  }
+  h3.font-display {
+    text-align: left;
+    font-size: clamp(1.65rem, 4.5cqi, 2.55rem);
+  }
+  p {
+    font-size: 0.86rem;
+    color: #f1dfc4;
+  }
+  b {
+    display: inline-block;
+    white-space: nowrap;
+    color: #b2e4df;
+    animation: ac-letter 0.24s;
+  }
+}
+.ritual-studio .ak-catalog > button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  > div {
+    width: 100%;
+  }
+  &[data-faded="true"]:not(:hover, :focus-visible) {
+    filter: grayscale(1);
+    opacity: 0.72;
+  }
+  &[aria-pressed="true"] .ac-emblem {
+    box-shadow: inset 0 -4px var(--accent);
+  }
+}
+.ac-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(#11160e3b, #0d1616af),
+    url(/images/assimilacao/artes/arte-26.webp) center/cover;
+  height: 6.3rem;
+  button:nth-child(3n + 2) & {
+    background-image: linear-gradient(#091c18aa, #17231a55), url(/images/assimilacao/artes/arte-33.webp);
+  }
+  button:nth-child(3n) & {
+    background-image: linear-gradient(#17111033, #170d0eaa), url(/images/assimilacao/artes/arte-06.webp);
+  }
+  .assim-glyph {
+    width: 4rem;
+    height: 4rem;
+    color: #f6deb3;
+    filter: drop-shadow(0 2px 3px #000);
+  }
+}
+/* Instintos e etiquetas de Aptidão. */
+.ak-sheet .ak-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  > section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+    align-content: start;
+  }
+  > section:first-child {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+    h4 {
+      grid-column: 1/2;
+      align-self: center;
+    }
+    p {
+      grid-column: 2/-1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.45rem;
+      margin: 0;
+    }
+  }
+}
+.ac-seeds i {
+  width: 1rem;
+  height: 1.3rem;
+  transform: rotate(23deg);
+  border-radius: 80% 10% 80% 20%;
+  border: 1px solid #e9c483;
+  &[data-lit="true"] {
+    background: #f4ce85;
+    box-shadow: 0 0 10px #ffba5388;
+  }
+}
+.ak-sheet .ak-row[data-instinct="true"] {
+  --etch: #edcb8d;
+  --animal: url(/images/assimilacao/artes/arte-06.webp);
+  &[data-kind="percepcao"] {
+    --animal: url(/images/assimilacao/artes/arte-08.webp);
+    --etch: #e8a66e;
+  }
+  &[data-kind="potencia"] {
+    --animal: url(/images/assimilacao/artes/arte-12.webp);
+    --etch: #fbb69a;
+  }
+  &[data-kind="reacao"] {
+    --animal: url(/images/assimilacao/artes/arte-26.webp);
+    --etch: #b5d18e;
+  }
+  &[data-kind="resolucao"] {
+    --animal: url(/images/assimilacao/artes/arte-11.webp);
+    --etch: #eadcc8;
+  }
+  &[data-kind="sagacidade"] {
+    --animal: url(/images/assimilacao/artes/arte-09.webp);
+    --etch: #84cfc5;
+  }
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  align-content: end;
+  padding: 0.8rem 0.9rem;
+  background:
+    linear-gradient(0deg, #0b100ff7 10%, #1015104f 95%),
+    var(--animal) center/cover;
+  border: 1px solid #bda27596;
+  box-shadow: 0 4px 10px #080b0699;
+  > * {
+    grid-column: 1/-1;
+  }
+  strong {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+  small {
+    color: #ecdbc3;
+    margin-top: 0.2rem;
+  }
+  &[data-raised="true"] {
+    border-color: var(--etch);
+  }
+  &[data-raised="true"] .ac-beast {
+    filter: drop-shadow(0 0 7px var(--etch));
+  }
+}
+.ac-beast {
+  width: 5.7rem;
+  height: 4.75rem;
+  justify-self: center;
+  color: var(--etch);
+  filter: drop-shadow(0 1px 3px black);
+}
+.ac-meter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  button {
+    font-size: 1.65rem;
+    color: var(--etch);
+  }
+}
+.ac-bars,
+.ac-slots div {
+  display: flex;
+  gap: 0.3rem;
+  i {
+    flex: 1;
+    height: 0.45rem;
+    background: #f6eddb30;
+    border-radius: 1px;
+  }
+  [data-lit="true"] {
+    background: var(--etch, #94d2c0);
+    box-shadow: 0 0 7px var(--etch, #94d2c0);
+    animation: ac-fill 0.24s;
+  }
+}
+@keyframes ac-fill {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+}
+.ak-sheet .ak-row[data-instinct="false"] {
+  background:
+    var(--fiber) center/cover,
+    #e3d8b7;
+  background-blend-mode: soft-light;
+  color: #27291d;
+  padding: 0.5rem 0.9rem 0.5rem 1.4rem;
+  border-left: 6px solid #717458;
+  clip-path: polygon(0 19%, 4% 0, 100% 0, 100% 100%, 4% 100%, 0 81%);
+  small {
+    color: #55432e;
+  }
+  button {
+    color: #45432f;
+    font:
+      600 0.84rem var(--font-jetbrains),
+      monospace;
+  }
+  button[aria-pressed="true"] {
+    color: #fff8df;
+    background: #3f5940;
+    animation: ab-stamp 0.2s;
+  }
+  button:focus-visible {
+    outline-color: #813722;
+  }
+  &[data-raised="true"] {
+    border-color: #99482f;
+  }
+}
+.ak-sheet .ak-health {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  details {
+    background: linear-gradient(120deg, currentColor 3px, #1d2821 4px);
+    padding: 0.7rem;
+    border: 1px solid #dbc79855;
+    &:nth-child(n + 3) {
+      background-color: #463521;
+    }
+    &:nth-child(n + 5) {
+      background-color: #401c18;
+    }
+  }
+  summary {
+    display: grid;
+    gap: 0.5rem;
+  }
+  summary span:last-child {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  svg {
+    width: 1.42rem;
+    height: 1.7rem;
+  }
+  svg:first-child {
+    width: 1.8rem;
+    height: 2rem;
+  }
+}
+.ac-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 1rem;
+  align-items: start;
+  article {
+    padding: 1.4rem 1rem 2rem 2.2rem;
+    background:
+      linear-gradient(90deg, transparent 1.6rem, #bd5e4e 1.6rem 1.68rem, transparent 1.68rem),
+      repeating-linear-gradient(transparent 0 1.84rem, #776e6073 1.84rem 1.9rem),
+      var(--fiber) center/cover,
+      #ede2c8;
+    background-blend-mode: normal, normal, soft-light, normal;
+    color: #322a1b;
+    transform: rotate(-0.75deg);
+    overflow-wrap: anywhere;
+    box-shadow: 3px 6px 9px #0009;
+  }
+  article h4 {
+    color: #733924;
+    line-height: 1.9rem;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+  }
+  article p {
+    color: #4e3923;
+    line-height: 1.9rem;
+  }
+  .ac-notes {
+    padding: 0;
+    margin: 0;
+    clip-path: none;
+    transform: none;
+    background: none;
+  }
+  .ac-notes:empty {
+    display: block;
+    height: 1.9rem;
+  }
+  .ak-kit {
+    min-width: 0;
+  }
+  .ak-kit .ak-packs button {
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-height: 6.5rem;
+    background-size: cover;
+    background-position: center;
+    background-blend-mode: normal;
+    color: #fff6df;
+    position: relative;
+    font-weight: bold;
+    font-size: 0.85rem;
+    text-shadow: 0 1px 4px #000;
+    &[aria-pressed="true"]::before {
+      position: absolute;
+      top: 0.3rem;
+      left: 0.5rem;
+    }
+  }
+}
+.ac-slots {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
+}
+.ac-slots i {
+  height: 1.5rem;
+  border: 1px solid #ccc4a378;
+}
+.ritual-studio.ac-finale {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(1rem, 5vh, 4rem);
+  padding: 2rem 0;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse, #0c1d1999, #030806f2),
+    url(/images/assimilacao/artes/arte-32.webp) center/cover;
+  color: #f6ebd5;
+  .ac-veins {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    pointer-events: none;
+    path {
+      stroke-dasharray: 1;
+      animation: ab-grow 0.78s ease-out;
+    }
+  }
+  .ac-stripe {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3vw;
+    width: 100%;
+    padding: 2.5rem 4vw;
+    background:
+      linear-gradient(90deg, #672f21d1, #161a15e0, #1655649e),
+      url(/images/assimilacao/artes/arte-37.webp) center/cover;
+    transform: rotate(-3deg);
+    border-block: 3px double #c5a266;
+    animation: ac-arrive 0.48s cubic-bezier(0.16, 0.9, 0.25, 1.15);
+    .ac-stag {
+      position: relative;
+      width: 20vw;
+      height: auto;
+      flex-shrink: 0;
+    }
+    img {
+      width: clamp(5rem, 13vw, 12rem);
+      aspect-ratio: 0.83;
+      object-fit: cover;
+      border: 6px solid #f2e5c8;
+      border-bottom-width: 1.4rem;
+      transform: rotate(7deg);
+    }
+    strong {
+      font-size: clamp(2.3rem, 7vw, 7.5rem);
+      text-transform: uppercase;
+      text-shadow:
+        3px 1px #276f77,
+        -3px -1px #9a3f34;
+      overflow-wrap: anywhere;
+      line-height: 1;
+      animation: ab-glitch 0.28s 0.5s;
+    }
+  }
+  h2 {
+    text-align: center;
+    color: #f0bc8c;
+    transform: rotate(-2deg);
+    font:
+      800 clamp(1rem, 2vw, 2rem) var(--font-jetbrains),
+      monospace;
+    border: 5px double;
+    padding: 0.55rem 1rem;
+    text-transform: uppercase;
+    background: #210f09bb;
+    animation: ab-stamp 0.3s 0.42s backwards;
+    span {
+      font-size: 0.72em;
+    }
+  }
+  button {
+    padding: 0.8rem 1.5rem;
+    background: #e7d4a9;
+    color: #20190d;
+    font-weight: bold;
+    min-height: 48px;
+    position: relative;
+  }
+}
+@keyframes ac-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-65%) rotate(-6deg);
+  }
+}
+@container (max-width: 720px) {
+  .ac-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ac-review article {
+    order: 2;
+  }
+  .ak-sheet .ak-health {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ak-sheet .ak-columns > section:first-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 530px) {
+  .ak-sheet .ak-columns,
+  .ak-sheet .ak-health {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ak-sheet .ak-row[data-instinct="true"] {
+    padding: 0.55rem 0.35rem;
+  }
+  .ak-sheet .ak-row[data-instinct="true"] strong {
+    font-size: 1.12rem;
+  }
+  .ak-sheet .ak-row[data-instinct="true"] .ac-meter button {
+    font-size: 1.25rem;
+  }
+  .ac-meter span {
+    font-size: 0.79rem;
+  }
+  .ak-sheet .ak-columns > section:first-child {
+    gap: 0.45rem;
+  }
+  .ac-seeds i {
+    width: 0.65rem;
+    height: 0.9rem;
+  }
+  .ac-banner {
+    padding: 0.85rem;
+    display: block;
+  }
+  .ac-banner .ac-stag {
+    width: 22%;
+    top: 0;
+    height: 4rem;
+  }
+  .ac-banner h3.font-display {
+    padding-right: 23%;
+    font-size: 1.5rem;
+    min-height: 3.6rem;
+  }
+}
+@media (max-width: 720px) {
+  .ac-road {
+    min-height: 10rem;
+    padding-bottom: 3rem;
+  }
+  .ac-sign small {
+    font-size: 0.55rem;
+  }
+  .ac-symbols {
+    gap: 0.55rem;
+    justify-content: space-between;
+  }
+  .ac-symbols span {
+    font-size: 0.69rem;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  .ac-symbols .assim-glyph {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+  .aj-records .aj-ideas .ac-pick {
+    font-size: 0.73rem;
+    overflow-wrap: anywhere;
+  }
+  .ritual-studio.ac-finale .ac-stripe {
+    flex-wrap: wrap;
+    padding: 1rem;
+    strong {
+      flex-basis: 100%;
+      text-align: center;
+    }
+    .ac-stag {
+      width: 38vw;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ritual-studio.ac-finale * {
+    animation: none;
+  }
+}
+[data-fx="off"] .ritual-studio.ac-finale * {
+  animation: none;
+}
+.ac-crossing {
+  animation: ac-arrive-flat 0.38s ease-out;
+  legend {
+    background: #101715d9;
+    padding: 0.4rem 1rem;
+    margin-bottom: 0.5rem;
+  }
+  .aj-generations button {
+    min-height: clamp(20rem, 58vh, 36rem);
+    padding: 1rem 1.4rem 2rem;
+    justify-content: flex-end;
+    clip-path: polygon(5% 0, 100% 2%, 96% 100%, 0 98%);
+    background-position: center;
+    background-size: cover;
+    transition: filter 0.25s;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(0deg, #040d0bf7, #07161333 72%);
+    }
+    &[aria-pressed="false"]:not(:hover, :focus-visible) {
+      filter: saturate(0.45) brightness(0.85);
+    }
+    &:focus-visible {
+      outline-offset: -12px;
+    }
+  }
+  .ab-story {
+    margin-inline: auto;
+  }
+}
+@keyframes ac-arrive-flat {
+  from {
+    opacity: 0.3;
+    transform: translateY(10px);
+  }
+}
+.ab-bench:has(.ac-road) .ac-road {
+  min-height: clamp(15rem, 35vh, 24rem);
+}
+.ab-photo img,
+.ritual-studio.ac-finale .ac-stripe img {
+  object-position: center top;
+}
+.ritual-studio.ac-finale .ac-stripe strong {
+  font-size: clamp(2.3rem, 5.7vw, 7rem);
+}
+.ritual-studio .aj-records .ac-notes p {
+  font-size: 1.35rem;
+  line-height: 1.9rem;
+  margin: 0;
+  color: #442614;
+}
+.ritual-studio .aj-records .ac-notes {
+  background:
+    linear-gradient(#25160ab3, #27190cd6),
+    url(/images/assimilacao/artes/arte-30.webp) center/cover;
+  p {
+    color: #fff0c7;
+  }
+}
+.ak-sheet .ak-health details:nth-child(n + 3) {
+  background: linear-gradient(120deg, currentColor 3px, #352819 4px);
+}
+.ak-sheet .ak-health details:nth-child(n + 5) {
+  background: linear-gradient(120deg, currentColor 3px, #351c1a 4px);
+}
+@media (max-width: 720px) {
+  .ab-bench:has(.ac-road) .ac-road {
+    min-height: 12rem;
+  }
+  .ac-crossing .aj-generations button {
+    min-height: 9.4rem;
+    align-content: center;
+    &::before {
+      background: linear-gradient(90deg, #10161333, #0a120edb 66%);
+    }
+  }
+  .ac-crossing .ab-relic {
+    height: 6rem;
+  }
+  .ac-crossing .ab-story {
+    text-align: left;
+  }
+  .ab-bench:has(.ac-crossing) h3 {
+    font-size: 1.75rem;
+    text-align: left;
+    line-height: 1.1;
+  }
+  .ab-bench:has(.ac-crossing) header {
+    margin-bottom: 0;
+  }
+  .ab-bench:has(.ac-crossing) fieldset {
+    margin-top: 0.4rem;
+  }
+}
