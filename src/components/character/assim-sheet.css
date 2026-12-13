@@ -49,7 +49,7 @@
   letter-spacing: .01em;
 }
 .assim-sheet :focus-visible, .assim-die:focus-visible {
-  outline: 2px solid var(--assim-amber);
+  outline: 2px solid var(--assim-spore);
   outline-offset: 2px;
 }
 
@@ -72,7 +72,7 @@
   transition: background-color 200ms ease, transform 150ms ease;
 }
 .assim-track [data-human="true"]::before {
-  background: var(--assim-amber);
+  background: var(--assim-spore);
   box-shadow: inset 0 0 6px rgb(243 200 116 / 35%);
 }
 .assim-track button:not(:disabled):hover::before {
@@ -90,7 +90,7 @@
   border-radius: 0.75rem;
   background: color-mix(in srgb, var(--resource) 10%, var(--bg-base));
 }
-.assim-resource[data-resource="determination"] { --resource: var(--assim-amber); }
+.assim-resource[data-resource="determination"] { --resource: var(--assim-rust); }
 .assim-resource[data-resource="assimilation"] { --resource: var(--assim-moss); }
 .assim-resource .font-mono-num, .assim-resource .uppercase {
   color: color-mix(in srgb, var(--resource) 55%, #f6efe0);
@@ -102,7 +102,7 @@
   border-top: 2px solid var(--band);
   background: color-mix(in srgb, var(--band) 10%, var(--bg-base));
 }
-.assim-health [data-band="rust"] { --band: var(--assim-amber); }
+.assim-health [data-band="rust"] { --band: #c69c98; }
 .assim-health [data-band="blood"] { --band: var(--assim-rust); }
 .assim-drop {
   flex: none;
@@ -145,9 +145,9 @@
   padding-inline: .65rem;
 }
 .assim-tabs [aria-pressed="true"] {
-  border-color: var(--assim-amber);
+  border-color: var(--assim-spore);
   color: var(--text-primary);
-  background: rgb(217 155 38 / 10%);
+  background: rgb(38 148 166 / 10%);
 }
 .assim-rating { color: var(--accent-muted); font: .76rem/1 var(--font-jetbrains), monospace; letter-spacing: .04em; }
 .assim-sheet .assim-rating { white-space: nowrap; }
@@ -191,9 +191,9 @@
   50% { opacity: 0.68; }
 }
 @keyframes assim-lantern-flicker {
-  0%, 100% { box-shadow: 0 0 18px rgb(217 155 38 / 12%); border-color: rgb(217 155 38 / 38%); }
-  35% { box-shadow: 0 0 8px rgb(217 155 38 / 5%); border-color: rgb(217 155 38 / 20%); }
-  65% { box-shadow: 0 0 22px rgb(217 155 38 / 18%); border-color: rgb(217 155 38 / 45%); }
+  0%, 100% { box-shadow: 0 0 18px rgb(38 148 166 / 12%); border-color: rgb(38 148 166 / 38%); }
+  35% { box-shadow: 0 0 8px rgb(38 148 166 / 5%); border-color: rgb(38 148 166 / 20%); }
+  65% { box-shadow: 0 0 22px rgb(38 148 166 / 18%); border-color: rgb(38 148 166 / 45%); }
 }
 @keyframes assim-assimilate-pulse {
   0% { box-shadow: 0 0 0 0 rgb(132 204 22 / 65%); }
@@ -292,14 +292,14 @@
   gap: .45rem;
   padding: .45rem .8rem;
   border-radius: var(--radius-control);
-  border-color: #737451;
-  background: #272e22;
-  color: #ebdfbe;
+  border-color: #47797e;
+  background: #182220;
+  color: #eae4d7;
   font-size: .8125rem;
   font-weight: 600;
 }
 .assim-hand-action.btn-ghost-glass:is(:hover, :focus-visible):not(:disabled) {
-  color: #ffe1a0;
-  background: #343b2b;
-  border-color: #c5a664;
+  color: #eae4d7;
+  background: #154450;
+  border-color: #2896a6;
 }

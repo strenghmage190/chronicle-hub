@@ -2,9 +2,9 @@
   --lamp: #256f70;
   --sprout: #94dddb;
   --fiber: repeating-linear-gradient(15deg,#69584033 0 1px,#fff4d92b 1px 3px,transparent 3px 5px);
-  --accent: #e6c48c;
-  &:has([data-generation="Pré-Colapso"]) { --lamp:#ae661e; --sprout:#f1c881; }
-  &:has([data-generation="Colapso"]) { --lamp:#96351c; --sprout:#f0a67a; }
+  --accent: #d8d2c5;
+  &:has([data-generation="Pré-Colapso"]) { --lamp:#5e6648; --sprout:#d8d0c0; }
+  &:has([data-generation="Colapso"]) { --lamp:#8b2626; --sprout:#efb5b5; }
   &::before {
     background: radial-gradient(ellipse at 39% 38%, transparent 10%, #0d09047d 65%, #040807eb),
       linear-gradient(0deg,#020704a8,transparent 53%);

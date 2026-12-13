@@ -614,3 +614,44 @@
   border-radius: 4px 12px 6px 10px;
   border-color: color-mix(in srgb, var(--assim-moss, #52b788) 32%, var(--border));
 }
+
+/* O recorte fica na superfície para preservar o foco e as duas sombras. */
+@media screen {
+  .assim-sheet .sheet-cockpit > header button.btn-accent,
+  .assim-sheet .af-roll .af-row button:first-child,
+  .ritual-studio[data-edition="assimilacao"][data-act] .studio-actions button.studio-next {
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    text-transform: uppercase;
+    font-weight: 800;
+    letter-spacing: .045em;
+    color: #111615;
+    text-shadow: none;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--assim-bone);
+      clip-path: var(--assim-cut);
+      filter: none;
+    }
+    filter: drop-shadow(-3px -2px 0 #9e2a2b) drop-shadow(3px 2px 0 #2694a6);
+    &:enabled:hover {
+      color: #111615;
+      background: transparent;
+      box-shadow: none;
+      &::before { background: #eae4d7; }
+    }
+    &:focus-visible { outline: 2px solid #a3edf5; outline-offset: 4px; }
+    @media (prefers-reduced-motion: no-preference) {
+      &:enabled:hover { translate: -2px -2px; }
+      &:enabled:active { translate: 1px 1px; }
+    }
+  }
+}

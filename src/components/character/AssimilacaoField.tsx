@@ -233,7 +233,7 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
           title="Recupera Determinação e Saúde elegível em boas condições"
           onClick={rest}
         >
-          Repouso de 8 h
+          Repouso de 8&nbsp;h
         </button>
       </div>
       <small>

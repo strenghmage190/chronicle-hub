@@ -8,7 +8,7 @@
     linear-gradient(90deg, #111c17b3, transparent 65%, #08141524),
     url(/images/assimilacao/artes/arte-34.webp) center 50% / cover;
   box-shadow: inset 0 -40px 35px #09120f78;
-  border-bottom: 2px solid #aa9365;
+  border-bottom: 2px solid #47797e;
 }
 .ac-road {
   min-height: clamp(14rem, 31vh, 22rem);
@@ -24,12 +24,12 @@
   width: 65%;
   text-align: center;
   transform: rotate(-3deg);
-  color: #f1dfb2;
+  color: #eae4d7;
   background:
     radial-gradient(ellipse, #334337b0, #202e25c2 69%, #693820),
     var(--fiber) center/cover;
   outline: 2px solid #642e1c;
-  border: 4px double #d7b783;
+  border: 4px double #d8d2c5;
   box-shadow: 0 8px 14px #070a08ac;
   padding: 0.55rem 0.4rem;
   text-shadow: 1px 2px 0 #0e1009;
@@ -104,7 +104,7 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    color: #f0d7a6;
+    color: #d8d2c5;
     font-size: 0.8rem;
   }
   .assim-glyph {
@@ -166,10 +166,10 @@
       color: #604126;
     }
     &[aria-pressed="true"] {
-      background: #335341;
+      background: #154450;
       color: #faf0db;
       .assim-glyph {
-        color: #efd194;
+        color: #b8e9ee;
       }
     }
   }
@@ -255,7 +255,7 @@
   .assim-glyph {
     width: 4rem;
     height: 4rem;
-    color: #f6deb3;
+    color: #eae4d7;
     filter: drop-shadow(0 2px 3px #000);
   }
 }
@@ -293,10 +293,10 @@
   height: 1.3rem;
   transform: rotate(23deg);
   border-radius: 80% 10% 80% 20%;
-  border: 1px solid #e9c483;
+  border: 1px solid #2896a6;
   &[data-lit="true"] {
-    background: #f4ce85;
-    box-shadow: 0 0 10px #ffba5388;
+    background: #8bd6dd;
+    box-shadow: 0 0 10px #2694a688;
   }
 }
 .ak-sheet .ak-row[data-instinct="true"] {
@@ -408,7 +408,7 @@
   }
   button[aria-pressed="true"] {
     color: #fff8df;
-    background: #3f5940;
+    background: #5e6648;
     animation: ab-stamp 0.2s;
   }
   button:focus-visible {
@@ -555,7 +555,7 @@
       linear-gradient(90deg, #672f21d1, #161a15e0, #1655649e),
       url(/images/assimilacao/artes/arte-20.webp) center 55%/cover;
     transform: rotate(-3deg);
-    border-block: 3px double #c5a266;
+    border-block: 3px double #86cbd3;
     animation: ac-arrive 0.48s cubic-bezier(0.16, 0.9, 0.25, 1.15);
     img {
       width: clamp(5rem, 13vw, 12rem);
@@ -578,7 +578,7 @@
   }
   h2 {
     text-align: center;
-    color: #f0bc8c;
+    color: #abe8ed;
     transform: rotate(-2deg);
     font:
       800 clamp(1rem, 2vw, 2rem) var(--font-jetbrains),
@@ -594,7 +594,7 @@
   }
   button {
     padding: 0.8rem 1.5rem;
-    background: #e7d4a9;
+    background: #d8d2c5;
     color: #20190d;
     font-weight: bold;
     min-height: 48px;

@@ -617,7 +617,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                         xpDisponivel: Math.max(0, Math.trunc(Number(e.target.value) || 0)),
                       }))
                     }
-                    className="input-dark font-mono-num mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-center text-xs font-bold text-amber-300"
+                    className="input-dark font-mono-num mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-center text-xs font-bold text-cyan-300"
                   />
                 </div>
               </div>
@@ -691,7 +691,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                         {data.refugio}
                       </span>
                     ) : null}
-                    <span className="font-mono-num rounded-[var(--radius-badge)] border border-amber-500/35 bg-amber-950/30 px-2 py-0.5 font-bold text-amber-300">
+                    <span className="font-mono-num rounded-[var(--radius-badge)] border border-cyan-500/35 bg-cyan-950/30 px-2 py-0.5 font-bold text-cyan-300">
                       {age && age + " · "}
                       {data.xpDisponivel} XP
                     </span>
@@ -742,7 +742,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 className={cn(
                   "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
                   data.eventoMarcanteUsado
-                    ? "border-amber-500/60 bg-amber-950/45 text-amber-200"
+                    ? "border-cyan-500/60 bg-cyan-950/45 text-cyan-200"
                     : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
                 )}
               >
@@ -767,7 +767,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 className={cn(
                   "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
                   data.ocupacaoUsada
-                    ? "border-amber-500/60 bg-amber-950/45 text-amber-200"
+                    ? "border-cyan-500/60 bg-cyan-950/45 text-cyan-200"
                     : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
                 )}
               >
@@ -920,7 +920,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             disabled={savingFavorite || (!isFavorite && favoritesFull)}
             onClick={() => void changeFavorite(selectedRoll, !isFavorite)}
           >
-            <Star className={cn("size-4 text-amber-300", isFavorite && "fill-current")} aria-hidden="true" />
+            <Star className={cn("size-4 text-cyan-300", isFavorite && "fill-current")} aria-hidden="true" />
           </button>
         )
       }
@@ -1035,7 +1035,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-400" />
+            <Sparkles className="h-4 w-4 text-cyan-400" />
             <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
               Características de Infectado
             </h3>
@@ -1065,7 +1065,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-bold text-[var(--text-primary)]">{t.name}</span>
-                    <span className="font-mono-num rounded border border-amber-500/30 bg-amber-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                    <span className="font-mono-num rounded border border-cyan-500/30 bg-cyan-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
                       {t.cost} XP
                     </span>
                     {t.requirement ? (
@@ -1100,10 +1100,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       </section>
       <section data-inactive={showTraits} className="af-mutations">
         {totalPendingDraws > 0 ? (
-          <div className="rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-950/20 p-3 space-y-2.5">
+          <div className="rounded-[var(--radius-control)] border border-cyan-500/40 bg-cyan-950/20 p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-bold text-amber-200">
+                <p className="text-xs font-bold text-cyan-200">
                   {totalPendingDraws} {totalPendingDraws === 1 ? "carta pendente" : "cartas pendentes"} para
                   manifestação
                 </p>
@@ -1134,7 +1134,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                   {
                     cat: "adaptativa" as const,
                     label: "Adaptativas ♦",
-                    tone: "border-amber-500/40 bg-amber-950/30 text-amber-200",
+                    tone: "border-cyan-500/40 bg-cyan-950/30 text-cyan-200",
                   },
                   {
                     cat: "inoportuna" as const,
@@ -1340,7 +1340,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Backpack className="h-4 w-4 text-amber-400" />
+              <Backpack className="h-4 w-4 text-cyan-400" />
               <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
                 Equipamentos & Artefatos
               </h3>
@@ -1350,7 +1350,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 type="button"
                 onClick={() => setPkgMenuOpen((v) => !v)}
                 aria-expanded={pkgMenuOpen}
-                className="rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-950/30 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-950/50"
+                className="af-package px-2.5 py-1 text-xs font-semibold"
               >
                 + Pacote Inicial
               </button>
@@ -1382,7 +1382,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                       variant: "success",
                     });
                   }}
-                  className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-amber-400/60 hover:text-[var(--text-primary)]"
+                  className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-cyan-400/60 hover:text-[var(--text-primary)]"
                 >
                   + {pkg.name}
                 </button>

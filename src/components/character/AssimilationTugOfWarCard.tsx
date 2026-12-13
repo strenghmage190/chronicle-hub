@@ -39,7 +39,7 @@ function getBiologicalStage(assimilationLevel: number) {
     return {
       badge: "Estágio I · Humano",
       symptom: "Pulso firme. A consciência humana ainda conduz o corpo.",
-      tone: "border-amber-500/45 bg-amber-950/35 text-amber-200",
+      tone: "border-rose-400/60 bg-rose-950/50 text-rose-100",
     };
   }
   if (assimilationLevel <= 5) {
@@ -265,7 +265,7 @@ export function AssimilationTugOfWarCard({
       {detZero && data.determinationLevel > 0 ? (
         <div className="mt-2.5 rounded-xl border border-[#7fc2bd]/55 bg-[#0f1d14] p-2.5 text-[11px] text-[var(--text-primary)] space-y-2">
           <div className="flex items-start gap-1.5">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
             <span>
               <strong>Estado suscetível.</strong> Sem pontos de Determinação. A próxima perda reduz o nível e
               inicia um Teste de Assimilação.

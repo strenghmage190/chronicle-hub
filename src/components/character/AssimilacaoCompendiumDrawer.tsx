@@ -232,11 +232,11 @@ export function AssimilacaoCompendiumDrawer({
                         <span className="text-xs font-bold text-[var(--text-primary)]">
                           {trait.name}
                         </span>
-                        <span className="rounded-md border border-amber-500/40 bg-amber-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                        <span className="rounded-md border border-cyan-500/40 bg-cyan-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
                           {trait.cost} XP
                         </span>
                         {trait.isHomebrew ? (
-                          <span className="rounded-md border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                          <span className="rounded-md border border-cyan-500/40 bg-cyan-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">
                             Homebrew
                           </span>
                         ) : null}

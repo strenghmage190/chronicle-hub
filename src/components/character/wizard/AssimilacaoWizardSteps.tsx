@@ -534,8 +534,8 @@ export function AssimilacaoWizardSteps({
               className={cn(
                 "font-mono-num rounded-lg border px-2 py-0.5 text-[10px] font-semibold transition",
                 active
-                  ? "border-amber-400 bg-amber-500/25 text-amber-100 shadow-[0_0_8px_rgba(217,155,38,0.28)]"
-                  : "border-white/15 bg-black/40 text-[var(--text-secondary)] hover:border-amber-400/50 hover:text-[var(--text-primary)]"
+                  ? "border-cyan-400 bg-cyan-500/25 text-cyan-100 shadow-[0_0_8px_rgba(38,148,166,0.28)]"
+                  : "border-white/15 bg-black/40 text-[var(--text-secondary)] hover:border-cyan-400/50 hover:text-[var(--text-primary)]"
               )}
             >
               +{dots} ({xp} XP)
@@ -554,18 +554,18 @@ export function AssimilacaoWizardSteps({
           <img
             src={avatarUrl}
             alt={name || "Infectado"}
-            className="h-14 w-14 shrink-0 rounded-xl border border-amber-500/40 object-cover"
+            className="h-14 w-14 shrink-0 rounded-xl border border-cyan-500/40 object-cover"
           />
         ) : (
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-stone-900 font-display text-lg font-bold text-amber-200">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-cyan-500/35 bg-stone-900 font-display text-lg font-bold text-cyan-200">
             {(name || "?").slice(0, 1).toUpperCase()}
           </div>
         )}
         <div className="min-w-0">
-          <p className="truncate font-display text-base font-bold text-amber-100">
+          <p className="truncate font-display text-base font-bold text-cyan-100">
             {name.trim() || "Infectado Sem Nome"}
           </p>
-          <p className="truncate text-[11px] text-amber-300/85">
+          <p className="truncate text-[11px] text-cyan-300/85">
             {geracao}{age && ` · ${age} anos`}
             {refugio.trim() ? ` · ${refugio.trim()}` : ""}
           </p>
@@ -578,7 +578,7 @@ export function AssimilacaoWizardSteps({
       <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/35 p-2.5 text-center">
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Saúde / Nível</p>
-          <p className="font-mono text-sm font-bold text-amber-200">{healthPerLevel} ■</p>
+          <p className="font-mono text-sm font-bold text-cyan-200">{healthPerLevel} ■</p>
         </div>
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Saúde Total (6 níveis)</p>
@@ -775,7 +775,7 @@ export function AssimilacaoWizardSteps({
                   className={cn(
                     "relative aspect-square overflow-hidden rounded-lg border transition",
                     avatarUrl === art.src
-                      ? "border-amber-400 ring-2 ring-amber-400/50"
+                      ? "border-cyan-400 ring-2 ring-cyan-400/50"
                       : "border-white/10 opacity-75 hover:opacity-100"
                   )}
                 >
@@ -797,7 +797,7 @@ export function AssimilacaoWizardSteps({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-amber-200">
+                <span className="text-xs font-semibold text-cyan-200">
                   Galeria de Infectados ({INFECTADO_PORTRAITS.length} retratos)
                 </span>
                 <span className="text-[11px] text-[var(--text-muted)]">Clique para aplicar</span>
@@ -812,7 +812,7 @@ export function AssimilacaoWizardSteps({
                     className={cn(
                       "relative aspect-square overflow-hidden rounded-xl border transition",
                       avatarUrl === art.src
-                        ? "border-amber-400 ring-2 ring-amber-400/60 scale-[1.03]"
+                        ? "border-cyan-400 ring-2 ring-cyan-400/60 scale-[1.03]"
                         : "border-white/15 opacity-80 hover:opacity-100"
                     )}
                   >
@@ -1032,7 +1032,7 @@ export function AssimilacaoWizardSteps({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-amber-200">
+                <span className="text-sm font-semibold text-cyan-200">
                   {selectedTraits.length === 1 ? "1 característica selecionada" : `${selectedTraits.length} características selecionadas`}
                 </span>
                 <div className="ak-search relative w-full sm:w-64">
@@ -1055,7 +1055,7 @@ export function AssimilacaoWizardSteps({
                       key={t.id}
                       type="button"
                       onClick={() => toggleTrait(t)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 text-xs text-cyan-200"
                     >
                       <span>{t.name} ({t.cost} XP)</span>
                       <Trash2 className="h-3 w-3" />
@@ -1067,10 +1067,10 @@ export function AssimilacaoWizardSteps({
               {(blockedTraitWarning || invalidSelectedTraits.length > 0) && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-amber-500/50 bg-amber-950/35 p-3 text-xs text-amber-100"
+                  className="rounded-xl border border-cyan-500/50 bg-cyan-950/35 p-3 text-xs text-cyan-100"
                 >
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
                     <div className="min-w-0 flex-1 space-y-2">
                       <p>
                         {blockedTraitWarning ? (
@@ -1093,7 +1093,7 @@ export function AssimilacaoWizardSteps({
                             setBlockedTraitWarning(null);
                             setStepIndex(3);
                           }}
-                          className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
+                          className="rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25"
                         >
                           Voltar para Aptidões
                         </button>
@@ -1125,7 +1125,7 @@ export function AssimilacaoWizardSteps({
                       className={cn(
                         "w-full rounded-xl border p-3 text-left transition",
                         selected
-                          ? "border-amber-400/60 bg-amber-500/10"
+                          ? "border-cyan-400/60 bg-cyan-500/10"
                           : locked
                             ? "border-red-500/25 bg-black/20 opacity-70 hover:border-red-500/45"
                             : "border-white/10 bg-black/30 hover:border-white/25"
@@ -1156,14 +1156,14 @@ export function AssimilacaoWizardSteps({
                             </span>
                           ) : null}
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-300">
                           {selected ? <Check className="h-3.5 w-3.5" /> : "Custa"} {trait.cost} XP
                           {!selected && trait.cost > xpRemaining &&
                             ` · ${trait.cost - xpRemaining === 1 ? "Falta" : "Faltam"} ${trait.cost - xpRemaining} XP`}
                         </span>
                       </div>
                       {trait.requirement ? (
-                        <p className="mt-1 text-[11px] text-amber-300">
+                        <p className="mt-1 text-[11px] text-cyan-300">
                           <strong>Pré-requisito: {trait.requirement}</strong>
                         </p>
                       ) : null}
