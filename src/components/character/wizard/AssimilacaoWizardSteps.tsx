@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertTriangle, Check, Leaf, Plus, Search, Trash2 } from "lucide-react";
-import { useMemo, useState, useRef, type CSSProperties } from "react";
+import { AlertTriangle, Check, Leaf, Search, Trash2 } from "lucide-react";
+import { useLayoutEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import { AssimilationGlyph, AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { Specimen } from "@/components/rpg/MutationSpecimen";
@@ -165,7 +165,6 @@ export function AssimilacaoWizardSteps({
   const [traitQuery, setTraitQuery] = useState("");
 
   const [determinationLevel, setDeterminationLevel] = useState(9);
-  const [allowHouseRules, setAllowHouseRules] = useState(false);
 
   const draft = useRitualDraft(creationDraftKey("assimilacao", campaign.id, userId), {
     stepIndex: {
@@ -190,9 +189,10 @@ export function AssimilacaoWizardSteps({
     name: draftField(name, setName),
     playerName: draftField(playerName, setPlayerName),
     avatarUrl: draftField(avatarUrl ?? "", value => setAvatarUrl(value || null)),
-    allowHouseRules: draftField(allowHouseRules, value => setAllowHouseRules(isStoryteller && value)),
     crossing: draftField(crossing, setCrossing),
-    geracao: draftField(geracao, setGeracao),
+    geracao: draftField(geracao, saved => {
+      if (ASSIMILACAO_GENERATIONS.some(g => g === saved)) setGeracao(saved);
+    }),
     refugio: draftField(refugio, setRefugio),
     eventoMarcante: draftField(eventoMarcante, setEventoMarcante),
     ocupacao: draftField(ocupacao, setOcupacao),
@@ -213,11 +213,12 @@ export function AssimilacaoWizardSteps({
     artifact: draftField(artifact, setArtifact),
     carried: draftField(carried, setCarried),
     equipmentOpen: draftField(equipmentOpen, setEquipmentOpen),
-    selectedTraits: draftField(selectedTraits, setSelectedTraits),
+    selectedTraits: draftField(selectedTraits, saved => setSelectedTraits(
+      saved.map(trait => ASSIMILACAO_TRAITS_CATALOG.find(item => item.id === trait.id) ?? trait)
+    )),
     determinationLevel: draftField(determinationLevel, setDeterminationLevel),
   });
 
-  const strict = mode === "guided" && !allowHouseRules;
 
   const { items: catalogItems } = useWizardCatalog({
     campaignId: campaign.id,
@@ -245,7 +246,7 @@ export function AssimilacaoWizardSteps({
       .map((item) => ({
         id: item.id,
         name: item.nome,
-        cost: Number.parseInt(item.nivelOuCirculo || "1", 10) || 1,
+        cost: Math.max(1, Number.parseInt(item.nivelOuCirculo || "1", 10) || 1),
         requirement: item.prerequisitos,
         description: item.descricao,
         origem: "homebrew" as const,
@@ -262,28 +263,28 @@ export function AssimilacaoWizardSteps({
     );
   }, [catalogItems, traitQuery]);
 
-  const quickData = useMemo(() => createDefaultAssimilacaoData(), []);
-  const displayedInstincts = mode === "quick" ? quickData.instincts : instincts;
-  const instinctTotal = Object.values(displayedInstincts).reduce((sum, v) => sum + v, 0);
+  const instinctTotal = Object.values(instincts).reduce((sum, v) => sum + v, 0);
   const hasAdvancedStage = selectedTraits.some(
     (t) => isAdvancedStageTrait(t.id) || isAdvancedStageTrait(t.name)
   );
-  const canAdjustDetermination = !strict || isStoryteller;
-  const minDetermination = strict && !hasAdvancedStage ? 1 : 0;
-  const maxDetermination = strict ? 9 - Number(hasAdvancedStage) : 10;
+  const canAdjustDetermination = isStoryteller;
+  const minDetermination = !hasAdvancedStage ? 1 : 0;
+  const maxDetermination = 9 - Number(hasAdvancedStage);
   const validation = useMemo(
     () =>
       validateAssimilacaoCreation({
+        name, generation: geracao, event: eventoMarcante, occupation: ocupacao,
+        personalPurpose1, personalPurpose2, packageId, kitValid: kit.valid,
         instincts,
         knowledges,
         practices,
         selectedTraits,
-        aptitudeUpgrades: strict ? aptitudeUpgrades : undefined,
+        aptitudeUpgrades,
         determinationLevel,
         startingDeterminationLevel: isStoryteller ? determinationLevel + Number(hasAdvancedStage) : undefined,
         hasAdvancedStage,
       }),
-    [instincts, knowledges, practices, selectedTraits, strict, aptitudeUpgrades, determinationLevel, hasAdvancedStage, isStoryteller]
+    [instincts, knowledges, practices, selectedTraits, name, geracao, eventoMarcante, ocupacao, personalPurpose1, personalPurpose2, packageId, kit.valid, aptitudeUpgrades, determinationLevel, hasAdvancedStage, isStoryteller]
   );
   const {
     instinctSpent,
@@ -295,9 +296,9 @@ export function AssimilacaoWizardSteps({
   const knowledgeSpent = Object.values(knowledges).reduce((sum, v) => sum + v, 0);
   const practiceSpent = Object.values(practices).reduce((sum, v) => sum + v, 0);
 
-  const healthPerLevel = getHealthPerLevel(displayedInstincts.potencia, displayedInstincts.resolucao);
-  const healthMax = getTotalHealthMax(displayedInstincts.potencia, displayedInstincts.resolucao);
-  const tugOfWar = clampTugOfWar(mode === "quick" ? 9 : determinationLevel);
+  const healthPerLevel = getHealthPerLevel(instincts.potencia, instincts.resolucao);
+  const healthMax = getTotalHealthMax(instincts.potencia, instincts.resolucao);
+  const tugOfWar = clampTugOfWar(determinationLevel);
   const [blockedTraitWarning, setBlockedTraitWarning] = useState<{
     name: string;
     requirement: string;
@@ -322,7 +323,7 @@ export function AssimilacaoWizardSteps({
   const visibleTraits = traitOptions.filter(trait => {
     if (cost && trait.cost !== cost) return false;
     if (!eligible || selectedTraits.some(item => item.id === trait.id)) return true;
-    return meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap) && (!strict || trait.cost <= xpRemaining);
+    return meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap) && trait.cost <= xpRemaining;
   });
 
   const invalidSelectedTraits = useMemo(
@@ -345,7 +346,6 @@ export function AssimilacaoWizardSteps({
     const exists = selectedTraits.some((t) => t.id === trait.id);
     if (
       !exists &&
-      strict &&
       trait.requirement &&
       !meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap)
     ) {
@@ -360,7 +360,7 @@ export function AssimilacaoWizardSteps({
       });
       return;
     }
-    if (!exists && strict && trait.cost > xpRemaining) {
+    if (!exists && trait.cost > xpRemaining) {
       pushToast({
         title: "XP inicial insuficiente",
         description: `Você possui ${xpRemaining} XP disponível(is) de ${ASSIMILACAO_STARTING_XP} XP iniciais.`,
@@ -388,24 +388,42 @@ export function AssimilacaoWizardSteps({
     }
   };
 
-  const handleSubmit = async () => {
-    const cleanName = name.trim();
-    if (!cleanName) {
-      pushToast({ title: "Informe o nome do Infectado", variant: "error" });
-      return;
+  const stepErrors: Record<string, string[]> = {
+    ...validation.stepErrors,
+    aptidoes: [...(validation.stepErrors.instintos ?? []), ...(validation.stepErrors.aptidoes ?? [])],
+    caracteristicas: [
+      ...(validation.stepErrors.caracteristicas ?? []),
+      ...(equipmentOpen ? validation.stepErrors.equipamentos ?? [] : []),
+    ],
+  };
+  const pending = STEPS.findIndex(step => stepErrors[step.id]?.length);
+  // Rascunhos anteriores podiam pular etapas ou ignorar as regras da mesa.
+  useLayoutEffect(() => {
+    if (pending >= 0 && pending < stepIndex) {
+      setCrossing(false);
+      setStepIndex(pending);
     }
+  }, [pending, stepIndex]);
 
-    if (mode === "guided" && !kit.valid) {
-      setEquipmentOpen(true);
-      return;
-    }
+  const continueQuick = () => {
+    setCrossing(false);
+    setMode("guided");
+    setStepIndex(pending >= 0 ? pending : STEPS.length - 1);
+  };
+  const openEquipment = () => {
+    setEquipmentOpen(true);
+    completion.current?.closest("main")?.scrollTo(0, 0);
+  };
+  const handleSubmit = async () => {
+    if (submitting || mode !== "guided" || !validation.isValid) return;
+    const cleanName = name.trim();
     setSubmitting(true);
     try {
       const defaults = createDefaultAssimilacaoData();
       const finalAptitudes = <Key extends AssimilacaoAptitudeKey,>(ratings: Record<Key, number>) => {
         const final = { ...ratings };
         for (const key of Object.keys(final) as Key[]) {
-          final[key] += strict ? aptitudeUpgrades[key] ?? 0 : 0;
+          final[key] += aptitudeUpgrades[key] ?? 0;
         }
         return final;
       };
@@ -420,10 +438,10 @@ export function AssimilacaoWizardSteps({
         refugio: refugio.trim(),
         eventoMarcante: eventoMarcante.trim(),
         ocupacao: ocupacao.trim(),
-        instincts: mode === "quick" ? defaults.instincts : instincts,
-        knowledges: mode === "quick" ? defaults.knowledges : finalAptitudes(knowledges),
-        practices: mode === "quick" ? defaults.practices : finalAptitudes(practices),
-        xpDisponivel: mode === "quick" ? defaults.xpDisponivel : Math.max(0, xpRemaining),
+        instincts,
+        knowledges: finalAptitudes(knowledges),
+        practices: finalAptitudes(practices),
+        xpDisponivel: xpRemaining,
         determinationLevel: tugOfWar.determinationLevel,
         determinationPoints: tugOfWar.determinationLevel,
         assimilationLevel: tugOfWar.assimilationLevel,
@@ -445,7 +463,7 @@ export function AssimilacaoWizardSteps({
             id: "c1",
             text: collectivePurpose.trim(),
             type: "coletivo" as const,
-            state: (supported || (mode === "quick" && !collectivePurpose.trim())) ? "ativo" as const : "inerte" as const,
+            state: supported ? "ativo" as const : "inerte" as const,
           },
           ...(allyPurpose.trim() ? [{
             id: "c2",
@@ -454,8 +472,8 @@ export function AssimilacaoWizardSteps({
             state: "ativo" as const,
           }] : []),
         ],
-        equipment: mode === "quick" ? defaults.equipment : kit.equipment,
-        traits: mode === "quick" ? defaults.traits : selectedTraits,
+        equipment: kit.equipment,
+        traits: selectedTraits,
       };
 
       const id = await createCharacter({
@@ -474,13 +492,7 @@ export function AssimilacaoWizardSteps({
 
       draft.clear();
       if (!completion.current) return;
-      if (mode === "guided") {
-        setRegistered({id, name: cleanName, photo: avatarUrl});
-        return;
-      }
-      pushToast({ title: "Registro de Infectado criado!", variant: "success" });
-      onClose();
-      onCreated(id);
+      setRegistered({id, name: cleanName, photo: avatarUrl});
     } catch (err) {
       pushToast({
         title: "Erro ao criar ficha",
@@ -587,8 +599,8 @@ export function AssimilacaoWizardSteps({
 
       <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
         <span>Instintos: {instinctTotal} ■</span>
-        <span>Aptidões: {mode === "quick" ? ASSIMILACAO_APTITUDE_BUDGET : aptitudeSpent} ◆</span>
-        <span>Carac.: {mode === "quick" ? 0 : selectedTraits.length}</span>
+        <span>Aptidões: {aptitudeSpent} ◆</span>
+        <span>Carac.: {selectedTraits.length}</span>
       </div>
     </div>
   );
@@ -599,7 +611,7 @@ export function AssimilacaoWizardSteps({
     onCreated(registered.id);
   }}/>;
 
-  const d10 = {...knowledges,...practices}[lastAptitude.key] + (strict ? aptitudeUpgrades[lastAptitude.key] ?? 0 : 0);
+  const d10 = {...knowledges,...practices}[lastAptitude.key] + (aptitudeUpgrades[lastAptitude.key] ?? 0);
   const banner = <FieldBanner
     title={stepIndex===3 ? "O que o corpo lembra?" : stepIndex===4 ? "Cabo de guerra" : equipmentOpen ? "Diário de sobrevivência" : "Características"}
     detail={stepIndex===3 ? `Prévia · ${lastInstinct.label} + ${lastAptitude.label}` :
@@ -613,17 +625,18 @@ export function AssimilacaoWizardSteps({
       onClose={onClose}
       system="assimilacao"
       title="Registro de Infectado"
-      subtitle="Assimilação RPG — Preencha passo a passo ou crie em segundos."
+      subtitle="Assimilação RPG — Complete as etapas para registrar seu Infectado."
       mode={mode}
-      onModeChange={setMode}
+      onModeChange={next => next === "guided" ? continueQuick() : setMode(next)}
       steps={STEPS}
       stepIndex={stepIndex}
       onStepChange={index=>{
         setCrossing(index===0 && stepIndex===1);
         setStepIndex(index);
       }}
-      previousAction={atBench && stepIndex===0 && crossing ? ()=>setCrossing(false) : undefined}
-      nextAction={atBench && stepIndex===0 && !crossing ? {label:"Geração",disabled:false,run:()=>setCrossing(true)} : undefined}
+      previousAction={atBench && stepIndex === 5 && equipmentOpen ? () => setEquipmentOpen(false) :
+        atBench && stepIndex === 0 && crossing ? () => setCrossing(false) : undefined}
+      nextAction={atBench && stepIndex===0 && !crossing ? {label:"Geração",disabled:!name.trim(),run:()=>setCrossing(true)} : undefined}
       ruleErrors={mode === "guided" ? validation.errors : []}
       nextLabel={stepIndex === 3 ? "Cabo de guerra" : STEPS[stepIndex + 1]?.label}
       secondaryAction={mode === "guided" && (
@@ -631,21 +644,22 @@ export function AssimilacaoWizardSteps({
           {STEPS.map((step, index) => <i key={step.id} data-grown={index <= stepIndex} />)}
         </span>
       )}
-      stepErrors={mode === "guided" ? {
-        aptidoes: [...(validation.stepErrors.instintos ?? []), ...(validation.stepErrors.aptidoes ?? [])],
-        revisao: validation.stepErrors.revisao,
-        caracteristicas: validation.stepErrors.propositos,
-      } : undefined}
+      stepErrors={stepErrors}
       isStoryteller={isStoryteller}
-      allowHouseRules={allowHouseRules}
-      onToggleHouseRules={setAllowHouseRules}
-      canSubmit={Boolean(name.trim()) && (mode === "quick" || (kit.valid && (allowHouseRules || validation.isValid)))}
+      canSubmit={mode === "quick" || (pending < 0 && (!equipmentOpen || validation.isValid))}
       atmosphere={{ "--ak-infection": tugOfWar.assimilationLevel / 10 } as CSSProperties}
       submitting={submitting}
-      submitLabel="Registrar Infectado"
-      onSubmit={handleSubmit}
+      submitLabel={mode === "quick" ? "Continuar criação" : equipmentOpen ? "Registrar Infectado" : "Equipamentos"}
+      onSubmit={mode === "quick" ? continueQuick : equipmentOpen ? handleSubmit : openEquipment}
       backdropUrl={atBench ? `/images/assimilacao/artes/arte-${["33","04","28","32","37","30"][stepIndex]}.webp` : backdropArt}
-      footerStatus={atBench && (stepIndex === 3 ? (
+      footerStatus={atBench && (stepIndex === 5 && !equipmentOpen ? (
+        <div className="ak-xp" role="status" aria-atomic="true">
+          <strong>{xpRemaining} / {ASSIMILACAO_STARTING_XP} XP livres</strong>
+          <span aria-hidden="true">{Array.from({length: ASSIMILACAO_STARTING_XP}, (_, i) =>
+            <i key={i} data-free={i < xpRemaining} />)}</span>
+          <small>Características {traitsCostTotal} · Aptidões {aptitudeXp}</small>
+        </div>
+      ) : stepIndex === 3 ? (
         <p className="ak-formula font-mono-num" aria-live="polite">
           Saúde por nível · 1 + {instincts.potencia} + {instincts.resolucao} = {healthPerLevel} · Total {healthMax}
         </p>
@@ -670,6 +684,7 @@ export function AssimilacaoWizardSteps({
       <div ref={completion} hidden />
       {mode === "quick" ? (
         <div className="space-y-4">
+          <p>Preencha os dados básicos e continue para completar as etapas obrigatórias.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
@@ -856,6 +871,7 @@ export function AssimilacaoWizardSteps({
           </div>
           <fieldset>
             <legend>Propósitos coletivos</legend>
+            <p>Vocês podem definir os dois coletivos juntos antes da primeira sessão.</p>
             <div className="aj-pair">
               <JournalEntry kind="group" title="Sua proposta ao grupo" value={collectivePurpose} onChange={setCollectivePurpose} />
               <div><label>Proposta de um aliado<input className="input-dark" placeholder="Escolha com o grupo" value={allyPurpose} onChange={e => setAllyPurpose(e.target.value)} /></label><Notes lines={[allyPurpose]}/></div>
@@ -872,7 +888,7 @@ export function AssimilacaoWizardSteps({
       ) : stepIndex === 3 ? (
         <section className="ak-sheet">
           {banner}
-          {strict && aptitudeXp > 0 && (
+          {aptitudeXp > 0 && (
             <button type="button" className="studio-back" onClick={()=>setAptitudeUpgrades({})}>
               Desfazer melhorias de Aptidões · recuperar {aptitudeXp} XP
             </button>
@@ -881,14 +897,14 @@ export function AssimilacaoWizardSteps({
             <section>
               <h4>Instintos · d6</h4>
               <p className="ac-seeds" aria-live="polite">
-                {strict ? <>{Array.from({length:ASSIMILACAO_INSTINCT_BUDGET},(_,i)=>
+                {Array.from({length:ASSIMILACAO_INSTINCT_BUDGET},(_,i)=>
                   <i key={i} data-lit={i<ASSIMILACAO_INSTINCT_BUDGET-instinctSpent} aria-hidden/>)}
-                  {ASSIMILACAO_INSTINCT_BUDGET-instinctSpent}/{ASSIMILACAO_INSTINCT_BUDGET} livres</> : "Regras da casa"}
+                  {ASSIMILACAO_INSTINCT_BUDGET-instinctSpent}/{ASSIMILACAO_INSTINCT_BUDGET} livres
               </p>
               {ASSIMILACAO_INSTINCTS.map(stat =>
                 <TrainingRow key={stat.key} stat={stat} instinct value={instincts[stat.key]}
-                  max={strict ? ASSIMILACAO_INSTINCT_MAX_CREATION : 5}
-                  full={strict && instinctSpent >= ASSIMILACAO_INSTINCT_BUDGET}
+                  max={ASSIMILACAO_INSTINCT_MAX_CREATION}
+                  full={instinctSpent >= ASSIMILACAO_INSTINCT_BUDGET}
                   onChange={value => { setLastInstinct(stat); setInstincts(prev=>({...prev,[stat.key]:value})); }} />
               )}
             </section>
@@ -898,8 +914,9 @@ export function AssimilacaoWizardSteps({
                 <p>{index ? practiceSpent : knowledgeSpent} pontos · base 0</p>
                 {group.map(stat => (
                   <TrainingRow key={stat.key} stat={stat} value={{...knowledges,...practices}[stat.key]}
-                    extra={strict ? aptitudeUpgrades[stat.key] : 0}
-                    max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
+                    extra={aptitudeUpgrades[stat.key]}
+                    remaining={ASSIMILACAO_APTITUDE_BUDGET - aptitudeSpent}
+                    max={ASSIMILACAO_APTITUDE_MAX_CREATION}
                     onChange={value => {
                       setLastAptitude(stat);
                       if (index) setPractices(prev=>({...prev,[stat.key]:value}));
@@ -973,8 +990,8 @@ export function AssimilacaoWizardSteps({
         <div className="ak-sheet">
           {banner}
           <div className="ak-choices">
-            <button type="button" aria-pressed={!equipmentOpen} onClick={()=>setEquipmentOpen(false)}>Características · {xpRemaining} XP</button>
-            <button type="button" aria-pressed={equipmentOpen} onClick={()=>setEquipmentOpen(true)}>Equipamentos · {kit.equipment.length}</button>
+            <button type="button" aria-pressed={!equipmentOpen} onClick={()=>setEquipmentOpen(false)}>Características · {selectedTraits.length}</button>
+            <button type="button" aria-pressed={equipmentOpen} onClick={openEquipment}>Equipamentos · {kit.equipment.length}</button>
           </div>
           {!kit.valid && !equipmentOpen && <p role="alert">Confira o espaço no corpo e na mochila em Equipamentos.</p>}
           {!name.trim() && <button type="button" className="studio-back" onClick={() => { setCrossing(false); setStepIndex(0); }}>Informar nome do Infectado</button>}
@@ -998,7 +1015,7 @@ export function AssimilacaoWizardSteps({
             </div>
           ) : (
             <div className="space-y-3">
-              {strict && <details className="ak-fold">
+              <details className="ak-fold">
                 <summary>Melhorar Conhecimentos e Práticas · {aptitudeXp} XP gastos</summary>
                 <p>Cada avanço custa o dobro do novo nível. Selecione o mesmo valor para desfazer.</p>
                 {[...ASSIMILACAO_KNOWLEDGES,...ASSIMILACAO_PRACTICES].map(({key,label}) => {
@@ -1008,7 +1025,7 @@ export function AssimilacaoWizardSteps({
                     {renderAptitudeUpgrade(key,label,base)}
                   </div>;
                 })}
-              </details>}
+              </details>
               <div className="ak-choices">
                 <label><input type="checkbox" checked={eligible} onChange={e=>{setEligible(e.target.checked); setTraitLimit(8);}}/> Só elegíveis</label>
                 <select aria-label="Custo em XP" className="input-dark" value={cost} onChange={e=>{setCost(Number(e.target.value)); setTraitLimit(8);}}>
@@ -1017,24 +1034,16 @@ export function AssimilacaoWizardSteps({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <span className="text-xs font-semibold text-amber-200">
-                    Características ({selectedTraits.length} selecionada(s))
-                  </span>
-                  <p className="text-[11px] text-[var(--text-secondary)]">
-                    XP Inicial:{" "}
-                    <strong className={xpRemaining < 0 ? "text-red-300" : "text-[var(--text-secondary)]"}>
-                      {xpRemaining} / {ASSIMILACAO_STARTING_XP} XP disponíveis
-                    </strong>{" "}
-                    (Características: {traitsCostTotal} XP · Aptidões: {aptitudeXp} XP)
-                  </p>
-                </div>
-                <div className="relative w-full sm:w-64">
+                <span className="text-sm font-semibold text-amber-200">
+                  {selectedTraits.length === 1 ? "1 característica selecionada" : `${selectedTraits.length} características selecionadas`}
+                </span>
+                <div className="ak-search relative w-full sm:w-64">
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
                   <input
                     type="text"
                     value={traitQuery}
                     onChange={e=>{setTraitQuery(e.target.value); setTraitLimit(8);}}
+                    aria-label="Buscar característica"
                     placeholder="Buscar característica..."
                     className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
                   />
@@ -1057,7 +1066,7 @@ export function AssimilacaoWizardSteps({
                 </div>
               ) : null}
 
-              {(blockedTraitWarning || (strict && invalidSelectedTraits.length > 0)) && (
+              {(blockedTraitWarning || invalidSelectedTraits.length > 0) && (
                 <div
                   role="alert"
                   className="rounded-xl border border-amber-500/50 bg-amber-950/35 p-3 text-xs text-amber-100"
@@ -1107,12 +1116,12 @@ export function AssimilacaoWizardSteps({
                   const meetsReq =
                     !trait.requirement ||
                     meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap);
-                  const locked = strict && !selected && !meetsReq;
+                  const locked = !selected && !meetsReq;
                   return (
                     <button
                       key={trait.id}
                       aria-pressed={selected}
-                      data-faded={strict && !selected && (locked || trait.cost>xpRemaining)}
+                      data-faded={!selected && (locked || trait.cost>xpRemaining)}
                       type="button"
                       onClick={() => toggleTrait(trait)}
                       className={cn(
@@ -1150,8 +1159,9 @@ export function AssimilacaoWizardSteps({
                           ) : null}
                         </div>
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300">
-                          {selected ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                          Custo {trait.cost}
+                          {selected ? <Check className="h-3.5 w-3.5" /> : "Custa"} {trait.cost} XP
+                          {!selected && trait.cost > xpRemaining &&
+                            ` · ${trait.cost - xpRemaining === 1 ? "Falta" : "Faltam"} ${trait.cost - xpRemaining} XP`}
                         </span>
                       </div>
                       {trait.requirement ? (

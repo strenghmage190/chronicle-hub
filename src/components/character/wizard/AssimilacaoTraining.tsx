@@ -59,6 +59,7 @@ export function TrainingRow({
   extra = 0,
   instinct = false,
   full = false,
+  remaining = max,
 }: {
   stat: { key: keyof typeof ranks; label: string };
   value: number;
@@ -67,6 +68,7 @@ export function TrainingRow({
   extra?: number;
   instinct?: boolean;
   full?: boolean;
+  remaining?: number;
 }) {
   const [preview, setPreview] = useState<number>();
   if (instinct) {
@@ -129,6 +131,7 @@ export function TrainingRow({
             <button
               key={dot}
               type="button"
+              disabled={next > value && next - value > remaining}
               aria-pressed={dot <= value}
               aria-label={`${stat.label} · definir para ${next}`}
               onFocus={() => setPreview(dot)}

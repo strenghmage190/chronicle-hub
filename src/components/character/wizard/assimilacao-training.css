@@ -178,3 +178,34 @@
   .ak-sheet > * + * { margin-top:.65rem; }
   .ak-sheet .ak-scene { padding-block:.85rem; }
 }
+
+/* O saldo acompanha a rolagem do catálogo no rodapé do registro. */
+.ritual-studio[data-edition="assimilacao"] .ak-xp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .2rem 1rem;
+  padding: .55rem .8rem;
+  background: #17241c;
+  border-block: 1px solid #867955;
+  color: #f5dfae;
+  font-variant-numeric: tabular-nums;
+  strong { font-size: 1rem; }
+  small { color: #e6e3d5; font-size: .85rem; }
+  span { display: flex; gap: .28rem; }
+  i {
+    width: .85rem;
+    height: .65rem;
+    border: 1px solid #aca789;
+    transform: skewX(-14deg);
+    &[data-free="true"] { background: #edcd85; border-color: #edcd85; }
+  }
+}
+.ritual-studio[data-edition="assimilacao"] .ak-row button:disabled:not([aria-pressed="true"]) {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.ritual-studio[data-edition="assimilacao"] .ak-search input.input-dark {
+  padding-inline-start: 2.15rem;
+}
