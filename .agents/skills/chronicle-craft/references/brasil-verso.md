@@ -33,4 +33,6 @@ Na criação, preserve a composição aprovada de sete etapas, o nome grafitado,
 
 - Minificha de criaturas · [BeastCard](../../../../src/components/storyteller/BeastCard.tsx) usa gravuras, cacos de Ferimentos e segmentos de Estresse. Combate reúne ajustes e ataques. Atributos abre a bandeja com o bônus do NPC, inclusive zero. Aptidões separa os efeitos do modelo das sugestões da mesa.
 
+- **Caderno do Calouro** · Na criação guiada, integre dicas curtas às sete cenas com papel pautado, fita e SVGs do Brasil-Verso. Deixe exemplos e páginas do livro no caderno expansível. Veterano recolhe as dicas. Mantenha a preferência e a simulação do Grimório locais, sem gravar na ficha. Confira Calouro → Veterano → Calouro no celular e no desktop, preservando escolhas e posição ao trocar perícias e partículas.
+
 Estas direções orientam as próximas partes conforme o pedido. Atualize a referência ao consolidar cada cena. Confira o [motor do Etmos](../../../../src/lib/systems/etmos.ts) e a [edição adotada](../../../../docs/veu/livros.md#etmos--oficina-do-atlas) antes de apresentar valores.

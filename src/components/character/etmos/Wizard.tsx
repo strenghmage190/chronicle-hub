@@ -11,6 +11,7 @@ import type { Campaign } from "@/lib/v5/types";
 import { Poster, Proof } from "./Mural";
 import "./mural.css";
 import { FireSerpent } from "./Cordel";
+import { Notebook } from "./Calouro";
 import { Editor } from "./Editor";
 import { Alley, Crossroads, Departure, Placard, WallMode } from "./BrasilVerso";
 
@@ -44,6 +45,7 @@ export default function Wizard(p: {
     [upload, setUpload] = useState(false),
     [error, setError] = useState("");
   const [departure, setDeparture] = useState<React.ComponentProps<typeof Departure> | null>(null);
+  const [novice, setNovice] = useState(true);
   const [light, setLight] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const errorMessage = useRef<HTMLParagraphElement>(null);
@@ -186,7 +188,10 @@ export default function Wizard(p: {
         data-world={d.world}
         data-fx={!quick && light ? "off" : undefined}
       >
-        {!quick && <WallMode light={light} toggle={() => setLight(!light)} />}
+        {!quick && <div className="bv-study">
+          <Notebook key={step} data={d} step={step} proezas={proezas} novice={novice} toggle={()=>setNovice(!novice)}/>
+          <WallMode light={light} toggle={() => setLight(!light)} />
+        </div>}
         {!quick && step === 0 ? (
           <Alley name={name}>
             <div className="bv-id">{identity}</div>
@@ -259,6 +264,7 @@ export default function Wizard(p: {
                 data={data}
                 set={set}
                 step={editorStep}
+                novice={novice}
                 proezas={proezas}
               />
             )}

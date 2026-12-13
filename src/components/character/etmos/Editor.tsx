@@ -1,5 +1,6 @@
 "use client";
 import { CurupiraTrail, EssencePrint, Relic, TradePrint } from "./Cordel";
+import { AttributeHint, SpellLesson } from "./Calouro";
 import { PrintChoices, WordPreview } from "./Mural";
 import { useState } from "react";
 import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
@@ -55,6 +56,7 @@ export function cap(term: string) {
 export function Editor({
   data: d,
   house = false,
+  novice = false,
   set,
   step,
   lineages,
@@ -62,6 +64,7 @@ export function Editor({
 }: {
   data: Etmos;
   house?: boolean;
+  novice?: boolean;
   set: (d: Etmos) => void;
   step?: number;
   lineages?: string;
@@ -244,7 +247,10 @@ export function Editor({
             <div className="bv-essence">
               {attributes.map((a) => (
                 <div key={a} role="group" aria-label={a} data-attribute={a} data-power={d[a]}>
-                  <EssencePrint attribute={a} />
+                  <button type="button" className="bv-ask" aria-label={"Explicar " + a}
+                    onClick={event=>{const tip=event.currentTarget.parentElement?.querySelector("details"); if(tip) tip.open=!tip.open;}}>
+                    <EssencePrint attribute={a} />
+                  </button>
                   <div className="bv-attribute">
                     <strong className="font-display">{a}</strong>
                     <span aria-hidden="true">
@@ -274,6 +280,7 @@ export function Editor({
                       +
                     </button>
                   </div>
+                  <AttributeHint attribute={a} data={d} proezas={proezas}/>
                 </div>
               ))}
             </div>
@@ -346,6 +353,7 @@ export function Editor({
           ) : (
             <>
               <WordPreview data={d} />
+              <SpellLesson data={d} proezas={proezas} novice={novice} />
               <div
                 className="print-tabs print-fixed bv-volumes"
                 role="group"
