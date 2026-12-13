@@ -1,0 +1,244 @@
+.as-desk {
+  font-size: 14px;
+  color: #eae4d7;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  padding-block: 12px;
+}
+.as-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.as-grid > section {
+  background: linear-gradient(130deg, #222e2d, #101918);
+  border: 1px solid #50605e;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  --strip: #154450;
+}
+.as-grid > section[data-block="0"] {
+  --strip: #80272b;
+}
+.as-grid > section[data-block="2"] {
+  --strip: #495136;
+}
+.as-head,
+.as-row,
+.as-stats > *,
+.as-desk b {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.as-row {
+  flex-wrap: wrap;
+  margin-block: 6px;
+}
+.as-row > span,
+.as-row > .as-row,
+.as-row > input:not([type="number"]),
+.as-row > h4,
+.as-row > .chronicle-progress {
+  flex: 1 1 95px;
+  min-width: 0;
+}
+.as-row > .as-row {
+  margin: 0;
+  flex-basis: 190px;
+}
+.as-row .chronicle-progress {
+  accent-color: #62bec7;
+  height: 12px;
+  max-width: 140px;
+}
+.as-controls {
+  padding: 10px;
+  background: #101817;
+  border-left: 3px solid #2896a6;
+  margin: 0 0 14px;
+}
+.as-controls small {
+  margin-left: auto;
+  color: #cecfc7;
+}
+.as-desk :is(button:not(.assim-die, .arcana-cover), input, select, textarea, summary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #14201f;
+  color: inherit;
+  font: inherit;
+  border: 1px solid #526360;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 6px 9px;
+  border-radius: 0;
+}
+.as-desk summary {
+  cursor: pointer;
+  justify-content: start;
+  width: 100%;
+}
+.as-desk summary:before {
+  content: "▸";
+  color: #8fd6df;
+}
+.as-desk details[open] > summary:before {
+  content: "▾";
+}
+.as-desk button:not(.assim-die, .arcana-cover):is(:hover, [aria-pressed="true"]) {
+  background: #154450;
+  border-color: #65bbcd;
+}
+.as-desk button:not(.assim-die, .arcana-cover):disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+.as-desk button.as-primary {
+  background: #d8d2c5;
+  color: #111615;
+  box-shadow:
+    -3px -2px #9e2a2b,
+    3px 2px #2694a6;
+  margin: 3px;
+  font-weight: bold;
+}
+.as-desk button.as-primary:hover {
+  color: white;
+}
+.as-desk :is(select, input) {
+  min-width: 0;
+}
+.as-desk input[type="number"] {
+  width: 56px;
+}
+.as-desk textarea {
+  display: block;
+  width: 100%;
+}
+.as-head {
+  cursor: grab;
+  background: var(--strip);
+  padding: 5px 8px;
+  gap: 2px;
+  clip-path: polygon(0 0, 100% 0, 100% 96%, 72% 100%, 55% 95%, 25% 100%, 0 97%);
+}
+.as-head button:not(.assim-die, .arcana-cover) {
+  background: none;
+  border: none;
+  font-size: 17px;
+  padding: 4px;
+  min-width: 30px;
+}
+.as-head button[aria-expanded] {
+  flex: 1;
+  justify-content: space-between;
+  font-weight: bold;
+  text-align: left;
+  line-height: 1.1;
+}
+.as-head button[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.as-body:not([hidden]),
+.as-sub,
+.as-survivor {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.as-body {
+  padding: 14px;
+}
+.as-sub,
+.as-survivor {
+  padding: 10px;
+  background: #0d161699;
+  border-left: 2px solid var(--strip);
+}
+.as-desk h4 {
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+  color: #a7dbdc;
+}
+.as-survivor img {
+  width: 46px;
+  height: 50px;
+  object-fit: cover;
+}
+.as-desk a {
+  font-size: 16px;
+  font-weight: bold;
+  color: #ade2e6;
+}
+.as-alert:not(:empty) {
+  padding: 6px;
+  background: #8b2626;
+  color: white;
+}
+.as-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 6px;
+}
+.as-stats > * {
+  justify-content: space-between;
+  padding: 6px;
+  background: #111b1b;
+  flex-wrap: wrap;
+}
+.as-desk .assim-result-dice .assim-die {
+  width: 62px;
+}
+.as-desk .arcana-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+}
+@container (min-width:760px) {
+  .as-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width:1150px) {
+  .as-grid {
+    grid-template-columns: 1.35fr 1fr 1fr;
+  }
+  .as-grid:has(> section:first-child > .as-head [aria-expanded="true"]) {
+    grid-template-rows: max-content 1fr;
+    & > section:nth-child(-n + 2) {
+      grid-row: span 2;
+    }
+  }
+  .as-grid > section:first-child:has(.as-head [aria-expanded="false"]) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 700px) {
+  .as-desk :is(button:not(.assim-die, .arcana-cover), summary, select) {
+    min-height: 44px;
+  }
+  .as-body {
+    padding: 8px;
+  }
+  .as-head > svg:first-child {
+    display: none;
+  }
+  .as-head button[aria-expanded] {
+    font-size: 15px;
+  }
+}
+
+.as-desk input[aria-label="Título da partitura"] {
+  flex-basis: 180px;
+}
+.as-desk .chronicle-progress-fill {
+  background: #2896a6;
+}
+.as-desk .arcana-grid {
+  align-items: start;
+}

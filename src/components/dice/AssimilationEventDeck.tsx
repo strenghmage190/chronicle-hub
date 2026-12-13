@@ -114,7 +114,9 @@ const deck = eventSuits.flatMap((group) =>
   })),
 );
 
-export function AssimilationEventDeck({ onChoose, disabled = false }: {
+export function AssimilationEventDeck({ onChoose, disabled = false, guide, onDraw }: {
+  guide?: (code: string) => string;
+  onDraw?: () => void;
   onChoose?: (event: (typeof deck)[number]) => Promise<void>;
   disabled?: boolean;
 } = {}) {
@@ -139,6 +141,7 @@ export function AssimilationEventDeck({ onChoose, disabled = false }: {
     }
   }
   function draw() {
+    onDraw?.();
     const available = [...deck];
     setHand(
       Array.from(
@@ -182,6 +185,7 @@ export function AssimilationEventDeck({ onChoose, disabled = false }: {
                 )
               }
             >
+              {guide && <p>{guide(card.code)}</p>}
               Livro Base · pp. {card.pages}
             </CollectibleArcanaCard>
           ))}

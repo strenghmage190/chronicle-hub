@@ -106,6 +106,7 @@ const InitiativeTracker = dynamic(() => import("@/components/live/InitiativeTrac
 const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => m.V5MiniSheet), { loading: LoadingSheet });
 const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m => m.V20MiniSheet), { loading: LoadingSheet });
 const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
+const AssimDesk = dynamic(() => import("./AssimDesk"), { loading: LoadingSheet });
 const AssimilacaoMiniSheet = dynamic(() => import("./mini-sheets/AssimilacaoMiniSheet").then(m => m.AssimilacaoMiniSheet), { loading: LoadingSheet });
 import { adjust as adjustEtmos,normalizeEtmos } from "@/lib/systems/etmos";
 import { updateCampaignSettings as setEtmosOptions } from "@/lib/firebase/campaigns";
@@ -144,7 +145,8 @@ function SessionWorkspace() {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [npcs, setNpcs] = useState<NpcPublic[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tableTab, setTableTab] = useState("Mesa & jogadores");
+  const fieldDesk = campaignSystem === "assimilacao";
+  const [tableTab, setTableTab] = useState(fieldDesk ? "Mesa de campo" : "Mesa & jogadores");
   const [echoRequest, revealEcho] = useState(0);
   const [combatPane, setCombatPane] = useState("Inspetor");
   const [sideTab, setSideTab] = useState("Rolagens");
@@ -174,7 +176,7 @@ function SessionWorkspace() {
       vtm_v5: "/images/themes/crimson-gothic.jpg",
       vtm_v20: "/images/themes/crimson-gothic.jpg",
       ordem_paranormal: "/images/ordem/papers/paper-page-01.webp",
-      assimilacao: "/images/themes/assimilacao.jpg",
+      assimilacao: "/images/assimilacao/artes/arte-03.webp",
   etmos: "/images/themes/etmos.svg",
       generic: "/images/themes/chronicle-obsidian.jpg",
     }[campaignSystem];
@@ -578,7 +580,7 @@ function SessionWorkspace() {
             label="Mesa"
             stamps={campaignSystem === "etmos" ? ["turma", "chama", "sol", "pena"] : undefined}
             shortLabels={etmos ? ["Mesa & turma", "Combate & iniciativa", "Dia letivo & eventos", "Notas do escudo"] : undefined}
-            tabs={["Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo"]}
+            tabs={[...(fieldDesk ? ["Mesa de campo"] : []), "Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo"]}
             active={tableTab}
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
@@ -759,7 +761,7 @@ function SessionWorkspace() {
         </div>
         {groupActions ? (
           <div className="flex items-center gap-2 border-t border-[var(--border)] p-2 text-xs">
-            {openTrayAction}
+            {tableTab !== "Mesa de campo" && openTrayAction}
             <details className="combat-actions">
               <summary className="btn-ghost-glass rounded-lg"><Zap size={15} /> Ações ▾</summary>
               <div onClick={event => {
@@ -771,7 +773,7 @@ function SessionWorkspace() {
       </header>}
       {etmos && <EtmosDesk panel="veil" {...desk} />}
       {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
-      {isStoryteller && !combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&
+      {isStoryteller && !combatOpen && tableTab !== "Mesa de campo" && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&
         <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} uid={member.uid} />}
       {rollerOpen && <Modal open title="Bandeja de Dados" onClose={() => setRollerOpen(false)}>
         <ChoiceChips label="Ficha para rolagem" scroll
@@ -819,7 +821,18 @@ function SessionWorkspace() {
           }}
         />
       )}
-      <div data-pane={combatPane} className={occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+      {fieldDesk && !loading && <div hidden={tableTab !== "Mesa de campo"}>
+        {tableTab === "Mesa de campo" && tableTabs}
+        <AssimDesk cid={campaign.id} uid={member.uid} characters={characters} tray={() => setRollerOpen(true)}
+          edit={(id, change) => adjustSystem(id, char => {
+            const before = normalizeAssimilacaoData(char.systemData);
+            const next = change(before);
+            const changed = Object.entries(next).filter(([key, value]) => before[key as keyof typeof before] !== value);
+            return { ...char.systemData, ...Object.fromEntries(changed) };
+          })} />
+        {tableTab === "Mesa de campo" && <SessionTension system="assimilacao" campaignId={campaign.id} uid={member.uid}/>}
+      </div>}
+      <div data-pane={combatPane} className={tableTab === "Mesa de campo" && !loading ? "hidden" : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
           {(!combatOpen || etmos) && tableTabs}
           {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>
