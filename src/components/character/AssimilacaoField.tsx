@@ -1,3 +1,4 @@
+import { AssimDie } from "../dice/assimilacao/AssimDie";
 import { InstinctArt } from "./wizard/AssimilacaoScenes";
 import { Package, Pencil, Check, Brain, Wrench, Zap } from "lucide-react";
 import { Fragment, useRef, useState, type ReactNode } from "react";
@@ -313,9 +314,7 @@ export function RollStage({
       </p>
       <div className="af-dice" key={first + other} aria-hidden>
         {dice.map((die, i) => (
-          <span key={i} data-die={die}>
-            {die}
-          </span>
+          <AssimDie key={i} type={die}>{die}</AssimDie>
         ))}
       </div>
       <div className="af-row">

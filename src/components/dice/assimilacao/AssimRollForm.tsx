@@ -11,6 +11,7 @@ import {
   type AssimilacaoSheetData,
 } from "@/lib/systems/assimilacao";
 import { readAptitude } from "../AssimilacaoPoolSelector";
+import { AssimDie } from "./AssimDie";
 import { AssimTrayStepper } from "./AssimTrayStepper";
 
 export type RollMode = "Teste" | "Dano" | "Assimilação";
@@ -251,8 +252,13 @@ export function AssimRollForm({
           {pool.map(
             (n, i) =>
               n > 0 && (
-                <b key={i} data-shape={i}>
-                  {n}d{[6, 10, 12][i]}
+                <b key={i}>
+                  <AssimDie type={(["d6", "d10", "d12"] as const)[i]}>
+                    {n}d{[6, 10, 12][i]}
+                  </AssimDie>
+                  <span className="sr-only">
+                    {n}d{[6, 10, 12][i]}
+                  </span>
                 </b>
               ),
           )}

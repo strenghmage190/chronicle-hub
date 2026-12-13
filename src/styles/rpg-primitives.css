@@ -617,7 +617,7 @@
 
 /* O recorte fica na superfície para preservar o foco e as duas sombras. */
 @media screen {
-  .ar-dock .edition-dice[data-edition="assimilacao"] .assim-tray-body button.assim-cta-primary,
+  .ar-dock .edition-dice[data-edition="assimilacao"] :is(.assim-tray-body, .ar-commit) button.assim-cta-primary,
   .assim-sheet dialog.af-dialog[open] button.af-primary,
   .assim-sheet .sheet-cockpit > header button.btn-accent,
   .assim-sheet .af-roll .af-row button:first-child,

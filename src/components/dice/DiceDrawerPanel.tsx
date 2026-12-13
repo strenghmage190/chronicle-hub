@@ -19,6 +19,7 @@ import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { normalizeAssimilacaoData, resolveAssimilationTestOutcome } from "@/lib/systems/assimilacao";
 import { AssimRollHand } from "./assimilacao/AssimRollHand";
+import { RolledDie } from "./assimilacao/AssimDie";
 import { AssimRollForm, type RollMode } from "./assimilacao/AssimRollForm";
 
 import { V5PoolSelector } from "./v5/V5PoolSelector";
@@ -1794,235 +1795,187 @@ function StandardDiceDrawer({
             ) : system === "assimilacao" ? (
               <div className="assim-tray-shell flex min-h-0 flex-1 flex-col overflow-hidden">
                 {trayResult?.kind === "assimilacao" ? (
-                  <div className="assim-tray-body chronicle-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                          {pendingRoll ? "Rolagem pendente" : "Resultado da rolagem"}
-                        </p>
-                        <p className="break-words text-sm font-semibold text-[var(--text-primary)]">
-                          {trayResult.label}
-                        </p>
+                  <>
+                    <div className="assim-tray-body ar-results chronicle-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            {pendingRoll ? "Rolagem pendente" : "Resultado da rolagem"}
+                          </p>
+                          <p className="break-words text-sm font-semibold text-[var(--text-primary)]">
+                            {trayResult.label}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={newRoll}
+                          disabled={rolling}
+                          aria-label="Nova rolagem"
+                          title="Nova rolagem"
+                          className="assim-new-roll-btn"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Nova rolagem
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={newRoll}
-                        disabled={rolling}
-                        className="assim-new-roll-btn"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        Nova rolagem
-                      </button>
-                    </div>
 
-                    <div
-                      className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
-                      style={{
-                        backgroundImage: "url('/images/dice/tray-texture.png')",
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                      }}
-                    >
-                      <div className="relative z-10 space-y-3">
-                        {(() => {
-                          const { sucesso: sumS, adaptacao: sumA, pressao: sumP, damage, adapted } = selectionTotals(trayResult, assimKeptIndices);
-                          const rolledPressure = trayResult.res.totalPressao;
-                          const projected = trayResult.testOutcome?.projectedPressures ?? (sheet && !trayResult.confirmed && trayResult.isAssimilationTest
-                            ? resolveAssimilationTestOutcome(sheet.data, { sucesso:sumS, adaptacao:sumA, pressao:sumP }).projectedPressures : undefined);
-                          const saved = trayResult.logId && combinedLogs.find((entry) =>
-                            entry.id === trayResult.logId && Boolean(entry.isSecret) === trayResult.secret,
-                          );
-                          return (
-                            <>
-                              <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="sucesso">
-                                  <AssimilationGlyph kind="sucesso" /> {sumS} Sucesso{sumS === 1 ? "" : "s"}
-                                </span>
-                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="adaptacao">
-                                  <AssimilationGlyph kind="adaptacao" /> {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
-                                </span>
-                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="pressao" title="1 menor · 2 relevante · 3 séria · 4 grave · 5 gravíssima · 6 devastadora">
-                                  <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
-                                </span>
-                              </div>
-                              {trayResult.damage && <strong className="ar-total" aria-live="polite">{damage} de dano</strong>}
-                              {!!trayResult.penalty && <div className="text-center text-xs">
-                                <p>Saúde · {adapted ? "Penalidade anulada com " + adapted + " de Adaptação"
-                                  : trayResult.perseverance ? "Penalidade ignorada"
-                                  : trayResult.critical ? "São necessárias 2 Adaptações para ter sucesso" : "−" + trayResult.penalty + " em Sucessos"}</p>
-                                {!trayResult.confirmed && !trayResult.perseverance && <button className="assim-cta-secondary mt-2"
-                                  disabled={rolling || (!adapted && sumA < (trayResult.critical ? 2 : 1))}
-                                  aria-pressed={!!adapted} onClick={()=>setTrayResult({...trayResult,adaptHealth:!adapted})}>
-                                  {adapted ? "Desfazer adaptação" : "Anular com " + (trayResult.critical ? "2 Adaptações" : "1 Adaptação")}
-                                </button>}
-                              </div>}
-                              {trayResult.origin && <p className="text-center text-xs">Origem · {trayResult.origin === "ocupacao" ? "Ocupação" : "Evento marcante"} · +1 mantido</p>}
-                              <p aria-live="polite" className="text-center text-[11px] text-[var(--text-muted)]">
-                                {trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : trayResult.keepAll ? "Todos os dados mantidos" : "Selecione os dados para manter"} · {assimKeptIndices.length}/{trayResult.res.keepCount}
-                              </p>
-                              {cost && <p role="status" className="text-center text-xs text-[var(--text-secondary)]">
-                                {pending.unavailable ? "Sem armazenamento. Mantenha a bandeja aberta." : trayResult.sheetId
-                                  ? "Para retomar, reabra a bandeja desta ficha na mesma aba."
-                                  : "Você pode fechar e retomar nesta aba."}
-                                {(cost.determination > 0 || cost.assimilation > 0) && <strong className="block">
-                                  Ao confirmar · {[cost.determination && cost.determination + " de Determinação",
-                                    cost.assimilation && cost.assimilation + " de Assimilação"].filter(Boolean).join(" · ")}
-                                </strong>}
-                              </p>}
-                              <div key={rollAnimKey} className="assim-result-dice flex flex-wrap justify-center gap-2"
-                                data-selected={assimKeptIndices.length > 0}>
-                                {trayResult.res.dice.map((d, idx) => {
-                                  const keepOrder = assimKeptIndices.indexOf(idx);
-                                  const isKept = keepOrder >= 0;
-                                  const kinds = ["sucesso", "adaptacao", "pressao"] as const;
-                                  return (
-                                    <button
-                                      key={`assim-${idx}`}
-                                      data-die={d.dieType}
-                                      aria-label={d.dieType + " · face " + (d.faceIndex+1) + " · Sucesso " + d.sucesso + " · Adaptação " + d.adaptacao + " · Pressão " + d.pressao}
+                      <div className="ar-stack">
+                          {(() => {
+                            const { sucesso: sumS, adaptacao: sumA, pressao: sumP, damage, adapted } = selectionTotals(trayResult, assimKeptIndices);
+                            const rolledPressure = trayResult.res.totalPressao;
+                            const projected = trayResult.testOutcome?.projectedPressures ?? (sheet && !trayResult.confirmed && trayResult.isAssimilationTest
+                              ? resolveAssimilationTestOutcome(sheet.data, { sucesso:sumS, adaptacao:sumA, pressao:sumP }).projectedPressures : undefined);
+                            const saved = trayResult.logId && combinedLogs.find((entry) =>
+                              entry.id === trayResult.logId && Boolean(entry.isSecret) === trayResult.secret,
+                            );
+                            return (
+                              <>
+                                <div className="ar-keep" aria-live="polite">
+                                  <span>{trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : trayResult.keepAll ? "Todos os dados mantidos" : "Escolha os dados para manter"}</span>
+                                  <strong>{assimKeptIndices.length} / {trayResult.res.keepCount}</strong>
+                                </div>
+                                <div key={rollAnimKey} className="assim-result-dice">
+                                  {trayResult.res.dice.map((die, idx) => (
+                                    <RolledDie key={idx} die={die} index={idx}
+                                      kept={assimKeptIndices.includes(idx)}
                                       disabled={rolling || trayResult.confirmed || trayResult.keepAll}
-                                      aria-pressed={isKept}
-                                      style={isKept ? { animationDelay: `${Math.min(keepOrder, 4) * 35}ms` } : undefined}
-                                      type="button"
-                                      onClick={() =>
-                                        setAssimKeptIndices((prev) =>
-                                          prev.includes(idx)
-                                            ? prev.filter((i) => i !== idx)
-                                            : prev.length < trayResult.res.keepCount
-                                              ? [...prev, idx]
-                                              : [...prev.slice(1), idx]
-                                        )
-                                      }
-                                      className={cn(
-                                        "assim-die relative z-10 flex min-w-[58px] cursor-pointer flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
-                                        isKept
-                                          ? "border-[var(--assim-amber)] bg-[var(--accent-soft)] ring-2 ring-[var(--assim-amber)]/60"
-                                          : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--accent)]/60"
+                                      toggle={() => setAssimKeptIndices(prev =>
+                                        prev.includes(idx) ? prev.filter(i=>i!==idx)
+                                        : prev.length < trayResult.res.keepCount ? [...prev,idx] : [...prev.slice(1),idx]
                                       )}
-                                    >
-                                      <span className="font-mono-num text-[10px] uppercase text-[var(--text-muted)]">
-                                        {d.dieType} · {d.faceIndex+1}
+                                    />
+                                  ))}
+                                </div>
+                                <div className="ar-totals" aria-live="polite">
+                                  <span className="assim-result-count" data-kind="sucesso">
+                                    <AssimilationGlyph kind="sucesso" /> <b>{sumS}</b> <span>Sucesso{sumS === 1 ? "" : "s"}</span>
+                                  </span>
+                                  <span className="assim-result-count" data-kind="adaptacao">
+                                    <AssimilationGlyph kind="adaptacao" /> <b>{sumA}</b> <span>Adaptaç{sumA === 1 ? "ão" : "ões"}</span>
+                                  </span>
+                                  <span className="assim-result-count" data-kind="pressao" title="1 menor · 2 relevante · 3 séria · 4 grave · 5 gravíssima · 6 devastadora">
+                                    <AssimilationGlyph kind="pressao" /> <b>{sumP}</b> <span>Press{sumP === 1 ? "ão" : "ões"}</span>
+                                  </span>
+                                </div>
+                                {trayResult.damage && <strong className="ar-total" aria-live="polite">{damage} de dano</strong>}
+                                {!!trayResult.penalty && <div className="text-center text-xs">
+                                  <p>Saúde · {adapted ? "Penalidade anulada com " + adapted + " de Adaptação"
+                                    : trayResult.perseverance ? "Penalidade ignorada"
+                                    : trayResult.critical ? "São necessárias 2 Adaptações para ter sucesso" : "−" + trayResult.penalty + " em Sucessos"}</p>
+                                  {!trayResult.confirmed && !trayResult.perseverance && <button className="assim-cta-secondary mt-2"
+                                    disabled={rolling || (!adapted && sumA < (trayResult.critical ? 2 : 1))}
+                                    aria-pressed={!!adapted} onClick={()=>setTrayResult({...trayResult,adaptHealth:!adapted})}>
+                                    {adapted ? "Desfazer adaptação" : "Anular com " + (trayResult.critical ? "2 Adaptações" : "1 Adaptação")}
+                                  </button>}
+                                </div>}
+                                {trayResult.origin && <p className="text-center text-xs">Origem · {trayResult.origin === "ocupacao" ? "Ocupação" : "Evento marcante"} · +1 mantido</p>}
+                                {trayResult.isAssimilationTest && (
+                                  <div className="space-y-2 rounded-xl border border-cyan-500/40 bg-cyan-950/25 p-3 text-xs">
+                                    {projected !== undefined && <p className="ar-pressure" data-risk={projected >= 10}>
+                                      Pressões {projected}/10 {projected >= 10 && "· Perda definitiva"}
+                                    </p>}
+                                    {sheet && rolledPressure > 0 && !trayResult.confirmed && (() => {
+                                      const purpose = sheet.data.purposes.find((p) => p.state === "ativo");
+                                      const hasActivePurpose = !!purpose;
+                                      return (
+                                        <button
+                                          type="button"
+                                          className={cn(
+                                            "ar-clarity w-full px-2.5 py-1.5 text-left text-xs font-semibold",
+                                            trayResult.clarity && "border-cyan-400/70 bg-cyan-500/20 text-cyan-100"
+                                          )}
+                                          disabled={rolling || !!trayResult.testOutcome || (!trayResult.clarity && !hasActivePurpose)}
+                                          aria-pressed={!!trayResult.clarity}
+                                          onClick={() => setTrayResult({ ...trayResult, clarity: !trayResult.clarity })}
+                                        >
+                                          {trayResult.clarity
+                                            ? "✓ Clareza de Propósito Aplicada (Corujas Anuladas)"
+                                            : hasActivePurpose
+                                              ? "Clareza · Anular Corujas com “" + purpose?.text + "”"
+                                              : "Sem Propósito ativo disponível para Clareza"}
+                                        </button>
+                                      );
+                                    })()}
+                                    <p className="font-semibold text-cyan-200">
+                                      {!sheet ? "Símbolos do teste" : trayResult.confirmed
+                                        ? "Resultado do teste"
+                                        : "Ao confirmar, este Teste de Assimilação gera:"}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                                      <span className="rounded-md border border-lime-500/40 bg-lime-950/40 px-2 py-0.5 text-lime-300">
+                                        +{sumS} Evolutiva ♥
                                       </span>
-                                      <span
-                                        className={cn(
-                                          "mt-0.5 text-sm font-bold tracking-wider",
-                                          d.sucesso > 0
-                                            ? "text-lime-300"
-                                            : d.adaptacao > 0
-                                              ? "text-[#bac89e]"
-                                              : d.pressao > 0
-                                                ? "text-rose-300"
-                                                : "text-[var(--text-muted)]"
-                                        )}
-                                      >
-                                        {kinds.flatMap((kind) =>
-                                          Array.from({ length: d[kind] }, (_, i) =>
-                                            <AssimilationGlyph key={`${kind}-${i}`} kind={kind} />
-                                          )
-                                        )}
-                                        {d.sucesso + d.adaptacao + d.pressao === 0 && "○"}
+                                      <span className="rounded-md border border-cyan-500/40 bg-cyan-950/40 px-2 py-0.5 text-cyan-300">
+                                        +{sumA} Adaptativa ♦
                                       </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              {trayResult.isAssimilationTest && (
-                                <div className="space-y-2 rounded-xl border border-cyan-500/40 bg-cyan-950/25 p-3 text-xs">
-                                  {projected !== undefined && <p className="ar-pressure" data-risk={projected >= 10}>
-                                    Pressões {projected}/10 {projected >= 10 && "· Perda definitiva"}
-                                  </p>}
-                                  {sheet && rolledPressure > 0 && !trayResult.confirmed && (() => {
-                                    const purpose = sheet.data.purposes.find((p) => p.state === "ativo");
-                                    const hasActivePurpose = !!purpose;
-                                    return (
-                                      <button
-                                        type="button"
-                                        className={cn(
-                                          "ar-clarity w-full px-2.5 py-1.5 text-left text-xs font-semibold",
-                                          trayResult.clarity && "border-cyan-400/70 bg-cyan-500/20 text-cyan-100"
-                                        )}
-                                        disabled={rolling || !!trayResult.testOutcome || (!trayResult.clarity && !hasActivePurpose)}
-                                        aria-pressed={!!trayResult.clarity}
-                                        onClick={() => setTrayResult({ ...trayResult, clarity: !trayResult.clarity })}
-                                      >
-                                        {trayResult.clarity
-                                          ? "✓ Clareza de Propósito Aplicada (Corujas Anuladas)"
-                                          : hasActivePurpose
-                                            ? "Clareza · Anular Corujas com “" + purpose?.text + "”"
-                                            : "Sem Propósito ativo disponível para Clareza"}
-                                      </button>
-                                    );
-                                  })()}
-                                  <p className="font-semibold text-cyan-200">
-                                    {!sheet ? "Símbolos do teste" : trayResult.confirmed
-                                      ? "Resultado do teste"
-                                      : "Ao confirmar, este Teste de Assimilação gera:"}
-                                  </p>
-                                  <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                                    <span className="rounded-md border border-lime-500/40 bg-lime-950/40 px-2 py-0.5 text-lime-300">
-                                      +{sumS} Evolutiva ♥
-                                    </span>
-                                    <span className="rounded-md border border-cyan-500/40 bg-cyan-950/40 px-2 py-0.5 text-cyan-300">
-                                      +{sumA} Adaptativa ♦
-                                    </span>
-                                    <span className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-rose-300">
-                                      +{sumP} Inoportuna ♠
-                                    </span>
+                                      <span className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-rose-300">
+                                        +{sumP} Inoportuna ♠
+                                      </span>
+                                    </div>
+                                    {trayResult.confirmed && sheet && !sheet.data.lostToAssimilation && !trayResult.testOutcome?.lostToAssimilation &&
+                                      <AssimRollHand campaign={campaign.id} character={sheet.id} data={sheet.data} gm={isStoryteller}/>}
+                                    {trayResult.confirmed && sheet && currentRoute?.characterId === sheet.id && !sheet.data.lostToAssimilation && !trayResult.testOutcome?.lostToAssimilation &&
+                                      <button className="assim-cta-secondary" onClick={()=>{
+                                        window.dispatchEvent(new CustomEvent("assim:archive", {detail:{campaign:campaign.id, character:sheet.id}}));
+                                        closeTray();
+                                      }}>Abrir cartas na ficha</button>}
+                                    {trayResult.testOutcome?.lostToAssimilation ? (
+                                      <p className="rounded-lg border border-rose-500/60 bg-rose-950/60 px-2.5 py-1.5 font-bold text-rose-200">
+                                        ⚠ Perda Definitiva! Pressões acumuladas atingiram {trayResult.testOutcome.projectedPressures}/10 — o personagem foi perdido para a Assimilação.
+                                      </p>
+                                    ) : null}
                                   </div>
-                                  {trayResult.confirmed && sheet && !sheet.data.lostToAssimilation && !trayResult.testOutcome?.lostToAssimilation &&
-                                    <AssimRollHand campaign={campaign.id} character={sheet.id} data={sheet.data} gm={isStoryteller}/>}
-                                  {trayResult.confirmed && sheet && currentRoute?.characterId === sheet.id && !sheet.data.lostToAssimilation && !trayResult.testOutcome?.lostToAssimilation &&
-                                    <button className="assim-cta-secondary" onClick={()=>{
-                                      window.dispatchEvent(new CustomEvent("assim:archive", {detail:{campaign:campaign.id, character:sheet.id}}));
-                                      closeTray();
-                                    }}>Abrir cartas na ficha</button>}
-                                  {trayResult.testOutcome?.lostToAssimilation ? (
-                                    <p className="rounded-lg border border-rose-500/60 bg-rose-950/60 px-2.5 py-1.5 font-bold text-rose-200">
-                                      ⚠ Perda Definitiva! Pressões acumuladas atingiram {trayResult.testOutcome.projectedPressures}/10 — o personagem foi perdido para a Assimilação.
-                                    </p>
-                                  ) : null}
-                                </div>
-                              )}
-                              {!trayResult.confirmed && (
-                                <div className="flex flex-wrap justify-center gap-2">
-                                  {trayResult.sheetId && !trayResult.keepAll && trayResult.res.keepCount < Math.min(2 + Number(!!trayResult.byInstinct) + Number(!!trayResult.origin), trayResult.res.dice.length) && (
-                                    <button type="button" disabled={rolling || !sheet || (cost?.determination ?? 0) >= sheet.data.determinationPoints} onClick={() => void handleAssimSelection(true)} className="assim-cta-secondary">
-                                      +1 Manter (Empenho)
-                                    </button>
-                                  )}
-                                  <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="assim-cta-primary max-w-fit">
-                                    Confirmar Seleção
-                                  </button>
-                                </div>
-                              )}
-                              {saved && !trayResult.keepAll && sumA > 0 && (
-                                <AssimilationAdaptationSpend key={saved.id} campaignId={campaign.id} rollId={saved.id}
-                                  secret={saved.isSecret} total={sumA} spent={saved.adaptationsSpent ?? 0} />
-                              )}
-                              {!trayResult.keepAll && (sumA > 0 || sumP > 0) && (
-                                <div className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5 text-[11px]">
-                                  {sumA > 0 && (
-                                    <p className="text-sky-200">
-                                      <strong className="text-sky-300">Cervo ({sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}):</strong>{" "}
-                                      Ajudar aliado · Reduzir desgaste · Melhorar posição na cena.
-                                    </p>
-                                  )}
-                                  {sumP > 0 && (
-                                    <p className="text-rose-200">
-                                      <strong className="text-rose-300">Coruja ({sumP} Press{sumP === 1 ? "ão" : "ões"}):</strong>{" "}
-                                      Consequência {["", "menor", "relevante", "séria", "grave", "gravíssima", "devastadora"][Math.min(sumP,6)]} · consulte o Assimilador.
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                            </>
-                          );
-                        })()}
+                                )}
+                                {saved && !trayResult.keepAll && sumA > 0 && (
+                                  <AssimilationAdaptationSpend key={saved.id} campaignId={campaign.id} rollId={saved.id}
+                                    secret={saved.isSecret} total={sumA} spent={saved.adaptationsSpent ?? 0} />
+                                )}
+                                {!trayResult.keepAll && (sumA > 0 || sumP > 0) && (
+                                  <div className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5 text-[11px]">
+                                    {sumA > 0 && (
+                                      <p className="text-sky-200">
+                                        <strong className="text-sky-300">Cervo ({sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}):</strong>{" "}
+                                        Ajudar aliado · Reduzir desgaste · Melhorar posição na cena.
+                                      </p>
+                                    )}
+                                    {sumP > 0 && (
+                                      <p className="text-rose-200">
+                                        <strong className="text-rose-300">Coruja ({sumP} Press{sumP === 1 ? "ão" : "ões"}):</strong>{" "}
+                                        Consequência {["", "menor", "relevante", "séria", "grave", "gravíssima", "devastadora"][Math.min(sumP,6)]} · consulte o Assimilador.
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
                       </div>
-                    </div>
 
-                    {isStoryteller && <AssimilationEventDeck />}
-                  </div>
+                      {isStoryteller && <AssimilationEventDeck />}
+                    </div>
+                    {pendingRoll && <footer className="ar-commit">
+                      {pending.unavailable && <p role="alert">Sem armazenamento. Mantenha a bandeja aberta.</p>}
+                      {cost && (cost.determination > 0 || cost.assimilation > 0) && <p role="status">
+                        Ao confirmar · {[cost.determination && cost.determination + " de Determinação",
+                        cost.assimilation && cost.assimilation + " de Assimilação"].filter(Boolean).join(" · ")}
+                      </p>}
+                      <div className="ar-buttons">
+                        {trayResult.sheetId && !trayResult.keepAll && trayResult.res.keepCount < Math.min(
+                          2 + Number(!!trayResult.byInstinct) + Number(!!trayResult.origin), trayResult.res.dice.length
+                        ) && (
+                          <button type="button" className="assim-cta-secondary"
+                            disabled={rolling || !sheet || (cost?.determination ?? 0) >= sheet.data.determinationPoints}
+                            onClick={() => void handleAssimSelection(true)}>
+                            +1 Manter (Empenho)
+                          </button>
+                        )}
+                        <button type="button" disabled={rolling || !assimKeptIndices.length}
+                          onClick={() => void handleAssimSelection()} className="assim-cta-primary">
+                          Confirmar Seleção
+                        </button>
+                      </div>
+                    </footer>}
+                  </>
                 ) : (
                   <div className="assim-tray-body chronicle-scroll min-h-0 overflow-y-auto overscroll-contain">
                     <AssimRollForm key={rollRequest?.seq} mode={mode} data={sheet?.data} request={rollRequest?.detail}
