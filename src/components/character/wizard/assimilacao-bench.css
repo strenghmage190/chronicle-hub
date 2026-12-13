@@ -1,4 +1,4 @@
-.ritual-studio[data-edition="assimilacao"][data-act="concepcao"] {
+.ritual-studio[data-edition="assimilacao"][data-act] {
   --lamp: #256f70;
   --sprout: #94dddb;
   --fiber: url(/images/assimilacao/scenes/field-journal-paper.webp);
@@ -268,7 +268,7 @@
 @keyframes ab-beat { 48% { scale:1.09; box-shadow:0 0 21px #559fa9; } }
 @keyframes ab-develop { from { filter:brightness(.18) grayscale(1); } }
 @media(max-width:1023px) {
-  .ritual-studio[data-edition="assimilacao"][data-act="concepcao"] .studio-body { grid-template-columns:minmax(0,1fr); }
+  .ritual-studio[data-edition="assimilacao"][data-act] .studio-body { grid-template-columns:minmax(0,1fr); }
 }
 @media(max-width:720px) {
   .ab-bench h3 { font-size:clamp(1.23rem,5.65vw,1.8rem); padding: .55rem 2.55rem .55rem 0; }
@@ -298,10 +298,10 @@
   .ab-bench legend { letter-spacing:.04em; font-size:.76rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ritual-studio[data-act="concepcao"][data-edition="assimilacao"] {
+  .ritual-studio[data-act][data-edition="assimilacao"] {
     &::after, & *, & *::after { animation: none; transition: none; }
   }
 }
-[data-fx="off"] .ritual-studio[data-act="concepcao"][data-edition="assimilacao"] {
+[data-fx="off"] .ritual-studio[data-act][data-edition="assimilacao"] {
   &::after, & *, & *::after { animation: none; transition: none; }
 }
