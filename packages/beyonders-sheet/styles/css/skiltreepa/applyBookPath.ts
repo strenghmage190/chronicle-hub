@@ -1,3 +1,4 @@
+import { getPathwayNodeCost } from '../../../lib/pathwayRules';
 import { BOOK_PATHS, resolveBookPowerId, type BookPower } from '../../../data/pathways/book-ii';
 import type { BookPowerSource, Keystone, Path, SkillNode } from './skillTreeData';
 
@@ -53,7 +54,7 @@ export function applyBookPath(path: Path): Path {
         label: power.label,
         tier: power.tier,
         description: power.description,
-        cost: previous?.cost ?? 0,
+        cost: getPathwayNodeCost(power.sequence, power.tier),
         legacyCost: previous?.cost,
         dx: previous?.dx ?? 0,
         dy: previous?.dy ?? 0,
@@ -80,7 +81,7 @@ export function applyBookPath(path: Path): Path {
       id: power.id,
       label: power.label,
       description: power.description,
-      cost: previous?.cost ?? 0,
+      cost: getPathwayNodeCost(power.sequence, 'keystone'),
       legacyCost: previous?.cost,
       requires: power.requires ?? originalLinks,
       book: bookSource(power, oldKeystones),

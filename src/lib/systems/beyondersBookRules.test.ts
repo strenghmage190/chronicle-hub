@@ -4,7 +4,7 @@ import { BEYONDERS_STARTING_SKILLS, getAwakeningAttributeAllocation } from '../.
 import { BASE_PATHWAYS, canonicalPathwayName } from '../../../packages/beyonders-sheet/data/pathwayChoices';
 import PATHWAYS_DATA from '../../../packages/beyonders-sheet/data/pathways';
 import { getPathwayBaseNodes } from '../../../packages/beyonders-sheet/styles/css/skiltreepa/skillTreeRegistry';
-import { canClaimFreePathwayNode, getPathwayNodeCost } from '../../../packages/beyonders-sheet/lib/pathwayRules';
+import { pathwayPurchaseCost, canClaimFreePathwayNode, getPathwayNodeCost } from '../../../packages/beyonders-sheet/lib/pathwayRules';
 import { getBeyondersPathwayResources, getBeyondersSoulResources } from '../../../packages/beyonders-sheet/utils/calculations';
 import { createBeyondersAgent } from '../../../packages/beyonders-sheet/model';
 import { potionTransition } from '../../../packages/beyonders-sheet/lib/potionRitual';
@@ -55,5 +55,28 @@ describe('Beyonders pelos livros', () => {
     expect(canClaimFreePathwayNode(second, sequence, 10, new Set(), requirements)).toBe(false);
     expect([getPathwayNodeCost(9, 'base'), getPathwayNodeCost(5, 'support'), getPathwayNodeCost(1, 'keystone')])
       .toEqual([15, 20, 65]);
+  });
+});
+
+describe('PA por habilidade de Caminho', () => {
+  it.each([
+    [9, 15, 10, 20], [8, 15, 10, 20], [7, 15, 10, 20], [6, 15, 10, 20],
+    [5, 30, 20, 40], [4, 30, 20, 40], [3, 30, 20, 40], [2, 30, 20, 40],
+    [1, 50, 35, 65],
+  ])('padroniza a Sequência %i e concede uma única Base elegível', (seqNum, base, support, keystone) => {
+    const [first, second] = getPathwayBaseNodes('Caçador', 9).map(node => ({ ...node, cost: 99 }));
+    const sequence = { id: 'seq', label: 'Caçador', seqNum, focus: '', cx: 0, cy: 0, nodes: [first, second] };
+    const unlocked = new Set([...first.requires, ...second.requires]);
+    const free = new Set(['outra-sequencia']);
+    expect(getPathwayNodeCost(seqNum, 'base')).toBe(base);
+    expect(getPathwayNodeCost(seqNum, 'support')).toBe(support);
+    expect(getPathwayNodeCost(seqNum, 'keystone')).toBe(keystone);
+    expect(pathwayPurchaseCost(first, sequence, seqNum, free, new Set())).toBe(base);
+    expect(pathwayPurchaseCost(first, sequence, seqNum, free, unlocked)).toBe(0);
+    expect(pathwayPurchaseCost({ ...first, tier: 'support' }, sequence, seqNum, free, unlocked)).toBe(support);
+    unlocked.add(first.id);
+    free.add(first.id);
+    expect(pathwayPurchaseCost(second, sequence, seqNum, free, unlocked)).toBe(base);
+    expect(canClaimFreePathwayNode(first, sequence, seqNum, new Set(), unlocked)).toBe(false);
   });
 });

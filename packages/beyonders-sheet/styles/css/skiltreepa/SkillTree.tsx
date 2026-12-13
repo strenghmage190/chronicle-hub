@@ -1,6 +1,6 @@
 import { getBookPowerReceipt, preserveOwnedBookPowerIds, resolveBookPowerIds } from '../../../data/pathways/book-ii';
 import { getPathwayPowerSource } from '../../../lib/pathwayPowerSource';
-import { canClaimFreePathwayNode, hasFreePathwayNode, isBoonPathway, normalizePathToken, pathwayPowerRequirementsMet } from '../../../lib/pathwayRules';
+import { pathwayPurchaseCost, hasFreePathwayNode, isBoonPathway, normalizePathToken, pathwayPowerRequirementsMet } from '../../../lib/pathwayRules';
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import "./SkillTree.css";
 import { type Path, type SkillNode, type Keystone, type Sequence, type NodeTier, type BookPowerSource } from "./skillTreeData";
@@ -625,6 +625,11 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
   ).length;
   const localPaidNodeCosts = useRef<Record<string, number>>({});
 
+  function purchaseCost(node: SkillNode, seq: Sequence) {
+    if (boonPath) return node.cost;
+    return pathwayPurchaseCost(node, seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked);
+  }
+
   function paidCost(item: SkillNode | Keystone) {
     const [savedId] = preserveOwnedBookPowerIds([item.id], propUnlockedIds ?? []);
     const savedCost = savedId === item.id
@@ -633,8 +638,8 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
     return localPaidNodeCosts.current[item.id] ?? savedCost ?? item.legacyCost ?? item.cost;
   }
 
-  function rememberPayment(item: SkillNode | Keystone) {
-    localPaidNodeCosts.current[item.id] = item.cost;
+  function rememberPayment(item: SkillNode | Keystone, amount = item.cost) {
+    localPaidNodeCosts.current[item.id] = amount;
   }
 
   useEffect(() => {
@@ -707,7 +712,8 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
     }
 
     if (found.seq.seqNum < sequenceLevel) return;
-    const canUseFreeUnlock = !boonPath && canClaimFreePathwayNode(node, found.seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked);
+    const cost = purchaseCost(node, found.seq);
+    const canUseFreeUnlock = !boonPath && node.tier === "base" && cost === 0;
 
     if (unlocked.has(nodeId)) {
       const dependents = findPurchasedDependents(path, nodeId, unlocked);
@@ -736,7 +742,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       }
     } else {
       if (!canUnlock(nodeId, path, unlocked)) return;
-      if (!canUseFreeUnlock && pa < node.cost) return;
+      if (!canUseFreeUnlock && pa < cost) return;
 
       const next = new Set(unlocked);
       next.add(nodeId);
@@ -757,8 +763,8 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
         onFreeUnlockedNodeIdsChange?.(nextFreeUnlockedIds);
         setFreeUnlockedNodeIdsSet(nextFreeUnlocked);
       } else {
-        rememberPayment(node);
-        const newPa = pa - node.cost;
+        rememberPayment(node, cost);
+        const newPa = pa - cost;
         const delta = newPa - pa;
         if (onPaChange) onPaChange(newPa, { delta, reason: "unlock-node", itemId: nodeId }); else setLocalPa(newPa);
       }
@@ -1422,6 +1428,9 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
     return () => document.removeEventListener('pointermove', onPointerMove);
   }, []);
 
+  const hoveredPower = hoveredNodeId ? nodeLookup.get(hoveredNodeId) : undefined;
+  const tooltipId = hoveredNodeId ?? hoveredKeystoneId;
+
   return (
     <div className={`st-root ${mode === 'fullscreen' ? 'st-root--fullscreen' : 'st-root--embedded'}`}>
 
@@ -1864,9 +1873,8 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
             return seq.nodes.filter(node => !node.legacyOnly || unlocked.has(node.id)).map((node) => {
               const pos      = nodeAbs(path.id, seq, node);
               const isUn     = unlocked.has(node.id);
-              const isFreeUnlockAvailable = !boonPath && canClaimFreePathwayNode(node, seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked);
-              const canAffordNode = pa >= node.cost;
-              const avail    = !isUn && (isFreeUnlockAvailable || canUnlock(node.id, path, unlocked)) && (canAffordNode || isFreeUnlockAvailable);
+              const cost = purchaseCost(node, seq);
+              const avail = !isUn && canUnlock(node.id, path, unlocked) && (isMonsterMode || cost === 0 || pa >= cost);
               const isHoverLinked = !!hoveredNodeId && hoveredNodeLinks.relatedNodeIds.has(node.id);
               const r        = getNodeRadius(node.tier);
               const stroke   = isUn ? path.color : avail ? path.color : TIER_STROKE_LOCKED;
@@ -1995,7 +2003,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                       paintOrder="stroke">
                       {node.tier === "core"
                         ? (node.description ? (node.description.substring(0, 35) + "...") : "PODER INATO")
-                        : `${node.cost} ${currency}`}
+                        : cost === 0 ? "Base grátis" : `${cost} ${currency}`}
                     </text>
                   )}
                 </g>
@@ -2054,7 +2062,11 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       </footer>
 
       {/* ── Tooltip (fora do st-canvas para não ser cortado por overflow:hidden) */}
-      {tooltip && <Tooltip data={tooltip} />}
+      {tooltip && <Tooltip data={{
+        ...tooltip,
+        cost: hoveredPower ? purchaseCost(hoveredPower.node, hoveredPower.seq) : tooltip.cost,
+        unlocked: tooltipId ? unlocked.has(tooltipId) : tooltip.unlocked,
+      }} />}
 
       {/* ── Modal de Sumário das Keystones ── */}
       {keystoneModalOpen && (
@@ -2111,7 +2123,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                               <div className="st-km-card-icon">◆</div>
                               <div className="st-km-card-info">
                                 <div className="st-km-card-name" title={k.label}>{k.label.toUpperCase()}</div>
-                                <div className="st-km-card-cost">{isUn ? 'DESBLOQUEADO' : `${k.cost} {currency}`}</div>
+                                <div className="st-km-card-cost">{isUn ? 'DESBLOQUEADO' : `${k.cost} ${currency}`}</div>
                               </div>
                             </div>
 
@@ -2185,7 +2197,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
 
 function Tooltip({ data }: { data: TooltipData }) {
   const tierLabel: Record<string,string> = {
-    core:"Poder Inato", base:"Nodo Base", support:"Satélite", keystone:"Pedra Angular"
+    core:"Poder Inato", base:"Nodo Base", support:"Suporte", keystone:"Pedra Angular"
   };
 
   return (
@@ -2206,7 +2218,7 @@ function Tooltip({ data }: { data: TooltipData }) {
       <div className="st-tt-bottom">
         {data.unlocked
           ? <span className="st-tt-unlocked">Desbloqueado</span>
-          : <span className="st-tt-cost">{data.cost > 0 ? `${data.cost} ${data.currency}` : "Inato"}</span>
+          : <span className="st-tt-cost">{data.cost > 0 ? `${data.cost} ${data.currency}` : data.tier === "base" ? "Base grátis" : "Inato"}</span>
         }
       </div>
     </div>

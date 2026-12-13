@@ -1,10 +1,13 @@
 import type { Sequence, SkillNode } from '../styles/css/skiltreepa/skillTreeData';
 
-export function getPathwayNodeCost(sequence: number, tier: 'base' | 'support' | 'keystone') {
-    const costs = sequence === 1 ? { base: 50, support: 35, keystone: 65 }
-        : sequence <= 5 ? { base: 30, support: 20, keystone: 40 }
-        : { base: 15, support: 10, keystone: 20 };
-    return costs[tier];
+const pathwayCosts = {
+    9: { base: 15, support: 10, keystone: 20 },
+    5: { base: 30, support: 20, keystone: 40 },
+    1: { base: 50, support: 35, keystone: 65 },
+} as const;
+
+export function getPathwayNodeCost(sequence: number, tier: keyof typeof pathwayCosts[9]) {
+    return pathwayCosts[sequence === 1 ? 1 : sequence <= 5 ? 5 : 9][tier];
 }
 
 export function hasFreePathwayNode(
@@ -25,8 +28,24 @@ export function canClaimFreePathwayNode(
     freeNodes: ReadonlySet<string>,
     unlocked: ReadonlySet<string>,
 ) {
-    return node.tier === 'base' && !node.legacyOnly && node.requires.every(id => unlocked.has(id))
+    return node.tier === 'base' && !node.legacyOnly && !unlocked.has(node.id)
+        && sequence.nodes.some(candidate => candidate.id === node.id)
+        && node.requires.every(id => unlocked.has(id))
         && hasFreePathwayNode(sequence, availableSequence, freeNodes, unlocked);
+}
+
+// A gratuidade altera apenas a compra. Reembolsos usam o recibo da ficha.
+export function pathwayPurchaseCost(
+    node: SkillNode,
+    sequence: Sequence,
+    availableSequence: number,
+    freeNodes: ReadonlySet<string>,
+    unlocked: ReadonlySet<string>,
+) {
+    if (canClaimFreePathwayNode(node, sequence, availableSequence, freeNodes, unlocked)) return 0;
+    return node.tier === 'base' || node.tier === 'support'
+        ? getPathwayNodeCost(sequence.seqNum, node.tier)
+        : node.cost;
 }
 
 export function normalizePathToken(token: string) {
