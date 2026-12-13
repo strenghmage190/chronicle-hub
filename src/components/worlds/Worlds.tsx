@@ -1,0 +1,59 @@
+import { useState, type CSSProperties } from "react";
+import { Compass, Eclipse, Fingerprint, Feather, Leaf, Moon, SprayCan } from "lucide-react";
+import { CAMPAIGN_SYSTEMS, getSystemMeta } from "@/lib/systems/catalog";
+import type { CampaignSystem } from "@/lib/systems/types";
+import styles from "./worlds.module.css";
+
+export const worlds = {
+  vtm_v5: { art: "/images/wod/clans/toreador.webp", ink: "#ff989d", Icon: Moon, tags: "Fome · Humanidade · Disciplinas" },
+  vtm_v20: { art: "/images/wod/logos/vtm-ankh-white.webp", ink: "#e7c883", Icon: Feather, tags: "Clãs · Geração · Sangue" },
+  ordem_paranormal: { art: "/images/ordem/op-thumb.png", ink: "#dfd2af", Icon: Fingerprint, tags: "Investigação · Rituais · NEX" },
+  assimilacao: { art: "/images/assimilacao/artes/arte-04.webp", ink: "#edc47b", Icon: Leaf, tags: "Colapso · Instintos · Mutações" },
+  beyonders: { art: "/images/beyonders/art/arte-014.webp", ink: "#ecc990", Icon: Eclipse, tags: "Caminhos · Sequências · Tarô" },
+  etmos: { art: "/images/etmos/Cartas De Particulas/AER.png", ink: "#ffce52", Icon: SprayCan, tags: "Brasilis · Palavras · Magia" },
+  generic: { art: "", ink: "#cbd8ea", Icon: Compass, tags: "Regras próprias · Fichas · Dados" },
+} satisfies Record<CampaignSystem, {art: string; ink: string; Icon: typeof Moon; tags: string}>;
+
+export function worldStyle(id: CampaignSystem) {
+  const { ink, art } = worlds[id];
+  const emblem = id === "vtm_v5" || id === "vtm_v20" || id === "etmos";
+  return {
+    "--ink": ink,
+    "--art": art ? `url("${art}")` : "none",
+    "--fit": emblem ? "auto 43%" : "cover",
+    "--tint": id === "vtm_v5" ? "#801933" : id === "vtm_v20" ? "#135444" : id === "etmos" ? "#58358c" : "#394968",
+  } as CSSProperties;
+}
+
+export function Cover({ url }: { url?: string | null }) {
+  return url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="" className="absolute inset-0 size-full object-cover" />
+  ) : <div aria-hidden className={styles.art} />;
+}
+
+export function Poster({ id }: { id: CampaignSystem }) {
+  const { Icon, tags } = worlds[id];
+  return (
+    <span className={styles.poster} style={worldStyle(id)}>
+      <Icon size={id === "generic" ? 72 : 26} strokeWidth={1.5} aria-hidden />
+      <strong className="font-display">{getSystemMeta(id).shortName}</strong>
+      <span>{tags}</span>
+    </span>
+  );
+}
+
+export function WorldPicker({ current, choose }: { current: CampaignSystem; choose: (id: CampaignSystem) => void }) {
+  const [preview, setPreview] = useState(current);
+  return (
+    <div className={styles.gallery} style={worldStyle(preview)}>
+      {CAMPAIGN_SYSTEMS.map(({ id }) => (
+        <button key={id} type="button" autoFocus={id === current}
+          onFocus={() => setPreview(id)} onMouseEnter={() => setPreview(id)}
+          onClick={() => choose(id)}>
+          <Poster id={id} />
+        </button>
+      ))}
+    </div>
+  );
+}

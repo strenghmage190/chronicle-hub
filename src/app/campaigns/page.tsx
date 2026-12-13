@@ -3,7 +3,6 @@
 import {
   ArrowRight,
   BookOpenCheck,
-  Check,
   Crown,
   Dices,
   KeyRound,
@@ -21,7 +20,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { CopyCode, CoverArt } from "@/components/rpg";
+import { Cover, Poster, WorldPicker, worldStyle, worlds } from "@/components/worlds/Worlds";
+import styles from "@/components/worlds/worlds.module.css";
+import { CopyCode } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
 
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -38,8 +39,6 @@ import {
   CAMPAIGN_SYSTEMS,
   CAMPAIGN_THEMES,
   getSystemMeta,
-  getThemeMeta,
-  normalizeCampaignTheme,
 } from "@/lib/systems/catalog";
 import { getCampaignCharacterCount } from "@/lib/firebase/characterCounts";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
@@ -105,6 +104,8 @@ function CampaignsLobbyContent() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [fetching, setFetching] = useState(true);
 
+  const [picking, setPicking] = useState(true);
+  const [systemFilter, setSystemFilter] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [campaignName, setCampaignName] = useState("");
   const [campaignDesc, setCampaignDesc] = useState("");
@@ -200,13 +201,9 @@ function CampaignsLobbyContent() {
     setCampaignTheme(nextTheme);
   };
 
-  const openCreate = (preset?: { system: CampaignSystem; theme: CampaignTheme }) => {
+  const openCreate = () => {
     resetCreateForm();
-    if (preset) {
-      setCampaignSystem(preset.system);
-      setCampaignTheme(preset.theme);
-      setThemeTouched(true);
-    }
+    setPicking(true);
     setCreateOpen(true);
   };
 
@@ -316,6 +313,7 @@ function CampaignsLobbyContent() {
   const visible = ordered.filter((c) => {
     if (tab === "gm" && c.storytellerId !== user.uid) return false;
     if (tab === "player" && c.storytellerId === user.uid) return false;
+    if (systemFilter && getSystemMeta(c.system).id !== systemFilter) return false;
     if (!q) return true;
     return (
       c.name.toLowerCase().includes(q) ||
@@ -337,34 +335,6 @@ function CampaignsLobbyContent() {
     { id: "gm", label: "Mestrando", count: asStoryteller.length },
     { id: "player", label: "Jogando", count: asPlayer.length },
   ];
-
-  const QUICK_STARTS: { system: CampaignSystem; theme: CampaignTheme; title: string; text: string }[] = [
-    {
-      system: "ordem_paranormal",
-      theme: "terminal-ecdise",
-      title: "Ordem Paranormal",
-      text: "Dossiês, perícias e rituais. Tema de arquivo confidencial.",
-    },
-    {
-      system: "vtm_v5",
-      theme: "crimson-gothic",
-      title: "Vampiro: A Máscara",
-      text: "Fome, Humanidade e intriga de Elysium. Tema de códice gótico.",
-    },
-    {
-      system: "assimilacao",
-      theme: "assimilacao-overgrown",
-      title: "Assimilação RPG",
-      text: "Instintos, Práticas, Cabo de Guerra e Mutações pós-Colapso.",
-    },
-    {
-      system: "generic",
-      theme: "victorian-occult",
-      title: "Oculto e sistema livre",
-      text: "Monte suas próprias fichas para um mistério vitoriano ou qualquer outro mundo.",
-    },
-  ];
-
   const roleBadge = (isGm: boolean) => (
     <span
       className={cn(
@@ -452,18 +422,11 @@ function CampaignsLobbyContent() {
         {!isConfigured ? <FirebaseSetupBanner /> : null}
 
         {/* Banner de boas-vindas limpo alinhado à Landing Page */}
-        <section className="flex flex-col justify-between gap-6 rounded-2xl border border-white/10 bg-[#101016]/80 p-6 backdrop-blur-xl sm:p-8 lg:flex-row lg:items-end">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#d4a359]/25 bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#d4a359]">
-              <BookOpenCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Lobby de Crônicas
-            </div>
+        <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+          <div className="space-y-2">
             <h1 className="landing-heading text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               {greeting}, {firstName}
             </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-              Sua mesa está posta. Abra uma crônica, retome a sessão ou comece um mundo novo.
-            </p>
             <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-zinc-400">
               <span className="inline-flex items-baseline gap-1.5">
                 <span className="font-mono-num text-sm font-semibold text-white">{asStoryteller.length}</span>
@@ -483,7 +446,7 @@ function CampaignsLobbyContent() {
               className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold"
             >
               <Plus className="h-4 w-4" strokeWidth={2} />
-              Nova crônica
+              Nova campanha
             </button>
             <button
               type="button"
@@ -499,32 +462,25 @@ function CampaignsLobbyContent() {
         {/* Spotlight: continue session */}
         {spotlight ? (
           <section aria-label="Continuar sessão" className="space-y-3.5">
-            <h2 className="landing-heading text-xl font-semibold tracking-tight text-white">Continuar de onde parou</h2>
             {(() => {
               const isGm = spotlight.storytellerId === user.uid;
               const sys = getSystemMeta(spotlight.system);
               const base = `/c/${spotlight.id}`;
-              const themeId = normalizeCampaignTheme(spotlight.theme);
+              const { Icon } = worlds[sys.id];
               return (
-                <div data-theme={spotlight.system === "assimilacao" ? "assimilacao-overgrown" : undefined} data-lobby-cover className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#101016]">
-                  <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={spotlight.wallpaperUrl || getThemeMeta(themeId).defaultBackdrop}
-                      alt=""
-                      className="h-full w-full object-cover opacity-35"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/75 to-transparent" />
-                  </div>
-                  <div className="relative flex min-h-[220px] flex-col justify-end gap-4 p-6 sm:p-8">
+                <div data-lobby-cover style={worldStyle(sys.id)} className={cn(styles.cover, "relative overflow-hidden bg-black")}>
+                  <Cover url={spotlight.wallpaperUrl} />
+                  <div className={cn(styles.banner, "absolute inset-0")} />
+                  <div className="relative flex min-h-[330px] flex-col justify-end gap-4 p-6 sm:p-8">
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-widest text-white">Continuar sessão</span>
                       <span className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 backdrop-blur-sm">
-                        {sys.shortName}
+                        <Icon className="mr-2 inline size-4" />{sys.shortName}
                       </span>
                       {roleBadge(isGm)}
                     </div>
-                    <div className="max-w-2xl">
-                      <h3 className="landing-heading text-balance text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                    <div className="max-w-xl">
+                      <h3 className="landing-heading text-balance text-4xl font-semibold tracking-tight text-white sm:text-5xl">
                         {spotlight.name}
                       </h3>
                       <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-300/90 sm:text-base">
@@ -572,9 +528,9 @@ function CampaignsLobbyContent() {
 
         {/* Campaign library */}
         <section aria-label="Suas crônicas" className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
             <h2 className="landing-heading text-2xl font-semibold tracking-tight text-white">Suas crônicas</h2>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <div role="tablist" aria-label="Filtrar por papel" className="flex gap-1 rounded-xl border border-white/10 bg-[#101016] p-1">
                 {TABS.map((t) => (
                   <button
@@ -593,6 +549,10 @@ function CampaignsLobbyContent() {
                   </button>
                 ))}
               </div>
+              <select aria-label="Filtrar por sistema" className="input-dark min-h-11 px-3 text-sm" value={systemFilter} onChange={e => setSystemFilter(e.target.value)}>
+                <option value="">Todos os sistemas</option>
+                {CAMPAIGN_SYSTEMS.map(sys => <option key={sys.id} value={sys.id}>{sys.shortName}</option>)}
+              </select>
               <div className="relative sm:w-56">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" strokeWidth={1.75} />
                 <input
@@ -622,7 +582,7 @@ function CampaignsLobbyContent() {
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={() => openCreate()} className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold">
-                  <Plus className="h-4 w-4" strokeWidth={2} /> Nova crônica
+                  <Plus className="h-4 w-4" strokeWidth={2} /> Nova campanha
                 </button>
                 <button type="button" onClick={() => setJoinOpen(true)} className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium">
                   <KeyRound className="h-4 w-4" strokeWidth={1.75} /> Entrar com código
@@ -631,25 +591,26 @@ function CampaignsLobbyContent() {
             </div>
           ) : visible.length === 0 ? (
             <p className="rounded-2xl border border-white/10 bg-[#101016] px-6 py-10 text-center text-sm text-zinc-400">
-              Nenhuma crônica corresponde ao filtro. Troque a aba ou limpe a busca.
+              Nenhuma crônica corresponde ao filtro. Ajuste os filtros ou limpe a busca.
             </p>
           ) : (
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {visible.map((camp) => {
                 const isGm = camp.storytellerId === user.uid;
                 const sys = getSystemMeta(camp.system);
-                const themeId = normalizeCampaignTheme(camp.theme);
+                const { Icon } = worlds[sys.id];
                 return (
                   <li key={camp.id}>
-                    <article data-theme={camp.system === "assimilacao" ? "assimilacao-overgrown" : undefined} data-lobby-cover className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#101016] transition hover:border-[#d4a359]/35">
-                      <CoverArt url={camp.wallpaperUrl} theme={themeId} seed={camp.id}>
+                    <article data-lobby-cover style={worldStyle(sys.id)} className={cn(styles.cover,"group relative flex h-full flex-col border border-white/10 bg-[#101016] transition")}>
+                      <div className="relative aspect-[16/8]">
+                        <Cover url={camp.wallpaperUrl} />
                         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                           <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-100 backdrop-blur-sm">
-                            {sys.shortName}
+                            <Icon className="mr-1 inline size-4" />{sys.shortName}
                           </span>
                           {roleBadge(isGm)}
                         </div>
-                      </CoverArt>
+                      </div>
                       <div className="flex flex-1 flex-col gap-3 p-5">
                         <div>
                           <h3 className="landing-heading text-balance text-xl leading-tight font-semibold text-white">
@@ -690,68 +651,6 @@ function CampaignsLobbyContent() {
           )}
         </section>
 
-        {/* Quick start */}
-        <section aria-label="Iniciar nova crônica por sistema" className="space-y-4">
-          <div>
-            <h2 className="landing-heading text-2xl font-semibold tracking-tight text-white">
-              Iniciar nova crônica por sistema
-            </h2>
-            <p className="mt-0.5 text-sm text-zinc-400">
-              O sistema e o tema já vêm combinados. Você ajusta tudo antes de criar.
-            </p>
-          </div>
-          <ul className="grid gap-5 md:grid-cols-3">
-            {QUICK_STARTS.map((qs) => (
-              <li key={qs.title}>
-                <button data-theme={qs.system === "assimilacao" ? "assimilacao-overgrown" : undefined} data-lobby-cover
-                  type="button"
-                  onClick={() => openCreate({ system: qs.system, theme: qs.theme })}
-                  className="group relative block w-full overflow-hidden rounded-2xl border border-white/10 bg-[#101016] text-left transition hover:border-[#d4a359]/35"
-                >
-                  <CoverArt theme={qs.theme} seed={qs.title} className="aspect-[16/8]">
-                    <div className="absolute right-4 bottom-3 left-4">
-                      <h3 className="landing-heading text-xl font-semibold text-white">{qs.title}</h3>
-                    </div>
-                  </CoverArt>
-                  <div className="flex items-start justify-between gap-3 p-4">
-                    <p className="text-sm leading-relaxed text-zinc-400">{qs.text}</p>
-                    <Plus className="mt-0.5 h-5 w-5 shrink-0 text-[#d4a359] transition group-hover:rotate-90" strokeWidth={1.75} />
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <form
-            onSubmit={handleJoinCampaign}
-            className="rpg-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-          >
-            <div className="flex items-center gap-3">
-              <KeyRound className="h-6 w-6 shrink-0 text-[var(--accent-muted)]" strokeWidth={1.5} />
-              <div>
-                <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">Entrar em uma mesa por código</h3>
-                <p className="text-sm text-[var(--text-secondary)]">Peça o código ao Mestre. Ele aparece no cabeçalho da crônica.</p>
-              </div>
-            </div>
-            <div className="flex w-full gap-2 sm:w-auto">
-              <input
-                type="text"
-                aria-label="Código de convite da campanha"
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                placeholder="Cole o código da mesa"
-                className="font-mono-num h-11 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 text-sm tracking-wider text-[var(--text-primary)] uppercase placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none sm:w-48"
-              />
-              <button
-                type="submit"
-                disabled={joining || !inviteCode.trim()}
-                className="btn-accent inline-flex min-h-11 items-center gap-1.5 px-4 text-sm font-semibold"
-              >
-                {joining ? "Entrando..." : "Entrar"}
-              </button>
-            </div>
-          </form>
-        </section>
       </main>
 
       {/* Join modal (hero shortcut) */}
@@ -797,17 +696,18 @@ function CampaignsLobbyContent() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Nova campanha"
-        subtitle="Configure o sistema de regras, tema visual e capa opcional da mesa."
-        maxWidthClass="max-w-2xl"
-        footer={
+        eyebrow={picking ? "Nova campanha · 1 de 2" : "Nova campanha · 2 de 2"}
+        title={picking ? "Escolha seu universo" : "Batize sua crônica"}
+        maxWidthClass={picking ? "max-w-screen-2xl" : "max-w-4xl"}
+        bodyClassName="chronicle-scroll"
+        footer={!picking && (
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setCreateOpen(false)}
+              disabled={creating} onClick={() => setPicking(true)}
               className="btn-ghost-glass min-h-11 rounded-lg px-4 text-xs font-medium"
             >
-              Cancelar
+              Trocar sistema
             </button>
             <button
               type="submit"
@@ -818,15 +718,23 @@ function CampaignsLobbyContent() {
               {creating ? "Criando..." : "Criar campanha"}
             </button>
           </div>
-        }
+        )}
       >
-        <form id="create-campaign-form" onSubmit={handleCreateCampaign} className="space-y-5">
+        {picking ? (
+          <WorldPicker current={campaignSystem} choose={(id) => {
+            handleSystemChange(id);
+            setPicking(false);
+          }} />
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-[1fr_2fr]">
+            <div className={cn(styles.summary,"sm:sticky sm:top-0 sm:self-start")}><Poster id={campaignSystem} /></div>
+        <form id="create-campaign-form" onSubmit={handleCreateCampaign} className="min-w-0 space-y-5">
           <div className="space-y-1.5">
             <label htmlFor="camp-name" className="block text-xs font-medium text-[var(--text-secondary)]">
               Nome da campanha
             </label>
             <input
-              id="camp-name"
+              autoFocus id="camp-name"
               type="text"
               required
               maxLength={120}
@@ -837,42 +745,57 @@ function CampaignsLobbyContent() {
             />
           </div>
 
-          <div className="space-y-2">
-            <span className="block text-xs font-medium text-[var(--text-secondary)]">
-              Sistema de regras
-            </span>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {CAMPAIGN_SYSTEMS.map((sys) => {
-                const selected = campaignSystem === sys.id;
-                return (
-                  <button
-                    key={sys.id}
-                    type="button"
-                    onClick={() => handleSystemChange(sys.id)}
-                    className={cn(
-                      "rounded-xl border p-3 text-left transition",
-                      selected
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--border-strong)]"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--text-primary)]">
-                        {sys.shortName}
-                      </span>
-                      {selected ? (
-                        <Check className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
-                      ) : null}
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--text-muted)]">
-                      {sys.accentLabel}
-                    </p>
-                  </button>
-                );
-              })}
+            <div className="space-y-1.5">
+              <label htmlFor="camp-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
+                Sinopse (opcional)
+              </label>
+              <input
+                id="camp-desc"
+                type="text"
+                maxLength={2000}
+                value={campaignDesc}
+                onChange={(e) => setCampaignDesc(e.target.value)}
+                placeholder="Breve ambientação da campanha..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
             </div>
+          {/* Capa (Cloudinary) */}
+          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
+            <ImageUpload
+              label="Capa (opcional)"
+              value={wallpaperUrl}
+              onChange={setWallpaperUrl}
+              placeholder="Cole uma URL ou envie via Cloudinary"
+              showPreview
+              aspect={16 / 9}
+            />
           </div>
+          <details>
+            <summary className="cursor-pointer py-3 text-sm">Configurações avançadas</summary>
+            <div className="space-y-4">
 
+            {wallpaperUrl ? (
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between text-xs">
+                  <label htmlFor="create-wallpaper-opacity" className="text-[var(--text-secondary)]">
+                    Intensidade do fundo
+                  </label>
+                  <span className="font-mono-num text-[var(--text-primary)]">
+                    {wallpaperOpacity}%
+                  </span>
+                </div>
+                <input
+                  id="create-wallpaper-opacity"
+                  type="range"
+                  min={10}
+                  max={80}
+                  step={5}
+                  value={wallpaperOpacity}
+                  onChange={(e) => setWallpaperOpacity(Number(e.target.value))}
+                  className="w-full accent-[var(--accent)]"
+                />
+              </div>
+            ) : null}
           {/* Independent Visual Theme Presets */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -928,49 +851,12 @@ function CampaignsLobbyContent() {
               })}
             </div>
           </div>
-
-          {/* Wallpaper / Capa de Fundo (Cloudinary) */}
-          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
-            <ImageUpload
-              label="Wallpaper / Capa de Fundo (opcional)"
-              value={wallpaperUrl}
-              onChange={setWallpaperUrl}
-              placeholder="Cole uma URL ou envie via Cloudinary"
-              showPreview
-              aspect={16 / 9}
-            />
-
-            {wallpaperUrl ? (
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="create-wallpaper-opacity" className="text-[var(--text-secondary)]">
-                    Intensidade do fundo
-                  </label>
-                  <span className="font-mono-num text-[var(--text-primary)]">
-                    {wallpaperOpacity}%
-                  </span>
-                </div>
-                <input
-                  id="create-wallpaper-opacity"
-                  type="range"
-                  min={10}
-                  max={80}
-                  step={5}
-                  value={wallpaperOpacity}
-                  onChange={(e) => setWallpaperOpacity(Number(e.target.value))}
-                  className="w-full accent-[var(--accent)]"
-                />
-              </div>
-            ) : null}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="camp-ecdise" className="block text-xs font-medium text-[var(--text-secondary)]">
                 Link Arquivo-Ecdise (opcional)
               </label>
               <input
-                id="camp-ecdise"
+                onInvalid={e => e.currentTarget.closest("details")?.setAttribute("open","")} id="camp-ecdise"
                 type="url"
                 value={ecdiseCaseUrl}
                 onChange={(e) => setEcdiseCaseUrl(e.target.value)}
@@ -978,23 +864,11 @@ function CampaignsLobbyContent() {
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="camp-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
-                Sinopse (opcional)
-              </label>
-              <input
-                id="camp-desc"
-                type="text"
-                maxLength={2000}
-                value={campaignDesc}
-                onChange={(e) => setCampaignDesc(e.target.value)}
-                placeholder="Breve ambientação da campanha..."
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-              />
             </div>
-          </div>
+          </details>
         </form>
+          </div>
+        )}
       </Modal>
 
       {/* Modal de Perfil do Usuário */}
