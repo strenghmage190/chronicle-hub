@@ -41,7 +41,7 @@ it.skipIf(!host)("reserva a rolagem vinculada e o gasto de Determinação ao don
     db = owner;
     const id = await createCharacter({
       campaignId, userId: "owner", playerName: "Jogador", name: "Cora", system: "assimilacao",
-      initialSystemData: { determinationPoints: 4 },
+      initialSystemData: { determinationPoints: 4, ocupacao: "Guia" },
     });
     const ref = doc(reader, "campaigns", campaignId, "characters", id);
     const balance = async () => (await getDocFromServer(ref)).get("systemData.determinationPoints");
@@ -77,6 +77,12 @@ it.skipIf(!host)("reserva a rolagem vinculada e o gasto de Determinação ao don
     expect(results.map(r => r.logId)).toEqual([pending.id, pending.id]);
     await expect(confirmAssimilation(campaignId, "owner", pending, [2])).rejects.toThrow("outra seleção");
     expect(await balance()).toBe(1);
+    const occupation = { ...pending, id: safeUuid(), origin: "ocupacao" as const };
+    await new Promise(resolve => setTimeout(resolve, 350));
+    await confirmAssimilation(campaignId, "owner", occupation, [0,1]);
+    expect((await getDocFromServer(ref)).get("systemData.ocupacaoUsada")).toBe(true);
+    expect(await balance()).toBe(1);
+    await expect(confirmAssimilation(campaignId,"owner",{...occupation,id:safeUuid()},[0,1])).rejects.toThrow("Origem indisponível");
     const expensive = { ...pending, id: safeUuid(), res: { ...pending.res, keepCount: 3 } };
     await expect(confirmAssimilation(campaignId, "owner", expensive, [0])).rejects.toThrow("Pontos insuficientes");
     expect((await getDocFromServer(doc(owner, "campaigns", campaignId, "diceLogs", expensive.id))).exists()).toBe(false);

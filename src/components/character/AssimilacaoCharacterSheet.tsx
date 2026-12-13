@@ -142,6 +142,17 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const [mapOpen, setMapOpen] = useState(false);
   const [projectingAppearance, setProjectingAppearance] = useState(false);
   const [manifesting, setManifesting] = useState(false);
+  useEffect(() => {
+    function openArchive(event: Event) {
+      const target = (event as CustomEvent).detail;
+      if (target?.campaign !== campaign.id || target.character !== characterId) return;
+      setShowTraits(false);
+      setSuit(null);
+      board.focus("archive");
+    }
+    window.addEventListener("assim:archive", openArchive);
+    return () => window.removeEventListener("assim:archive", openArchive);
+  }, [board, campaign.id, characterId]);
   const manifestLock = useRef(false);
   const draftRef = useRef<AssimilacaoSheetData | null>(null);
   useEffect(() => {
@@ -251,7 +262,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
     autoRoll = false,
     other: AssimilacaoInstinctKey | null = null,
   ) => {
-    if (!canEdit || (other && !data.assimilationPoints) || (useEmpenho && !data.determinationPoints)) return;
+    if (!canEdit || (other && !data.assimilationPoints && data.determinationPoints < 2) || (useEmpenho && !data.determinationPoints)) return;
     const selected = readAptitude(data, chosenAptitude);
     const label = ASSIMILACAO_INSTINCTS.find(({ key }) => key === chosenInstinct)?.label ?? chosenInstinct;
     requestDiceRoll({
@@ -819,7 +830,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       first={selInstinct}
       second={aptitude}
       wild={wild}
-      roll={(effort) => handleRollSelectedPool(effort, aptitude, selInstinct, true, effort ? null : wild)}
+      roll={(effort) => handleRollSelectedPool(effort, aptitude, selInstinct, false, effort ? null : wild)}
     />
   );
   const balance = (
@@ -1526,7 +1537,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           }}
           onOpenTree={() => setMapOpen(true)}
           onOpenDice={
-            canEdit ? () => handleRollSelectedPool(false, aptitude, selInstinct, !!wild, wild) : undefined
+            canEdit ? () => handleRollSelectedPool(false, aptitude, selInstinct, false, wild) : undefined
           }
           onOpenCompendium={() => setCompendiumOpen(true)}
           onPrint={() => window.print()}

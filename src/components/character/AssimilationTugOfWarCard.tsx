@@ -248,7 +248,7 @@ export function AssimilationTugOfWarCard({
                   </>
                 ) : (
                   <>
-                    <button aria-pressed={wild} disabled={!wild && !ap} onClick={() => run(onInstinct)}>
+                    <button aria-pressed={wild} disabled={!wild && !ap && dp < 2} onClick={() => run(onInstinct)}>
                       {wild ? "Sair do Instinto" : "Agir por Instinto"}
                     </button>
                     <button disabled={!assim} onClick={() => run(onRollAssimilationTest)}>

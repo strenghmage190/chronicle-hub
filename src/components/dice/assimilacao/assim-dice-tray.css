@@ -658,3 +658,192 @@
 }
 @keyframes assim-drop-in{from{opacity:0;transform:translateY(-20px) rotate(-18deg)}}
 [data-fx="off"] .assim-result-dice .assim-die[data-die][aria-pressed] {animation:none}
+
+/* A ficha continua acessível fora da bandeja. */
+.ar-dock {
+  pointer-events: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 16px;
+  & .edition-dice[data-edition="assimilacao"] {
+    --accent: #85d8df;
+    --text-primary: #eae4d7;
+    --text-secondary: #c6d2cf;
+    --text-muted: #a6bbba;
+    --border: #88b4ba55;
+    --tray-bg: #10191c;
+    --bg-base: #0c1417;
+    pointer-events: auto;
+    width: min(100%, 512px);
+    max-height: calc(100dvh - 32px);
+    border: 1px solid #54838b;
+    border-radius: 3px;
+    box-shadow: 0 14px 46px #000b, -3px -2px #78282a, 3px 2px #2694a6;
+    background: var(--tray-bg);
+    & > header {
+      padding: 10px 14px;
+      background: linear-gradient(100deg,#10191dfc,#1220239e),url(/images/assimilacao/artes/arte-33.webp) center 40%/cover;
+      & h2 { font-size: 22px; line-height: 1.1; white-space: normal; }
+      & span { overflow-wrap: anywhere; }
+    }
+    & .edition-dice-tabs {
+      display: flex;
+      padding: 8px;
+      gap: 4px;
+      background: #0a1214;
+      & button {
+        flex: 1 0 auto;
+        font-weight: 700;
+        padding: 6px;
+        font-size: 13px;
+        min-height: 38px;
+        color: #c6d2cf;
+        border: none;
+        border-radius: 0;
+        clip-path: var(--assim-cut);
+        background: #202d30;
+      }
+      & [aria-current] {
+        color: white;
+        background: var(--assim-oil);
+        box-shadow: inset 0 -3px #2896a6;
+        &:first-child { background: var(--assim-olive); box-shadow: inset 0 -3px var(--assim-bone); }
+        &:nth-child(2) { background: var(--assim-blood-ink); box-shadow: inset 0 -3px #de777b; }
+      }
+    }
+    & .assim-cta-primary {
+      background: var(--assim-bone);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      border-radius: 0;
+      box-shadow: -3px -2px #9e2a2b, 3px 2px #2694a6;
+      &:hover:enabled { background: #f6f4ec; }
+    }
+    & .assim-cta-secondary, & .assim-new-roll-btn {
+      background: var(--assim-oil);
+      border: 1px solid #2896a6;
+      color: #eae4d7;
+      border-radius: 0;
+      clip-path: var(--assim-cut);
+    }
+    & :is(select, input, button):focus-visible { outline: 2px solid #a3edf5; outline-offset: -3px; }
+    & .assim-die[aria-pressed="false"] { opacity: .82; filter: none; }
+    & .assim-die[aria-pressed="true"] { opacity: 1; }
+    & .assim-die[aria-pressed="true"]::after {
+      content: "✓"; position: absolute; right: 0; top: 0; font: bold 15px/20px system-ui;
+      background: #9ae4ed; color: #10191c; width: 20px; border-radius: 50%;
+    }
+    & .assim-die[data-die] { width: 86px; padding: 0; }
+    & .assim-die .assim-glyph { width: 17px; height: 17px; }
+    & .assim-result-count { color: #eae4d7; }
+  }
+}
+.ar-setup {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  padding: 16px;
+  gap: 14px;
+  font-size: 14px;
+  color: #eae4d7;
+  & select, & input:not([type="checkbox"]) {
+    display: block;
+    background: #0b1416;
+    border: 1px solid #5a7376;
+    color: #eae4d7;
+    width: 100%;
+    min-height: 42px;
+    padding: 6px;
+    border-radius: 2px;
+  }
+  & label { min-width: 0; font-size: 13px; }
+  & p { color: #c6d2cf; }
+  & [role="alert"] { color: #ffb2b2; }
+}
+.ar-reserve, .ar-pool, .ar-pool div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ar-reserve {
+  font-size: 13px;
+  & strong { font: bold 21px/1.2 var(--font-display); }
+  & button { padding: 7px 10px; border: 1px solid #5a7376; color: #a3edf5; }
+  & span:first-child { color: #ffa6ac; }
+  & span:last-child { color: #90dce1; }
+}
+.ar-pair, .ar-numbers {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: end;
+  gap: 8px;
+}
+.ar-numbers { grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); }
+.ar-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 8px;
+  border: 1px solid #395157;
+  cursor: pointer;
+  &:has(:checked) { border-color: #69c5ce; background: var(--assim-oil); }
+  & input { width: 16px; height: 16px; flex-shrink: 0; accent-color: #73d7dd; }
+}
+.ar-pool {
+  background: repeating-linear-gradient(115deg,#14212499 0 1px,transparent 1px 5px),#0b1113;
+  border-block: 1px solid #40565a;
+  padding: 10px;
+  & b {
+    display: grid;
+    place-items: center;
+    font: 700 13px monospace;
+    color: white;
+    width: 54px;
+    height: 54px;
+    background: var(--assim-blood-ink);
+    box-shadow: inset 0 0 0 3px #0b1113;
+    &[data-shape="1"] { clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); background: var(--assim-olive); }
+    &[data-shape="2"] { clip-path: polygon(50% 0,100% 40%,81% 100%,19% 100%,0 40%); background: var(--assim-oil); }
+  }
+}
+.ar-total, .ar-pressure { display:block; text-align:center; font-size:18px; font-weight:700; }
+.ar-total, .ar-pressure[data-risk="true"] { background:var(--assim-blood-ink); color:#fff; padding:6px; }
+@media(max-width:600px) {
+  .ar-dock {
+    padding: 0;
+    & .edition-dice[data-edition="assimilacao"] {
+      width: 100%;
+      max-height: 86dvh;
+      padding-bottom: env(safe-area-inset-bottom);
+      & .edition-dice-tabs button { font-size: 12px; padding-inline: 2px; }
+      & .assim-tray-body { padding: 10px; }
+      & .ar-setup { padding: 4px 4px 10px; }
+    }
+  }
+}
+.ar-hand {
+  display: grid;
+  gap: 6px;
+  & button {
+    min-height: 38px;
+    background: var(--assim-oil);
+    border: 1px solid #38808a;
+    color: #eae4d7;
+    padding: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    &:disabled { opacity: .65; }
+    &:hover:enabled { background: #25606b; }
+  }
+  & .ar-card { width:100%; text-align:left; }
+  & .assim-glyph { display:inline-block; vertical-align:middle; width:18px; height:18px; }
+}
+.ar-choice {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  line-height: 1.5;
+  & p { margin-block: 6px; font-size: 14px; }
+}

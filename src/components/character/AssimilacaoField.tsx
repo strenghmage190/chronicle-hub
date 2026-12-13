@@ -319,7 +319,7 @@ export function RollStage({
         ))}
       </div>
       <div className="af-row">
-        <button disabled={!canEdit || (!!wild && !data.assimilationPoints)} onClick={() => roll(false)}>
+        <button disabled={!canEdit || (!!wild && (!data.assimilationPoints && data.determinationPoints < 2))} onClick={() => roll(false)}>
           Rolar teste
         </button>
         {!wild && (
@@ -365,10 +365,10 @@ export function Pool({
       <div className="af-row no-print">
         <button
           aria-pressed={!!wild}
-          disabled={!wild && (!canEdit || !data.assimilationPoints)}
+          disabled={!wild && (!canEdit || (!data.assimilationPoints && data.determinationPoints < 2))}
           onClick={() => onWild(wild ? null : first)}
         >
-          Agir por Instinto · 1 ◀
+          Agir por Instinto · {data.assimilationPoints ? "1 ◀" : "2 ▶"}
         </button>
         {!wild && favorite}
       </div>

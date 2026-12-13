@@ -1,6 +1,7 @@
+import { createDefaultAssimilacaoData } from "../systems/assimilacao";
 import { describe, expect, it } from "vitest";
 import { rollAssimilacaoPool } from "./engine";
-import { pendingKey, readPending, rollCost, type AssimilationTray } from "./pendingAssimilation";
+import { pendingKey, readPending, rollCost, healthPenalty, selectionTotals, type AssimilationTray } from "./pendingAssimilation";
 
 const roll: AssimilationTray = {
   kind: "assimilacao", id: "roll-1", confirmed: false, secret: false, sheetId: "lia",
@@ -38,4 +39,29 @@ describe("Bandeja de Assimilação", () => {
     expect(rollCost({ ...roll, keepAll: true })).toEqual({ determination: 0, assimilation: 0 });
     expect(rollCost({ ...roll, sheetId: undefined })).toEqual({ determination: 0, assimilation: 0 });
   });
+});
+
+it("reserva a Origem sem cobrar Empenho e cobra a troca apenas sem Assimilação", () => {
+  const chosen = { ...roll, origin: "ocupacao" as const, perseverance: true };
+  expect(rollCost(chosen)).toEqual({ determination: 1, assimilation: 0 });
+  expect(rollCost({...chosen, byInstinct:true, substitute:true, res:{...roll.res,keepCount:4}}))
+    .toEqual({ determination: 4, assimilation: 0 });
+  expect(readPending(JSON.stringify({roll:{...chosen, origin:"inexistente"},kept:[]}),"lia",false)).toBeNull();
+});
+
+it("mantém a seleção anterior à correção da tabela sem aceitar faces antigas em testes novos",()=>{
+  const legacy = {...roll, res:{...roll.res,dice:roll.res.dice.map(d=>({...d,pressao:1}))}};
+  const encode = (edition?:number)=>JSON.stringify({roll:{...legacy,edition},kept:[1]});
+  expect(readPending(encode(),"lia",false)?.roll.res.dice[1].pressao).toBe(1);
+  expect(readPending(encode(2),"lia",false)).toBeNull();
+});
+
+it("aplica a Saúde só em testes e soma todos os símbolos no dano",()=>{
+  const sheet=createDefaultAssimilacaoData();
+  const per=1+sheet.instincts.potencia+sheet.instincts.resolucao;
+  expect([0,1,2,3,4,5].map(n=>healthPenalty({...sheet,healthDamage:n*per}))).toEqual([0,0,1,1,2,2]);
+  const test={...roll,penalty:1,res:rollAssimilacaoPool({d12Count:1,rng:()=>10/12})};
+  expect(selectionTotals(test,[0]).sucesso).toBe(0);
+  expect(selectionTotals({...test,perseverance:true},[0]).sucesso).toBe(1);
+  expect(selectionTotals({...test,damage:true,keepAll:true},[0]).damage).toBe(4);
 });

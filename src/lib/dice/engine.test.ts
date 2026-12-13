@@ -173,3 +173,13 @@ describe("Beyonders narrativo", () => {
     expect(evaluateBeyonders(kept)).toMatchObject({sucessos:2,corrupcao:1,atuacao:0});
   });
 });
+
+it("reproduz cada face de Assimilação conforme a tabela da página 43",()=>{
+  const table=["","","C","C","BC","A","AA","AB","ABC","AAC","ABBC","CC"];
+  for(const size of [6,10,12]){
+    for(let i=0;i<size;i++){
+      const [die]=rollAssimilacaoPool({["d"+size+"Count"]:1,rng:()=>(i+.5)/size}).dice;
+      expect("A".repeat(die.sucesso)+"B".repeat(die.adaptacao)+"C".repeat(die.pressao)).toBe(table[i]);
+    }
+  }
+});

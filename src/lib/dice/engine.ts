@@ -333,41 +333,26 @@ export interface AssimilacaoFace {
   pressao: number;
 }
 
+// Livro base, p. 43. Os dados maiores compartilham as primeiras faces.
 const ASSIMILACAO_D6_FACES: AssimilacaoFace[] = [
   { sucesso: 0, adaptacao: 0, pressao: 0 },
+  { sucesso: 0, adaptacao: 0, pressao: 0 },
   { sucesso: 0, adaptacao: 0, pressao: 1 },
   { sucesso: 0, adaptacao: 0, pressao: 1 },
-  { sucesso: 0, adaptacao: 0, pressao: 1 },
-  { sucesso: 0, adaptacao: 1, pressao: 0 },
+  { sucesso: 0, adaptacao: 1, pressao: 1 },
   { sucesso: 1, adaptacao: 0, pressao: 0 },
 ];
-
 const ASSIMILACAO_D10_FACES: AssimilacaoFace[] = [
-  { sucesso: 0, adaptacao: 0, pressao: 0 },
-  { sucesso: 0, adaptacao: 0, pressao: 0 },
+  ...ASSIMILACAO_D6_FACES,
   { sucesso: 2, adaptacao: 0, pressao: 0 },
-  { sucesso: 2, adaptacao: 0, pressao: 0 },
-  { sucesso: 1, adaptacao: 0, pressao: 1 },
-  { sucesso: 1, adaptacao: 0, pressao: 1 },
   { sucesso: 1, adaptacao: 1, pressao: 0 },
-  { sucesso: 0, adaptacao: 1, pressao: 1 },
-  { sucesso: 0, adaptacao: 1, pressao: 1 },
-  { sucesso: 0, adaptacao: 0, pressao: 1 },
-];
-
-const ASSIMILACAO_D12_FACES: AssimilacaoFace[] = [
-  { sucesso: 0, adaptacao: 0, pressao: 0 },
-  { sucesso: 0, adaptacao: 0, pressao: 0 },
-  { sucesso: 0, adaptacao: 0, pressao: 0 },
-  { sucesso: 2, adaptacao: 0, pressao: 0 },
-  { sucesso: 2, adaptacao: 0, pressao: 0 },
-  { sucesso: 1, adaptacao: 0, pressao: 2 },
-  { sucesso: 1, adaptacao: 0, pressao: 1 },
-  { sucesso: 1, adaptacao: 0, pressao: 1 },
   { sucesso: 1, adaptacao: 1, pressao: 1 },
-  { sucesso: 0, adaptacao: 2, pressao: 1 },
-  { sucesso: 0, adaptacao: 1, pressao: 1 },
-  { sucesso: 0, adaptacao: 1, pressao: 1 },
+  { sucesso: 2, adaptacao: 0, pressao: 1 },
+];
+const ASSIMILACAO_D12_FACES: AssimilacaoFace[] = [
+  ...ASSIMILACAO_D10_FACES,
+  { sucesso: 1, adaptacao: 2, pressao: 1 },
+  { sucesso: 0, adaptacao: 0, pressao: 2 },
 ];
 
 export const ASSIMILACAO_FACE_TABLES: Record<AssimilacaoDieType, AssimilacaoFace[]> = {
