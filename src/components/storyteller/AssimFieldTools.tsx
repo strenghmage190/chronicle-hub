@@ -323,7 +323,7 @@ export function FieldGuide({ cid, uid }: { cid: string; uid: string }) {
         )}
       </div>
       {tab === 1 && (
-        <>
+        <div className="as-page">
           <select
             aria-label="Tabela"
             value={table}
@@ -367,10 +367,10 @@ export function FieldGuide({ cid, uid }: { cid: string; uid: string }) {
           </div>
           <strong role="status">{result}</strong>
           <p>Sementes autorais · método da p. 277</p>
-        </>
+        </div>
       )}
       {tab === 2 && (
-        <>
+        <div className="as-page">
           <h4>Experiência · p. 247</h4>
           <p>
             1 por sessão · 1 por interpretação · 1–2 por avanços no refúgio · 1–3 por descobertas · 2–6 por
@@ -403,7 +403,7 @@ export function FieldGuide({ cid, uid }: { cid: string; uid: string }) {
               ·{" "}
             </span>
           ))}
-        </>
+        </div>
       )}
     </>
   );

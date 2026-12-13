@@ -432,3 +432,14 @@
     padding: 3px;
   }
 }
+.as-desk .as-score-title select { min-width:min(158px,100%) }
+.as-desk .as-score-title button:last-child { gap:2px }
+.as-desk .as-page:not([hidden]) {display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
+@container (min-width:1150px) and (max-width:1390px) {
+  .as-turn-label {display:none}
+}
+.as-desk .ar-caption { white-space:nowrap }
+.as-desk .as-quick {container-type:inline-size}
+@container (max-width:310px) {
+  .as-desk .as-quick :is(button:not(.assim-die,.arcana-cover),select) {padding-inline:3px}
+}

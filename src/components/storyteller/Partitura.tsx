@@ -311,6 +311,7 @@ export function Partitura({
         ) : (
           <select
             aria-label="Exemplos de conflito"
+            title={s.name}
             value=""
             onChange={(e) => {
               const index = Number(e.target.value);
@@ -341,7 +342,7 @@ export function Partitura({
         <Counter label="Em cena" value={players} min={1} set={size} />
         <b>Rodada {s.round}</b>
         <button disabled={blocked} onClick={() => edit(advanceTurn)}>
-          Turno · {s.gm ? "Assimilador" : "Infectados"} →
+          <span className="as-turn-label">Turno · </span>{s.gm ? "Assimilador" : "Infectados"} →
         </button>
       </div>
       <nav className="as-score-tabs" aria-label="Partes do conflito">

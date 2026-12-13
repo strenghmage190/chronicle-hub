@@ -136,23 +136,37 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
         <button type="button" className="btn-ghost-glass min-h-11 min-w-11 rounded-md" disabled={busy || value >= 10}
           onClick={() => adjust(1)} aria-label={assimilation ? "Adicionar 1 Coruja" : "Aumentar tensão do domínio"}>+</button>
       </div>
-      {assimilation?<div className="as-owls" role="group" aria-label="Ajustar banco de Pressão">
-        {Array.from({length:10},(_,index)=>{
-          const next=index+1===value?index:index+1;
-          return <button key={index} type="button" disabled={busy} aria-pressed={index<value} aria-label={"Coruja "+(index+1)+" · definir "+next+" de 10"} onClick={()=>setValue(next)}><AssimilationGlyph kind="pressao"/></button>
-        })}
-      </div>:<div aria-hidden="true" className="grid grid-cols-10 gap-1">
-        {Array.from({ length: 10 }, (_, index) => <span key={index} className="h-1.5 rounded-sm bg-[var(--border)] data-[filled=true]:bg-[var(--accent-muted)]" data-filled={index < value} />)}
-      </div>}
+      {assimilation ? (
+        <div className="as-owls" role="group" aria-label="Ajustar banco de Pressão">
+          {Array.from({ length: 10 }, (_, index) => {
+            const next = index + 1 === value ? index : index + 1;
+            return (
+              <button
+                key={index}
+                type="button"
+                disabled={busy}
+                aria-pressed={index < value}
+                aria-label={`Coruja ${index + 1} · definir ${next} de 10`}
+                onClick={() => setValue(next)}
+              >
+                <AssimilationGlyph kind="pressao" />
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div aria-hidden="true" className="grid grid-cols-10 gap-1">
+          {Array.from({ length: 10 }, (_, index) => <span key={index} className="h-1.5 rounded-sm bg-[var(--border)] data-[filled=true]:bg-[var(--accent-muted)]" data-filled={index < value} />)}
+        </div>
+      )}
       {children}
     </section>
   );
 }
 
-export function SessionTension({ campaignId, system, uid }: {
+export function SessionTension({ campaignId, system }: {
   campaignId: string;
   system: TensionSystem;
-  uid: string;
 }) {
   const [value, setValue] = useState(0);
   const [ready, setReady] = useState(false);
@@ -411,8 +425,6 @@ export function SessionTension({ campaignId, system, uid }: {
                 </div>
               )}
             </div>
-
-
           </div>
         )}
       </SessionTensionView>

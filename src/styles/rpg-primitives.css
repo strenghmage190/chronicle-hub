@@ -715,6 +715,11 @@
     & .af-health[data-impact="2"] {animation-name:as-shake-back,as-flash}
     & .af-health .assim-drop {transition:scale 180ms,opacity 180ms}
     & .af-health .assim-drop[data-healthy=false] {scale:.78;opacity:.6}
+    & .af-dice .ar-cast[data-type=d12]::after {
+      content:"d6"; position:absolute; inset:6%; display:grid; place-items:center;
+      background:linear-gradient(140deg,#b74649,#611625); border:1px solid #ed938a;
+      animation:as-morph 330ms var(--delay,0ms) both;
+    }
     & .af-dice .ar-cast {
       animation:as-land 320ms both;
       animation-delay:var(--delay,0ms);
@@ -725,7 +730,8 @@
       &::after {content:"";position:absolute;inset:0;pointer-events:none;border:2px solid #65e0ef;opacity:0}
       &:is(:hover,:active,[aria-pressed=true])::after {opacity:1;animation:as-filament 1.45s linear infinite}
     }
-    & :is(.af-nav,.af-switch,.af-bookmarks,.as-row,.as-score-tabs,.as-owls,.af-origins,.assim-ability,.af-catalog-tabs) button[aria-pressed=true],
+    & .as-owls button[aria-pressed=true],
+    & :is(.af-nav,.af-switch,.af-bookmarks,.as-row,.as-score-tabs,.af-origins,.assim-ability,.af-card-body,.af-catalog-tabs) button[aria-pressed=true]:not(.af-parasite),
     & .af-purpose :is([data-status],[data-state]) {animation:as-stamp 140ms ease-out}
     & .af-origins button[aria-pressed=false], & .af-purpose :is([data-status=inerte],[data-state=inerte]) {animation:as-release 140ms ease-out}
     & :is(.af-content [data-inactive=false],.af-grid>[data-current=true]>.af-panel,.as-page:not([hidden]),.as-body:not([hidden]),.as-card) {animation:as-arrive 180ms ease-out}
@@ -748,3 +754,8 @@
 @keyframes as-stamp {from {scale:1.14;rotate:-1.5deg}}
 @keyframes as-release {from {scale:1.1;rotate:1deg}}
 @keyframes as-arrive {from {translate:0 6px;opacity:.4}}
+
+@keyframes as-morph {
+  from {clip-path:polygon(0 0,50% 0,100% 0,100% 100%,0 100%);opacity:1}
+  to {clip-path:polygon(0 37%,50% 0,100% 37%,80% 100%,20% 100%);opacity:0}
+}

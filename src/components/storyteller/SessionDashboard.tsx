@@ -774,7 +774,7 @@ function SessionWorkspace() {
       {etmos && <EtmosDesk panel="veil" {...desk} />}
       {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
       {isStoryteller && !combatOpen && tableTab !== "Mesa de campo" && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&
-        <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} uid={member.uid} />}
+        <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} />}
       {rollerOpen && <Modal open title="Bandeja de Dados" onClose={() => setRollerOpen(false)}>
         <ChoiceChips label="Ficha para rolagem" scroll
           choices={[{ value: "", label: "Mesa livre" }, ...characters.filter(character => (character.system ?? campaignSystem) === campaignSystem)
@@ -830,7 +830,7 @@ function SessionWorkspace() {
             const changed = Object.entries(next).filter(([key, value]) => before[key as keyof typeof before] !== value);
             return { ...char.systemData, ...Object.fromEntries(changed) };
           })} />
-        {tableTab === "Mesa de campo" && <SessionTension system="assimilacao" campaignId={campaign.id} uid={member.uid}/>}
+        {tableTab === "Mesa de campo" && <SessionTension system="assimilacao" campaignId={campaign.id}/>}
       </div>}
       <div data-pane={combatPane} className={tableTab === "Mesa de campo" && !loading ? "hidden" : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
