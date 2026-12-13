@@ -77,7 +77,7 @@
   --btn-ink: #06232d;
   --btn-rim: #99efffc9;
 }
-[data-theme="assimilacao-overgrown"] {
+:is([data-theme="assimilacao-overgrown"], [data-assim-shell]) {
   --btn-top: #ded8cc;
   --btn-bottom: var(--assim-bone);
   --btn-ink: #111615;
@@ -136,7 +136,8 @@
   );
   text-transform: uppercase;
 }
-[data-theme="assimilacao-overgrown"] .btn-accent {
+:is([data-theme="assimilacao-overgrown"], [data-assim-shell]) .btn-accent {
+  clip-path: none;
   background-image:
     repeating-linear-gradient(112deg, transparent 0 4px, #18222009 4px 5px),
     linear-gradient(var(--btn-top), var(--btn-bottom));
@@ -186,7 +187,7 @@
     );
     animation: button-sheen 460ms ease-out both;
   }
-  [data-theme="assimilacao-overgrown"] .btn-accent:hover::after {
+  :is([data-theme="assimilacao-overgrown"], [data-assim-shell]) .btn-accent:hover::after {
     content: none;
   }
 }

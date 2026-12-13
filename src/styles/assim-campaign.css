@@ -207,3 +207,112 @@
 }
 @keyframes field-rule { from {scale: 0 1} }
 @keyframes field-brush { from {background-size: 0 100%} to {background-size: 100% 100%} }
+
+/* Mesma tira de tinta da ficha nas ações da mesa, do arquivo e do registro.
+   Dados, trilhas, retratos e cartas ilustradas mantêm a própria geometria. */
+@media screen {
+  :is([data-assim-shell], [data-edition="assimilacao"]) {
+    --field-blue: #123e50;
+    --field-idle: #10212c;
+    --field-edge: inset 3px 0 #b83a42, inset -3px 0 #2896a6;
+    --field-mark: var(--field-edge), inset 0 -2px #eee9de;
+  }
+
+  [data-assim-shell] :is(.btn-ghost-glass, .refuge-btn, .world-shortcut, .studio-add, .studio-ref),
+  .session-dashboard[data-edition="assimilacao"] :is([data-shield-actions], [data-shield-tabs]) > button,
+  .as-desk[data-edition="assimilacao"] :is(.as-controls, .as-score-tabs, .as-body) button:not(.as-primary, .assim-die, .arcana-cover, .as-owls button, .refuge-btn),
+  .infectados[data-edition="assimilacao"] :is(button, footer a):not(.ae-impact),
+  .ae-creation .ritual-studio[data-edition="assimilacao"] :is(
+    .ae-effects, .studio-back, .studio-mobile-card, .studio-exit, .ritual-disclose, .ab-sound,
+    .studio-segments button, .aj-status button, .aj-ideas button:not(.ac-pick),
+    .ak-choices button, .ak-packs button, .ak-item button, .ac-meter button, .af-score button
+  ) {
+    background: var(--field-blue);
+    color: #f5f1e9;
+    border: 1px solid #5f94a6;
+    border-radius: 0;
+    box-shadow: var(--field-edge);
+    font-weight: 650;
+    text-shadow: none;
+
+    &:is([aria-pressed="false"], [aria-expanded="false"], :disabled) {
+      background: var(--field-idle);
+      border-color: #456876;
+      box-shadow: none;
+    }
+    &:is([aria-pressed="true"], [aria-expanded="true"], .refuge-btn--active) {
+      background: var(--field-active, #164854);
+      color: #fff;
+      border-color: #83c2cb;
+      box-shadow: var(--field-mark);
+      font-weight: 750;
+    }
+    &:not(:disabled):is(:hover, :focus-visible) {
+      color: #fff;
+      border-color: #b4dee5;
+      background-color: #1b5367;
+    }
+    &:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+    &:disabled { color: #b5c2c7; cursor: not-allowed; }
+    @media (max-width: 767px) { min-height: 44px; min-width: 44px; }
+  }
+
+  :is(.session-dashboard, .as-desk, .infectados, .ritual-studio)[data-edition="assimilacao"] {
+    & :is([data-shield-tabs], .as-score-tabs, .as-controls, .inf-actions, .ak-choices, .studio-segments, .aj-status) button[aria-pressed="true"] {
+      clip-path: polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,5px 100%,0 calc(100% - 5px));
+    }
+    & :is(.ae-effects, .as-controls button:last-of-type, .as-controls button:nth-child(2),
+           .aj-status, .studio-segments, .ak-choices button:first-child, [data-shield-tabs] button:first-child) {
+      --field-active: var(--assim-blood-ink);
+    }
+    & :is(.inf-actions, .as-controls, .as-score-tabs, .ak-choices, .studio-segments) { gap: 5px; }
+    & .as-controls select, &.infectados nav :is(label,select) {
+      background: var(--field-idle);
+      border-color: #456876;
+      color: #f5f1e9;
+    }
+  }
+  .session-dashboard[data-edition="assimilacao"] {
+    & [data-shield-actions] > button { min-height: 44px; }
+    & [data-shield-tabs] { gap: 5px; }
+  }
+  .as-desk[data-edition="assimilacao"] {
+    & .as-body :is(.as-quick button:first-child, button[data-crisis="true"]):enabled {
+      background: var(--assim-blood-ink);
+      border-color: #c55a60;
+    }
+    & .as-head button:not([aria-expanded]):enabled { background: #10212cbf; color: white; }
+    & .as-quick button, & .as-controls button:not(.as-primary) { clip-path: var(--assim-cut); }
+  }
+  .infectados[data-edition="assimilacao"] {
+    & :is(header,footer) :is(button,a):not(.ae-impact) { clip-path: var(--assim-cut); }
+    & footer a[href$="#editar"] { background: var(--assim-blood-ink); }
+    & .inf-add { background: #0b1922dc; }
+  }
+  .ae-creation .ritual-studio[data-edition="assimilacao"] {
+    & .studio-segments { border: 0; border-radius: 0; }
+    & :is(.studio-back,.studio-mobile-card,.ae-effects,.aj-ideas button:not(.ac-pick),.ak-item button) {
+      clip-path: var(--assim-cut);
+      padding-inline: .75rem;
+    }
+    & .studio-checklist button[aria-current="step"] {
+      background: var(--field-blue);
+      color: #fff;
+      box-shadow: var(--field-edge);
+      & span { color: inherit; }
+    }
+    & .aj-ideas .ac-pick[aria-pressed="true"],
+    & .ak-sheet .ak-row[data-instinct="false"] button[aria-pressed="true"] {
+      background: var(--field-blue);
+      color: white;
+      box-shadow: var(--field-mark);
+    }
+    & .ac-meter button { min-width: 44px; }
+    & .af-score button:first-child { background: var(--assim-blood-ink); }
+    & .studio-next:disabled { filter: none; opacity: .6; }
+    @media (max-width: 760px) {
+      & :is(.studio-back,.studio-mobile-card) { padding-inline: .45rem; }
+      & .ae-effects { padding-inline: 4px; }
+    }
+  }
+}

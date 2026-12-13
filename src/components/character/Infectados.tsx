@@ -86,7 +86,7 @@ export default function Infectados({
     </button>
   );
   return (
-    <main className="infectados" data-fx={effects.fx}>
+    <main className="infectados" data-edition="assimilacao" data-fx={effects.fx}>
       <header>
         <div>
           <small>

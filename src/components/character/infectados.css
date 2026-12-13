@@ -70,15 +70,7 @@
   border-color: #2896a6;
   color: white;
 }
-.infectados header button:last-child,
-.infectados footer a:first-child {
-  background: #d8d2c5;
-  color: #111615;
-  box-shadow:
-    -3px -2px #9e2a2b,
-    3px 2px #2694a6;
-  margin: 3px;
-}
+.infectados .ae-impact { margin: 3px; }
 .inf-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 338px), 1fr));

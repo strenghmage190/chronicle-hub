@@ -150,7 +150,7 @@ export default function AssimDesk({
     <FieldGuide key="guide" cid={cid} uid={uid} />,
   ];
   return (
-    <div className="as-desk" data-fx={data.effects === false ? "off" : "on"}>
+    <div className="as-desk" data-edition="assimilacao" data-fx={data.effects === false ? "off" : "on"}>
       <div className="as-row as-controls">
         {["Narrativa fluida", "Conflito"].map((v, i) => (
           <button key={v} aria-pressed={data.conflict === !!i} onClick={() => patch({ conflict: !!i })}>

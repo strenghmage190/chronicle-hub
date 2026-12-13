@@ -617,11 +617,13 @@
 
 /* O recorte fica na superfície para preservar o foco e as duas sombras. */
 @media screen {
+  .infectados[data-edition="assimilacao"] .ae-impact,
+  .ae-creation .ritual-studio[data-edition="assimilacao"] :is(.studio-next, .ae-impact),
+  .as-desk[data-edition="assimilacao"] button.as-primary:is(:enabled,:disabled),
   .ar-dock .edition-dice[data-edition="assimilacao"] :is(.assim-tray-body, .ar-commit) button.assim-cta-primary,
   .assim-sheet dialog.af-dialog[open] button.af-primary,
   .assim-sheet .sheet-cockpit > header button.btn-accent,
-  .assim-sheet .af-roll .af-row button:first-child,
-  .ritual-studio[data-edition="assimilacao"][data-act] .studio-actions button.studio-next {
+  .assim-sheet .af-roll .af-row button:first-child {
     position: relative;
     isolation: isolate;
     overflow: visible;
@@ -644,7 +646,7 @@
       filter: none;
     }
     filter: drop-shadow(-3px -2px 0 #9e2a2b) drop-shadow(3px 2px 0 #2694a6) drop-shadow(4px 4px 0 #050807);
-    &:enabled:hover {
+    &:not(:disabled):hover {
       color: #111615;
       background: transparent;
       box-shadow: none;
@@ -730,12 +732,12 @@
       animation-delay:var(--delay,0ms);
       &[data-type=d12] {animation-name:as-turn;animation-duration:400ms}
     }
+    & .ae-creation :is(.ak-choices,.ak-packs) button:enabled { --filament-count: 1; }
     & .ae-creation :is(.ak-choices,.ak-packs) button:enabled,
-    & .infectados .inf-add button:enabled,
     & :is(.af-parasite,[aria-label="Teste de Assimilação"],.as-draw,.as-sort):enabled {
       position:relative;
       &::after {content:"";position:absolute;inset:0;pointer-events:none;border:2px solid #65e0ef;opacity:0}
-      &:is(:hover,:active,[aria-pressed=true])::after {opacity:1;animation:as-filament 1.45s linear infinite}
+      &:is(:hover,:active,[aria-pressed=true])::after {opacity:1;animation:as-filament 1.45s linear var(--filament-count,infinite)}
     }
     & .as-owls button[aria-pressed=true],
     & :is(.af-nav,.af-switch,.af-bookmarks,.as-row,.as-score-tabs,.af-origins,.assim-ability,.af-card-body,.af-catalog-tabs) button[aria-pressed=true]:not(.af-parasite),

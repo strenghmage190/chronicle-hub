@@ -36,13 +36,7 @@
   font: 700 12px monospace;
   text-shadow: 0 1px 3px #000;
 }
-.infectados .inf-add button.ae-impact {
-  color: #eae4d7;
-  background: #164854;
-  border: 1px solid #409cac;
-  padding: 12px 18px;
-  clip-path: var(--assim-cut);
-}
+.infectados .inf-add button.ae-impact { padding: 12px 18px; }
 .infectados .inf-grid article:focus-within {
   border-color: #7dd1db;
 }
@@ -165,9 +159,6 @@
       }
       & nav button[aria-pressed="true"] {
         animation: as-stamp 140ms;
-      }
-      & .inf-add button:enabled:hover {
-        clip-path: none;
       }
     }
     & .ae-creation {
