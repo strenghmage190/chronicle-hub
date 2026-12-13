@@ -221,8 +221,8 @@ export function BenchTension({determinationLevel, assimilationLevel}: {determina
     <div className="ab-tension font-mono-num">
       <span>Determinação <b>{determinationLevel}</b></span>
       <div aria-hidden style={{background:`linear-gradient(90deg,#ae473a ${determinationLevel*10}%, #4dabb3 0) center / 100% 3px no-repeat`}}>
-        <TensionWire />
-        <i style={{animationDuration:`${3.2-assimilationLevel*.2}s`, opacity:.74+assimilationLevel*.026}} />
+        <TensionWire determinationLevel={determinationLevel} />
+        <i style={{left: determinationLevel * 10 + "%", animationDuration:`${3.2-assimilationLevel*.2}s`, opacity:.74+assimilationLevel*.026}} />
       </div>
       <span><b>{assimilationLevel}</b> Assimilação</span>
     </div>

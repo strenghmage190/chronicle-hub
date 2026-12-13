@@ -1,7 +1,17 @@
 "use client";
 
 import { TensionWire } from "./wizard/AssimilacaoScenes";
-import { AlertTriangle, Dices, Flame, RotateCcw, Sprout } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Diamond,
+  Flame,
+  Eye,
+  RotateCcw,
+  Sprout,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AssimilacaoSheetData } from "@/lib/systems/assimilacao";
 import { cn } from "@/lib/utils";
@@ -9,7 +19,10 @@ import { cn } from "@/lib/utils";
 interface AssimilationTugOfWarCardProps {
   data: AssimilacaoSheetData;
   canEdit: boolean;
-  isEditMode: boolean;
+  wild: boolean;
+  onEffort: () => void;
+  onInstinct: () => void;
+  onClarity: () => void;
   isStoryteller: boolean;
   accumulatedPressures: number;
   isLostToAssimilation: boolean;
@@ -60,7 +73,10 @@ function getBiologicalStage(assimilationLevel: number) {
 export function AssimilationTugOfWarCard({
   data,
   canEdit,
-  isEditMode,
+  wild,
+  onEffort,
+  onInstinct,
+  onClarity,
   isStoryteller,
   accumulatedPressures,
   isLostToAssimilation,
@@ -79,6 +95,17 @@ export function AssimilationTugOfWarCard({
     return () => clearTimeout(t);
   }, [pulseBurst]);
 
+  const [open, setOpen] = useState<string | null>(null);
+  const {
+    determinationLevel: det,
+    assimilationLevel: assim,
+    determinationPoints: dp,
+    assimilationPoints: ap,
+  } = data;
+  function run(action: () => void) {
+    setOpen(null);
+    action();
+  }
   const stage = getBiologicalStage(data.assimilationLevel);
   const detLow = data.determinationPoints > 0 && data.determinationPoints <= 2;
   const detZero = data.determinationPoints === 0;
@@ -99,164 +126,141 @@ export function AssimilationTugOfWarCard({
         pulseBurst && "assim-pulse-burst",
       )}
     >
-      {/* Cabeçalho com Estágio Biológico Vivo */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <h2 className="text-xs font-bold tracking-wider text-[var(--text-primary)] uppercase">
-          Níveis · {data.determinationLevel} + {data.assimilationLevel} = 10
-        </h2>
-        <span className={cn("rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wide", stage.tone)}>
+      <div className="af-scale">
+        <div className="af-poles">
+          <span>
+            <Flame size={15} />
+            Determinação
+          </span>
+          <span>
+            Assimilação
+            <Eye size={16} />
+          </span>
+        </div>
+        <div className="af-score" role="group" aria-label="Níveis de Determinação e Assimilação">
+          <button
+            type="button"
+            disabled={!canEdit || det === 0}
+            aria-label="Diminuir Determinação e aumentar Assimilação"
+            onClick={() => onChangeDeterminationLevel(det - 1)}
+          >
+            <ChevronLeft size={21} />
+          </button>
+          <output aria-label="Equilíbrio">
+            <b>{det}</b>
+            <Diamond size={16} aria-hidden />
+            <b>{assim}</b>
+          </output>
+          <button
+            type="button"
+            disabled={!canEdit || det === 10}
+            aria-label="Aumentar Determinação e diminuir Assimilação"
+            onClick={() => onChangeDeterminationLevel(det + 1)}
+          >
+            <ChevronRight size={21} />
+          </button>
+        </div>
+        <div className="af-wire" aria-hidden="true">
+          <TensionWire determinationLevel={det} />
+          <i style={{ left: det * 10 + "%", animationDuration: 3.2 - assim * 0.2 + "s" }} />
+        </div>
+        <span title={stage.symptom} className={cn("af-stage", stage.tone)}>
           {stage.badge}
         </span>
       </div>
-      <p className="mt-1 text-[11px] leading-snug text-[var(--text-muted)]">{stage.symptom}</p>
-
-      <div className="af-wire" aria-hidden="true">
-        <TensionWire />
-        <i
-          style={{
-            left: data.determinationLevel * 10 + "%",
-            animationDuration: 3.2 - data.assimilationLevel * 0.2 + "s",
-          }}
-        />
-      </div>
-      <h3 className="mb-2">Pontos atuais</h3>
-      <div className="grid gap-2">
-        {/* Determinação */}
-        <div className="assim-resource p-2.5" data-resource="determination">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-amber-300 uppercase">Determinação</span>
-            <div className="flex items-center gap-1">
-              {isEditMode && canEdit ? (
+      {[
+        { label: "Determinação", max: det, value: dp, set: onSetDeterminationPoints },
+        { label: "Assimilação", max: assim, value: ap, set: onSetAssimilationPoints },
+      ].map(({ label, max, value, set }) => {
+        const human = label === "Determinação";
+        const expanded = open === label;
+        return (
+          <div key={label} className="af-reserve" data-resource={human ? "determination" : "assimilation"}>
+            <div className="af-points" role="group" aria-label={"Pontos de " + label}>
+              {Array.from({ length: max }, (_, index) => (
                 <button
+                  key={index}
                   type="button"
-                  disabled={data.determinationLevel <= 0}
-                  onClick={() => onChangeDeterminationLevel(data.determinationLevel - 1)}
-                  className="h-5 w-5 rounded border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold disabled:opacity-40"
-                >
-                  -
-                </button>
-              ) : null}
-              <span className="font-mono-num text-xs font-bold text-amber-200">
-                Teto {data.determinationLevel}
-              </span>
-              {isEditMode && canEdit ? (
+                  disabled={!canEdit}
+                  aria-label={label + " ponto " + (index + 1)}
+                  aria-pressed={index < value}
+                  onClick={() => set(value === index + 1 ? index : index + 1)}
+                />
+              ))}
+            </div>
+            <div className="af-line">
+              <strong>
+                {label} ({value}/{max})
+              </strong>
+              {human ? (
+                <span className="af-stability" data-zero={detZero}>
+                  {detZero ? "Suscetível" : "Estável"}
+                </span>
+              ) : (
+                <>
+                  <button
+                    className="af-refill"
+                    type="button"
+                    disabled={!canEdit || ap >= assim}
+                    onClick={() => set(assim)}
+                    title="Recuperar pontos ao fim da cena"
+                  >
+                    <RotateCcw size={13} />
+                    Cena
+                  </button>
+                  <b>{assim}d12</b>
+                </>
+              )}
+              {canEdit && (
                 <button
+                  className="af-toggle no-print"
                   type="button"
-                  disabled={data.determinationLevel >= 10}
-                  onClick={() => onChangeDeterminationLevel(data.determinationLevel + 1)}
-                  className="h-5 w-5 rounded border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold disabled:opacity-40"
+                  aria-label={"Ações de " + label}
+                  aria-expanded={expanded}
+                  onClick={() => setOpen(expanded ? null : label)}
                 >
-                  +
+                  <ChevronDown size={18} />
                 </button>
-              ) : null}
+              )}
             </div>
+            {canEdit && expanded && (
+              <div className="af-options af-row no-print">
+                {human ? (
+                  <>
+                    <button
+                      disabled={!dp}
+                      onClick={() => run(() => set(dp - 1))}
+                      title="Ignorar uma penalidade nesta ação"
+                    >
+                      Perseverança −1
+                    </button>
+                    <button disabled={!dp} onClick={() => run(onEffort)}>
+                      Empenho −1
+                    </button>
+                    <button
+                      disabled={dp >= det}
+                      onClick={() => run(() => set(dp + 1))}
+                      title="Recuperar um ponto ao agir pelo Propósito"
+                    >
+                      Propósito +1
+                    </button>
+                    <button onClick={() => run(onClarity)}>Clareza de Propósito</button>
+                  </>
+                ) : (
+                  <>
+                    <button aria-pressed={wild} disabled={!wild && !ap} onClick={() => run(onInstinct)}>
+                      {wild ? "Sair do Instinto" : "Agir por Instinto"}
+                    </button>
+                    <button disabled={!assim} onClick={() => run(onRollAssimilationTest)}>
+                      Teste de Assimilação
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
-
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 text-xs">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!canEdit || data.determinationPoints <= 0}
-                onClick={() => onSetDeterminationPoints(Math.max(0, data.determinationPoints - 1))}
-                className="rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-xs font-bold disabled:opacity-40"
-              >
-                -1
-              </button>
-              <span className="font-mono-num font-bold text-[var(--text-primary)]">
-                {data.determinationPoints}/{data.determinationLevel}
-              </span>
-              <button
-                type="button"
-                disabled={!canEdit || data.determinationPoints >= data.determinationLevel}
-                onClick={() =>
-                  onSetDeterminationPoints(Math.min(data.determinationLevel, data.determinationPoints + 1))
-                }
-                className="rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-xs font-bold disabled:opacity-40"
-              >
-                +1
-              </button>
-            </div>
-
-            <button
-              type="button"
-              disabled={!canEdit || data.determinationPoints >= data.determinationLevel}
-              onClick={() =>
-                onSetDeterminationPoints(Math.min(data.determinationLevel, data.determinationPoints + 1))
-              }
-              title="Recupera +1 ponto de Determinação ao agir pelo Propósito"
-              className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-950/35 px-2 py-0.5 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-950/55 disabled:opacity-35"
-            >
-              <Flame className="h-3 w-3 text-amber-400" />
-              Propósito (+Recup.)
-            </button>
-          </div>
-          <div className="af-points" role="group" aria-label="Pontos de Determinação">
-            {Array.from({ length: data.determinationLevel }, (_, i) => (
-              <button
-                key={i}
-                type="button"
-                disabled={!canEdit}
-                aria-pressed={i < data.determinationPoints}
-                aria-label={`Determinação ponto ${i + 1}`}
-                onClick={() => onSetDeterminationPoints(data.determinationPoints === i + 1 ? i : i + 1)}
-              >
-                ▶
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Assimilação */}
-        <div className="assim-resource p-2.5" data-resource="assimilation">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase" style={{ color: "var(--assim-spore)" }}>
-              Assimilação · Nível {data.assimilationLevel} ({data.assimilationLevel}d12)
-            </span>
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-[var(--text-secondary)]">Cena:</span>
-              <span className="font-mono-num font-bold text-[var(--text-primary)]">
-                {data.assimilationPoints}/{data.assimilationLevel}
-              </span>
-              <button
-                type="button"
-                disabled={!canEdit || data.assimilationPoints >= data.assimilationLevel}
-                title="Recupera todos os pontos ao fim da cena"
-                onClick={() => onSetAssimilationPoints(data.assimilationLevel)}
-                className="rounded border border-[var(--border)] bg-[var(--bg-base)] p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
-              >
-                <RotateCcw className="h-3 w-3" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              disabled={!canEdit}
-              onClick={onRollAssimilationTest}
-              className="inline-flex items-center gap-1 rounded-md border border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/15 px-2 py-0.5 text-[10px] font-semibold text-[#e6dfcc] transition hover:bg-[var(--assim-moss)]/25"
-            >
-              <Dices className="h-3 w-3 text-[#7fc2bd]" />
-              Teste de Assimilação
-            </button>
-          </div>
-          <div className="af-points" role="group" aria-label="Pontos de Assimilação">
-            {Array.from({ length: data.assimilationLevel }, (_, i) => (
-              <button
-                key={i}
-                type="button"
-                disabled={!canEdit}
-                aria-pressed={i < data.assimilationPoints}
-                aria-label={`Assimilação ponto ${i + 1}`}
-                onClick={() => onSetAssimilationPoints(data.assimilationPoints === i + 1 ? i : i + 1)}
-              >
-                ◀
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
+        );
+      })}
       {/* Gatilho Cinematográfico quando Determinação Atual zera */}
       {detZero && data.determinationLevel > 0 ? (
         <div className="mt-2.5 rounded-xl border border-[#7fc2bd]/55 bg-[#0f1d14] p-2.5 text-[11px] text-[var(--text-primary)] space-y-2">

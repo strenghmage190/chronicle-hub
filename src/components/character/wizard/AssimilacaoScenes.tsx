@@ -160,11 +160,15 @@ export function Heartbeat(){return (
             <path d="M0 19h17q4-7 8 0h11l4 5 5-22 5 30 4-13h8q8-13 17 0h23l3 3 5-15 4 20 3-8h9q7-9 14 0h12l4 6 5-23 5 30 4-13h9q9-13 17 0h14" />
           </svg>
 )}
-export function TensionWire(){return (
-        <svg viewBox="0 0 600 42" preserveAspectRatio="none" fill="none" strokeWidth="1.5">
-          {[0,1].map(side => <g key={side} transform={side ? "translate(600 0) scale(-1 1)" : ""} stroke={side ? "#6dbdc2" : "#d77260"}>
-            <path d="M0 21Q25 12 50 21T100 21T150 21T200 21T250 21T300 21M0 21Q25 30 50 21T100 21T150 21T200 21T250 21T300 21"/>
-            {[40,105,170,235].map(x => <path key={x} transform={`translate(${x} 21)`} d="M-11-9L-2 1L-5 6L3-5L1 1L13 9M-12 6L-1 0L7-10"/>)}
-          </g>)}
-        </svg>
-)}
+export function TensionWire({ determinationLevel }: { determinationLevel: number }) {
+  return (
+    <svg viewBox="0 0 600 42" preserveAspectRatio="none" fill="none" strokeWidth="2" aria-hidden>
+      {Array.from({ length: 10 }, (_, i) => (
+        <g key={i} transform={`translate(${60 * i} 21)`} stroke={i < determinationLevel ? "#e78168" : "#62c6d0"}>
+          <path d="M0 0Q30 -14 60 0M0 0Q30 14 60 0" />
+          <path d="M18 -15L40 13M18 12L39 -14M24 -1L20 -9L31 -5L36 6L41 4" />
+        </g>
+      ))}
+    </svg>
+  );
+}

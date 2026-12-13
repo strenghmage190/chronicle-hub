@@ -807,7 +807,16 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         <AssimilationTugOfWarCard
           data={data}
           canEdit={canEdit}
-          isEditMode={profileEditorOpen && canEdit}
+          wild={!!wild}
+          onEffort={() => handleRollSelectedPool(true, aptitude, selInstinct, true)}
+          onInstinct={() => {
+            setWild(wild ? null : selInstinct);
+            board.focus("skills");
+          }}
+          onClarity={() => {
+            setShowPurposes(true);
+            board.focus("identity");
+          }}
           isStoryteller={isStoryteller}
           accumulatedPressures={accumulatedPressures}
           isLostToAssimilation={isLostToAssimilation}
@@ -828,41 +837,6 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           onAssimilate={handleSusceptibleDeterminationLoss}
           onRevertLost={() => patchData((p) => ({ ...p, lostToAssimilation: false }))}
         />
-      </div>
-      <div className="af-row af-actions no-print">
-        <button
-          disabled={!canEdit || !data.determinationPoints}
-          title="Ignorar uma penalidade nesta ação"
-          onClick={() =>
-            patchData((d) => ({
-              ...d,
-              determinationPoints: Math.max(0, d.determinationPoints - 1),
-            }))
-          }
-        >
-          Perseverança −1
-        </button>
-        <button
-          aria-pressed={!!wild}
-          disabled={!canEdit || (!wild && !data.assimilationPoints)}
-          onClick={() => {
-            setWild(wild ? null : selInstinct);
-            board.focus("skills");
-          }}
-        >
-          Agir por Instinto
-        </button>
-        <button
-          disabled={!canEdit || data.assimilationPoints === data.assimilationLevel}
-          onClick={() =>
-            patchData((d) => ({
-              ...d,
-              assimilationPoints: d.assimilationLevel,
-            }))
-          }
-        >
-          Fim de cena
-        </button>
       </div>
       <div className="af-pressure">
         Pressões em Inoportunas · {accumulatedPressures}/10
