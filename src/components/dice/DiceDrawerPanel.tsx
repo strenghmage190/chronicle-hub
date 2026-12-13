@@ -490,6 +490,7 @@ function StandardDiceDrawer({
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
     if (system === "assimilacao") {
+      if (detail.assimSecondInstinct) setSecondInstinct(detail.assimSecondInstinct);
       setInstinct(detail.assimInstinct ?? "percepcao");
       setAptitude(detail.assimAptitude ?? "sobrevivencia");
       setManualPool(!detail.assimInstinct && detail.assimD6 !== undefined);
@@ -560,11 +561,13 @@ function StandardDiceDrawer({
         d6Count: detail.assimD6 ?? 0,
         d10Count: detail.assimD10 ?? 0,
         d12Count: 0,
-        keepCount: 1,
+        keepCount: detail.assimKeep ?? 1,
+        secondInstinct: detail.assimSecondInstinct ? detail.assimSecondValue : undefined,
       });
       presentAssimilacaoRoll({
         kind: "assimilacao", id: safeUuid(),
         label: detail.label,
+        byInstinct: !!detail.assimSecondInstinct,
         res,
         confirmed: false,
         owner: currentSheet?.name || detail.characterName || rollerName,

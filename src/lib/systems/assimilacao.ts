@@ -181,6 +181,7 @@ export interface AssimilacaoMutationItem {
   anatomicalZone?: AnatomicalZoneId | null;
   appearanceNote?: string;
   rank: number; // 1..6 (A to AAAAAA)
+  neutralized?: number;
   pressures: number; // Accumulated Pressões (especially for Inoportunas; 10 = permanent loss)
   description: string;
 }
@@ -194,6 +195,13 @@ export function getAcquiredMutationLevels(mutation?: AssimilacaoMutationItem): n
 }
 
 export interface AssimilacaoEquipmentItem {
+  place?: "body" | "bag";
+  size?: number;
+  room?: number;
+  grade?: number;
+  wear?: number;
+  uses?: number | null;
+  bonuses?: number;
   perfilArsenal?: { tags?: string[] };
   id: string;
   name: string;
@@ -239,6 +247,8 @@ export interface AssimilacaoSheetData {
   determinationPoints: number;
   assimilationLevel: number;
   assimilationPoints: number;
+  /** Ajuste de tratamento só para o tempo de recuperação (p. 52). */
+  treatment?: number;
   /** Damage taken from top (Nível 6) downward, in total health boxes */
   healthDamage: number;
   purposes: AssimilacaoPurpose[];
@@ -266,7 +276,7 @@ export function getTotalHealthMax(potencia: number, resolucao: number): number {
 export function getNaturalRecoveryAmount(data: AssimilacaoSheetData, period: "rest" | "week"): number {
   const { potencia, resolucao } = data.instincts;
   const perLevel = getHealthPerLevel(potencia, resolucao);
-  const lostLevels = Math.floor(data.healthDamage / perLevel);
+  const lostLevels = Math.max(0, Math.floor(data.healthDamage / perLevel) - (data.treatment ?? 0));
   const eligible = period === "rest" ? lostLevels < 2 : lostLevels >= 2 && lostLevels < 4;
   return eligible ? Math.min(data.healthDamage, potencia + 1) : 0;
 }
@@ -431,6 +441,7 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
     assimilationLevel,
     assimilationPoints,
     healthDamage,
+    treatment: healthDamage ? Math.min(5, toNonNegInt(r.treatment)) : 0,
     purposes: Array.isArray(r.purposes) ? (r.purposes as AssimilacaoPurpose[]) : base.purposes,
     traits: Array.isArray(r.traits) ? (r.traits as AssimilacaoTraitItem[]) : [],
     passedMutationCards: Array.isArray(r.passedMutationCards) ? r.passedMutationCards.filter((v): v is string => typeof v === "string") : [],
@@ -472,6 +483,7 @@ export function applyAssimilacaoResourceDelta(
       return {
         ...data,
         healthDamage: Math.max(0, Math.min(totalHealth, data.healthDamage + delta)),
+        ...(delta > 0 || data.healthDamage + delta <= 0 ? {treatment: 0} : {}),
       };
     case "determinationPoints":
       return {

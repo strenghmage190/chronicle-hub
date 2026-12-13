@@ -23,6 +23,7 @@ interface AssimilacaoCompendiumDrawerProps {
   onClose: () => void;
   campaignId?: string;
   mode: AssimilacaoCompendiumMode;
+  xp?: number;
   ownedTraitNames: string[];
   ownedMutationNames: string[];
   canEdit: boolean;
@@ -41,6 +42,7 @@ export function AssimilacaoCompendiumDrawer({
   open,
   onClose,
   mode,
+  xp,
   ownedTraitNames,
   ownedMutationNames,
   canEdit,
@@ -116,7 +118,7 @@ export function AssimilacaoCompendiumDrawer({
   if (!open) return null;
 
   return (
-    <SheetCatalogPanel system="assimilacao" title="Compêndio de Assimilação"
+    <SheetCatalogPanel system="assimilacao" title={xp !== undefined && activeTab === "traits" ? `Características · ${xp} XP livres` : "Compêndio de Assimilação"}
       search={search} onSearch={setSearch} onClose={onClose}
       placeholder={activeTab === "traits" ? "Buscar característica ou requisito" : "Buscar assimilação, carta ou efeito"}>
         <div className="space-y-3 border-b border-[var(--border)] px-4 py-3">
@@ -231,7 +233,7 @@ export function AssimilacaoCompendiumDrawer({
                           {trait.name}
                         </span>
                         <span className="rounded-md border border-amber-500/40 bg-amber-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                          {trait.cost} pt{trait.cost > 1 ? "s" : ""}
+                          {trait.cost} XP
                         </span>
                         {trait.isHomebrew ? (
                           <span className="rounded-md border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
@@ -251,7 +253,7 @@ export function AssimilacaoCompendiumDrawer({
                     {canEdit && trait.visible ? (
                       <button
                         type="button"
-                        disabled={owned}
+                        disabled={owned || (xp !== undefined && xp < trait.cost)}
                         onClick={() => onAddTrait(trait)}
                         className={cn(
                           "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
@@ -266,7 +268,7 @@ export function AssimilacaoCompendiumDrawer({
                           </>
                         ) : (
                           <>
-                            <Plus className="h-3 w-3" /> Adicionar
+                            {xp !== undefined && xp < trait.cost ? "Sem XP" : <> <Plus className="h-3 w-3" /> {xp === undefined ? "Adicionar" : "Comprar"}</>}
                           </>
                         )}
                       </button>

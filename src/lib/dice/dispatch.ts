@@ -45,6 +45,8 @@ export interface DiceRollRequest {
   etmosMagic?: boolean;
   etmosCast?: { dice: number[]; summary: string; success: boolean };
   genMod?: number;
+  assimSecondInstinct?: AssimilacaoInstinctKey;
+  assimSecondValue?: number;
   assimInstinct?: AssimilacaoInstinctKey;
   assimAptitude?: AssimilacaoKnowledgeKey | AssimilacaoPracticeKey;
   assimD6?: number;

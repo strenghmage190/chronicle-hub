@@ -109,7 +109,7 @@ export function SheetCockpitLayout({
           {onOpenTree ? (
             <button
               type="button"
-              aria-label="Relações da campanha"
+              aria-label={treeLabel}
               onClick={onOpenTree}
               className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
             >
