@@ -34,3 +34,10 @@
   box-shadow: 0 0 6px var(--step-dot, var(--accent));
 }
 .session-dashboard[data-edition="assimilacao"] .session-tension .assim-glyph { color: var(--assim-moss, #82c9a2); }
+.as-owls {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.as-owls button {display:grid;place-items:center;min-height:44px;background:#141a18;border:1px solid #536060;color:#859692}
+.as-owls button .assim-glyph {color:inherit;width:28px;height:28px}
+.as-owls button[aria-pressed=true] {background:#164854;color:#a1e8ef;border-color:#3899aa}
+.as-owls button:nth-child(n+8)[aria-pressed=true] {background:#8b2626;color:#ffdedb;border-color:#ce7777}
+.as-owls button:enabled:hover {border-color:#d8d2c5;color:white}
+@media(max-width:650px){.as-owls {grid-template-columns:repeat(5,minmax(0,1fr))}}

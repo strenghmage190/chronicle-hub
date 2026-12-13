@@ -6,11 +6,9 @@ import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/fires
 import { Plus, Trash2 } from "lucide-react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { Modal } from "@/components/ui/Modal";
-import { AssimilationEventDeck } from "@/components/dice/AssimilationEventDeck";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { requireFirebaseDb } from "@/lib/firebase/config";
-import { logSecretDiceRoll } from "@/lib/firebase/dice";
 import { ORDEM_BRAND_ASSETS } from "@/lib/systems/ordemAssets";
 import { safeUuid } from "@/lib/utils";
 
@@ -138,9 +136,14 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
         <button type="button" className="btn-ghost-glass min-h-11 min-w-11 rounded-md" disabled={busy || value >= 10}
           onClick={() => adjust(1)} aria-label={assimilation ? "Adicionar 1 Coruja" : "Aumentar tensão do domínio"}>+</button>
       </div>
-      <div aria-hidden="true" className="grid grid-cols-10 gap-1">
+      {assimilation?<div className="as-owls" role="group" aria-label="Ajustar banco de Pressão">
+        {Array.from({length:10},(_,index)=>{
+          const next=index+1===value?index:index+1;
+          return <button key={index} type="button" disabled={busy} aria-pressed={index<value} aria-label={"Coruja "+(index+1)+" · definir "+next+" de 10"} onClick={()=>setValue(next)}><AssimilationGlyph kind="pressao"/></button>
+        })}
+      </div>:<div aria-hidden="true" className="grid grid-cols-10 gap-1">
         {Array.from({ length: 10 }, (_, index) => <span key={index} className="h-1.5 rounded-sm bg-[var(--border)] data-[filled=true]:bg-[var(--accent-muted)]" data-filled={index < value} />)}
-      </div>
+      </div>}
       {children}
     </section>
   );
@@ -409,13 +412,7 @@ export function SessionTension({ campaignId, system, uid }: {
               )}
             </div>
 
-            <AssimilationEventDeck onChoose={async event => {
-              await logSecretDiceRoll(campaignId, {
-                rollerUid: uid, rollerName: "Assimilador", system,
-                rollType: "assim_event", label: event.title, summary: event.category,
-                outcome: "event", details: { card: event.code },
-              });
-            }} />
+
           </div>
         )}
       </SessionTensionView>

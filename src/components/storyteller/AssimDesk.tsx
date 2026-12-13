@@ -13,7 +13,8 @@ type Edit = (id: string, fn: (d: Sheet) => Sheet) => void;
 function Survivor({ char, cid, edit }: { char: CharacterData; cid: string; edit: Edit }) {
   const d = normalizeAssimilacaoData(char.systemData),
     [xp, set] = useState(1),
-    [mutation, choose] = useState("");
+    [mutation, choose] = useState(""),
+    [expanded, expand] = useState(false);
   const active = d.purposes.filter((p) => p.state === "ativo" && p.text.trim());
   return (
     <div className="as-survivor">
@@ -23,7 +24,7 @@ function Survivor({ char, cid, edit }: { char: CharacterData; cid: string; edit:
         {!d.determinationPoints && <strong className="as-alert">Suscetível</strong>}
       </div>
       <VitalSigns data={d} />
-      <div className="as-row">
+      <div className="as-row as-quick">
         <button onClick={() => edit(char.id, (x) => damage(x, x.healthDamage + 1))}>+ Dano</button>
         <button
           disabled={!d.determinationPoints}
@@ -41,9 +42,11 @@ function Survivor({ char, cid, edit }: { char: CharacterData; cid: string; edit:
         <button onClick={() => edit(char.id, (x) => ({ ...x, xpDisponivel: x.xpDisponivel + xp }))}>
           + XP
         </button>
+        <button aria-label="Clareza de Propósito" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          ✦ Clareza
+        </button>
       </div>
-      <details>
-        <summary>Clareza de Propósito</summary>
+      <div className="as-page" hidden={!expanded}>
         {!active.length ? (
           <p>Sem propósito ativo.</p>
         ) : (
@@ -74,7 +77,7 @@ function Survivor({ char, cid, edit }: { char: CharacterData; cid: string; edit:
             ))}
           </>
         )}
-      </details>
+      </div>
     </div>
   );
 }
@@ -86,6 +89,7 @@ function initial(count: number) {
     scene: score(0, count),
     conflict: false,
     extra: 0,
+    effects: true,
     region: { biome: "", values: regionDefaults },
   };
 }
@@ -143,10 +147,10 @@ export default function AssimDesk({
       <Link href={"/c/" + cid + "/characters"}>Registrar Infectado ↗</Link>
     ),
     <Territory key="region" cid={cid} region={data.region} save={(region) => patch({ region })} />,
-    <FieldGuide key="guide" />,
+    <FieldGuide key="guide" cid={cid} uid={uid} />,
   ];
   return (
-    <div className="as-desk">
+    <div className="as-desk" data-fx={data.effects === false ? "off" : "on"}>
       <div className="as-row as-controls">
         {["Narrativa fluida", "Conflito"].map((v, i) => (
           <button key={v} aria-pressed={data.conflict === !!i} onClick={() => patch({ conflict: !!i })}>
@@ -167,6 +171,12 @@ export default function AssimDesk({
         <button className="as-primary" onClick={tray}>
           <Dices size={16} />
           Dados
+        </button>
+        <button
+          aria-pressed={data.effects !== false}
+          onClick={() => patch({ effects: data.effects === false })}
+        >
+          Efeitos
         </button>
         <small>{error ? "Armazenamento indisponível" : "Partitura e região salvas nesta aba"}</small>
       </div>

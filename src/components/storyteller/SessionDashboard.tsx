@@ -763,7 +763,7 @@ function SessionWorkspace() {
           <div className="flex items-center gap-2 border-t border-[var(--border)] p-2 text-xs">
             {tableTab !== "Mesa de campo" && openTrayAction}
             <details className="combat-actions">
-              <summary className="btn-ghost-glass rounded-lg"><Zap size={15} /> Ações ▾</summary>
+              <summary className="btn-ghost-glass rounded-lg">Ações ▾</summary>
               <div onClick={event => {
                 if ((event.target as Element).closest("button")) event.currentTarget.closest("details")!.open = false;
               }}>{masterActions}</div>

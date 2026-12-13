@@ -257,3 +257,178 @@
   --ground: #424a35;
   --ink: #d8dec7;
 }
+.as-desk [hidden] {
+  display: none;
+}
+.as-desk .as-quick {
+  gap: 4px;
+  margin: 0;
+}
+.as-desk .as-quick :is(button:not(.assim-die, .arcana-cover), select) {
+  padding: 4px 6px;
+  flex: auto;
+  min-height: 34px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.as-survivor {
+  gap: 6px;
+  padding: 8px;
+}
+.as-survivor > .as-row:first-child {
+  margin: 0;
+}
+.as-survivor img {
+  width: 34px;
+  height: 36px;
+}
+.as-desk .as-quick button:first-child,
+.as-desk button[data-crisis="true"]:enabled {
+  background: #8b2626;
+  color: white;
+  border-color: #df8686;
+}
+.as-desk .as-quick button:last-child {
+  background: #164854;
+}
+.as-desk .as-quick select {
+  max-width: 44px;
+}
+.as-desk .as-score-title {
+  gap: 5px;
+  margin: 0;
+}
+.as-desk .as-score-title :is(button:not(.assim-die, .arcana-cover), select, input) {
+  padding: 4px;
+  font-size: 13px;
+}
+.as-score-title select {
+  flex: 1;
+  min-width: 135px;
+}
+.as-score-title label,
+.as-score-title b {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.as-desk .as-score-title input[type="number"] {
+  width: 42px;
+}
+.as-score-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.as-desk .as-score-tabs button:not(.assim-die, .arcana-cover) {
+  padding: 5px;
+  flex: auto;
+  font-size: 12px;
+  font-weight: 700;
+}
+.as-desk .as-score-tabs button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px #56abba;
+}
+.as-sub .as-row {
+  margin: 0;
+}
+.as-effect {
+  display: block;
+  color: #c5d1d0;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.as-desk [data-die-type] {
+  display: flex;
+  align-items: center;
+  padding: 2px 3px 2px 6px;
+  gap: 4px;
+  font: bold 13px monospace;
+  background: #8b2626;
+  color: white;
+}
+.as-desk [data-die-type]::before {
+  content: "■";
+  font-size: 16px;
+}
+.as-desk [data-die-type="d10"] {
+  background: #5e6648;
+}
+.as-desk [data-die-type="d10"]::before {
+  content: "♦";
+}
+.as-desk [data-die-type="d12"] {
+  background: #164854;
+  border: 1px solid #2896a6;
+}
+.as-desk [data-die-type="d12"]::before {
+  content: "⬟";
+  color: #8fe2f1;
+}
+.as-desk [data-die-type] input[type="number"] {
+  width: 42px;
+  min-height: 32px;
+  padding: 3px;
+  border: none;
+}
+.as-event-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.as-event-slots details {
+  grid-column: 1/-1;
+}
+.as-event-slots p {
+  padding: 6px;
+}
+.as-card,
+.as-card-back {
+  min-height: 145px;
+  padding: 6px;
+  display: grid;
+  align-content: space-between;
+  text-align: center;
+  background: #152629;
+  border: 1px solid #63919b;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.as-card[data-suit="hearts"],
+.as-card[data-suit="diamonds"] {
+  background: #442024;
+  border-color: #c87778;
+}
+.as-card[data-suit="clubs"] {
+  background: #353f2c;
+  border-color: #919b7c;
+}
+.as-card b {
+  font: 700 21px serif;
+}
+.as-desk .as-card button:not(.assim-die, .arcana-cover) {
+  font-size: 12px;
+  padding: 3px;
+  min-width: 0;
+}
+.as-card-back {
+  place-content: center;
+  background:
+    repeating-linear-gradient(42deg, transparent 0 6px, #76b6bd21 6px 7px), radial-gradient(#164854, #0b1413);
+  outline: 1px solid #63919b;
+  outline-offset: -6px;
+}
+.as-card-back span {
+  font: 700 36px serif;
+  text-shadow:
+    -3px -1px #9e2a2b,
+    3px 1px #2694a6;
+}
+@media (max-width: 700px) {
+  .as-desk .as-quick :is(button:not(.assim-die, .arcana-cover), select),
+  .as-desk .as-card button:not(.assim-die, .arcana-cover) {
+    min-height: 44px;
+  }
+  .as-card {
+    padding: 3px;
+  }
+}

@@ -1,3 +1,4 @@
+import { logSecretDiceRoll } from "@/lib/firebase/dice";
 import { eventGuide } from "@/lib/systems/assimilacaoEvents";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -32,7 +33,7 @@ const outcomes = [
     "Recursos naturais em queda",
   ],
 ];
-function RefugeRoll() {
+function RefugeRoll({ alert }: { alert: boolean }) {
   const [hand, deal] = useState<AssimilacaoDieRoll[]>([]),
     [discard, omit] = useState(-1),
     [mode, type] = useState(0);
@@ -43,6 +44,7 @@ function RefugeRoll() {
         {["Crise", "Tragédia"].map((v, i) => (
           <button
             key={v}
+            data-crisis={alert && i === 0}
             onClick={() => {
               deal(rollAssimilacaoPool({ d10Count: 4 }).dice);
               omit(-1);
@@ -198,7 +200,15 @@ export function Territory({ cid, region, save }: { cid: string; region: Region; 
           {stats.morale.current === 0 && <p>Tragédia · Moral amotinada</p>}
         </div>
       )}
-      <RefugeRoll key={id} />
+      <RefugeRoll
+        key={id}
+        alert={
+          !!stats &&
+          (stats.morale.current <= 1 ||
+            stats.defense.current < region.values.Perigo ||
+            stats.population.current > stats.population.max)
+        }
+      />
     </>
   );
 }
@@ -259,7 +269,7 @@ const seeds = [
     "e há um custo|com atraso|por sorte|com ajuda|com uma surpresa|e surge uma pista",
   ],
 ];
-export function FieldGuide() {
+export function FieldGuide({ cid, uid }: { cid: string; uid: string }) {
   const [tab, show] = useState(0),
     [table, pick] = useState(0),
     [method, set] = useState(0),
@@ -275,14 +285,26 @@ export function FieldGuide() {
           </button>
         ))}
       </div>
-      <div hidden={tab !== 0}>
+      <div className="as-page" hidden={tab !== 0}>
         <AssimilationEventDeck
           guide={eventGuide}
           onDraw={() => {
             check("");
             roll(undefined);
           }}
-          onChoose={async (card) => check(card.code)}
+          onChoose={async (card) => {
+            await logSecretDiceRoll(cid, {
+              rollerUid: uid,
+              rollerName: "Assimilador",
+              system: "assimilacao",
+              rollType: "assim_event",
+              label: card.title,
+              summary: card.category,
+              outcome: "event",
+              details: { card: card.code },
+            });
+            check(card.code);
+          }}
         />
         {event && (
           <>
@@ -325,6 +347,7 @@ export function FieldGuide() {
               ))}
             </select>
             <button
+              className="as-sort"
               onClick={() => {
                 const a = coordinate(method),
                   b = coordinate(method);
