@@ -167,10 +167,10 @@ export const CAMPAIGN_THEMES: ThemeCatalogEntry[] = [
     description: "Musgo, raízes e filamentos azul-petróleo sobre papel de campo escuro.",
     swatchBg: "#090e0b",
     swatchSurface: "#121613",
-    swatchPrimary: "#d99b26",
-    swatchSecondary: "#52b788",
+    swatchPrimary: "#70cbd3",
+    swatchSecondary: "#9e2a2b",
     fontLabel: "Cormorant",
-    defaultBackdrop: "/images/themes/assimilacao.jpg",
+    defaultBackdrop: "/images/assimilacao/artes/arte-35.webp",
   },
   {
     id: "etmos-mural", name: "Muro de Brasilis", category: "Etmos",

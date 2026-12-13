@@ -155,10 +155,10 @@ export default function Tray({
     if (
       !startedAuto.current &&
       request?.autoRoll &&
-      request.skillKey === kind &&
       d &&
-      skillBonus(d, kind) > 0 &&
-      !proezas
+      ((request.attributeKey === kind && attributes.some(a => a === kind)) ||
+        (request.etmosCast?.success && kind === "Conjuração") ||
+        (request.skillKey === kind && skillBonus(d, kind) > 0 && !proezas))
     ) {
       startedAuto.current = true;
       void submit();
@@ -283,7 +283,7 @@ export default function Tray({
         </button>
       </header>
       <div ref={scroll} className="et-studio chronicle-scroll ed-scroll">
-        {cast ? (
+        {cast && !last ? (
           <>
             <DiceStage
               dice={cast.dice}
@@ -295,6 +295,7 @@ export default function Tray({
               caption={cast.summary}
             />
             <p role="status">{cast.summary}</p>
+            {error && <p role="alert">{error}</p>}
             <button
               onClick={() => {
                 setCast(undefined);
@@ -528,6 +529,7 @@ export default function Tray({
                       disabled={busy || !!last}
                       checked={contest}
                       onChange={(e) => {
+                        setCast(undefined);
                         setLast(null);
                         setContest(e.target.checked);
                       }}
@@ -587,6 +589,7 @@ export default function Tray({
             )}
             {last && (
               <div className="ed-result" aria-live="polite">
+                {cast && <p role="status">{cast.summary}</p>}
                 <DiceStage
                   dice={last.roll.dice}
                   total={last.roll.total}
@@ -672,6 +675,7 @@ export default function Tray({
                             top,
                           );
                         });
+                        setCast(undefined);
                         setLast(null);
                         setRecorded(true);
                       } catch (e) {
@@ -687,6 +691,7 @@ export default function Tray({
                   <button
                     disabled={busy}
                     onClick={() => {
+                      setCast(undefined);
                       setLast(null);
                       choose(null);
                       resetView();
@@ -731,6 +736,7 @@ export default function Tray({
                   <button
                     disabled={busy}
                     onClick={(event) => {
+                      setCast(undefined);
                       setLast(null);
                       setKind(setup.kind);
                       choose(null);

@@ -202,14 +202,14 @@
   --bg-surface: #121613;
   --bg-surface-elevated: #1a201b;
   --bg-sidebar: rgb(9 14 11 / 94%);
-  --accent: #d99b26;
-  --accent-hover: #eab03e;
-  --accent-foreground: #120d05;
-  --accent-muted: #f3c874;
-  --accent-soft: rgb(217 155 38 / 18%);
-  --border: rgb(132 204 22 / 14%);
-  --border-strong: rgb(132 204 22 / 32%);
-  --text-primary: #e6dfcc;
+  --accent: #70cbd3;
+  --accent-hover: #99dce1;
+  --accent-foreground: #111615;
+  --accent-muted: #a6dfe1;
+  --accent-soft: rgb(38 148 166 / 18%);
+  --border: rgb(156 187 184 / 14%);
+  --border-strong: rgb(156 187 184 / 32%);
+  --text-primary: #eae4d7;
   --text-secondary: #c4c7b4;
   --text-muted: #929c86;
   --font-display: var(--font-cormorant), Georgia, serif;
@@ -217,18 +217,24 @@
   --radius-card: 4px 12px 6px 10px;
   --radius-control: 3px 8px 4px 6px;
   --radius-badge: 3px 8px 4px 6px;
-  --bg-pattern: radial-gradient(ellipse at 50% 22%, rgb(217 155 38 / 6%), transparent 60%);
+  --bg-pattern: radial-gradient(ellipse at 50% 22%, rgb(38 148 166 / 6%), transparent 60%);
 }
 
 [data-theme="assimilacao-overgrown"],
 [data-edition="assimilacao"],
+[data-assim-shell],
 .assim-sheet {
+  --assim-cut: polygon(0 12%, 6% 3%, 41% 5%, 42% 0, 96% 3%, 100% 0, 99% 50%, 100% 88%, 94% 97%, 68% 95%, 66% 100%, 3% 96%, 0 100%, 1% 61%);
+  --assim-blood-ink: #8b2626;
+  --assim-oil: #154450;
+  --assim-olive: #5e6648;
+  --assim-bone: #d8d2c5;
   --assim-moss: #77b279;
   --assim-spore: #b4c789;
-  --assim-amber: #d99b26;
-  --assim-rust: #c4553d;
-  --assim-blood: #c4553d;
-  --assim-teal: #8fb996;
+  --assim-amber: #70cbd3;
+  --assim-rust: #c65959;
+  --assim-blood: #c65959;
+  --assim-teal: #2896a6;
 }
 
 /* Reading voice for encyclopedia articles */

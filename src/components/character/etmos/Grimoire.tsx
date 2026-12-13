@@ -13,6 +13,7 @@ import {
   type Phrase,
 } from "@/lib/systems/etmos";
 import { contextual, defaults, alive, totemic } from "@/lib/systems/etmosModules";
+import { WordBanner } from "./Mural";
 import { vocabulary, complements, codeOf, skills, composeWords } from "@/lib/systems/etmosLexicon";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { rollEtmos } from "@/lib/dice/etmos";
@@ -104,6 +105,7 @@ export function Grimoire({
     b = d.objects.includes(object) ? object : d.objects[0] || "";
   const extra = complements.slice(0, d.level).flat();
   const suffix = parts.filter((item) => extra.includes(item) || d.traits.includes(item));
+  const [impact,setImpact]=useState("");
   const [derived, setDerived] = useState("");
   const target = d.objects.includes(derived) ? derived : "";
   const composed = composeWords(a, b, suffix, target);
@@ -254,8 +256,10 @@ export function Grimoire({
         },
       );
       if (!mounted.current) return;
+      if (magic && result.effect) setImpact(words);
       requestDiceRoll({
         characterId: id, characterName: name, label: words, etmosMagic: magic,
+        ...(magic && result.effect ? {attributeKey: "Conjuração", autoRoll: true} : {}),
         etmosCast: {dice: dice?.dice ?? [], summary: message, success: result.effect},
       });
       setStatus(message);
@@ -292,9 +296,7 @@ export function Grimoire({
               ) : null,
             )}
           </div>
-      <h3 key={words} className="et-phrase">
-        {words}
-      </h3>
+          <WordBanner example={words} terms={[a,b,...suffix,target].filter(Boolean)} live />
           <div className="et-cols">
             {[d.actions, d.objects].map((terms, i) => (
               <label key={i}>
@@ -593,6 +595,7 @@ export function Grimoire({
       {editable && (
         <>
           <div className="et-row ez-cast">
+            {impact && <strong aria-hidden className="ez-impact" onAnimationEnd={()=>setImpact("")}>{impact}</strong>}
             <button
               className="et-mark"
               disabled={

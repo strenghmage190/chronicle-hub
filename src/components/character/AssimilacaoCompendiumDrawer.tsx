@@ -3,7 +3,6 @@
 import { MutationCard } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
-import { CatalogFilter } from "@/components/compendium/CatalogFilter";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AssimilacaoMutationCatalogEntry,
@@ -23,6 +22,7 @@ interface AssimilacaoCompendiumDrawerProps {
   onClose: () => void;
   campaignId?: string;
   mode: AssimilacaoCompendiumMode;
+  xp?: number;
   ownedTraitNames: string[];
   ownedMutationNames: string[];
   canEdit: boolean;
@@ -41,6 +41,7 @@ export function AssimilacaoCompendiumDrawer({
   open,
   onClose,
   mode,
+  xp,
   ownedTraitNames,
   ownedMutationNames,
   canEdit,
@@ -116,10 +117,10 @@ export function AssimilacaoCompendiumDrawer({
   if (!open) return null;
 
   return (
-    <SheetCatalogPanel system="assimilacao" title="Compêndio de Assimilação"
+    <SheetCatalogPanel system="assimilacao" title={xp !== undefined && activeTab === "traits" ? `Características · ${xp} XP livres` : "Compêndio de Assimilação"}
       search={search} onSearch={setSearch} onClose={onClose}
       placeholder={activeTab === "traits" ? "Buscar característica ou requisito" : "Buscar assimilação, carta ou efeito"}>
-        <div className="space-y-3 border-b border-[var(--border)] px-4 py-3">
+        <div className="af-catalog-tabs space-y-3 border-b border-[var(--border)] px-4 py-3">
           <div className="flex gap-2">
             <button
               type="button"
@@ -153,7 +154,12 @@ export function AssimilacaoCompendiumDrawer({
 
           {activeTab === "traits" ? (
             <div className="flex flex-wrap gap-1.5">
-              <CatalogFilter label="Pré-requisito" values={traits.map(t => t.requirement)} value={requirement} onChange={setRequirement}/>
+              <select aria-label="Pré-requisito" className="min-h-11 w-full bg-[var(--bg-base)] px-2 text-sm"
+                value={requirement} onChange={e=>setRequirement(e.target.value)}>
+                <option value="">Todos os pré-requisitos</option>
+                {[...new Set(traits.map(t => t.requirement).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true}))
+                  .map(name=><option key={name}>{name}</option>)}
+              </select>
               {(["all" as const, ...[...new Set(traits.map(t => t.cost))].sort((a, b) => a - b)]).map((c) => (
                 <button
                   key={String(c)}
@@ -230,11 +236,11 @@ export function AssimilacaoCompendiumDrawer({
                         <span className="text-xs font-bold text-[var(--text-primary)]">
                           {trait.name}
                         </span>
-                        <span className="rounded-md border border-amber-500/40 bg-amber-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                          {trait.cost} pt{trait.cost > 1 ? "s" : ""}
+                        <span className="rounded-md border border-cyan-500/40 bg-cyan-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+                          {trait.cost} XP
                         </span>
                         {trait.isHomebrew ? (
-                          <span className="rounded-md border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                          <span className="rounded-md border border-cyan-500/40 bg-cyan-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">
                             Homebrew
                           </span>
                         ) : null}
@@ -251,13 +257,13 @@ export function AssimilacaoCompendiumDrawer({
                     {canEdit && trait.visible ? (
                       <button
                         type="button"
-                        disabled={owned}
+                        disabled={owned || (xp !== undefined && xp < trait.cost)}
                         onClick={() => onAddTrait(trait)}
                         className={cn(
                           "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                           owned
                             ? "border border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]"
-                            : "btn-accent"
+                            : "af-purchase"
                         )}
                       >
                         {owned ? (
@@ -266,7 +272,7 @@ export function AssimilacaoCompendiumDrawer({
                           </>
                         ) : (
                           <>
-                            <Plus className="h-3 w-3" /> Adicionar
+                            {xp !== undefined && xp < trait.cost ? "Sem XP" : <> <Plus className="h-3 w-3" /> {xp === undefined ? "Adicionar" : "Comprar"}</>}
                           </>
                         )}
                       </button>
@@ -288,7 +294,7 @@ export function AssimilacaoCompendiumDrawer({
                           "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                           owned
                             ? "border border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]"
-                            : "btn-accent"
+                            : "af-collect"
                         )}
                       >
                         {owned ? (

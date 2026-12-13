@@ -464,10 +464,38 @@ describe("wizardRules", () => {
       sobrevivencia: 0,
     };
 
+    const story = {
+      name: "Clara", generation: "Colapso", event: "Enchente", occupation: "Bióloga",
+      personalPurpose1: "Voltar", personalPurpose2: "Encontrar Ana",
+      packageId: "desbravador", kitValid: true,
+    };
+    const valid = {
+      ...story, instincts: baseInstincts, knowledges: baseKnowledges, practices: basePractices,
+      selectedTraits: [], determinationLevel: 9, hasAdvancedStage: false,
+    };
+
+    it("exige origens, dois propósitos pessoais e o pacote mesmo ao retomar um rascunho", () => {
+      const result = validateAssimilacaoCreation({
+        ...valid, name: " ", event: "", occupation: " ", personalPurpose2: " voltar ", packageId: "",
+      });
+      expect(Object.keys(result.stepErrors)).toEqual(["concepcao", "origens", "propositos", "equipamentos"]);
+      expect(validateAssimilacaoCreation({ ...valid, personalPurpose2: "" }).isValid).toBe(false);
+      expect(validateAssimilacaoCreation({ ...valid, kitValid: false }).isValid).toBe(false);
+      expect(validateAssimilacaoCreation(valid)).toMatchObject({ isValid: true, xpRemaining: 7 });
+    });
+
+    it("revalida requisitos da mesa e custos oficiais sem confiar no custo do rascunho", () => {
+      const custom = { id: "local", name: "Guia", cost: 1, requirement: "Geografia 2+", description: "" };
+      expect(validateAssimilacaoCreation({ ...valid, selectedTraits: [custom] }).isValid).toBe(false);
+      const official = { ...custom, id: "agricultor", cost: 0 };
+      expect(validateAssimilacaoCreation({ ...valid, selectedTraits: [official] }).xpRemaining).toBe(6);
+      expect(validateAssimilacaoCreation({ ...valid, selectedTraits: [official, official] }).isValid).toBe(false);
+    });
+
     it("accepts valid Assimilação character and Estágio Avançado 8/2", () => {
       expect(
         validateAssimilacaoCreation({
-          instincts: baseInstincts,
+          ...story, instincts: baseInstincts,
           knowledges: baseKnowledges,
           practices: basePractices,
           selectedTraits: [
@@ -481,7 +509,7 @@ describe("wizardRules", () => {
 
     it("purchases Aptitude improvements sequentially using the starting XP", () => {
       const base = {
-        instincts: baseInstincts,
+        ...story, instincts: baseInstincts,
         knowledges: baseKnowledges,
         practices: basePractices,
         selectedTraits: [],
@@ -498,20 +526,20 @@ describe("wizardRules", () => {
 
     it("checks official trait prerequisites against the final Aptitude ratings", () => {
       const input = {
-        instincts: baseInstincts,
+        ...story, instincts: baseInstincts,
         knowledges: { ...baseKnowledges, geografia: 0, medicina: 1 },
         practices: basePractices,
         selectedTraits: [{ id: "agricultor", name: "Agricultor", cost: 1, requirement: "Geografia 1+", description: "" }],
         determinationLevel: 9,
         hasAdvancedStage: false,
       };
-      expect(validateAssimilacaoCreation(input).stepErrors.propositos).toContain("Agricultor exige Geografia 1+.");
+      expect(validateAssimilacaoCreation(input).stepErrors.caracteristicas).toContain("Agricultor exige Geografia 1+.");
       expect(validateAssimilacaoCreation({ ...input, aptitudeUpgrades: { geografia: 1 } }).isValid).toBe(true);
     });
 
     it("rejects XP overflow and aptitude > 2", () => {
       const res = validateAssimilacaoCreation({
-        instincts: baseInstincts,
+        ...story, instincts: baseInstincts,
         knowledges: { ...baseKnowledges, biologia: 3, erudicao: 0 },
         practices: basePractices,
         selectedTraits: [
@@ -523,7 +551,7 @@ describe("wizardRules", () => {
       });
       expect(res.isValid).toBe(false);
       expect(res.stepErrors.aptidoes?.length).toBeGreaterThan(0);
-      expect(res.stepErrors.propositos?.length).toBeGreaterThan(0);
+      expect(res.stepErrors.caracteristicas?.length).toBeGreaterThan(0);
     });
   });
 

@@ -73,14 +73,31 @@ export function WordPreview({ data }: { data: Etmos }) {
   const object = data.objects.at(-1);
   const trait = data.traits.at(-1);
   const example = action && object ? composeWords(action, object, trait ? [trait] : [], "").words : "";
+  return <WordBanner example={example} terms={[action, object, trait]} />;
+}
+export function WordBanner({
+  example,
+  terms,
+  live = false,
+}: {
+  example: string;
+  terms: (string | undefined)[];
+  live?: boolean;
+}) {
   return (
     <div className="bv-words">
       <FireSerpent />
       <div>
-        <p>{example ? "Prévia das últimas cartas" : "Combine uma função e um objeto."}</p>
+        <p>
+          {example
+            ? live
+              ? "Palavra de poder"
+              : "Prévia das últimas cartas"
+            : "Combine uma função e um objeto."}
+        </p>
         <output>
           {example && <strong key={example}>{example}</strong>}
-          <span>{[action, object, trait].map((term) => (term ? codeOf(term) : "—")).join(" · ")}</span>
+          <span>{terms.map((term) => (term ? codeOf(term) : "—")).join(" · ")}</span>
         </output>
       </div>
     </div>
@@ -219,6 +236,33 @@ export function Proof({ d, player, ready }: { d: Etmos; player: string; ready: b
     </section>
   );
 }
+export function PosterCover({
+  name,
+  concept,
+  avatar,
+  world,
+}: {
+  name: string;
+  concept: string;
+  avatar: string | null;
+  world: string;
+}) {
+  return (
+    <div className="print-cover">
+      <div className="print-line">
+        <Star size={15} fill="currentColor" /> Brasilis · Orador 01 <Star size={15} fill="currentColor" />
+      </div>
+      <img className="print-art" src={avatar || "/images/etmos/tucano.svg"} alt="" />
+      <h3>{name.trim() || "Novo orador"}</h3>
+      {concept && <p>{concept}</p>}
+      <strong>{world}</strong>
+    </div>
+  );
+}
+export function StampIcon({ term }: { term: string }) {
+  const Icon = symbols[term] ?? BookOpen;
+  return <Icon size={20} aria-hidden />;
+}
 export function Poster({
   d,
   name,
@@ -245,15 +289,7 @@ export function Poster({
   ].filter(Boolean);
   return (
     <article className={"print-poster" + (full ? " print-full" : "")}>
-      <div className="print-cover">
-        <div className="print-line">
-          <Star size={15} fill="currentColor" /> Brasilis · Orador 01 <Star size={15} fill="currentColor" />
-        </div>
-        <img className="print-art" src={avatar || "/images/etmos/tucano.svg"} alt="" />
-        <h3>{name.trim() || "Novo orador"}</h3>
-        {concept && <p>{concept}</p>}
-        <strong>{d.world}</strong>
-      </div>
+      <PosterCover {...{ name, concept, avatar, world: d.world }} />
       <div className="print-info">
         <div className="print-line">
           {attributes.map((a) => (

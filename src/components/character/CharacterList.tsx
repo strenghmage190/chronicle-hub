@@ -31,6 +31,8 @@ import type { CharacterData } from "@/lib/v5/types";
 
 const Enrollment = dynamic(() => import("./etmos/Enrollment"));
 
+const Infectados = dynamic(() => import("./Infectados"));
+
 export function CharacterList() {
   const { campaign, member } = useCampaign();
   return <Roster key={JSON.stringify([campaign.id,member.uid,member.role])} />;
@@ -113,7 +115,9 @@ function Roster() {
   }, [characters, user?.uid]);
 
   return <>
-    {campaignSystem === "etmos" ? <Enrollment characters={active} campaignId={campaign.id}
+    {campaignSystem === "assimilacao" ? <Infectados campaignId={campaign.id} uid={user?.uid} master={isStoryteller}
+      characters={characters} loading={loading} create={creation.button.onClick} pending={creation.pending}
+      download={downloadMySheets} exporting={exporting} /> : campaignSystem === "etmos" ? <Enrollment characters={active} campaignId={campaign.id}
       uid={user?.uid} master={isStoryteller} proezas={campaign.etmosProezas}
       loading={loading} exporting={exporting} download={downloadMySheets}
       create={(fast, index) => {setManuscript(index); setQuick(fast); creation.button.onClick();}} /> : (

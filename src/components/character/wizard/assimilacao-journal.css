@@ -1,0 +1,184 @@
+.ritual-studio[data-edition="assimilacao"] {
+  --bg-base: #101715;
+  --bg-surface: #18221f;
+  --accent: #d8d2c5;
+  --edition-on-accent: #191910;
+  --aj-blood: #b03a37;
+  --aj-sea: #287381;
+  --aj-human: #efa89b;
+  --aj-parasite: #99cfd0;
+  --aj-light: #96bc78;
+  --border: #e8e2d22b;
+  --border-strong: #e8e2d254;
+  --text-primary: #f3eddf;
+  --text-secondary: #d5d8c9;
+  --text-muted: #b2bcad;
+  background: var(--bg-base);
+  font-family: var(--font-inter), sans-serif;
+
+  &[data-act="propositos"] { --aj-light: #ffca79; }
+  &::before {
+    background: linear-gradient(180deg, #1017155c, #101715eb 76%), #10171566;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: radial-gradient(ellipse at 38% 0%, currentColor, transparent 57%);
+    color: var(--aj-light);
+    opacity: .26;
+    transition: color 300ms cubic-bezier(.22,1,.36,1);
+  }
+  .studio-heading { margin-bottom: .6rem; }
+  &:has(.aj-page) .studio-heading { text-align: center; }
+  &:has(.aj-page) .studio-heading h2 {
+    font: 600 .76rem var(--font-jetbrains), monospace;
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  &:has(.aj-page) .studio-heading p { display: none; }
+  .studio-card { background: #101715de; border: 1px solid var(--border); border-radius: var(--radius-card); }
+  .studio-card-content { padding-top: .75rem; }
+  .studio-card-content .studio-identity { flex-direction: row; text-align: left; }
+  .studio-identity > img { width: 4rem; height: 5rem; border-radius: var(--radius-card); }
+  .studio-card, .studio-main { overflow-wrap: anywhere; }
+  .studio-checklist button, .studio-mobile-card, .studio-segments button, .studio-exit, .ritual-disclose {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .studio-next { color: #181d15; background: var(--accent); }
+  .studio-controls { gap: .4rem; }
+  .studio-actions { align-items: center; }
+  .studio-identity p { white-space: normal; }
+}
+
+.studio-main .aj-page {
+  position: relative;
+  margin: auto;
+  max-width: 52rem;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 1.35rem;
+  color: var(--text-secondary);
+  font-size: .9rem;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -2rem 0 auto;
+    height: 10rem;
+    background-image: radial-gradient(circle, #ffe1a2 1px, transparent 2px),
+                      radial-gradient(circle, #f3e8bd 1px, transparent 1.5px);
+    background-size: 137px 93px, 213px 77px;
+    mask-image: linear-gradient(transparent, black 40%, transparent);
+    opacity: .45;
+    pointer-events: none;
+    animation: aj-drift 8s ease-out both;
+  }
+  h3 {
+    text-align: center;
+    font-size: clamp(2rem, 4.2vw, 3.5rem);
+    line-height: 1.04;
+    color: var(--text-primary);
+    text-wrap: balance;
+  }
+  legend { font-size: .96rem; margin-bottom: .8rem; color: var(--text-primary); }
+  label { display: block; min-width: 0; }
+  button { min-height: 44px; cursor: pointer; }
+  .input-dark {
+    width: 100%;
+    min-height: 46px;
+    background: #10171570;
+    margin-top: .35rem;
+    border-radius: var(--radius-control);
+    font-size: 1rem;
+  }
+  .input-dark::placeholder { color: var(--text-muted); }
+}
+.aj-pair, .aj-records {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 1rem;
+}
+.aj-pair, .aj-records { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.studio-main .aj-records > div {
+  background: #e8e2d2;
+  color: #364335;
+  padding: 1.15rem;
+  border-radius: 2px;
+  &::before {
+    content: "";
+    display: block;
+    height: 7rem;
+    background: center 55% / cover url(/images/assimilacao/artes/arte-04.webp);
+    filter: sepia(.35);
+    margin-bottom: 1rem;
+  }
+  &:last-child::before { background-image: url(/images/assimilacao/artes/arte-01.webp); }
+  > p:first-child { color: #834337; font-size: .77rem; margin-bottom: .8rem; }
+  label, .input-dark, .aj-ideas button { color: #273527; }
+  :is(input, textarea).input-dark { color: #273527; background: #faf7ef; border-color: #818574; }
+  .input-dark::placeholder { color: #615f55; }
+  :focus-visible { outline-color: #813722; }
+  .aj-ideas { margin-bottom: 1rem; }
+}
+.aj-ideas, .aj-status { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.aj-ideas button, .aj-status button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .84rem;
+  color: var(--accent);
+  &:hover { text-decoration: underline; }
+}
+.aj-status button {
+  padding-inline: .75rem;
+  border: 1px solid var(--border-strong);
+  &[aria-pressed="true"] { background: var(--accent); color: #101715; font-weight: bold; }
+}
+.aj-status span { flex: 1 1 15rem; }
+.aj-rule { border-left: 2px solid var(--accent); padding: .65rem 1rem; background: #10171588; }
+.aj-seeds {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 11rem;
+  background: linear-gradient(var(--border-strong),var(--border-strong)) center / 100% 1px no-repeat;
+  i { width: .65rem; height: .65rem; border: 1px solid var(--accent); border-radius: 70% 10%; background: var(--bg-base); }
+  i[data-grown="true"] { background: var(--accent); }
+}
+@keyframes aj-drift {
+  from { transform: translateY(2rem); opacity: 0; }
+  to { transform: translateY(-1rem); opacity: .35; }
+}
+[data-fx="off"] .aj-page::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .aj-page::before { animation: none; }
+  .ritual-studio[data-edition="assimilacao"]::after { transition: none; }
+}
+@media (max-width: 720px) {
+  .aj-pair, .aj-records { grid-template-columns: minmax(0,1fr); }
+  .studio-main .aj-page { gap: 1rem; }
+  .aj-seeds { display: none; }
+  .ritual-studio[data-edition="assimilacao"] {
+    .studio-bar-inner > div:first-child { display: none; }
+    .studio-footer-inner, .studio-actions { gap: .35rem; }
+    .studio-controls { flex-wrap: wrap; gap: .25rem; }
+    .studio-controls [role="status"] { max-width: 4.3rem; font-size: .72rem; }
+    .studio-segments button { padding-inline: .5rem; }
+    .studio-exit { padding-inline: .35rem; display: grid; place-items: center; }
+    .studio-main { padding-top: 1rem; }
+    .studio-mobile-card { max-width: 6rem; }
+    .studio-next, .studio-back { padding-inline: .5rem; }
+  }
+}
+
+@media (max-width: 720px) {
+  .ritual-studio[data-edition="assimilacao"] {
+    .studio-actions > [role="status"] { flex-basis: 100%; }
+    .studio-mobile-card { flex-shrink: 0; }
+  }
+}

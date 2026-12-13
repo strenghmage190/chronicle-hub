@@ -41,6 +41,9 @@ import type { CharacterData } from "@/lib/v5/types";
 import { SheetCockpitLayout } from "../shared/SheetCockpitLayout";
 import { SecretNotesPanel } from "../SecretNotesPanel";
 import { Editor } from "./Editor";
+import { PosterCover, StampIcon } from "./Mural";
+import { EssencePrint } from "./Cordel";
+import "./sheet-scenes.css";
 import { Meters } from "./Meters";
 import { Familiar, Study } from "./Modules";
 import { Workshop } from "./Workshop";
@@ -225,16 +228,11 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   const { state } = fatigueInfo(d, proezas);
   const speaker = (
     <div className="et-studio">
-      {char.avatarUrl && <img className="et-portrait" alt="" src={char.avatarUrl} />}
-      <small>
-        {d.world} / NÍVEL {d.level}
-      </small>
-      <h2>{char.name}</h2>
-      <p>
-        {char.concept} · {char.playerName}
-      </p>
-      <strong className="ez-defense">DF {defense(d)} · Defesa física</strong>
-      <p>{d.origins.join(" · ")}</p>
+      <div className="ez-cover">
+        <PosterCover world={d.world} avatar={char.avatarUrl || null} name={char.name} concept={[char.concept,char.playerName].filter(Boolean).join(" · ")} />
+        <strong title="Defesa física"><small>Defesa física</small>{defense(d)}</strong>
+        <b>Nível {d.level}</b>
+      </div>
       {d.totem && <p className="ez-totem">Totem · {d.totem}</p>}
       <div className="ez-condition">
         <b>Fadiga · {state}</b>
@@ -274,10 +272,10 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
           key={k}
           data-best={d[k] === Math.max(...attributes.map((a) => d[a]))}
           disabled={!editable}
-          onClick={() => roll(k)}
+          onClick={() => roll(k, "", undefined, false, true)}
           title={"Rolar " + k}
         >
-          {k} <b>{d[k]}</b>
+          <EssencePrint attribute={k} />{k} <b>{d[k]}</b>
           {editable && <span>Rolar</span>}
         </button>
       ))}
@@ -300,11 +298,12 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         />
       )}
       {proezas && <p>{d.rudiments.join(" · ")}</p>}
+      {d.origins.length>0 && <div className="ez-stamps">{d.origins.map((k,i)=><span key={k+i}><StampIcon term={k}/>{k}</span>)}</div>}
       <div className="ez-badges">
         {[...new Set(skills(d))].map((k) =>
           !skillBonus(d, k) && !["Comunicação de intenção", "Rituais de adivinhação"].includes(k) ? (
             <button className="ez-effect" aria-haspopup="dialog" key={k} onClick={() => setEffect(k)}>
-              {k} <span aria-hidden>ⓘ</span>
+              <StampIcon term={k}/>{k} <span aria-hidden>ⓘ</span>
             </button>
           ) : (
             <button
@@ -317,7 +316,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
               }
             >
               {k}
-              {skillBonus(d, k) ? " +" + skillBonus(d, k) : ""}
+              {skillBonus(d, k) ? <b>+{skillBonus(d, k)}</b> : null}
             </button>
           ),
         )}

@@ -36,7 +36,10 @@ interface WizardShellProps {
   canSubmit?: boolean;
   submitting?: boolean;
   submitLabel?: string;
+  headerAction?: ReactNode;
   secondaryAction?: ReactNode;
+  previousAction?: () => void;
+  footerStatus?: ReactNode;
   atmosphere?: CSSProperties;
   nextLabel?: string;
   nextAction?: {label:string; disabled:boolean; run:()=>void};
@@ -89,7 +92,10 @@ export function WizardShell({
   onToggleHouseRules,
   canSubmit = true,
   submitting = false,
+  headerAction,
   secondaryAction,
+  previousAction,
+  footerStatus,
   nextLabel,
   nextAction,
   atmosphere,
@@ -120,14 +126,14 @@ export function WizardShell({
   const previousAct = useRef<{ id: string; index: number } | undefined>(undefined);
   useLayoutEffect(() => {
     const previous = previousAct.current;
-    const current = open && system === "vtm_v5" && mode === "guided" ? act : undefined;
+    const current = open && (system === "vtm_v5" || system === "assimilacao") && mode === "guided" ? act : undefined;
     previousAct.current = current ? { id: current, index: stepIndex } : undefined;
     const stage = main.current;
     if (!stage || !previous || !current || previous.id === current) return;
     setMobilePreviewOpen(false);
     stage.scrollTo({ top: 0, behavior: "instant" });
     stage.focus({ preventScroll: true });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (stage.closest('[data-fx="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const distance = stepIndex > previous.index ? 6 : -6;
     const timing = { duration: 200, easing: "cubic-bezier(.2,.65,.3,1)" };
     const animation = stage.animate([{ opacity: .86 }, { opacity: 1 }], timing);
@@ -140,7 +146,7 @@ export function WizardShell({
   const previewCard = useRef<HTMLElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!previewPulse || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!previewPulse || main.current?.closest('[data-fx="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animations = [previewCard.current?.querySelector(".blood-portrait"), previewButton.current].map(
       target => target?.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }),
     );
@@ -176,6 +182,14 @@ export function WizardShell({
     ? steps.findIndex((s) => (stepErrors?.[s.id]?.length ?? 0) > 0)
     : -1;
   const issues = ruleErrors.length ? ruleErrors : warnings;
+  function switchScene(run: () => void) {
+    setMobilePreviewOpen(false);
+    run();
+    requestAnimationFrame(() => {
+      main.current?.scrollTo(0, 0);
+      main.current?.focus({ preventScroll: true });
+    });
+  }
   function navigate(index: number) {
     setMobilePreviewOpen(false);
     onStepChange(index);
@@ -215,6 +229,7 @@ export function WizardShell({
             <h1>{title}</h1>
           </div>
           <div className="studio-controls">
+            {headerAction}
             {supportsScene && !immersive && <button ref={sceneToggle} className="studio-exit" type="button" aria-label="Mostrar ato em tela inteira"
               onClick={() => { setMobilePreviewOpen(false); setShowFrame(false); requestAnimationFrame(() => main.current?.focus()); }}>
               <Maximize2 size={18} aria-hidden="true"/>
@@ -336,6 +351,7 @@ export function WizardShell({
         </aside>
       </div>
       <footer className="studio-footer" data-dev-indicator={process.env.NODE_ENV === "development" || undefined}>
+        {footerStatus}
         <div className="studio-footer-inner">
           <button
             ref={previewButton}
@@ -362,10 +378,10 @@ export function WizardShell({
               type="button"
               disabled={submitting}
               onClick={() =>
-                guided && stepIndex > 0 ? navigate(stepIndex - 1) : onClose()
+                previousAction ? switchScene(previousAction) : guided && stepIndex > 0 ? navigate(stepIndex - 1) : onClose()
               }
             >
-              {guided && stepIndex > 0 ? "Voltar" : "Cancelar"}
+              {previousAction || (guided && stepIndex > 0) ? "Voltar" : "Cancelar"}
             </button>
             <button
               className="studio-next"
@@ -377,7 +393,7 @@ export function WizardShell({
                 ((!guided || last) && !canSubmit)
               }
               onClick={() =>
-                nextAction ? nextAction.run() : guided && !last ? navigate(stepIndex + 1) : onSubmit()
+                nextAction ? (system === "assimilacao" ? switchScene(nextAction.run) : nextAction.run()) : guided && !last ? navigate(stepIndex + 1) : onSubmit()
               }
             >
               {submitting

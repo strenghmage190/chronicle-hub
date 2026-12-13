@@ -1,3 +1,5 @@
+import { meetsAssimilacaoTraitRequirement } from "./assimilacaoRequirements";
+export { meetsAssimilacaoTraitRequirement };
 import { loreClans, purchaseTotals } from "../v5/domainPurchases";
 import {
   V5_FREE_SPECIALTY_SKILLS,
@@ -12,6 +14,8 @@ import {
 import { ASSIMILACAO_TRAITS_CATALOG } from "@/lib/compendium/assimilacao";
 import { validateV20Priorities } from "@/lib/compendium/vtm-v20";
 import {
+  ASSIMILACAO_EQUIPMENT_PACKAGES,
+  ASSIMILACAO_GENERATIONS,
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
   ASSIMILACAO_PRACTICES,
@@ -1028,6 +1032,14 @@ export function getAssimilacaoAptitudeXp(base: number, extraDots: number): numbe
 }
 
 export interface ValidateAssimilacaoCreationInput {
+  name: string;
+  generation: string;
+  event: string;
+  occupation: string;
+  personalPurpose1: string;
+  personalPurpose2: string;
+  packageId: string;
+  kitValid: boolean;
   instincts: Record<AssimilacaoInstinctKey, number>;
   knowledges: Record<AssimilacaoKnowledgeKey, number>;
   practices: Record<AssimilacaoPracticeKey, number>;
@@ -1047,27 +1059,29 @@ export interface AssimilacaoValidationResult extends WizardValidationResult {
   expectedDetermination: number;
 }
 
-export function meetsAssimilacaoTraitRequirement(
-  requirement: string | undefined,
-  ratings: Map<string, number>,
-): boolean {
-  if (!requirement?.trim()) return true;
-  return requirement.split(" e ").every((clause) => {
-    const match = clause.match(/^(.+) (\d+)\+$/);
-    return (
-      Boolean(match) &&
-      match![1]
-        .split(" ou ")
-        .some((label) => (ratings.get(label.trim()) ?? 0) >= Number(match![2]))
-    );
-  });
-}
-
 export function validateAssimilacaoCreation(
   input: ValidateAssimilacaoCreationInput
 ): AssimilacaoValidationResult {
   const errors: string[] = [];
   const stepErrors: Record<string, string[]> = {};
+
+  // Livro Base, pp. 75–79. A mesa pode definir os coletivos antes da primeira sessão.
+  if (!input.name.trim()) addStepError(stepErrors, errors, "concepcao", "Informe o nome do Infectado.");
+  if (!ASSIMILACAO_GENERATIONS.some(g => g === input.generation)) {
+    addStepError(stepErrors, errors, "concepcao", "Escolha uma geração.");
+  }
+  if (!input.event.trim() || !input.occupation.trim()) {
+    addStepError(stepErrors, errors, "origens", "Defina o evento marcante e a ocupação.");
+  }
+  const purposes = [input.personalPurpose1, input.personalPurpose2].map(text => text.trim().toLocaleLowerCase("pt-BR"));
+  if (!purposes[0] || !purposes[1] || purposes[0] === purposes[1]) {
+    addStepError(stepErrors, errors, "propositos", "Defina dois propósitos pessoais diferentes.");
+  }
+  if (!ASSIMILACAO_EQUIPMENT_PACKAGES.some(pack => pack.id === input.packageId)) {
+    addStepError(stepErrors, errors, "equipamentos", "Escolha um pacote inicial.");
+  } else if (!input.kitValid) {
+    addStepError(stepErrors, errors, "equipamentos", "Ajuste o espaço no corpo e na mochila.");
+  }
 
   // Instintos
   const instinctSpent = ASSIMILACAO_INSTINCTS.reduce(
@@ -1086,7 +1100,7 @@ export function validateAssimilacaoCreation(
   }
   for (const inst of ASSIMILACAO_INSTINCTS) {
     const val = input.instincts[inst.key] ?? 1;
-    if (val < 1 || val > ASSIMILACAO_INSTINCT_MAX_CREATION) {
+    if (!Number.isInteger(val) || val < 1 || val > ASSIMILACAO_INSTINCT_MAX_CREATION) {
       addStepError(
         stepErrors,
         errors,
@@ -1138,25 +1152,32 @@ export function validateAssimilacaoCreation(
     ...ASSIMILACAO_INSTINCTS.map(({ key, label }) => [label, input.instincts[key]] as const),
     ...aptitudes.map(({ key, label, base = 0 }) => [label, base + (input.aptitudeUpgrades?.[key] ?? 0)] as const),
   ]);
+  const seen = new Set<string>();
+  let traitsCostTotal = 0;
   for (const trait of input.selectedTraits) {
-    const requirement = ASSIMILACAO_TRAITS_CATALOG.find(({ id }) => id === trait.id)?.requirement;
+    const { requirement, cost } = ASSIMILACAO_TRAITS_CATALOG.find(({ id }) => id === trait.id) ?? trait;
+    if (seen.has(trait.id) || !Number.isInteger(cost) || cost < 0) {
+      addStepError(stepErrors, errors, "caracteristicas", `Remova e selecione novamente ${trait.name}.`);
+    } else {
+      traitsCostTotal += cost;
+    }
+    seen.add(trait.id);
     if (!meetsAssimilacaoTraitRequirement(requirement, ratings)) {
-      addStepError(stepErrors, errors, "propositos", `${trait.name} exige ${requirement}.`);
+      addStepError(stepErrors, errors, "caracteristicas", `${trait.name} exige ${requirement}.`);
     }
   }
 
-  const traitsCostTotal = input.selectedTraits.reduce((sum, t) => sum + Math.max(0, t.cost || 0), 0);
   const xpRemaining = ASSIMILACAO_STARTING_XP - traitsCostTotal - aptitudeXp;
   if (aptitudeXp > ASSIMILACAO_STARTING_XP) {
     addStepError(stepErrors, errors, "aptidoes", `As melhorias de Aptidões custam ${aptitudeXp} XP. Você começa com 7 XP.`);
   } else if (xpRemaining < 0) {
-    addStepError(stepErrors, errors, "propositos", `Características e melhorias de Aptidões custam ${traitsCostTotal + aptitudeXp} XP. Você começa com 7 XP.`);
+    addStepError(stepErrors, errors, "caracteristicas", `Características e melhorias de Aptidões custam ${traitsCostTotal + aptitudeXp} XP. Você começa com 7 XP.`);
   }
 
   // Cabo de Guerra
   const startingDetermination = Math.max(1, Math.min(9, input.startingDeterminationLevel ?? 9));
   const expectedDetermination = startingDetermination - Number(input.hasAdvancedStage);
-  if (input.determinationLevel !== expectedDetermination) {
+  if (!Number.isInteger(input.determinationLevel) || input.determinationLevel !== expectedDetermination) {
     addStepError(
       stepErrors,
       errors,

@@ -22,10 +22,10 @@ const SPORE_PARTICLES = [
 ];
 
 const STAGES = [
-  { id: 1, src: "/images/assimilacao/scenes/stage-1-shelter.webp" },
-  { id: 2, src: "/images/assimilacao/scenes/stage-2-overgrown.webp" },
-  { id: 3, src: "/images/assimilacao/scenes/stage-3-mycelium.webp" },
-  { id: 4, src: "/images/assimilacao/scenes/stage-4-apex.webp" },
+  { id: 1, src: "/images/assimilacao/artes/arte-20.webp" },
+  { id: 2, src: "/images/assimilacao/artes/arte-32.webp" },
+  { id: 3, src: "/images/assimilacao/artes/arte-33.webp" },
+  { id: 4, src: "/images/assimilacao/artes/arte-37.webp" },
 ];
 
 function getActiveStage(level: number): number {
@@ -35,26 +35,13 @@ function getActiveStage(level: number): number {
   return 4;
 }
 
-function getVineHeightPercent(level: number): number {
-  if (level <= 0) return 0;
-  if (level <= 2) return 28;
-  if (level <= 5) return 100;
-  if (level <= 8) return 100;
-  return 100;
-}
-
-/**
- * Camada ambiental viva de 4 estágios com crossfade suave (1.1s) conforme a
- * Assimilação sobe e a Determinação atual cai, sem cortes retos nem linhas artificiais.
- */
 export function AssimilationLivingVines({
   assimilationLevel,
   determinationPoints = 5,
   enabled,
 }: AssimilationLivingVinesProps) {
   const activeStage = getActiveStage(assimilationLevel);
-  const vineHeight = getVineHeightPercent(assimilationLevel);
-  const showSpores = enabled && assimilationLevel >= 6;
+  const showSpores = enabled && assimilationLevel > 0;
   const showPulse = enabled && assimilationLevel >= 9;
   const detLow = enabled && determinationPoints > 0 && determinationPoints <= 2;
   const detZero = enabled && determinationPoints === 0;
@@ -62,7 +49,7 @@ export function AssimilationLivingVines({
   return (
     <div
       aria-hidden="true"
-      className="assim-vines-layer no-print pointer-events-none absolute inset-0 z-[1] overflow-hidden bg-[#090e0b]"
+      className="assim-vines-layer no-print pointer-events-none fixed inset-0 z-[1] overflow-hidden bg-[#090e0b]"
     >
       {/* 4 Estágios de Fundo em Crossfade Suave */}
       {STAGES.map((stage) => {
@@ -91,28 +78,6 @@ export function AssimilationLivingVines({
         }}
       />
 
-      {/* Vinhas emergindo organicamente da base com máscara gradiente suave (zero corte reto) */}
-      {enabled && assimilationLevel > 0 ? (
-        <div
-          className="absolute inset-x-0 bottom-0 transition-[height,opacity] duration-1000 ease-out"
-          style={{
-            height: `${vineHeight}%`,
-            opacity: Math.min(0.75, 0.24 + assimilationLevel * 0.05),
-            maskImage:
-              activeStage >= 2 ? "linear-gradient(to right,black,transparent 22%,transparent 78%,black)" : "linear-gradient(to top,black,transparent)",
-            WebkitMaskImage:
-              activeStage >= 2 ? "linear-gradient(to right,black,transparent 22%,transparent 78%,black)" : "linear-gradient(to top,black,transparent)",
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/assimilacao/scenes/vines-frame-overlay.png"
-            alt=""
-            className="h-full w-full object-cover object-bottom mix-blend-screen"
-          />
-        </div>
-      ) : null}
-
       {/* Reação em tempo real à Determinação baixa / zerada */}
       {detLow || detZero ? (
         <div
@@ -127,7 +92,7 @@ export function AssimilationLivingVines({
 
       {/* Esporos Bioluminescentes (Nível 6+) */}
       {showSpores
-        ? SPORE_PARTICLES.map((p, idx) => (
+        ? SPORE_PARTICLES.slice(0,assimilationLevel).map((p, idx) => (
             <span
               key={idx}
               className="assim-spore-dot absolute bottom-0 rounded-full"
@@ -136,8 +101,8 @@ export function AssimilationLivingVines({
                   left: p.left,
                   width: `${p.size}px`,
                   height: `${p.size}px`,
-                  background: idx % 2 === 0 ? "#84cc16" : "#52b788",
-                  boxShadow: "0 0 8px rgba(132, 204, 22, 0.75)",
+                  background: idx % 2 === 0 ? "#dac593" : "#78bbc0",
+                  boxShadow: "0 0 8px rgba(81, 158, 161, 0.75)",
                   "--spore-dur": p.dur,
                   "--spore-delay": p.delay,
                 } as CSSProperties

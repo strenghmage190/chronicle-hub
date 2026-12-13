@@ -1,0 +1,71 @@
+// Guia de mesa, Livro Base pp. 256–261. Ouros segue as faixas 0–1, 2 e 3–4.
+const threats: Record<string, [string, string, string]> = {
+  "A♦": ["O grupo busca domínio.", "Procuram materiais.", "Precisam de aliados."],
+  "2♦": ["Procuram um aliado.", "O alvo é um dos Infectados.", "O alvo é um inimigo do grupo."],
+  "3♦": ["Expansão territorial.", "Rivalidade entre comunidades.", "Passagem com saques."],
+  "4♦": ["Coletam informações.", "Buscam aliados com cautela.", "Esperam uma vantagem."],
+  "5♦": ["Predadores em bando.", "Herbívoros em fuga.", "Pequenos animais curiosos."],
+  "6♦": ["Exigem tudo e são hostis.", "Querem os bens do grupo.", "Há espaço para diálogo."],
+  "7♦": ["Rejeitam os Assimilados.", "Veneram a Assimilação.", "Missionários de outra tradição."],
+  "8♦": ["Pilhagem.", "Recrutamento.", "Captura de habitantes."],
+  "9♦": ["Seguem um mapa de tesouro.", "Procuram um fugitivo.", "Observam os refúgios."],
+  "10♦": ["A máquina vaga sem direção.", "Busca outros veículos.", "Avança rumo ao refúgio."],
+  "J♦": [
+    "Porte de leão · neutralizar com 6 sucessos.",
+    "Porte de elefante · 9 sucessos.",
+    "Porte de baleia · 12 sucessos.",
+  ],
+  "Q♦": ["Cobram recursos.", "Precisam de combustível.", "Aceitam trabalho."],
+  "K♦": [
+    "Pesquisadores querem espécimes.",
+    "Oferecem talismãs por informações.",
+    "Tentam converter os Infectados.",
+  ],
+};
+const hooks: Record<string, string> = {
+  "A♥": "Incêndio em uma construção do próximo refúgio. Salvar a estrutura abre um conflito.",
+  "2♥": "Viagens interrompidas. Role 1d12. Cada Pressão derruba uma construção próxima.",
+  "3♥": "Busquem abrigo. Use as Pressões de 1d12 para avaliar a exposição até a recuperação.",
+  "4♥": "Role 1d12. Por Pressão, reduza em um a qualidade dos itens expostos.",
+  "5♥": "Role 1d12. Adaptação causa dano aos expostos. Pressão reduz as reservas de comida.",
+  "6♥": "No próximo conflito, as trepadeiras forçam o uso de Reação como Instinto principal.",
+  "7♥": "Granizo ameaça estruturas frágeis. Quem fica exposto sofre 1d10 por rodada.",
+  "8♥": "Guarde o evento. Ao usá-lo, visão ou audição falha por três turnos.",
+  "9♥": "Role 1d12. Cada símbolo reduz recursos e produção a céu aberto em um ponto.",
+  "10♥": "Desloque temporariamente um nível de Determinação para Assimilação para todos.",
+  "J♥": "A ventania compromete a audição. Testes afetados perdem um dado.",
+  "Q♥": "Role 4d10 para determinar a duração. Busquem abrigo e avaliem danos às estruturas.",
+  "K♥": "Calor ou frio. Os símbolos de 1d12 indicam a duração em cenas.",
+  "A♠": "Gaste os pontos restantes de Assimilação. Quanto maior o gasto, mais clara a visão do passado ou futuro.",
+  "2♠": "O refúgio se divide sobre a confiança em quem tem Assimilação elevada.",
+  "3♠": "Os Infectados podem conversar mentalmente a até 100 m por um tempo.",
+  "4♠": "Nesta sessão, o teste também permite comprar uma mutação de alguém com quem houve contato.",
+  "5♠": "Nesta sessão, acrescente uma Singular do bioma a cada compra de cartas.",
+  "6♠": "Um Infectado tem vislumbres involuntários do passado de outro.",
+  "7♠": "Até o fim da sessão, detectem Assimilados em um raio de 5 m por nível de Assimilação.",
+  "8♠": "Todos recuperam um nível de Determinação e reduzem a Assimilação na mesma medida.",
+  "9♠": "Alguém imita a aparência de uma pessoa conhecida para enganar o grupo.",
+  "10♠": "Faça o teste só com 1d10. Escolha as mutações agora e preserve o cabo de guerra.",
+  "J♠": "Uma forma de vida extraordinária inspira Clareza de Propósito.",
+  "Q♠": "Uma voz distante usa um Infectado para transmitir uma pista.",
+  "K♠": "Um Infectado é confundido com outra pessoa que manifesta a mesma mutação.",
+  "A♣": "Os refúgios da região produzem o dobro de alimentos neste mês.",
+  "2♣": "A praga reduz animais ou plantas em um ponto aqui e nas regiões vizinhas.",
+  "3♣": "Um poço revela um lugar promissor para fundar outro refúgio.",
+  "4♣": "Escolha um recurso natural. Suas reservas locais se esgotaram.",
+  "5♣": "Aumente Recursos naturais em um nível.",
+  "6♣": "Pistas apontam para um refúgio abandonado que ainda pode ter reservas.",
+  "7♣": "Defesa cai um ponto. Reparar a falha exige cinco pontos de obra.",
+  "8♣": "Um carregamento perdido atrai o interesse de outras comunidades.",
+  "9♣": "Enquanto a criatura permanecer, aumente Perigo e Contaminação em um.",
+  "10♣": "Viajantes vendem remédios e roupas marcados por outro refúgio.",
+  "J♣": "Resíduos da criatura podem atrair dois pontos de Animais.",
+  "Q♣": "Petróleo atrai exploradores. Sem fartura de biomassa, Recursos naturais sobe um nível.",
+  "K♣": "Um viajante propõe abrir rotas comerciais entre as comunidades.",
+};
+export function eventGuide(code: string, count?: number) {
+  const options = threats[code];
+  if (!options) return hooks[code];
+  if (count !== undefined) return options[count < 2 ? 0 : count === 2 ? 1 : 2];
+  return options.map((text, i) => ["0–1", "2", "3–4"][i] + " · " + text).join(" ");
+}

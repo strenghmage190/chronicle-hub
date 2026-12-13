@@ -8,7 +8,7 @@ const HEALTH_EFFECT_SUMMARY: Record<number, string> = {
   5: "Sem penalidade · Repouso 8 h",
   4: "−1 Sucesso · 1 semana",
   3: "−1 Sucesso · 1 semana",
-  2: "Incapaz de agir · −2 Sucessos",
+  2: "−2 Sucessos · 1 Determinação para agir",
   1: "Inconsciente · 2 Adaptações",
 };
 

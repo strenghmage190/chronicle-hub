@@ -1,21 +1,7 @@
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { useRef, useState } from "react";
 
-const ranks = [
-  "A",
-  "2",
-  "3",
-  "4",
-  "5",
-  "6",
-  "7",
-  "8",
-  "9",
-  "10",
-  "J",
-  "Q",
-  "K",
-];
+const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 const eventSuits = [
   {
     suit: "hearts",
@@ -114,7 +100,14 @@ const deck = eventSuits.flatMap((group) =>
   })),
 );
 
-export function AssimilationEventDeck({ onChoose, disabled = false }: {
+export function AssimilationEventDeck({
+  onChoose,
+  disabled = false,
+  guide,
+  onDraw,
+}: {
+  guide?: (code: string) => string;
+  onDraw?: () => void;
   onChoose?: (event: (typeof deck)[number]) => Promise<void>;
   disabled?: boolean;
 } = {}) {
@@ -139,53 +132,100 @@ export function AssimilationEventDeck({ onChoose, disabled = false }: {
     }
   }
   function draw() {
+    onDraw?.();
     const available = [...deck];
     setHand(
-      Array.from(
-        { length: 3 },
-        () =>
-          available.splice(Math.floor(Math.random() * available.length), 1)[0],
-      ),
+      Array.from({ length: 3 }, () => available.splice(Math.floor(Math.random() * available.length), 1)[0]),
     );
     setChosen("");
     setError("");
   }
   return (
     <section className="space-y-2">
-      <button type="button" className="btn-ghost-glass min-h-11 rounded-lg px-3 text-sm" disabled={busy || disabled} onClick={draw}>
+      <button
+        type="button"
+        className="as-draw btn-ghost-glass min-h-11 rounded-lg px-3 text-sm"
+        disabled={busy || disabled}
+        onClick={draw}
+      >
         Sacar três cartas de evento
       </button>
-      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-      <div className="arcana-grid" aria-live="polite">
-        {hand
-          .filter((card) => !chosen || card.code === chosen)
-          .map((card) => (
-            <CollectibleArcanaCard
-              key={card.code}
-              theme={{ system: "assimilacao", suit: card.suit }}
-              title={card.title}
-              inscription={card.code}
-              subtitle={card.category}
-              art={card.symbol}
-              actions={
-                chosen ? (
-                  "Evento escolhido"
-                ) : (
-                  <button
-                    type="button"
-                    className="codex-filter min-h-11"
-                    disabled={busy || disabled}
-                    onClick={() => void choose(card)}
-                  >
-                    Escolher evento
-                  </button>
-                )
-              }
-            >
-              Livro Base · pp. {card.pages}
-            </CollectibleArcanaCard>
-          ))}
-      </div>
+      {error && (
+        <p role="alert" className="text-sm text-rose-300">
+          {error}
+        </p>
+      )}
+      {guide ? (
+        <div className="as-event-slots" aria-live="polite">
+          {[0, 1, 2].map((i) => {
+            const card = hand[i];
+            if (!card || (chosen && chosen !== card.code))
+              return (
+                <div key={i} className="as-card-back" aria-hidden>
+                  <span>A</span>
+                </div>
+              );
+            return (
+              <div className="as-card" key={card.code} data-suit={card.suit}>
+                <b>{card.code}</b>
+                <strong>{card.title}</strong>
+                <button
+                  type="button"
+                  aria-label={"Escolher evento · " + card.title}
+                  disabled={!!chosen || busy || disabled}
+                  onClick={() => void choose(card)}
+                >
+                  {chosen ? "Escolhido" : "Escolher"}
+                </button>
+              </div>
+            );
+          })}
+          {hand.length > 0 && !chosen && (
+            <details>
+              <summary>Consultar efeitos</summary>
+              {hand.map((c) => (
+                <p key={c.code}>
+                  <b>
+                    {c.code} · {c.title}
+                  </b>
+                  {guide(c.code)} · pp. {c.pages}
+                </p>
+              ))}
+            </details>
+          )}
+        </div>
+      ) : (
+        <div className="arcana-grid" aria-live="polite">
+          {hand
+            .filter((card) => !chosen || card.code === chosen)
+            .map((card) => (
+              <CollectibleArcanaCard
+                key={card.code}
+                theme={{ system: "assimilacao", suit: card.suit }}
+                title={card.title}
+                inscription={card.code}
+                subtitle={card.category}
+                art={card.symbol}
+                actions={
+                  chosen ? (
+                    "Evento escolhido"
+                  ) : (
+                    <button
+                      type="button"
+                      className="codex-filter min-h-11"
+                      disabled={busy || disabled}
+                      onClick={() => void choose(card)}
+                    >
+                      Escolher evento
+                    </button>
+                  )
+                }
+              >
+                Livro Base · pp. {card.pages}
+              </CollectibleArcanaCard>
+            ))}
+        </div>
+      )}
     </section>
   );
 }

@@ -1,0 +1,40 @@
+.inf-vitals {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: #eee9de;
+  font-variant-numeric: tabular-nums;
+}
+.inf-vitals > div,
+.inf-vitals strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.inf-vitals b {
+  margin-left: auto;
+}
+.inf-vitals [data-band] {
+  background: #4e583c;
+  padding: 4px 7px;
+}
+.inf-vitals [data-band="1"] {
+  background: #764528;
+}
+.inf-vitals [data-band="2"] {
+  background: #882625;
+}
+.inf-vitals i {
+  flex: 1;
+  background: #267e8e;
+  height: 8px;
+}
+.inf-vitals span {
+  display: block;
+  background: #ac383a;
+  height: 100%;
+}
+.inf-vitals [data-alert="true"] {
+  color: #ff9890;
+}

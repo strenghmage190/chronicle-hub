@@ -356,7 +356,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const renderSidebarBody = (isMobileDrawer = false) => (
     <div className="flex h-full flex-col">
       {/* Top: Campaign Switcher */}
-      <div className="space-y-2.5 border-b border-[var(--border)] p-3.5">
+      <div data-shell-masthead className="space-y-2.5 border-b border-[var(--border)] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <CampaignSwitcher
@@ -628,6 +628,8 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   return (
     <div
       data-theme={effectiveTheme}
+      data-campaign-shell=""
+      data-assim-shell={campaign.system === "assimilacao" || undefined}
       data-etmos-shell={campaign.system === "etmos" || undefined}
       data-creating={creating || undefined}
       className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"
@@ -649,11 +651,16 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       <aside data-shell-menu
         className={cn(
           "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
+          // The fixed Assimilação scenery covers the viewport, including the icon rail.
+          campaign.system === "assimilacao" && isCharacterSheetRoute && "md:z-[var(--z-sticky)]",
           sidebarCollapsed ? "w-16" : "w-[264px]"
         )}
       >
         {sidebarCollapsed ? (
-          <div className="flex h-full flex-col items-center justify-between py-3">
+          <div className={cn(
+            "flex h-full flex-col items-center justify-between py-3",
+            campaign.system === "assimilacao" && "chronicle-scroll overflow-y-auto [&>button]:shrink-0"
+          )}>
             <div className="flex flex-col items-center gap-2">
               <button
                 type="button"

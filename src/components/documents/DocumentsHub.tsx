@@ -270,6 +270,7 @@ export function DocumentsHub() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
       <CampaignHero
+        fieldCover="documents"
         title="Documentos Descobertos"
         epigraph="Acervo de evidências, cartas e dossiês sincronizados com o Arquivo-Ecdise."
         stats={stats}

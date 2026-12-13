@@ -34,7 +34,7 @@ export function CampaignSwitcher({
 
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
-  const themeMeta = getThemeMeta(campaign.theme);
+  const themeMeta = getThemeMeta(campaign.system === "assimilacao" ? "assimilacao-overgrown" : campaign.theme);
   const initial = campaign.name.trim().slice(0, 2).toUpperCase() || "CH";
 
   useEffect(() => {
@@ -208,7 +208,7 @@ export function CampaignSwitcher({
                 <span className="font-mono-num inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
                   {campaign.inviteCode}
                   {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="copy-confirmed h-3.5 w-3.5 text-emerald-400" />
                   ) : (
                     <Copy className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                   )}
