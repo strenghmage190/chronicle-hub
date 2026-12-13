@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import { AssimilationEventDeck } from "./AssimilationEventDeck";
 import { confirmAssimilation } from "@/lib/firebase/confirmAssimilation";
-import { rollCost, selectionTotals, healthPenalty, type AssimilationTray } from "@/lib/dice/pendingAssimilation";
+import { rollCost, selectionTotals, healthLevel, healthPenalty, type AssimilationTray } from "@/lib/dice/pendingAssimilation";
 import { usePendingAssimilation } from "./usePendingAssimilation";
 import { useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { DiceFace } from "@/components/dice/DiceFace";
@@ -231,6 +231,11 @@ function StandardDiceDrawer({
 
   // Assimilação controls
   const sheetId = currentSheet?.id;
+  const currentRoute = useParams<{ characterId?: string }>();
+  const dock = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (campaign.system === "assimilacao") dock.current?.focus({preventScroll:true});
+  }, [campaign.system, rollRequest?.seq]);
   const sheet = useMemo(() => currentSheet && campaign.system === "assimilacao"
     ? { id: currentSheet.id, name: currentSheet.name, data: normalizeAssimilacaoData(currentSheet.systemData) }
     : null, [currentSheet, campaign.system]);
@@ -551,7 +556,7 @@ function StandardDiceDrawer({
         label: detail.label,
         byInstinct: !!detail.assimSecondInstinct, edition: 2,
         substitute: !!detail.assimSecondInstinct && !sheet?.data.assimilationPoints,
-        penalty: healthPenalty(sheet?.data),
+        penalty: healthPenalty(sheet?.data), critical: healthLevel(sheet?.data) === 1,
         res,
         confirmed: false,
         owner: currentSheet?.name || detail.characterName || rollerName,
@@ -1820,7 +1825,7 @@ function StandardDiceDrawer({
                     >
                       <div className="relative z-10 space-y-3">
                         {(() => {
-                          const { sucesso: sumS, adaptacao: sumA, pressao: sumP, damage } = selectionTotals(trayResult, assimKeptIndices);
+                          const { sucesso: sumS, adaptacao: sumA, pressao: sumP, damage, adapted } = selectionTotals(trayResult, assimKeptIndices);
                           const rolledPressure = trayResult.res.totalPressao;
                           const projected = trayResult.testOutcome?.projectedPressures ?? (sheet && !trayResult.confirmed && trayResult.isAssimilationTest
                             ? resolveAssimilationTestOutcome(sheet.data, { sucesso:sumS, adaptacao:sumA, pressao:sumP }).projectedPressures : undefined);
@@ -1836,12 +1841,21 @@ function StandardDiceDrawer({
                                 <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="adaptacao">
                                   <AssimilationGlyph kind="adaptacao" /> {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
                                 </span>
-                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="pressao">
+                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="pressao" title="1 menor · 2 relevante · 3 séria · 4 grave · 5 gravíssima · 6 devastadora">
                                   <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
                                 </span>
                               </div>
                               {trayResult.damage && <strong className="ar-total" aria-live="polite">{damage} de dano</strong>}
-                              {!!trayResult.penalty && <p className="text-center text-xs">Saúde · {trayResult.perseverance ? "Penalidade ignorada" : "−" + trayResult.penalty + " em Sucessos"}</p>}
+                              {!!trayResult.penalty && <div className="text-center text-xs">
+                                <p>Saúde · {adapted ? "Penalidade anulada com " + adapted + " de Adaptação"
+                                  : trayResult.perseverance ? "Penalidade ignorada"
+                                  : trayResult.critical ? "São necessárias 2 Adaptações para ter sucesso" : "−" + trayResult.penalty + " em Sucessos"}</p>
+                                {!trayResult.confirmed && !trayResult.perseverance && <button className="assim-cta-secondary mt-2"
+                                  disabled={rolling || (!adapted && sumA < (trayResult.critical ? 2 : 1))}
+                                  aria-pressed={!!adapted} onClick={()=>setTrayResult({...trayResult,adaptHealth:!adapted})}>
+                                  {adapted ? "Desfazer adaptação" : "Anular com " + (trayResult.critical ? "2 Adaptações" : "1 Adaptação")}
+                                </button>}
+                              </div>}
                               {trayResult.origin && <p className="text-center text-xs">Origem · {trayResult.origin === "ocupacao" ? "Ocupação" : "Evento marcante"} · +1 mantido</p>}
                               <p aria-live="polite" className="text-center text-[11px] text-[var(--text-muted)]">
                                 {trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : trayResult.keepAll ? "Todos os dados mantidos" : "Selecione os dados para manter"} · {assimKeptIndices.length}/{trayResult.res.keepCount}
@@ -1924,7 +1938,7 @@ function StandardDiceDrawer({
                                       <button
                                         type="button"
                                         className={cn(
-                                          "btn-ghost-glass w-full justify-start rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold",
+                                          "ar-clarity w-full px-2.5 py-1.5 text-left text-xs font-semibold",
                                           trayResult.clarity && "border-cyan-400/70 bg-cyan-500/20 text-cyan-100"
                                         )}
                                         disabled={rolling || !!trayResult.testOutcome || (!trayResult.clarity && !hasActivePurpose)}
@@ -1957,7 +1971,7 @@ function StandardDiceDrawer({
                                   </div>
                                   {trayResult.confirmed && sheet && !sheet.data.lostToAssimilation && !trayResult.testOutcome?.lostToAssimilation &&
                                     <AssimRollHand campaign={campaign.id} character={sheet.id} data={sheet.data} gm={isStoryteller}/>}
-                                  {trayResult.confirmed && sheet && !trayResult.testOutcome?.lostToAssimilation &&
+                                  {trayResult.confirmed && sheet && currentRoute?.characterId === sheet.id && !sheet.data.lostToAssimilation && !trayResult.testOutcome?.lostToAssimilation &&
                                     <button className="assim-cta-secondary" onClick={()=>{
                                       window.dispatchEvent(new CustomEvent("assim:archive", {detail:{campaign:campaign.id, character:sheet.id}}));
                                       closeTray();
@@ -1996,7 +2010,7 @@ function StandardDiceDrawer({
                                   {sumP > 0 && (
                                     <p className="text-rose-200">
                                       <strong className="text-rose-300">Coruja ({sumP} Press{sumP === 1 ? "ão" : "ões"}):</strong>{" "}
-                                      Complicação imediata ou custo narrativo para o Assimilador.
+                                      Consequência {["", "menor", "relevante", "séria", "grave", "gravíssima", "devastadora"][Math.min(sumP,6)]} · consulte o Assimilador.
                                     </p>
                                   )}
                                 </div>
@@ -2280,6 +2294,8 @@ function StandardDiceDrawer({
     >
       <section
         role="dialog"
+        ref={dock}
+        tabIndex={system === "assimilacao" ? -1 : undefined}
         aria-modal={system !== "assimilacao"}
         aria-label="Rolador de Dados e Feed da Mesa"
         data-edition={system==="beyonders"?undefined:system}

@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight, Diamond, Eye, Flame } from "lucide-react";
+import "./assim-tension.css";
 import { useId, useCallback, useEffect, useRef } from "react";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import type { AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
@@ -167,7 +169,7 @@ export function TensionWire({ determinationLevel }: { determinationLevel: number
     <svg viewBox="0 0 600 42" preserveAspectRatio="none" fill="none" strokeWidth="2" aria-hidden>
       <defs>
         <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="600">
-          <stop offset={split} stopColor="#e78168" />
+          <stop offset={split} stopColor="#e56b70" />
           <stop offset={split} stopColor="#62c6d0" />
         </linearGradient>
       </defs>
@@ -176,5 +178,52 @@ export function TensionWire({ determinationLevel }: { determinationLevel: number
         return `M${x} 21q30 -14 60 0M${x} 21q30 14 60 0M${x+18} 6l22 28m-22 -1l21 -26m-15 13l-4 -8 11 4 5 11 5 -2`;
       }).join(" ")} />
     </svg>
+  );
+}
+
+export function TensionScale({ determination: det, enabled, min=0, max=10, change }: {
+  determination:number; enabled:boolean; min?:number; max?:number; change:(value:number)=>void;
+}) {
+  const assim = 10 - det;
+  return (
+    <>
+        <div className="af-poles">
+          <span>
+            <Flame size={15} />
+            Determinação
+          </span>
+          <span>
+            Assimilação
+            <Eye size={16} />
+          </span>
+        </div>
+        <div className="af-score" role="group" aria-label="Níveis de Determinação e Assimilação">
+          <button
+            type="button"
+            disabled={!enabled || det <= min}
+            aria-label="Diminuir Determinação e aumentar Assimilação"
+            onClick={() => change(det - 1)}
+          >
+            <ChevronLeft size={21} />
+          </button>
+          <output aria-label="Equilíbrio">
+            <b>{det}</b>
+            <Diamond size={16} aria-hidden />
+            <b>{assim}</b>
+          </output>
+          <button
+            type="button"
+            disabled={!enabled || det >= max}
+            aria-label="Aumentar Determinação e diminuir Assimilação"
+            onClick={() => change(det + 1)}
+          >
+            <ChevronRight size={21} />
+          </button>
+        </div>
+        <div className="af-wire" aria-hidden="true">
+          <TensionWire determinationLevel={det} />
+          <i style={{ left: det * 10 + "%", animationDuration: 3.2 - assim * 0.2 + "s" }} />
+        </div>
+    </>
   );
 }

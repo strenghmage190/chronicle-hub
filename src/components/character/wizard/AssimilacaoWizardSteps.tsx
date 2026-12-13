@@ -49,7 +49,7 @@ import "./assimilacao-bench.css";
 import { startingKit, type ExtraMode } from "@/lib/systems/assimilacaoKit";
 import { HealthLadder, KitSelection, TrainingRow } from "./AssimilacaoTraining";
 import "./assimilacao-training.css";
-import { Heartbeat, FieldBanner, Notes, Registered, Symbology } from "./AssimilacaoScenes";
+import { TensionScale, TensionWire, Heartbeat, FieldBanner, Notes, Registered, Symbology } from "./AssimilacaoScenes";
 import "./assimilacao-scenes.css";
 
 interface AssimilacaoWizardStepsProps {
@@ -591,9 +591,9 @@ export function AssimilacaoWizardSteps({
           <span className="text-[var(--aj-human)]">▷ Det. {tugOfWar.determinationLevel}</span>
           <span className="text-[var(--aj-parasite)]">Ass. {tugOfWar.assimilationLevel} ◁</span>
         </div>
-        <div className="flex h-2.5 overflow-hidden rounded-full bg-black/60">
-          <div className="bg-[var(--aj-blood)]" style={{ width: `${tugOfWar.determinationLevel * 10}%` }} />
-          <div className="bg-[var(--aj-sea)]" style={{ width: `${tugOfWar.assimilationLevel * 10}%` }} />
+        <div className="af-wire" aria-hidden="true">
+          <TensionWire determinationLevel={tugOfWar.determinationLevel} />
+          <i style={{ left: tugOfWar.determinationLevel * 10 + "%" }} />
         </div>
       </div>
 
@@ -931,13 +931,9 @@ export function AssimilacaoWizardSteps({
         <section className="ak-sheet">
           {banner}
           <div className="ak-balance">
-            <button type="button" disabled={!canAdjustDetermination || determinationLevel <= minDetermination}
-              onClick={()=>setDeterminationLevel(determinationLevel-1)}>−1 Determinação</button>
-            <div aria-live="polite"><b>{tugOfWar.determinationLevel}</b> / <b>{tugOfWar.assimilationLevel}</b></div>
-            <button type="button" disabled={!canAdjustDetermination || determinationLevel >= maxDetermination}
-              onClick={()=>setDeterminationLevel(determinationLevel+1)}>+1 Determinação</button>
+            <TensionScale determination={tugOfWar.determinationLevel} enabled={canAdjustDetermination}
+              min={minDetermination} max={maxDetermination} change={setDeterminationLevel} />
           </div>
-          <div className="ak-thread" aria-hidden><i style={{width: determinationLevel*10+"%"}} /></div>
           <p>{canAdjustDetermination ? "Ajuste a divisão inicial da mesa." : "O Assimilador define a divisão inicial."} {hasAdvancedStage && "Estágio Avançado já aplicado."}</p>
           {tugOfWar.assimilationLevel > 1 && <p>Faça o teste de Assimilação na ficha para definir as mutações iniciais.</p>}
           <h4>Saúde · {healthPerLevel} por nível · {healthMax} no total</h4>

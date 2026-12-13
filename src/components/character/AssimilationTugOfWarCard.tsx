@@ -1,14 +1,9 @@
 "use client";
 
-import { TensionWire } from "./wizard/AssimilacaoScenes";
+import { TensionScale } from "./wizard/AssimilacaoScenes";
 import {
   AlertTriangle,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Diamond,
-  Flame,
-  Eye,
   RotateCcw,
   Sprout,
 } from "lucide-react";
@@ -127,43 +122,7 @@ export function AssimilationTugOfWarCard({
       )}
     >
       <div className="af-scale">
-        <div className="af-poles">
-          <span>
-            <Flame size={15} />
-            Determinação
-          </span>
-          <span>
-            Assimilação
-            <Eye size={16} />
-          </span>
-        </div>
-        <div className="af-score" role="group" aria-label="Níveis de Determinação e Assimilação">
-          <button
-            type="button"
-            disabled={!canEdit || det === 0}
-            aria-label="Diminuir Determinação e aumentar Assimilação"
-            onClick={() => onChangeDeterminationLevel(det - 1)}
-          >
-            <ChevronLeft size={21} />
-          </button>
-          <output aria-label="Equilíbrio">
-            <b>{det}</b>
-            <Diamond size={16} aria-hidden />
-            <b>{assim}</b>
-          </output>
-          <button
-            type="button"
-            disabled={!canEdit || det === 10}
-            aria-label="Aumentar Determinação e diminuir Assimilação"
-            onClick={() => onChangeDeterminationLevel(det + 1)}
-          >
-            <ChevronRight size={21} />
-          </button>
-        </div>
-        <div className="af-wire" aria-hidden="true">
-          <TensionWire determinationLevel={det} />
-          <i style={{ left: det * 10 + "%", animationDuration: 3.2 - assim * 0.2 + "s" }} />
-        </div>
+        <TensionScale determination={det} enabled={canEdit} change={onChangeDeterminationLevel} />
         <span title={stage.symptom} className={cn("af-stage", stage.tone)}>
           {stage.badge}
         </span>

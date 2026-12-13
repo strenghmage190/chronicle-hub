@@ -617,6 +617,8 @@
 
 /* O recorte fica na superfície para preservar o foco e as duas sombras. */
 @media screen {
+  .ar-dock .edition-dice[data-edition="assimilacao"] .assim-tray-body button.assim-cta-primary,
+  .assim-sheet dialog.af-dialog[open] button.af-primary,
   .assim-sheet .sheet-cockpit > header button.btn-accent,
   .assim-sheet .af-roll .af-row button:first-child,
   .ritual-studio[data-edition="assimilacao"][data-act] .studio-actions button.studio-next {
@@ -641,7 +643,7 @@
       clip-path: var(--assim-cut);
       filter: none;
     }
-    filter: drop-shadow(-3px -2px 0 #9e2a2b) drop-shadow(3px 2px 0 #2694a6);
+    filter: drop-shadow(-3px -2px 0 #9e2a2b) drop-shadow(3px 2px 0 #2694a6) drop-shadow(4px 4px 0 #050807);
     &:enabled:hover {
       color: #111615;
       background: transparent;
@@ -653,5 +655,32 @@
       &:enabled:hover { translate: -2px -2px; }
       &:enabled:active { translate: 1px 1px; }
     }
+  }
+}
+
+@media screen {
+  .assim-sheet .af-board :is(.af-mutations .btn-accent, .assim-hand-action, [data-panel="archive"] .btn-accent),
+  .af-catalog-tabs button, .ar-hand button,
+  button.af-purchase, button.af-collect,
+  [data-system="assimilacao"] :is(.arsenal-tab, .arsenal-chip), .arsenal-header[data-system="assimilacao"] ~ div button.btn-accent {
+    --strip: #154450;
+    --strip-edge: #2896a6;
+    border: 1px solid var(--strip-edge);
+    border-radius: 0;
+    background: var(--strip);
+    color: #eae4d7;
+    font-weight: 750;
+    letter-spacing: .025em;
+    text-transform: uppercase;
+    clip-path: var(--assim-cut, polygon(0 7%,97% 0,100% 89%,4% 100%));
+    box-shadow: inset 0 -2px var(--strip-edge);
+    &:is(.af-purchase, .af-catalog-tabs > div:first-child button:first-child,
+        .arsenal-tab, .arsenal-chip, .arsenal-header .btn-accent, .arsenal-header ~ div .btn-accent) {
+      --strip: #8b2626;
+      --strip-edge: #c44545;
+    }
+    &[aria-pressed="false"]:not(.btn-accent) { background:#192528; box-shadow:none; border-color:#456065; }
+    &:enabled:hover { background:color-mix(in srgb,var(--strip),white 12%); color:#fff; }
+    &:focus-visible { outline:2px solid #99e6ed; outline-offset:-4px; }
   }
 }

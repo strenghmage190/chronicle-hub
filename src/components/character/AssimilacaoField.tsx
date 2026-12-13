@@ -131,14 +131,14 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
       <dialog className="af-dialog" ref={dialog} aria-label="Clareza de propósito">
         <h3>Clareza de propósito</h3>
         <p>{purposes.find((p) => p.id === target)?.text}</p>
-        <button disabled={!canEdit || data.determinationLevel >= 10} onClick={() => finish()}>
+        <button className="af-primary" disabled={!canEdit || data.determinationLevel >= 10} onClick={() => finish()}>
           Recuperar 1 nível de Determinação
         </button>
         <p>Ou neutralize uma Pressão de uma Inoportuna.</p>
         {data.mutations
           .filter((m) => m.category === "inoportuna" && m.pressures > 0)
           .map((m) => (
-            <button key={m.id} disabled={!canEdit} onClick={() => finish(m.id)}>
+            <button className="af-primary" key={m.id} disabled={!canEdit} onClick={() => finish(m.id)}>
               {m.name} · {m.pressures} → {m.pressures - 1}
             </button>
           ))}
@@ -265,7 +265,7 @@ export function Evolution({ data, patch, canEdit, traits }: Props & { traits: ()
             uma mutação nesta sessão
           </label>
         )}
-        <button
+        <button className="af-primary"
           disabled={!canEdit || value >= 5 || cost > data.xpDisponivel || (group === "instincts" && !mutated)}
           onClick={() => patch((d) => advance(d, stat, mutated))}
         >
@@ -596,7 +596,7 @@ export function Pack({ data, patch, canEdit }: Props) {
             </label>
             <div className="af-row">
               <button
-                type="submit"
+                className="af-primary" type="submit"
                 disabled={adding === "body" ? body >= 3 : adding === "bag" && bag >= capacity}
               >
                 Adicionar equipamento

@@ -3,7 +3,6 @@
 import { MutationCard } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
-import { CatalogFilter } from "@/components/compendium/CatalogFilter";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AssimilacaoMutationCatalogEntry,
@@ -121,7 +120,7 @@ export function AssimilacaoCompendiumDrawer({
     <SheetCatalogPanel system="assimilacao" title={xp !== undefined && activeTab === "traits" ? `Características · ${xp} XP livres` : "Compêndio de Assimilação"}
       search={search} onSearch={setSearch} onClose={onClose}
       placeholder={activeTab === "traits" ? "Buscar característica ou requisito" : "Buscar assimilação, carta ou efeito"}>
-        <div className="space-y-3 border-b border-[var(--border)] px-4 py-3">
+        <div className="af-catalog-tabs space-y-3 border-b border-[var(--border)] px-4 py-3">
           <div className="flex gap-2">
             <button
               type="button"
@@ -155,7 +154,12 @@ export function AssimilacaoCompendiumDrawer({
 
           {activeTab === "traits" ? (
             <div className="flex flex-wrap gap-1.5">
-              <CatalogFilter label="Pré-requisito" values={traits.map(t => t.requirement)} value={requirement} onChange={setRequirement}/>
+              <select aria-label="Pré-requisito" className="min-h-11 w-full bg-[var(--bg-base)] px-2 text-sm"
+                value={requirement} onChange={e=>setRequirement(e.target.value)}>
+                <option value="">Todos os pré-requisitos</option>
+                {[...new Set(traits.map(t => t.requirement).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true}))
+                  .map(name=><option key={name}>{name}</option>)}
+              </select>
               {(["all" as const, ...[...new Set(traits.map(t => t.cost))].sort((a, b) => a - b)]).map((c) => (
                 <button
                   key={String(c)}
@@ -259,7 +263,7 @@ export function AssimilacaoCompendiumDrawer({
                           "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                           owned
                             ? "border border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]"
-                            : "btn-accent"
+                            : "af-purchase"
                         )}
                       >
                         {owned ? (
@@ -290,7 +294,7 @@ export function AssimilacaoCompendiumDrawer({
                           "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                           owned
                             ? "border border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]"
-                            : "btn-accent"
+                            : "af-collect"
                         )}
                       >
                         {owned ? (

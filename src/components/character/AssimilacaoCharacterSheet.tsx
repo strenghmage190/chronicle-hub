@@ -1561,6 +1561,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           .map((p) => (
             <button
               key={p.id}
+              className="af-primary"
               disabled={!canEdit}
               onClick={() => {
                 patchData((d) => clarity(d, p.id, offsetId));
@@ -1585,7 +1586,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               setCompendiumOpen(true);
             }}
           />
-          <button onClick={() => evolutionDialog.current?.close()}>Concluir</button>
+          <button className="af-primary" onClick={() => evolutionDialog.current?.close()}>Concluir</button>
         </dialog>
       )}
       <MutationMap

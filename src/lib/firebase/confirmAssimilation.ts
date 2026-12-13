@@ -21,7 +21,8 @@ export async function confirmAssimilation(
   function alreadyConfirmed(saved: DocumentData) {
     if (saved.rollerUid !== uid || saved.details?.characterId !== roll.sheetId ||
         saved.rollType !== "assimilacao_pool" || saved.details?.keepCount !== roll.res.keepCount ||
-        saved.details.pressao !== pressure || saved.details.clarity !== !!roll.clarity ||
+        saved.details.pressao !== pressure || (saved.details.healthAdaptations ?? 0) !== kept.adapted ||
+        (saved.details.origin ?? undefined) !== roll.origin || saved.details.clarity !== !!roll.clarity ||
         JSON.stringify(saved.details.keptIndices) !== JSON.stringify(indices)) {
       throw new Error("Esta rolagem já foi confirmada com outra seleção. Consulte o histórico.");
     }
@@ -67,6 +68,7 @@ export async function confirmAssimilation(
         keptIndices: indices, keepCount: roll.res.keepCount,
         sucesso: kept.sucesso, adaptacao: kept.adaptacao, pressao: pressure,
         characterId: roll.sheetId, symbolsSpendable: !roll.isAssimilationTest && !roll.damage,
+        ...(kept.adapted ? { healthAdaptations: kept.adapted } : {}),
         ...(roll.damage ? { damage: kept.damage } : {}),
         ...(roll.origin ? { origin: roll.origin } : {}),
         ...(roll.perseverance ? { perseverance: true } : {}),

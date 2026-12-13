@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dices } from "lucide-react";
 import type { DiceRollRequest } from "@/lib/dice/dispatch";
 import { rollAssimilacaoPool } from "@/lib/dice/engine";
-import { healthPenalty, type AssimilationTray } from "@/lib/dice/pendingAssimilation";
+import { healthLevel, healthPenalty, type AssimilationTray } from "@/lib/dice/pendingAssimilation";
 import {
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
@@ -25,6 +25,7 @@ type Setup = Pick<
   | "damage"
   | "isAssimilationTest"
   | "keepAll"
+  | "critical"
   | "penalty"
 >;
 
@@ -72,8 +73,9 @@ export function AssimRollForm({
   const count = pool.reduce((a, b) => a + b, 0);
   const base = data ? 1 + Number(effort) + Number(!!origin) : keep;
   const wanted = test ? base + Number(wild) : count;
-  const cost = test ? Number(effort) + Number(ignore) + (substitute ? 2 : 0) : 0;
   const penalty = test ? healthPenalty(data) : 0;
+  const critical = test && healthLevel(data) === 1;
+  const cost = test ? Number(effort) + Number(ignore || penalty === 2) + (substitute ? 2 : 0) : 0;
   const used =
     origin &&
     data &&
@@ -105,7 +107,8 @@ export function AssimRollForm({
       byInstinct: wild,
       substitute,
       origin,
-      perseverance: test && ignore,
+      perseverance: test && ignore && penalty < 2,
+      critical,
       damage,
       penalty,
       isAssimilationTest: ritual,
@@ -283,8 +286,13 @@ export function AssimRollForm({
               Empenho +1 · 1 ▶
             </label>
             <label>
-              <input type="checkbox" checked={ignore} onChange={(e) => setIgnore(e.target.checked)} />
-              Perseverança · 1 ▶
+              <input
+                type="checkbox"
+                disabled={penalty === 2}
+                checked={ignore || penalty === 2}
+                onChange={(e) => setIgnore(e.target.checked)}
+              />
+              {penalty === 2 ? "Agir · 1 ▶" : "Perseverança · 1 ▶"}
             </label>
             {!manual && (
               <label>
@@ -294,7 +302,10 @@ export function AssimRollForm({
             )}
           </div>
           {wild && <p>Sem apoio. Em ações simples, Adaptação não anula Pressão.</p>}
-          {!!penalty && <p>Saúde · {ignore ? "Penalidade ignorada" : "−" + penalty + " em Sucessos"}</p>}
+          {critical && <p>Incapacitação · requer 2 Adaptações para ter sucesso.</p>}
+          {!!penalty && (
+            <p>Saúde · {ignore && penalty === 1 ? "Penalidade ignorada" : "−" + penalty + " em Sucessos"}</p>
+          )}
         </>
       )}
       {error && <p role="alert">{error}</p>}

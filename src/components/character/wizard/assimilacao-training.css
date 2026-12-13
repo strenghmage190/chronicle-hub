@@ -1,6 +1,6 @@
 .ritual-studio[data-edition="assimilacao"][data-act]:not([data-act="concepcao"]) {
-  --sprout: #ead0a0;
-  --lamp: #a67237;
+  --sprout: #d8d2c5;
+  --lamp: #5e6648;
   .studio-landscape { opacity: .65; }
   &::after { opacity: .32; transition: opacity .3s, color .3s; }
   &:is([data-act="revisao"],[data-act="caracteristicas"]) {
@@ -74,18 +74,13 @@
 @keyframes ak-rank { from { opacity:.6; transform:translateY(2px); } }
 .ak-formula { text-align:center; padding:.35rem .7rem; color:#d8d2c5; font-size:.84rem; }
 .ak-balance {
-  display:flex; align-items:center; justify-content:space-between; gap:.5rem; text-align:center;
-  button { border-bottom:1px solid var(--border-strong); }
-  div { font:600 clamp(1.45rem,3vw,2.25rem) var(--font-jetbrains),monospace; white-space:nowrap; }
-  b:first-child { color:var(--aj-human); }
-  b:last-child { color:var(--aj-parasite); }
-}
-.ak-thread {
-  height:.7rem;
-  background:var(--aj-sea);
-  border-radius:50%;
-  overflow:hidden;
-  i { display:block; height:100%; background:var(--aj-blood); transition:width .25s; }
+  --af-red: #eea1a2;
+  --af-teal: #89d5d9;
+  --af-rule: #91b4b56b;
+  padding: 1rem;
+  background: #0c1518;
+  border-block: 1px solid var(--af-rule);
+  text-align: center;
 }
 .ak-health {
   details { border-top:1px solid var(--border); color:#cad997; }

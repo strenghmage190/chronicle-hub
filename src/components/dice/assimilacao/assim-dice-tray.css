@@ -621,8 +621,8 @@
 }
 
 .assim-result-dice[data-selected="true"] .assim-die[aria-pressed="false"]:not(:hover, :focus-visible) {
-  opacity: .35;
-  filter: saturate(.2);
+  opacity: .8;
+  filter: none;
 }
 .assim-result-dice .assim-die[aria-pressed="true"] {
   box-shadow: inset 0 -3px var(--assim-amber);
@@ -847,3 +847,13 @@
   line-height: 1.5;
   & p { margin-block: 6px; font-size: 14px; }
 }
+
+.ar-dock .ar-clarity {
+  background: #154450;
+  border: 1px solid #2896a6;
+  color: #eae4d7;
+  clip-path: var(--assim-cut);
+  &:disabled { opacity:.65; }
+  &[aria-pressed="true"] { background: #5e6648; }
+}
+.ar-dock .edition-dice:focus { outline: 1px solid #2896a6; }
