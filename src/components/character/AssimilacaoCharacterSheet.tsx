@@ -1005,7 +1005,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const archive = (
     <>
       <div className="af-row af-switch no-print" role="group" aria-label="Arquivo biológico">
-        <button aria-pressed={!showTraits} onClick={() => setShowTraits(false)}>
+        <button className="af-parasite" aria-pressed={!showTraits} onClick={() => setShowTraits(false)}>
           Mutações ({activeMutations.length})
         </button>
         <button aria-pressed={showTraits} onClick={() => setShowTraits(true)}>
@@ -1354,7 +1354,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   );
   const pack = (
     <>
-      <div className="af-row no-print">
+      <div className="af-row af-bookmarks no-print">
         {["Mochila", "Diário de campo", "Segredos"].map((label) => (
           <button key={label} aria-pressed={notebook === label} onClick={() => setNotebook(label)}>
             {label}

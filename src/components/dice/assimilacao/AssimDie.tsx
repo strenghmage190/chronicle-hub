@@ -42,11 +42,11 @@ const casts = {
   },
 };
 
-export function AssimDie({ type, children }: { type: AssimilacaoDieType; children: ReactNode }) {
+export function AssimDie({ type, children, index }: { type: AssimilacaoDieType; children: ReactNode; index?: number }) {
   const id = useId();
   const { rim, face, cuts } = casts[type];
   return (
-    <span className="ar-cast" data-type={type} aria-hidden>
+    <span className="ar-cast" data-type={type} style={index === undefined ? undefined : { "--delay": index * 45 + "ms" } as React.CSSProperties} aria-hidden>
       <svg viewBox="0 0 100 100" className="ar-shell" strokeLinejoin="round">
         <defs>
           <linearGradient id={id} x2=".35" y2="1">

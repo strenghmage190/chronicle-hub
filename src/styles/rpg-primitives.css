@@ -684,3 +684,67 @@
     &:focus-visible { outline:2px solid #99e6ed; outline-offset:-4px; }
   }
 }
+
+/* O seletor no documento inclui bandejas e diálogos em portais. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  html:not([data-fx=off]):not(:has([data-fx=off])) {
+    & :is(.assim-sheet,.as-desk,.edition-dice[data-edition=assimilacao],.ritual-studio[data-edition=assimilacao],.af-dialog,.af-catalog-tabs,.as-owls)
+      :is(.af-row,.af-nav,.af-tools,.af-dialog,.as-row,.ar-setup,.as-score-tabs,.as-body,.af-file,.af-suits,.studio-actions) button:enabled:not(.assim-die,.as-primary,.af-action,.af-primary,.assim-cta-primary,.studio-next,.arcana-cover,.assim-drop,.af-roll button:first-child,.af-slots button) {
+      position:relative;
+      isolation:isolate;
+      &::before {
+        content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+        clip-path:polygon(0 4%,78% 0,100% 8%,91% 23%,100% 30%,96% 58%,100% 82%,89% 88%,96% 100%,0 96%);
+        background:var(--brush,#7a1e1a);
+        transform:scaleX(0); transform-origin:left; transition:transform 150ms ease-out;
+      }
+      &:hover {color:#fff}
+      &:hover::before {transform:scaleX(1)}
+    }
+    & :is(.as-desk,.af-tools,.af-dialog,.ar-setup,.af-parasite) {--brush:#164854}
+    & :is(.assim-sheet .af-roll .af-row button:first-child,.assim-sheet .sheet-cockpit > header button.btn-accent,
+      .assim-sheet dialog.af-dialog[open] button.af-primary,.as-desk button.as-primary,
+      .ar-dock .edition-dice[data-edition=assimilacao] :is(.assim-tray-body,.ar-commit) button.assim-cta-primary,
+      .ritual-studio[data-edition=assimilacao][data-act] .studio-actions button.studio-next):enabled {
+      transition:filter 150ms, translate 150ms, scale 150ms;
+      &:hover {filter:drop-shadow(-5px -3px 0 #9e2a2b) drop-shadow(5px 3px 0 #2694a6);box-shadow:none;animation:as-split 120ms}
+      &:active {translate:2px 2px;scale:.97;filter:none;box-shadow:none;transition-duration:80ms}
+    }
+    & :is(.af-care button:first-of-type,.af-pool .af-parasite[aria-pressed=true]):enabled {animation:as-beat 2.2s ease-in-out infinite}
+    & .af-health[data-impact] {animation:as-shake 180ms,as-flash 180ms}
+    & .af-health[data-impact="2"] {animation-name:as-shake-back,as-flash}
+    & .af-health .assim-drop {transition:scale 180ms,opacity 180ms}
+    & .af-health .assim-drop[data-healthy=false] {scale:.78;opacity:.6}
+    & .af-dice .ar-cast {
+      animation:as-land 320ms both;
+      animation-delay:var(--delay,0ms);
+      &[data-type=d12] {animation-name:as-turn;animation-duration:400ms}
+    }
+    & :is(.af-parasite,[aria-label="Teste de Assimilação"],.as-draw,.as-sort):enabled {
+      position:relative;
+      &::after {content:"";position:absolute;inset:0;pointer-events:none;border:2px solid #65e0ef;opacity:0}
+      &:is(:hover,:active,[aria-pressed=true])::after {opacity:1;animation:as-filament 1.45s linear infinite}
+    }
+    & :is(.af-nav,.af-switch,.af-bookmarks,.as-row,.as-score-tabs,.as-owls,.af-origins,.assim-ability,.af-catalog-tabs) button[aria-pressed=true],
+    & .af-purpose :is([data-status],[data-state]) {animation:as-stamp 140ms ease-out}
+    & .af-origins button[aria-pressed=false], & .af-purpose :is([data-status=inerte],[data-state=inerte]) {animation:as-release 140ms ease-out}
+    & :is(.af-content [data-inactive=false],.af-grid>[data-current=true]>.af-panel,.as-page:not([hidden]),.as-body:not([hidden]),.as-card) {animation:as-arrive 180ms ease-out}
+    & .af-slots button[aria-pressed] {animation:as-land 260ms}
+  }
+}
+@keyframes as-split {35% {text-shadow:-2px 0 #9e2a2b,2px 0 #2694a6} 75% {text-shadow:1px 0 #9e2a2b,-1px 0 #2694a6}}
+@keyframes as-beat {0%,18%,42%,100% {scale:1} 10% {scale:1.03} 26% {scale:1.04}}
+@keyframes as-shake {20%,65% {translate:-4px} 42%,82% {translate:3px}}
+@keyframes as-shake-back {20%,65% {translate:4px} 42%,82% {translate:-3px}}
+@keyframes as-flash {40% {box-shadow:0 0 0 3px #b63440, inset 0 0 18px #9e2a2b88}}
+@keyframes as-land {from {transform:translateY(-12px) rotate(-18deg) scale(.4); opacity:0} 66% {transform:translateY(3px) rotate(3deg) scale(1.05)}}
+@keyframes as-turn {from {transform:rotate(-180deg) scale(.8);filter:brightness(.8);clip-path:inset(8%)} 55% {filter:drop-shadow(0 0 6px #67f6ff) brightness(1.7)} to {clip-path:inset(-20%)}}
+@keyframes as-filament {
+  0%,100% {clip-path:polygon(0 0,50% 0,50% 50%,0 50%)}
+  25% {clip-path:polygon(50% 0,100% 0,100% 50%,50% 50%)}
+  50% {clip-path:polygon(50% 50%,100% 50%,100% 100%,50% 100%)}
+  75% {clip-path:polygon(0 50%,50% 50%,50% 100%,0 100%)}
+}
+@keyframes as-stamp {from {scale:1.14;rotate:-1.5deg}}
+@keyframes as-release {from {scale:1.1;rotate:1deg}}
+@keyframes as-arrive {from {translate:0 6px;opacity:.4}}

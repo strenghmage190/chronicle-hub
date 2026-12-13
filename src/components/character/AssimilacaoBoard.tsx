@@ -57,7 +57,7 @@ export function useFieldBoard(key: string) {
     requestAnimationFrame(() =>
       grid.current
         ?.querySelector<HTMLElement>('[data-panel="' + panel + '"]')
-        ?.scrollIntoView({ block: "start" }),
+        ?.scrollIntoView({ block: "start", behavior: layout.effects && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" }),
     );
   }
   return { layout, update, active, focus, grid };
@@ -102,8 +102,7 @@ export function FieldBoard({
             </button>
           ))}
         </div>
-        {layout.tabs &&
-          layout.order.map((k) => (
+        {layout.order.map((k) => (
             <button key={k} aria-pressed={active === k} onClick={() => focus(k)}>
               {panels[k][1]}
             </button>
@@ -117,6 +116,7 @@ export function FieldBoard({
             <article
               key={key}
               data-panel={key}
+              data-current={active === key}
               data-inactive={layout.tabs && active !== key}
               onDragOver={(e) => {
                 if (drag.current) e.preventDefault();

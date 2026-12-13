@@ -77,7 +77,7 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
                 <select
                   aria-label={"Estado · " + label}
                   disabled={!canEdit}
-                  value={p.state}
+                  data-state={p.state} value={p.state}
                   onChange={(e) => edit({ state: e.target.value as typeof p.state })}
                 >
                   <option value="ativo">Ativo</option>
@@ -154,6 +154,7 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
 
 export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => void }) {
   const [amount, setAmount] = useState(1);
+  const [hit, markHit] = useState(0);
   const per = getHealthPerLevel(data.instincts.potencia, data.instincts.resolucao);
   const index = Math.min(5, Math.floor(data.healthDamage / per)),
     level = ASSIMILACAO_HEALTH_LEVELS[index];
@@ -162,7 +163,7 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
     weekly = effective <= 4;
   const recovery = getNaturalRecoveryAmount(data, weekly ? "week" : "rest");
   return (
-    <div className="af-health" data-band={index < 2 ? "healthy" : index < 4 ? "hurt" : "critical"}>
+    <div className="af-health" data-impact={hit || undefined} data-band={index < 2 ? "healthy" : index < 4 ? "hurt" : "critical"}>
       <div className="af-pulse">
         <div>
           <strong>{left ? level.label : "Saúde esgotada"}</strong>
@@ -198,7 +199,10 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
           value={amount}
           onChange={(e) => setAmount(Math.min(per * 6, Math.max(1, Math.trunc(+e.target.value))))}
         />
-        <button disabled={!canEdit || !left} onClick={() => patch((p) => damage(p, p.healthDamage + amount))}>
+        <button disabled={!canEdit || !left} onClick={() => {
+          markHit(n => n === 1 ? 2 : 1);
+          patch((p) => damage(p, p.healthDamage + amount));
+        }}>
           Sofrer dano
         </button>
         <button
@@ -314,7 +318,7 @@ export function RollStage({
       </p>
       <div className="af-dice" key={first + other} aria-hidden>
         {dice.map((die, i) => (
-          <AssimDie key={i} type={die}>{die}</AssimDie>
+          <AssimDie key={i} type={die} index={i}>{die}</AssimDie>
         ))}
       </div>
       <div className="af-row">
@@ -363,6 +367,7 @@ export function Pool({
       {stage}
       <div className="af-row no-print">
         <button
+          className="af-parasite"
           aria-pressed={!!wild}
           disabled={!wild && (!canEdit || (!data.assimilationPoints && data.determinationPoints < 2))}
           onClick={() => onWild(wild ? null : first)}
