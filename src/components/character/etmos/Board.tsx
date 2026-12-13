@@ -108,7 +108,7 @@ export function Board({
           ))}
         </nav>
       )}
-      <div ref={grid} className="ez-grid" data-tabs={tabs}>
+      <div ref={grid} className="ez-grid" data-default={order.join() === keys.join()} data-tabs={tabs}>
         {order.map((k, i) => {
           const closed = !tabs && folded.includes(k);
           return (
