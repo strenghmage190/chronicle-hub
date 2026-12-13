@@ -178,7 +178,12 @@ export function Portrait({
 }
 
 /** One-click copy of a short code. */
-export function CopyCode({ code, label = "Código", className }: { code: string; label?: string; className?: string }) {
+export function CopyCode({ code, label = "Código", className, compact = false }: {
+  code: string;
+  label?: string;
+  className?: string;
+  compact?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const { pushToast } = useToast();
   const copy = async (e: React.MouseEvent) => {
@@ -197,6 +202,7 @@ export function CopyCode({ code, label = "Código", className }: { code: string;
     <button
       type="button"
       onClick={copy}
+      title={compact ? "Copiar código" : undefined}
       aria-label={`${label} ${code}: copiar`}
       className={cn(
         "font-mono-num inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-black/40 px-2.5 text-xs tracking-wider text-[var(--text-primary)] transition hover:bg-black/60",
@@ -208,7 +214,7 @@ export function CopyCode({ code, label = "Código", className }: { code: string;
       ) : (
         <Copy className="h-3.5 w-3.5 text-[var(--accent-muted)]" strokeWidth={1.75} />
       )}
-      {code}
+      {compact ? (copied ? "Copiado" : "Código") : code}
     </button>
   );
 }

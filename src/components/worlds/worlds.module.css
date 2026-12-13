@@ -49,19 +49,6 @@
   border-color: var(--ink);
   transform: translateY(-6px) scale(1.04);
 }
-.cover {
-  border-radius: 4px;
-  border-left: 3px solid var(--ink);
-  overflow-wrap: anywhere;
-}
-.cover:is(:hover, :focus-within) {
-  border-color: var(--ink);
-}
-.banner {
-  background:
-    linear-gradient(90deg, #08090bf5, #08090bba 48%, transparent 95%),
-    linear-gradient(transparent 40%, #08090bbc);
-}
 @media (max-width: 1099px) {
   .gallery {
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -74,9 +61,6 @@
 @media (max-width: 640px) {
   .gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .banner {
-    background: linear-gradient(#08090b44, #08090bf0 47%);
   }
   .summary .poster {
     min-height: 0;
@@ -113,9 +97,6 @@
   background:
     var(--art) 60% center/var(--fit) no-repeat,
     radial-gradient(ellipse at 60% 50%, var(--tint), #08090b);
-}
-section[aria-label="Continuar sessão"] .art {
-  background-position: 80% 45%;
 }
 .hero {
   overflow: clip;

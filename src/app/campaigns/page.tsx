@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowRight,
+  Play,
   BookOpenCheck,
   Crown,
   Dices,
@@ -21,6 +21,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Cover, Poster, WorldPicker, worldStyle, worlds } from "@/components/worlds/Worlds";
+import lobby from "./lobby.module.css";
 import styles from "@/components/worlds/worlds.module.css";
 import { CopyCode } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
@@ -30,22 +31,17 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
 import { formatFirebaseError, logoutUser } from "@/lib/firebase/auth";
-import {
-  createCampaign,
-  joinCampaignByCode,
-  subscribeUserCampaigns,
-} from "@/lib/firebase/campaigns";
-import {
-  CAMPAIGN_SYSTEMS,
-  CAMPAIGN_THEMES,
-  getSystemMeta,
-} from "@/lib/systems/catalog";
+import { createCampaign, joinCampaignByCode, subscribeUserCampaigns } from "@/lib/firebase/campaigns";
+import { CAMPAIGN_SYSTEMS, CAMPAIGN_THEMES, getSystemMeta } from "@/lib/systems/catalog";
 import { getCampaignCharacterCount } from "@/lib/firebase/characterCounts";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
 
-const UserProfileModal = dynamic(() => import("@/components/ui/UserProfileModal").then(m => m.UserProfileModal), { ssr: false });
+const UserProfileModal = dynamic(
+  () => import("@/components/ui/UserProfileModal").then((m) => m.UserProfileModal),
+  { ssr: false },
+);
 
 const LAST_CAMPAIGN_KEY = "chronicle-hub:last-campaign";
 
@@ -63,17 +59,20 @@ function CharCount({ campaignId }: { campaignId: string }) {
     let active = true;
     const load = () => {
       if (!active) return;
-      void getCampaignCharacterCount(campaignId).then(value => {
+      void getCampaignCharacterCount(campaignId).then((value) => {
         if (active) setCount(value);
       });
     };
     let observer: IntersectionObserver | undefined;
     if (marker.current && typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        observer?.disconnect();
-        load();
-      }, { rootMargin: "160px" });
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          observer?.disconnect();
+          load();
+        },
+        { rootMargin: "160px" },
+      );
       observer.observe(marker.current);
     } else {
       load();
@@ -86,13 +85,64 @@ function CharCount({ campaignId }: { campaignId: string }) {
   return (
     <span ref={marker} className="inline-flex items-center gap-1.5">
       <ScrollText className="h-3.5 w-3.5" strokeWidth={1.75} />
-      {count ?? "–"}
+      {count ?? "–"} {count === 1 ? "ficha" : "fichas"}
     </span>
   );
 }
 
+function SystemBadge({ campaign }: { campaign: Campaign }) {
+  const sys = getSystemMeta(campaign.system);
+  const { Icon } = worlds[sys.id];
+  return (
+    <span className={lobby.badge}>
+      <Icon size={15} aria-hidden />
+      {sys.shortName}
+    </span>
+  );
+}
+
+function LobbyBackdrop({ scene, campaigns }: { scene: Campaign; campaigns: Campaign[] }) {
+  const [active, setActive] = useState(scene.id);
+  const [outgoing, setOutgoing] = useState<string | null>(null);
+  if (scene.id !== active) {
+    setOutgoing(active);
+    setActive(scene.id);
+  }
+
+  // Resolve both layers from the current membership list, including during a fade.
+  const previous = campaigns.find((c) => c.id === outgoing);
+  return (
+    <div aria-hidden className={lobby.backdrop}>
+      {[previous, scene].map((c) => {
+        if (!c) return null;
+        const id = getSystemMeta(c.system).id;
+        return (
+          <div
+            key={c.id}
+            style={worldStyle(id)}
+            className={lobby.layer}
+            data-outgoing={c.id !== scene.id}
+            onAnimationEnd={(e) => {
+              if (e.target === e.currentTarget && c.id === outgoing) setOutgoing(null);
+            }}
+          >
+            <div className={lobby.panorama}>
+              <Cover id={id} url={c.wallpaperUrl} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function CampaignsLobbyPage() {
-  return <Suspense><CampaignsLobbyContent /></Suspense>;
+  const { user } = useAuth();
+  return (
+    <Suspense>
+      <CampaignsLobbyContent key={user?.uid} />
+    </Suspense>
+  );
 }
 
 function CampaignsLobbyContent() {
@@ -101,6 +151,7 @@ function CampaignsLobbyContent() {
   const router = useRouter();
   const { pushToast } = useToast();
 
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [fetching, setFetching] = useState(true);
 
@@ -315,6 +366,7 @@ function CampaignsLobbyContent() {
   const ordered = [...campaigns].sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt));
   const spotlight = campaigns.find((c) => c.id === lastCampaignId) ?? ordered[0] ?? null;
 
+  const isHost = spotlight?.storytellerId === user.uid;
   const q = query.trim().toLowerCase();
   const visible = ordered.filter((c) => {
     if (tab === "gm" && c.storytellerId !== user.uid) return false;
@@ -327,6 +379,8 @@ function CampaignsLobbyContent() {
       getSystemMeta(c.system).shortName.toLowerCase().includes(q)
     );
   });
+
+  const scene = visible.find((c) => c.id === previewId) ?? spotlight;
 
   const rememberCampaign = (id: string) => {
     try {
@@ -356,18 +410,8 @@ function CampaignsLobbyContent() {
   );
 
   return (
-    <div
-      data-theme="obsidian"
-      className="landing-dot-grid relative min-h-screen overflow-x-clip pb-20 text-zinc-100"
-    >
-      <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <div
-          className="absolute inset-0"
-          style={{
-            background: "radial-gradient(ellipse 75% 40% at 50% 0%, rgba(212, 163, 89, 0.08), transparent 70%)",
-          }}
-        />
-      </div>
+    <div data-theme="obsidian" className={lobby.page}>
+      {scene && <LobbyBackdrop scene={scene} campaigns={campaigns} />}
 
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090D]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -426,33 +470,14 @@ function CampaignsLobbyContent() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-6xl space-y-10 px-4 pt-8 sm:px-6 sm:pt-10">
+      <main className="relative z-10 mx-auto max-w-6xl px-4 pt-5 sm:px-6">
         {!isConfigured ? <FirebaseSetupBanner /> : null}
-
-        {/* Banner de boas-vindas limpo alinhado à Landing Page */}
-        <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-          <div className="space-y-2">
-            <h1 className="landing-heading text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              {greeting}, {firstName}
-            </h1>
-            <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-zinc-400">
-              <span className="inline-flex items-baseline gap-1.5">
-                <span className="font-mono-num text-sm font-semibold text-white">{asStoryteller.length}</span>
-                mestrando
-              </span>
-              <span className="inline-flex items-baseline gap-1.5">
-                <span className="font-mono-num text-sm font-semibold text-white">{asPlayer.length}</span>
-                jogando
-              </span>
-            </div>
-          </div>
-
+        <section className={lobby.welcome}>
+          <h1 className="font-display text-xl text-white">
+            {greeting}, {firstName}
+          </h1>
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => openCreate()}
-              className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold"
-            >
+            <button type="button" onClick={() => openCreate()} className={lobby.newButton}>
               <Plus className="h-4 w-4" strokeWidth={2} />
               Nova campanha
             </button>
@@ -467,108 +492,51 @@ function CampaignsLobbyContent() {
           </div>
         </section>
 
-        {/* Spotlight: continue session */}
-        {spotlight ? (
-          <section aria-label="Continuar sessão" className="space-y-3.5">
-            {(() => {
-              const isGm = spotlight.storytellerId === user.uid;
-              const sys = getSystemMeta(spotlight.system);
-              const base = `/c/${spotlight.id}`;
-              const { Icon } = worlds[sys.id];
-              return (
-                <div
-                  data-lobby-cover
-                  style={worldStyle(sys.id)}
-                  className={cn(styles.cover, "relative overflow-hidden bg-black")}
-                >
-                  <Cover id={sys.id} url={spotlight.wallpaperUrl} />
-                  <div className={cn(styles.banner, "absolute inset-0")} />
-                  <div className="relative flex min-h-[330px] flex-col justify-end gap-4 p-6 sm:p-8">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-white">
-                        Continuar sessão
-                      </span>
-                      <span className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 backdrop-blur-sm">
-                        <Icon className="mr-2 inline size-4" />
-                        {sys.shortName}
-                      </span>
-                      {roleBadge(isGm)}
-                    </div>
-                    <div className="max-w-xl">
-                      <h3 className="landing-heading text-balance text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-                        {spotlight.name}
-                      </h3>
-                      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-300/90 sm:text-base">
-                        {spotlight.description || sys.tagline}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {isGm ? (
-                        <Link
-                          href={`${base}/session`}
-                          onClick={() => rememberCampaign(spotlight.id)}
-                          className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold"
-                        >
-                          <Shield className="h-4 w-4" strokeWidth={1.75} />
-                          Abrir escudo
-                        </Link>
-                      ) : null}
-                      <Link
-                        href={`${base}/characters`}
-                        onClick={() => rememberCampaign(spotlight.id)}
-                        className={cn(
-                          "inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium",
-                          isGm ? "btn-ghost-glass" : "btn-accent font-semibold",
-                        )}
-                      >
-                        <ScrollText className="h-4 w-4" strokeWidth={1.75} />
-                        Fichas
-                      </Link>
-                      <Link
-                        href={`${base}/npcs`}
-                        onClick={() => rememberCampaign(spotlight.id)}
-                        className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium"
-                      >
-                        <Library className="h-4 w-4" strokeWidth={1.75} />
-                        Wiki
-                      </Link>
-                      {isGm ? (
-                        <CopyCode
-                          code={spotlight.inviteCode}
-                          label="Código de convite"
-                          className="btn-ghost-glass ml-auto min-h-11"
-                        />
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
+        {spotlight && (
+          <section
+            aria-label="Continuar sessão"
+            className={lobby.hero}
+            style={worldStyle(getSystemMeta(spotlight.system).id)}
+          >
+            <div className={lobby.meta}>
+              <span>Continuar sessão</span>
+              <SystemBadge campaign={spotlight} />
+              {roleBadge(isHost)}
+            </div>
+            <h2 className="font-display">{spotlight.name}</h2>
+            <p>{spotlight.description || getSystemMeta(spotlight.system).tagline}</p>
+            <div className={lobby.actions}>
+              <Link
+                href={isHost ? `/c/${spotlight.id}/session` : `/c/${spotlight.id}`}
+                onClick={() => rememberCampaign(spotlight.id)}
+                className={lobby.primary}
+              >
+                {isHost ? <Shield size={16} /> : <Play size={15} fill="currentColor" />}
+                {isHost ? "Abrir escudo" : "Entrar na mesa"}
+              </Link>
+              <Link href={`/c/${spotlight.id}/characters`} onClick={() => rememberCampaign(spotlight.id)}>
+                <ScrollText size={16} />
+                Fichas
+              </Link>
+              <Link href={`/c/${spotlight.id}/npcs`} onClick={() => rememberCampaign(spotlight.id)}>
+                <Library size={16} />
+                Wiki
+              </Link>
+              {isHost && (
+                <CopyCode key={spotlight.id} code={spotlight.inviteCode} label="Código de convite" />
+              )}
+            </div>
           </section>
-        ) : null}
+        )}
 
         {/* Campaign library */}
-        <section aria-label="Suas crônicas" className="space-y-4">
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+        <section aria-label="Suas crônicas" className={lobby.library}>
+          <div className={lobby.toolbar}>
             <h2 className="landing-heading text-2xl font-semibold tracking-tight text-white">Suas crônicas</h2>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <div
-                role="tablist"
-                aria-label="Filtrar por papel"
-                className="flex gap-1 rounded-xl border border-white/10 bg-[#101016] p-1"
-              >
+              <div role="group" aria-label="Filtrar por papel" className={lobby.filters}>
                 {TABS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === t.id}
-                    onClick={() => setTab(t.id)}
-                    className={cn(
-                      "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold sm:flex-none sm:px-3",
-                      tab === t.id ? "btn-accent" : "btn-ghost-glass",
-                    )}
-                  >
+                  <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
                     {t.label}
                     <span className="font-mono-num text-[11px] opacity-70">{t.count}</span>
                   </button>
@@ -642,72 +610,75 @@ function CampaignsLobbyContent() {
               Nenhuma crônica corresponde ao filtro. Ajuste os filtros ou limpe a busca.
             </p>
           ) : (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul
+              className={lobby.shelf}
+              onMouseLeave={() => setPreviewId(null)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setPreviewId(null);
+              }}
+            >
               {visible.map((camp) => {
                 const isGm = camp.storytellerId === user.uid;
-                const sys = getSystemMeta(camp.system);
-                const { Icon } = worlds[sys.id];
+                const id = getSystemMeta(camp.system).id;
+                const base = `/c/${camp.id}`;
                 return (
-                  <li key={camp.id}>
-                    <article
-                      data-lobby-cover
-                      style={worldStyle(sys.id)}
-                      className={cn(
-                        styles.cover,
-                        "group relative flex h-full flex-col border border-white/10 bg-[#101016] transition",
-                      )}
-                    >
-                      <div className="relative aspect-[16/8]">
-                        <Cover id={sys.id} url={camp.wallpaperUrl} />
-                        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-100 backdrop-blur-sm">
-                            <Icon className="mr-1 inline size-4" />
-                            {sys.shortName}
-                          </span>
-                          {roleBadge(isGm)}
-                        </div>
+                  <li
+                    key={camp.id}
+                    onMouseEnter={() => setPreviewId(camp.id)}
+                    onFocus={() => setPreviewId(camp.id)}
+                  >
+                    <article style={worldStyle(id)} className={lobby.poster}>
+                      <div className={lobby.picture}>
+                        <Cover id={id} url={camp.wallpaperUrl} />
                       </div>
-                      <div className="flex flex-1 flex-col gap-3 p-5">
-                        <div>
-                          <h3 className="landing-heading text-balance text-xl leading-tight font-semibold text-white">
-                            {camp.name}
-                            {camp.archived ? " · Arquivada" : ""}
-                          </h3>
-                          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-400">
-                            {camp.description || sys.tagline}
-                          </p>
-                        </div>
-                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs text-zinc-400">
-                          <span className="inline-flex items-center gap-3">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
-                              {camp.memberIds?.length ?? 1}
-                            </span>
-                            <CharCount key={user.uid} campaignId={camp.id} />
-                          </span>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {isGm && (
-                              <CopyCode
-                                code={camp.inviteCode}
-                                label="Código de convite"
-                                className="btn-ghost-glass relative z-10 min-h-11"
-                              />
-                            )}
+                      <div className={lobby.meta}>
+                        <SystemBadge campaign={camp} />
+                        {roleBadge(isGm)}
+                      </div>
+                      <h3 className="font-display">
+                        {camp.name}
+                        {camp.archived ? " · Arquivada" : ""}
+                      </h3>
+                      <div className={lobby.counts}>
+                        <span>
+                          <Users size={15} />
+                          {camp.memberIds?.length ?? 1}
+                        </span>
+                        <CharCount campaignId={camp.id} />
+                      </div>
+                      <div className={lobby.actions}>
+                        <Link
+                          className={lobby.open}
+                          href={isGm ? `${base}/session` : base}
+                          onClick={() => rememberCampaign(camp.id)}
+                          aria-label={`${isGm ? "Abrir escudo" : "Entrar na mesa"}: ${camp.name}`}
+                        >
+                          {isGm ? <Shield size={15} /> : <Play size={13} fill="currentColor" />}
+                          {isGm ? "Escudo" : "Entrar"}
+                        </Link>
+                        {isGm && (
+                          <>
                             <Link
-                              href={isGm ? `/c/${camp.id}/session` : `/c/${camp.id}`}
+                              href={`${base}/characters`}
                               onClick={() => rememberCampaign(camp.id)}
-                              aria-label={`Abrir mesa: ${camp.name}`}
-                              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-medium after:absolute after:inset-0 after:content-['']"
+                              aria-label={`Fichas: ${camp.name}`}
+                              title="Fichas"
                             >
-                              Abrir mesa <ArrowRight className="h-3.5 w-3.5" />
+                              <ScrollText size={16} />
                             </Link>
-                          </div>
-                        </div>
+                            <CopyCode compact code={camp.inviteCode} label="Código de convite" />
+                          </>
+                        )}
                       </div>
                     </article>
                   </li>
                 );
               })}
+              <li onMouseEnter={() => setPreviewId(null)} onFocus={() => setPreviewId(null)}>
+                <button type="button" className={lobby.add} onClick={openCreate}>
+                  <Plus size={28} /> Nova crônica
+                </button>
+              </li>
             </ul>
           )}
         </section>
