@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { Specimen } from "@/components/rpg/MutationSpecimen";
-import { creationDraftKey, draftField, draftStep, useRitualDraft } from "./useRitualDraft";
+import { creationDraftKey, draftField, useRitualDraft } from "./useRitualDraft";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ASSIMILACAO_TRAITS_CATALOG } from "@/lib/compendium/assimilacao";
@@ -43,6 +43,9 @@ import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
+import { GenerationCards, JournalEntry, JournalFrond } from "./AssimilacaoJournal";
+import "./assimilacao-journal.css";
+
 interface AssimilacaoWizardStepsProps {
   open: boolean;
   onClose: () => void;
@@ -55,11 +58,12 @@ interface AssimilacaoWizardStepsProps {
 }
 
 const STEPS: readonly WizardStepDef[] = [
-  { id: "colapso", label: "Colapso & Origens" },
-  { id: "instintos", label: "Instintos (■)" },
-  { id: "aptidoes", label: "Conhecimentos & Práticas (◆)" },
-  { id: "propositos", label: "Propósitos & Características" },
-  { id: "revisao", label: "Cabo de Guerra & Revisão" },
+  { id: "concepcao", label: "Concepção" },
+  { id: "origens", label: "Origens" },
+  { id: "propositos", label: "Propósitos" },
+  { id: "aptidoes", label: "Aptidões" },
+  { id: "revisao", label: "Cabo de guerra e saúde" },
+  { id: "caracteristicas", label: "Características" },
 ];
 
 const INFECTADO_PORTRAITS = ASSIMILACAO_ART_GALLERY.filter(
@@ -167,6 +171,10 @@ export function AssimilacaoWizardSteps({
   const [stepIndex, setStepIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
+  const [age, setAge] = useState("");
+  const [memory, setMemory] = useState("");
+  const [allyPurpose, setAllyPurpose] = useState("");
+  const [supported, setSupported] = useState(false);
   const [name, setName] = useState("");
   const [playerName, setPlayerName] = useState(defaultPlayerName);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(INFECTADO_PORTRAITS[0]?.src ?? null);
@@ -215,7 +223,23 @@ export function AssimilacaoWizardSteps({
   const [allowHouseRules, setAllowHouseRules] = useState(false);
 
   const draft = useRitualDraft(creationDraftKey("assimilacao", campaign.id, userId), {
-    stepIndex: draftStep(stepIndex, setStepIndex, STEPS.length),
+    stepIndex: {
+      value: STEPS[stepIndex].id,
+      restore(saved: unknown) {
+        // O fluxo anterior gravava índices e sempre ativava a proposta do jogador.
+        if (typeof saved === "number" && Number.isInteger(saved) && saved >= 0 && saved < 5) {
+          setStepIndex([0, 3, 3, 2, 4][saved]);
+          setSupported(true);
+          return;
+        }
+        const index = STEPS.findIndex(step => step.id === saved);
+        if (index >= 0) setStepIndex(index);
+      },
+    },
+    age: draftField(age, setAge),
+    memory: draftField(memory, setMemory),
+    allyPurpose: draftField(allyPurpose, setAllyPurpose),
+    supported: draftField(supported, setSupported),
     mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
     name: draftField(name, setName),
     playerName: draftField(playerName, setPlayerName),
@@ -420,6 +444,7 @@ export function AssimilacaoWizardSteps({
       };
       const systemData = {
         ...defaults,
+        notes: [age && `Idade: ${age} anos`, memory.trim() && `Memória do evento: ${memory.trim()}`].filter(Boolean).join("\n"),
         geracao,
         refugio: refugio.trim(),
         eventoMarcante: eventoMarcante.trim(),
@@ -449,8 +474,14 @@ export function AssimilacaoWizardSteps({
             id: "c1",
             text: collectivePurpose.trim(),
             type: "coletivo" as const,
-            state: "ativo" as const,
+            state: (supported || (mode === "quick" && !collectivePurpose.trim())) ? "ativo" as const : "inerte" as const,
           },
+          ...(allyPurpose.trim() ? [{
+            id: "c2",
+            text: allyPurpose.trim(),
+            type: "coletivo" as const,
+            state: "ativo" as const,
+          }] : []),
         ],
         traits: mode === "quick" ? defaults.traits : selectedTraits,
       };
@@ -485,7 +516,7 @@ export function AssimilacaoWizardSteps({
   };
 
   const backdropArt =
-    ASSIMILACAO_ART_GALLERY.find((asset) => asset.category === "artes")?.src ??
+    ASSIMILACAO_ART_GALLERY.find((asset) => asset.id === "arte-03")?.src ??
     "/images/themes/assimilacao.jpg";
 
   const renderAptitudeUpgrade = (key: AssimilacaoAptitudeKey, label: string, base: number) => {
@@ -544,7 +575,7 @@ export function AssimilacaoWizardSteps({
             {name.trim() || "Infectado Sem Nome"}
           </p>
           <p className="truncate text-[11px] text-amber-300/85">
-            {geracao}
+            {geracao}{age && ` · ${age} anos`}
             {refugio.trim() ? ` · ${refugio.trim()}` : ""}
           </p>
           {ocupacao.trim() ? (
@@ -566,12 +597,12 @@ export function AssimilacaoWizardSteps({
 
       <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/30 p-2.5">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="text-sky-300">▷ Det. {tugOfWar.determinationLevel}</span>
-          <span className="text-purple-300">Ass. {tugOfWar.assimilationLevel} ◁</span>
+          <span className="text-[var(--aj-human)]">▷ Det. {tugOfWar.determinationLevel}</span>
+          <span className="text-[var(--aj-parasite)]">Ass. {tugOfWar.assimilationLevel} ◁</span>
         </div>
         <div className="flex h-2.5 overflow-hidden rounded-full bg-black/60">
-          <div className="bg-sky-500" style={{ width: `${tugOfWar.determinationLevel * 10}%` }} />
-          <div className="bg-purple-600" style={{ width: `${tugOfWar.assimilationLevel * 10}%` }} />
+          <div className="bg-[var(--aj-blood)]" style={{ width: `${tugOfWar.determinationLevel * 10}%` }} />
+          <div className="bg-[var(--aj-sea)]" style={{ width: `${tugOfWar.assimilationLevel * 10}%` }} />
         </div>
       </div>
 
@@ -597,7 +628,17 @@ export function AssimilacaoWizardSteps({
       stepIndex={stepIndex}
       onStepChange={setStepIndex}
       ruleErrors={mode === "guided" ? validation.errors : []}
-      stepErrors={mode === "guided" ? validation.stepErrors : undefined}
+      nextLabel={stepIndex === 3 ? "Cabo de guerra" : STEPS[stepIndex + 1]?.label}
+      secondaryAction={mode === "guided" && (
+        <span className="aj-seeds" aria-hidden>
+          {STEPS.map((step, index) => <i key={step.id} data-grown={index <= stepIndex} />)}
+        </span>
+      )}
+      stepErrors={mode === "guided" ? {
+        aptidoes: [...(validation.stepErrors.instintos ?? []), ...(validation.stepErrors.aptidoes ?? [])],
+        revisao: validation.stepErrors.revisao,
+        caracteristicas: validation.stepErrors.propositos,
+      } : undefined}
       isStoryteller={isStoryteller}
       allowHouseRules={allowHouseRules}
       onToggleHouseRules={setAllowHouseRules}
@@ -696,6 +737,7 @@ export function AssimilacaoWizardSteps({
               {INFECTADO_PORTRAITS.map((art) => (
                 <button
                   key={art.id}
+                  aria-pressed={avatarUrl === art.src}
                   type="button"
                   onClick={() => setAvatarUrl(art.src)}
                   className={cn(
@@ -712,126 +754,105 @@ export function AssimilacaoWizardSteps({
           </div>
         </div>
       ) : stepIndex === 0 ? (
-        <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Nome do Infectado *
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Clara Mendes"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Jogador
-              </label>
-              <input
-                type="text"
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Geração
-              </label>
-              <select
-                value={geracao}
-                onChange={(e) => setGeracao(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              >
-                {ASSIMILACAO_GENERATIONS.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
+        <section className="aj-page" data-generation={geracao}>
+          <JournalFrond />
+          <JournalFrond />
+          <h3 className="font-display">Quem você quer viver?</h3>
+          <input className="input-dark aj-name" aria-label="Nome do Infectado" required placeholder="Nome do Infectado"
+            value={name} onChange={e => setName(e.target.value)} />
+          <GenerationCards value={geracao} onChange={setGeracao} />
+          <div className="aj-fields">
+            <label>Idade<input className="input-dark font-mono-num" inputMode="numeric" placeholder="Anos"
+              value={age} onChange={e => setAge(e.target.value.replace(/[^0-9]/g, ""))} /></label>
+            <label>Jogador<input className="input-dark" value={playerName} onChange={e => setPlayerName(e.target.value)} /></label>
+            <label>Refúgio<input className="input-dark" placeholder="Onde o grupo se abriga" value={refugio} onChange={e => setRefugio(e.target.value)} /></label>
+          </div>
+          <details>
+            <summary>Retrato · escolher ou anexar imagem</summary>
+            <ImageUpload
+              value={avatarUrl}
+              onChange={setAvatarUrl}
+              label="Retrato personalizado (URL ou upload)"
+              showPreview
+            />
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-amber-200">
+                  Galeria de Infectados ({INFECTADO_PORTRAITS.length} retratos)
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">Clique para aplicar</span>
+              </div>
+              <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 md:grid-cols-8">
+                {INFECTADO_PORTRAITS.map((art) => (
+                  <button
+                    key={art.id}
+                    aria-pressed={avatarUrl === art.src}
+                    type="button"
+                    onClick={() => setAvatarUrl(art.src)}
+                    className={cn(
+                      "relative aspect-square overflow-hidden rounded-xl border transition",
+                      avatarUrl === art.src
+                        ? "border-amber-400 ring-2 ring-amber-400/60 scale-[1.03]"
+                        : "border-white/15 opacity-80 hover:opacity-100"
+                    )}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={art.src}
+                      alt={art.id}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Refúgio
-              </label>
-              <input
-                type="text"
-                value={refugio}
-                onChange={(e) => setRefugio(e.target.value)}
-                placeholder="Onde o grupo se abriga"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Origem 1 — Evento Marcante
-              </label>
-              <input
-                type="text"
-                value={eventoMarcante}
-                onChange={(e) => setEventoMarcante(e.target.value)}
-                placeholder="O trauma ou marco do Colapso"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Origem 2 — Ocupação
-              </label>
-              <input
-                type="text"
-                value={ocupacao}
-                onChange={(e) => setOcupacao(e.target.value)}
-                placeholder="Função antes ou depois do Colapso"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-
-          <ImageUpload
-            value={avatarUrl}
-            onChange={setAvatarUrl}
-            label="Retrato personalizado (URL ou upload)"
-            showPreview
-          />
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-amber-200">
-                Galeria de Infectados ({INFECTADO_PORTRAITS.length} retratos)
-              </span>
-              <span className="text-[11px] text-[var(--text-muted)]">Clique para aplicar</span>
-            </div>
-            <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 md:grid-cols-8">
-              {INFECTADO_PORTRAITS.map((art) => (
-                <button
-                  key={art.id}
-                  type="button"
-                  onClick={() => setAvatarUrl(art.src)}
-                  className={cn(
-                    "relative aspect-square overflow-hidden rounded-xl border transition",
-                    avatarUrl === art.src
-                      ? "border-amber-400 ring-2 ring-amber-400/60 scale-[1.03]"
-                      : "border-white/15 opacity-80 hover:opacity-100"
-                  )}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={art.src}
-                    alt={art.id}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+          </details>
+        </section>
       ) : stepIndex === 1 ? (
+        <section className="aj-page">
+          <h3 className="font-display">O que te moldou e como você sobrevive hoje?</h3>
+          <div className="aj-records">
+            <div>
+              <p className="font-mono-num">01 / Passado</p>
+              <JournalEntry kind="event" title="Evento marcante" value={eventoMarcante} onChange={setEventoMarcante} />
+              <label>Memória do evento (opcional)
+                <textarea className="input-dark" rows={3} placeholder="O que ficou daquele dia?" value={memory} onChange={e => setMemory(e.target.value)} />
+              </label>
+            </div>
+            <div>
+              <p className="font-mono-num">02 / Presente</p>
+              <JournalEntry kind="job" title="Ocupação" value={ocupacao} onChange={setOcupacao} />
+              <p>Que detalhe distingue você de quem faz o mesmo trabalho?</p>
+            </div>
+          </div>
+          <p className="aj-rule">Uma vez por sessão, cada Origem permite manter um dado extra em um teste ligado à sua história.</p>
+        </section>
+      ) : stepIndex === 2 ? (
+        <section className="aj-page">
+          <h3 className="font-display">Pelo que você ainda luta?</h3>
+          <div className="aj-pair">
+            <JournalEntry kind="personal" title="Propósito pessoal 1" value={personalPurpose1} exclude={personalPurpose2} onChange={setPersonalPurpose1} />
+            <JournalEntry kind="personal" title="Propósito pessoal 2" value={personalPurpose2} exclude={personalPurpose1} onChange={setPersonalPurpose2} />
+          </div>
+          <fieldset>
+            <legend>Propósitos coletivos</legend>
+            <div className="aj-pair">
+              <JournalEntry kind="group" title="Sua proposta ao grupo" value={collectivePurpose} onChange={setCollectivePurpose} />
+              <label>Proposta de um aliado<input className="input-dark" placeholder="Escolha com o grupo" value={allyPurpose} onChange={e => setAllyPurpose(e.target.value)} /></label>
+            </div>
+            <div className="aj-status">
+              {["Inerte", "Ativo"].map((label, index) => (
+                <button type="button" key={label} aria-pressed={supported === Boolean(index)} onClick={() => setSupported(Boolean(index))}>{label}</button>
+              ))}
+              <span>Marque sua proposta como ativa quando outro jogador também a escolher.</span>
+            </div>
+          </fieldset>
+          <p className="aj-rule"><strong>Clareza de Propósito</strong> · Ao cumprir um propósito ativo, recupere um nível de Determinação ou retire uma Pressão de uma Assimilação Inoportuna.</p>
+        </section>
+      ) : stepIndex === 3 ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-950/25 px-4 py-3">
             <div>
@@ -870,291 +891,97 @@ export function AssimilacaoWizardSteps({
               </div>
             ))}
           </div>
-        </div>
-      ) : stepIndex === 2 ? (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--assim-moss,#74804c)]/25 bg-[var(--assim-moss,#74804c)]/20 px-4 py-3">
-            <span className="text-xs font-semibold text-[var(--text-secondary)]">
-              Conhecimentos & Práticas (◆) — {aptitudeSpent} / {ASSIMILACAO_APTITUDE_BUDGET} pontos {strict ? `(máx ${ASSIMILACAO_APTITUDE_MAX_CREATION}◆)` : ""}
-            </span>
-            <span className="text-[11px] text-[var(--text-secondary)]">
-              Conhecimentos: {knowledgeSpent} ◆ · Práticas: {practiceSpent} ◆
-            </span>
-          </div>
-
-          {strict ? (
-            <p className="text-xs text-[var(--text-secondary)]">
-              Distribua os 7 pontos iniciais. Você pode comprar melhorias com os mesmos 7 XP usados
-              em Características. Disponível após as escolhas atuais: {xpRemaining} XP.
-            </p>
-          ) : null}
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Conhecimentos
-              </h3>
-              <div className="space-y-2">
-                {ASSIMILACAO_KNOWLEDGES.map((k) => (
-                  <div
-                    key={k.key}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2"
-                  >
-                    <span className="text-xs font-medium text-[var(--text-primary)]">
-                      {k.label}
-                    </span>
-                    <DiamondPipRating
-                      value={knowledges[k.key]}
-                      max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
-                      onChange={(val) => {
-                        setKnowledges((prev) => ({ ...prev, [k.key]: val }));
-                        setAptitudeUpgrades((prev) => ({ ...prev, [k.key]: Math.min(prev[k.key] ?? 0, 5 - val) }));
-                      }}
-                    />
-                    {strict ? renderAptitudeUpgrade(k.key, k.label, knowledges[k.key]) : null}
-                  </div>
-                ))}
-              </div>
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--assim-moss,#74804c)]/25 bg-[var(--assim-moss,#74804c)]/20 px-4 py-3">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                Conhecimentos & Práticas (◆) — {aptitudeSpent} / {ASSIMILACAO_APTITUDE_BUDGET} pontos {strict ? `(máx ${ASSIMILACAO_APTITUDE_MAX_CREATION}◆)` : ""}
+              </span>
+              <span className="text-[11px] text-[var(--text-secondary)]">
+                Conhecimentos: {knowledgeSpent} ◆ · Práticas: {practiceSpent} ◆
+              </span>
             </div>
 
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                Práticas
-              </h3>
-              <div className="space-y-2">
-                {ASSIMILACAO_PRACTICES.map((p) => (
-                  <div
-                    key={p.key}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2"
-                  >
-                    <span className="text-xs font-medium text-[var(--text-primary)]">
-                      {p.label}
-                    </span>
-                    <DiamondPipRating
-                      value={practices[p.key]}
-                      max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
-                      onChange={(val) => {
-                        setPractices((prev) => ({ ...prev, [p.key]: val }));
-                        setAptitudeUpgrades((prev) => ({ ...prev, [p.key]: Math.min(prev[p.key] ?? 0, 5 - val) }));
-                      }}
-                    />
-                    {strict ? renderAptitudeUpgrade(p.key, p.label, practices[p.key]) : null}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : stepIndex === 3 ? (
-        <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Propósito Pessoal 1
-              </label>
-              <input
-                type="text"
-                value={personalPurpose1}
-                onChange={(e) => setPersonalPurpose1(e.target.value)}
-                placeholder="Ex.: Encontrar minha irmã"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Propósito Pessoal 2
-              </label>
-              <input
-                type="text"
-                value={personalPurpose2}
-                onChange={(e) => setPersonalPurpose2(e.target.value)}
-                placeholder="Ex.: Não perder minha humanidade"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Propósito Coletivo
-              </label>
-              <input
-                type="text"
-                value={collectivePurpose}
-                onChange={(e) => setCollectivePurpose(e.target.value)}
-                placeholder="Objetivo compartilhado pelo grupo"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-0.5">
-                <span className="text-xs font-semibold text-amber-200">
-                  Características ({selectedTraits.length} selecionada(s))
-                </span>
-                <p className="text-[11px] text-[var(--text-secondary)]">
-                  XP Inicial:{" "}
-                  <strong className={xpRemaining < 0 ? "text-red-300" : "text-[var(--text-secondary)]"}>
-                    {xpRemaining} / {ASSIMILACAO_STARTING_XP} XP disponíveis
-                  </strong>{" "}
-                  (Características: {traitsCostTotal} XP · Aptidões: {aptitudeXp} XP)
-                </p>
-              </div>
-              <div className="relative w-full sm:w-64">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
-                <input
-                  type="text"
-                  value={traitQuery}
-                  onChange={(e) => setTraitQuery(e.target.value)}
-                  placeholder="Buscar característica..."
-                  className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
-                />
-              </div>
-            </div>
-
-            {selectedTraits.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {selectedTraits.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => toggleTrait(t)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200"
-                  >
-                    <span>{t.name} ({t.cost} XP)</span>
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                ))}
-              </div>
+            {strict ? (
+              <p className="text-xs text-[var(--text-secondary)]">
+                Distribua os 7 pontos iniciais. Você pode comprar melhorias com os mesmos 7 XP usados
+                em Características. Disponível após as escolhas atuais: {xpRemaining} XP.
+              </p>
             ) : null}
 
-            {(blockedTraitWarning || (strict && invalidSelectedTraits.length > 0)) && (
-              <div
-                role="alert"
-                className="rounded-xl border border-amber-500/50 bg-amber-950/35 p-3 text-xs text-amber-100"
-              >
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <p>
-                      {blockedTraitWarning ? (
-                        <>
-                          Não é possível pegar <strong>{blockedTraitWarning.name}</strong>: pré-requisito{" "}
-                          <strong>{blockedTraitWarning.requirement}</strong> não atendido.
-                        </>
-                      ) : (
-                        <>
-                          A característica{" "}
-                          <strong>{invalidSelectedTraits[0].name}</strong> exige{" "}
-                          <strong>{invalidSelectedTraits[0].requirement}</strong>.
-                        </>
-                      )}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBlockedTraitWarning(null);
-                          setStepIndex(1);
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Conhecimentos
+                </h3>
+                <div className="space-y-2">
+                  {ASSIMILACAO_KNOWLEDGES.map((k) => (
+                    <div
+                      key={k.key}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2"
+                    >
+                      <span className="text-xs font-medium text-[var(--text-primary)]">
+                        {k.label}
+                      </span>
+                      <DiamondPipRating
+                        value={knowledges[k.key]}
+                        max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
+                        onChange={(val) => {
+                          setKnowledges((prev) => ({ ...prev, [k.key]: val }));
+                          setAptitudeUpgrades((prev) => ({ ...prev, [k.key]: Math.min(prev[k.key] ?? 0, 5 - val) }));
                         }}
-                        className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
-                      >
-                        Voltar para Instintos
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBlockedTraitWarning(null);
-                          setStepIndex(2);
-                        }}
-                        className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
-                      >
-                        Voltar para Aptidões
-                      </button>
+                      />
+                      {strict ? renderAptitudeUpgrade(k.key, k.label, knowledges[k.key]) : null}
                     </div>
-                  </div>
+                  ))}
                 </div>
               </div>
-            )}
 
-            <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-              {traitOptions.slice(0, 40).map((trait) => {
-                const selected = selectedTraits.some((t) => t.id === trait.id);
-                const meetsReq =
-                  !trait.requirement ||
-                  meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap);
-                const locked = strict && !selected && !meetsReq;
-                return (
-                  <button
-                    key={trait.id}
-                    type="button"
-                    onClick={() => toggleTrait(trait)}
-                    className={cn(
-                      "w-full rounded-xl border p-3 text-left transition",
-                      selected
-                        ? "border-amber-400/60 bg-amber-500/10"
-                        : locked
-                          ? "border-red-500/25 bg-black/20 opacity-70 hover:border-red-500/45"
-                          : "border-white/10 bg-black/30 hover:border-white/25"
-                    )}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-[var(--text-primary)]">
-                          {trait.name}
-                        </span>
-                        <span
-                          className={cn(
-                            "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                            trait.origem === "homebrew"
-                              ? "border-purple-400/40 bg-purple-950/50 text-purple-200"
-                              : "border-white/15 bg-white/5 text-[var(--text-secondary)]"
-                          )}
-                        >
-                          {trait.origem === "homebrew" ? "Homebrew" : "Oficial"}
-                        </span>
-                        {locked ? (
-                          <span className="rounded-full border border-red-400/40 bg-red-950/40 px-2 py-0.5 text-[10px] font-semibold text-red-200">
-                            Requisito não atendido
-                          </span>
-                        ) : null}
-                      </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300">
-                        {selected ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                        Custo {trait.cost}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Práticas
+                </h3>
+                <div className="space-y-2">
+                  {ASSIMILACAO_PRACTICES.map((p) => (
+                    <div
+                      key={p.key}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2"
+                    >
+                      <span className="text-xs font-medium text-[var(--text-primary)]">
+                        {p.label}
                       </span>
+                      <DiamondPipRating
+                        value={practices[p.key]}
+                        max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
+                        onChange={(val) => {
+                          setPractices((prev) => ({ ...prev, [p.key]: val }));
+                          setAptitudeUpgrades((prev) => ({ ...prev, [p.key]: Math.min(prev[p.key] ?? 0, 5 - val) }));
+                        }}
+                      />
+                      {strict ? renderAptitudeUpgrade(p.key, p.label, practices[p.key]) : null}
                     </div>
-                    {trait.requirement ? (
-                      <p className="mt-1 text-[11px] text-amber-300">
-                        <strong>Pré-requisito: {trait.requirement}</strong>
-                      </p>
-                    ) : null}
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                      <AssimilationRuleText text={trait.description} />
-                    </p>
-                  </button>
-                );
-              })}
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      ) : (
+      ) : stepIndex === 4 ? (
         <div className="space-y-5">
           {/* Cabo de Guerra */}
           <div className="rounded-xl border border-amber-500/25 bg-black/35 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4 text-sky-400" />
-                <span className="text-xs font-semibold text-sky-200">
+                <Shield className="h-4 w-4 text-[var(--aj-human)]" />
+                <span className="text-xs font-semibold text-[var(--aj-human)]">
                   Determinação (▷): {tugOfWar.determinationLevel}
                 </span>
               </div>
               <span className="text-xs font-bold text-amber-300">▷◁ Cabo de Guerra</span>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-purple-200">
+                <span className="text-xs font-semibold text-[var(--aj-parasite)]">
                   Assimilação (◁): {tugOfWar.assimilationLevel}
                 </span>
-                <Sparkles className="h-4 w-4 text-purple-400" />
+                <Sparkles className="h-4 w-4 text-[var(--aj-parasite)]" />
               </div>
             </div>
 
@@ -1295,6 +1122,151 @@ export function AssimilacaoWizardSteps({
                   ))}
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {!name.trim() && <button type="button" className="studio-back" onClick={() => setStepIndex(0)}>Informar nome do Infectado</button>}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <span className="text-xs font-semibold text-amber-200">
+                  Características ({selectedTraits.length} selecionada(s))
+                </span>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  XP Inicial:{" "}
+                  <strong className={xpRemaining < 0 ? "text-red-300" : "text-[var(--text-secondary)]"}>
+                    {xpRemaining} / {ASSIMILACAO_STARTING_XP} XP disponíveis
+                  </strong>{" "}
+                  (Características: {traitsCostTotal} XP · Aptidões: {aptitudeXp} XP)
+                </p>
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <input
+                  type="text"
+                  value={traitQuery}
+                  onChange={(e) => setTraitQuery(e.target.value)}
+                  placeholder="Buscar característica..."
+                  className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
+                />
+              </div>
+            </div>
+
+            {selectedTraits.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedTraits.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => toggleTrait(t)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200"
+                  >
+                    <span>{t.name} ({t.cost} XP)</span>
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {(blockedTraitWarning || (strict && invalidSelectedTraits.length > 0)) && (
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-500/50 bg-amber-950/35 p-3 text-xs text-amber-100"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <p>
+                      {blockedTraitWarning ? (
+                        <>
+                          Não é possível pegar <strong>{blockedTraitWarning.name}</strong>: pré-requisito{" "}
+                          <strong>{blockedTraitWarning.requirement}</strong> não atendido.
+                        </>
+                      ) : (
+                        <>
+                          A característica{" "}
+                          <strong>{invalidSelectedTraits[0].name}</strong> exige{" "}
+                          <strong>{invalidSelectedTraits[0].requirement}</strong>.
+                        </>
+                      )}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBlockedTraitWarning(null);
+                          setStepIndex(3);
+                        }}
+                        className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
+                      >
+                        Voltar para Aptidões
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+              {traitOptions.slice(0, 40).map((trait) => {
+                const selected = selectedTraits.some((t) => t.id === trait.id);
+                const meetsReq =
+                  !trait.requirement ||
+                  meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap);
+                const locked = strict && !selected && !meetsReq;
+                return (
+                  <button
+                    key={trait.id}
+                    type="button"
+                    onClick={() => toggleTrait(trait)}
+                    className={cn(
+                      "w-full rounded-xl border p-3 text-left transition",
+                      selected
+                        ? "border-amber-400/60 bg-amber-500/10"
+                        : locked
+                          ? "border-red-500/25 bg-black/20 opacity-70 hover:border-red-500/45"
+                          : "border-white/10 bg-black/30 hover:border-white/25"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">
+                          {trait.name}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
+                            trait.origem === "homebrew"
+                              ? "border-[var(--aj-sea)] bg-[var(--aj-sea)]/25 text-[var(--aj-parasite)]"
+                              : "border-white/15 bg-white/5 text-[var(--text-secondary)]"
+                          )}
+                        >
+                          {trait.origem === "homebrew" ? "Homebrew" : "Oficial"}
+                        </span>
+                        {locked ? (
+                          <span className="rounded-full border border-red-400/40 bg-red-950/40 px-2 py-0.5 text-[10px] font-semibold text-red-200">
+                            Requisito não atendido
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300">
+                        {selected ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                        Custo {trait.cost}
+                      </span>
+                    </div>
+                    {trait.requirement ? (
+                      <p className="mt-1 text-[11px] text-amber-300">
+                        <strong>Pré-requisito: {trait.requirement}</strong>
+                      </p>
+                    ) : null}
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                      <AssimilationRuleText text={trait.description} />
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
