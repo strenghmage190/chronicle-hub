@@ -242,3 +242,18 @@
 .as-desk .arcana-grid {
   align-items: start;
 }
+.as-desk .arcana[data-system="assimilacao"] {
+  --ink: #a7e1e6;
+  --ground: #154450;
+  --suit-ink: #d8d2c5;
+  background: #111918;
+}
+.as-desk .arcana:is([data-suit="hearts"], [data-suit="diamonds"]) {
+  --ground: #621e25;
+  --ink: #ffb5b5;
+  --suit-ink: #ffb5b5;
+}
+.as-desk .arcana[data-suit="clubs"] {
+  --ground: #424a35;
+  --ink: #d8dec7;
+}
