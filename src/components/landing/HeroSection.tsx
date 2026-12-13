@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -27,7 +27,9 @@ export function HeroSection() {
 
   return (
     <section className={styles.hero} style={worldStyle(id)}>
-      <div key={id} aria-hidden className={styles.scene} />
+      <div key={id} aria-hidden className={styles.scene}>
+        {id === "generic" && <Compass className={styles.dial} strokeWidth={1} />}
+      </div>
       <div className="relative mx-auto flex max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 lg:gap-16 lg:py-20">
         <div className="grid items-end gap-10 md:grid-cols-[3fr_2fr]">
           <div>
@@ -41,7 +43,9 @@ export function HeroSection() {
               <Link className={styles.action} href={user ? "/campaigns" : "/register"}>
                 {user ? "Abrir minhas campanhas" : "Criar minha primeira mesa"} <ArrowRight size={18} />
               </Link>
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="#recursos">Ver recursos</Link>
+              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="#recursos">
+                Ver recursos
+              </Link>
             </div>
           </div>
           <div className={styles.sheet} aria-live="polite" aria-atomic="true">
@@ -50,16 +54,27 @@ export function HeroSection() {
             </div>
             <p className="font-display my-3 text-3xl">{name}</p>
             <dl className="grid grid-cols-2 gap-3 border-t border-white/25 pt-3">
-              <div><dt>{firstLabel}</dt><dd>{first}</dd></div>
-              <div><dt>{secondLabel}</dt><dd>{second}</dd></div>
+              <div>
+                <dt>{firstLabel}</dt>
+                <dd>{first}</dd>
+              </div>
+              <div>
+                <dt>{secondLabel}</dt>
+                <dd>{second}</dd>
+              </div>
             </dl>
           </div>
         </div>
         <div className={styles.tabs} role="group" aria-label="Escolha o sistema da prévia">
-          {CAMPAIGN_SYSTEMS.map(system => {
+          {CAMPAIGN_SYSTEMS.map((system) => {
             const SymbolIcon = worlds[system.id].Icon;
             return (
-              <button type="button" key={system.id} aria-pressed={id === system.id} onClick={() => setId(system.id)}>
+              <button
+                type="button"
+                key={system.id}
+                aria-pressed={id === system.id}
+                onClick={() => setId(system.id)}
+              >
                 <SymbolIcon size={17} aria-hidden /> {system.shortName}
               </button>
             );

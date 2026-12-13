@@ -31,6 +31,7 @@ interface ImageUploadProps {
   squarePreview?: boolean;
   aspect?: CropAspect;
   enableAssimilacaoLibrary?: boolean;
+  enableBeyondersLibrary?: boolean;
   initialLibraryOpen?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
 }
@@ -45,6 +46,7 @@ export function ImageUpload({
   squarePreview = false,
   aspect = "free",
   enableAssimilacaoLibrary,
+  enableBeyondersLibrary,
   initialLibraryOpen = false,
   onUploadingChange,
 }: ImageUploadProps) {
@@ -61,7 +63,7 @@ export function ImageUpload({
   const hasAssimilacaoLibrary =
     enableAssimilacaoLibrary ?? campaignCtx?.campaign.system === "assimilacao";
 
-  const bey = campaignCtx?.campaign.system === "beyonders";
+  const bey = enableBeyondersLibrary ?? (campaignCtx?.campaign.system === "beyonders");
   const libraryItems = ASSIMILACAO_ART_GALLERY.filter(
     (item) => item.category === libraryTab
   );
@@ -105,7 +107,7 @@ export function ImageUpload({
       ) : null}
 
       <div className={squarePreview ? "flex items-center gap-3" : "space-y-2"}>
-        {showPreview && value && sanitizeImageUrl(value) && (!bey || isPortraitSrc(value)) ? (
+        {showPreview && value && sanitizeImageUrl(value) && (!bey || enableBeyondersLibrary || isPortraitSrc(value)) ? (
           <div className={cn("relative overflow-hidden rounded-xl bg-[var(--bg-base)]", squarePreview ? "size-20 shrink-0 outline outline-amber-300/45" : "h-28 w-full border border-[var(--border)]")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

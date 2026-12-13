@@ -115,6 +115,7 @@ function CampaignsLobbyContent() {
   const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(null);
   const [wallpaperOpacity, setWallpaperOpacity] = useState(35);
   const [ecdiseCaseUrl, setEcdiseCaseUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
 
   const inviteAttempt = useRef<{ key: string; result: ReturnType<typeof joinCampaignByCode> } | null>(null);
@@ -137,9 +138,7 @@ function CampaignsLobbyContent() {
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      router.replace(
-        inviteParam ? `/login?invite=${encodeURIComponent(inviteParam)}` : "/login"
-      );
+      router.replace(inviteParam ? `/login?invite=${encodeURIComponent(inviteParam)}` : "/login");
       return;
     }
 
@@ -160,12 +159,18 @@ function CampaignsLobbyContent() {
         if (!active) return;
         setJoining(false);
         setJoinOpen(true);
-        pushToast({ title: "Erro ao entrar na campanha", description: formatFirebaseError(err), variant: "error" });
+        pushToast({
+          title: "Erro ao entrar na campanha",
+          description: formatFirebaseError(err),
+          variant: "error",
+        });
         router.replace("/campaigns");
         inviteAttempt.current = null;
-      }
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [inviteParam, loading, user, router, pushToast]);
 
   useEffect(() => {
@@ -184,7 +189,7 @@ function CampaignsLobbyContent() {
           description: formatFirebaseError(err),
           variant: "error",
         });
-      }
+      },
     );
     return () => unsub();
   }, [user, pushToast]);
@@ -213,6 +218,7 @@ function CampaignsLobbyContent() {
     setCampaignSystem("vtm_v5");
     setCampaignTheme("crimson-gothic");
     setThemeTouched(false);
+    setUploading(false);
     setWallpaperUrl(null);
     setWallpaperOpacity(35);
     setEcdiseCaseUrl("");
@@ -220,7 +226,7 @@ function CampaignsLobbyContent() {
 
   const handleCreateCampaign = async (e: FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || creating || uploading) return;
     if (ecdiseCaseUrl.trim() && !isValidEcdiseUrl(ecdiseCaseUrl)) {
       pushToast({
         title: "URL do Arquivo-Ecdise inválida",
@@ -341,7 +347,7 @@ function CampaignsLobbyContent() {
         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm",
         isGm
           ? "border-[var(--accent)]/60 bg-black/55 text-[var(--accent-muted)]"
-          : "border-white/20 bg-black/55 text-zinc-200"
+          : "border-white/20 bg-black/55 text-zinc-200",
       )}
     >
       {isGm ? <Crown className="h-3 w-3" strokeWidth={2} /> : <Dices className="h-3 w-3" strokeWidth={2} />}
@@ -350,13 +356,15 @@ function CampaignsLobbyContent() {
   );
 
   return (
-    <div data-theme="obsidian" className="landing-dot-grid relative min-h-screen overflow-x-clip pb-20 text-zinc-100">
+    <div
+      data-theme="obsidian"
+      className="landing-dot-grid relative min-h-screen overflow-x-clip pb-20 text-zinc-100"
+    >
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
         <div
           className="absolute inset-0"
           style={{
-            background:
-              "radial-gradient(ellipse 75% 40% at 50% 0%, rgba(212, 163, 89, 0.08), transparent 70%)",
+            background: "radial-gradient(ellipse 75% 40% at 50% 0%, rgba(212, 163, 89, 0.08), transparent 70%)",
           }}
         />
       </div>
@@ -468,14 +476,21 @@ function CampaignsLobbyContent() {
               const base = `/c/${spotlight.id}`;
               const { Icon } = worlds[sys.id];
               return (
-                <div data-lobby-cover style={worldStyle(sys.id)} className={cn(styles.cover, "relative overflow-hidden bg-black")}>
-                  <Cover url={spotlight.wallpaperUrl} />
+                <div
+                  data-lobby-cover
+                  style={worldStyle(sys.id)}
+                  className={cn(styles.cover, "relative overflow-hidden bg-black")}
+                >
+                  <Cover id={sys.id} url={spotlight.wallpaperUrl} />
                   <div className={cn(styles.banner, "absolute inset-0")} />
                   <div className="relative flex min-h-[330px] flex-col justify-end gap-4 p-6 sm:p-8">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-white">Continuar sessão</span>
+                      <span className="text-xs font-semibold uppercase tracking-widest text-white">
+                        Continuar sessão
+                      </span>
                       <span className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 backdrop-blur-sm">
-                        <Icon className="mr-2 inline size-4" />{sys.shortName}
+                        <Icon className="mr-2 inline size-4" />
+                        {sys.shortName}
                       </span>
                       {roleBadge(isGm)}
                     </div>
@@ -503,7 +518,7 @@ function CampaignsLobbyContent() {
                         onClick={() => rememberCampaign(spotlight.id)}
                         className={cn(
                           "inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium",
-                          isGm ? "btn-ghost-glass" : "btn-accent font-semibold"
+                          isGm ? "btn-ghost-glass" : "btn-accent font-semibold",
                         )}
                       >
                         <ScrollText className="h-4 w-4" strokeWidth={1.75} />
@@ -517,7 +532,13 @@ function CampaignsLobbyContent() {
                         <Library className="h-4 w-4" strokeWidth={1.75} />
                         Wiki
                       </Link>
-                      {isGm ? <CopyCode code={spotlight.inviteCode} label="Código de convite" className="btn-ghost-glass ml-auto min-h-11" /> : null}
+                      {isGm ? (
+                        <CopyCode
+                          code={spotlight.inviteCode}
+                          label="Código de convite"
+                          className="btn-ghost-glass ml-auto min-h-11"
+                        />
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -531,7 +552,11 @@ function CampaignsLobbyContent() {
           <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
             <h2 className="landing-heading text-2xl font-semibold tracking-tight text-white">Suas crônicas</h2>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <div role="tablist" aria-label="Filtrar por papel" className="flex gap-1 rounded-xl border border-white/10 bg-[#101016] p-1">
+              <div
+                role="tablist"
+                aria-label="Filtrar por papel"
+                className="flex gap-1 rounded-xl border border-white/10 bg-[#101016] p-1"
+              >
                 {TABS.map((t) => (
                   <button
                     key={t.id}
@@ -541,7 +566,7 @@ function CampaignsLobbyContent() {
                     onClick={() => setTab(t.id)}
                     className={cn(
                       "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold sm:flex-none sm:px-3",
-                      tab === t.id ? "btn-accent" : "btn-ghost-glass"
+                      tab === t.id ? "btn-accent" : "btn-ghost-glass",
                     )}
                   >
                     {t.label}
@@ -549,12 +574,24 @@ function CampaignsLobbyContent() {
                   </button>
                 ))}
               </div>
-              <select aria-label="Filtrar por sistema" className="input-dark min-h-11 px-3 text-sm" value={systemFilter} onChange={e => setSystemFilter(e.target.value)}>
+              <select
+                aria-label="Filtrar por sistema"
+                className="input-dark min-h-11 px-3 text-sm"
+                value={systemFilter}
+                onChange={(e) => setSystemFilter(e.target.value)}
+              >
                 <option value="">Todos os sistemas</option>
-                {CAMPAIGN_SYSTEMS.map(sys => <option key={sys.id} value={sys.id}>{sys.shortName}</option>)}
+                {CAMPAIGN_SYSTEMS.map((sys) => (
+                  <option key={sys.id} value={sys.id}>
+                    {sys.shortName}
+                  </option>
+                ))}
               </select>
               <div className="relative sm:w-56">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" strokeWidth={1.75} />
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500"
+                  strokeWidth={1.75}
+                />
                 <input
                   type="search"
                   value={query}
@@ -570,7 +607,10 @@ function CampaignsLobbyContent() {
           {fetching ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-72 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+                <div
+                  key={i}
+                  className="h-72 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]"
+                />
               ))}
             </div>
           ) : campaigns.length === 0 ? (
@@ -581,10 +621,18 @@ function CampaignsLobbyContent() {
                 Comece uma crônica como Mestre ou entre na mesa de um amigo com o código de convite.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => openCreate()} className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold">
+                <button
+                  type="button"
+                  onClick={() => openCreate()}
+                  className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold"
+                >
                   <Plus className="h-4 w-4" strokeWidth={2} /> Nova campanha
                 </button>
-                <button type="button" onClick={() => setJoinOpen(true)} className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium">
+                <button
+                  type="button"
+                  onClick={() => setJoinOpen(true)}
+                  className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium"
+                >
                   <KeyRound className="h-4 w-4" strokeWidth={1.75} /> Entrar com código
                 </button>
               </div>
@@ -601,12 +649,20 @@ function CampaignsLobbyContent() {
                 const { Icon } = worlds[sys.id];
                 return (
                   <li key={camp.id}>
-                    <article data-lobby-cover style={worldStyle(sys.id)} className={cn(styles.cover,"group relative flex h-full flex-col border border-white/10 bg-[#101016] transition")}>
+                    <article
+                      data-lobby-cover
+                      style={worldStyle(sys.id)}
+                      className={cn(
+                        styles.cover,
+                        "group relative flex h-full flex-col border border-white/10 bg-[#101016] transition",
+                      )}
+                    >
                       <div className="relative aspect-[16/8]">
-                        <Cover url={camp.wallpaperUrl} />
+                        <Cover id={sys.id} url={camp.wallpaperUrl} />
                         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
                           <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-100 backdrop-blur-sm">
-                            <Icon className="mr-1 inline size-4" />{sys.shortName}
+                            <Icon className="mr-1 inline size-4" />
+                            {sys.shortName}
                           </span>
                           {roleBadge(isGm)}
                         </div>
@@ -614,7 +670,8 @@ function CampaignsLobbyContent() {
                       <div className="flex flex-1 flex-col gap-3 p-5">
                         <div>
                           <h3 className="landing-heading text-balance text-xl leading-tight font-semibold text-white">
-                            {camp.name}{camp.archived ? " · Arquivada" : ""}
+                            {camp.name}
+                            {camp.archived ? " · Arquivada" : ""}
                           </h3>
                           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-400">
                             {camp.description || sys.tagline}
@@ -630,7 +687,11 @@ function CampaignsLobbyContent() {
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
                             {isGm && (
-                              <CopyCode code={camp.inviteCode} label="Código de convite" className="btn-ghost-glass relative z-10 min-h-11" />
+                              <CopyCode
+                                code={camp.inviteCode}
+                                label="Código de convite"
+                                className="btn-ghost-glass relative z-10 min-h-11"
+                              />
                             )}
                             <Link
                               href={isGm ? `/c/${camp.id}/session` : `/c/${camp.id}`}
@@ -650,7 +711,6 @@ function CampaignsLobbyContent() {
             </ul>
           )}
         </section>
-
       </main>
 
       {/* Join modal (hero shortcut) */}
@@ -662,7 +722,11 @@ function CampaignsLobbyContent() {
         maxWidthClass="max-w-md"
         footer={
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setJoinOpen(false)} className="btn-ghost-glass min-h-11 rounded-lg px-4 text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setJoinOpen(false)}
+              className="btn-ghost-glass min-h-11 rounded-lg px-4 text-xs font-medium"
+            >
               Cancelar
             </button>
             <button
@@ -695,178 +759,193 @@ function CampaignsLobbyContent() {
       {/* Create Campaign Modal */}
       <Modal
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          if (!creating && !uploading) setCreateOpen(false);
+        }}
         eyebrow={picking ? "Nova campanha · 1 de 2" : "Nova campanha · 2 de 2"}
         title={picking ? "Escolha seu universo" : "Batize sua crônica"}
         maxWidthClass={picking ? "max-w-screen-2xl" : "max-w-4xl"}
         bodyClassName="chronicle-scroll"
-        footer={!picking && (
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              disabled={creating} onClick={() => setPicking(true)}
-              className="btn-ghost-glass min-h-11 rounded-lg px-4 text-xs font-medium"
-            >
-              Trocar sistema
-            </button>
-            <button
-              type="submit"
-              form="create-campaign-form"
-              disabled={creating || !campaignName.trim()}
-              className="btn-accent min-h-11 px-5 text-xs font-semibold"
-            >
-              {creating ? "Criando..." : "Criar campanha"}
-            </button>
-          </div>
-        )}
+        footer={
+          !picking && (
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={creating || uploading}
+                onClick={() => setPicking(true)}
+                className="btn-ghost-glass min-h-11 rounded-lg px-4 text-xs font-medium"
+              >
+                Trocar sistema
+              </button>
+              <button
+                type="submit"
+                form="create-campaign-form"
+                disabled={creating || uploading || !campaignName.trim()}
+                className="btn-accent min-h-11 px-5 text-xs font-semibold"
+              >
+                {creating ? "Criando..." : "Criar campanha"}
+              </button>
+            </div>
+          )
+        }
       >
         {picking ? (
-          <WorldPicker current={campaignSystem} choose={(id) => {
-            handleSystemChange(id);
-            setPicking(false);
-          }} />
+          <WorldPicker
+            current={campaignSystem}
+            choose={(id) => {
+              handleSystemChange(id);
+              setPicking(false);
+            }}
+          />
         ) : (
           <div className="grid gap-6 sm:grid-cols-[1fr_2fr]">
-            <div className={cn(styles.summary,"sm:sticky sm:top-0 sm:self-start")}><Poster id={campaignSystem} /></div>
-        <form id="create-campaign-form" onSubmit={handleCreateCampaign} className="min-w-0 space-y-5">
-          <div className="space-y-1.5">
-            <label htmlFor="camp-name" className="block text-xs font-medium text-[var(--text-secondary)]">
-              Nome da campanha
-            </label>
-            <input
-              autoFocus id="camp-name"
-              type="text"
-              required
-              maxLength={120}
-              value={campaignName}
-              onChange={(e) => setCampaignName(e.target.value)}
-              placeholder="Ex.: Operação Tenebris / Crônicas de Valência"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-            />
-          </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="camp-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
-                Sinopse (opcional)
-              </label>
-              <input
-                id="camp-desc"
-                type="text"
-                maxLength={2000}
-                value={campaignDesc}
-                onChange={(e) => setCampaignDesc(e.target.value)}
-                placeholder="Breve ambientação da campanha..."
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-              />
+            <div className={cn(styles.summary, "sm:sticky sm:top-0 sm:self-start")}>
+              <Poster id={campaignSystem} />
             </div>
-          {/* Capa (Cloudinary) */}
-          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
-            <ImageUpload
-              label="Capa (opcional)"
-              value={wallpaperUrl}
-              onChange={setWallpaperUrl}
-              placeholder="Cole uma URL ou envie via Cloudinary"
-              showPreview
-              aspect={16 / 9}
-            />
-          </div>
-          <details>
-            <summary className="cursor-pointer py-3 text-sm">Configurações avançadas</summary>
-            <div className="space-y-4">
-
-            {wallpaperUrl ? (
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="create-wallpaper-opacity" className="text-[var(--text-secondary)]">
-                    Intensidade do fundo
-                  </label>
-                  <span className="font-mono-num text-[var(--text-primary)]">
-                    {wallpaperOpacity}%
-                  </span>
-                </div>
+            <form
+              id="create-campaign-form"
+              onSubmit={handleCreateCampaign}
+              className={cn(styles.fields, "min-w-0 space-y-5")}
+            >
+              <div className="space-y-1.5">
+                <label htmlFor="camp-name" className="block text-xs font-medium text-[var(--text-secondary)]">
+                  Nome da campanha
+                </label>
                 <input
-                  id="create-wallpaper-opacity"
-                  type="range"
-                  min={10}
-                  max={80}
-                  step={5}
-                  value={wallpaperOpacity}
-                  onChange={(e) => setWallpaperOpacity(Number(e.target.value))}
-                  className="w-full accent-[var(--accent)]"
+                  autoFocus
+                  id="camp-name"
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={campaignName}
+                  onChange={(e) => setCampaignName(e.target.value)}
+                  placeholder="Ex.: Operação Tenebris / Crônicas de Valência"
+                  className="input-dark w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
-            ) : null}
-          {/* Independent Visual Theme Presets */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Tema visual (independente do sistema)
-              </span>
-              <span className="text-[11px] text-[var(--text-muted)]">
-                {CAMPAIGN_THEMES.length} temas
-              </span>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {CAMPAIGN_THEMES.map((th) => {
-                const selected = campaignTheme === th.id;
-                return (
-                  <button
-                    key={th.id}
-                    type="button"
-                    onClick={() => handleSelectTheme(th.id)}
-                    className={cn(
-                      "rounded-xl border p-3 text-left transition",
-                      selected
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--border-strong)]"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className="h-3 w-3 rounded-full border border-white/15"
-                          style={{ backgroundColor: th.swatchBg }}
-                        />
-                        <span
-                          className="h-3 w-3 rounded-full"
-                          style={{ backgroundColor: th.swatchPrimary }}
-                        />
-                        <span
-                          className="h-3 w-3 rounded-full"
-                          style={{ backgroundColor: th.swatchSecondary }}
-                        />
+
+              <div className="space-y-1.5">
+                <label htmlFor="camp-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
+                  Sinopse (opcional)
+                </label>
+                <input
+                  id="camp-desc"
+                  type="text"
+                  maxLength={2000}
+                  value={campaignDesc}
+                  onChange={(e) => setCampaignDesc(e.target.value)}
+                  placeholder="Breve ambientação da campanha..."
+                  className="input-dark w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                />
+              </div>
+              {/* Capa (Cloudinary) */}
+              <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
+                <ImageUpload
+                  label="Capa (opcional)"
+                  onUploadingChange={setUploading}
+                  enableAssimilacaoLibrary={campaignSystem === "assimilacao"}
+                  enableBeyondersLibrary={campaignSystem === "beyonders"}
+                  value={wallpaperUrl}
+                  onChange={setWallpaperUrl}
+                  placeholder="Cole uma URL ou envie via Cloudinary"
+                  showPreview
+                  aspect={16 / 9}
+                />
+              </div>
+              <details>
+                <summary className="cursor-pointer py-3 text-sm">Configurações avançadas</summary>
+                <div className="space-y-4">
+                  {wallpaperUrl ? (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <label htmlFor="create-wallpaper-opacity" className="text-[var(--text-secondary)]">
+                          Intensidade do fundo
+                        </label>
+                        <span className="font-mono-num text-[var(--text-primary)]">{wallpaperOpacity}%</span>
                       </div>
-                      <span className="text-[10px] text-[var(--text-muted)]">
-                        {th.fontLabel}
+                      <input
+                        id="create-wallpaper-opacity"
+                        type="range"
+                        min={10}
+                        max={80}
+                        step={5}
+                        value={wallpaperOpacity}
+                        onChange={(e) => setWallpaperOpacity(Number(e.target.value))}
+                        className="w-full accent-[var(--accent)]"
+                      />
+                    </div>
+                  ) : null}
+                  {/* Independent Visual Theme Presets */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-[var(--text-secondary)]">
+                        Tema visual (independente do sistema)
+                      </span>
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        {CAMPAIGN_THEMES.length} temas
                       </span>
                     </div>
-                    <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
-                      {th.name}
-                    </p>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[var(--text-muted)]">
-                      {th.category}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-            <div className="space-y-1.5">
-              <label htmlFor="camp-ecdise" className="block text-xs font-medium text-[var(--text-secondary)]">
-                Link Arquivo-Ecdise (opcional)
-              </label>
-              <input
-                onInvalid={e => e.currentTarget.closest("details")?.setAttribute("open","")} id="camp-ecdise"
-                type="url"
-                value={ecdiseCaseUrl}
-                onChange={(e) => setEcdiseCaseUrl(e.target.value)}
-                placeholder="https://seu-ecdise.../case/..."
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-              />
-            </div>
-            </div>
-          </details>
-        </form>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {CAMPAIGN_THEMES.map((th) => {
+                        const selected = campaignTheme === th.id;
+                        return (
+                          <button
+                            key={th.id}
+                            type="button"
+                            onClick={() => handleSelectTheme(th.id)}
+                            className={cn(
+                              "rounded-xl border p-3 text-left transition",
+                              selected
+                                ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                                : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--border-strong)]",
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="h-3 w-3 rounded-full border border-white/15"
+                                  style={{ backgroundColor: th.swatchBg }}
+                                />
+                                <span
+                                  className="h-3 w-3 rounded-full"
+                                  style={{ backgroundColor: th.swatchPrimary }}
+                                />
+                                <span
+                                  className="h-3 w-3 rounded-full"
+                                  style={{ backgroundColor: th.swatchSecondary }}
+                                />
+                              </div>
+                              <span className="text-[10px] text-[var(--text-muted)]">{th.fontLabel}</span>
+                            </div>
+                            <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">{th.name}</p>
+                            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[var(--text-muted)]">
+                              {th.category}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="camp-ecdise"
+                      className="block text-xs font-medium text-[var(--text-secondary)]"
+                    >
+                      Link Arquivo-Ecdise (opcional)
+                    </label>
+                    <input
+                      onInvalid={(e) => e.currentTarget.closest("details")?.setAttribute("open", "")}
+                      id="camp-ecdise"
+                      type="url"
+                      value={ecdiseCaseUrl}
+                      onChange={(e) => setEcdiseCaseUrl(e.target.value)}
+                      placeholder="https://seu-ecdise.../case/..."
+                      className="input-dark w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </details>
+            </form>
           </div>
         )}
       </Modal>
