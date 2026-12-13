@@ -63,6 +63,29 @@ export function eventRoll(count: number, rng = Math.random) {
   return { dice, matches, band: Math.min(3, matches - 2) };
 }
 // Livro pp. 160 e 202–203. As lacunas da tabela são variantes da mesa.
+// Livro-base pp. 144, 161 e 167–168. Pancada é uma sugestão para modelos sem ataque definido.
+export const attacks = {
+  Pancada: "1 m · 1 Ferimento",
+  "Pancada pesada": "1 m · 2 Ferimentos",
+  Constringir: "1 m · 2 Ferimentos e contenção. +1 no começo de cada turno da criatura.",
+  "Toque arrepiante": "1 m · 1 Ferimento e +3 Estresse",
+  "Explosão elemental": "Área de 5 m · cada alvo testa Corpo, DT 13. 3 Ferimentos.",
+  "Grito fúnebre":
+    "Ouvintes em 30 m · 2 Ferimentos, surdez e +1 Estresse por magia até o fim do próximo turno.",
+};
+type Attack = keyof typeof attacks;
+export function attackTest(
+  b: ReturnType<typeof base>,
+  attack: Attack,
+  attribute: NonNullable<InitiativeEntry["etmosCombatant"]>,
+  dt: number,
+  rng = Math.random,
+) {
+  if (attack === "Explosão elemental" || attack === "Grito fúnebre") return null;
+  const bonus = { Corpo: b.body, Mente: b.mind, Alma: b.soul };
+  return rollEtmos(b.combatant ? bonus[attribute] : 0, dt, rng);
+}
+
 function base(
   name: string,
   body: number,
@@ -71,8 +94,10 @@ function base(
   move: number,
   details = "",
   custom = false,
+  attacks: Attack[] = ["Pancada"],
+  combatant = false,
 ) {
-  return { name, body, mind, soul, move, details, custom };
+  return { name, body, mind, soul, move, details, custom, attacks, combatant, optionalCombatant: !details };
 }
 const speaker = (name: string, words: string) => base(name, 1, 3, 2, 6, "Grimório · " + words);
 export const bestiary = [
@@ -82,7 +107,10 @@ export const bestiary = [
     2,
     2,
     9,
-    "Fera intermediária · Ser fantástico, comunicação de intenção, Bruto, Escalador, Habitat natural (florestas), Pés virados, Combatente, Ninho, Imunidade ígnea e Fogo intenso. Ataques · Pancada pesada, Constringir e Explosão elemental.",
+    "Fera intermediária · Ser fantástico, comunicação de intenção, Bruto, Escalador, Habitat natural (florestas), Pés virados, Combatente, Ninho, Imunidade ígnea e Fogo intenso.",
+    false,
+    ["Pancada pesada", "Constringir", "Explosão elemental"],
+    true,
   ),
   base(
     "Corpo Seco",
@@ -90,7 +118,10 @@ export const bestiary = [
     2,
     0,
     8,
-    "Morto-vivo avançado · Ser fantástico, Resistência fantástica, Combatente, Imunidade venenosa, Morto vivo, Toque amaldiçoado, Maldição do morto vivo e Presença aterradora. Ataques · Pancada pesada, Grito fúnebre e Toque arrepiante.",
+    "Morto-vivo avançado · Ser fantástico, Resistência fantástica, Combatente, Imunidade venenosa, Morto vivo, Toque amaldiçoado, Maldição do morto vivo e Presença aterradora.",
+    false,
+    ["Pancada pesada", "Grito fúnebre", "Toque arrepiante"],
+    true,
   ),
   base("Morto-vivo simples", 2, 0, 0, 6, "", true),
   base("Morto-vivo intermediário", 3, 1, 0, 7),
@@ -112,13 +143,20 @@ export const bestiary = [
   speaker("Necromante", "In · Ivi, Eva · Phys, Bhas, Necro"),
   speaker("Encantriz", "Et · Ala, Azi · Med, Bhas, Ocul"),
 ];
-export function creature(b: (typeof bestiary)[number], id: string): InitiativeEntry {
+export function creature(
+  b: (typeof bestiary)[number],
+  id: string,
+  rng = Math.random,
+  npc?: { id: string; name: string },
+): InitiativeEntry {
   return {
     id,
-    name: b.name,
+    name: npc?.name ?? b.name,
+    ...(npc && { npcId: npc.id }),
+    etmosModel: b.name,
     kind: "npc",
     conditions: [],
-    initiative: 0,
+    initiative: rollEtmos(b.body, 0, rng).total,
     notes: "",
     sceneResources: [
       { id: "et-wounds", label: "Ferimentos", current: 0, max: 4 + b.body },
@@ -127,15 +165,19 @@ export function creature(b: (typeof bestiary)[number], id: string): InitiativeEn
   };
 }
 export function profile(e: InitiativeEntry) {
-  return e.sceneResources?.some((r) => r.id === "et-wounds")
-    ? bestiary.find((b) => b.name === e.name)
-    : undefined;
+  if (!e.sceneResources?.some((r) => r.id === "et-wounds")) return;
+  const model = bestiary.find((b) => b.name === (e.etmosModel ?? e.name));
+  if (!model || !e.etmosCombatant || model.combatant) return model;
+  return { ...model, combatant: true, details: "Combatente (" + e.etmosCombatant + ") · Variante da mesa" };
 }
 export const actions = ["Movimento", "Ação", "Interagir", "Reação usada"];
 const reset = (e: InitiativeEntry) => ({
   ...e,
   conditions: e.conditions.filter((c) => !actions.includes(c)),
 });
+export function compareInitiative(a: InitiativeEntry, b: InitiativeEntry) {
+  return b.initiative - a.initiative || Number(b.kind === "pc") - Number(a.kind === "pc");
+}
 export function rollOrder(
   entries: InitiativeEntry[],
   chars: Pick<CharacterData, "id" | "systemData">[],
@@ -147,7 +189,7 @@ export function rollOrder(
       const bonus = pc ? initiativeBonus(normalizeEtmos(pc.systemData)) : profile(e)?.body;
       return { ...reset(e), initiative: bonus === undefined ? e.initiative : rollEtmos(bonus, 0, rng).total };
     })
-    .sort((a, b) => b.initiative - a.initiative || Number(b.kind === "pc") - Number(a.kind === "pc"));
+    .sort(compareInitiative);
 }
 export function advanceTurn(s: CampaignInitiativeState) {
   if (!s.entries.length) return s;

@@ -1,226 +1,371 @@
 "use client";
-import { Stamp } from "../character/etmos/Stamp";
+import Link from "next/link";
 import { useState } from "react";
+import type { CharacterData, InitiativeEntry, NpcPublic } from "@/lib/v5/types";
 import { safeUuid } from "@/lib/utils";
-import type { CharacterData, InitiativeEntry } from "@/lib/v5/types";
 import { useInitiative } from "../live/useInitiative";
 import {
+  actions,
+  attacks,
+  attackTest,
   bestiary,
+  compareInitiative,
   complexity,
   creature,
-  actions,
   profile,
   rollOrder,
-  advanceTurn,
 } from "@/lib/systems/etmosDesk";
-import { grades, costs, thresholds } from "@/lib/systems/etmos";
+import { attributes, grades, costs, thresholds, normalizeEtmos } from "@/lib/systems/etmos";
 import { EtmosModal } from "../character/etmos/EtmosModal";
+import { Stamp } from "../character/etmos/Stamp";
 
-export function Conflict({ cid, chars }: { cid: string; chars: CharacterData[] }) {
-  const { scene: s, saving, save } = useInitiative(cid);
-  const [open, show] = useState(false);
-  if (!s) return <p role="status">Consultando a iniciativa…</p>;
-  const rows = s.entries,
-    current = rows[s.turnIndex];
-  const update = (entries: InitiativeEntry[]) => {
-    const index = entries.findIndex((e) => e.id === current?.id);
-    return save({
-      ...s,
-      entries,
-      active: !!entries.length,
-      turnIndex: index >= 0 ? index : Math.min(s.turnIndex, Math.max(0, entries.length - 1)),
-    });
-  };
-  const absent = chars.filter((c) => !rows.some((e) => e.characterId === c.id));
+export function SceneCount({ cid, npcs }: { cid: string; npcs: NpcPublic[] }) {
+  const { scene } = useInitiative(cid);
+  const extra = scene?.entries.filter((e) => e.kind === "npc" && !npcs.some((n) => n.id === e.npcId)) ?? [];
+  const total = npcs.length + extra.length;
   return (
     <>
-      <fieldset aria-busy={saving} className="br-line">
-        <strong>Rodada {s.round}</strong>
+      {total} {total === 1 ? "NPC" : "NPCs"}
+    </>
+  );
+}
+
+export function Bestiary({
+  cid,
+  npcs,
+  close,
+  inspect,
+}: {
+  cid: string;
+  npcs: NpcPublic[];
+  close(): void;
+  inspect(id: string): void;
+}) {
+  const { scene, save } = useInitiative(cid);
+  const [linked, link] = useState("");
+  const [name, rename] = useState("");
+  const visible = npcs.filter(
+    (n) => n.visibilityState === "revealed" && !scene?.entries.some((e) => e.npcId === n.id),
+  );
+  const npc = visible.find((n) => n.id === linked);
+  return (
+    <EtmosModal
+      open
+      title="Bestiário de Brasilis"
+      subtitle="O nome e o modelo entram na iniciativa compartilhada da cena."
+      onClose={close}
+      size="lg"
+    >
+      <div className="br-paper br-desk">
+        <div className="br-line">
+          <label>
+            Vínculo{" "}
+            <select value={linked} onChange={(e) => link(e.target.value)}>
+              <option value="">Criatura da cena</option>
+              {visible.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!linked && (
+            <input
+              aria-label="Nome da criatura"
+              maxLength={100}
+              value={name}
+              placeholder="Nome opcional"
+              onChange={(e) => rename(e.target.value)}
+            />
+          )}
+        </div>
+        <p>
+          Escolha um modelo para rolar 2d6 + Corpo. Para vincular um NPC, revele-o à mesa no{" "}
+          <Link className="underline" href={"/c/" + cid + "/npcs"}>
+            cadastro de NPCs
+          </Link>
+          .
+        </p>
+        {scene && scene.entries.length >= 60 && <p role="alert">A cena já tem 60 participantes.</p>}
+        <div className="br-beasts">
+          {bestiary.map((b) => (
+            <button
+              key={b.name}
+              disabled={!scene || scene.entries.length >= 60 || (!!linked && !npc)}
+              onClick={() => {
+                if (!scene) return;
+                const row = creature(b, safeUuid(), Math.random, npc);
+                if (!npc && name.trim()) row.name = name.trim();
+                const entries = [...scene.entries, row].sort(compareInitiative);
+                const current = scene.active && scene.entries[scene.turnIndex];
+                save({ ...scene, entries, active: true, turnIndex: current ? entries.indexOf(current) : 0 });
+                close();
+                inspect(row.id);
+              }}
+            >
+              <b>{b.name}</b>
+              <small>
+                Corpo {b.body} · Mente {b.mind} · Alma {b.soul}
+              </small>
+              <small>
+                {b.custom && "Variante · "}
+                {4 + b.body} F · {4 + b.soul} E · {b.move} m · {complexity(b.mind)}
+              </small>
+            </button>
+          ))}
+        </div>
+      </div>
+    </EtmosModal>
+  );
+}
+
+export function Conflict({ cid, chars, open }: { cid: string; chars: CharacterData[]; open(): void }) {
+  const { scene, save } = useInitiative(cid);
+  if (!scene) return null;
+  const rows = scene.entries;
+  const absent = chars.filter((c) => c.system === "etmos" && !rows.some((e) => e.characterId === c.id));
+  const current = rows[scene.turnIndex];
+  return (
+    <div className="br-paper br-desk">
+      <div className="br-line">
         <button
           disabled={!absent.length}
-          onClick={() =>
-            update([
-              ...rows,
-              ...absent.map((c) => ({
+          onClick={() => {
+            const added = rollOrder(
+              absent.map((c) => ({
                 id: safeUuid(),
                 characterId: c.id,
-                kind: "pc" as const,
+                kind: "pc",
                 name: c.name,
                 initiative: 0,
                 conditions: [],
                 notes: "",
               })),
-            ])
-          }
+              absent,
+            );
+            const entries = [...rows, ...added].sort(compareInitiative);
+            save({ ...scene, entries, turnIndex: scene.active && current ? entries.indexOf(current) : 0 });
+          }}
         >
           <Stamp kind="turma" />
           Puxar turma
         </button>
-        <button onClick={() => show(true)}>
+        <button onClick={open}>
           <Stamp kind="saci" />+ Bestiário / NPC
         </button>
         <button
           disabled={!rows.length}
+          title="Reiniciar na rodada 1 com 2d6 + Corpo"
           onClick={() =>
-            save({ ...s, active: true, turnIndex: 0, round: 1, entries: rollOrder(rows, chars) })
+            save({ ...scene, active: true, round: 1, turnIndex: 0, entries: rollOrder(rows, chars) })
           }
         >
           <Stamp kind="dado" />
           Rolar iniciativa
         </button>
-      </fieldset>
-      <small>
-        Iniciativa compartilhada com a mesa. Rolar inicia a rodada 1. Entradas sem ficha mantêm o valor
-        manual.
-      </small>
-      {saving && <p className="sr-only" role="status">Salvando iniciativa…</p>}
-      {rows.map((e, i) => {
-        const b = profile(e),
-          active = current === e && s.active;
-        const patch = (part: Partial<InitiativeEntry>) =>
-          update(rows.map((r) => (r === e ? { ...r, ...part } : r)));
-        function move(to: number) {
-          const copy = rows.slice();
-          copy.splice(i, 1);
-          copy.splice(to, 0, e);
-          void update(copy);
-        }
-        function toggle(label: string) {
-          return patch({
-            conditions: e.conditions.includes(label)
-              ? e.conditions.filter((c) => c !== label)
-              : [...e.conditions, label],
-          });
-        }
-        return (
-          <fieldset aria-busy={saving} key={e.id} className="br-turn" data-active={active}>
-            <div className="br-line">
-              <input
-                key={e.initiative}
-                aria-label={"Iniciativa de " + e.name}
-                type="number"
-                defaultValue={e.initiative}
-                onKeyDown={(ev) => {
-                  if (ev.key === "Enter") ev.currentTarget.blur();
-                }}
-                onBlur={(ev) => {
-                  const n = ev.target.valueAsNumber;
-                  if (Number.isSafeInteger(n) && n !== e.initiative) void patch({ initiative: n });
-                  else ev.target.value = String(e.initiative);
-                }}
-              />
-              <h3>
-                {active ? "▶ " : ""}
-                {e.name}
-              </h3>
-              <button aria-label={"Subir " + e.name} disabled={!i} onClick={() => move(i - 1)}>
-                ↑
-              </button>
+      </div>
+      {current && (
+        <div className="br-line">
+          <strong>Turno</strong>
+          {actions.map((label) => {
+            const used = current.conditions.includes(label);
+            return (
               <button
-                aria-label={"Descer " + e.name}
-                disabled={i === rows.length - 1}
-                onClick={() => move(i + 1)}
+                key={label}
+                aria-pressed={used}
+                disabled={!used && current.conditions.length >= 12}
+                onClick={() =>
+                  save({
+                    ...scene,
+                    entries: rows.map((row) =>
+                      row !== current
+                        ? row
+                        : {
+                            ...row,
+                            conditions: used
+                              ? row.conditions.filter((x) => x !== label)
+                              : [...row.conditions, label],
+                          },
+                    ),
+                  })
+                }
               >
-                ↓
+                {label === actions[3] && !used ? "Reação livre" : label}
               </button>
-              <button aria-label={"Remover " + e.name} onClick={() => update(rows.filter((r) => r !== e))}>
-                ×
-              </button>
-            </div>
-            <div className="br-line">
-              {actions.map((label, j) => {
-                const used = e.conditions.includes(label);
-                return (
-                  (active || j === 3) && (
-                    <button
-                      key={label}
-                      aria-pressed={used}
-                      disabled={!used && e.conditions.length >= 12}
-                      onClick={() => toggle(label)}
-                    >
-                      {j === 3 ? (used ? "Reação usada" : "Reação livre") : label}
-                    </button>
-                  )
-                );
-              })}
-            </div>
-            {e.kind !== "pc" &&
-              e.sceneResources
-                ?.filter((r) => r.id.startsWith("et-"))
-                .map((r) => (
-                  <div className="br-line" key={r.id}>
-                    {r.label} {r.current}/{r.max}
-                    {[-1, 1].map((delta) => (
-                      <button
-                        key={delta}
-                        disabled={!r.current && delta < 0}
-                        aria-label={(delta < 0 ? "Diminuir " : "Aumentar ") + r.label + " de " + e.name}
-                        onClick={() =>
-                          patch({
-                            sceneResources: e.sceneResources?.map((x) =>
-                              x === r ? { ...x, current: x.current + delta } : x,
-                            ),
-                          })
-                        }
-                      >
-                        {delta < 0 ? "−" : "+"}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-            {b && (
-              <details>
-                <summary>
-                  Detalhes · {b.move} m · {complexity(b.mind)}
-                </summary>
-                <p>
-                  Corpo {b.body} · Mente {b.mind} · Alma {b.soul}
-                  {b.custom ? " · Variante da mesa" : ""}
-                </p>
-                <p>{b.details || "Ficha base. Escolha aptidões e ataques para esta cena."}</p>
-              </details>
-            )}
-          </fieldset>
-        );
-      })}
-      {!!rows.length && (
-        <button
-          className="br-cut"
-          aria-busy={saving}
-          onClick={() => save(s.active ? advanceTurn(s) : { ...s, active: true })}
-        >
-          {s.active ? "Próximo turno »" : "Iniciar combate"}
-        </button>
-      )}
-      <EtmosModal
-        open={open}
-        title="Bestiário de Brasilis"
-        subtitle="Adicionar à iniciativa visível para a mesa"
-        onClose={() => show(false)}
-        size="lg"
-      >
-        <div className="br-paper br-beasts">
-          {bestiary.map((b) => (
-            <button
-              key={b.name}
-              onClick={() => {
-                show(false);
-                void update([...rows, creature(b, safeUuid())]);
-              }}
-            >
-              <b>{b.name}</b>
-              <small>
-                {b.custom ? "Variante da mesa · " : ""}
-                {4 + b.body} F · {4 + b.soul} E · {b.move} m
-              </small>
-            </button>
-          ))}
+            );
+          })}
         </div>
-      </EtmosModal>
-    </>
+      )}
+    </div>
   );
 }
 
+export function Stats({ entry, char }: { entry: InitiativeEntry; char?: CharacterData }) {
+  const b = profile(entry);
+  const pc = char && normalizeEtmos(char.systemData);
+  const stats = b ?? (pc && { body: pc.Corpo, mind: pc.Mente, soul: pc.Alma, move: 10 });
+  if (!stats) return <span>Sem modelo · iniciativa manual</span>;
+  return (
+    <span className="br-stats">
+      Corpo {stats.body} · Mente {stats.mind} · Alma {stats.soul}
+      <br />
+      {stats.move} m · Máx. {complexity(stats.mind)}
+    </span>
+  );
+}
+
+export function BeastControls({
+  entry,
+  patch,
+}: {
+  entry: InitiativeEntry;
+  patch(change: Partial<InitiativeEntry>): void;
+}) {
+  const b = profile(entry);
+  const [dt, difficulty] = useState("6");
+  const [result, show] = useState("");
+  const attribute = entry.etmosCombatant ?? "Corpo";
+  if (!b)
+    return (
+      <label>
+        Definir modelo de cena
+        <select
+          className="input-dark w-full"
+          defaultValue=""
+          onChange={(ev) => {
+            const model = bestiary.find((x) => x.name === ev.target.value);
+            if (!model) return;
+            const row = creature(model, entry.id);
+            patch({
+              kind: "npc",
+              etmosModel: model.name,
+              initiative: row.initiative,
+              sceneResources: [
+                ...(entry.sceneResources ?? []).filter((r) => !r.id.startsWith("et-")),
+                ...row.sceneResources!,
+              ],
+            });
+          }}
+        >
+          <option value="" disabled>
+            Escolher e rolar iniciativa
+          </option>
+          {bestiary.map((x) => (
+            <option key={x.name}>{x.name}</option>
+          ))}
+        </select>
+      </label>
+    );
+  return (
+    <div className="br-paper br-desk">
+      <Stats entry={entry} />
+      {entry.sceneResources
+        ?.filter((r) => r.id.startsWith("et-"))
+        .map((r) => (
+          <div className="br-line" key={r.id}>
+            <strong>
+              {r.label} {r.current}/{r.max}
+            </strong>
+            {[-1, 1].map((delta) => (
+              <button
+                key={delta}
+                disabled={delta < 0 && !r.current}
+                aria-label={(delta < 0 ? "Diminuir " : "Aumentar ") + r.label + " de " + entry.name}
+                onClick={() =>
+                  patch({
+                    sceneResources: entry.sceneResources?.map((x) =>
+                      x === r ? { ...x, current: x.current + delta } : x,
+                    ),
+                  })
+                }
+              >
+                {delta < 0 ? "−" : "+"}
+              </button>
+            ))}
+          </div>
+        ))}
+      <p>
+        <b>{b.name} · Aptidões</b> · {b.details || "Modelo base sem aptidões definidas."}
+      </p>
+      <div className="br-line">
+        {(b.combatant || b.optionalCombatant) && (
+          <label>
+            Combatente{" "}
+            <select
+              value={b.combatant ? attribute : ""}
+              onChange={(e) => {
+                show("");
+                patch({ etmosCombatant: attributes.find((a) => a === e.target.value) });
+              }}
+            >
+              {b.optionalCombatant && <option value="">Sem aptidão</option>}
+              {attributes.map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          DT <input type="number" value={dt} onChange={(e) => difficulty(e.target.value)} />
+        </label>
+      </div>
+      <small>{b.combatant ? "Ataques" : "Ataque sugerido · sem bônus"} · dano em defesa ineficaz</small>
+      {b.attacks.map((name) => (
+        <div className="br-line" key={name}>
+          {name === "Explosão elemental" || name === "Grito fúnebre" ? (
+            <b>{name}</b>
+          ) : (
+            <button
+              disabled={!dt || !Number.isSafeInteger(+dt)}
+              onClick={() => {
+                const test = attackTest(b, name, attribute, +dt);
+                if (test)
+                  show(
+                    name +
+                      " · " +
+                      test.dice.join(" + ") +
+                      " + " +
+                      test.bonus +
+                      " = " +
+                      test.total +
+                      " · DT " +
+                      dt +
+                      " · " +
+                      (test.success ? "Sucesso" : "Falha"),
+                  );
+              }}
+            >
+              <Stamp kind="dado" />
+              {name}
+            </button>
+          )}
+          <small>{attacks[name]}</small>
+        </div>
+      ))}
+      {result && <output role="status">{result}</output>}
+    </div>
+  );
+}
+
+export function SceneCreatures({ cid, inspect }: { cid: string; inspect(id: string): void }) {
+  const { scene } = useInitiative(cid);
+  const rows = scene?.entries.filter((e) => e.kind !== "pc") ?? [];
+  return (
+    <section className="br-paper br-desk">
+      <h2>NPCs e criaturas da cena · {rows.length}</h2>
+      {rows.map((e) => (
+        <div className="br-line" key={e.id}>
+          <button onClick={() => inspect(e.id)}>
+            <Stamp kind="chama" />
+            {e.name} · Inic. {e.initiative}
+          </button>
+          <Stats entry={e} />
+          <small>{e.sceneResources?.map((r) => r.label + " " + r.current + "/" + r.max).join(" · ")}</small>
+        </div>
+      ))}
+    </section>
+  );
+}
 export function Reference({ proezas }: { proezas: boolean }) {
   const [page, choose] = useState(0);
   const tabs = [

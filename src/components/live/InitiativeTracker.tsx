@@ -1,4 +1,6 @@
 "use client";
+import { Conflict, Stats, BeastControls } from "../storyteller/EtmosConflict";
+import { actions, advanceTurn, compareInitiative } from "@/lib/systems/etmosDesk";
 import { Stamp } from "../character/etmos/Stamp";
 
 import "./encounter.css";
@@ -125,6 +127,7 @@ export function InitiativeTracker({
   npcs = [],
   compact = false,
   renderSheet,
+  openBestiary,
   initialSelection,
 }: {
   campaignId: string;
@@ -135,6 +138,7 @@ export function InitiativeTracker({
   npcs?: NpcPublic[];
   compact?: boolean;
   renderSheet?: (char: CharacterData) => ReactNode;
+  openBestiary?: () => void;
   initialSelection?: string;
 }) {
   const { pushToast } = useToast();
@@ -306,7 +310,7 @@ export function InitiativeTracker({
     });
   };
 
-  const sorted = (entries: InitiativeEntry[]) => [...entries].sort((a,b) => b.initiative-a.initiative);
+  const sorted = (entries: InitiativeEntry[]) => [...entries].sort(system === "etmos" ? compareInitiative : (a,b) => b.initiative-a.initiative);
   const replaceEntries = (entries: InitiativeEntry[]) => {
     const ordered = sorted(entries);
     const current = state.entries[state.turnIndex]?.id;
@@ -317,6 +321,11 @@ export function InitiativeTracker({
   const stepTurn = (delta: number) => {
     const entries = sorted(state.entries);
     if (!entries.length) return;
+    if (system === "etmos" && delta > 0) {
+      const turnIndex = entries.findIndex(e => e.id === state.entries[state.turnIndex]?.id);
+      persist(advanceTurn({...state, entries, turnIndex}));
+      return;
+    }
     const next = entries.findIndex(e => e.id === state.entries[state.turnIndex]?.id) + delta;
     const round = Math.max(1,state.round + (next < 0 ? -1 : next >= entries.length ? 1 : 0));
     const turnIndex = (next+entries.length)%entries.length;
@@ -372,8 +381,9 @@ export function InitiativeTracker({
           </div>}
         </div>
       </header>
-      <details className="encounter-tools" key={state.entries.length ? "populated" : "empty"} open={!state.entries.length}>
-        <summary>{system === "etmos" && <Stamp kind="livro" />}Preparar cena <span>Participantes e iniciativa</span></summary>
+      {system === "etmos" && openBestiary && <Conflict cid={campaignId} chars={characters} open={openBestiary} />}
+      <details className="encounter-tools" key={state.entries.length ? "populated" : "empty"} open={!state.entries.length && !openBestiary}>
+        <summary>{system === "etmos" && <Stamp kind="livro" />}Preparar cena <span>{openBestiary ? "Nome, ordem e encerramento" : "Participantes e iniciativa"}</span></summary>
         <div className="encounter-setup">
           <label>Nome da cena
             <input type="text" className="input-dark" value={draftName ?? state.sceneName}
@@ -381,7 +391,7 @@ export function InitiativeTracker({
               onBlur={() => {if(draftName!==undefined && draftName!==state.sceneName) persist({...state,sceneName:draftName});setDraftName(undefined)}} placeholder="Emboscada no porto" />
           </label>
           <div className="my-2 flex flex-wrap gap-2">
-            <button
+            {!openBestiary && <><button
               type="button"
               onClick={() => void importPcs()}
               disabled={importing || saving}
@@ -395,7 +405,7 @@ export function InitiativeTracker({
               className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
             >
               <Users className="h-3.5 w-3.5" /> Importar NPCs
-            </button>
+            </button></>}
             <button
               type="button"
               onClick={sortEntries}
@@ -405,7 +415,7 @@ export function InitiativeTracker({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {!openBestiary && <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
               value={customName}
@@ -428,7 +438,7 @@ export function InitiativeTracker({
             >
               <Plus className="h-3.5 w-3.5" /> Adicionar
             </button>
-          </div>
+          </div>}
 
           {state.entries.length > 0 && <button type="button" disabled={saving} className="btn-danger encounter-end"
             onClick={() => setJournal({title:state.sceneName,round:state.round,names:state.entries.map(e=>e.name),revision:state.updatedAt})}>
@@ -456,6 +466,7 @@ export function InitiativeTracker({
             return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
               portrait: char?.avatarUrl ?? npc?.avatarUrl,
               summary: <>
+                {system === "etmos" && <Stats entry={entry} char={char} />}
                 {entry.sceneResources ? entry.sceneResources.map(r=>`${r.label} ${r.current}/${r.max}`).join(" · ") : <InitiativeBadge proezas={proezas} character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>}
                 {entry.conditions.length > 0 && <span className="encounter-row-conditions">{entry.conditions.join(" · ")}</span>}
               </>};
@@ -465,10 +476,22 @@ export function InitiativeTracker({
               const entry = state.entries.find(e => e.id === id)!;
               const npc = npcs.find((candidate) => candidate.id === entry.npcId);
               const inspected = system === "assimilacao" && npc?.visibilityState === "hidden" ? { ...entry, name: npc.name } : entry;
+              const linked = findLinkedCharacter(entry);
               const reserves=entry.sceneResources;
               const changeReserves=(items:NonNullable<InitiativeEntry["sceneResources"]>)=>persist({...state,entries:state.entries.map(e=>e.id===id?{...e,sceneResources:items}:e)});
-              return <InitiativeInspector sceneName={state.sceneName} key={id} entry={inspected} char={findLinkedCharacter(entry)} portrait={npc?.avatarUrl} system={system} campaignId={campaignId}
-                sceneReserves={system==="generic" && (reserves || !findLinkedCharacter(entry)) ? <div className="scene-form">
+              return <InitiativeInspector sceneName={state.sceneName} key={id} entry={inspected} char={linked} portrait={npc?.avatarUrl} system={system} campaignId={campaignId}
+                sceneReserves={system === "etmos" ? <>
+                  {entry.id !== current?.id && <button type="button" className="btn-ghost-glass p-2"
+                    aria-pressed={entry.conditions.includes(actions[3])}
+                    disabled={!entry.conditions.includes(actions[3]) && entry.conditions.length >= 12}
+                    onClick={() => toggleCondition(entry.id, actions[3])}>
+                    {entry.conditions.includes(actions[3]) ? "Reação usada" : "Reação livre"}
+                  </button>}
+                  {entry.kind !== "pc" ?
+                    <BeastControls entry={entry} patch={patch => replaceEntries(state.entries.map(e => e.id === id ? {...e,...patch} : e))} /> :
+                    linked && renderSheet && <div className="encounter-resources">{renderSheet(linked)}</div>}
+                </> :
+                  system==="generic" && (reserves || !linked) ? <div className="scene-form">
                   {(reserves??[]).map(r=><ResourceBar key={r.id} label={r.label} current={r.current} max={r.max} color="var(--accent)"
                     adjust={d=>void changeReserves((reserves??[]).map(item=>item.id===r.id?{...item,current:Math.max(0,Math.min(item.max,item.current+d))}:item))}/>)}
                   <details><summary>Adicionar reserva da cena</summary><form className="scene-form" onSubmit={ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);

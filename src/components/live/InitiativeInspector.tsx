@@ -1,4 +1,6 @@
 "use client";
+import { profile } from "@/lib/systems/etmosDesk";
+import { Stats } from "../storyteller/EtmosConflict";
 import { Stamp } from "../character/etmos/Stamp";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -51,6 +53,7 @@ export function InitiativeInspector({
         : undefined,
     [campaignId, entry.npcId],
   );
+  const beast = system === "etmos" ? profile(entry) : undefined;
   const ordem = char && system === "ordem_paranormal" && normalizeOrdemData(char.systemData);
   const assim = char && system === "assimilacao" && normalizeAssimilacaoData(char.systemData);
   const identity = ordem ? `${ordem.classe} · NEX ${ordem.nex}%` : assim ? assim.geracao
@@ -108,7 +111,7 @@ export function InitiativeInspector({
         {symbol && <img src={symbol} alt="" className="ml-auto size-7 object-contain" />}
       </header>
       <InspectorTabs etmos={system === "etmos"} tab={tab} select={select} attributeLabel={assim ? "Instintos" : "Atributos"}
-        powerLabel={system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />
+        powerLabel={beast ? "Aptidões" : system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />
       {tab === "Combate" && (
         <>
           {sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>)}
@@ -189,7 +192,8 @@ export function InitiativeInspector({
               {system === "vtm_v5" && a.key === "resolve" ? "Perseverança" : a.label} · {a.display}
             </button>
           ))}
-          {!attrs.length && <p className="text-sm">{block?.attributes || "Sem atributos registrados."}</p>}
+          {beast && <Stats entry={entry} />}
+          {!beast && !attrs.length && <p className="text-sm">{block?.attributes || "Sem atributos registrados."}</p>}
         </div>
       )}
       {tab === "Poderes / Rituais" && (
@@ -205,7 +209,8 @@ export function InitiativeInspector({
             <p key={i}>{p}</p>
           ))}
           {block?.tactics && <p>{block.tactics}</p>}
-          {!mutations.length && !acquiredMutations.length && !otherPowers.length && !block?.tactics && "Sem poderes registrados."}
+          {beast && <p>{beast.details || "Modelo base"} · {beast.attacks.join(" · ")}</p>}
+          {!beast && !mutations.length && !acquiredMutations.length && !otherPowers.length && !block?.tactics && "Sem poderes registrados."}
         </div>
       )}
     </article>

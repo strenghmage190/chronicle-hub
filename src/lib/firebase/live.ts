@@ -127,6 +127,8 @@ export function initiativeData(state: Omit<CampaignInitiativeState, "updatedAt">
     ...(e.npcId ? { npcId: e.npcId.slice(0, 128) } : {}),
     conditions: Array.isArray(e.conditions) ? e.conditions.slice(0, 12) : [],
     ...(e.sceneResources && {sceneResources:e.sceneResources}),
+    ...(e.etmosModel && { etmosModel: e.etmosModel.slice(0, 100) }),
+    ...(e.etmosCombatant && { etmosCombatant: e.etmosCombatant }),
     ...(e.deadlines?.length && {deadlines:e.deadlines.filter(d=>e.conditions.includes(d.label)).slice(0,12)}),
     notes: (e.notes ?? "").trim().slice(0, 200),
   }));

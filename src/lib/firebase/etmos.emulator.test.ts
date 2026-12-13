@@ -3,6 +3,8 @@ import { initializeApp, deleteApp } from "firebase/app";
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, updateDoc } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
+import { bestiary, creature, profile } from "../systems/etmosDesk";
+import { readInitiativeState, saveInitiativeState } from "./live";
 import { createCharacter } from "./characters";
 import { logSecretDiceRoll } from "./dice";
 import { applyEtmosPair, commitEtmos, commitClass } from "./etmos";
@@ -56,8 +58,21 @@ it.skipIf(!host)(
       await expect(updateDoc(room, { system: "etmos-not-valid" })).rejects.toMatchObject({
         code: "permission-denied",
       });
+      const model = bestiary.find(b => b.name === "Planta predatória avançada")!;
+      const plant = { ...creature(model, "plant", () => 0), name: "Dália" };
+      const scene = { active: true, round: 1, turnIndex: 0, sceneName: "Jardim", entries: [plant] };
+      await saveInitiativeState(id, scene, await readInitiativeState(id));
       db = player.connection;
       await joinCampaignByCode(player.user, inviteCode);
+      const shared = await readInitiativeState(id);
+      expect(shared.entries[0]).toMatchObject(plant);
+      expect(profile(shared.entries[0])).toEqual(model);
+      await expect(saveInitiativeState(id, { ...scene, entries: [] })).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      db = visitor.connection;
+      await expect(readInitiativeState(id)).rejects.toMatchObject({ code: "permission-denied" });
+      db = player.connection;
       await expect(
         updateCampaignSettings(id, {
           etmosLineages: "Nova",

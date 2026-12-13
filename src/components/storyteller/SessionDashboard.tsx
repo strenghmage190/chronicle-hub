@@ -17,6 +17,9 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 
 const EtmosDesk = dynamic(()=>import("./EtmosDesk"));
+const SceneCount = dynamic(() => import("./EtmosConflict").then(m => m.SceneCount));
+const SceneCreatures = dynamic(() => import("./EtmosConflict").then(m => m.SceneCreatures));
+const Bestiary = dynamic(() => import("./EtmosConflict").then(m => m.Bestiary));
 const EtmosScene = dynamic(()=>import("./EtmosScene"));
 const EnemyForgeWizard = dynamic(
   () => import("@/components/wiki/studio/EnemyForgeWizard").then((m) => m.EnemyForgeWizard),
@@ -564,11 +567,18 @@ function SessionWorkspace() {
       }
     }
   }
+  const etmos = campaignSystem === "etmos";
+  const desk = { change: pendingClass.add, chars: characters.filter(c => c.system === "etmos"), proezas: !!campaign.etmosProezas };
+  const inspectBeast = (id: string) => {
+    setForgedInitiativeId(id);
+    setTableTab("Combate & iniciativa");
+  };
   const tableTabs = (
           <ShieldTabs
             label="Mesa"
-            stamps={campaignSystem === "etmos" ? ["turma", "chama", "pena"] : undefined}
-            tabs={["Mesa & jogadores", "Combate & iniciativa", ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo"]}
+            stamps={campaignSystem === "etmos" ? ["turma", "chama", "sol", "pena"] : undefined}
+            shortLabels={etmos ? ["Mesa & turma", "Combate & iniciativa", "Dia letivo & eventos", "Notas do escudo"] : undefined}
+            tabs={["Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo"]}
             active={tableTab}
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
@@ -576,7 +586,7 @@ function SessionWorkspace() {
   const groupActions = campaignSystem === "assimilacao" && !combatOpen;
   const openTrayAction = (
     <button type="button" className="btn-ghost-glass min-h-11" onClick={() => setRollerOpen(true)}>
-            <Dices size={16} /> Bandeja de Dados
+            <Dices size={16} /> {etmos ? "Dados" : "Bandeja de Dados"}
           </button>
   );
   const masterActions = (
@@ -588,7 +598,7 @@ function SessionWorkspace() {
           </button>}
           <button onClick={() => openWhisperModal()}>
             <ShieldSealIcon kind="whisper" />
-            Sussurro / Projetar
+            {etmos ? "Sussurro" : "Sussurro / Projetar"}
           </button>
           {occult && (
             <button
@@ -622,7 +632,7 @@ function SessionWorkspace() {
           )}
           <button onClick={() => setLiveControlsOpen(true)}>
             <Clock size={15} />
-            Relógio &amp; Som
+            {etmos ? "Relógio" : "Relógio & Som"}
           </button>
           <button onClick={() => setForgeOpen(true)}>
             <ShieldSealIcon kind="threat" />
@@ -691,19 +701,20 @@ function SessionWorkspace() {
           )}
           <div hidden={sideTab !== "Cola de regras"}>
             <VisitedPanel active={sideTab === "Cola de regras"}>
-              <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+              {etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />}
             </VisitedPanel>
           </div>
         </aside>);
   return (
     <div data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
-      {combatOpen ? <header className="combat-topbar">
+      {combatOpen && !etmos ? <header className="combat-topbar">
         <strong title={campaign.name}>{campaign.name}</strong>{tableTabs}
         <details className="combat-actions"><summary className="btn-ghost-glass"><Zap size={15} /> Ações</summary>
           <div onClick={e => { if ((e.target as Element).closest("button")) e.currentTarget.closest("details")!.open = false; }}>{masterActions}</div>
         </details>
       </header> : <header className={`rounded-xl border border-[var(--border)] bg-[var(--bg-base)] ${groupActions ? "" : "overflow-hidden"}`}>
         <div
+          data-sanctuary={etmos || undefined}
           className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6 xl:min-h-[112px] xl:py-3"
           style={{
             backgroundImage: campaignSystem === "ordem_paranormal" && !campaign.wallpaperUrl
@@ -712,7 +723,7 @@ function SessionWorkspace() {
           }}
         >
           <div>
-            <p className="text-xs font-semibold tracking-wide text-[var(--accent-muted)]">{sysMeta.shortName}</p>
+            {!etmos && <p className="text-xs font-semibold tracking-wide text-[var(--accent-muted)]">{sysMeta.shortName}</p>}
             <h1 className="font-display text-3xl sm:text-4xl">{({
               vtm_v5: "A Noite do Narrador",
               vtm_v20: "Escudo do Mestre",
@@ -722,7 +733,7 @@ function SessionWorkspace() {
               etmos: "Santuário do Mestre",
               generic: "Escudo do Mestre",
             })[campaignSystem]}</h1>
-            {campaignSystem==="etmos"&&<details className="et-studio">
+            {etmos && <details className="et-studio">
              <summary>Guia de cena · {campaign.etmosProezas?"Proezas":"Livro-base"}</summary>
              <p>Turno · até 10 m, uma interação e uma magia, ataque ou uso de objeto. Iniciativa por Corpo, jogadores antes dos NPCs em empate. Empate em disputa favorece o maior atributo e depois quem iniciou.</p>
              <p>{campaign.etmosProezas?"DT fácil 6–8 · mediana 9–11 · árdua 12–16 · difícil 17+":"DT fácil 6 · mediana 7–10 · árdua 11–14 · difícil 15+"}</p>
@@ -735,7 +746,7 @@ function SessionWorkspace() {
             </details>}
             <p className="mt-1 text-sm text-zinc-200">
               {occult && "O Trono Acima da Névoa Cinza · "}
-              {members.length} participantes · {characters.length} fichas · {npcs.length} NPCs
+              {members.length} participantes · {characters.length} fichas · {etmos ? <SceneCount cid={campaign.id} npcs={npcs} /> : npcs.length + " NPCs"}
             </p>
           </div>
           <button
@@ -758,9 +769,7 @@ function SessionWorkspace() {
           </div>
         ) : masterActions}
       </header>}
-      {campaignSystem==="etmos" && <div hidden={tableTab!=="Mesa & jogadores"}>
-        <EtmosDesk change={pendingClass.add} cid={campaign.id} chars={characters.filter(c=>c.system==="etmos")} proezas={!!campaign.etmosProezas}/>
-      </div>}
+      {etmos && <EtmosDesk panel="veil" {...desk} />}
       {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
       {isStoryteller && !combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&
         <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} uid={member.uid} />}
@@ -793,7 +802,8 @@ function SessionWorkspace() {
           {memorialError && <p role="alert" className="mt-3 text-sm text-rose-300">{memorialError}</p>}
         </Modal>
       )}
-      {forgeOpen && (
+      {forgeOpen && etmos && <Bestiary cid={campaign.id} npcs={npcs} close={() => setForgeOpen(false)} inspect={inspectBeast} />}
+      {forgeOpen && !etmos && (
         <EnemyForgeWizard
           seed={typeof forgeOpen === "object" ? forgeOpen : undefined}
           campaign={campaign.id}
@@ -811,7 +821,12 @@ function SessionWorkspace() {
       )}
       <div data-pane={combatPane} className={occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
-          {!combatOpen && tableTabs}
+          {(!combatOpen || etmos) && tableTabs}
+          {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>
+            <VisitedPanel active={tableTab === "Dia letivo & eventos"}>
+              <EtmosDesk panel="agenda" {...desk} />
+            </VisitedPanel>
+          </div>}
           {occult && isStoryteller && <>
             {tableTab !== "Combate & iniciativa" && <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />}
             {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} fullscreen={fullscreen} toggleFullscreen={() => setFullscreen(value => !value)} echoRequest={echoRequest} echoPanel={echoPanel} publicInitiative={
@@ -829,6 +844,7 @@ function SessionWorkspace() {
                 isStoryteller={isStoryteller}
                 system={campaignSystem}
                 characters={characters}
+                openBestiary={etmos ? () => setForgeOpen(true) : undefined}
                 npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
               />}
             </VisitedPanel>
@@ -846,6 +862,7 @@ function SessionWorkspace() {
             </VisitedPanel>
           </div>
           <div className="@container" hidden={tableTab !== "Mesa & jogadores"}>
+            {etmos && tableTab === "Mesa & jogadores" && !!desk.chars.length && <EtmosDesk panel="class" {...desk} />}
             {/* Cards Grid or Polished Welcome Empty State */}
             {tableTab !== "Mesa & jogadores" ? null : loading ? (
               <p className="rounded-lg border border-[var(--border)] p-3 text-sm text-[var(--text-secondary)]" role="status">Carregando fichas…</p>
@@ -1022,6 +1039,7 @@ function SessionWorkspace() {
                     );
                   }
                   if(charSystem==="etmos")return <EtmosMini key={char.id} char={char} campaignId={campaign.id} onSecret={onSecret} onWhisper={onWhisper}
+                    actions={<EtmosDesk {...desk} panel="student" chars={[char]} />}
                     proezas={campaign.etmosProezas} roll={()=>etmosRoll({characterId:char.id,characterName:char.name,label:"Teste do Mestre",secret:true})}
                     onAdjust={(key,delta)=>adjustOrator(char.id,key,delta)}/>;
                   return (
@@ -1039,6 +1057,7 @@ function SessionWorkspace() {
                 })}
               </div>
             )}
+            {etmos && <SceneCreatures cid={campaign.id} inspect={inspectBeast} />}
           </div>
         </section>
         {!(occult && tableTab === "Combate & iniciativa") && echoPanel}

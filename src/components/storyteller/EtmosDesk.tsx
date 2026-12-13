@@ -1,26 +1,18 @@
 "use client";
 import { Stamp } from "../character/etmos/Stamp";
 import { useState } from "react";
-import Link from "next/link";
+
 import type { CharacterData } from "@/lib/v5/types";
-import { fatigue, limits, normalizeEtmos, tracks, worlds, adjust } from "@/lib/systems/etmos";
-import { defense } from "@/lib/systems/etmosScene";
+import { normalizeEtmos, tracks, worlds, adjust } from "@/lib/systems/etmos";
+
 import { trackName, mark } from "@/lib/systems/etmosSchool";
-import {
-  bands,
-  complexity,
-  encounters,
-  eventRoll,
-  periods,
-  schedule,
-  segments,
-} from "@/lib/systems/etmosDesk";
+import { bands, encounters, eventRoll, periods, schedule, segments } from "@/lib/systems/etmosDesk";
 import type { classQueue } from "./etmosClassQueue";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useToast } from "@/components/ui/ToastProvider";
 import { WallMode } from "../character/etmos/BrasilVerso";
 import { EtmosModal } from "../character/etmos/EtmosModal";
-import { Conflict, Reference } from "./EtmosConflict";
+import { Reference } from "./EtmosConflict";
 import "../character/etmos/bulletin.css";
 import "./etmos-desk.css";
 
@@ -86,11 +78,10 @@ function Veil({ light, toggle }: { light: boolean; toggle: () => void }) {
 }
 type Props = {
   change: ReturnType<typeof classQueue>["add"];
-  cid: string;
   chars: CharacterData[];
   proezas: boolean;
 };
-function ClassList({ cid, chars, proezas, change }: Props) {
+function ClassList({ chars, change, single }: Props & { single?: boolean }) {
   const { pushToast } = useToast();
   const [student, select] = useState(""),
     [track, choose] = useState<(typeof tracks)[number]>("Físico"),
@@ -108,56 +99,30 @@ function ClassList({ cid, chars, proezas, change }: Props) {
   }
   return (
     <>
-      <button
-        disabled={!chars.length}
-        onClick={() =>
-          run(() =>
-            change(
-              chars.map((c) => c.id),
-              (v) => adjust(v, "effort", 1), "effort",
-            ),
-          )
-        }
-      >
-        +1 Empenho para todos ({chars.length})
-      </button>
-      {!chars.length && <p>A turma ainda não tem oradores.</p>}
-      {chars.map((c) => {
-        const d = normalizeEtmos(c.systemData),
-          max = limits(d, proezas),
-          state = fatigue(d, proezas);
-        return (
-          <article className="br-student" key={c.id}>
-            <div className="br-line">
-              <h3>
-                <Link href={"/c/" + cid + "/characters/" + c.id}>{c.name} ↗</Link>
-              </h3>
-              <b>{d.world}</b> DF {defense(d)} · Mente {d.Mente} ({complexity(d.Mente)})
-            </div>
-            <div className="br-line">
-              <span data-alert={d.dead || d.wounds >= max.wounds}>
-                Ferimentos {d.wounds}/{max.wounds}{" "}
-                {d.dead
-                  ? "Morte"
-                  : d.wounds > max.wounds
-                    ? "Inconsciente"
-                    : d.wounds === max.wounds
-                      ? "No limite"
-                      : ""}
-              </span>
-              <span data-alert={!!state}>
-                Estresse {d.stress}/{max.stress} · {state || "Normal"}
-              </span>
-            </div>
-            <div className="br-line">
-              {tracks.map((k) => (
-                <span key={k} title={(d[k] % 5) + " marcas acumuladas neste ponto"}>
-                  {trackName(k)} {Math.floor(d[k] / 5)}/5 {d[k] === 25 ? "★" : "· " + (d[k] % 5) + " marcas"}
-                </span>
-              ))}
-            </div>
-            <div className="br-line">
-              <strong>Empenho {d.effort}</strong>
+      {!single && (
+        <>
+          <button
+            disabled={!chars.length}
+            onClick={() =>
+              run(() =>
+                change(
+                  chars.map((c) => c.id),
+                  (v) => adjust(v, "effort", 1),
+                  "effort",
+                ),
+              )
+            }
+          >
+            +1 Empenho para todos ({chars.length})
+          </button>
+          {!chars.length && <p>A turma ainda não tem oradores.</p>}
+        </>
+      )}
+      {single &&
+        chars.map((c) => {
+          const d = normalizeEtmos(c.systemData);
+          return (
+            <div className="br-line" key={c.id}>
               <button onClick={() => run(() => change([c.id], (v) => adjust(v, "effort", 1), "effort"))}>
                 +1 Empenho
               </button>
@@ -172,9 +137,8 @@ function ClassList({ cid, chars, proezas, change }: Props) {
                 +1 Marco
               </button>
             </div>
-          </article>
-        );
-      })}
+          );
+        })}
       <EtmosModal
         open={!!student}
         title="Marco de desenvolvimento"
@@ -403,39 +367,19 @@ function Agenda({ change, chars }: Props) {
     </>
   );
 }
-const deskStamps = ["turma", "sol", "chama", "livro"] as const;
-const labels = ["Turma", "Dia letivo", "Combate", "Consulta"];
-export default function EtmosDesk(props: Props) {
-  const [light, setLight] = useState(false),
-    [tab, choose] = useState(0);
+export default function EtmosDesk({
+  panel,
+  ...props
+}: Props & {
+  panel: "veil" | "class" | "student" | "agenda" | "rules";
+}) {
+  const [light, setLight] = useState(false);
   return (
-    <section className="br-paper br-desk" data-light={light}>
-      <Veil light={light} toggle={() => setLight(!light)} />
-      <nav className="br-line">
-        {labels.map((l, i) => (
-          <button key={l} aria-pressed={tab === i} onClick={() => choose(i)}>
-            <Stamp kind={deskStamps[i]} />
-            {l}
-          </button>
-        ))}
-      </nav>
-      <div className="br-grid">
-        {[
-          <ClassList key="a" {...props} />,
-          <Agenda key="b" {...props} />,
-          <Conflict key="c" {...props} />,
-          <Reference key="d" proezas={props.proezas} />,
-        ].map((content, i) => (
-          <details open className="br-page" key={i} data-current={tab === i}>
-            <summary>
-              <span>{String.fromCharCode(65 + i)}</span>
-              <Stamp kind={deskStamps[i]} />
-              {["Turma na mesa", "Dia letivo e eventos", "Combate e iniciativa", "Cola rápida"][i]}
-            </summary>
-            {content}
-          </details>
-        ))}
-      </div>
+    <section className="br-paper br-desk" data-panel={panel} data-light={light}>
+      {panel === "veil" && <Veil light={light} toggle={() => setLight(!light)} />}
+      {panel === "agenda" && <Agenda {...props} />}
+      {panel === "rules" && <Reference proezas={props.proezas} />}
+      {(panel === "class" || panel === "student") && <ClassList {...props} single={panel === "student"} />}
     </section>
   );
 }
