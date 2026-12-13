@@ -2,53 +2,6 @@ import { useCallback, useEffect, useRef } from "react";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import type { AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 
-export function Stag() {
-  return (
-    <svg className="ac-stag" viewBox="0 0 300 244" aria-hidden>
-      {["", "translate(300 0) scale(-1 1)"].map((transform, i) => (
-        <g key={transform} transform={transform} color={i ? "#62b7bd" : "#dfbd83"}>
-          <path
-            fill="currentColor"
-            d="M127 138Q120 99 82 92T29 55Q18 36 19 4Q28 48 48 60Q36 34 49 16Q45 67 76 76Q54 47 71 7Q64 63 95 78Q104 57 88 35Q107 44 109 76Q117 103 134 106Q124 61 142 49Q132 89 144 127Z"
-          />
-          <path
-            fill="#141e1b"
-            d="M151 102L137 105L120 117L90 100L62 98L77 126L113 141L115 161L130 187L134 210L151 223Z"
-          />
-          <path
-            fill="currentColor"
-            d="M150 111L135 113L118 128L127 149L119 145L137 185L144 196L135 158L144 154L139 137L149 124L144 173L150 184Z M113 131L73 104L87 121L100 129Z M134 199L149 203L150 212Z"
-          />
-          <path fill="#fcf2b2" d="M118 138L134 146L130 149L122 146Z" />
-          <path
-            stroke="currentColor"
-            fill="none"
-            strokeWidth="2"
-            d="M143 225L126 210L119 187L103 172L102 151L83 146L69 130M123 195L101 186L89 169L74 166M99 181L100 205L115 217L122 239M92 97Q74 81 52 95L26 82L3 89M83 86L59 79L46 61L23 68"
-          />
-          <path
-            fill="currentColor"
-            d="M100 187Q80 191 73 174Q88 175 100 187M103 168Q87 164 84 150Q98 151 103 168M65 89Q57 101 41 101Q48 88 65 89"
-          />
-        </g>
-      ))}
-      <g fill="#80cfcd" stroke="#287287" strokeWidth="1.5">
-        {[
-          [223, 66],
-          [249, 44],
-          [183, 81],
-          [272, 71],
-        ].map(([x, y]) => (
-          <g key={x} transform={`translate(${x} ${y}) rotate(${x})`}>
-            <path d="M0 2Q-21-5-12-11L-4-6Q-11-25-1-22Q6-22 3-8Q13-19 17-10Q18-5 6-2Q17 7 10 10L0 5Q-7 14-11 8Z" />
-            <circle fill="#f1d58f" r="3" />
-          </g>
-        ))}
-      </g>
-    </svg>
-  );
-}
-
 const engravings: Record<AssimilacaoInstinctKey, string> = {
   influencia:
     "M46 25Q23 12 20 36Q17 55 50 78Q84 56 81 35Q76 13 57 25L50 32Z M14 45H34L40 36L47 57L56 32L62 45H86 M36 22L30 11M44 22L42 8M59 23L67 12M71 25L78 17",
@@ -98,7 +51,6 @@ export function RoadSign({ name }: { name: string }) {
   const letters = Array.from(name.trim().toLocaleUpperCase("pt-BR"));
   return (
     <div className="ac-road" aria-hidden>
-      <Stag />
       <div className="ac-sign">
         <small>Zona de quarentena</small>
         <strong
@@ -119,7 +71,6 @@ export function RoadSign({ name }: { name: string }) {
 export function FieldBanner({ title, detail, pool }: { title: string; detail: string; pool: string }) {
   return (
     <header className="ac-banner">
-      <Stag />
       <div>
         <h3 className="font-display">{title}</h3>
         <Symbology />
@@ -189,7 +140,6 @@ export function Registered({ name, photo, finish }: { name: string; photo: strin
         ))}
       </svg>
       <div className="ac-stripe">
-        <Stag />
         {photo && <img src={photo} alt="" />}
         <strong className="font-display">{name}</strong>
       </div>

@@ -5,8 +5,8 @@
   isolation: isolate;
   overflow: hidden;
   background:
-    linear-gradient(90deg, #111c17b3, transparent 60%, #081415a8),
-    url(/images/assimilacao/artes/arte-32.webp) center 44% / cover;
+    linear-gradient(90deg, #111c17b3, transparent 65%, #08141524),
+    url(/images/assimilacao/artes/arte-34.webp) center 50% / cover;
   box-shadow: inset 0 -40px 35px #09120f78;
   border-bottom: 2px solid #aa9365;
 }
@@ -18,15 +18,6 @@
   margin-bottom: -2rem;
   container-type: inline-size;
   clip-path: polygon(0 2%, 50% 0, 99% 3%, 100% 96%, 50% 100%, 1% 96%);
-}
-.ac-stag {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 35%;
-  height: 100%;
-  filter: drop-shadow(1px 3px 3px #0a0f0d);
-  pointer-events: none;
 }
 .ac-sign {
   position: relative;
@@ -210,11 +201,8 @@
   padding: 1.1rem 29% 1.1rem 1.4rem;
   min-height: 10rem;
   background:
-    linear-gradient(90deg, #09120cf4 5%, #121b1699 64%, #10222055),
-    url(/images/assimilacao/artes/arte-37.webp) center 66% / cover;
-  .ac-stag {
-    width: 30%;
-  }
+    linear-gradient(90deg, #09120cf4 5%, #121b1699 56%, transparent 84%),
+    url(/images/assimilacao/artes/arte-33.webp) center 49% / cover;
   .ac-symbols {
     justify-content: flex-start;
     margin: 0.5rem 0;
@@ -565,16 +553,10 @@
     padding: 2.5rem 4vw;
     background:
       linear-gradient(90deg, #672f21d1, #161a15e0, #1655649e),
-      url(/images/assimilacao/artes/arte-37.webp) center/cover;
+      url(/images/assimilacao/artes/arte-20.webp) center 55%/cover;
     transform: rotate(-3deg);
     border-block: 3px double #c5a266;
     animation: ac-arrive 0.48s cubic-bezier(0.16, 0.9, 0.25, 1.15);
-    .ac-stag {
-      position: relative;
-      width: 20vw;
-      height: auto;
-      flex-shrink: 0;
-    }
     img {
       width: clamp(5rem, 13vw, 12rem);
       aspect-ratio: 0.83;
@@ -667,13 +649,7 @@
     padding: 0.85rem;
     display: block;
   }
-  .ac-banner .ac-stag {
-    width: 22%;
-    top: 0;
-    height: 4rem;
-  }
   .ac-banner h3.font-display {
-    padding-right: 23%;
     font-size: 1.5rem;
     min-height: 3.6rem;
   }
@@ -709,9 +685,6 @@
     strong {
       flex-basis: 100%;
       text-align: center;
-    }
-    .ac-stag {
-      width: 38vw;
     }
   }
 }
