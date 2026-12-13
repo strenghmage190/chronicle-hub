@@ -629,6 +629,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     <div
       data-theme={effectiveTheme}
       data-campaign-shell=""
+      data-assim-shell={campaign.system === "assimilacao" || undefined}
       data-etmos-shell={campaign.system === "etmos" || undefined}
       data-creating={creating || undefined}
       className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"

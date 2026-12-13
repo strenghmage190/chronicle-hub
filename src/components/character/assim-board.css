@@ -9,7 +9,7 @@
 }
 .assim-sheet .sheet-cockpit > header {
   position: relative;
-  background: #101915f5;
+  background: #0c1820f5;
   border-color: #356169;
   box-shadow: inset 0 2px #2896a6;
 }
@@ -40,7 +40,7 @@
   top: 0;
   z-index: 8;
   padding: 0.45rem;
-  background: #0e1714fa;
+  background: #0e1821fa;
   border-block: 1px solid var(--af-rule);
   margin-bottom: 1rem;
 }
@@ -142,7 +142,8 @@
   padding: 0.2rem;
   min-width: 1.85rem;
   min-height: 2rem;
-  background: #0e1514ba;
+  background: #0b1c26ed;
+  border-color: #5d8290;
 }
 .af-cover > div {
   gap: 0.15rem;
@@ -1093,12 +1094,12 @@
   border-width: 1px;
 }
 .af-stability {
-  background: #1d392e;
-  border-color: #446755;
-  color: #b7dab2;
+  background: #123e50;
+  border-color: #438ba2;
+  color: #e1eff1;
   &[data-zero="true"] {
-    background: #452717;
-    border-color: #975036;
+    background: #541f29;
+    border-color: #b44a51;
     color: #ffd7d7;
   }
 }
@@ -1395,9 +1396,9 @@
     }
     & .af-care button:last-of-type { text-wrap: balance; }
     & .af-package, & .af-care button:last-of-type {
-      background: var(--assim-olive);
+      background: var(--assim-oil);
       color: #fff;
-      border: 1px solid #adb499;
+      border: 1px solid var(--assim-teal);
     }
     & .af-panel button.af-action, & .af-tools button.af-action {
       background: #d8d0c0;
@@ -1445,8 +1446,8 @@
     & .af-grid > article[data-current=true] > .af-panel {outline: 2px solid #409cac;outline-offset:2px}
     & .af-bookmarks {display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:4px}
     & :is(.af-nav,.af-switch,.af-bookmarks) button[aria-pressed] {
-      border:1px solid #60706c;
-      background:#141a18;
+      border:1px solid #456876;
+      background:#10212c;
       color:#ece6da;
       clip-path:none;
       box-shadow:none;
@@ -1458,17 +1459,70 @@
         background:var(--plate,#164854);
         border-color:#83c2cb;
         clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,5px 100%,0 calc(100% - 5px));
-        box-shadow:inset 0 -3px #080d0c;
+        box-shadow:inset 3px 0 #bf4248, inset 0 -2px #eae4d7, inset -3px 0 #349bad;
         color:white;
       }
     }
     & [data-panel="identity"] .af-switch, & .af-nav>button:nth-child(-n+4) {--plate:#8b2626}
-    & .af-panel .af-tools button.af-action:is(:enabled,:disabled,:hover) {
-      color:#111615;
-      background:#d8d2c5;
-      text-shadow:none;
-      font-weight:850;
+    & .af-panel button.af-action:is(:enabled,:disabled,:hover) {
+      color: #101820;
+      background: #eee9de;
+      text-shadow: none;
+      font-weight: 800;
+      clip-path: none;
+      box-shadow: -2px -2px #9e2a2b, 2px 2px #2694a6;
+    }
+    & .af-session button, & [data-panel="pack"] button.codex-filter {
+      background: var(--assim-oil);
+      color: #f5f1e9;
+      border: 1px solid #438ba2;
+      border-radius: 0;
+      box-shadow: inset 3px 0 #b83a42, inset -3px 0 #2896a6;
+    }
+    & .af-origins button[aria-pressed=false] {
+      background: #10212c;
+      color: #d8e8ed;
+      border-color: #456876;
     }
     & .af-slots button:hover {box-shadow:inset 0 0 22px #d4ede341; border-color:#9cc6c3}
+  }
+}
+
+@media screen {
+  .assim-sheet[data-edition="assimilacao"] .sheet-cockpit > header {
+    & :is(a, button):not(.btn-accent) {
+      align-items: center;
+      gap: 5px;
+      padding-inline: 10px;
+      min-height: 34px;
+      @media (max-width: 767px) { min-height: 44px; min-width: 44px; justify-content: center; }
+      font-size: 12px;
+      --plate: #123e50;
+      background: var(--plate);
+      border: 1px solid #5f94a6;
+      border-radius: 0;
+      color: #f5f1e9;
+      font-weight: 700;
+      box-shadow: inset 3px 0 #b83a42, inset -3px 0 #2896a6;
+      clip-path: var(--assim-cut);
+      &:is(:hover, :focus-visible) { background: #1a5267; }
+      &:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+    }
+    & a { display: inline-flex; }
+    & button.af-action, & button.af-effects[aria-pressed=true] {
+      --plate: #8b2626;
+      border-color: #c85457;
+    }
+    & button.af-effects[aria-pressed=false] {
+      --plate: #182530;
+      border-color: #728793;
+      box-shadow: none;
+    }
+    & button.btn-accent {
+      color: #111615;
+      box-shadow: none;
+      background: transparent;
+      &::before { background: #eee9de; }
+    }
   }
 }

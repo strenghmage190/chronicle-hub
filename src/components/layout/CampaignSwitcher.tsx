@@ -34,7 +34,7 @@ export function CampaignSwitcher({
 
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
-  const themeMeta = getThemeMeta(campaign.theme);
+  const themeMeta = getThemeMeta(campaign.system === "assimilacao" ? "assimilacao-overgrown" : campaign.theme);
   const initial = campaign.name.trim().slice(0, 2).toUpperCase() || "CH";
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 /* Papel de campo e tinta. O lobby só recebe o tema na capa da própria mesa. */
 @media screen {
-  [data-theme="assimilacao-overgrown"] {
+  :is([data-theme="assimilacao-overgrown"], [data-assim-shell]) {
     --field-rule: linear-gradient(90deg, #9e2a2b 0 36%, var(--assim-bone) 36% 37%, var(--assim-teal) 37%);
     --field-fibre: repeating-linear-gradient(115deg, transparent 0 4px, #d8d2c506 4px 5px);
     --field-page: #121d1b;
@@ -42,18 +42,44 @@
 
     & :is([data-shell-menu], [data-shell-bottom]),
     &[data-campaign-shell] > header {
-      background: var(--field-fibre), #0c1615;
+      --accent: #77c6d1;
+      --accent-soft: #15445080;
+      --accent-muted: #b0dbe1;
+      --text-primary: #f4efe6;
+      --text-secondary: #d1dbe0;
+      --text-muted: #acbabe;
+      --border: #395159;
+      --border-strong: #537680;
+      --bg-base: #0a1217;
+      --bg-surface: #101d24;
+      --bg-surface-elevated: #172832;
+      --radius-control: 2px;
+      --radius-card: 2px;
+      --radius-badge: 2px;
+      background: var(--field-fibre), #0b141a;
       border-color: var(--border-strong);
     }
     & [data-shell-masthead] {
-      background: linear-gradient(#08100eb3, #0c1615ed), url("/images/assimilacao/artes/arte-32.webp") center/cover;
+      background: linear-gradient(#08101bb3, #0c161eed), url("/images/assimilacao/artes/arte-32.webp") center/cover;
       border-image: var(--field-rule) 1;
     }
     & :is([data-shell-search], [data-shell-appearance]) {
       border-radius: 2px;
       border-color: var(--border-strong);
-      background: #101c1bed;
+      background: #101c25ed;
       color: var(--text-secondary);
+    }
+    & [data-shell-links] :is(a,button):not([aria-expanded],[data-shell-current]) {
+      border-inline-start: 2px solid #325762;
+      border-radius: 0;
+      & svg { color: #91c7d2; }
+    }
+    & [data-shell-menu] [data-shell-appearance] {
+      background: var(--assim-oil);
+      border-color: var(--assim-teal);
+      border-inline-start: 3px solid #ba454b;
+      color: #f4efe6;
+      & svg { color: inherit; }
     }
     & [data-shell-links] button[aria-expanded] {
       color: var(--accent-muted);
@@ -62,16 +88,16 @@
       text-transform: uppercase;
     }
     & :is([data-shell-menu], [data-shell-bottom]) :is(a,button)[data-shell-current] {
-      background: var(--field-fibre), var(--assim-oil);
-      box-shadow: inset 4px 0 var(--assim-teal);
-      border-color: transparent;
-      border-radius: 2px;
-      color: var(--text-primary);
-      font-weight: 700;
-      & svg { color: var(--text-primary); }
+      background: var(--field-fibre), #eee9de;
+      box-shadow: -3px -2px #a02c32, 3px 2px #2896a6;
+      border-color: #dad4c9;
+      border-radius: 0;
+      color: #111a20;
+      font-weight: 750;
+      & svg { color: #87232c; }
     }
     & [data-shell-bottom] :is(a,button)[data-shell-current] {
-      box-shadow: inset 0 3px var(--assim-teal);
+      box-shadow: inset 0 3px #a02c32, inset 0 -3px #2896a6;
     }
     & :is([data-shell-links], [data-shell-bottom]) :is(a,button):not([data-shell-current]):is(:hover,:focus-visible),
     & :is([data-shell-search], [data-shell-appearance]):hover {
@@ -161,7 +187,7 @@
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  html:not([data-fx=off]):not(:has([data-fx=off])) [data-theme="assimilacao-overgrown"] {
+  html:not([data-fx=off]):not(:has([data-fx=off])) :is([data-theme="assimilacao-overgrown"], [data-assim-shell]) {
     & .field-infected:is(:hover,:focus-visible) [data-band] svg { animation: as-beat 1.3s ease-out; }
     & [data-shell-current] svg, & .world-hero .rpg-portrait svg { animation: as-stamp 170ms ease-out; }
     & :is(.world-stats, .world-studio > header) { animation: as-arrive 210ms ease-out; }

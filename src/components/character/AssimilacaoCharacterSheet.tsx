@@ -1525,12 +1525,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 className={cn(
                   "inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition",
                   pocketMode && "hidden lg:inline-flex",
-                  organicEffects
-                    ? "border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/15 text-[var(--text-primary)]"
-                    : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)]",
+                  "af-effects",
                 )}
               >
-                <Sprout className="h-3.5 w-3.5 text-[var(--af-leaf)]" />
+                <Sprout className="h-3.5 w-3.5" />
                 <span className="hidden md:inline">Esporos</span>
               </button>
               {!memorial && (
