@@ -62,3 +62,39 @@
   background: var(--art) 60% center/var(--fit) no-repeat, radial-gradient(ellipse at 60% 50%,var(--tint),#08090b);
 }
 section[aria-label="Continuar sessão"] .art { background-position: 80% 45%; }
+.hero { position: relative; background: #08090b; color: #faf6ee; }
+.scene {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#08090b 0%,#08090bd9 32%,transparent 75%),
+    linear-gradient(0deg,#08090b 0%,transparent 60%),
+    var(--art) 78% 20%/var(--fit) no-repeat,
+    radial-gradient(ellipse at 78% 25%,var(--tint),#08090b 68%);
+}
+.sheet {
+  background: #08090bda;
+  border: 1px solid color-mix(in srgb,var(--ink) 52%,transparent);
+  border-top: 3px solid var(--ink);
+  padding: 22px;
+  width: min(100%,360px);
+  justify-self: end;
+}
+.sheet dt { font-size: 13px; color: #ccc; }
+.sheet dd { font-weight: 600; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; border-top: 1px solid #ffffff40; }
+.tabs button,.action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; min-height: 48px; }
+.action { padding: 0 20px; background: var(--ink); color: #08090b; border-radius: 4px; }
+.action:hover { filter: brightness(1.1); }
+.tabs button { color: #dadada; border-top: 3px solid transparent; }
+.tabs button:hover { color: white; border-color: currentColor; }
+.tabs button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+@media(max-width: 767px) {
+  .scene { background: linear-gradient(#08090be0 30%,#08090b55 55%,#08090b 80%),var(--art) center/var(--fit) no-repeat,var(--tint); }
+  .sheet { justify-self: center; }
+  .tabs { justify-content: start; }
+}
+@media(prefers-reduced-motion: no-preference) {
+  .scene { animation: reveal 250ms ease-out; }
+}
+@keyframes reveal { from { opacity: .35; } }
+:global([data-fx="off"]) .scene { animation: none; }
