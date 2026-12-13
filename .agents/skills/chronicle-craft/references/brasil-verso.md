@@ -31,4 +31,6 @@ Na criação, preserve a composição aprovada de sete etapas, o nome grafitado,
 
 - **Relações da campanha** usa o mesmo mural na rota e dentro da ficha. Preserve a arte do Boitatá no cabeçalho, os selos de leitura e edição, o Saci na árvore vazia e os cartões de papel. Diferencie o ramo secreto por cadeado e tracejado, além da cor. Confira busca, zoom e ações na largura real do painel.
 
+- Minificha de criaturas · [BeastCard](../../../../src/components/storyteller/BeastCard.tsx) usa gravuras, cacos de Ferimentos e segmentos de Estresse. Combate reúne ajustes e ataques. Atributos abre a bandeja com o bônus do NPC, inclusive zero. Aptidões separa os efeitos do modelo das sugestões da mesa.
+
 Estas direções orientam as próximas partes conforme o pedido. Atualize a referência ao consolidar cada cena. Confira o [motor do Etmos](../../../../src/lib/systems/etmos.ts) e a [edição adotada](../../../../docs/veu/livros.md#etmos--oficina-do-atlas) antes de apresentar valores.

@@ -1,6 +1,6 @@
 "use client";
 import { profile } from "@/lib/systems/etmosDesk";
-import { Stats } from "../storyteller/EtmosConflict";
+import { BeastPortrait, BeastStats, BeastAbilities } from "../storyteller/BeastCard";
 import { Stamp } from "../character/etmos/Stamp";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -87,16 +87,17 @@ export function InitiativeInspector({
   const symbol =
     char && system.startsWith("vtm") ? getClanSymbolSrc(char.clan) : getOrdemElementSymbolSrc(block?.element);
   return (
-    <article className="encounter-inspector space-y-3">
+    <article className="encounter-inspector space-y-3" data-beast={beast ? true : undefined}>
       <header className="flex items-center gap-3">
         {avatar ? (
           <img src={avatar} alt="" className="size-[72px] rounded-lg object-cover" />
-        ) : (
+        ) : beast ? <BeastPortrait beast={beast} /> : (
           <span className="grid size-[72px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] font-display text-2xl">
             {entry.name[0]}
           </span>
         )}
         <div className="min-w-0">
+          {beast && <div className="br-bestiary-label">Bestiário · Iniciativa {entry.initiative}</div>}
           <h3 className="font-display text-lg tracking-wide">{entry.name}</h3>
           {identity && identity !== "—" && <p className="text-xs text-[var(--text-secondary)]">{identity}</p>}
           {char && (
@@ -192,7 +193,11 @@ export function InitiativeInspector({
               {system === "vtm_v5" && a.key === "resolve" ? "Perseverança" : a.label} · {a.display}
             </button>
           ))}
-          {beast && <Stats entry={entry} />}
+          {beast && <div className="br-attribute-tests">
+            <h4>Testar atributo</h4>
+            <p>Escolha um atributo para abrir a bandeja com o bônus da criatura.</p>
+            <BeastStats beast={beast} roller={entry.name} />
+          </div>}
           {!beast && !attrs.length && <p className="text-sm">{block?.attributes || "Sem atributos registrados."}</p>}
         </div>
       )}
@@ -209,7 +214,7 @@ export function InitiativeInspector({
             <p key={i}>{p}</p>
           ))}
           {block?.tactics && <p>{block.tactics}</p>}
-          {beast && <p>{beast.details || "Modelo base"} · {beast.attacks.join(" · ")}</p>}
+          {beast && <BeastAbilities beast={beast} entry={entry} combat={() => select("Combate")} />}
           {!beast && !mutations.length && !acquiredMutations.length && !otherPowers.length && !block?.tactics && "Sem poderes registrados."}
         </div>
       )}

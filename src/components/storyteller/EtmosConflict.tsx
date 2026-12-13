@@ -6,7 +6,6 @@ import { safeUuid } from "@/lib/utils";
 import { useInitiative } from "../live/useInitiative";
 import {
   actions,
-  attacks,
   attackTest,
   bestiary,
   compareInitiative,
@@ -17,6 +16,7 @@ import {
 } from "@/lib/systems/etmosDesk";
 import { attributes, grades, costs, thresholds, normalizeEtmos } from "@/lib/systems/etmos";
 import { EtmosModal } from "../character/etmos/EtmosModal";
+import { AttackLine, BeastMeter, BeastStats } from "./BeastCard";
 import { Stamp } from "../character/etmos/Stamp";
 
 export function SceneCount({ cid, npcs }: { cid: string; npcs: NpcPublic[] }) {
@@ -257,90 +257,86 @@ export function BeastControls({
       </label>
     );
   return (
-    <div className="br-paper br-desk">
-      <Stats entry={entry} />
+    <div className="br-fight">
+      <BeastStats beast={b} />
       {entry.sceneResources
         ?.filter((r) => r.id.startsWith("et-"))
         .map((r) => (
-          <div className="br-line" key={r.id}>
-            <strong>
-              {r.label} {r.current}/{r.max}
-            </strong>
-            {[-1, 1].map((delta) => (
-              <button
-                key={delta}
-                disabled={delta < 0 && !r.current}
-                aria-label={(delta < 0 ? "Diminuir " : "Aumentar ") + r.label + " de " + entry.name}
-                onClick={() =>
-                  patch({
-                    sceneResources: entry.sceneResources?.map((x) =>
-                      x === r ? { ...x, current: x.current + delta } : x,
-                    ),
-                  })
-                }
-              >
-                {delta < 0 ? "−" : "+"}
-              </button>
-            ))}
-          </div>
+          <BeastMeter
+            key={r.id}
+            resource={r}
+            name={entry.name}
+            adjust={(delta) =>
+              patch({
+                sceneResources: entry.sceneResources?.map((x) =>
+                  x === r ? { ...x, current: x.current + delta } : x,
+                ),
+              })
+            }
+          />
         ))}
-      <p>
-        <b>{b.name} · Aptidões</b> · {b.details || "Modelo base sem aptidões definidas."}
-      </p>
-      <div className="br-line">
+      <div className="br-hit-config">
         {(b.combatant || b.optionalCombatant) && (
-          <label>
-            Combatente{" "}
-            <select
-              value={b.combatant ? attribute : ""}
-              onChange={(e) => {
-                show("");
-                patch({ etmosCombatant: attributes.find((a) => a === e.target.value) });
-              }}
-            >
-              {b.optionalCombatant && <option value="">Sem aptidão</option>}
+          <fieldset>
+            <legend>Combatente</legend>
+            <div>
+              {b.optionalCombatant && (
+                <button
+                  type="button"
+                  aria-pressed={!b.combatant}
+                  onClick={() => {
+                    show("");
+                    patch({ etmosCombatant: undefined });
+                  }}
+                >
+                  Sem
+                  <br />
+                  bônus
+                </button>
+              )}
               {attributes.map((a) => (
-                <option key={a}>{a}</option>
+                <button
+                  type="button"
+                  key={a}
+                  aria-pressed={b.combatant && attribute === a}
+                  onClick={() => {
+                    show("");
+                    patch({ etmosCombatant: a });
+                  }}
+                >
+                  {a}
+                  <br />+{{ Corpo: b.body, Mente: b.mind, Alma: b.soul }[a]}
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
         )}
         <label>
-          DT <input type="number" value={dt} onChange={(e) => difficulty(e.target.value)} />
+          DT{" "}
+          <input
+            type="number"
+            value={dt}
+            onChange={(e) => {
+              show("");
+              difficulty(e.target.value);
+            }}
+          />
         </label>
       </div>
-      <small>{b.combatant ? "Ataques" : "Ataque sugerido · sem bônus"} · dano em defesa ineficaz</small>
+      <h4>{b.combatant ? "Ataques" : "Ataque sugerido"} · defesa ineficaz</h4>
       {b.attacks.map((name) => (
-        <div className="br-line" key={name}>
-          {name === "Explosão elemental" || name === "Grito fúnebre" ? (
-            <b>{name}</b>
-          ) : (
-            <button
-              disabled={!dt || !Number.isSafeInteger(+dt)}
-              onClick={() => {
-                const test = attackTest(b, name, attribute, +dt);
-                if (test)
-                  show(
-                    name +
-                      " · " +
-                      test.dice.join(" + ") +
-                      " + " +
-                      test.bonus +
-                      " = " +
-                      test.total +
-                      " · DT " +
-                      dt +
-                      " · " +
-                      (test.success ? "Sucesso" : "Falha"),
-                  );
-              }}
-            >
-              <Stamp kind="dado" />
-              {name}
-            </button>
-          )}
-          <small>{attacks[name]}</small>
-        </div>
+        <AttackLine
+          key={name}
+          name={name}
+          disabled={!dt || !Number.isSafeInteger(+dt)}
+          roll={() => {
+            const test = attackTest(b, name, attribute, +dt);
+            if (test)
+              show(
+                `${name} · ${test.dice.join(" + ")} + ${test.bonus} = ${test.total} · DT ${dt} · ${test.success ? "Sucesso" : "Falha"}`,
+              );
+          }}
+        />
       ))}
       {result && <output role="status">{result}</output>}
     </div>
