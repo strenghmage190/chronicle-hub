@@ -37,6 +37,7 @@ interface WizardShellProps {
   submitting?: boolean;
   submitLabel?: string;
   secondaryAction?: ReactNode;
+  footerStatus?: ReactNode;
   atmosphere?: CSSProperties;
   nextLabel?: string;
   nextAction?: {label:string; disabled:boolean; run:()=>void};
@@ -90,6 +91,7 @@ export function WizardShell({
   canSubmit = true,
   submitting = false,
   secondaryAction,
+  footerStatus,
   nextLabel,
   nextAction,
   atmosphere,
@@ -120,14 +122,14 @@ export function WizardShell({
   const previousAct = useRef<{ id: string; index: number } | undefined>(undefined);
   useLayoutEffect(() => {
     const previous = previousAct.current;
-    const current = open && system === "vtm_v5" && mode === "guided" ? act : undefined;
+    const current = open && (system === "vtm_v5" || system === "assimilacao") && mode === "guided" ? act : undefined;
     previousAct.current = current ? { id: current, index: stepIndex } : undefined;
     const stage = main.current;
     if (!stage || !previous || !current || previous.id === current) return;
     setMobilePreviewOpen(false);
     stage.scrollTo({ top: 0, behavior: "instant" });
     stage.focus({ preventScroll: true });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (stage.closest('[data-fx="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const distance = stepIndex > previous.index ? 6 : -6;
     const timing = { duration: 200, easing: "cubic-bezier(.2,.65,.3,1)" };
     const animation = stage.animate([{ opacity: .86 }, { opacity: 1 }], timing);
@@ -336,6 +338,7 @@ export function WizardShell({
         </aside>
       </div>
       <footer className="studio-footer" data-dev-indicator={process.env.NODE_ENV === "development" || undefined}>
+        {footerStatus}
         <div className="studio-footer-inner">
           <button
             ref={previewButton}
