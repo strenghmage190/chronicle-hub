@@ -53,8 +53,8 @@ export function AssimRollForm({
   const [six, setSix] = useState(preset?.assimD6 ?? 2);
   const [ten, setTen] = useState(preset?.assimD10 ?? 1);
   const [twelve, setTwelve] = useState(preset?.assimD12 ?? 0);
-  const [hits, setHits] = useState(2);
-  const [heavy, setHeavy] = useState(false);
+  const [hits, setHits] = useState(preset?.assimDamage?.count ?? 2);
+  const [heavy, setHeavy] = useState(preset?.assimDamage?.die === "d12");
   const [level, setLevel] = useState(1);
   const [keep, setKeep] = useState(1);
   const [effort, setEffort] = useState(preset?.assimKeep === 2);
@@ -92,6 +92,7 @@ export function AssimRollForm({
           : wanted > count
             ? "Reduza os dados a manter ou aumente a parada."
             : "";
+  const gear = preset?.assimGear;
   const label = ritual
     ? "Teste de Assimilação · A " + d12
     : damage
@@ -99,7 +100,7 @@ export function AssimRollForm({
       : wild
         ? "Agir por Instinto · " + instinctName(first) + " + " + instinctName(second)
         : aptitude
-          ? instinctName(first) + " + " + aptitude.label
+          ? (gear ? gear.name + " · " : "") + instinctName(first) + " + " + aptitude.label
           : name.trim() || "Teste livre";
   function roll() {
     if (error) return;
@@ -129,8 +130,15 @@ export function AssimRollForm({
       {i.label} · {data?.instincts[i.key]}
     </option>
   ));
+  if (damage && preset?.assimDamage?.die === "fixo") {
+    return <div className="ar-setup"><strong>{gear?.name}</strong><p role="status">Dano fixo · {hits} ponto(s)</p></div>;
+  }
   return (
     <div className="ar-setup">
+      {test && gear && !wild && !manual && <div className="flex flex-wrap items-center gap-2 text-sm">
+        <strong>{gear.name} · {gear.range}</strong>
+        {gear.tags.map(t => <span key={t} className="border border-cyan-600 bg-cyan-950 px-2 py-1 text-cyan-100">{t}</span>)}
+      </div>}
       <div className="ar-reserve">
         <strong>{test ? "Montar teste" : damage ? "Somar símbolos" : "Ritual de assimilação"}</strong>
         {data && test && (

@@ -1416,7 +1416,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             </div>
           ) : null}
 
-          <Pack {...props} />
+          <Pack key={character.id} {...props} characterId={character.id} />
         </section>
       </div>
       <section

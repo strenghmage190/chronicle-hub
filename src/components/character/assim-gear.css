@@ -1,0 +1,123 @@
+.assim-sheet dialog.af-dialog.ag-dialog {
+  width: min(94vw, 43rem);
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  max-height: 90dvh;
+  overflow: auto;
+  color: #eee9de;
+  background: #0e1d26;
+}
+.ag-editor,
+.ag-editor form,
+.ag-list,
+.ag-editor label {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.ag-editor header,
+.ag-editor nav,
+.ag-traits,
+.ag-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.ag-editor header,
+.ag-list button {
+  justify-content: space-between;
+}
+.ag-editor h3,
+.ag-editor h4 {
+  font-size: 1rem;
+  color: #9fe4ee;
+}
+.ag-editor nav button {
+  flex: auto;
+}
+.ag-editor .ag-list {
+  max-height: 50dvh;
+  overflow: auto;
+}
+.ag-editor .ag-list button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.6rem;
+  padding: 0.65rem;
+}
+.ag-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ag-list small {
+  display: block;
+  color: #c5d4d8;
+  margin-top: 0.25rem;
+}
+.ag-list strong {
+  color: #94e4ed;
+}
+.ag-dialog .ag-editor button,
+.ag-actions button {
+  padding: 0.45rem 0.6rem;
+  min-height: 38px;
+}
+.ag-dialog .ag-editor button[aria-pressed="true"] {
+  background: #8b2626;
+  color: white;
+  border-bottom: 2px solid #66d9eb;
+}
+.ag-fields {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.ag-editor label {
+  font-size: 0.86rem;
+  gap: 0.2rem;
+}
+.ag-editor label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ag-editor input:not([type="checkbox"]),
+.ag-editor textarea,
+.ag-editor select {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .ag-dialog .ag-editor button,
+  .ag-actions button {
+    min-height: 44px;
+  }
+}
+.assim-sheet .ag-dialog .ag-editor label:not(:has(input[type="checkbox"])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+.assim-sheet .ag-dialog .ag-editor :is(input:not([type="checkbox"]), textarea, select) {
+  width: 100%;
+  max-width: 100%;
+  color: #eee9de;
+  background: #09161f;
+  border-color: #426477;
+}
+.assim-sheet .ag-dialog .ag-editor input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.ag-editor form > .af-primary {
+  margin: 0.3rem;
+}
+@media (min-width: 720px) {
+  .ag-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ag-fields.ag-strike {
+    grid-template-columns: 1.15fr 1.15fr 0.8fr 0.9fr;
+  }
+}

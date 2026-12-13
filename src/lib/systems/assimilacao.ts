@@ -202,7 +202,15 @@ export interface AssimilacaoEquipmentItem {
   wear?: number;
   uses?: number | null;
   bonuses?: number;
-  perfilArsenal?: { tags?: string[] };
+  category?: "Arma" | "Proteção" | "Equipamento" | "Consumível/Médico";
+  strike?: {
+    instinct: "potencia" | "reacao" | "percepcao";
+    range: "Corpo a corpo" | "Curto" | "Distância";
+    count: number;
+    die: "d10" | "d12" | "fixo";
+  } | null;
+  maxUses?: number;
+  perfilArsenal?: { tags?: string[]; categoria?: string; arma?: { formula?: string } };
   id: string;
   name: string;
   quality: "Intacto" | "Desgastado" | "Danificado" | "Quebrado";

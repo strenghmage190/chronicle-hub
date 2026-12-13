@@ -478,12 +478,13 @@ function StandardDiceDrawer({
     if (!rollRequest) return;
     const { detail, seq } = rollRequest;
     if (appliedRequest.current === seq) return;
+    if (system === "assimilacao" && detail.assimGear && (!user || sheetId !== detail.characterId)) return;
     appliedRequest.current = seq;
     if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false);setSpecialty(false);setOracle(detail.v5OpenOracle === true);setV5Mode(detail.v5Mode ?? "Padrão"); }
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
     if (system === "assimilacao" && !pendingRoll) {
-      setMode(detail.isAssimilationTest ? "Assimilação" : "Teste");
+      setMode(detail.assimDamage ? "Dano" : detail.isAssimilationTest ? "Assimilação" : "Teste");
       setTrayResult(null);
       setAssimKeptIndices([]);
     }
@@ -533,6 +534,19 @@ function StandardDiceDrawer({
     if (detail.autoRoll && system === "ordem_paranormal" && lastAutoRollSeqRef.current !== seq) {
       lastAutoRollSeqRef.current = seq;
       void executeOrdemRoll(detail.ordemAttr ?? 1, detail.ordemBonus ?? 0, detail.label, currentSheet?.name || detail.characterName || rollerName);
+    }
+    const damage = detail.assimDamage;
+    if (system === "assimilacao" && user && sheetId && detail.autoRoll && damage && damage.die !== "fixo"
+      && !pendingRoll && !assimBusy.current && Number.isInteger(damage.count) && damage.count >= 1 && damage.count <= 15) {
+      const res = rollAssimilacaoPool({
+        d6Count: 0, d10Count: damage.die === "d10" ? damage.count : 0,
+        d12Count: damage.die === "d12" ? damage.count : 0, keepAll: true, keepCount: damage.count,
+      });
+      presentAssimilacaoRoll({
+        kind: "assimilacao", id: safeUuid(), edition: 2, label: detail.label,
+        res, damage: true, keepAll: true, confirmed: false, sheetId,
+        owner: currentSheet?.name || rollerName, secret: isStoryteller && secretRoll,
+      });
     }
     if (
       detail.autoRoll &&

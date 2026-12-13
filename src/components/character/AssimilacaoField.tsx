@@ -1,3 +1,14 @@
+import { GearEditor } from "./AssimGearEditor";
+import {
+  consume,
+  gearRoll,
+  locationOf,
+  relocate,
+  storeItem,
+  strikeOf,
+  type Location,
+} from "@/lib/systems/assimilacaoGear";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AssimDie } from "../dice/assimilacao/AssimDie";
 import { InstinctArt } from "./wizard/AssimilacaoScenes";
 import { Package, Pencil, Check, Brain, Wrench, Zap } from "lucide-react";
@@ -27,6 +38,7 @@ import {
   grade,
   setGrade,
   uses,
+  maxUses,
   wear,
   type Stat,
 } from "@/lib/systems/assimilacaoField";
@@ -480,9 +492,9 @@ export function Pool({
   );
 }
 
-export function Pack({ data, patch, canEdit }: Props) {
+export function Pack({ data, patch, canEdit, characterId }: Props & { characterId: string }) {
   const items = data.equipment;
-  const [adding, setAdding] = useState<"body" | "bag" | "discrete" | null>(null);
+  const [adding, setAdding] = useState<Location | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   function openSlot(location: NonNullable<typeof adding>) {
     choose("");
@@ -491,6 +503,13 @@ export function Pack({ data, patch, canEdit }: Props) {
   }
   const [chosen, choose] = useState("");
   const item = items.find((i) => i.id === chosen);
+  const strike = item && strikeOf(item);
+  const target = item && locationOf(item) === "body" ? "bag" : "body";
+  function save(row: Item) {
+    patch((d) => ({ ...d, equipment: storeItem(d.equipment, row) }));
+    choose(row.id);
+    dialog.current?.close();
+  }
   const { body, bag, capacity } = inventory(items);
   const change = (fn: (row: Item) => Item) =>
     patch((d) => ({
@@ -515,7 +534,11 @@ export function Pack({ data, patch, canEdit }: Props) {
           {"●".repeat(Math.max(0, Math.min(6, i.wear ?? 0)))}
           {"○".repeat(Math.min(6, Math.max(0, grade(i) - (i.wear ?? 0))))}
         </span>
-        {uses(i) != null && <small>{uses(i)}/6 usos</small>}
+        {uses(i) != null && (
+          <small>
+            {uses(i)}/{maxUses(i)} usos
+          </small>
+        )}
       </button>
     );
   }
@@ -556,60 +579,19 @@ export function Pack({ data, patch, canEdit }: Props) {
         </button>
       )}
       <dialog
-        className="af-dialog no-print"
-        aria-label="Adicionar equipamento"
+        className="af-dialog ag-dialog no-print"
+        aria-label={item ? "Editar equipamento" : "Adicionar equipamento"}
         ref={dialog}
         onClose={() => setAdding(null)}
       >
         {adding && canEdit && (
-          <form
-            className="af-file"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const fields = new FormData(e.currentTarget);
-              const name = String(fields.get("name") ?? "").trim();
-              if (!name) return;
-              const row: Item = {
-                id: "eq-" + Date.now(),
-                name,
-                notes: String(fields.get("notes") ?? "").trim(),
-                quality: "Intacto",
-                place: adding === "body" ? "body" : "bag",
-                size: adding === "discrete" ? 0 : 1,
-              };
-              patch((d) => {
-                const current = inventory(d.equipment);
-                if (
-                  (adding === "body" && current.body >= 3) ||
-                  (adding === "bag" && current.bag >= current.capacity)
-                )
-                  return d;
-                return { ...d, equipment: [...d.equipment, row] };
-              });
-              dialog.current?.close();
-            }}
-          >
-            <h3>Adicionar · {adding === "body" ? "Corpo" : adding === "bag" ? "Mochila" : "Discreto"}</h3>
-            <label>
-              Nome do item
-              <input autoFocus required pattern=".*\S.*" name="name" />
-            </label>
-            <label>
-              Observações
-              <input name="notes" />
-            </label>
-            <div className="af-row">
-              <button
-                className="af-primary" type="submit"
-                disabled={adding === "body" ? body >= 3 : adding === "bag" && bag >= capacity}
-              >
-                Adicionar equipamento
-              </button>
-              <button type="button" onClick={() => dialog.current?.close()}>
-                Cancelar
-              </button>
-            </div>
-          </form>
+          <GearEditor
+            items={items}
+            destination={adding}
+            existing={item}
+            close={() => dialog.current?.close()}
+            save={save}
+          />
         )}
       </dialog>
       {items.some((i) => !size(i)) && (
@@ -622,43 +604,46 @@ export function Pack({ data, patch, canEdit }: Props) {
         <fieldset className="af-item" disabled={!canEdit}>
           <legend>{item.name}</legend>
           {item.perfilArsenal?.tags?.join(" · ")}
-          <label>
-            Local{" "}
-            <select
-              value={place(item)}
-              onChange={(e) =>
-                set({
-                  place: e.target.value as Item["place"],
-                  notes: (item.notes ?? "").replace(/^(Corpo|Mochila)\s*·\s*/i, ""),
-                })
-              }
+          <div className="ag-actions no-print">
+            <button
+              onClick={() => {
+                setAdding(locationOf(item));
+                dialog.current?.showModal();
+              }}
             >
-              <option value="body">Corpo</option>
-              <option value="bag">Mochila</option>
-            </select>
-          </label>
-          <label>
-            Porte{" "}
-            <select value={size(item)} onChange={(e) => set({ size: +e.target.value })}>
-              <option value="0">Discreto</option>
-              <option value="1">Comum</option>
-              <option value="2">Pesado</option>
-            </select>
-          </label>
-          <label>
-            Espaçoso ×{" "}
-            <input
-              type="number"
-              min={0}
-              max={20}
-              value={item.room ?? 0}
-              onChange={(e) =>
-                set({
-                  room: Math.max(0, Math.min(20, Math.floor(+e.target.value))),
-                })
-              }
-            />
-          </label>
+              Editar item
+            </button>
+            <button
+              disabled={storeItem(items, relocate(item, target)) === items}
+              onClick={() => save(relocate(item, target))}
+            >
+              {target === "bag" ? "Guardar na Mochila" : "Sacar p/ Corpo"}
+            </button>
+            {uses(item) != null && (
+              <button disabled={!uses(item)} onClick={() => change(consume)}>
+                Usar (−1 uso)
+              </button>
+            )}
+            {strike && (
+              <>
+                <button
+                  disabled={!grade(item)}
+                  onClick={() => requestDiceRoll(gearRoll(item, characterId, false))}
+                >
+                  Atacar
+                </button>
+                <button
+                  className="af-primary"
+                  disabled={!grade(item)}
+                  onClick={() => requestDiceRoll(gearRoll(item, characterId, true))}
+                >
+                  {strike.die === "fixo"
+                    ? "Dano fixo · " + strike.count
+                    : "Rolar dano · " + strike.count + strike.die}
+                </button>
+              </>
+            )}
+          </div>
           <label>
             Qualidade{" "}
             <select value={grade(item)} onChange={(e) => change((i) => setGrade(i, +e.target.value))}>
@@ -694,7 +679,7 @@ export function Pack({ data, patch, canEdit }: Props) {
               onChange={(e) => set({ uses: e.target.value === "" ? null : +e.target.value })}
             >
               <option value="">Sem contador</option>
-              {[6, 5, 4, 3, 2, 1, 0].map((n) => (
+              {Array.from({ length: 1 + Math.min(99, maxUses(item)) }, (_, n) => n).map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </select>

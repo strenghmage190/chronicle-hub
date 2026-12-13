@@ -12,7 +12,8 @@ export function clarity(d: Sheet, id: string, mutation?: string): Sheet {
   if (!d.purposes.some((p) => p.id === id && p.state === "ativo" && p.text.trim())) return d;
   const purposes = d.purposes.map((p) => (p.id === id ? { ...p, state: "clareza" as const } : p));
   if (mutation) {
-    if (!d.mutations.some((m) => m.id === mutation && m.category === "inoportuna" && m.pressures > 0)) return d;
+    if (!d.mutations.some((m) => m.id === mutation && m.category === "inoportuna" && m.pressures > 0))
+      return d;
     return {
       ...d,
       purposes,
@@ -83,14 +84,21 @@ export const qualities = [
 ];
 const legacy = ["Quebrado", "Danificado", "Desgastado", "Intacto"] as const;
 export const grade = (i: Item) => i.grade ?? (i.quality ? Math.max(0, legacy.indexOf(i.quality)) : 3);
-export const uses = (i: Item) =>
-  i.uses !== undefined
-    ? i.uses
-    : [i.name, ...(i.perfilArsenal?.tags ?? [])].some((label) =>
-          /\b(restaurador|medicinal|adrenalina)\b/i.test(label),
-        )
-      ? 6
-      : null;
+export function defaultUses(tags: string[]) {
+  if (tags.includes("Uso Único") || tags.includes("Explosivo")) return 1;
+  if (tags.some((t) => ["Medicinal", "Adrenalina", "Restaurador"].includes(t))) return 6;
+  if (tags.includes("Armadura")) return 3;
+  return tags.includes("Protetivo") ? 1 : null;
+}
+export function uses(i: Item) {
+  if (i.uses !== undefined) return i.uses;
+  const tags = i.perfilArsenal?.tags ?? [];
+  const suggested = defaultUses(tags);
+  if (suggested !== null) return suggested;
+  return [i.name, ...tags].some((label) => /\b(restaurador|medicinal|adrenalina)\b/i.test(label)) ? 6 : null;
+}
+export const maxUses = (i: Item) =>
+  i.maxUses ?? Math.max(uses(i) ?? 0, defaultUses(i.perfilArsenal?.tags ?? []) ?? 6);
 export function setGrade(i: Item, n: number): Item {
   return {
     ...i,
