@@ -191,6 +191,21 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const memorial = Boolean(character?.assimilationMemorialAt);
   const canEdit = Boolean(!memorial && character && user && (isStoryteller || character.userId === user.uid));
 
+  useEffect(() => {
+    if (loading || !character || character.id !== characterId) return;
+    const action = window.location.hash;
+    if (action !== "#editar" && action !== "#pdf") return;
+    const frame = requestAnimationFrame(() => {
+      window.history.replaceState(window.history.state, "", location.pathname + location.search);
+      if (action === "#pdf") window.print();
+      else if (canEdit) {
+        board.focus("identity");
+        setProfileEditorOpen(true);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, character, characterId, canEdit, board]);
+
   const patchData = useCallback(
     (updater: (prev: AssimilacaoSheetData) => AssimilacaoSheetData, meta?: Partial<CharacterData>) => {
       const prev = draftRef.current;
