@@ -1,35 +1,74 @@
 "use client";
 
-import { ArrowRight, Compass } from "lucide-react";
+import { ArrowRight, Compass, Pause, Play } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { worlds, worldStyle } from "@/components/worlds/Worlds";
 import styles from "@/components/worlds/worlds.module.css";
-import { CAMPAIGN_SYSTEMS, getSystemMeta } from "@/lib/systems/catalog";
+import { CAMPAIGN_SYSTEMS } from "@/lib/systems/catalog";
 import type { CampaignSystem } from "@/lib/systems/types";
 
-const examples = {
-  beyonders: ["Leonor Vale", "Caminho", "Vidente", "Sequência", "9"],
-  assimilacao: ["Raul Prado", "Antes do Colapso", "Socorrista", "Refúgio", "Estação Sul"],
-  etmos: ["Bia Luz", "Palavra", "Ar", "Partícula", "AER"],
-  ordem_paranormal: ["Sofia Reis", "Classe", "Especialista", "NEX", "15%"],
-  vtm_v5: ["Helena Alves", "Clã", "Toreador", "Fome", "2"],
-  vtm_v20: ["Tomás Leal", "Clã", "Ventrue", "Geração", "10ª"],
-  generic: ["Íris", "Ofício", "Cartógrafa", "Destino", "Ilhas de Sal"],
-} satisfies Record<CampaignSystem, string[]>;
+import { ExampleSheet } from "./ExampleSheet";
 
 export function HeroSection() {
   const { user } = useAuth();
   const [id, setId] = useState<CampaignSystem>("beyonders");
-  const { Icon } = worlds[id];
-  const [name, firstLabel, first, secondLabel, second] = examples[id];
+  const [previous, setPrevious] = useState<CampaignSystem | null>(null);
+  const [manual, setManual] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const hero = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const element = hero.current;
+    if (!element) return;
+    let inView = true;
+    const sync = () => setVisible(inView && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(element);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  function select(next: CampaignSystem) {
+    if (next === id) return;
+    setPrevious(id);
+    setId(next);
+  }
+
+  function advance() {
+    const index = CAMPAIGN_SYSTEMS.findIndex((system) => system.id === id);
+    select(CAMPAIGN_SYSTEMS[(index + 1) % CAMPAIGN_SYSTEMS.length].id);
+  }
 
   return (
-    <section className={styles.hero} style={worldStyle(id)}>
-      <div key={id} aria-hidden className={styles.scene}>
-        {id === "generic" && <Compass className={styles.dial} strokeWidth={1} />}
-      </div>
+    <section ref={hero} className={styles.hero} style={worldStyle(id)} data-paused={manual || !visible}>
+      {[previous, id].map(
+        (world) =>
+          world && (
+            <div
+              key={world}
+              aria-hidden
+              className={styles.layer}
+              style={worldStyle(world)}
+              data-current={world === id}
+              onAnimationEnd={(event) => {
+                if (event.target === event.currentTarget && world === previous) setPrevious(null);
+              }}
+            >
+              <div className={styles.scene}>
+                {world === "generic" && <Compass className={styles.dial} strokeWidth={1} />}
+              </div>
+              <div className={styles.particles} data-world={world} />
+            </div>
+          ),
+      )}
       <div className="relative mx-auto flex max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 lg:gap-16 lg:py-20">
         <div className="grid items-end gap-10 md:grid-cols-[3fr_2fr]">
           <div>
@@ -48,22 +87,7 @@ export function HeroSection() {
               </Link>
             </div>
           </div>
-          <div className={styles.sheet} aria-live="polite" aria-atomic="true">
-            <div className="flex items-center justify-between gap-2 text-xs tracking-widest uppercase text-[var(--ink)]">
-              Ficha de exemplo · {getSystemMeta(id).shortName} <Icon size={22} />
-            </div>
-            <p className="font-display my-3 text-3xl">{name}</p>
-            <dl className="grid grid-cols-2 gap-3 border-t border-white/25 pt-3">
-              <div>
-                <dt>{firstLabel}</dt>
-                <dd>{first}</dd>
-              </div>
-              <div>
-                <dt>{secondLabel}</dt>
-                <dd>{second}</dd>
-              </div>
-            </dl>
-          </div>
+          <ExampleSheet id={id} />
         </div>
         <div className={styles.tabs} role="group" aria-label="Escolha o sistema da prévia">
           {CAMPAIGN_SYSTEMS.map((system) => {
@@ -73,12 +97,24 @@ export function HeroSection() {
                 type="button"
                 key={system.id}
                 aria-pressed={id === system.id}
-                onClick={() => setId(system.id)}
+                onClick={() => {
+                  setManual(true);
+                  select(system.id);
+                }}
               >
+                {id === system.id && <span aria-hidden className={styles.clock} onAnimationEnd={advance} />}
                 <SymbolIcon size={17} aria-hidden /> {system.shortName}
               </button>
             );
           })}
+          <button
+            type="button"
+            className={styles.play}
+            aria-label={manual ? "Retomar troca automática" : "Pausar troca automática"}
+            onClick={() => setManual(!manual)}
+          >
+            {manual ? <Play size={17} /> : <Pause size={17} />}
+          </button>
         </div>
       </div>
     </section>

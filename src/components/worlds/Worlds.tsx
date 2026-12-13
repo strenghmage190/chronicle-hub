@@ -75,7 +75,12 @@ export function Poster({ id, name, url }: { id: CampaignSystem; name?: string; u
         // eslint-disable-next-line @next/next/no-img-element
         <img alt="" className={styles.customCover} src={url} />
       ) : null}
-      <Icon className={id === "generic" && !url ? styles.dial : undefined} size={26} strokeWidth={1.5} aria-hidden />
+      <Icon
+        className={id === "generic" && !url ? styles.dial : undefined}
+        size={26}
+        strokeWidth={1.5}
+        aria-hidden
+      />
       <strong className="font-display">{name?.trim() || getSystemMeta(id).shortName}</strong>
       <span>{name?.trim() ? getSystemMeta(id).shortName : tags}</span>
     </span>

@@ -118,6 +118,7 @@ section[aria-label="Continuar sessão"] .art {
   background-position: 80% 45%;
 }
 .hero {
+  overflow: clip;
   position: relative;
   background: #08090b;
   color: #faf6ee;
@@ -130,21 +131,6 @@ section[aria-label="Continuar sessão"] .art {
     linear-gradient(0deg, #08090b 0%, transparent 60%),
     var(--art) 78% 20% / var(--fit) no-repeat,
     radial-gradient(ellipse at 78% 25%, var(--tint), #08090b 68%);
-}
-.sheet {
-  background: #08090bda;
-  border: 1px solid color-mix(in srgb, var(--ink) 52%, transparent);
-  border-top: 3px solid var(--ink);
-  padding: 22px;
-  width: min(100%, 360px);
-  justify-self: end;
-}
-.sheet dt {
-  font-size: 13px;
-  color: #ccc;
-}
-.sheet dd {
-  font-weight: 600;
 }
 .tabs {
   display: flex;
@@ -173,6 +159,7 @@ section[aria-label="Continuar sessão"] .art {
   filter: brightness(1.1);
 }
 .tabs button {
+  position: relative;
   color: #dadada;
   border-top: 3px solid transparent;
 }
@@ -181,7 +168,7 @@ section[aria-label="Continuar sessão"] .art {
   border-color: currentColor;
 }
 .tabs button[aria-pressed="true"] {
-  border-color: var(--ink);
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent);
   color: var(--ink);
 }
 @media (max-width: 767px) {
@@ -191,25 +178,10 @@ section[aria-label="Continuar sessão"] .art {
       var(--art) center/var(--fit) no-repeat,
       var(--tint);
   }
-  .sheet {
-    justify-self: center;
-  }
+
   .tabs {
     justify-content: start;
   }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .scene {
-    animation: reveal 250ms ease-out;
-  }
-}
-@keyframes reveal {
-  from {
-    opacity: 0.35;
-  }
-}
-:global([data-fx="off"]) .scene {
-  animation: none;
 }
 .dial {
   position: absolute;
@@ -242,55 +214,232 @@ section[aria-label="Continuar sessão"] .art {
   }
 }
 
-.poster::before,.customCover,.poster::after {
-  position:absolute;
-  inset:0;
-  content:"";
-  z-index:-2;
-  width:100%;
-  height:100%;
-  object-fit:cover;
+.poster::before,
+.customCover,
+.poster::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .poster::before {
-  background:var(--art) 50% 34%/var(--fit) no-repeat,radial-gradient(ellipse at center,var(--tint),#08090b);
-  transition:transform 300ms;
+  background:
+    var(--art) 50% 34% / var(--fit) no-repeat,
+    radial-gradient(ellipse at center, var(--tint), #08090b);
+  transition: transform 300ms;
 }
 .poster::after {
-  z-index:-1;
-  background:linear-gradient(115deg, transparent 42%, #ffffff38 50%,transparent 58%) 110% 0/300% 100% no-repeat,
-             linear-gradient(#08090bd9,transparent 32%,#08090b44 48%,#08090bf5 81%);
+  z-index: -1;
+  background:
+    linear-gradient(115deg, transparent 42%, #ffffff38 50%, transparent 58%) 110% 0/300% 100% no-repeat,
+    linear-gradient(#08090bd9, transparent 32%, #08090b44 48%, #08090bf5 81%);
 }
 .gallery::before {
-  box-shadow:inset 0 50px 80px -64px var(--ink);
-  transition:box-shadow 280ms;
+  box-shadow: inset 0 50px 80px -64px var(--ink);
+  transition: box-shadow 280ms;
 }
-.gallery button { min-width:0; transition:opacity 200ms; }
-.gallery button:focus-visible .poster::before { transform:scale(1.08); }
-.gallery:has(button:focus-visible):not(:hover) button:not(:focus-visible) { opacity:.55; }
-@media(hover:hover) {
-  .gallery:has(button:hover) button:not(:hover){opacity:.55}
-  .gallery button:hover .poster::before {transform:scale(1.08)}
+.gallery button {
+  min-width: 0;
+  transition: opacity 200ms;
 }
-.summary .poster {border-color:var(--ink)}
-.summary .poster strong {text-shadow:0 1px 4px #08090b,0 0 14px #08090b}
-.create {background:var(--ink); color:#100f12; border-radius:4px}
-.create:hover:enabled {filter:brightness(1.1)}
-.create:disabled {opacity:.55; cursor:not-allowed}
-@media (prefers-reduced-motion:no-preference) {
-  .gallery button {animation: deal 260ms backwards}
-  .gallery button:is(:hover,:focus-visible) .poster::after { animation:sweep 600ms ease-out; }
-  .summary {animation: slide 280ms ease-out; --offset:-28px}
-  .fields {animation: slide 280ms ease-out; --offset:28px}
+.gallery button:focus-visible .poster::before {
+  transform: scale(1.08);
 }
-@keyframes deal {from {opacity:0;transform:translateY(14px)}}
-@keyframes sweep {to {background-position:-10% 0,0 0}}
-@keyframes slide {from {opacity:0;transform:translateX(var(--offset))}}
-@media(prefers-reduced-motion:reduce) {
-  .gallery button .poster::before, .gallery button,.gallery::before {transform:none!important; transition:none}
+.gallery:has(button:focus-visible):not(:hover) button:not(:focus-visible) {
+  opacity: 0.55;
 }
-:global([data-fx="off"]) .gallery button, :global([data-fx="off"]) .fields, :global([data-fx="off"]) .summary,
+@media (hover: hover) {
+  .gallery:has(button:hover) button:not(:hover) {
+    opacity: 0.55;
+  }
+  .gallery button:hover .poster::before {
+    transform: scale(1.08);
+  }
+}
+.summary .poster {
+  border-color: var(--ink);
+}
+.summary .poster strong {
+  text-shadow:
+    0 1px 4px #08090b,
+    0 0 14px #08090b;
+}
+.create {
+  background: var(--ink);
+  color: #100f12;
+  border-radius: 4px;
+}
+.create:hover:enabled {
+  filter: brightness(1.1);
+}
+.create:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gallery button {
+    animation: deal 260ms backwards;
+  }
+  .gallery button:is(:hover, :focus-visible) .poster::after {
+    animation: sweep 600ms ease-out;
+  }
+  .summary {
+    animation: slide 280ms ease-out;
+    --offset: -28px;
+  }
+  .fields {
+    animation: slide 280ms ease-out;
+    --offset: 28px;
+  }
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes sweep {
+  to {
+    background-position:
+      -10% 0,
+      0 0;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--offset));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery button .poster::before,
+  .gallery button,
+  .gallery::before {
+    transform: none !important;
+    transition: none;
+  }
+}
+:global([data-fx="off"]) .gallery button,
+:global([data-fx="off"]) .fields,
+:global([data-fx="off"]) .summary,
 :global([data-fx="off"]) .gallery button .poster::before,
 :global([data-fx="off"]) .gallery button .poster::after,
 :global([data-fx="off"]) .gallery::before {
-  animation:none; transition:none; transform:none!important;
+  animation: none;
+  transition: none;
+  transform: none !important;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.layer[data-current="false"] {
+  display: none;
+}
+.tabs .play {
+  min-width: 44px;
+}
+.clock {
+  position: absolute;
+  inset: -3px 0 auto;
+  height: 3px;
+  background: var(--ink);
+  transform-origin: left;
+}
+.particles {
+  position: absolute;
+  inset: 0 0 20% 25%;
+  background:
+    radial-gradient(circle, var(--mote, #f6cc88) 1px, transparent 2px) 0 0/137px 117px,
+    radial-gradient(circle, var(--mote, #f6cc88) 1.5px, transparent 2px) 36px 12px/211px 153px;
+  opacity: 0.42;
+  mask-image: linear-gradient(90deg, transparent, black 60%);
+}
+.particles[data-world="beyonders"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 50% 18% at 66% 53%, #dedee67a, transparent);
+}
+.particles[data-world="assimilacao"] {
+  --mote: #d3e7af;
+}
+.particles[data-world^="vtm"] {
+  --mote: #ff967d;
+}
+.particles[data-world="etmos"] {
+  background: radial-gradient(#ffc846 1.5px, transparent 2px) 0 0/12px 12px;
+  mask-image: linear-gradient(110deg, transparent 76%, black);
+}
+.particles[data-world="generic"],
+.particles[data-world="ordem_paranormal"] {
+  display: none;
+}
+@keyframes closer {
+  to {
+    transform: scale(1.06);
+  }
+}
+@keyframes dissolve {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translate3d(18px, -48px, 0);
+  }
+}
+@keyframes countdown {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .layer[data-current="false"] {
+    display: block;
+    z-index: 1;
+    animation: dissolve 450ms ease-out forwards;
+  }
+  .hero > div:last-child {
+    z-index: 2;
+  }
+  .scene {
+    animation: closer 12s linear forwards;
+  }
+  .particles {
+    animation: drift 12s linear forwards;
+  }
+  .clock {
+    animation: countdown 7s linear forwards;
+  }
+  .hero[data-paused="true"] :is(.clock, .scene, .particles),
+  .hero:has(a:focus-visible, button[aria-pressed]:focus-visible) :is(.clock, .scene, .particles) {
+    animation-play-state: paused;
+  }
+}
+@media (hover: hover) {
+  .hero:hover :is(.clock, .scene, .particles) {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs .play,
+  .particles {
+    display: none;
+  }
+}
+:global([data-fx="off"]) .hero :is(.scene, .clock) {
+  animation: none;
+}
+:global([data-fx="off"]) .hero :is(.play, .particles, .layer[data-current="false"]) {
+  display: none;
 }
