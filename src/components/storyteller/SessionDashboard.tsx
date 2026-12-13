@@ -587,8 +587,8 @@ function SessionWorkspace() {
           />
   );
   const openTrayAction = (
-    <button type="button" className="btn-ghost-glass min-h-11" onClick={() => setRollerOpen(true)}>
-            <Dices size={16} /> {etmos ? "Dados" : "Bandeja de Dados"}
+    <button type="button" className="btn-ghost-glass min-h-11" aria-label={fieldDesk ? "Bandeja de Dados" : undefined} onClick={() => setRollerOpen(true)}>
+            <Dices size={16} /> {etmos || fieldDesk ? "Dados" : "Bandeja de Dados"}
           </button>
   );
   const masterActions = (
