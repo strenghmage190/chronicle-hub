@@ -178,11 +178,12 @@ export function Portrait({
 }
 
 /** One-click copy of a short code. */
-export function CopyCode({ code, label = "Código", className, compact = false }: {
+export function CopyCode({ code, label = "Código", className, compact = false, children }: {
   code: string;
   label?: string;
   className?: string;
   compact?: boolean;
+  children?: ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
   const { pushToast } = useToast();
@@ -215,6 +216,7 @@ export function CopyCode({ code, label = "Código", className, compact = false }
         <Copy className="h-3.5 w-3.5 text-[var(--accent-muted)]" strokeWidth={1.75} />
       )}
       {compact ? (copied ? "Copiado" : "Código") : code}
+      {children}
     </button>
   );
 }

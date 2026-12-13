@@ -12,7 +12,7 @@ import {
   ScrollText,
   Search,
   Shield,
-  User as UserIcon,
+  House,
   Users,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -87,6 +87,21 @@ function CharCount({ campaignId }: { campaignId: string }) {
       <ScrollText className="h-3.5 w-3.5" strokeWidth={1.75} />
       {count ?? "–"} {count === 1 ? "ficha" : "fichas"}
     </span>
+  );
+}
+
+function Flourish() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 140 16" preserveAspectRatio="none" className={lobby.flourish}>
+      {[false, true].map((mirror) => (
+        <g key={String(mirror)} transform={mirror ? "translate(140 0) scale(-1 1)" : undefined}>
+          <path pathLength="1" d="M64 9H27Q16 9 8 3M38 9Q25 9 20 14" />
+          <path className={lobby.leaf} d="M26 9Q20 2 12 4Q17 10 26 9M43 9Q36 15 29 13Q35 8 43 9" />
+          <circle cx="6" cy="2" r="1.6" />
+        </g>
+      ))}
+      <path className={lobby.star} d="M70 1Q71 8 78 9Q71 10 70 16Q69 10 62 9Q69 8 70 1" />
+    </svg>
   );
 }
 
@@ -257,7 +272,21 @@ function CampaignsLobbyContent() {
     setCampaignTheme(nextTheme);
   };
 
-  const openCreate = () => {
+  // The form autofocus runs before Modal can capture the opener.
+  const opener = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (createOpen || joinOpen) return;
+    opener.current?.focus({ preventScroll: true });
+    opener.current = null;
+  }, [createOpen, joinOpen]);
+
+  const openJoin = (event: React.MouseEvent<HTMLButtonElement>) => {
+    opener.current = event.currentTarget;
+    setJoinOpen(true);
+  };
+
+  const openCreate = (event: React.MouseEvent<HTMLButtonElement>) => {
+    opener.current = event.currentTarget;
     resetCreateForm();
     setPicking(true);
     setCreateOpen(true);
@@ -410,7 +439,11 @@ function CampaignsLobbyContent() {
   );
 
   return (
-    <div data-theme="obsidian" className={lobby.page}>
+    <div
+      data-theme="obsidian"
+      className={lobby.page}
+      style={scene ? worldStyle(getSystemMeta(scene.system).id) : undefined}
+    >
       {scene && <LobbyBackdrop scene={scene} campaigns={campaigns} />}
 
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090D]/80 backdrop-blur-xl">
@@ -425,11 +458,9 @@ function CampaignsLobbyContent() {
               <img src="/icon.svg" alt="Chronicle Hub" className="h-7 w-7 rounded-lg" />
               <span className="landing-heading text-base font-semibold tracking-tight">Chronicle Hub</span>
             </Link>
-            <Link
-              href="/"
-              className="btn-ghost-glass hidden min-h-11 items-center rounded-lg px-3 text-xs font-medium sm:inline-flex"
-            >
-              Início
+            <Link href="/" className={cn(lobby.navAction, "hidden sm:inline-flex")}>
+              <House size={16} /> Início
+              <Flourish />
             </Link>
           </div>
           <div className="flex items-center gap-2.5">
@@ -438,33 +469,27 @@ function CampaignsLobbyContent() {
               onClick={() => setProfileOpen(true)}
               aria-label="Editar perfil do usuário"
               title="Editar perfil do usuário"
-              className="btn-ghost-glass flex min-h-11 items-center gap-2 rounded-lg px-3"
+              className={lobby.navAction}
             >
               {user.photoURL ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={user.photoURL}
                   alt={user.displayName || "Avatar"}
-                  className="h-5 w-5 rounded-full object-cover"
+                  className="size-7 rounded-full object-cover"
                 />
               ) : (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#d4a359]/20 text-[11px] font-semibold text-[#e6c488]">
-                  {userInitial}
-                </span>
+                <span className={lobby.avatar}>{userInitial}</span>
               )}
-              <span className="hidden max-w-[160px] truncate text-xs font-medium text-zinc-300 sm:inline">
+              <span className="hidden max-w-[160px] truncate text-xs font-medium sm:inline">
                 {user.displayName || user.email}
               </span>
-              <UserIcon className="h-3.5 w-3.5 text-zinc-400 sm:hidden" />
+              <Flourish />
             </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="Sair da conta"
-              className="btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium"
-            >
+            <button type="button" onClick={handleLogout} aria-label="Sair da conta" className={lobby.navAction}>
               <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span className="hidden sm:inline">Sair</span>
+              <Flourish />
             </button>
           </div>
         </div>
@@ -477,17 +502,15 @@ function CampaignsLobbyContent() {
             {greeting}, {firstName}
           </h1>
           <div className="flex flex-wrap items-center gap-2.5">
-            <button type="button" onClick={() => openCreate()} className={lobby.newButton}>
+            <button type="button" onClick={openCreate} className={lobby.newButton}>
               <Plus className="h-4 w-4" strokeWidth={2} />
               Nova campanha
+              <Flourish />
             </button>
-            <button
-              type="button"
-              onClick={() => setJoinOpen(true)}
-              className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium"
-            >
+            <button type="button" onClick={openJoin} className={lobby.join}>
               <KeyRound className="h-4 w-4" strokeWidth={1.75} />
               Entrar com código
+              <Flourish />
             </button>
           </div>
         </section>
@@ -513,17 +536,22 @@ function CampaignsLobbyContent() {
               >
                 {isHost ? <Shield size={16} /> : <Play size={15} fill="currentColor" />}
                 {isHost ? "Abrir escudo" : "Entrar na mesa"}
+                <Flourish />
               </Link>
               <Link href={`/c/${spotlight.id}/characters`} onClick={() => rememberCampaign(spotlight.id)}>
                 <ScrollText size={16} />
                 Fichas
+                <Flourish />
               </Link>
               <Link href={`/c/${spotlight.id}/npcs`} onClick={() => rememberCampaign(spotlight.id)}>
                 <Library size={16} />
                 Wiki
+                <Flourish />
               </Link>
               {isHost && (
-                <CopyCode key={spotlight.id} code={spotlight.inviteCode} label="Código de convite" />
+                <CopyCode key={spotlight.id} code={spotlight.inviteCode} label="Código de convite">
+                  <Flourish />
+                </CopyCode>
               )}
             </div>
           </section>
@@ -589,19 +617,13 @@ function CampaignsLobbyContent() {
                 Comece uma crônica como Mestre ou entre na mesa de um amigo com o código de convite.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openCreate()}
-                  className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold"
-                >
+                <button type="button" onClick={openCreate} className={lobby.newButton}>
                   <Plus className="h-4 w-4" strokeWidth={2} /> Nova campanha
+                  <Flourish />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setJoinOpen(true)}
-                  className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium"
-                >
+                <button type="button" onClick={openJoin} className={lobby.join}>
                   <KeyRound className="h-4 w-4" strokeWidth={1.75} /> Entrar com código
+                  <Flourish />
                 </button>
               </div>
             </div>
