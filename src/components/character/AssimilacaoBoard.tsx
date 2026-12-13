@@ -102,11 +102,12 @@ export function FieldBoard({
             </button>
           ))}
         </div>
-        {layout.order.map((k) => (
-          <button key={k} aria-pressed={active === k} onClick={() => focus(k)}>
-            {panels[k][1]}
-          </button>
-        ))}
+        {layout.tabs &&
+          layout.order.map((k) => (
+            <button key={k} aria-pressed={active === k} onClick={() => focus(k)}>
+              {panels[k][1]}
+            </button>
+          ))}
       </nav>
       <div className="af-grid" data-default={layout.order.join() === order.join()} ref={grid}>
         {layout.order.map((key, i) => {

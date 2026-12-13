@@ -338,6 +338,7 @@ export function Pool({
   const other = wild ?? second;
   return (
     <div className="af-pool">
+      {stage}
       <div className="af-row no-print">
         <button
           aria-pressed={!!wild}
@@ -411,7 +412,6 @@ export function Pool({
           </div>
         ))}
       </div>
-      {stage}
     </div>
   );
 }

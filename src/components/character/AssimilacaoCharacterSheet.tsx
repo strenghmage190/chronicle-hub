@@ -779,7 +779,6 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       ) : null}
     </>
   );
-  const central = !board.layout.tabs && !board.layout.folded.includes("balance");
   const stage = (
     <RollStage
       data={data}
@@ -819,11 +818,9 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         />
       </div>
       <div className="af-row no-print">
-        {!central && (
-          <button disabled={!canEdit || !data.determinationPoints} onClick={() => handleRollSelectedPool(true)}>
-            Empenho · −1 ▶
-          </button>
-        )}
+        <button disabled={!canEdit || !data.determinationPoints} onClick={() => handleRollSelectedPool(true)}>
+          Empenho · −1 ▶
+        </button>
         <button
           disabled={!canEdit || !data.determinationPoints}
           title="Ignorar uma penalidade nesta ação"
@@ -858,7 +855,6 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           Fim de cena
         </button>
       </div>
-      {central && stage}
       <div className="af-pressure">
         Pressões em Inoportunas · {accumulatedPressures}/10
         <div

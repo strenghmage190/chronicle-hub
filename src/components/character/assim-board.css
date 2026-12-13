@@ -70,7 +70,7 @@
   background: none;
   border-color: transparent;
 }
-.af-modes {
+.af-board[data-tabs="true"] .af-modes {
   gap: 0;
   padding-right: 0.65rem;
   border-right: 1px solid var(--af-rule);
@@ -384,14 +384,10 @@
   color: #f2cd94;
 }
 .af-roll {
-  position: sticky;
-  top: 4rem;
-  order: -1;
   padding: 0.85rem;
   box-shadow: 0 -5px 16px #0004;
   border-block: 1px solid #988259;
   background: #101d17;
-  z-index: 2;
 }
 .af-roll p {
   margin: 0.25rem 0 0.55rem;
@@ -493,7 +489,8 @@
     gap: 0.15rem;
     padding: 0.2rem;
   }
-  .af-modes {
+  .af-modes,
+  .af-board[data-tabs="true"] .af-modes {
     grid-column: 1/-1;
     border: none;
     padding: 0;
@@ -646,19 +643,10 @@
 }
 @media (max-width: 760px) {
   .af-roll {
-    top: 9.25rem;
     padding: 0.5rem;
   }
   .af-roll button {
     font-size: 0.78rem;
-  }
-  .af-pool .af-stat {
-    scroll-margin-top: 18rem;
-  }
-}
-@media (max-height: 640px) {
-  .af-roll {
-    position: static;
   }
 }
 @media screen and (min-width: 1161px) {
@@ -943,9 +931,6 @@
     transform: translateY(-10px) rotate(-20deg);
     opacity: 0;
   }
-}
-.af-board[data-tabs="false"] [data-panel="balance"] .af-roll {
-  position: static;
 }
 .af-pool .af-dice {
   max-height: 5rem;
