@@ -2,7 +2,7 @@ import { Camera, Check, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ASSIMILACAO_GENERATIONS } from "@/lib/systems/assimilacao";
 
-import { RoadSign } from "./AssimilacaoScenes";
+import { TensionWire, RoadSign } from "./AssimilacaoScenes";
 
 const memories = [
   ["Pré-Colapso", "Lembra da civilização e da eletricidade.", "fita"],
@@ -221,12 +221,7 @@ export function BenchTension({determinationLevel, assimilationLevel}: {determina
     <div className="ab-tension font-mono-num">
       <span>Determinação <b>{determinationLevel}</b></span>
       <div aria-hidden style={{background:`linear-gradient(90deg,#ae473a ${determinationLevel*10}%, #4dabb3 0) center / 100% 3px no-repeat`}}>
-        <svg viewBox="0 0 600 42" preserveAspectRatio="none" fill="none" strokeWidth="1.5">
-          {[0,1].map(side => <g key={side} transform={side ? "translate(600 0) scale(-1 1)" : ""} stroke={side ? "#6dbdc2" : "#d77260"}>
-            <path d="M0 21Q25 12 50 21T100 21T150 21T200 21T250 21T300 21M0 21Q25 30 50 21T100 21T150 21T200 21T250 21T300 21"/>
-            {[40,105,170,235].map(x => <path key={x} transform={`translate(${x} 21)`} d="M-11-9L-2 1L-5 6L3-5L1 1L13 9M-12 6L-1 0L7-10"/>)}
-          </g>)}
-        </svg>
+        <TensionWire />
         <i style={{animationDuration:`${3.2-assimilationLevel*.2}s`, opacity:.74+assimilationLevel*.026}} />
       </div>
       <span><b>{assimilationLevel}</b> Assimilação</span>

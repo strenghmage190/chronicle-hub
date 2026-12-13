@@ -1897,6 +1897,7 @@ function StandardDiceDrawer({
                                   return (
                                     <button
                                       key={`assim-${idx}`}
+                                      data-die={d.dieType}
                                       disabled={rolling || trayResult.confirmed || trayResult.keepAll}
                                       aria-pressed={isKept}
                                       style={isKept ? { animationDelay: `${Math.min(keepOrder, 4) * 35}ms` } : undefined}

@@ -642,3 +642,19 @@
 @media (prefers-reduced-motion: reduce) {
   .assim-result-dice .assim-die { transition: none; }
 }
+.assim-result-dice .assim-die[data-die] {
+ isolation:isolate;min-width:84px;min-height:84px;gap:2px;border:0;background:none;box-shadow:none;
+ &::before{content:"";position:absolute;inset:4px;z-index:-1;border-radius:10px;background:linear-gradient(145deg,#47604c,#17241c 68%);box-shadow:inset 0 0 0 2px #98b599}
+ &[data-die=d10]::before{inset:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(145deg,#63764d,#223423 65%)}
+ &[data-die=d12]::before{inset:1px;clip-path:polygon(50% 0,100% 40%,81% 100%,19% 100%,0 40%);background:linear-gradient(145deg,#367384,#0c3137 65%)}
+ &[aria-pressed=true]{filter:drop-shadow(0 0 5px #efa645)}
+ &[aria-pressed=true]::before{background:linear-gradient(135deg,#936322,#44290e);box-shadow:inset 0 0 0 2px #ffdb8e}
+ & span:first-child{color:#fff2d8;font-size:13px}
+ & span:nth-child(2){display:flex}
+ & .assim-glyph {width:21px;height:21px}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .assim-result-dice .assim-die[data-die][aria-pressed=false]{animation:assim-drop-in .32s ease-out}
+}
+@keyframes assim-drop-in{from{opacity:0;transform:translateY(-20px) rotate(-18deg)}}
+[data-fx="off"] .assim-result-dice .assim-die[data-die][aria-pressed] {animation:none}

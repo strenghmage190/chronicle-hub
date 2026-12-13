@@ -1,5 +1,6 @@
 "use client";
 
+import { TensionWire } from "./wizard/AssimilacaoScenes";
 import { AlertTriangle, Dices, Flame, RotateCcw, Sprout } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AssimilacaoSheetData } from "@/lib/systems/assimilacao";
@@ -109,25 +110,15 @@ export function AssimilationTugOfWarCard({
       </div>
       <p className="mt-1 text-[11px] leading-snug text-[var(--text-muted)]">{stage.symptom}</p>
 
-      {/* Corda Trançada Unificada de 10 Elos (⋈⋈⋈) + Nó Central de Tensão */}
-      <div className="relative my-2.5 px-1">
-        <div className="af-knots" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <i key={i} data-human={i < data.determinationLevel} />
-          ))}
-        </div>
-        {/* Nó Central Físico da Corda deslizante */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-500 ease-out"
-          style={{ left: `calc(0.25rem + (100% - 0.5rem) * ${data.determinationLevel / 10})` }}
-        >
-          <div className="flex h-8 w-3 items-center justify-center rounded-full border-2 border-[#090e0b] bg-gradient-to-b from-[#f3ebd8] via-[#d8cbb0] to-[#9b8d72] shadow-[0_0_12px_rgba(230,223,204,0.8)]">
-            <div className="h-4 w-1 rounded-full bg-[#4a3f2d]/60" />
-          </div>
-        </div>
+      <div className="af-wire" aria-hidden="true">
+        <TensionWire />
+        <i
+          style={{
+            left: data.determinationLevel * 10 + "%",
+            animationDuration: 3.2 - data.assimilationLevel * 0.2 + "s",
+          }}
+        />
       </div>
-
       <h3 className="mb-2">Pontos atuais</h3>
       <div className="grid gap-2">
         {/* Determinação */}

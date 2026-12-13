@@ -49,7 +49,7 @@ import "./assimilacao-bench.css";
 import { startingKit, type ExtraMode } from "@/lib/systems/assimilacaoKit";
 import { HealthLadder, KitSelection, TrainingRow } from "./AssimilacaoTraining";
 import "./assimilacao-training.css";
-import { FieldBanner, Notes, Registered, Symbology } from "./AssimilacaoScenes";
+import { Heartbeat, FieldBanner, Notes, Registered, Symbology } from "./AssimilacaoScenes";
 import "./assimilacao-scenes.css";
 
 interface AssimilacaoWizardStepsProps {
@@ -668,9 +668,7 @@ export function AssimilacaoWizardSteps({
         <div className="ab-archive font-mono-num">
           <strong key={geracao}>{geracao}</strong>
           <h3>{name.trim() || "Sem identificação"}</h3>
-          <svg className="ab-ecg" viewBox="0 0 210 35" aria-hidden>
-            <path d="M0 19h17q4-7 8 0h11l4 5 5-22 5 30 4-13h8q8-13 17 0h23l3 3 5-15 4 20 3-8h9q7-9 14 0h12l4 6 5-23 5 30 4-13h9q9-13 17 0h14" />
-          </svg>
+          <Heartbeat />
           <dl>
             <dt>Saúde total</dt><dd>{healthMax}</dd>
             <dt>Por nível</dt><dd>{healthPerLevel}</dd>

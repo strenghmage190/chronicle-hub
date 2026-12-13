@@ -89,7 +89,8 @@ import { cn } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
 
 import { FieldBoard, useFieldBoard } from "./AssimilacaoBoard";
-import { Evolution, Monitor, Pack, Pool, PurposeFile } from "./AssimilacaoField";
+import { Heartbeat } from "./wizard/AssimilacaoScenes";
+import { Evolution, Monitor, Pack, Pool, PurposeFile, RollStage } from "./AssimilacaoField";
 import { damage, clarity } from "@/lib/systems/assimilacaoField";
 import { meetsAssimilacaoTraitRequirement } from "@/lib/systems/assimilacaoRequirements";
 
@@ -639,7 +640,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             </div>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="af-specimen space-y-2.5">
+            <div className="af-strip">
+              Espécime vivo <Heartbeat />
+            </div>
             <div className="flex items-start justify-between gap-2 min-w-0">
               <div className="flex items-center gap-3 min-w-0">
                 {character.avatarUrl ? (
@@ -661,9 +665,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                     {character.name}
                   </h1>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
-                    <span className="rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-base)]/80 px-2 py-0.5 font-medium text-[var(--text-secondary)]">
-                      {data.geracao || "Pós-Colapso"}
-                    </span>
+                    <span className="af-stamp">{data.geracao || "Pós-Colapso"}</span>
                     {data.refugio ? (
                       <span className="rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-base)]/80 px-2 py-0.5 text-[var(--text-muted)]">
                         {data.refugio}
@@ -777,9 +779,20 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       ) : null}
     </>
   );
+  const central = !board.layout.tabs && !board.layout.folded.includes("balance");
+  const stage = (
+    <RollStage
+      data={data}
+      canEdit={canEdit}
+      first={selInstinct}
+      second={aptitude}
+      wild={wild}
+      roll={(effort) => handleRollSelectedPool(effort, aptitude, selInstinct, true, effort ? null : wild)}
+    />
+  );
   const balance = (
     <>
-      <div className="af-balance">
+      <div className="af-balance" data-wild={!!wild}>
         <AssimilationTugOfWarCard
           data={data}
           canEdit={canEdit}
@@ -806,9 +819,11 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         />
       </div>
       <div className="af-row no-print">
-        <button disabled={!canEdit || !data.determinationPoints} onClick={() => handleRollSelectedPool(true)}>
-          Empenho · −1 ▶
-        </button>
+        {!central && (
+          <button disabled={!canEdit || !data.determinationPoints} onClick={() => handleRollSelectedPool(true)}>
+            Empenho · −1 ▶
+          </button>
+        )}
         <button
           disabled={!canEdit || !data.determinationPoints}
           title="Ignorar uma penalidade nesta ação"
@@ -822,9 +837,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           Perseverança · −1 ▶
         </button>
         <button
-          disabled={!canEdit || !data.assimilationPoints}
+          aria-pressed={!!wild}
+          disabled={!canEdit || (!wild && !data.assimilationPoints)}
           onClick={() => {
-            setWild(selInstinct);
+            setWild(wild ? null : selInstinct);
             board.focus("skills");
           }}
         >
@@ -842,6 +858,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           Fim de cena
         </button>
       </div>
+      {central && stage}
       <div className="af-pressure">
         Pressões em Inoportunas · {accumulatedPressures}/10
         <div
@@ -881,7 +898,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       onSecond={setAptitude}
       wild={wild}
       onWild={setWild}
-      roll={(effort) => handleRollSelectedPool(effort, aptitude, selInstinct, true, effort ? null : wild)}
+      stage={stage}
       editing={profileEditorOpen && canEdit}
       favorite={
         canEdit && (
@@ -1180,7 +1197,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         <div className="af-suits no-print">
           {(["evolutiva", "adaptativa", "inoportuna", "singular"] as const).map((key, i) => (
             <button key={key} aria-pressed={key === suit} onClick={() => setSuit(key === suit ? null : key)}>
-              {["♥ Evolutivas", "♦ Adaptativas", "♠ Inoportunas", "♣ Singulares"][i]}
+              <b>{["♥", "♦", "♠", "♣"][i]}</b> {["Evolutivas", "Adaptativas", "Inoportunas", "Singulares"][i]}
             </button>
           ))}
         </div>
@@ -1406,6 +1423,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         </section>
       </div>
       <section
+        data-diary=""
         data-inactive={notebook !== "Diário de campo"}
         className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-2"
       >

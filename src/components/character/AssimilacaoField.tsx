@@ -1,3 +1,5 @@
+import { InstinctArt } from "./wizard/AssimilacaoScenes";
+import { Package } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import {
   ASSIMILACAO_INSTINCTS,
@@ -258,6 +260,56 @@ export function Evolution({ data, patch, canEdit, traits }: Props & { traits: ()
   );
 }
 
+export function RollStage({
+  data,
+  first,
+  second,
+  wild,
+  canEdit,
+  roll,
+}: Pick<Props, "data" | "canEdit"> & {
+  first: Instinct;
+  second: Apt;
+  wild: Instinct | null;
+  roll: (effort: boolean) => void;
+}) {
+  const values = { ...data.instincts, ...data.knowledges, ...data.practices };
+  const other = wild ?? second;
+  const label = (k: Stat) => stats.find((s) => s.key === k)?.label;
+  const dice = wild
+    ? Array(values[first] + values[other]).fill("d12")
+    : [...Array(values[first]).fill("d6"), ...Array(values[second]).fill("d10")];
+  return (
+    <div className="af-roll no-print" data-wild={!!wild}>
+      <strong>
+        {label(first)} + {label(other)}
+      </strong>
+      <p>
+        {wild
+          ? values[first] + values[other] + "d12 · Manter 2"
+          : values[first] + "d6 + " + values[second] + "d10 · Manter 1"}
+      </p>
+      <div className="af-dice" key={first + other} aria-hidden>
+        {dice.map((die, i) => (
+          <span key={i} data-die={die}>
+            {die}
+          </span>
+        ))}
+      </div>
+      <div className="af-row">
+        <button disabled={!canEdit || (!!wild && !data.assimilationPoints)} onClick={() => roll(false)}>
+          Rolar teste
+        </button>
+        {!wild && (
+          <button disabled={!canEdit || !data.determinationPoints} onClick={() => roll(true)}>
+            Empenho · −1 ▶
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function Pool({
   data,
   first,
@@ -266,7 +318,7 @@ export function Pool({
   onSecond,
   wild,
   onWild,
-  roll,
+  stage,
   canEdit,
   favorite,
   editing,
@@ -278,12 +330,11 @@ export function Pool({
   onSecond: (a: Apt) => void;
   wild: Instinct | null;
   onWild: (i: Instinct | null) => void;
-  roll: (effort: boolean) => void;
+  stage: ReactNode;
   favorite: ReactNode;
   editing: boolean;
 }) {
   const values = { ...data.instincts, ...data.knowledges, ...data.practices };
-  const label = (k: Stat) => stats.find((s) => s.key === k)?.label;
   const other = wild ?? second;
   return (
     <div className="af-pool">
@@ -322,7 +373,7 @@ export function Pool({
                   [group]: { ...d[group], [key]: n + delta },
                 }));
               return (
-                <div key={key} className="af-stat">
+                <div key={key} className="af-stat" data-instinct={!i ? key : undefined}>
                   {editing && (
                     <button
                       aria-label={"Diminuir " + label}
@@ -342,6 +393,7 @@ export function Pool({
                       }
                     }}
                   >
+                    {!i && <InstinctArt kind={key as Instinct} />}
                     <span>
                       {label}
                       <small>{ranks[key][n] ?? "Excepcional"}</small>
@@ -359,26 +411,7 @@ export function Pool({
           </div>
         ))}
       </div>
-      <div className="af-roll no-print">
-        <strong>
-          {label(first)} + {label(other)}
-        </strong>
-        <p>
-          {wild
-            ? values[first] + values[other] + "d12 · Manter 2"
-            : values[first] + "d6 + " + values[second] + "d10 · Manter 1"}
-        </p>
-        <div className="af-row">
-          <button disabled={!canEdit || (!!wild && !data.assimilationPoints)} onClick={() => roll(false)}>
-            Rolar teste
-          </button>
-          {!wild && (
-            <button disabled={!canEdit || !data.determinationPoints} onClick={() => roll(true)}>
-              Empenho · −1 ▶
-            </button>
-          )}
-        </div>
-      </div>
+      {stage}
     </div>
   );
 }
@@ -402,6 +435,7 @@ export function Pack({ data, patch, canEdit }: Props) {
         style={{ gridColumn: size(i) === 2 ? "span 2" : "auto" }}
         onClick={() => choose(chosen === i.id ? "" : i.id)}
       >
+        <Package size={22} aria-hidden />
         <b>{i.name}</b>
         <small>
           {grade(i)} · {qualities[grade(i)]}

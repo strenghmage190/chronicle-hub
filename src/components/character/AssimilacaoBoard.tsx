@@ -108,7 +108,7 @@ export function FieldBoard({
           </button>
         ))}
       </nav>
-      <div className="af-grid" ref={grid}>
+      <div className="af-grid" data-default={layout.order.join() === order.join()} ref={grid}>
         {layout.order.map((key, i) => {
           const [title, , art] = panels[key],
             folded = !layout.tabs && layout.folded.includes(key);
