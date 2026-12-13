@@ -64,7 +64,7 @@ export function TrainingRow({
           >
             −
           </button>
-          <span aria-live="polite" className="font-mono-num">
+          <span key={value} aria-live="polite" className="font-mono-num">
             {value}d6
           </span>
           <button
@@ -246,7 +246,7 @@ export function KitSelection({
       </div>
       {!kit.valid && <p role="alert">Redistribua os itens antes de registrar a ficha.</p>}
       {kit.entries.map(({ name, slot }) => (
-        <div className="ak-item" key={slot}>
+        <div className="ak-item" key={slot} data-carried={carried.includes(slot)}>
           <span>{name}</span>
           <button
             type="button"

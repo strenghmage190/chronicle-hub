@@ -36,6 +36,7 @@ interface WizardShellProps {
   canSubmit?: boolean;
   submitting?: boolean;
   submitLabel?: string;
+  headerAction?: ReactNode;
   secondaryAction?: ReactNode;
   previousAction?: () => void;
   footerStatus?: ReactNode;
@@ -91,6 +92,7 @@ export function WizardShell({
   onToggleHouseRules,
   canSubmit = true,
   submitting = false,
+  headerAction,
   secondaryAction,
   previousAction,
   footerStatus,
@@ -144,7 +146,7 @@ export function WizardShell({
   const previewCard = useRef<HTMLElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!previewPulse || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!previewPulse || main.current?.closest('[data-fx="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animations = [previewCard.current?.querySelector(".blood-portrait"), previewButton.current].map(
       target => target?.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }),
     );
@@ -227,6 +229,7 @@ export function WizardShell({
             <h1>{title}</h1>
           </div>
           <div className="studio-controls">
+            {headerAction}
             {supportsScene && !immersive && <button ref={sceneToggle} className="studio-exit" type="button" aria-label="Mostrar ato em tela inteira"
               onClick={() => { setMobilePreviewOpen(false); setShowFrame(false); requestAnimationFrame(() => main.current?.focus()); }}>
               <Maximize2 size={18} aria-hidden="true"/>

@@ -8,6 +8,7 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ASSIMILACAO_GENERATIONS, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { VitalSigns } from "./VitalSigns";
+import { useEntryEffects } from "./AssimEntryEffects";
 import "./infectados.css";
 
 const fold = (s: string) =>
@@ -36,6 +37,7 @@ export default function Infectados({
   download: () => void;
   exporting: boolean;
 }) {
+  const effects = useEntryEffects();
   const [filter, filterBy] = useState(""),
     [search, query] = useState(""),
     [list, toggle] = useState(false),
@@ -78,13 +80,13 @@ export default function Infectados({
         fold([c.name, c.playerName, d.ocupacao].join(" ")).includes(fold(search.trim())),
     );
   const add = (
-    <button disabled={pending} onClick={create}>
+    <button className="ae-impact" disabled={pending} onClick={create}>
       <Plus size={18} />
       Novo Infectado
     </button>
   );
   return (
-    <main className="infectados">
+    <main className="infectados" data-fx={effects.fx}>
       <header>
         <div>
           <small>
@@ -93,6 +95,7 @@ export default function Infectados({
           <h1>Infectados</h1>
         </div>
         <div className="inf-actions">
+          {effects.control}
           {uid && characters.some((c) => c.userId === uid) && (
             <button onClick={download} disabled={exporting}>
               <Download size={16} />
@@ -148,12 +151,12 @@ export default function Infectados({
               <section key={String(dead)}>
                 {dead && <h2>Memorial</h2>}
                 <div className="inf-grid" data-list={list}>
-                  {rows.map(({ c, d }) => {
+                  {rows.map(({ c, d }, index) => {
                     const age = d.notes.match(/^Idade: (.+)$/m)?.[1],
                       href = root + c.id,
                       own = c.userId === uid;
                     return (
-                      <article key={c.id}>
+                      <article key={c.id} style={{ "--arrival": Math.min(index, 6) * 45 + "ms" } as React.CSSProperties}>
                         <Link className="inf-profile" href={href}>
                           {c.avatarUrl ? (
                             <img alt="" src={c.avatarUrl} />
@@ -172,7 +175,7 @@ export default function Infectados({
                         </Link>
                         <VitalSigns data={d} />
                         <footer>
-                          <Link href={href}>Abrir ficha</Link>
+                          <Link className="ae-impact" href={href}>Abrir ficha</Link>
                           {!dead && (own || master) && (
                             <>
                               <Link href={href + "#editar"}>Editar</Link>

@@ -1,0 +1,251 @@
+.ae-creation {
+  display: contents;
+}
+:is(.infectados, .ae-creation .ritual-studio) .ae-effects {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid #66716d;
+  background: #141a18;
+  color: #eae4d7;
+  cursor: pointer;
+}
+:is(.infectados, .ae-creation .ritual-studio) .ae-effects[aria-pressed="true"] {
+  background: #164854;
+  border-color: #409cac;
+}
+.ae-creation .ac-banner {
+  padding-right: 1rem;
+  gap: 12px;
+  justify-content: space-between;
+}
+.ae-dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+  flex: 0 0 28%;
+  max-width: 206px;
+}
+.ae-dice .ar-cast {
+  width: 36px;
+  font: 700 12px monospace;
+  text-shadow: 0 1px 3px #000;
+}
+.infectados .inf-add button.ae-impact {
+  color: #eae4d7;
+  background: #164854;
+  border: 1px solid #409cac;
+  padding: 12px 18px;
+  clip-path: var(--assim-cut);
+}
+.infectados .inf-grid article:focus-within {
+  border-color: #7dd1db;
+}
+.infectados .inf-grid article,
+.infectados .inf-add {
+  position: relative;
+}
+.infectados .inf-grid article::after,
+.infectados .inf-add::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #73dce6;
+  opacity: 0;
+  pointer-events: none;
+}
+.infectados .inf-vitals i {
+  overflow: hidden;
+}
+.ae-creation .ak-kit .ak-item:hover {
+  box-shadow: inset 0 0 20px #b4edeb24;
+}
+@media (max-width: 760px) {
+  .ae-creation .ritual-studio .studio-bar-inner {
+    padding-inline: 4px;
+  }
+  .ae-creation .ritual-studio .studio-controls [role="status"] {
+    max-width: 54px;
+    overflow-wrap: anywhere;
+  }
+  .ae-creation .ritual-studio .studio-count {
+    font-size: 13px;
+  }
+  .ae-creation .ritual-studio .studio-controls {
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .ae-creation .ritual-studio .studio-segments button {
+    padding-inline: 4px;
+  }
+  .ae-creation .ritual-studio .ae-effects {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+  }
+  .ae-creation .ae-effects span {
+    display: none;
+  }
+  .ae-creation .ac-banner {
+    display: block;
+  }
+  .ae-dice {
+    justify-content: start;
+    max-width: none;
+    margin-top: 6px;
+  }
+  .ae-dice .ar-cast {
+    width: 29px;
+  }
+}
+@media (max-width: 400px) {
+  .ae-creation .ritual-studio .studio-count {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  html:not([data-fx="off"]):not(:has([data-fx="off"])) {
+    & .infectados {
+      --brush: #164854;
+      & footer {
+        --brush: #7a1e1a;
+      }
+      & .inf-grid article,
+      & .inf-add {
+        transition:
+          translate 160ms,
+          border-color 160ms,
+          box-shadow 160ms;
+        animation: as-arrive 230ms var(--arrival, 0ms) backwards;
+        &:is(:hover, :focus-within) {
+          translate: 0 -3px;
+          box-shadow:
+            0 8px 14px #03090888,
+            inset 0 0 28px #2896a624;
+          &::after {
+            opacity: 1;
+            animation: as-filament 1.45s linear infinite;
+          }
+          & .inf-vitals [data-band] svg {
+            animation: as-beat 2.2s infinite;
+          }
+          & .inf-vitals [data-band] path {
+            stroke-dasharray: 120;
+            animation: ae-trace 850ms ease-out;
+          }
+          & .inf-profile :is(img, b) {
+            scale: 1.055;
+            rotate: -1deg;
+          }
+        }
+      }
+      & .inf-profile :is(img, b) {
+        transition:
+          scale 180ms,
+          rotate 180ms;
+      }
+      & .inf-vitals i span {
+        transform-origin: left;
+        animation: ae-fill 350ms var(--arrival, 0ms) backwards;
+      }
+      & .inf-grid[data-list="true"] {
+        animation: as-arrive 180ms;
+      }
+      & .inf-grid[data-list="false"] {
+        animation: ae-mural 180ms;
+      }
+      & nav button[aria-pressed="true"] {
+        animation: as-stamp 140ms;
+      }
+      & .inf-add button:enabled:hover {
+        clip-path: none;
+      }
+    }
+    & .ae-creation {
+      & :is(.studio-segments, .ac-meter, .ak-item) {
+        --brush: #164854;
+      }
+      & .aj-ideas button.ac-pick:hover .assim-glyph {
+        color: #eae4d7;
+      }
+      & :is(.studio-segments, .aj-status, .ak-choices, .ak-packs, .ak-row) button[aria-pressed="true"],
+      & .studio-checklist button[aria-current="step"] span,
+      & .ac-stamp,
+      & .ac-meter span,
+      & button[aria-pressed="true"] > img,
+      & .aj-generations button[aria-pressed="true"] .ab-story {
+        animation: as-stamp 140ms ease-out;
+      }
+      & .ak-health details[open] summary svg {
+        animation: as-beat 2.2s ease-in-out infinite;
+      }
+      & .ak-kit,
+      & .ak-catalog,
+      & .ab-gallery {
+        animation: as-arrive 180ms ease-out;
+      }
+      & .ak-item[data-carried="true"] {
+        animation: ae-equip 260ms ease-out;
+      }
+      & .ak-item[data-carried="false"] {
+        animation: ae-store 260ms ease-out;
+      }
+      & .ak-xp i[data-free="true"],
+      & .ac-seeds i[data-lit="true"] {
+        animation: as-land 250ms ease-out;
+      }
+      & .ak-xp i[data-free="false"],
+      & .ac-seeds i[data-lit="false"] {
+        animation: as-release 140ms ease-out;
+      }
+      & .ak-catalog button:enabled:active,
+      & .ac-pick:active {
+        scale: 0.97;
+      }
+    }
+  }
+}
+@keyframes ae-trace {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ae-fill {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes ae-mural {
+  from {
+    opacity: 0.6;
+    translate: 0 5px;
+  }
+}
+@keyframes ae-equip {
+  from {
+    translate: 0 -9px;
+  }
+  65% {
+    translate: 0 3px;
+  }
+}
+@keyframes ae-store {
+  from {
+    translate: 0 -7px;
+  }
+  65% {
+    translate: 0 2px;
+  }
+}

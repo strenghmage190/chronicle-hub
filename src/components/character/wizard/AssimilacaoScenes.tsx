@@ -1,3 +1,4 @@
+import { AssimDie } from "@/components/dice/assimilacao/AssimDie";
 import { ChevronLeft, ChevronRight, Diamond, Eye, Flame } from "lucide-react";
 import "./assim-tension.css";
 import { useId, useCallback, useEffect, useRef } from "react";
@@ -70,7 +71,23 @@ export function RoadSign({ name }: { name: string }) {
   );
 }
 
-export function FieldBanner({ title, detail, pool }: { title: string; detail: string; pool: string }) {
+export function FieldBanner({
+  title,
+  detail,
+  pool,
+}: {
+  title: string;
+  detail: string;
+  pool: { d6: number; d10: number } | { d12: number };
+}) {
+  const dice =
+    "d12" in pool
+      ? Array.from({ length: pool.d12 }, () => "d12" as const)
+      : [
+          ...Array.from({ length: pool.d6 }, () => "d6" as const),
+          ...Array.from({ length: pool.d10 }, () => "d10" as const),
+        ];
+  const formula = "d12" in pool ? pool.d12 + "d12" : pool.d6 + "d6 + " + pool.d10 + "d10";
   return (
     <header className="ac-banner">
       <div>
@@ -78,10 +95,17 @@ export function FieldBanner({ title, detail, pool }: { title: string; detail: st
         <Symbology />
         <p aria-live="polite">
           {detail}{" "}
-          <b key={pool} className="font-mono-num">
-            {pool}
+          <b key={formula} className="font-mono-num">
+            {formula}
           </b>
         </p>
+      </div>
+      <div className="ae-dice" key={formula} aria-hidden>
+        {dice.map((type, i) => (
+          <AssimDie key={i} type={type} index={i}>
+            {type}
+          </AssimDie>
+        ))}
       </div>
     </header>
   );
@@ -150,7 +174,7 @@ export function Registered({ name, photo, finish }: { name: string; photo: strin
         <br />
         <span>Bem-vindo ao Colapso!</span>
       </h2>
-      <button type="button" autoFocus onClick={enter}>
+      <button className="ae-impact" type="button" autoFocus onClick={enter}>
         Abrir ficha agora →
       </button>
     </div>

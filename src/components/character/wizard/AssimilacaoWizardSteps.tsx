@@ -40,6 +40,7 @@ import {
 } from "@/lib/systems/wizardRules";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
+import { useEntryEffects } from "../AssimEntryEffects";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 import { JournalEntry } from "./AssimilacaoJournal";
@@ -94,6 +95,7 @@ export function AssimilacaoWizardSteps({
   onCreated,
   initialMode = "guided",
 }: AssimilacaoWizardStepsProps) {
+  const effects = useEntryEffects();
   const { pushToast } = useToast();
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [crossing, setCrossing] = useState(false);
@@ -606,20 +608,23 @@ export function AssimilacaoWizardSteps({
   );
 
   if (!open) return null;
-  if (registered) return <Registered name={registered.name} photo={registered.photo} finish={()=>{
+  if (registered) return <div className="ae-creation" data-fx={effects.fx}><Registered name={registered.name} photo={registered.photo} finish={()=>{
     onClose();
     onCreated(registered.id);
-  }}/>;
+  }}/></div>;
 
   const d10 = {...knowledges,...practices}[lastAptitude.key] + (aptitudeUpgrades[lastAptitude.key] ?? 0);
   const banner = <FieldBanner
     title={stepIndex===3 ? "O que o corpo lembra?" : stepIndex===4 ? "Cabo de guerra" : equipmentOpen ? "Diário de sobrevivência" : "Características"}
     detail={stepIndex===3 ? `Prévia · ${lastInstinct.label} + ${lastAptitude.label}` :
       stepIndex===4 ? `Saúde ${healthMax} · Teste de Assimilação` : `${kit.equipment.length} itens · ${xpRemaining} XP livres · Assimilação`}
-    pool={stepIndex===3 ? `${instincts[lastInstinct.key]}d6 + ${d10}d10` : `${tugOfWar.assimilationLevel}d12`}
+    pool={stepIndex===3 ? {d6:instincts[lastInstinct.key], d10} : {d12:tugOfWar.assimilationLevel}}
+    key={stepIndex===3 ? lastInstinct.key + lastAptitude.key : stepIndex}
   />;
   return (
+    <div className="ae-creation" data-fx={effects.fx}>
     <WizardShell
+      headerAction={effects.control}
       draft={draft}
       open={open}
       onClose={onClose}
@@ -1180,5 +1185,6 @@ export function AssimilacaoWizardSteps({
         </div>
       )}
     </WizardShell>
+    </div>
   );
 }

@@ -688,6 +688,9 @@
 /* O seletor no documento inclui bandejas e diálogos em portais. */
 @media screen and (prefers-reduced-motion: no-preference) {
   html:not([data-fx=off]):not(:has([data-fx=off])) {
+    & .infectados :is(button:enabled,footer a):not(.ae-impact),
+    & .ae-creation :is(.studio-segments,.studio-checklist,.aj-status,.ac-meter,.ak-item) button:enabled,
+    & .ae-creation .aj-ideas button.ac-pick:enabled,
     & :is(.assim-sheet,.as-desk,.edition-dice[data-edition=assimilacao],.ritual-studio[data-edition=assimilacao],.af-dialog,.af-catalog-tabs,.as-owls)
       :is(.af-row,.af-nav,.af-tools,.af-dialog,.as-row,.ar-setup,.as-score-tabs,.as-body,.af-file,.af-suits,.studio-actions) button:enabled:not(.assim-die,.as-primary,.af-action,.af-primary,.assim-cta-primary,.studio-next,.arcana-cover,.assim-drop,.af-roll button:first-child,.af-slots button) {
       position:relative;
@@ -702,6 +705,8 @@
       &:hover::before {transform:scaleX(1)}
     }
     & :is(.as-desk,.af-tools,.af-dialog,.ar-setup,.af-parasite) {--brush:#164854}
+    & .ae-impact:not(:disabled),
+    & .ae-creation .ritual-studio:not([data-act]) button.studio-next:enabled,
     & :is(.assim-sheet .af-roll .af-row button:first-child,.assim-sheet .sheet-cockpit > header button.btn-accent,
       .assim-sheet dialog.af-dialog[open] button.af-primary,.as-desk button.as-primary,
       .ar-dock .edition-dice[data-edition=assimilacao] :is(.assim-tray-body,.ar-commit) button.assim-cta-primary,
@@ -720,11 +725,13 @@
       background:linear-gradient(140deg,#b74649,#611625); border:1px solid #ed938a;
       animation:as-morph 330ms var(--delay,0ms) both;
     }
-    & .af-dice .ar-cast {
+    & :is(.af-dice,.ae-dice) .ar-cast {
       animation:as-land 320ms both;
       animation-delay:var(--delay,0ms);
       &[data-type=d12] {animation-name:as-turn;animation-duration:400ms}
     }
+    & .ae-creation :is(.ak-choices,.ak-packs) button:enabled,
+    & .infectados .inf-add button:enabled,
     & :is(.af-parasite,[aria-label="Teste de Assimilação"],.as-draw,.as-sort):enabled {
       position:relative;
       &::after {content:"";position:absolute;inset:0;pointer-events:none;border:2px solid #65e0ef;opacity:0}
