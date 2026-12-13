@@ -118,7 +118,7 @@
     margin-bottom: 1rem;
   }
   &:last-child::before { background-image: url(/images/assimilacao/artes/arte-01.webp); }
-  p:first-child { color: #834337; font-size: .77rem; margin-bottom: .8rem; }
+  > p:first-child { color: #834337; font-size: .77rem; margin-bottom: .8rem; }
   label, .input-dark, .aj-ideas button { color: #273527; }
   :is(input, textarea).input-dark { color: #273527; background: #faf7ef; border-color: #818574; }
   .input-dark::placeholder { color: #615f55; }

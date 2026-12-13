@@ -102,6 +102,7 @@ export function AssimilacaoWizardSteps({
 
   const [age, setAge] = useState("");
   const [memory, setMemory] = useState("");
+  const [jobDetail, setJobDetail] = useState("");
   const [allyPurpose, setAllyPurpose] = useState("");
   const [supported, setSupported] = useState(false);
   const [name, setName] = useState("");
@@ -182,6 +183,7 @@ export function AssimilacaoWizardSteps({
     },
     age: draftField(age, setAge),
     memory: draftField(memory, setMemory),
+    jobDetail: draftField(jobDetail, setJobDetail),
     allyPurpose: draftField(allyPurpose, setAllyPurpose),
     supported: draftField(supported, setSupported),
     mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
@@ -409,7 +411,11 @@ export function AssimilacaoWizardSteps({
       };
       const systemData = {
         ...defaults,
-        notes: [age && `Idade: ${age} anos`, memory.trim() && `Memória do evento: ${memory.trim()}`].filter(Boolean).join("\n"),
+        notes: [
+          age && `Idade: ${age} anos`,
+          memory.trim() && `Memória do evento: ${memory.trim()}`,
+          jobDetail.trim() && `Detalhe da ocupação: ${jobDetail.trim()}`,
+        ].filter(Boolean).join("\n"),
         geracao,
         refugio: refugio.trim(),
         eventoMarcante: eventoMarcante.trim(),
@@ -826,7 +832,16 @@ export function AssimilacaoWizardSteps({
             <div>
               <p className="font-mono-num">02 / Presente</p>
               <JournalEntry kind="job" title="Ocupação" value={ocupacao} onChange={setOcupacao} />
-              <p>Que detalhe distingue você de quem faz o mesmo trabalho?</p>
+              <label>Detalhe da ocupação (opcional)
+                <textarea
+                  className="input-dark"
+                  rows={3}
+                  placeholder="O que você faz de diferente nesse trabalho?"
+                  value={jobDetail}
+                  onChange={e => setJobDetail(e.target.value)}
+                />
+              </label>
+              <Notes lines={[jobDetail]} />
             </div>
           </div>
           <p className="aj-rule">Uma vez por sessão, cada Origem permite manter um dado extra em um teste ligado à sua história.</p>

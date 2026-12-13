@@ -745,18 +745,14 @@
 .ritual-studio.ac-finale .ac-stripe strong {
   font-size: clamp(2.3rem, 5.7vw, 7rem);
 }
-.ritual-studio .aj-records .ac-notes p {
-  font-size: 1.35rem;
-  line-height: 1.9rem;
-  margin: 0;
-  color: #442614;
-}
 .ritual-studio .aj-records .ac-notes {
   background:
-    linear-gradient(#25160ab3, #27190cd6),
+    linear-gradient(#20170cc7, #21170cd9),
     url(/images/assimilacao/artes/arte-30.webp) center/cover;
   p {
-    color: #fff0c7;
+    font: 600 1.125rem/1.45 Georgia, serif;
+    color: #fff4d8;
+    white-space: pre-wrap;
   }
 }
 .ak-sheet .ak-health details:nth-child(n + 3) {
