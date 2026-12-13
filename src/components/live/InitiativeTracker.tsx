@@ -4,6 +4,7 @@ import { actions, advanceTurn, compareInitiative } from "@/lib/systems/etmosDesk
 import { Stamp } from "../character/etmos/Stamp";
 
 import "./encounter.css";
+import { AssimSceneSetup } from "./AssimSceneSetup";
 import { EncounterTemplates } from "./EncounterTemplates";
 import { ResourceBar } from "./CombatRoster";
 import { safeUuid } from "@/lib/utils";
@@ -315,7 +316,7 @@ export function InitiativeTracker({
     const ordered = sorted(entries);
     const current = state.entries[state.turnIndex]?.id;
     const index = ordered.findIndex(e => e.id === current);
-    void persist({...state,entries:ordered.map(e=>e.deadlines?.some(d=>!ordered.some(x=>x.id===d.anchor)) ? {...e,deadlines:e.deadlines.map(d=>ordered.some(x=>x.id===d.anchor)?d:{...d,due:true})} : e),turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
+    void persist({...state,active:system === "assimilacao" && !ordered.length ? false : state.active,entries:ordered.map(e=>e.deadlines?.some(d=>!ordered.some(x=>x.id===d.anchor)) ? {...e,deadlines:e.deadlines.map(d=>ordered.some(x=>x.id===d.anchor)?d:{...d,due:true})} : e),turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
   };
   const sortEntries = () => replaceEntries(state.entries);
   const stepTurn = (delta: number) => {
@@ -349,26 +350,33 @@ export function InitiativeTracker({
   const order = sorted(state.entries);
   const next = order.length > 1 && order[(order.findIndex(entry => entry.id === current?.id) + 1) % order.length];
   const live = state.active && current;
+  const field = system === "assimilacao";
+  const endScene = () => setJournal({
+    title: state.sceneName, round: state.round,
+    names: state.entries.map(e => e.name), revision: state.updatedAt,
+  });
   return (
     <section className="encounter" data-system={system} aria-label="Gerenciamento de combate">
       {saving && <span role="status" className="sr-only">Salvando iniciativa…</span>}
       <fieldset disabled={!scene} aria-busy={saving} className="contents">
-      {prep && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
+      {prep && field && <AssimSceneSetup source={prep.source} characters={characters} npcs={npcs}
+        close={() => setPrep(null)} save={next => saveInitiativeState(campaignId, next, prep.source)}/>}
+      {prep && !field && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
         save={async entries=>{const source=prep.source;const previous=source.active?source.entries[source.turnIndex]?.id:undefined;
           await saveInitiativeState(campaignId,{...source,entries,turnIndex:Math.max(0,entries.findIndex(e=>e.id===previous))},source);}}/>}
       {journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)} />}
       <header className="encounter-scene">
         <div className="encounter-scene-line">
-          <span>{getSystemMeta(system).shortName}</span>
-          <button className="btn-ghost-glass encounter-broadcast" type="button" aria-pressed={state.active}
+          <span>{field ? (live ? "Ao vivo" : "Preparação") : getSystemMeta(system).shortName}</span>
+          <button className="btn-ghost-glass encounter-broadcast" type="button" disabled={field && (!current || saving)} aria-pressed={state.active}
             title="Alternar a visibilidade da iniciativa para os jogadores"
             onClick={() => void persist({ ...state, active: !state.active })}>
             {system === "etmos" && <Stamp kind="olho" />}
-            {state.active ? "Cena ao vivo" : "Ativar na mesa"}
+            {field ? (live ? "Ocultar dos jogadores" : "Mostrar aos jogadores") : state.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>
         </div>
-        <h2>{state.sceneName || "Cena em andamento"}</h2>
-        <div className="encounter-turn">
+        <h2>{field && !current ? "Preparar iniciativa" : state.sceneName || "Cena em andamento"}</h2>
+        {(!field || current) && <div className="encounter-turn">
           <div className="encounter-round"><small>Rodada</small><strong className="font-mono-num">{state.round}</strong></div>
           <div className="encounter-actor" aria-live="polite">
             <small>{live ? "Em turno" : current ? "Iniciativa preparada" : "Ordem de iniciativa"}</small>
@@ -376,13 +384,20 @@ export function InitiativeTracker({
             {next && <span>A seguir · {next.name}</span>}
           </div>
           {current && <div className="encounter-step">
-            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
-            <button type="button" className="btn-accent" onClick={() => stepTurn(1)}>Próximo turno <ChevronRight size={16}/></button>
+            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" disabled={field && (!live || saving)} onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
+            <button type="button" className="btn-accent" disabled={field && (!live || saving)} onClick={() => stepTurn(1)}>Próximo turno <ChevronRight size={16}/></button>
           </div>}
-        </div>
+        </div>}
+        {field && !current && <p>Escolha os Infectados, NPCs e perigos. Confira quem começa antes de mostrar a cena.</p>}
       </header>
       {system === "etmos" && openBestiary && <Conflict cid={campaignId} chars={characters} open={openBestiary} />}
-      <details className="encounter-tools" key={state.entries.length ? "populated" : "empty"} open={!state.entries.length && !openBestiary}>
+      {field ? <div className="field-scene-tools">
+        <button type="button" className={current ? "btn-ghost-glass" : "btn-accent"} disabled={saving}
+          onClick={() => setPrep({entries:state.entries, source:state})}>
+          <UserPlus size={16}/>{current ? "Participantes e ordem" : "Escolher participantes"}
+        </button>
+        {current && <button type="button" className="btn-danger" disabled={saving} onClick={endScene}>Encerrar cena</button>}
+      </div> : <details className="encounter-tools" key={state.entries.length ? "populated" : "empty"} open={!state.entries.length && !openBestiary}>
         <summary>{system === "etmos" && <Stamp kind="livro" />}Preparar cena <span>{openBestiary ? "Nome, ordem e encerramento" : "Participantes e iniciativa"}</span></summary>
         <div className="encounter-setup">
           <label>Nome da cena
@@ -441,11 +456,11 @@ export function InitiativeTracker({
           </div>}
 
           {state.entries.length > 0 && <button type="button" disabled={saving} className="btn-danger encounter-end"
-            onClick={() => setJournal({title:state.sceneName,round:state.round,names:state.entries.map(e=>e.name),revision:state.updatedAt})}>
+            onClick={endScene}>
             Encerrar cena
           </button>}
         </div>
-      </details>
+      </details>}
       {system==="generic" && <EncounterTemplates campaign={campaignId} state={state} characters={characters}/>}
       {state.entries.flatMap(e=>(e.deadlines??[]).filter(d=>d.due).map(d=><div className="scene-tool scene-actions" role="status" key={e.id+d.label}>
         <strong>{e.name} · {d.label}</strong><span>Revisar duração</span>
@@ -454,7 +469,7 @@ export function InitiativeTracker({
       </div>))}
       {state.entries.length > 0 ? (
         <div className="encounter-body">
-          <CombatRoster etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector) => (
+          <CombatRoster followTurn={field} etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector) => (
             <div className="encounter-columns">
               <section className="encounter-order"><h3>{system === "etmos" && <Stamp kind="raio" />}Ordem de iniciativa <span className="font-mono-num">{state.entries.length}</span></h3>{roster}</section>
               {inspector}

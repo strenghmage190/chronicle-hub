@@ -1,0 +1,230 @@
+.field-shield {
+  border: 1px solid #426477;
+  border-top: 3px solid #2896a6;
+  background: #0a141b;
+  color: #eee9de;
+}
+.field-title,
+.field-save,
+.field-scene-tools,
+.field-method,
+.field-setup form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.field-title {
+  background-size: cover;
+  background-position: center;
+  padding: 0.8rem 1rem;
+}
+.field-title > div:first-child {
+  flex: 1 1 19rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.field-title h1 {
+  font-size: 1.55rem;
+  line-height: 1.15;
+}
+.field-title p,
+.field-save span,
+.field-setup p {
+  font-size: 0.83rem;
+  color: #c4d2d6;
+}
+.field-shield .combat-actions {
+  position: relative;
+  margin-left: auto;
+}
+.field-shield summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.field-shield .combat-actions > div {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: var(--z-popover);
+  background: #0e1d26;
+  padding: 0.6rem;
+  border: 1px solid #426477;
+  width: min(16rem, 75vw);
+}
+.field-shield [data-shield-actions] {
+  display: grid;
+  gap: 0.35rem;
+}
+.field-shield [data-shield-tabs] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.4rem;
+}
+.field-shield [data-shield-tabs] button {
+  flex: 1 1 6rem;
+  min-height: 40px;
+}
+.field-shield [data-shield-tabs] button[aria-pressed="true"],
+.field-method button[aria-pressed="true"] {
+  background: #8b2626;
+  color: white;
+  border-bottom: 2px solid #56c6d6;
+}
+.session-dashboard[data-edition="assimilacao"] .session-tension {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.6rem;
+}
+.session-dashboard[data-edition="assimilacao"] .session-tension > div {
+  margin: 0;
+  flex: 1 1 27rem;
+}
+.field-workspace {
+  min-width: 0;
+}
+.field-scene-tools {
+  margin: 0.6rem 0;
+  justify-content: space-between;
+}
+.encounter[data-system="assimilacao"] .arena-row[data-selected="true"] {
+  background: #153945;
+  border-color: #56c6d6;
+}
+.encounter[data-system="assimilacao"] .arena-row[data-active="true"] {
+  border-left: 4px solid #ff8985;
+  background: linear-gradient(90deg, #582428, #111e27);
+}
+.encounter[data-system="assimilacao"] .arena-summary > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.encounter[data-system="assimilacao"] .encounter-round strong {
+  color: #95e5eb;
+}
+.field-save span {
+  flex: 1 1 15rem;
+}
+.field-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.85rem;
+  min-width: 0;
+}
+.field-setup > label,
+.field-method {
+  grid-column: 1/-1;
+}
+.field-method button {
+  flex: auto;
+}
+.field-setup section {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+.field-setup h3 {
+  border-bottom: 1px solid #426477;
+  padding-bottom: 0.4rem;
+  color: #98e3eb;
+}
+.field-setup input {
+  min-width: 0;
+  width: 100%;
+}
+.field-setup form input {
+  flex: 1;
+}
+.field-choices,
+.field-setup ol {
+  display: grid;
+  gap: 4px;
+  overflow: auto;
+  max-height: 35dvh;
+}
+.field-choices {
+  max-height: 26dvh;
+}
+.field-choices button,
+.field-setup li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #14242e;
+  border: 1px solid #405960;
+  padding: 0.25rem 0.4rem;
+  min-height: 40px;
+  font-size: 0.85rem;
+}
+.field-choices button span,
+.field-setup strong {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.field-choices small,
+.field-setup li > span {
+  color: #9adfe7;
+}
+.field-setup li:first-child {
+  border-left: 3px solid #ef7876;
+}
+.field-setup li input {
+  width: 4rem;
+  padding: 0.3rem;
+}
+.field-setup li button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+}
+.field-setup button:disabled {
+  opacity: 0.5;
+}
+.field-setup button:enabled:hover {
+  background: #164854;
+}
+@media (max-width: 720px) {
+  .field-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .field-setup li {
+    flex-wrap: wrap;
+    gap: 0.2rem;
+  }
+  .field-setup strong {
+    flex-basis: 80%;
+  }
+  .field-setup li input {
+    margin-right: auto;
+  }
+  .field-setup li button,
+  .field-setup button,
+  .field-shield [data-shield-tabs] button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .field-title {
+    padding: 0.6rem;
+  }
+}
+.field-scene-tools > button, .field-save button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .55rem .8rem;
+}
+@media (max-width: 600px) {
+  .field-save span {flex-basis: 100%}
+  .field-save button {flex: auto}
+}

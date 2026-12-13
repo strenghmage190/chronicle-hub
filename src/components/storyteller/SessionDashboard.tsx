@@ -2,6 +2,7 @@
 import { Stamp, type StampKind } from "../character/etmos/Stamp";
 
 import "./session-tension.css";
+import "./assim-shield.css";
 import { classQueue, classView } from "./etmosClassQueue";
 import { commitClass } from "@/lib/firebase/etmos";
 import { InitiativeProvider } from "../live/useInitiative";
@@ -579,13 +580,12 @@ function SessionWorkspace() {
           <ShieldTabs
             label="Mesa"
             stamps={campaignSystem === "etmos" ? ["turma", "chama", "sol", "pena"] : undefined}
-            shortLabels={etmos ? ["Mesa & turma", "Combate & iniciativa", "Dia letivo & eventos", "Notas do escudo"] : undefined}
-            tabs={[...(fieldDesk ? ["Mesa de campo"] : []), "Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo"]}
+            shortLabels={fieldDesk ? ["Mesa de campo", "Fichas", "Iniciativa", "Notas", "Apoio"] : etmos ? ["Mesa & turma", "Combate & iniciativa", "Dia letivo & eventos", "Notas do escudo"] : undefined}
+            tabs={[...(fieldDesk ? ["Mesa de campo"] : []), "Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo", ...(fieldDesk ? ["Apoio"] : [])]}
             active={tableTab}
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
   );
-  const groupActions = campaignSystem === "assimilacao" && !combatOpen;
   const openTrayAction = (
     <button type="button" className="btn-ghost-glass min-h-11" onClick={() => setRollerOpen(true)}>
             <Dices size={16} /> {etmos ? "Dados" : "Bandeja de Dados"}
@@ -593,7 +593,7 @@ function SessionWorkspace() {
   );
   const masterActions = (
         <div data-shield-actions className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
-          {!groupActions && openTrayAction}
+          {!fieldDesk && openTrayAction}
           {campaignSystem!=="etmos" && <button disabled={!characters.length} onClick={openBulkXpModal}>
             <ShieldSealIcon kind="points" />
             {occult ? `Conceder ${unit}` : "Dar XP"}
@@ -709,12 +709,30 @@ function SessionWorkspace() {
         </aside>);
   return (
     <div data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
-      {combatOpen && !etmos ? <header className="combat-topbar">
+      {fieldDesk ? <header className="field-shield">
+        <div className="field-title" style={{backgroundImage: `linear-gradient(90deg,#09151bf2,#0b1a20a6),url(${JSON.stringify(backdrop)})`}}>
+          <div>
+            <h1 className="font-display">Escudo do Assimilador</h1>
+            <p>{campaign.name} · {members.length} participantes</p>
+          </div>
+          <button className="btn-ghost-glass" onClick={handleCopyInvite}>
+            <Copy size={15}/>{copiedInvite ? "Copiado" : "Copiar convite"}
+          </button>
+          {tableTab !== "Mesa de campo" && openTrayAction}
+          <details className="combat-actions">
+            <summary className="btn-ghost-glass"><Zap size={15}/> Ações</summary>
+            <div onClick={event => {
+              if ((event.target as Element).closest("button")) event.currentTarget.closest("details")!.open = false;
+            }}>{masterActions}</div>
+          </details>
+        </div>
+        {tableTabs}
+      </header> : combatOpen && !etmos ? <header className="combat-topbar">
         <strong title={campaign.name}>{campaign.name}</strong>{tableTabs}
         <details className="combat-actions"><summary className="btn-ghost-glass"><Zap size={15} /> Ações</summary>
           <div onClick={e => { if ((e.target as Element).closest("button")) e.currentTarget.closest("details")!.open = false; }}>{masterActions}</div>
         </details>
-      </header> : <header className={`rounded-xl border border-[var(--border)] bg-[var(--bg-base)] ${groupActions ? "" : "overflow-hidden"}`}>
+      </header> : <header className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] overflow-hidden">
         <div
           data-sanctuary={etmos || undefined}
           className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6 xl:min-h-[112px] xl:py-3"
@@ -759,21 +777,11 @@ function SessionWorkspace() {
             {copiedInvite ? "Copiado" : `Convite · ${campaign.inviteCode}`}
           </button>
         </div>
-        {groupActions ? (
-          <div className="flex items-center gap-2 border-t border-[var(--border)] p-2 text-xs">
-            {tableTab !== "Mesa de campo" && openTrayAction}
-            <details className="combat-actions">
-              <summary className="btn-ghost-glass rounded-lg">Ações ▾</summary>
-              <div onClick={event => {
-                if ((event.target as Element).closest("button")) event.currentTarget.closest("details")!.open = false;
-              }}>{masterActions}</div>
-            </details>
-          </div>
-        ) : masterActions}
+        {masterActions}
       </header>}
       {etmos && <EtmosDesk panel="veil" {...desk} />}
       {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
-      {isStoryteller && !combatOpen && tableTab !== "Mesa de campo" && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&
+      {isStoryteller && (fieldDesk || (!combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "vtm_v20"))) &&
         <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} />}
       {rollerOpen && <Modal open title="Bandeja de Dados" onClose={() => setRollerOpen(false)}>
         <ChoiceChips label="Ficha para rolagem" scroll
@@ -821,8 +829,8 @@ function SessionWorkspace() {
           }}
         />
       )}
+      {fieldDesk && loading && tableTab === "Mesa de campo" && <p role="status">Carregando mesa…</p>}
       {fieldDesk && !loading && <div hidden={tableTab !== "Mesa de campo"}>
-        {tableTab === "Mesa de campo" && tableTabs}
         <AssimDesk cid={campaign.id} uid={member.uid} characters={characters} tray={() => setRollerOpen(true)}
           edit={(id, change) => adjustSystem(id, char => {
             const before = normalizeAssimilacaoData(char.systemData);
@@ -830,11 +838,10 @@ function SessionWorkspace() {
             const changed = Object.entries(next).filter(([key, value]) => before[key as keyof typeof before] !== value);
             return { ...char.systemData, ...Object.fromEntries(changed) };
           })} />
-        {tableTab === "Mesa de campo" && <SessionTension system="assimilacao" campaignId={campaign.id}/>}
       </div>}
-      <div data-pane={combatPane} className={tableTab === "Mesa de campo" && !loading ? "hidden" : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
-        <section className="min-w-0 space-y-3">
-          {(!combatOpen || etmos) && tableTabs}
+      <div data-pane={combatPane} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+        <section hidden={fieldDesk && tableTab === "Apoio"} className="min-w-0 space-y-3">
+          {!fieldDesk && (!combatOpen || etmos) && tableTabs}
           {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>
             <VisitedPanel active={tableTab === "Dia letivo & eventos"}>
               <EtmosDesk panel="agenda" {...desk} />
@@ -1073,7 +1080,9 @@ function SessionWorkspace() {
             {etmos && <SceneCreatures cid={campaign.id} inspect={inspectBeast} />}
           </div>
         </section>
-        {!(occult && tableTab === "Combate & iniciativa") && echoPanel}
+        {fieldDesk ? <div hidden={tableTab !== "Apoio"}>
+          <VisitedPanel active={tableTab === "Apoio"}>{echoPanel}</VisitedPanel>
+        </div> : !(occult && tableTab === "Combate & iniciativa") && echoPanel}
       </div>
       {/* Character Creation Wizard */}
       {createCharOpen && user ? (

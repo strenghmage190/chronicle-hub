@@ -21,6 +21,7 @@ export function CombatRoster({
   children,
   readOnly = false,
   etmos = false,
+  followTurn = false,
   onInspect, renderPanels, initialSelection = "",
 }: {
   rows: RosterRow[];
@@ -29,6 +30,7 @@ export function CombatRoster({
   children(id: string): ReactNode;
   readOnly?: boolean;
   etmos?: boolean;
+  followTurn?: boolean;
   initialSelection?: string;
   onInspect?(): void;
   renderPanels?(roster: ReactNode, inspector: ReactNode): ReactNode;
@@ -131,6 +133,13 @@ export function CombatRoster({
             </button>
           ))}
         </div>
+        {followTurn && chosen && rows.some(r => r.active) && (
+          <button type="button" className="btn-ghost-glass field-follow" onClick={() => {
+            choose("");
+            if (window.matchMedia("(max-width: 767px)").matches)
+              inspector.current?.scrollIntoView({ block: "start" });
+          }}>Voltar a seguir o turno</button>
+        )}
         {grouped
           ? [true, false].map((enemy) => (
               <details open key={String(enemy)} className="arena-group">
