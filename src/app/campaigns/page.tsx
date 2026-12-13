@@ -781,7 +781,8 @@ function CampaignsLobbyContent() {
                 type="submit"
                 form="create-campaign-form"
                 disabled={creating || uploading || !campaignName.trim()}
-                className="btn-accent min-h-11 px-5 text-xs font-semibold"
+                style={worldStyle(campaignSystem)}
+                className={cn(styles.create, "min-h-11 px-5 text-xs font-semibold")}
               >
                 {creating ? "Criando..." : "Criar campanha"}
               </button>
@@ -800,7 +801,7 @@ function CampaignsLobbyContent() {
         ) : (
           <div className="grid gap-6 sm:grid-cols-[1fr_2fr]">
             <div className={cn(styles.summary, "sm:sticky sm:top-0 sm:self-start")}>
-              <Poster id={campaignSystem} />
+              <Poster id={campaignSystem} name={campaignName} url={wallpaperUrl} />
             </div>
             <form
               id="create-campaign-form"

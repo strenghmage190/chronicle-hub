@@ -67,13 +67,17 @@ export function Cover({ id, url }: { id: CampaignSystem; url?: string | null }) 
   );
 }
 
-export function Poster({ id }: { id: CampaignSystem }) {
+export function Poster({ id, name, url }: { id: CampaignSystem; name?: string; url?: string | null }) {
   const { Icon, tags } = worlds[id];
   return (
     <span className={styles.poster} style={worldStyle(id)}>
-      <Icon className={id === "generic" ? styles.dial : undefined} size={26} strokeWidth={1.5} aria-hidden />
-      <strong className="font-display">{getSystemMeta(id).shortName}</strong>
-      <span>{tags}</span>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img alt="" className={styles.customCover} src={url} />
+      ) : null}
+      <Icon className={id === "generic" && !url ? styles.dial : undefined} size={26} strokeWidth={1.5} aria-hidden />
+      <strong className="font-display">{name?.trim() || getSystemMeta(id).shortName}</strong>
+      <span>{name?.trim() ? getSystemMeta(id).shortName : tags}</span>
     </span>
   );
 }
@@ -88,9 +92,10 @@ export function WorldPicker({
   const [preview, setPreview] = useState(current);
   return (
     <div className={styles.gallery} style={worldStyle(preview)}>
-      {CAMPAIGN_SYSTEMS.map(({ id }) => (
+      {CAMPAIGN_SYSTEMS.map(({ id }, index) => (
         <button
           key={id}
+          style={{ animationDelay: `${index * 35}ms` }}
           type="button"
           autoFocus={id === current}
           onFocus={() => setPreview(id)}

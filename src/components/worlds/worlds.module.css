@@ -26,10 +26,9 @@
   text-align: left;
   color: var(--ink);
   border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
-  background:
-    linear-gradient(#08090bd9, transparent 32%, #08090b44 48%, #08090bf5 81%),
-    var(--art) 50% 34% / var(--fit) no-repeat,
-    radial-gradient(ellipse at center, var(--tint), #08090b);
+  isolation: isolate;
+  overflow: hidden;
+  background: #08090b;
   transition:
     transform 220ms,
     border-color 220ms;
@@ -48,7 +47,7 @@
 }
 .gallery button:is(:hover, :focus-visible) .poster {
   border-color: var(--ink);
-  transform: translateY(-6px);
+  transform: translateY(-6px) scale(1.04);
 }
 .cover {
   border-radius: 4px;
@@ -241,4 +240,57 @@ section[aria-label="Continuar sessão"] .art {
     width: 26px;
     height: 26px;
   }
+}
+
+.poster::before,.customCover,.poster::after {
+  position:absolute;
+  inset:0;
+  content:"";
+  z-index:-2;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.poster::before {
+  background:var(--art) 50% 34%/var(--fit) no-repeat,radial-gradient(ellipse at center,var(--tint),#08090b);
+  transition:transform 300ms;
+}
+.poster::after {
+  z-index:-1;
+  background:linear-gradient(115deg, transparent 42%, #ffffff38 50%,transparent 58%) 110% 0/300% 100% no-repeat,
+             linear-gradient(#08090bd9,transparent 32%,#08090b44 48%,#08090bf5 81%);
+}
+.gallery::before {
+  box-shadow:inset 0 50px 80px -64px var(--ink);
+  transition:box-shadow 280ms;
+}
+.gallery button { min-width:0; transition:opacity 200ms; }
+.gallery button:focus-visible .poster::before { transform:scale(1.08); }
+.gallery:has(button:focus-visible):not(:hover) button:not(:focus-visible) { opacity:.55; }
+@media(hover:hover) {
+  .gallery:has(button:hover) button:not(:hover){opacity:.55}
+  .gallery button:hover .poster::before {transform:scale(1.08)}
+}
+.summary .poster {border-color:var(--ink)}
+.summary .poster strong {text-shadow:0 1px 4px #08090b,0 0 14px #08090b}
+.create {background:var(--ink); color:#100f12; border-radius:4px}
+.create:hover:enabled {filter:brightness(1.1)}
+.create:disabled {opacity:.55; cursor:not-allowed}
+@media (prefers-reduced-motion:no-preference) {
+  .gallery button {animation: deal 260ms backwards}
+  .gallery button:is(:hover,:focus-visible) .poster::after { animation:sweep 600ms ease-out; }
+  .summary {animation: slide 280ms ease-out; --offset:-28px}
+  .fields {animation: slide 280ms ease-out; --offset:28px}
+}
+@keyframes deal {from {opacity:0;transform:translateY(14px)}}
+@keyframes sweep {to {background-position:-10% 0,0 0}}
+@keyframes slide {from {opacity:0;transform:translateX(var(--offset))}}
+@media(prefers-reduced-motion:reduce) {
+  .gallery button .poster::before, .gallery button,.gallery::before {transform:none!important; transition:none}
+}
+:global([data-fx="off"]) .gallery button, :global([data-fx="off"]) .fields, :global([data-fx="off"]) .summary,
+:global([data-fx="off"]) .gallery button .poster::before,
+:global([data-fx="off"]) .gallery button .poster::after,
+:global([data-fx="off"]) .gallery::before {
+  animation:none; transition:none; transform:none!important;
 }
