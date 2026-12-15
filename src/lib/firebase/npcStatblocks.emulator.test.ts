@@ -16,6 +16,7 @@ import {
   saveNpcStatblock,
   sendEnemyToInitiative,
 } from "./npcStatblocks";
+import { ASSIMILACAO_INSTINCTS, ASSIMILACAO_PRACTICES, ASSIMILACAO_KNOWLEDGES } from "../systems/assimilacao";
 import { enemyPreset } from "../wiki/enemies";
 import { drawInfectedMutations, infectedStatblock, INFECTED_SIZES } from "../systems/infectedForge";
 import { ASSIMILACAO_ART_GALLERY } from "../systems/assimilacaoArt";
@@ -153,7 +154,12 @@ it.skipIf(!host).each(["generic", "beyonders", "assimilacao"] as const)(
         await expect(read(player,"npcStatblocks",id)).rejects.toMatchObject({code:"permission-denied"});
         await expect(updateDoc(ref(player,"npcStatblocks",id),{assimilationRatings:ratings})).rejects.toMatchObject({code:"permission-denied"});
         await expect(updateDoc(ref(gm,"npcStatblocks",id),{assimilationRatings:{reacao:9}})).rejects.toMatchObject({code:"permission-denied"});
-        await expect(saveNpcStatblock(campaign,id,{...block,assimilationRatings:{armas:2}},block)).rejects.toThrow("Este campo mudou");
+        await expect(saveNpcStatblock(campaign,id,{...block,assimilationRatings:{reacao:2}},block)).rejects.toThrow("Este campo mudou");
+        await Promise.all(["armas","atletismo"].map(key =>
+          saveNpcStatblock(campaign,id,{...block,assimilationRatings:{[key]:2}},block)));
+        expect((await read(gm,"npcStatblocks",id))?.assimilationRatings).toEqual({...ratings,armas:2,atletismo:2});
+        await saveNpcStatblock(campaign,id,{...block,assimilationRatings:{influencia:0,reacao:8}},updated);
+        expect((await read(gm,"npcStatblocks",id))?.assimilationRatings).toEqual({influencia:0,reacao:8,armas:2,atletismo:2});
         const mutationCodes = drawInfectedMutations(3, () => 0);
         expect(new Set(mutationCodes).size).toBe(3);
         expect(() => infectedStatblock(INFECTED_SIZES[3], [...mutationCodes, mutationCodes[0]])).toThrow();
@@ -166,6 +172,15 @@ it.skipIf(!host).each(["generic", "beyonders", "assimilacao"] as const)(
           system: "assimilacao", archetype: "Porte Colosso", tier: "boss",
           assimilationMutationCodes: mutationCodes, disciplinesOrPowers: forged.disciplinesOrPowers,
         });
+        const keys = [...ASSIMILACAO_INSTINCTS,...ASSIMILACAO_PRACTICES,...ASSIMILACAO_KNOWLEDGES];
+        const all = Object.fromEntries(keys.map(({key},i) => [key,i % 9]));
+        expect(Object.keys(all)).toHaveLength(18);
+        for (const target of [id, infectedId]) {
+          const original = (await getDocFromServer(ref(gm, "npcStatblocks", target))).data() as typeof block;
+          await saveNpcStatblock(campaign,target,{...original,assimilationRatings:all},original);
+          expect((await read(gm,"npcStatblocks",target))?.assimilationRatings).toEqual(all);
+          await expect(read(player,"npcStatblocks",target)).rejects.toMatchObject({code:"permission-denied"});
+        }
         expect(await read(gm, "npcs", infectedId)).toMatchObject({ avatarUrl: art.src });
         await expect(read(player, "npcs", infectedId)).rejects.toMatchObject({ code: "permission-denied" });
         await expect(read(player, "npcStatblocks", infectedId)).rejects.toMatchObject({ code: "permission-denied" });

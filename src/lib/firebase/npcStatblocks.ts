@@ -14,6 +14,7 @@ import type {
   NpcEnemyStatblock,
 } from "@/lib/v5/types";
 import { adjustEnemyTrack, enemyRoll, type EnemyTrack } from "@/lib/wiki/enemies";
+import { npcChanges } from "../wiki/npcEdits";
 import { DEFAULT_INITIATIVE_STATE } from "./live";
 import { requireFirebaseDb } from "./config";
 
@@ -98,19 +99,10 @@ export function saveNpcStatblock(
       } else tx.set(ref, block);
       return;
     }
-    const patch = Object.fromEntries(
-      Object.entries(block).filter(
-        ([k, v]) =>
-          JSON.stringify(v) !==
-          JSON.stringify(original[k as keyof NpcEnemyStatblock]),
-      ),
-    );
-    for (const k of Object.keys(patch))
-      if (
-        JSON.stringify(current?.[k]) !==
-        JSON.stringify(original[k as keyof NpcEnemyStatblock])
-      )
-        throw new Error("Este campo mudou durante a edição. Reabra a ficha.");
+    const { fields, ratings } = npcChanges(original, block, current as NpcEnemyStatblock);
+    const patch: Record<string, unknown> = { ...fields };
+    for (const [key, value] of ratings)
+      patch["assimilationRatings." + key] = value ?? deleteField();
     if (Object.keys(patch).length) tx.update(ref, patch);
   });
 }
