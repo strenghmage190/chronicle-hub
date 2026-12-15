@@ -1,28 +1,11 @@
 "use client";
 
-import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  Check,
-  Compass,
-  Dices,
-  Flame,
-  Network,
-  Shield,
-  Terminal,
-} from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
+import { worlds, worldStyle } from "@/components/worlds/Worlds";
+import { CAMPAIGN_SYSTEMS } from "@/lib/systems/catalog";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { WOD_LOGOS } from "@/lib/v5/wodAssets";
-
-const FEATURE_PILLS = [
-  { label: "Vampiro V5", icon: Flame, tone: "border-rose-500/30 bg-rose-500/10 text-rose-200" },
-  { label: "V20 Clássico", icon: Shield, tone: "border-amber-500/30 bg-amber-500/10 text-amber-200" },
-  { label: "Ordem Paranormal", icon: Terminal, tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" },
-  { label: "Névoa de Guerra", icon: Compass, tone: "border-sky-500/30 bg-sky-500/10 text-sky-200" },
-  { label: "Grafo de Relações", icon: Network, tone: "border-violet-500/30 bg-violet-500/10 text-violet-200" },
-  { label: "Dados ao Vivo", icon: Dices, tone: "border-slate-500/30 bg-white/[0.06] text-slate-200" },
-];
 
 const MICRO_BENEFITS = [
   "Grátis para criar suas mesas",
@@ -48,24 +31,21 @@ export function FinalCtaFooter() {
           Reúna fichas, mapas, segredos e rolagens em um estúdio pensado para quem leva a narrativa a sério.
         </p>
 
-        {/* Fileira de pills/badges interativos */}
-        <div
-          className="mt-9 flex flex-wrap items-center justify-center gap-2.5"
-        >
-          {FEATURE_PILLS.map((pill) => {
-            const Icon = pill.icon;
+        <ul aria-label="Sistemas disponíveis" className="mt-9 flex flex-wrap items-center justify-center gap-2.5">
+          {CAMPAIGN_SYSTEMS.map(({ id, shortName }) => {
+            const { Icon } = worlds[id];
             return (
-              <motion.span
-                key={pill.label}
-                whileHover={{ y: -2 }}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium ${pill.tone}`}
+              <li
+                key={id}
+                style={worldStyle(id)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-[var(--ink)]"
               >
-                <Icon className="h-3.5 w-3.5" />
-                {pill.label}
-              </motion.span>
+                <Icon size={14} aria-hidden />
+                {shortName}
+              </li>
             );
           })}
-        </div>
+        </ul>
 
         {/* Botão CTA principal com glow sutil */}
         <div className="mt-10 flex justify-center">
