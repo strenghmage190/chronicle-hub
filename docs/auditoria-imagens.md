@@ -30,3 +30,10 @@ A ficha Etmos de exemplo também usa EV e ELI. O rodapé usa o logo Dark Pack. O
 [ImageUpload](../src/components/ui/ImageUpload.tsx) oferece as galerias de Assimilação (45 artes e 22 infectados) e Beyonders (106 artes, além do acervo de mapas, caminhos e tarô no sistema). Etmos usa 80 cartas do léxico. Ordem e Vampiro usam catálogos de símbolos e recursos de ficha, distintos da galeria de capas. O CSV indica o módulo que monta caminhos variáveis e os arquivos com referências literais. Uma pasta dinâmica indica o acervo potencial, sem comprovar que todo item é exibido.
 
 A busca estática em src e no pacote de Beyonders não encontrou URL externa fixa de imagem nessas telas. URLs coladas, uploads, avatares e fundos salvos dependem dos dados de cada conta e campanha. Não houve acesso a dados privados. “Sem referência localizada” não exclui uso por uma URL salva ou montagem dinâmica. Os arquivos SVG ficam fora da contagem.
+
+## Substituições instaladas
+
+Gravuras de Bénard a partir de Albinus, fim do século XVIII. A Wellcome Collection identifica ambas com Public Domain Mark. Os JPGs vieram do serviço IIIF da instituição em largura solicitada de 900 px. A ficha aplica recorte e cor na exibição.
+
+- [Frente · V0007834ER](https://wellcomecollection.org/works/zt4m2523) em `public/images/assimilacao/anatomia-frente.jpg`, valor salvo `a`.
+- [Costas · V0007836](https://wellcomecollection.org/works/mpzk3nq7) em `public/images/assimilacao/anatomia-costas.jpg`, valor salvo `b`.

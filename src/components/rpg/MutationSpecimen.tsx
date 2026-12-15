@@ -174,14 +174,28 @@ interface AnatomicalZone {
   title: string;
   subtitle: string;
   examples: string;
-  cx: number;
-  cy: number;
+  points: Record<AssimilacaoAnatomyBody, [number, number]>;
   rootPath: string;
   secondaryPaths: string[];
   tone: string;
   side: "left" | "right";
   groupY: number;
 }
+
+// Coordenadas das digitalizações Wellcome em escala de 300 unidades de largura.
+// O recorte exclui as margens e a legenda sem modificar os originais.
+const ENGRAVINGS = {
+  a: {
+    transform: "translate(60 -17) scale(.5)",
+    height: 480,
+    crop: "M159 66 Q158 44 181 46 Q203 46 198 72 L186 103 Q233 106 232 154 L242 181 267 233 284 261 278 264 272 289 247 289 247 241 222 199 213 154 209 184 219 229 216 275 204 322 203 370 185 412 207 429 206 436 171 435 172 410 177 353 181 299 180 261 166 302 150 353 131 426 85 436 88 425 114 411 121 361 135 318 135 277 148 211 133 138 84 168 40 179 24 207 8 206 9 191 20 176 76 151 103 134 132 112 163 101Z",
+  },
+  b: {
+    transform: "translate(94 -14) scale(.5)",
+    height: 469,
+    crop: "M91 58 Q94 41 113 42 Q138 42 130 74 L132 94 Q164 100 190 127 L224 142 271 158 297 178 299 201 267 181 260 170 209 169 159 133 146 187 155 222 164 300 179 401 214 418 164 422 150 370 141 320 115 245 114 302 123 421 85 423 105 401 92 358 89 301 77 256 74 222 84 181 80 149 56 216 45 272 21 272 10 248 32 218 44 181 58 157 64 119 101 94Z",
+  },
+};
 
 const ANATOMICAL_ZONES: AnatomicalZone[] = [
   {
@@ -190,8 +204,7 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Cabeça / Sentidos",
     subtitle: "Percepção neural, córtex & receptores",
     examples: "Perspicaz · Disfásica · Entorpecida",
-    cx: 74,
-    cy: 12,
+    points: { a: [149, 19], b: [150, 18] },
     rootPath: "M80 62 C78 42, 78 27, 74 12",
     secondaryPaths: [
       "M80 40 C74 29, 72 22, 74 13",
@@ -203,12 +216,11 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
   },
   {
     id: "torso",
-    shortLabel: "Tórax",
-    title: "Tórax / Órgãos",
+    shortLabel: "Tronco",
+    title: "Tronco / Órgãos",
     subtitle: "Vísceras, circulação & núcleo micelial",
     examples: "Cardiovascular · Respiratória · Regenerativa",
-    cx: 80,
-    cy: 46,
+    points: { a: [150, 50], b: [150, 50] },
     rootPath: "M80 62 C88 57, 86 50, 80 46",
     secondaryPaths: [
       "M80 57 C69 55, 64 47, 66 40",
@@ -224,16 +236,15 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Braços / Mãos",
     subtitle: "Tendões, garras & manipulação",
     examples: "Brutal · Longo Alcance · Preênsil",
-    cx: 51,
-    cy: 71,
-    rootPath: "M80 62 C65 53, 56 57, 51 71",
+    points: { a: [103, 63], b: [124, 72] },
+    rootPath: "M80 62 C65 53, 62 42, 56 42",
     secondaryPaths: [
       "M80 62 C95 53, 104 57, 109 71",
-      "M51 71 C48 81, 38 92, 35 100",
+      "M56 42 C48 44, 48 53, 40 64",
     ],
     tone: "#c4a06d",
     side: "left",
-    groupY: 72,
+    groupY: 104,
   },
   {
     id: "legs",
@@ -241,8 +252,7 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Pernas / Mobilidade",
     subtitle: "Locomoção, fibras musculares & ossos",
     examples: "Vigorosa · Óssea · Saltadora",
-    cx: 67,
-    cy: 147,
+    points: { a: [135, 145], b: [146, 145] },
     rootPath: "M80 62 C77 94, 66 119, 67 147",
     secondaryPaths: [
       "M80 62 C83 94, 94 119, 93 147",
@@ -250,7 +260,7 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     ],
     tone: "#d9b261",
     side: "left",
-    groupY: 144,
+    groupY: 152,
   },
   {
     id: "skin",
@@ -258,8 +268,7 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Pele / Sistema Nervoso",
     subtitle: "Carapaça dérmica, termorregulação & sinapses",
     examples: "Litodérmica · Termorreguladora · Camuflada",
-    cx: 95,
-    cy: 91,
+    points: { a: [162, 88], b: [166, 89] },
     rootPath: "M80 62 C82 71, 93 71, 95 91",
     secondaryPaths: [
       "M97 51 C102 50, 105 46, 104 41",
@@ -406,6 +415,8 @@ export function MutationMap({
   const [selectedZone, setSelectedZone] = useState<AnatomicalZoneId | "all" | null>(null);
   const [mode, setMode] = useState<"field" | "evolve">("field");
   const levelLabelId = useId();
+  const cropId = useId();
+  const engraving = ENGRAVINGS[anatomyBody];
   const zoneButtons = useRef<HTMLDivElement>(null);
   const current = grouped.find(({ zone }) => zone.id === selectedZone)
     ?? grouped.find(({ items }) => items.length > 0)
@@ -481,7 +492,7 @@ export function MutationMap({
                 </p>
               </div>
             </div>
-            <div className="assim-anatomy-bodies" role="group" aria-label="Silhueta do espécime">
+            <div className="assim-anatomy-bodies" role="group" aria-label="Vista anatômica">
               <button
                 type="button"
                 className="btn-ghost-glass"
@@ -489,7 +500,7 @@ export function MutationMap({
                 disabled={!onChangeBody}
                 onClick={() => onChangeBody?.("a")}
               >
-                Corpo A
+                Frente
               </button>
               <button
                 type="button"
@@ -498,35 +509,45 @@ export function MutationMap({
                 disabled={!onChangeBody}
                 onClick={() => onChangeBody?.("b")}
               >
-                Corpo B
+                Costas
               </button>
             </div>
           </div>
           <div className="assim-anatomy-plate">
             <svg viewBox="0 0 300 205" aria-hidden="true" className="assim-anatomy-figure" fill="none">
-              <image href={ASSIMILACAO_ANATOMY_SCANS[anatomyBody]} x="70" width="160" height="205" />
+              <g transform={engraving.transform} className="assim-anatomy-engraving">
+                <clipPath id={cropId}>
+                  <path d={engraving.crop} />
+                </clipPath>
+                <image
+                  href={ASSIMILACAO_ANATOMY_SCANS[anatomyBody]}
+                  width="300"
+                  height={engraving.height}
+                  clipPath={`url(#${cropId})`}
+                />
+              </g>
               {grouped.map(({ zone, items, pressures: regionPressures }) => {
                 const active = items.length > 0;
                 const selected = !showAll && current.zone.id === zone.id;
                 const tone = zone.tone;
                 const cardEdge = zone.side === "left" ? 78 : 222;
                 const direction = zone.side === "left" ? 1 : -1;
-                const pointX = zone.cx + 70;
-                const offset = Math.abs(zone.groupY - zone.cy);
-                const elbow = pointX - direction * (offset + 10);
+                const [pointX, pointY] = zone.points[anatomyBody];
+                const offset = Math.abs(zone.groupY - pointY);
+                const elbow = pointX - direction * Math.min(offset + 10, Math.abs(pointX - cardEdge) - 4);
 
                 return (
                   <g key={zone.id} data-pressure-alert={!!pressureAlert && regionPressures > 0} style={{ "--zone-tone": tone } as CSSProperties}>
                     <path
                       className="assim-anatomy-leader"
                       data-selected={selected}
-                      d={`M${cardEdge} ${zone.groupY} H${elbow} L${pointX - direction * 10} ${zone.cy} H${pointX}`}
+                      d={`M${cardEdge} ${zone.groupY} H${elbow} L${pointX - direction * 10} ${pointY} H${pointX}`}
                     />
                     <g transform="translate(70)" className="assim-anatomy-fibers" data-active={active}>
-                      <path d={zone.rootPath} />
+                      <path d={`${zone.rootPath} L${pointX - 70} ${pointY}`} />
                       {level >= 4 && zone.secondaryPaths.map((path) => <path key={path} d={path} />)}
                     </g>
-                    <g transform={`translate(${pointX} ${zone.cy})`}>
+                    <g transform={`translate(${pointX} ${pointY})`}>
                       {selected && (
                         <g className="assim-anatomy-halo">
                           <circle r="4.6" />
@@ -554,7 +575,7 @@ export function MutationMap({
                           />
                         );
                       })}
-                      <circle r="9" className="assim-anatomy-hit" onClick={() => setSelectedZone(zone.id)} />
+                      <circle r="15" className="assim-anatomy-hit" onClick={() => setSelectedZone(zone.id)} />
                     </g>
                   </g>
                 );

@@ -7,8 +7,8 @@ export interface AssimilacaoArtAsset {
 }
 
 export const ASSIMILACAO_ANATOMY_SCANS = {
-  a: "/images/assimilacao/corpo-anatomico.webp",
-  b: "/images/assimilacao/corpo-anatomico-b.webp",
+  a: "/images/assimilacao/anatomia-frente.jpg",
+  b: "/images/assimilacao/anatomia-costas.jpg",
 } as const;
 
 export const ASSIMILACAO_ART_GALLERY: AssimilacaoArtAsset[] = [
