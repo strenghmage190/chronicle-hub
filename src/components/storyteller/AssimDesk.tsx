@@ -1,4 +1,5 @@
 import { useState, useEffect, type ReactNode } from "react";
+import { FieldPocket } from "../live/AssimilationInspector";
 import Link from "next/link";
 import { ChevronDown, GripVertical, Dices } from "lucide-react";
 import { normalizeAssimilacaoData, type AssimilacaoSheetData as Sheet } from "@/lib/systems/assimilacao";
@@ -46,6 +47,7 @@ function Survivor({ char, cid, edit }: { char: CharacterData; cid: string; edit:
           ✦ Clareza
         </button>
       </div>
+      <FieldPocket char={char} data={d}/>
       <div className="as-page" hidden={!expanded}>
         {!active.length ? (
           <p>Sem propósito ativo.</p>

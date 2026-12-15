@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldPocket } from "../../live/AssimilationInspector";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AlertOctagon, ChevronDown, ChevronUp, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
@@ -201,6 +202,7 @@ export function AssimilacaoMiniSheet({
         })}>Forçar Teste de Assimilação</button>}
         <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onWhisper}>Sussurrar</button>
       </div>
+      <FieldPocket key={char.id} char={char} data={assim}/>
       {/* Saúde em 6 Níveis (3 faixas oficiais: Verde Musgo / Ocre / Sangue Seco) */}
       <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
         <div className="flex items-center justify-between gap-2">

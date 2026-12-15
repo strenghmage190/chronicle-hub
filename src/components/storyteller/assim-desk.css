@@ -64,7 +64,7 @@
   margin-left: auto;
   color: #cecfc7;
 }
-.as-desk :is(button:not(.assim-die, .arcana-cover), input, select, textarea, summary) {
+.as-desk :is(button:not(.assim-die, .arcana-cover), input, select, textarea, summary):not(:where(.ai-pocket *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -78,19 +78,19 @@
   padding: 6px 9px;
   border-radius: 0;
 }
-.as-desk summary {
+.as-desk summary:not(:where(.ai-pocket *)) {
   cursor: pointer;
   justify-content: start;
   width: 100%;
 }
-.as-desk summary:before {
+.as-desk summary:not(:where(.ai-pocket *)):before {
   content: "▸";
   color: #8fd6df;
 }
-.as-desk details[open] > summary:before {
+.as-desk details[open] > summary:not(:where(.ai-pocket *)):before {
   content: "▾";
 }
-.as-desk button:not(.assim-die, .arcana-cover):is(:hover, [aria-pressed="true"]) {
+.as-desk button:not(.assim-die, .arcana-cover, :where(.ai-pocket *)):is(:hover, [aria-pressed="true"]) {
   background: #154450;
   border-color: #65bbcd;
 }

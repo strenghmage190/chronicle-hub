@@ -220,7 +220,7 @@
 
   [data-assim-shell] :is(.btn-ghost-glass, .refuge-btn, .world-shortcut, .studio-add, .studio-ref),
   .session-dashboard[data-edition="assimilacao"] :is([data-shield-actions], [data-shield-tabs]) > button,
-  .as-desk[data-edition="assimilacao"] :is(.as-controls, .as-score-tabs, .as-body) button:not(.as-primary, .assim-die, .arcana-cover, .as-owls button, .refuge-btn),
+  .as-desk[data-edition="assimilacao"] :is(.as-controls, .as-score-tabs, .as-body) button:not(.as-primary, .assim-die, .arcana-cover, .as-owls button, .refuge-btn, .ai-pocket button),
   .infectados[data-edition="assimilacao"] :is(button, footer a):not(.ae-impact),
   .ae-creation .ritual-studio[data-edition="assimilacao"] :is(
     .ae-effects, .studio-back, .studio-mobile-card, .studio-exit, .ritual-disclose, .ab-sound,

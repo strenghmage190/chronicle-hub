@@ -15,7 +15,8 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { sheetRollOptions } from "@/lib/dice/sheetOptions";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
-import { normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
+import { AssimilationInspector } from "./AssimilationInspector";
+import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
 import { AssimilationThreatMutations } from "@/components/wiki/studio/AssimilationThreatMutations";
 import { EnemyInitiativeBadge } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
@@ -59,16 +60,10 @@ export function InitiativeInspector({
   const identity = ordem ? `${ordem.classe} · NEX ${ordem.nex}%` : assim ? assim.geracao
     : char && system === "generic" ? normalizeGenericData(char.systemData).archetype
     : char?.clan || block?.archetype;
-  const attrs = assim
-    ? Object.entries(assim.instincts).map(([key, value]) => ({ key, label: key, display: String(value) }))
-    : char
-      ? (sheetRollOptions(system, char)?.attrs ?? [])
-      : [];
+  const attrs = char && !assim ? (sheetRollOptions(system, char)?.attrs ?? []) : [];
   const powers = ordem
     ? [...ordem.rituals, ...ordem.abilities].map((a) => a.name)
-    : assim
-      ? assim.mutations.map((m) => m.name)
-      : char && system === "generic"
+    : char && system === "generic"
         ? normalizeGenericData(char.systemData).abilities.map((a) => a.name)
         : (char?.disciplines?.flatMap((d) => [d.name, ...d.powers.map((p) => p.name)]) ??
           block?.disciplinesOrPowers ??
@@ -113,9 +108,10 @@ export function InitiativeInspector({
       </header>
       <InspectorTabs etmos={system === "etmos"} tab={tab} select={select} attributeLabel={assim ? "Instintos" : "Atributos"}
         powerLabel={beast ? "Aptidões" : system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />
+      {tab === "Combate" && (sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>))}
+      {assim && char && <AssimilationInspector key={char.id} char={char} data={assim} tab={tab}/>}
       {tab === "Combate" && (
         <>
-          {sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>)}
           {entry.npcId && system.startsWith("vtm") && <SceneFavors campaign={campaignId} system={system} npcId={entry.npcId} name={entry.name} scene={sceneName}/>}
           {system === "ordem_paranormal" && block?.fearEnigma?.trim() && (
             <div className="rounded-lg border border-[var(--border)] bg-black/25 p-2.5">
@@ -174,7 +170,7 @@ export function InitiativeInspector({
           </details>
         </>
       )}
-      {tab === "Atributos" && (
+      {!assim && tab === "Atributos" && (
         <div className="flex flex-wrap gap-2">
           {attrs.map((a) => (
             <button
@@ -186,7 +182,6 @@ export function InitiativeInspector({
                   characterName: entry.name,
                   characterId: char?.id,
                   attributeKey: a.key,
-                  ...(assim && { assimInstinct: a.key as AssimilacaoInstinctKey }),
                 })
               }
             >
@@ -201,7 +196,7 @@ export function InitiativeInspector({
           {!beast && !attrs.length && <p className="text-sm">{block?.attributes || "Sem atributos registrados."}</p>}
         </div>
       )}
-      {tab === "Poderes / Rituais" && (
+      {!assim && tab === "Poderes / Rituais" && (
         <div className="space-y-1 text-sm">
           <AssimilationThreatMutations mutations={acquiredMutations} />
           {mutations.map((card) => (
