@@ -14,7 +14,8 @@ import {
 import { threatCards } from "@/lib/systems/infectedForge";
 import { enemyRoll, enemyPreset, tiers } from "@/lib/wiki/enemies";
 import type { NpcEnemyStatblock as Block, ThreatRatings } from "@/lib/v5/types";
-import { adjustNpcEnemyHp, saveNpcStatblock, sendEnemyToInitiative } from "@/lib/firebase/npcStatblocks";
+import { useNpcEdits } from "../wiki/studio/useNpcEdits";
+import { sendEnemyToInitiative } from "@/lib/firebase/npcStatblocks";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 
@@ -140,7 +141,8 @@ export function ThreatCombat({ block: b, name, secret }: { block: Block; name: s
 }
 
 type Props = { campaign: string; npc: string; name: string; block: Block | null; tab: string };
-export function AssimilationThreatInspector({ campaign, npc, name, block, tab }: Props) {
+export function AssimilationThreatInspector({ campaign, npc, name, block: snapshot, tab }: Props) {
+  const { block, save, adjust, pending } = useNpcEdits(campaign, npc, snapshot);
   const [secret, setSecret] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -165,6 +167,7 @@ export function AssimilationThreatInspector({ campaign, npc, name, block, tab }:
   const archive = !combat && !skills && block && threatCards(block);
   return (
     <fieldset className="ai-inspector ai-threat" disabled={busy}>
+      {pending > 0 && <small role="status">Salvando… ({pending})</small>}
       {error && <p role="alert">{error}</p>}
       {editor ? (
         <div className="ai-editor">
@@ -192,10 +195,9 @@ export function AssimilationThreatInspector({ campaign, npc, name, block, tab }:
                   setError(issue);
                   return;
                 }
-                void run(async () => {
-                  await saveNpcStatblock(campaign, npc, editor.draft, editor.original);
-                  edit(undefined);
-                });
+                setError("");
+                save(editor.draft, editor.original);
+                edit(undefined);
               }}
             >
               Salvar
@@ -238,7 +240,7 @@ export function AssimilationThreatInspector({ campaign, npc, name, block, tab }:
                   type="button"
                   aria-label="Reduzir saúde"
                   disabled={!block.hpCurrent}
-                  onClick={() => run(() => adjustNpcEnemyHp(campaign, npc, "hp", -1))}
+                  onClick={() => adjust("hp", -1)}
                 >
                   −
                 </button>
@@ -268,7 +270,7 @@ export function AssimilationThreatInspector({ campaign, npc, name, block, tab }:
                   type="button"
                   aria-label="Aumentar saúde"
                   disabled={block.hpCurrent >= block.hpMax}
-                  onClick={() => run(() => adjustNpcEnemyHp(campaign, npc, "hp", 1))}
+                  onClick={() => adjust("hp", 1)}
                 >
                   +
                 </button>
@@ -279,7 +281,7 @@ export function AssimilationThreatInspector({ campaign, npc, name, block, tab }:
                   <Pencil size={14} /> Editar combate
                 </button>
                 {["minion", "standard"].includes(block.tier) && (
-                  <button type="button" onClick={() => run(() => sendEnemyToInitiative(campaign, npc, 2))}>
+                  <button type="button" disabled={pending > 0} onClick={() => run(() => sendEnemyToInitiative(campaign, npc, 2))}>
                     Duplicar na iniciativa
                   </button>
                 )}

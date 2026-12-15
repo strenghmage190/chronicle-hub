@@ -28,7 +28,12 @@ export function subscribeNpcStatblock(
 ) {
   return onSnapshot(
     statblockRef(campaign, npc),
-    (snap) => change(snap.exists() ? (snap.data() as NpcEnemyStatblock) : null),
+    { includeMetadataChanges: true },
+    (snap) => {
+      // A reopened private sheet can still have a pre-transaction cache entry.
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+      change(snap.exists() ? (snap.data() as NpcEnemyStatblock) : null);
+    },
     error,
   );
 }

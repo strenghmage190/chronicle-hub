@@ -15,6 +15,7 @@ import {
   adjustNpcEnemyHp,
   saveNpcStatblock,
   sendEnemyToInitiative,
+  subscribeNpcStatblock,
 } from "./npcStatblocks";
 import { ASSIMILACAO_INSTINCTS, ASSIMILACAO_PRACTICES, ASSIMILACAO_KNOWLEDGES } from "../systems/assimilacao";
 import { enemyPreset } from "../wiki/enemies";
@@ -181,6 +182,23 @@ it.skipIf(!host).each(["generic", "beyonders", "assimilacao"] as const)(
           expect((await read(gm,"npcStatblocks",target))?.assimilationRatings).toEqual(all);
           await expect(read(player,"npcStatblocks",target)).rejects.toMatchObject({code:"permission-denied"});
         }
+        // Simulate a second client editing the statblock while the panel is closed.
+        const changed = await fetch(url + "/npcStatblocks/" + id + "?updateMask.fieldPaths=assimilationRatings.medicina", {
+          method: "PATCH",
+          headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
+          body: JSON.stringify({ fields: {
+            assimilationRatings: { mapValue: { fields: { medicina: { integerValue: "5" } } } },
+          } }),
+        });
+        expect(changed.ok).toBe(true);
+        expect(all.medicina).not.toBe(5);
+        const firstValue = await new Promise<number | undefined>((resolve, reject) => {
+          const stop = subscribeNpcStatblock(campaign, id, value => {
+            stop();
+            resolve(value?.assimilationRatings?.medicina);
+          }, reject);
+        });
+        expect(firstValue).toBe(5);
         expect(await read(gm, "npcs", infectedId)).toMatchObject({ avatarUrl: art.src });
         await expect(read(player, "npcs", infectedId)).rejects.toMatchObject({ code: "permission-denied" });
         await expect(read(player, "npcStatblocks", infectedId)).rejects.toMatchObject({ code: "permission-denied" });

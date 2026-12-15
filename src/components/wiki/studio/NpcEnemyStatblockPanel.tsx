@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useNpcEdits } from "./useNpcEdits";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   adjustNpcEnemyHp,
@@ -34,7 +35,8 @@ export function NpcEnemyStatblockPanel({
   legacy?: boolean;
   onAddToScene?: (block: NpcEnemyStatblock) => void;
 }) {
-  const [block, setBlock] = useState<NpcEnemyStatblock | null>();
+  const [snapshot, setBlock] = useState<NpcEnemyStatblock | null>();
+  const { block, pending, save, adjust } = useNpcEdits(campaign, npc, snapshot);
   const [editor, setEditor] = useState<{
     original: NpcEnemyStatblock | null;
     draft: NpcEnemyStatblock;
@@ -73,7 +75,8 @@ export function NpcEnemyStatblockPanel({
       className="space-y-3 rounded-xl border border-[var(--border)] p-4"
     >
       <legend className="font-display text-xl">Ficha de inimigo · Só o Mestre</legend>
-      {onAddToScene && <button type="button" disabled={!block} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
+      {onAddToScene && <button type="button" disabled={!block || pending > 0} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
+      {pending > 0 && <small role="status">Salvando… ({pending})</small>}
       {legacy && !block && (
         <p className="text-sm">
           Este NPC tem dados de combate no artigo antigo. Ao salvar a ficha de
@@ -81,7 +84,7 @@ export function NpcEnemyStatblockPanel({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {block === undefined && !error && <small>Carregando ficha…</small>}
+      {snapshot === undefined && !error && <small>Carregando ficha…</small>}
       {editor ? (
         <>
           {!editor.original && (
@@ -110,12 +113,8 @@ export function NpcEnemyStatblockPanel({
               void run(async () => {
                 const issue = validateEnemy(editor.draft);
                 if (issue) throw new Error(issue);
-                await saveNpcStatblock(
-                  campaign,
-                  npc,
-                  editor.draft,
-                  editor.original,
-                );
+                if (system === "assimilacao") save(editor.draft, editor.original);
+                else await saveNpcStatblock(campaign, npc, editor.draft, editor.original);
                 setEditor(null);
               })
             }
@@ -130,7 +129,9 @@ export function NpcEnemyStatblockPanel({
             name={name}
             live
             adjust={(track, n) =>
-              void run(() => adjustNpcEnemyHp(campaign, npc, track, n))
+              system === "assimilacao"
+                ? adjust(track, n)
+                : void run(() => adjustNpcEnemyHp(campaign, npc, track, n))
             }
           />
           <div className="flex flex-wrap items-end gap-2">
@@ -159,6 +160,7 @@ export function NpcEnemyStatblockPanel({
             <button
               type="button"
               className={enemyButton}
+              disabled={pending > 0}
               onClick={() =>
                 void run(async () => {
                   await sendEnemyToInitiative(campaign, npc, quantity);
@@ -175,7 +177,7 @@ export function NpcEnemyStatblockPanel({
           </div>
         </>
       ) : (
-        block === null && (
+        snapshot === null && !block && (
           <button
             type="button"
             className={enemyButton}
