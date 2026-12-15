@@ -1,0 +1,221 @@
+.surface {
+  --light: #ff98a9;
+  position: relative;
+  isolation: isolate;
+}
+.option[data-tone="session"],
+.surface[data-tone="session"] {
+  --light: #ffcd83;
+}
+.option[data-tone="map"],
+.surface[data-tone="map"] {
+  --light: #86cee9;
+}
+.option[data-tone="relations"],
+.surface[data-tone="relations"] {
+  --light: #c6a1ff;
+}
+.option[data-tone="diary"],
+.surface[data-tone="diary"] {
+  --light: #91d9c8;
+}
+.surface[id="jornada"][data-tone="sheets"] {
+  --light: #c4da87;
+}
+
+.stage {
+  min-width: 0;
+  perspective: 1250px;
+  isolation: isolate;
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -2;
+  inset: -42% -36%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--light) 23%, transparent), transparent 69%);
+}
+.orbit {
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  width: 110%;
+  height: auto;
+  left: 50%;
+  top: 50%;
+  color: var(--light);
+  opacity: 0.48;
+  transform: translate(-50%, -50%) rotate(-12deg);
+}
+.frame {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--light) 44%, #25252f);
+  box-shadow:
+    0 24px 55px #02020799,
+    0 0 24px color-mix(in srgb, var(--light) 9%, transparent);
+  background: #111117;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.frame::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 210px at var(--light-x, 50%) var(--light-y, 50%), #ffffff18, transparent);
+  opacity: 0;
+}
+.option {
+  --light: #ffe2ac;
+  position: relative;
+  border-radius: 6px 18px 6px 18px;
+  background: linear-gradient(100deg, #ffffff09, #ffffff02);
+  border: 1px solid #ffffff16;
+}
+.option[data-tone="sheets"] {
+  --light: #ff98a9;
+}
+.option:is(:hover, :focus-within, :has([aria-expanded="true"])) {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--light) 13%, transparent), #101016);
+  border-color: color-mix(in srgb, var(--light) 48%, transparent);
+}
+.detail {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.detail[aria-hidden="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.option button,
+.step {
+  cursor: pointer;
+}
+.option button:focus-visible,
+.step:focus-visible {
+  outline: 2px solid var(--light);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.arrow {
+  flex-shrink: 0;
+  color: var(--light);
+}
+.arrow path:first-child {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.arrow path:last-child {
+  opacity: 0.6;
+}
+button:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"]) .arrow path:first-child {
+  stroke-dashoffset: 0;
+}
+button:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"]) .arrow path:last-child {
+  opacity: 1;
+}
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.steps li:has([aria-pressed="true"]) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--light) 10%, transparent), transparent);
+}
+@media (max-width: 1023px) {
+  .orbit {
+    width: 94%;
+  }
+  .stage::before {
+    inset: -24%;
+  }
+  .step {
+    display: none;
+  }
+  .steps li {
+    background: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .detail {
+    transition:
+      grid-template-rows 240ms ease,
+      opacity 220ms ease;
+  }
+  .arrow path:first-child {
+    transition: stroke-dashoffset 480ms ease;
+  }
+  .option,
+  .step {
+    transition:
+      transform 220ms,
+      border-color 220ms;
+  }
+  .frame {
+    transition:
+      transform 380ms ease-out,
+      border-color 320ms;
+  }
+  .frame::after {
+    transition: opacity 280ms;
+  }
+  .orbit {
+    transition:
+      transform 950ms ease-out,
+      color 320ms;
+  }
+  .stage::before {
+    transition: transform 450ms ease-out;
+  }
+  .frame img {
+    animation: arrive 280ms ease-out;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .stage:hover .frame {
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateZ(12px);
+    border-color: var(--light);
+    transition-duration: 110ms;
+  }
+  .stage:hover .frame::after {
+    opacity: 1;
+  }
+  .stage:hover .orbit {
+    transform: translate(-50%, -50%) rotate(12deg);
+  }
+  .stage:hover::before {
+    transform: scale(1.08);
+  }
+  .option:hover {
+    transform: translateX(5px);
+  }
+  .step:hover .arrow {
+    transform: translateX(4px);
+  }
+  .option:active {
+    transform: scale(0.99);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0.45;
+    transform: translateY(5px);
+  }
+}
+:global([data-fx="off"]) .surface :is(.frame, .frame img, .arrow path, .option, .step, .orbit, .detail),
+:global([data-fx="off"]) .stage::before {
+  transition: none;
+  animation: none;
+}
+:global([data-fx="off"]) .surface :is(.frame, .step, .option),
+:global([data-fx="off"]) .stage::before,
+:global([data-fx="off"]) .step:hover .arrow {
+  transform: none;
+}
+:global([data-fx="off"]) .orbit,
+:global([data-fx="off"]) .frame::after {
+  display: none;
+}

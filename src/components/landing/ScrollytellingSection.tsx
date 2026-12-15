@@ -2,13 +2,15 @@
 
 import { Compass, Leaf, Network, Shield } from "lucide-react";
 import { useState } from "react";
+import { PreviewFrame, TraceArrow } from "./PreviewFrame";
+import styles from "./preview.module.css";
 
 const STAGES = [
   {
     step: "01",
+    tone: "sheets",
     title: "Crie seu personagem",
-    description:
-      "Escolha Assimilação, Etmos, Beyonders, Vampiro V5 ou V20, Ordem Paranormal ou Sistema Livre.",
+    description: "Escolha Assimilação, Etmos, Beyonders, Vampiro V5 ou V20, Ordem Paranormal ou Sistema Livre.",
     icon: Leaf,
     accent: "text-lime-200",
     image: "/landing/screenshots/06-assimilacao.webp",
@@ -17,6 +19,7 @@ const STAGES = [
   },
   {
     step: "02",
+    tone: "map",
     title: "Trace o mapa da campanha",
     description:
       "Marque territórios, ligue personagens a facções e revele pistas conforme o grupo explora o mapa.",
@@ -28,6 +31,7 @@ const STAGES = [
   },
   {
     step: "03",
+    tone: "session",
     title: "Conduza a sessão ao vivo",
     description:
       "Acompanhe a iniciativa e as rolagens pelo Escudo do Mestre. Registre os acontecimentos no Diário.",
@@ -44,7 +48,11 @@ export function ScrollytellingSection() {
   const current = STAGES[activeStage];
 
   return (
-    <section id="jornada" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+    <section
+      id="jornada"
+      data-tone={current.tone}
+      className={`${styles.surface} mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20`}
+    >
       <div className="flex items-center gap-2 text-sm text-zinc-300">
         <Network size={16} aria-hidden className="text-[#e4b96d]" />
         Da primeira sessão ao arco final
@@ -54,16 +62,20 @@ export function ScrollytellingSection() {
       </h2>
 
       <div className="grid items-center gap-10 lg:grid-cols-12">
-        <ol className="divide-y divide-white/10 lg:col-span-5">
+        <ol className={`${styles.steps} divide-y divide-white/10 lg:col-span-5`}>
           {STAGES.map((stage, index) => {
             const Icon = stage.icon;
             const active = index === activeStage;
             const label = (
               <>
-                <span className={`flex items-center gap-2 text-xs font-semibold tracking-widest uppercase ${stage.accent}`}>
+                <span
+                  className={`flex items-center gap-2 text-xs font-semibold tracking-widest uppercase ${stage.accent}`}
+                >
                   <Icon size={16} aria-hidden /> Etapa {stage.step}
                 </span>
-                <span className="landing-heading mt-2 block text-xl font-semibold text-white">{stage.title}</span>
+                <span className="landing-heading mt-2 block text-xl font-semibold text-white">
+                  {stage.title}
+                </span>
               </>
             );
             return (
@@ -74,9 +86,10 @@ export function ScrollytellingSection() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setActiveStage(index)}
-                    className="hidden w-full cursor-pointer text-left after:absolute after:inset-0 after:border-l-2 after:border-transparent hover:after:border-white/40 aria-pressed:after:border-[#e4b96d] lg:block"
+                    className={`${styles.step} w-full text-left after:absolute after:inset-0`}
                   >
-                    {label}
+                    <span>{label}</span>
+                    <TraceArrow />
                   </button>
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-zinc-300">{stage.description}</p>
@@ -91,14 +104,21 @@ export function ScrollytellingSection() {
           })}
         </ol>
 
-        <figure className="hidden overflow-hidden rounded-lg border border-white/15 bg-[#101016] lg:col-span-7 lg:block">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={current.image} alt={current.cardTag} className="aspect-[16/10] w-full object-cover object-top" />
-          <figcaption aria-live="polite" className="border-t border-white/10 px-5 py-4 text-sm text-zinc-300">
-            <strong className={`mb-1 block ${current.accent}`}>{current.cardTag}</strong>
-            {current.cardDetail}
-          </figcaption>
-        </figure>
+        <PreviewFrame className="relative hidden lg:col-span-7 lg:block">
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              key={current.step}
+              src={current.image}
+              alt={current.cardTag}
+              className="aspect-[16/10] w-full object-cover object-top"
+            />
+            <figcaption aria-live="polite" className="border-t border-white/10 px-5 py-4 text-sm text-zinc-300">
+              <strong className={`mb-1 block ${current.accent}`}>{current.cardTag}</strong>
+              {current.cardDetail}
+            </figcaption>
+          </figure>
+        </PreviewFrame>
       </div>
     </section>
   );
