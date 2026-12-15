@@ -99,10 +99,18 @@
     radial-gradient(ellipse at 60% 50%, var(--tint), #08090b);
 }
 .hero {
+  padding-top: 4rem;
   overflow: clip;
   position: relative;
   background: #08090b;
   color: #faf6ee;
+}
+.layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#090a0ddb, transparent 8rem),
+    linear-gradient(to bottom, transparent 60%, #090a0d 100%);
 }
 .scene {
   position: absolute;

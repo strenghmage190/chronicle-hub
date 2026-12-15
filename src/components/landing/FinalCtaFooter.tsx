@@ -38,26 +38,18 @@ export function FinalCtaFooter() {
   return (
     <footer className="relative border-t border-white/[0.08] pt-24 pb-12">
       <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">
-        <motion.h2
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
+        <h2
           className="landing-heading text-balance text-3xl font-semibold tracking-tight text-white sm:text-5xl"
         >
           Pronto para abrir sua próxima crônica?
-        </motion.h2>
+        </h2>
 
         <p className="mx-auto mt-4 max-w-xl text-sm text-zinc-400 sm:text-base">
           Reúna fichas, mapas, segredos e rolagens em um estúdio pensado para quem leva a narrativa a sério.
         </p>
 
         {/* Fileira de pills/badges interativos */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.4 }}
+        <div
           className="mt-9 flex flex-wrap items-center justify-center gap-2.5"
         >
           {FEATURE_PILLS.map((pill) => {
@@ -73,7 +65,7 @@ export function FinalCtaFooter() {
               </motion.span>
             );
           })}
-        </motion.div>
+        </div>
 
         {/* Botão CTA principal com glow sutil */}
         <div className="mt-10 flex justify-center">

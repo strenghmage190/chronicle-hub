@@ -46,13 +46,13 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
       icon: User,
       tone: "border-rose-500/30 bg-rose-500/15 text-rose-200",
     },
-    descriptionMid: " para V5, V20, Ordem Paranormal ou sistema genérico, incluindo ",
+    descriptionMid: " em Assimilação, Etmos, Beyonders, Vampiro V5 e V20, Ordem Paranormal e Sistema Livre. Na V5, acompanhe ",
     badge2: {
       label: "Fome, Vitalidade & Disciplinas",
       icon: Droplet,
       tone: "border-amber-500/30 bg-amber-500/15 text-amber-200",
     },
-    descriptionEnd: " com rolagem direta de parada.",
+    descriptionEnd: " e role os dados direto da ficha.",
   },
   {
     id: "session",
@@ -148,7 +148,7 @@ export function InteractiveShowcaseSection() {
   const isPlayerFogActive = supportsFogToggle && fogView === "player";
 
   return (
-    <section id="recursos" className="relative py-24 sm:py-32">
+    <section id="recursos" className="relative pt-10 pb-8 sm:pt-16 sm:pb-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Esquerda: título + accordion interativo */}

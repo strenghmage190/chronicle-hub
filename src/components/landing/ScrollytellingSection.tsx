@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Compass, Network, Shield, User } from "lucide-react";
+import { Compass, Leaf, Network, Shield } from "lucide-react";
 import { useRef, useState } from "react";
 
 const STAGES = [
@@ -10,12 +10,12 @@ const STAGES = [
     eyebrow: "Começa com um personagem",
     title: "Crie a ficha e entre na mesa em segundos.",
     description:
-      "Escolha entre Vampiro V5, V20, Ordem Paranormal ou Genérico. Atributos, perícias, fome e sanidade sincronizam automaticamente com o Escudo do Mestre.",
-    icon: User,
-    accent: "text-rose-300 border-rose-500/30 bg-rose-500/15",
-    image: "/landing/screenshots/01-character-sheet.png",
-    cardTag: "Ficha V5 · Sincronização ativa",
-    cardDetail: "Parada pronta com dados de Fome e atualização imediata.",
+      "Escolha Assimilação, Etmos, Beyonders, Vampiro V5 ou V20, Ordem Paranormal ou Sistema Livre. Cada ficha traz os recursos do seu sistema.",
+    icon: Leaf,
+    accent: "text-lime-200 border-lime-200/30 bg-lime-900/30",
+    image: "/landing/screenshots/06-assimilacao.webp",
+    cardTag: "Assimilação · Ficha de Lia Semente",
+    cardDetail: "Saúde, mutações e o equilíbrio entre Determinação e Assimilação.",
   },
   {
     step: "02",
@@ -60,7 +60,7 @@ export function ScrollytellingSection() {
   const CurrentIcon = current.icon;
 
   return (
-    <section ref={containerRef} id="jornada" className="relative py-24 sm:py-32">
+    <section ref={containerRef} id="jornada" className="relative py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-14 max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-slate-300">
@@ -74,7 +74,7 @@ export function ScrollytellingSection() {
 
         <div className="grid items-start gap-12 lg:grid-cols-12">
           {/* Coluna esquerda: 3 etapas ligadas ao scroll */}
-          <div className="space-y-12 lg:col-span-5 lg:py-8">
+          <div className="space-y-5 lg:col-span-5 lg:py-8">
             {STAGES.map((stage, idx) => {
               const Icon = stage.icon;
               const isActive = idx === activeStage;
@@ -82,12 +82,11 @@ export function ScrollytellingSection() {
                 <motion.div
                   key={stage.step}
                   onViewportEnter={() => setActiveStage(idx)}
-                  viewport={{ amount: 0.6 }}
-                  onClick={() => setActiveStage(idx)}
-                  className={`cursor-pointer rounded-2xl border p-6 transition-all duration-300 ${
+                  viewport={{ amount: 0.35, margin: "-64px 0px -28% 0px" }}
+                  className={`relative rounded-2xl border p-5 sm:p-6 motion-safe:transition-colors ${
                     isActive
-                      ? "border-[#d4a359]/35 bg-white/[0.05] opacity-100 shadow-lg"
-                      : "border-white/[0.06] bg-white/[0.02] opacity-55 hover:opacity-85"
+                      ? "border-white/10 bg-white/[0.03] lg:border-[#d4a359]/35 lg:bg-white/[0.05]"
+                      : "border-white/10 bg-white/[0.03] lg:hover:bg-white/[0.04]"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -97,15 +96,31 @@ export function ScrollytellingSection() {
                     </span>
                     <span className="text-xs font-medium text-zinc-400">{stage.eyebrow}</span>
                   </div>
-                  <h3 className="landing-heading text-balance mt-3 text-xl font-semibold text-white">{stage.title}</h3>
+                  <h3 className="landing-heading mt-3 text-xl font-semibold text-white">
+                    <span className="lg:hidden">{stage.title}</span>
+                    <button
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setActiveStage(idx)}
+                      className="hidden cursor-pointer text-left text-balance after:absolute after:inset-0 lg:block"
+                    >
+                      {stage.title}
+                    </button>
+                  </h3>
                   <p className="mt-2 text-sm leading-relaxed text-zinc-300/90">{stage.description}</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={stage.image}
+                    alt={stage.cardTag}
+                    className="mt-4 aspect-[16/10] w-full rounded-md object-cover object-top lg:hidden"
+                  />
                 </motion.div>
               );
             })}
           </div>
 
           {/* Coluna direita sticky: card 3D com tilt/parallax */}
-          <div className="lg:sticky lg:top-28 lg:col-span-7" style={{ perspective: "1200px" }}>
+          <div className="hidden lg:sticky lg:top-28 lg:col-span-7 lg:block" style={{ perspective: "1200px" }}>
             <motion.div
               style={{ rotateX, rotateY, y: floatY }}
               className="relative rounded-2xl border border-white/15 bg-[#101016] p-3 shadow-[0_32px_90px_rgba(0,0,0,0.7)]"
@@ -116,7 +131,8 @@ export function ScrollytellingSection() {
                   <img
                     key={stage.step}
                     src={stage.image}
-                    alt={stage.title}
+                    alt={stage.cardTag}
+                    aria-hidden={idx !== activeStage}
                     className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
                       idx === activeStage ? "opacity-100" : "pointer-events-none opacity-0"
                     }`}
