@@ -186,7 +186,15 @@
 }
 
 .assim-anatomy-figure image {
-  filter: sepia(0.28) drop-shadow(0 0 4px #b9ac6166);
+  filter: invert(0.92) sepia(0.22) contrast(1.15);
+  mix-blend-mode: screen;
+}
+
+.assim-anatomy-engraving {
+  filter: grayscale(0.85) contrast(1.85) sepia(0.18);
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 .assim-anatomy-leader,
@@ -200,9 +208,8 @@
 }
 
 .assim-anatomy-leader {
-  display: none;
-  stroke-width: 1px;
-  opacity: 0.54;
+  stroke-width: 0.8px;
+  opacity: 0.68;
 }
 
 .assim-anatomy-leader[data-selected="true"] {
@@ -223,7 +230,8 @@
 
 .assim-anatomy-dot {
   fill: var(--zone-tone);
-  opacity: 0.4;
+  stroke: #12170e;
+  stroke-width: 0.6px;
 }
 
 .assim-anatomy-dot[data-active="true"] {
@@ -452,10 +460,6 @@
 
   .assim-anatomy-figure {
     width: 100%;
-  }
-
-  .assim-anatomy-leader {
-    display: initial;
   }
 
   .assim-anatomy-plate,
