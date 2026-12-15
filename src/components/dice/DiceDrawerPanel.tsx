@@ -484,7 +484,7 @@ function StandardDiceDrawer({
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
     if (system === "assimilacao" && !pendingRoll) {
-      setMode(detail.assimDamage ? "Dano" : detail.isAssimilationTest ? "Assimilação" : "Teste");
+      setMode(detail.assimDamage || detail.assimNpcDamage ? "Dano" : detail.isAssimilationTest ? "Assimilação" : "Teste");
       setTrayResult(null);
       setAssimKeptIndices([]);
     }
@@ -535,17 +535,21 @@ function StandardDiceDrawer({
       lastAutoRollSeqRef.current = seq;
       void executeOrdemRoll(detail.ordemAttr ?? 1, detail.ordemBonus ?? 0, detail.label, currentSheet?.name || detail.characterName || rollerName);
     }
+    const npcDamage = detail.npcRoll && detail.assimNpcDamage && isStoryteller && !sheetId;
     const damage = detail.assimDamage;
-    if (system === "assimilacao" && user && sheetId && detail.autoRoll && damage && damage.die !== "fixo"
-      && !pendingRoll && !assimBusy.current && Number.isInteger(damage.count) && damage.count >= 1 && damage.count <= 15) {
-      const res = rollAssimilacaoPool({
-        d6Count: 0, d10Count: damage.die === "d10" ? damage.count : 0,
-        d12Count: damage.die === "d12" ? damage.count : 0, keepAll: true, keepCount: damage.count,
-      });
+    const damageDice = npcDamage
+      ? [detail.assimD6 ?? 0, detail.assimD10 ?? 0, detail.assimD12 ?? 0]
+      : sheetId && damage && damage.die !== "fixo"
+        ? [0, damage.die === "d10" ? damage.count : 0, damage.die === "d12" ? damage.count : 0]
+        : [];
+    if (system === "assimilacao" && user && detail.autoRoll && !pendingRoll && !assimBusy.current
+      && damageDice.some(Boolean) && damageDice.every(n => Number.isInteger(n) && n >= 0 && n <= 15)) {
+      const [d6Count, d10Count, d12Count] = damageDice;
+      const res = rollAssimilacaoPool({ d6Count, d10Count, d12Count, keepAll: true });
       presentAssimilacaoRoll({
         kind: "assimilacao", id: safeUuid(), edition: 2, label: detail.label,
         res, damage: true, keepAll: true, confirmed: false, sheetId,
-        owner: currentSheet?.name || rollerName, secret: isStoryteller && secretRoll,
+        owner: currentSheet?.name || detail.characterName || rollerName, secret: isStoryteller && (npcDamage ? !!detail.secret : secretRoll),
       });
     }
     if (

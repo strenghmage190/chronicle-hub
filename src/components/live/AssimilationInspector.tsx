@@ -12,12 +12,13 @@ import {
   getAccumulatedMutationPressures,
   getAcquiredMutationLevels,
   type AssimilacaoSheetData,
+  type AssimilacaoMutationItem,
   type AssimilacaoInstinctKey,
   type AssimilacaoAptitude,
 } from "@/lib/systems/assimilacao";
 import { grade, maxUses, qualities, uses } from "@/lib/systems/assimilacaoField";
 import { gearRoll, locations, locationOf, strikeOf, tagsOf } from "@/lib/systems/assimilacaoGear";
-import type { CharacterData } from "@/lib/v5/types";
+import type { CharacterData, ThreatRatings } from "@/lib/v5/types";
 import "./assim-inspector.css";
 
 type Props = {
@@ -143,6 +144,14 @@ function Archive({ data, char }: Props) {
         </button>
       )}
       {!cards.length && <p>Sem mutações adquiridas.</p>}
+      <MutationStrips cards={cards} />
+    </>
+  );
+}
+
+export function MutationStrips({ cards }: { cards: AssimilacaoMutationItem[] }) {
+  return (
+    <>
       {cards.map((m) => {
         const card = mutationByCode.get(m.cardCode);
         const source = card?.name === m.name ? card : undefined;
@@ -169,7 +178,7 @@ function Archive({ data, char }: Props) {
             </summary>
             <div>
               <p>
-                <AssimilationRuleText text={source?.description || m.description || "Sem descrição."} />
+                <AssimilationRuleText text={m.description || source?.description || "Sem descrição."} />
               </p>
               {levels.map((l) => (
                 <section key={l.name}>
@@ -213,38 +222,13 @@ export function AssimilationInspector({ char, data, tab }: Props & { tab: string
         <Archive char={char} data={data} />
       ) : (
         <>
-          <h4>
-            Instintos <span>d6</span>
-          </h4>
-          <div className="ai-instincts">
-            {ASSIMILACAO_INSTINCTS.map((i) => (
-              <button key={i.key} type="button" aria-pressed={instinct === i.key} onClick={() => pick(i.key)}>
-                <InstinctArt kind={i.key} />
-                <strong>{data.instincts[i.key]}</strong>
-                <span>{i.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="ai-skills">
-            {(
-              [
-                ["Práticas", ASSIMILACAO_PRACTICES],
-                ["Conhecimentos", ASSIMILACAO_KNOWLEDGES],
-              ] as const
-            ).map(([title, entries]) => (
-              <section key={title}>
-                <h4>
-                  {title} <span>d10</span>
-                </h4>
-                {entries.map(({ key, label }) => (
-                  <button key={key} type="button" aria-pressed={skill === key} onClick={() => choose(key)}>
-                    {label}
-                    <strong>{readAptitude(data, key).value}</strong>
-                  </button>
-                ))}
-              </section>
-            ))}
-          </div>
+          <InstinctGrid
+            instinct={instinct}
+            skill={skill}
+            pick={pick}
+            choose={choose}
+            ratings={{ ...data.instincts, ...data.practices, ...data.knowledges }}
+          />
           {data.favoriteRolls.length > 0 && (
             <div className="ai-favorites">
               {data.favoriteRolls.map((f) => (
@@ -301,5 +285,56 @@ export function FieldPocket(props: Props) {
         </>
       )}
     </details>
+  );
+}
+
+export function InstinctGrid({
+  instinct,
+  skill,
+  pick,
+  choose,
+  ratings,
+}: {
+  instinct?: AssimilacaoInstinctKey;
+  skill?: AssimilacaoAptitude;
+  pick: (key: AssimilacaoInstinctKey) => void;
+  choose: (key: AssimilacaoAptitude) => void;
+  ratings: ThreatRatings;
+}) {
+  return (
+    <>
+      <h4>
+        Instintos <span>d6</span>
+      </h4>
+      <div className="ai-instincts">
+        {ASSIMILACAO_INSTINCTS.map((i) => (
+          <button key={i.key} type="button" aria-pressed={instinct === i.key} onClick={() => pick(i.key)}>
+            <InstinctArt kind={i.key} />
+            <strong>{ratings[i.key] ?? "—"}</strong>
+            <span>{i.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="ai-skills">
+        {(
+          [
+            ["Práticas", ASSIMILACAO_PRACTICES],
+            ["Conhecimentos", ASSIMILACAO_KNOWLEDGES],
+          ] as const
+        ).map(([title, entries]) => (
+          <section key={title}>
+            <h4>
+              {title} <span>d10</span>
+            </h4>
+            {entries.map(({ key, label }) => (
+              <button key={key} type="button" aria-pressed={skill === key} onClick={() => choose(key)}>
+                {label}
+                <strong>{ratings[key] ?? "—"}</strong>
+              </button>
+            ))}
+          </section>
+        ))}
+      </div>
+    </>
   );
 }

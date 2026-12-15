@@ -1,5 +1,6 @@
 import { ASSIMILACAO_MUTATIONS_CATALOG, mutationByCode } from "@/lib/compendium/assimilacao";
-import type { EnemyTier } from "@/lib/v5/types";
+import type { AssimilacaoMutationItem } from "./assimilacao";
+import type { EnemyTier, NpcEnemyStatblock } from "@/lib/v5/types";
 import { enemyPreset } from "@/lib/wiki/enemies";
 
 export const INFECTED_SIZES = [
@@ -13,8 +14,9 @@ export const MAX_INFECTED_MUTATIONS = 3;
 
 export function drawInfectedMutations(count: number, random = Math.random): string[] {
   const available = [...ASSIMILACAO_MUTATIONS_CATALOG];
-  return Array.from({ length: Math.max(1, Math.min(MAX_INFECTED_MUTATIONS, count)) }, () =>
-    available.splice(Math.floor(random() * available.length), 1)[0].cardCode,
+  return Array.from(
+    { length: Math.max(1, Math.min(MAX_INFECTED_MUTATIONS, count)) },
+    () => available.splice(Math.floor(random() * available.length), 1)[0].cardCode,
   );
 }
 
@@ -34,5 +36,47 @@ export function infectedStatblock(size: (typeof INFECTED_SIZES)[number], mutatio
     archetype: `Porte ${size.label}`,
     assimilationMutationCodes: mutationCodes,
     disciplinesOrPowers: cards.map((card) => card!.name),
+  };
+}
+
+// Cartas da forja usam o primeiro efeito. As fichas convertidas registram as escolhas exatas.
+export function threatCards(block: NpcEnemyStatblock) {
+  const cards: AssimilacaoMutationItem[] = [...(block.assimilationMutations ?? [])];
+  const powers = new Set(block.disciplinesOrPowers);
+  for (const m of cards) powers.delete(m.name);
+  const codes = new Set(block.assimilationMutationCodes);
+  for (const card of ASSIMILACAO_MUTATIONS_CATALOG) if (powers.has(card.name)) codes.add(card.cardCode);
+  for (const code of codes) {
+    const card = mutationByCode.get(code);
+    if (!card) {
+      powers.add(code);
+      continue;
+    }
+    powers.delete(card.name);
+    if (cards.some((m) => m.cardCode === code || m.name === card.name)) continue;
+    cards.push({
+      id: card.id,
+      name: card.name,
+      category: card.category,
+      cardCode: code,
+      description: card.description,
+      rank: 1,
+      pressures: 0,
+    });
+  }
+  return { cards, powers: [...powers] };
+}
+
+export function removeThreatPower(block: NpcEnemyStatblock, name: string): Partial<NpcEnemyStatblock> {
+  return {
+    disciplinesOrPowers: block.disciplinesOrPowers.filter((power) => power !== name),
+    ...(block.assimilationMutationCodes && {
+      assimilationMutationCodes: block.assimilationMutationCodes.filter(
+        (code) => mutationByCode.get(code)?.name !== name,
+      ),
+    }),
+    ...(block.assimilationMutations && {
+      assimilationMutations: block.assimilationMutations.filter((m) => m.name !== name),
+    }),
   };
 }

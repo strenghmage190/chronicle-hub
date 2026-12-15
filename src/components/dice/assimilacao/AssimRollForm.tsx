@@ -44,6 +44,7 @@ export function AssimRollForm({
   const test = mode === "Teste";
   const ritual = mode === "Assimilação";
   const damage = mode === "Dano";
+  const npcDamage = damage && request?.npcRoll && request.assimNpcDamage;
   const preset = request?.isAssimilationTest ? undefined : request;
   const [first, setFirst] = useState(preset?.assimInstinct ?? "percepcao");
   const [second, setSecond] = useState(preset?.assimSecondInstinct ?? "percepcao");
@@ -67,9 +68,9 @@ export function AssimRollForm({
   const linked = test && !manual && data;
   const aptitude = linked && readAptitude(linked, skill);
   const instinctName = (key: string) => ASSIMILACAO_INSTINCTS.find((i) => i.key === key)?.label;
-  const d6 = test ? (linked ? linked.instincts[first] : six) : 0;
-  const d10 = ritual ? 1 : damage ? (heavy ? 0 : hits) : aptitude ? aptitude.value : ten;
-  const d12 = ritual ? (data?.assimilationLevel ?? level) : damage ? (heavy ? hits : 0) : twelve;
+  const d6 = npcDamage ? six : test ? (linked ? linked.instincts[first] : six) : 0;
+  const d10 = npcDamage ? ten : ritual ? 1 : damage ? (heavy ? 0 : hits) : aptitude ? aptitude.value : ten;
+  const d12 = npcDamage ? twelve : ritual ? (data?.assimilationLevel ?? level) : damage ? (heavy ? hits : 0) : twelve;
   const pool = wild ? [0, 0, d6 + data.instincts[second] + d12] : [d6, d10, d12];
   const count = pool.reduce((a, b) => a + b, 0);
   const base = data ? 1 + Number(effort) + Number(!!origin) : keep;
@@ -96,7 +97,7 @@ export function AssimRollForm({
   const label = ritual
     ? "Teste de Assimilação · A " + d12
     : damage
-      ? "Dano · " + hits + (heavy ? "d12" : "d10")
+      ? npcDamage ? name : "Dano · " + hits + (heavy ? "d12" : "d10")
       : wild
         ? "Agir por Instinto · " + instinctName(first) + " + " + instinctName(second)
         : aptitude
@@ -211,6 +212,16 @@ export function AssimRollForm({
               <AssimTrayStepper label="Manter" die="keep" min={1} max={4} value={keep} onChange={setKeep} />
             )}
           </div>
+        </>
+      ) : npcDamage ? (
+        <>
+          <strong>{name}</strong>
+          <div className="ar-pair">
+            <AssimTrayStepper label="d6" die="d6" min={0} max={15} value={six} onChange={setSix} />
+            <AssimTrayStepper label="d10" die="d10" min={0} max={15} value={ten} onChange={setTen} />
+            <AssimTrayStepper label="d12" die="d12" min={0} max={15} value={twelve} onChange={setTwelve} />
+          </div>
+          <p>Cada símbolo vale 1 ponto de dano. Todos os dados contam.</p>
         </>
       ) : damage ? (
         <>

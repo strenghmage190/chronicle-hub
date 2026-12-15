@@ -48,7 +48,7 @@ it.skipIf(!host)("cria uma ameaça oculta e arquiva a ficha perdida atomicamente
     const id = await createCharacter({
       campaignId, name: "Lia do Brejo", userId: "player", playerName: "Jogadora",
       system: "assimilacao", initialCharacter: { avatarUrl: portrait },
-      initialSystemData: { notes: "Sobreviveu à inundação.", eventoMarcante: "Noite sem luz" },
+      initialSystemData: { instincts: { reacao: 8 }, practices: { armas: 0 }, notes: "Sobreviveu à inundação.", eventoMarcante: "Noite sem luz" },
     });
     const playerSheet = doc(player, "campaigns", campaignId, "characters", id);
     await expect(updateDoc(playerSheet, { assimilationMemorialAt: serverTimestamp() }))
@@ -82,6 +82,7 @@ it.skipIf(!host)("cria uma ameaça oculta e arquiva a ficha perdida atomicamente
     });
     expect((await read(gm, "npcDetails", npcId)).get("publicBio")).toContain("Sobreviveu à inundação.");
     expect((await read(gm, "npcStatblocks", npcId)).data()).toMatchObject({
+      assimilationRatings: { reacao: 8, armas: 0 },
       assimilationMutations: [mutation], disciplinesOrPowers: ["Rastro Luminoso"],
     });
     for (const collection of ["npcs", "npcDetails", "npcStatblocks"]) {

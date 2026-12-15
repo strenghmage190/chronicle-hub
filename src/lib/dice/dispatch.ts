@@ -46,6 +46,7 @@ export interface DiceRollRequest {
   etmosCast?: { dice: number[]; summary: string; success: boolean };
   genMod?: number;
   assimGear?: { name: string; tags: string[]; range: string };
+  assimNpcDamage?: boolean;
   assimDamage?: { count: number; die: "d10" | "d12" | "fixo" };
   assimSecondInstinct?: AssimilacaoInstinctKey;
   assimSecondValue?: number;

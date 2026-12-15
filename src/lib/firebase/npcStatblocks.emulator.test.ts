@@ -145,6 +145,15 @@ it.skipIf(!host).each(["generic", "beyonders", "assimilacao"] as const)(
         code: "permission-denied",
       });
       if (system === "assimilacao") {
+        const ratings = { influencia: 0, reacao: 4, medicina: 2 };
+        const updated = {...block, assimilationRatings: ratings};
+        await saveNpcStatblock(campaign,id,updated,block);
+        expect((await read(gm,"npcStatblocks",id))?.assimilationRatings).toEqual(ratings);
+        expect((await read(gm,"npcStatblocks",id))?.hpCurrent).toBe(block.hpMax - 2);
+        await expect(read(player,"npcStatblocks",id)).rejects.toMatchObject({code:"permission-denied"});
+        await expect(updateDoc(ref(player,"npcStatblocks",id),{assimilationRatings:ratings})).rejects.toMatchObject({code:"permission-denied"});
+        await expect(updateDoc(ref(gm,"npcStatblocks",id),{assimilationRatings:{reacao:9}})).rejects.toMatchObject({code:"permission-denied"});
+        await expect(saveNpcStatblock(campaign,id,{...block,assimilationRatings:{armas:2}},block)).rejects.toThrow("Este campo mudou");
         const mutationCodes = drawInfectedMutations(3, () => 0);
         expect(new Set(mutationCodes).size).toBe(3);
         expect(() => infectedStatblock(INFECTED_SIZES[3], [...mutationCodes, mutationCodes[0]])).toThrow();

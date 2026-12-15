@@ -9,8 +9,8 @@ import { Lock, Unlock } from "lucide-react";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { SceneFavors } from "@/components/session/SceneFavors";
 import { InspectorTabs } from "./CombatRoster";
-import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
-import { mutationByCode } from "@/lib/compendium/assimilacao";
+import { AssimilationThreatInspector } from "./AssimilationThreatInspector";
+import { formatFirebaseError } from "@/lib/firebase/auth";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { sheetRollOptions } from "@/lib/dice/sheetOptions";
 import { normalizeGenericData } from "@/lib/systems/generic";
@@ -18,7 +18,6 @@ import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { AssimilationInspector } from "./AssimilationInspector";
 import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
-import { AssimilationThreatMutations } from "@/components/wiki/studio/AssimilationThreatMutations";
 import { EnemyInitiativeBadge } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData, InitiativeEntry, NpcEnemyStatblock } from "@/lib/v5/types";
@@ -46,14 +45,20 @@ export function InitiativeInspector({
   toggle(label: string): void;
 }) {
   const [tab, select] = useState("Combate");
-  const [block, setBlock] = useState<NpcEnemyStatblock | null>(null);
-  useEffect(
-    () =>
-      entry.npcId
-        ? subscribeNpcStatblock(campaignId, entry.npcId, setBlock, () => setBlock(null))
-        : undefined,
-    [campaignId, entry.npcId],
-  );
+  const threat = system === "assimilacao" && !char && !!entry.npcId;
+  const [retry, reload] = useState(0);
+  const scope = JSON.stringify([campaignId,entry.npcId,retry]);
+  const [snapshot, receive] = useState<{scope:string;block: NpcEnemyStatblock | null;error?:string}>();
+  const current = snapshot?.scope === scope ? snapshot : undefined;
+  const block = current?.block;
+  useEffect(() => {
+    if (!entry.npcId) return;
+    let active = true;
+    const stop = subscribeNpcStatblock(campaignId, entry.npcId,
+      value => { if (active) receive({scope, block:value}); },
+      error => { if (active) receive({scope, block:null, error:formatFirebaseError(error)}); });
+    return () => { active=false; stop(); };
+  }, [campaignId, entry.npcId, scope]);
   const beast = system === "etmos" ? profile(entry) : undefined;
   const ordem = char && system === "ordem_paranormal" && normalizeOrdemData(char.systemData);
   const assim = char && system === "assimilacao" && normalizeAssimilacaoData(char.systemData);
@@ -68,16 +73,6 @@ export function InitiativeInspector({
         : (char?.disciplines?.flatMap((d) => [d.name, ...d.powers.map((p) => p.name)]) ??
           block?.disciplinesOrPowers ??
           []);
-  const mutations = block?.system === "assimilacao"
-    ? (block.assimilationMutationCodes ?? []).flatMap((code) => {
-        const card = mutationByCode.get(code);
-        return card ? [card] : [];
-      })
-    : [];
-  const acquiredMutations = block?.assimilationMutations ?? [];
-  const otherPowers = powers.filter((power) =>
-    !mutations.some((card) => card.name === power) && !acquiredMutations.some((card) => card.name === power),
-  );
   const avatar = char?.avatarUrl || portrait;
   const symbol =
     char && system.startsWith("vtm") ? getClanSymbolSrc(char.clan) : getOrdemElementSymbolSrc(block?.element);
@@ -106,8 +101,14 @@ export function InitiativeInspector({
         </div>
         {symbol && <img src={symbol} alt="" className="ml-auto size-7 object-contain" />}
       </header>
-      <InspectorTabs etmos={system === "etmos"} tab={tab} select={select} attributeLabel={assim ? "Instintos" : "Atributos"}
+      <InspectorTabs etmos={system === "etmos"} tab={tab} select={select} attributeLabel={assim || threat ? "Instintos" : "Atributos"}
         powerLabel={beast ? "Aptidões" : system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />
+      {threat && entry.npcId && (
+        !current ? <p role="status">Carregando ameaça…</p> :
+        current.error ? <div role="alert">{current.error} <button type="button" className="btn-ghost-glass" onClick={()=>reload(n=>n+1)}>Tentar novamente</button></div> :
+        block && block.system !== system ? <p>Ficha de outro sistema.</p> :
+        <AssimilationThreatInspector key={scope} campaign={campaignId} npc={entry.npcId} name={entry.name} tab={tab} block={block ?? null}/>
+      )}
       {tab === "Combate" && (sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>))}
       {assim && char && <AssimilationInspector key={char.id} char={char} data={assim} tab={tab}/>}
       {tab === "Combate" && (
@@ -136,8 +137,8 @@ export function InitiativeInspector({
               <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{block.fearEnigma}</p>
             </div>
           )}
-          {entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
-          <button
+          {!threat && entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
+          {!threat && <button
             className="btn-accent rounded-lg px-3 py-2 text-xs"
             onClick={() =>
               requestDiceRoll({
@@ -149,7 +150,7 @@ export function InitiativeInspector({
             }
           >
             {system === "etmos" && <Stamp kind="dado" />}Rolar teste
-          </button>
+          </button>}
           <details>
             <summary className="cursor-pointer text-xs">
               Condições{entry.conditions.length ? " · " + entry.conditions.join(", ") : ""}
@@ -170,7 +171,7 @@ export function InitiativeInspector({
           </details>
         </>
       )}
-      {!assim && tab === "Atributos" && (
+      {!assim && !threat && tab === "Atributos" && (
         <div className="flex flex-wrap gap-2">
           {attrs.map((a) => (
             <button
@@ -196,21 +197,14 @@ export function InitiativeInspector({
           {!beast && !attrs.length && <p className="text-sm">{block?.attributes || "Sem atributos registrados."}</p>}
         </div>
       )}
-      {!assim && tab === "Poderes / Rituais" && (
+      {!assim && !threat && tab === "Poderes / Rituais" && (
         <div className="space-y-1 text-sm">
-          <AssimilationThreatMutations mutations={acquiredMutations} />
-          {mutations.map((card) => (
-            <details key={card.cardCode} className="rounded-[var(--radius-control)] border border-[var(--border)] px-2.5">
-              <summary className="min-h-11 cursor-pointer content-center font-medium">{card.cardCode} · {card.name}</summary>
-              <p className="pb-2 text-[var(--text-secondary)]"><AssimilationRuleText text={card.levelOne} /></p>
-            </details>
-          ))}
-          {otherPowers.map((p, i) => (
+          {powers.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
           {block?.tactics && <p>{block.tactics}</p>}
           {beast && <BeastAbilities beast={beast} entry={entry} combat={() => select("Combate")} />}
-          {!beast && !mutations.length && !acquiredMutations.length && !otherPowers.length && !block?.tactics && "Sem poderes registrados."}
+          {!beast && !powers.length && !block?.tactics && "Sem poderes registrados."}
         </div>
       )}
     </article>

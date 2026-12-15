@@ -2389,6 +2389,13 @@ service cloud.firestore {
       }
 
       match /npcStatblocks/{npcId} {
+        function validRatings(ratings) {
+          return ratings is map && ratings.keys().hasOnly([
+            'influencia','percepcao','potencia','reacao','resolucao','sagacidade',
+            'armas','atletismo','expressao','furtividade','manufaturas','sobrevivencia',
+            'biologia','erudicao','engenharia','geografia','medicina','seguranca'
+          ]) && ratings.values().hasOnly([0,1,2,3,4,5,6,7,8]);
+        }
         function validEnemy(data) {
           return isValidIntRange(data.get("sequence", 9),0,9) && data.enabled is bool && data.tier in ['minion','standard','elite','boss'] &&
             data.system in ['vtm_v5','vtm_v20','ordem_paranormal','assimilacao','beyonders','etmos','generic'] &&
@@ -2403,6 +2410,7 @@ service cloud.firestore {
             data.disturbingPresence is string && data.resistances is string && data.immunities is string &&
             data.fearEnigma is string && data.attributes is string && data.exceptions is string &&
             data.armor is string && data.tactics is string && data.weaknesses is string &&
+            (!("assimilationRatings" in data) || (data.system == "assimilacao" && validRatings(data.assimilationRatings))) &&
             data.disciplinesOrPowers is list && data.resources is list && data.attacks is list &&
             data.attacks.size() <= 40 && data.standardPools is map &&
             isValidIntRange(data.standardPools.physical,1,99) &&

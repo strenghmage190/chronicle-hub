@@ -79,3 +79,21 @@ it("usa dados narrativos nos ataques Beyonders e dano numérico", () => {
     expect(enemyRoll("beyonders", "Cultista", "Dano", attack.damageFormula, true)?.formulaMode).toBe(true);
   }
 });
+
+describe("Rolagens de ameaças de Assimilação", () => {
+  it("preserva o nome com separadores e distingue ataque de dano misto", () => {
+    const attack = enemyRoll("assimilacao", "Eco", "Investida", "2d6 + 1d10");
+    expect(attack).toMatchObject({ npcRoll: true, assimD6: 2, assimD10: 1, assimKeep: 1 });
+    expect(attack).not.toHaveProperty("assimNpcDamage");
+    const damage = enemyRoll("assimilacao", "Eco", "Investida · Dano", "2d6+1d10+2d12", true);
+    expect(damage).toMatchObject({
+      label: "Eco · Investida · Dano", npcRoll: true, autoRoll: true, assimNpcDamage: true,
+      assimD6: 2, assimD10: 1, assimD12: 2,
+    });
+    expect(damage).not.toHaveProperty("characterId");
+  });
+  it("recusa fórmulas que a bandeja truncaria", () => {
+    expect(enemyRoll("assimilacao", "Eco", "Eco", "8d6 + 8d6", true)).toBeNull();
+    expect(enemyRoll("assimilacao", "Eco", "Eco", "2d20")).toBeNull();
+  });
+});

@@ -841,7 +841,10 @@ export interface EnemyAttack {
   damageFormula: string;
   notes: string;
 }
+export type ThreatRatings = Partial<Record<import("@/lib/systems/assimilacaoField").Stat, number>>;
+
 export interface NpcEnemyStatblock {
+  assimilationRatings?: ThreatRatings;
   assimilationMutationCodes?: string[];
   assimilationMutations?: import("@/lib/systems/assimilacao").AssimilacaoMutationItem[];
   sequence?: number;

@@ -310,3 +310,64 @@
 .ai-inspector .ai-skills h4 span {
   white-space: nowrap;
 }
+.ai-threat {
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+}
+.ai-vitals {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 0.7rem;
+  background: #111f26;
+  padding: 0.65rem;
+  border-block: 1px solid #435e69;
+}
+.ai-vitals .chronicle-progress {
+  width: 100%;
+  display: block;
+  height: 0.65rem;
+  background: #253d45;
+  margin-top: 0.4rem;
+}
+.ai-threat .ai-vitals button {
+  font-size: 1.3rem;
+  min-height: 44px;
+}
+.ai-threat .ai-note {
+  border-left: 2px solid #6896a0;
+  padding: 0.35rem 0.65rem;
+  white-space: pre-line;
+}
+.ai-threat .ai-equipment strong {
+  white-space: normal;
+}
+.ai-threat .ai-editor {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.ai-threat .ai-editor :is(label, div, fieldset) {
+  min-width: 0;
+}
+.ai-threat .ai-editor :is(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+  color: #eee9de;
+  background: #09161f;
+  border: 1px solid #426477;
+  padding: 0.45rem;
+}
+.ai-threat .ai-editor label:not(.flex) :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+}
+@container (max-width:560px) {
+  .ai-threat .ai-editor .grid:not([style]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ai-vitals .chronicle-progress-fill {
+  background: #cf6566;
+}

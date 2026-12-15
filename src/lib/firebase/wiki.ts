@@ -246,6 +246,7 @@ export async function transformLostInfected(campaignId: string, characterId: str
       ...enemyPreset("assimilacao", "standard", "Infectado instável"),
       archetype: "Perdido para a Assimilação",
       disciplinesOrPowers: data.mutations.map((mutation) => mutation.name),
+      assimilationRatings: { ...data.instincts, ...data.practices, ...data.knowledges },
       assimilationMutations: data.mutations,
     })(tx);
 

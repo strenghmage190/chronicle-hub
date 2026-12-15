@@ -1,5 +1,7 @@
 "use client";
 
+import { removeThreatPower } from "@/lib/systems/infectedForge";
+import { ThreatRatingFields } from "./ThreatRatingFields";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { AssimilationThreatMutations } from "./AssimilationThreatMutations";
 import { safeUuid } from "@/lib/utils";
@@ -333,6 +335,10 @@ export function EnemyActions({
   );
   return (
     <div className="space-y-4">
+      {b.system === "assimilacao" && <details>
+        <summary className="cursor-pointer py-2">Instintos e perícias</summary>
+        <ThreatRatingFields ratings={b.assimilationRatings} change={assimilationRatings=>set({assimilationRatings})}/>
+      </details>}
       <div className="grid gap-3 sm:grid-cols-2">
         {b.system === "beyonders" && <>
           {text("attributes", "Atributos")}
@@ -419,10 +425,8 @@ export function EnemyActions({
             className={enemyButton}
             key={p}
             onClick={() =>
-              set({
-                disciplinesOrPowers: b.disciplinesOrPowers.filter(
-                  (v) => v !== p,
-                ),
+              set(b.system === "assimilacao" ? removeThreatPower(b, p) : {
+                disciplinesOrPowers: b.disciplinesOrPowers.filter(v => v !== p),
               })
             }
           >

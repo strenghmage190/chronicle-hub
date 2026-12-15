@@ -208,7 +208,14 @@ export function enemyRoll(
   }
   const useFormula = system === "beyonders" || (damage && system === "ordem_paranormal");
   const mode = useFormula ? "generic" : system;
-  const request = parseNpcRoll(action + ": " + formula, name, mode);
+  // A legenda pode conter separadores do parser, como “Mordida · Dano”.
+  const request = parseNpcRoll((system === "assimilacao" ? "Ação" : action) + ": " + formula, name, mode);
+  if (system === "assimilacao" && request) {
+    const counts = [request.assimD6, request.assimD10, request.assimD12];
+    if (counts.some(count => (count ?? 0) > 15)) return null;
+    const roll = { ...request, label: name + " · " + action };
+    return damage ? { ...roll, assimNpcDamage: true, autoRoll: true } : roll;
+  }
   return (
     request && { ...request, ...(mode !== system ? { formulaMode: true } : {}) }
   );
