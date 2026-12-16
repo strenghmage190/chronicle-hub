@@ -22,13 +22,11 @@ export function GearEditor({
   destination,
   existing,
   save,
-  close,
 }: {
   items: Item[];
   destination: Location;
   existing?: Item;
   save: (i: Item) => void;
-  close: () => void;
 }) {
   const tabs = ["Meus itens", "Catálogo oficial", "Criar / Forjar"];
   const [tab, select] = useState(existing ? 2 : 0);
@@ -82,10 +80,6 @@ export function GearEditor({
   );
   return (
     <div className="ag-editor">
-      <header>
-        <h3>{existing ? "Editar item" : "Adicionar · " + locations[destination]}</h3>
-        <button onClick={close}>Cancelar</button>
-      </header>
       {!existing && (
         <nav aria-label="Equipamentos">
           {tabs.map((t, n) => (

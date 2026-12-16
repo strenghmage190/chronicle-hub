@@ -1,12 +1,12 @@
 .assim-anatomy-frame {
-  --anatomy-moss: #a6ae73;
-  --anatomy-amber: #d6b47a;
-  --anatomy-pressure: #f2a091;
-  background: radial-gradient(ellipse at top left, #333621 0%, var(--bg-surface) 60%);
+  --anatomy-teal: #88d5e0;
+  --anatomy-paper: #eae4d7;
+  --anatomy-pressure: #f29d9e;
+  background: radial-gradient(ellipse at top left, #17353f 0%, #101a1d 60%);
 }
 
 .assim-anatomy-frame .rpg-modal-head::before {
-  background: linear-gradient(90deg, transparent, var(--anatomy-moss), var(--anatomy-amber), transparent);
+  background: linear-gradient(90deg, #9e2a2b, #eae4d7, #2694a6);
 }
 
 .assim-anatomy-summary {
@@ -33,11 +33,11 @@
 
 .assim-anatomy-meter span {
   border-radius: 2px;
-  background: color-mix(in srgb, var(--anatomy-moss) 18%, var(--bg-base));
+  background: color-mix(in srgb, var(--anatomy-teal) 18%, var(--bg-base));
 }
 
 .assim-anatomy-meter [data-filled="true"] {
-  background: linear-gradient(var(--anatomy-moss), #727e46);
+  background: linear-gradient(var(--anatomy-teal), #2694a6);
 }
 
 .assim-anatomy-stat {
@@ -71,8 +71,8 @@
 }
 
 .assim-anatomy-all[aria-pressed="true"] {
-  border-color: var(--anatomy-moss);
-  color: var(--anatomy-moss);
+  border-color: var(--anatomy-teal);
+  color: var(--anatomy-teal);
 }
 
 .assim-anatomy-layout {
@@ -89,10 +89,10 @@
   border-radius: var(--radius-card);
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 48%, #61644251, transparent 62%),
-    linear-gradient(#b3b08912 1px, transparent 1px),
-    linear-gradient(90deg, #b3b08912 1px, transparent 1px),
-    #12170e;
+    radial-gradient(ellipse at 50% 48%, #28657551, transparent 62%),
+    linear-gradient(#89b3b912 1px, transparent 1px),
+    linear-gradient(90deg, #89b3b912 1px, transparent 1px),
+    #0c171b;
   background-size: 100% 100%, 19px 19px, 19px 19px, 100% 100%;
 }
 
@@ -121,10 +121,10 @@
   flex: 0 0 44px;
   height: 44px;
   overflow: hidden;
-  border: 1px solid var(--anatomy-moss);
+  border: 1px solid var(--anatomy-teal);
   border-radius: var(--radius-control);
   background: var(--bg-base);
-  color: var(--anatomy-moss);
+  color: var(--anatomy-teal);
 }
 
 .assim-anatomy-avatar img {
@@ -134,7 +134,7 @@
 }
 
 .assim-anatomy-stamp-label {
-  color: var(--anatomy-amber);
+  color: var(--anatomy-paper);
   font-size: 0.625rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -153,9 +153,9 @@
 }
 
 .assim-anatomy-bodies [aria-pressed="true"] {
-  border-color: var(--anatomy-moss);
-  color: var(--anatomy-moss);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--anatomy-moss) 22%, transparent);
+  border-color: var(--anatomy-teal);
+  color: var(--anatomy-teal);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--anatomy-teal) 22%, transparent);
 }
 
 .assim-anatomy-plate {
@@ -171,7 +171,7 @@
   content: "";
   background:
     url("/images/assimilacao/scenes/vines-frame-overlay.png") center bottom / cover,
-    radial-gradient(circle at 12% 55%, #c2b779 1px, transparent 2px) 0 0 / 39px 57px;
+    radial-gradient(circle at 12% 55%, #7cc5d2 1px, transparent 2px) 0 0 / 39px 57px;
   opacity: 0.26;
   mask-image: linear-gradient(90deg, #000, transparent 25%, transparent 75%, #000);
   pointer-events: none;
@@ -230,7 +230,7 @@
 
 .assim-anatomy-dot {
   fill: var(--zone-tone);
-  stroke: #12170e;
+  stroke: #0c171b;
   stroke-width: 0.6px;
 }
 
@@ -366,8 +366,8 @@
 }
 
 .assim-anatomy-mode [aria-pressed="true"] {
-  border-color: var(--anatomy-moss);
-  color: var(--anatomy-moss);
+  border-color: var(--anatomy-teal);
+  color: var(--anatomy-teal);
 }
 
 .assim-anatomy-record {

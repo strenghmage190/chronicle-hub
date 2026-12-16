@@ -1,8 +1,10 @@
+import { FieldDecision, FieldDialog } from "./AssimFieldDialog";
 import { GearEditor } from "./AssimGearEditor";
 import {
   consume,
   gearRoll,
   locationOf,
+  locations,
   relocate,
   storeItem,
   strikeOf,
@@ -141,8 +143,7 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
           </div>
         );
       })}
-      <dialog className="af-dialog" ref={dialog} aria-label="Clareza de propósito">
-        <h3>Clareza de propósito</h3>
+      <FieldDialog section="Prontuário" ref={dialog} title="Clareza de propósito">
         <p>{purposes.find((p) => p.id === target)?.text}</p>
         <button className="af-primary" disabled={!canEdit || data.determinationLevel >= 10} onClick={() => finish()}>
           Recuperar 1 nível de Determinação
@@ -159,7 +160,7 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
           <small>Sem Pressões para neutralizar.</small>
         )}
         <button onClick={() => dialog.current?.close()}>Cancelar</button>
-      </dialog>
+      </FieldDialog>
     </div>
   );
 }
@@ -267,7 +268,7 @@ export function Evolution({ data, patch, canEdit, traits }: Props & { traits: ()
   const { value, group, cost } = price(data, stat);
   return (
     <div className="af-evolve">
-      <h3 aria-live="polite">Evoluir · {data.xpDisponivel} XP livres</h3>
+      <h3 aria-live="polite">{data.xpDisponivel} XP livres</h3>
       <div className="af-file">
         <select aria-label="Aptidão para evoluir" value={stat} onChange={(e) => pick(e.target.value as Stat)}>
           {stats.map((s) => (
@@ -501,6 +502,7 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
     setAdding(location);
     dialog.current?.showModal();
   }
+  const [removing, setRemoving] = useState(false);
   const [chosen, choose] = useState("");
   const item = items.find((i) => i.id === chosen);
   const strike = item && strikeOf(item);
@@ -578,9 +580,8 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
           + Discreto · 0 espaços
         </button>
       )}
-      <dialog
-        className="af-dialog ag-dialog no-print"
-        aria-label={item ? "Editar equipamento" : "Adicionar equipamento"}
+      <FieldDialog wide section="Mochila"
+        title={item ? "Editar equipamento" : adding ? "Adicionar · " + locations[adding] : "Adicionar equipamento"}
         ref={dialog}
         onClose={() => setAdding(null)}
       >
@@ -589,11 +590,10 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
             items={items}
             destination={adding}
             existing={item}
-            close={() => dialog.current?.close()}
             save={save}
           />
         )}
-      </dialog>
+      </FieldDialog>
       {items.some((i) => !size(i)) && (
         <>
           <h3>Discretos · 0 espaços</h3>
@@ -689,19 +689,18 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
             value={item.notes ?? ""}
             onChange={(e) => set({ notes: e.target.value })}
           />
-          <button
-            onClick={() => {
-              if (window.confirm("Remover " + item.name + "?")) {
-                patch((d) => ({
-                  ...d,
-                  equipment: d.equipment.filter((i) => i.id !== chosen),
-                }));
+          <button className="af-danger" onClick={() => setRemoving(true)}>Remover item</button>
+          {removing && canEdit && (
+            <FieldDecision section="Mochila" title="Remover item?" danger accept="Remover"
+              onClose={() => setRemoving(false)}
+              onAccept={() => {
+                patch((d) => ({ ...d, equipment: d.equipment.filter((i) => i.id !== chosen) }));
+                setRemoving(false);
                 choose("");
-              }
-            }}
-          >
-            Remover item
-          </button>
+              }}>
+              <p>{item.name} sairá do inventário.</p>
+            </FieldDecision>
+          )}
         </fieldset>
       )}
     </div>

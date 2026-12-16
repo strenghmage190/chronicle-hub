@@ -173,7 +173,7 @@ export function AssimilacaoCompendiumDrawer({
                       : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
                   )}
                 >
-                  {c === "all" ? "Todos" : `${c} pt${c > 1 ? "s" : ""}`}
+                  {c === "all" ? "Todos" : `${c} XP`}
                 </button>
               ))}
             </div>

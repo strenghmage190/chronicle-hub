@@ -9,8 +9,9 @@
   min-width: 0;
   padding: .65rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
+  border-radius: 2px;
+  background: #101a1d;
+  border-top: 2px solid var(--pocket-tone,#2694a6);
 }
 
 .assim-pocket-favorites {
@@ -26,7 +27,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: .35rem;
-  color: var(--accent-muted);
+  color: #9cdae1;
 }
 
 .assim-pocket-rolls {
@@ -72,18 +73,18 @@
 }
 
 .assim-pocket-vital {
-  --pocket-tone: #e7a894;
+  --pocket-tone: #eae4d7;
   display: grid;
   gap: .2rem;
   padding: .55rem .45rem;
 }
 
 .assim-pocket-vital[data-resource="determination"] {
-  --pocket-tone: var(--assim-amber, #d99b26);
+  --pocket-tone: #f29d9e;
 }
 
 .assim-pocket-vital[data-resource="assimilation"] {
-  --pocket-tone: var(--assim-moss, #91b880);
+  --pocket-tone: #83dbe7;
 }
 
 .assim-pocket-vital strong {

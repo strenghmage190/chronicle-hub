@@ -383,8 +383,7 @@
   margin: 0.25rem 0 0.55rem;
   color: #eae4d7;
 }
-.af-roll .af-row button:first-child,
-.af-dialog button:first-of-type {
+.af-roll .af-row button:first-child {
   color: #152118;
   background: var(--assim-bone);
 }
@@ -407,8 +406,7 @@
 .af-evolve h3 {
   color: #eae4d7;
   padding: 0.6rem;
-  border-block: 1px solid #ac996944;
-  cursor: pointer;
+  border-block: 1px solid #41747d;
 }
 .af-evolve .af-file {
   padding-block: 0.75rem;

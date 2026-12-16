@@ -9,6 +9,7 @@ import "../character/wizard/blood-ritual.css";
 import "../storyteller/session-tension.css";
 import "./dice-tray-base.css";
 import "./assimilacao/assim-dice-tray.css";
+import { FieldDecision } from "../character/AssimFieldDialog";
 import "./v5/v5-dice-tray.css";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
@@ -265,18 +266,24 @@ function StandardDiceDrawer({
     pending.save(assimilation, assimKeptIndices);
   }, [assimilation, assimKeptIndices, pending.save]);
 
+  const [discardTarget, setDiscardTarget] = useState<RollMode | "close">();
   function closeTray() {
     if (assimBusy.current) return;
-    if (pendingRoll && pending.unavailable && !window.confirm("Não foi possível guardar a rolagem. Descartar sem gastar pontos?")) return;
+    if (pendingRoll && pending.unavailable) return setDiscardTarget("close");
     onClose();
   }
 
-  function newRoll() {
-    if (assimBusy.current) return;
-    if (pendingRoll && !window.confirm("Descartar os dados pendentes sem gastar pontos nem registrar no histórico?")) return;
-    setMode(activeMode);
+  function startRoll(next: RollMode) {
+    setMode(next);
     setTrayResult(null);
     setAssimKeptIndices([]);
+    setMobileTab("tray");
+  }
+
+  function newRoll(next: RollMode) {
+    if (assimBusy.current) return;
+    if (pendingRoll) return setDiscardTarget(next);
+    startRoll(next);
   }
   const [rollAnimKey, setRollAnimKey] = useState(0);
   const bloodBusy=useRef(false);
@@ -948,13 +955,8 @@ function StandardDiceDrawer({
           {system === "assimilacao" ? (["Teste","Dano","Assimilação"] as const).map(tab =>
             <button key={tab} type="button" aria-current={mobileTab==="tray" && activeMode===tab ? "page" : undefined}
               disabled={rolling} onClick={() => {
-                if (activeMode !== tab) {
-                  if (pendingRoll && !window.confirm("Descartar esta rolagem pendente sem gastar pontos?")) return;
-                  setTrayResult(null);
-                  setAssimKeptIndices([]);
-                  setMode(tab);
-                }
-                setMobileTab("tray");
+                if (activeMode !== tab) newRoll(tab);
+                else setMobileTab("tray");
               }}>{tab}</button>
           ) : <button type="button" aria-current={mobileTab==="tray"&&(system!=="vtm_v5"||!oracle)?"page":undefined} onClick={()=>{setOracle(false);setMobileTab("tray");}}>Bandeja</button>}
           {system==="vtm_v5" && <button type="button" aria-current={mobileTab==="tray"&&oracle?"page":undefined} onClick={()=>{setOracle(true);setMobileTab("tray");}}>Oráculo de ressonância</button>}
@@ -1826,7 +1828,7 @@ function StandardDiceDrawer({
                         </div>
                         <button
                           type="button"
-                          onClick={newRoll}
+                          onClick={() => newRoll(activeMode)}
                           disabled={rolling}
                           aria-label="Nova rolagem"
                           title="Nova rolagem"
@@ -2263,6 +2265,18 @@ function StandardDiceDrawer({
         if (e.target === e.currentTarget) closeTray();
       }}
     >
+      {pendingRoll && discardTarget && (
+        <FieldDecision key={pendingRoll.id} section="Bandeja de dados" title="Descartar rolagem?"
+          accept="Descartar" danger onClose={() => setDiscardTarget(undefined)}
+          onAccept={() => {
+            setDiscardTarget(undefined);
+            if (discardTarget === "close") onClose();
+            else startRoll(discardTarget);
+          }}>
+          {discardTarget === "close" && <p>Não foi possível guardar a rolagem neste dispositivo.</p>}
+          <p>Os dados serão descartados sem gastar pontos nem registrar o resultado no histórico.</p>
+        </FieldDecision>
+      )}
       <section
         role="dialog"
         ref={dock}

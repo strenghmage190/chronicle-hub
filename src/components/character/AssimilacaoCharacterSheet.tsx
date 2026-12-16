@@ -2,6 +2,7 @@
 
 import { Arsenal } from "@/components/compendium/Arsenal";
 import "./assim-sheet.css";
+import { FieldDecision, FieldDialog } from "./AssimFieldDialog";
 
 import { useCharacterWrites } from "./useCharacterAutoSave";
 import { changedSheetFields } from "@/lib/systems/sheetPatch";
@@ -103,6 +104,11 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
 function InfectedRecord({ characterId, scope }: { characterId: string; scope: string }) {
   const board = useFieldBoard("chronicle:assim:board:v1:" + scope);
   const evolutionDialog = useRef<HTMLDialogElement>(null);
+  const [decision, decide] = useState<
+    | { action: "delete"; name: string }
+    | { action: "trait"; trait: AssimilacaoTraitCatalogEntry }
+    | { action: "unmark"; code: string; level: number; name: string }
+  >();
   const pressureDialog = useRef<HTMLDialogElement>(null);
   const [offsetId, setOffsetId] = useState("");
   const [wild, setWild] = useState<AssimilacaoInstinctKey | null>(null);
@@ -228,7 +234,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
 
   const handleDelete = async () => {
     if (!character || !canEdit) return;
-    if (window.prompt(`Digite o nome da ficha para excluir “${character.name}”.`) !== character.name) return;
+    if (decision?.action !== "delete" || character.name !== decision.name) return;
     try {
       await deleteCharacter(campaign.id, character.id);
       pushToast({ title: "Ficha excluída", variant: "success" });
@@ -420,14 +426,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             <button
               disabled={manifesting}
               aria-pressed="true"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Desmarcar " + ability.name + "? Os símbolos gastos e as Pressões serão mantidos.",
-                  )
-                )
-                  void manifest({ type: "unmark", code, level });
-              }}
+              onClick={() => decide({ action: "unmark", code, level, name: ability.name })}
             >
               ✓ Desmarcar
             </button>
@@ -471,7 +470,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
     );
   };
 
-  const handleAddTraitFromCompendium = (t: AssimilacaoTraitCatalogEntry) => {
+  const handleAddTraitFromCompendium = (t: AssimilacaoTraitCatalogEntry, approved = false) => {
     const values = { ...data.instincts, ...data.knowledges, ...data.practices };
     const ratings = new Map(
       [...ASSIMILACAO_INSTINCTS, ...ASSIMILACAO_KNOWLEDGES, ...ASSIMILACAO_PRACTICES].map((s) => [
@@ -491,7 +490,8 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       pushToast({ title: reason, variant: "error" });
       return;
     }
-    if (!canEdit || !window.confirm("A mesa autorizou " + t.name + " por " + t.cost + " XP?")) return;
+    if (!canEdit) return;
+    if (!approved) return decide({ action: "trait", trait: t });
     patchData((prev) =>
       prev.xpDisponivel < t.cost || prev.traits.some((row) => row.name === t.name)
         ? prev
@@ -830,7 +830,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       {canEdit && profileEditorOpen ? (
         <button
           type="button"
-          onClick={() => void handleDelete()}
+          onClick={() => decide({ action: "delete", name: character.name })}
           className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-red-900/60 bg-red-950/30 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-950/60"
         >
           <Trash2 className="h-3.5 w-3.5" /> Excluir Infectado
@@ -1408,7 +1408,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                       variant: "success",
                     });
                   }}
-                  className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-cyan-400/60 hover:text-[var(--text-primary)]"
+                  className="af-package-choice"
                 >
                   + {pkg.name}
                 </button>
@@ -1521,7 +1521,8 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 type="button"
                 aria-pressed={organicEffects}
                 onClick={() => board.update({ effects: !organicEffects })}
-                title="Ativar ou desativar vinhas e esporos orgânicos"
+                aria-label="Esporos e animações"
+                title="Ativar ou desativar vinhas, esporos e animações"
                 className={cn(
                   "inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition",
                   pocketMode && "hidden lg:inline-flex",
@@ -1535,10 +1536,12 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 <button
                   type="button"
                   onClick={() => setPocketMode((open) => !open)}
-                  className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold lg:hidden"
+                  aria-label={pocketMode ? "Ficha completa" : "Ficha de Bolso"}
+                  aria-pressed={pocketMode}
+                  className="af-pocket-toggle btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold lg:hidden"
                 >
                   <Smartphone className="size-4" aria-hidden="true" />
-                  {pocketMode ? "Ficha completa" : "Ficha de Bolso"}
+                  <span>{pocketMode ? "Ficha completa" : "Ficha de Bolso"}</span>
                 </button>
               )}
             </>
@@ -1566,8 +1569,27 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           }
         />
       </div>
-      <dialog className="af-dialog no-print" ref={pressureDialog} aria-label="Neutralizar Pressão">
-        <h3>Neutralizar 1 Pressão</h3>
+      {canEdit && decision?.action === "delete" && (
+        <FieldDecision section="Prontuário" title="Excluir Infectado?" danger accept="Excluir ficha"
+          match={decision.name} onClose={() => decide(undefined)} onAccept={() => void handleDelete()}>
+          <p>A exclusão da ficha é permanente.</p>
+        </FieldDecision>
+      )}
+      {canEdit && decision?.action === "unmark" && (
+        <FieldDecision section="Arquivo biológico" title={`Desmarcar ${decision.name}?`} danger
+          accept="Desmarcar" onClose={() => decide(undefined)}
+          onAccept={() => void manifest({ type: "unmark", code: decision.code, level: decision.level })}>
+          <p>Os símbolos gastos e as Pressões serão mantidos.</p>
+        </FieldDecision>
+      )}
+      {canEdit && decision?.action === "trait" && (
+        <FieldDecision section="Características" title={decision.trait.name} accept="Comprar"
+          onClose={() => decide(undefined)} onAccept={() => handleAddTraitFromCompendium(decision.trait, true)}>
+          <p>A mesa autorizou esta compra por <strong>{decision.trait.cost} XP</strong>?</p>
+          <p>Saldo atual · {data.xpDisponivel} XP</p>
+        </FieldDecision>
+      )}
+      <FieldDialog ref={pressureDialog} section="Arquivo biológico" title="Neutralizar 1 Pressão">
         <p>{data.mutations.find((m) => m.id === offsetId)?.name} · Escolha o propósito concluído.</p>
         {data.purposes
           .filter((p) => p.state === "ativo" && p.text.trim())
@@ -1588,9 +1610,9 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           <small>Sem propósito ativo para concluir.</small>
         )}
         <button onClick={() => pressureDialog.current?.close()}>Cancelar</button>
-      </dialog>
+      </FieldDialog>
       {canEdit && (
-        <dialog ref={evolutionDialog} className="af-dialog no-print" aria-label="Evoluir com XP">
+        <FieldDialog ref={evolutionDialog} title="Evoluir com XP" section="Prontuário">
           <Evolution
             {...props}
             traits={() => {
@@ -1600,7 +1622,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             }}
           />
           <button className="af-primary" onClick={() => evolutionDialog.current?.close()}>Concluir</button>
-        </dialog>
+        </FieldDialog>
       )}
       <MutationMap
         open={mapOpen}
