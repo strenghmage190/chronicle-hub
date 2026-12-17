@@ -107,6 +107,7 @@ const InitiativeTracker = dynamic(() => import("@/components/live/InitiativeTrac
 const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => m.V5MiniSheet), { loading: LoadingSheet });
 const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m => m.V20MiniSheet), { loading: LoadingSheet });
 const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
+const OrdemDesk = dynamic(() => import("./OrdemDesk"), { loading: LoadingSheet });
 const AssimDesk = dynamic(() => import("./AssimDesk"), { loading: LoadingSheet });
 const AssimilacaoMiniSheet = dynamic(() => import("./mini-sheets/AssimilacaoMiniSheet").then(m => m.AssimilacaoMiniSheet), { loading: LoadingSheet });
 import { adjust as adjustEtmos,normalizeEtmos } from "@/lib/systems/etmos";
@@ -147,7 +148,10 @@ function SessionWorkspace() {
   const [npcs, setNpcs] = useState<NpcPublic[]>([]);
   const [loading, setLoading] = useState(true);
   const fieldDesk = campaignSystem === "assimilacao";
-  const [tableTab, setTableTab] = useState(fieldDesk ? "Mesa de campo" : "Mesa & jogadores");
+  const ordemDesk = campaignSystem === "ordem_paranormal";
+  const [tableTab, setTableTab] = useState(
+    fieldDesk ? "Mesa de campo" : ordemDesk ? "Central da Ordem" : "Mesa & jogadores"
+  );
   const [echoRequest, revealEcho] = useState(0);
   const [combatPane, setCombatPane] = useState("Inspetor");
   const [sideTab, setSideTab] = useState("Rolagens");
@@ -581,7 +585,7 @@ function SessionWorkspace() {
             label="Mesa"
             stamps={campaignSystem === "etmos" ? ["turma", "chama", "sol", "pena"] : undefined}
             shortLabels={fieldDesk ? ["Mesa de campo", "Fichas", "Iniciativa", "Notas", "Apoio"] : etmos ? ["Mesa & turma", "Combate & iniciativa", "Dia letivo & eventos", "Notas do escudo"] : undefined}
-            tabs={[...(fieldDesk ? ["Mesa de campo"] : []), "Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo", ...(fieldDesk ? ["Apoio"] : [])]}
+            tabs={[...(fieldDesk ? ["Mesa de campo"] : []), ...(ordemDesk ? ["Central da Ordem"] : []), "Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo", ...(fieldDesk ? ["Apoio"] : [])]}
             active={tableTab}
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
@@ -870,6 +874,20 @@ function SessionWorkspace() {
             </VisitedPanel>
           </div>
           {campaignSystem==="ordem_paranormal" && tableTab==="Investigação" && <InvestigationBoard/>}
+          {ordemDesk && (
+            <div hidden={tableTab !== "Central da Ordem"}>
+              <VisitedPanel active={tableTab === "Central da Ordem"}>
+                <OrdemDesk
+                  cid={campaign.id}
+                  uid={member.uid}
+                  characters={characters}
+                  onAdjustOrdem={handleAdjustOrdem}
+                  onOpenDice={() => setRollerOpen(true)}
+                  onOpenForge={() => setForgeOpen(true)}
+                />
+              </VisitedPanel>
+            </div>
+          )}
           <div hidden={tableTab !== "Notas do escudo"}>
             <VisitedPanel active={tableTab === "Notas do escudo"}>
               {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}

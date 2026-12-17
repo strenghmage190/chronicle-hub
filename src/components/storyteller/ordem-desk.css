@@ -1,0 +1,129 @@
+/* ==========================================================================
+   CENTRAL DA ORDO REALITAS — Escudo do Mestre (Ordem Paranormal)
+   ========================================================================== */
+
+.ordem-desk {
+  --ordem-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ordem-desk .ordem-typewriter {
+  font-family: var(--font-typewriter), var(--font-jetbrains), monospace;
+}
+
+.ordem-desk-panel {
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  border-top: 2px solid color-mix(in srgb, var(--accent) 65%, var(--border-strong));
+  background: var(--bg-surface);
+}
+
+.ordem-desk-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px dashed var(--border);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-base));
+  padding: 0.45rem 0.75rem;
+  font-family: var(--font-typewriter), var(--font-jetbrains), monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.ordem-desk-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
+  transition:
+    transform 130ms var(--ordem-ease-out),
+    border-color 130ms ease,
+    background-color 130ms ease,
+    color 130ms ease;
+}
+
+.ordem-desk-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 130ms var(--ordem-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ordem-desk-btn:hover:not(:disabled)::before {
+    transform: scaleX(1);
+  }
+}
+
+.ordem-desk-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ordem-desk-btn[data-active="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--accent);
+}
+
+.ordem-threat-card {
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-base);
+}
+
+.ordem-threat-card[data-element="sangue"] { border-left-color: #c81d25; }
+.ordem-threat-card[data-element="morte"] { border-left-color: #9a978e; }
+.ordem-threat-card[data-element="conhecimento"] { border-left-color: #d4af37; }
+.ordem-threat-card[data-element="energia"] { border-left-color: #a855f7; }
+.ordem-threat-card[data-element="medo"] { border-left-color: #f3f4f6; }
+
+/* Tarja preta de censura para pistas ocultas (revela ao passar o mouse/focar) */
+.ordem-clue-redacted {
+  position: relative;
+  display: inline-block;
+  border-radius: 2px;
+  padding: 1px 4px;
+}
+
+.ordem-clue-redacted::after {
+  content: "████████████████";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: #0d0e12;
+  color: #1f222a;
+  letter-spacing: -0.06em;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 180ms var(--ordem-ease-out), opacity 180ms ease;
+}
+
+.ordem-clue-row:hover .ordem-clue-redacted::after,
+.ordem-clue-row:focus-within .ordem-clue-redacted::after {
+  clip-path: inset(0 0 0 100%);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordem-desk-btn,
+  .ordem-desk-btn::before,
+  .ordem-clue-redacted::after {
+    transition-duration: 0ms;
+  }
+}
+
+[data-fx="off"] .ordem-desk-btn,
+[data-fx="off"] .ordem-desk-btn::before,
+[data-fx="off"] .ordem-clue-redacted::after {
+  transition-duration: 0ms;
+}
