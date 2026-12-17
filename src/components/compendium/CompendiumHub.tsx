@@ -1,5 +1,6 @@
 "use client";
 
+import { Mycelium } from "../character/AssimFieldTheme";
 import {
   ArrowLeft,
   BookOpen,
@@ -444,6 +445,7 @@ function CampaignCompendium() {
   return (
     <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:h-dvh lg:min-h-[40rem]">
       <header className={cn("compendium-hero rpg-panel", ordem && "ordem-dossier-surface")} style={{backgroundImage: `linear-gradient(90deg, #090b0eed, #090b0e70 65%, #090b0ed9), url("${backdrop}")`}}>
+        {campaignSystem === "assimilacao" && <Mycelium />}
         <div className="flex items-center gap-4">
           <CompendiumEmblem system={campaignSystem} item={{categoria: vampire ? "Códice" : "Regra"}} size="lg"/>
           <div><p className="text-xs text-stone-300">{campaign.name}{ordem && " · ARQUIVO CLASSIFICADO"}</p>
@@ -575,7 +577,7 @@ function CampaignCompendium() {
               <ArrowLeft size={16}/> Voltar ao acervo
             </button>
             <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>
-            <div className="relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
+            <div key={campaignSystem === "assimilacao" ? selectedItem.id : undefined} className="codex-reading-head relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
               <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : ordem ? ordemCollection(selectedItem) : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
                 <h2 className="font-display text-3xl">{stripMarkdown(selectedItem.nome)}</h2>
                 <p className="text-sm text-[var(--text-secondary)]">{[selectedItem.subcategoria, selectedItem.nivelOuCirculo].filter(Boolean).map(stripMarkdown).join(" · ")}</p>

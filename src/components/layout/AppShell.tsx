@@ -807,6 +807,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
       {/* Main Content */}
       <main
+        data-field-page={campaign.system === "assimilacao" && !pathname.startsWith(base + "/characters") && pathname !== base + "/session" || undefined}
         className={cn(
           "min-w-0 flex-1",
           isMapPage

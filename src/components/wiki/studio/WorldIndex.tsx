@@ -35,7 +35,7 @@ export function WorldIndex({ world, kind, gm, selected, select, create, statusLa
         {kind !== "location" && <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--bg-base)]">
           {picture ? <img src={picture} alt="" className="size-full object-cover" /> : a.name.slice(0, 1)}</span>}
         <span className="min-w-0 flex-1"><strong className="block truncate">{a.name}</strong><small className="block truncate">{subtitle}</small></span>
-        {a.relationship && <span title={relations[a.relationship]} className={`size-2 shrink-0 rounded-full ${marks[a.relationship]}`} />}
+        {a.relationship && <span data-relation={a.relationship} title={relations[a.relationship]} className={`size-2 shrink-0 rounded-full ${marks[a.relationship]}`} />}
         {(gm || a.visibilityState === "partial") && <FogSeal state={a.visibilityState ?? (a.isVisible ? "revealed" : "hidden")} />}
       </button>
       {kind === "location" && gm && <button type="button" className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--accent)]" aria-label={`Criar sub-local em ${a.name}`} onClick={() => create(a.id)}><Plus size={16} /></button>}
@@ -64,7 +64,7 @@ export function WorldIndex({ world, kind, gm, selected, select, create, statusLa
     setFaction("");
     toggleRef.current?.focus();
   }
-  return <div className="space-y-3">
+  return <div className="world-index space-y-3">
     <div className="flex items-center justify-between gap-2">
       <h2 className="font-display text-xl">Acervo</h2>
       <button ref={toggleRef} type="button" aria-expanded={searchOpen} aria-controls={searchPanelId}

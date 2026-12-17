@@ -2183,6 +2183,7 @@ function StandardDiceDrawer({
                   return (
                     <div
                       key={String(!!entry.isSecret) + entry.id}
+                      data-field-roll={system === "assimilacao" ? entry.outcome ?? "normal" : undefined}
                       className={cn(
                         "space-y-1.5 rounded-xl border bg-[var(--bg-surface)] p-3",
                         isMessy || isBestial
@@ -2200,7 +2201,7 @@ function StandardDiceDrawer({
                               · {entry.label}
                             </span>
                             {entry.isSecret ? (
-                              <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+                              <span className="roll-private inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
                                 <Lock className="h-2.5 w-2.5" /> Secreta
                               </span>
                             ) : null}

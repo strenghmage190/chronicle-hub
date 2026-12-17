@@ -1,3 +1,4 @@
+import { Mycelium } from "../character/AssimFieldTheme";
 import type { ReactNode } from "react";
 import { Compass } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
@@ -24,6 +25,7 @@ export function GroupHero({ campaign, sheet, label, children }: {
     : campaign.wallpaperUrl || getThemeMeta(campaign.theme).defaultBackdrop;
   return (
     <header className="group-hero rpg-panel">
+      {refuge && <Mycelium />}
       <img className="group-cover" src={sheet.imageUrl || fallback} alt="" />
       {ordem && <img className="group-paper" src={ORDEM_PAPERS[8]} alt="" />}
       {vampire && <WodSymbol src={WOD_LOGOS.vtmAnkh} className="group-watermark" />}

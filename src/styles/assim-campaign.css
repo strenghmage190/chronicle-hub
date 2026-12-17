@@ -186,27 +186,185 @@
   }
 }
 
-@media screen and (prefers-reduced-motion: no-preference) {
-  html:not([data-fx=off]):not(:has([data-fx=off])) :is([data-theme="assimilacao-overgrown"], [data-assim-shell]) {
-    & .field-infected:is(:hover,:focus-visible) [data-band] svg { animation: as-beat 1.3s ease-out; }
-    & [data-shell-current] svg, & .world-hero .rpg-portrait svg { animation: as-stamp 170ms ease-out; }
-    & :is(.world-stats, .world-studio > header) { animation: as-arrive 210ms ease-out; }
-    & :is(.btn-accent, [data-shell-current]):not(:disabled):is(:hover,:focus-visible) {
-      animation: as-split 140ms;
+/* Caderno de campanha. A ficha, o estúdio de criação e o Escudo têm ritmos próprios. */
+:is(.world-hero,.group-hero,.compendium-hero,.world-studio > header) > .af-mycelium { display: none; }
+@media screen {
+  :is([data-assim-shell],.edition-dice[data-edition=assimilacao]) {
+    --field-ease: cubic-bezier(.23,1,.32,1);
+    --field-type: var(--font-inter, system-ui), sans-serif;
+    --field-number: var(--font-jetbrains, ui-monospace), monospace;
+    --field-heading: var(--font-cormorant, Georgia), serif;
+  }
+  [data-assim-shell] :is([data-field-page], [data-shell-menu], [data-shell-bottom], #campaign-modal-root, .ar-dock),
+  .edition-dice[data-edition=assimilacao] {
+    --font-display: var(--field-heading);
+    --font-sans: var(--field-type);
+    font-family: var(--font-sans);
+    & :is(button,input,select,textarea,summary):not(.font-display,.font-mono-num,[type=number]) {
+      font-family: var(--font-sans);
     }
-    & [data-shell-links] :is(a,button):not([aria-expanded],[data-shell-current]):is(:hover,:focus-visible),
-    & .btn-ghost-glass:not(:disabled):is(:hover,:focus-visible) {
-      background-image: linear-gradient(var(--assim-oil),var(--assim-oil));
-      background-repeat: no-repeat;
-      animation: field-brush 180ms ease-out;
+    & :is(.font-display,.studio-heading,.rpg-modal-head h2,.group-signature h1,.world-hero h1,.compendium-hero h1) {
+      font-family: var(--font-display);
+      font-weight: 700;
+      line-height: 1.12;
     }
-    & .rpg-modal-head::before { transform-origin: left; animation: field-rule 260ms ease-out; }
-    & .rpg-cover > img { transition: scale 260ms ease-out; }
-    &[data-lobby-cover]:is(:hover,:focus-within) .rpg-cover > img { scale: 1.035; }
+    & :is(.font-mono-num,input[type=number],.refuge-value,.ar-pool strong,.ar-caption,.ar-total,.assim-result-count) {
+      font-family: var(--field-number);
+      font-variant-numeric: tabular-nums;
+    }
+    & :is(.refuge-value,.ar-pool strong) { color: #b0e4e5; white-space: nowrap; }
+    & .world-index [data-relation=ally] { background-color: #7acbd0; }
+    & .world-index [data-relation=hostile] { background-color: #e77b79; }
+    & .world-index button[aria-current] strong { white-space: normal; overflow-wrap: anywhere; }
+    & .ar-numbers { grid-template-columns: repeat(auto-fit,minmax(min(100%,148px),1fr)); }
+    & .assim-stepper__controls { justify-content: center; gap: .5rem; }
+    & .assim-stepper__btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid #5c858c;
+      color: #f4efe6;
+      border-radius: 2px;
+      background-color: #154450;
+      &:first-child { background-color: #74262c; border-color: #bb6264; }
+    }
+    & :is(.compendium-hero > div:last-child > button:not(:last-child),.codex-actions button,.refuge-sheet button[aria-label]:not(.refuge-marks button)) {
+      color: #f4efe6;
+      background: var(--field-fibre), #143942;
+      border: 1px solid #527881;
+      border-radius: 2px;
+      &:enabled:hover { background-color: #235564; }
+    }
+    & .compendium-hero > div:last-child > button:last-child {
+      color: #111615;
+      background: #e2ded2;
+      box-shadow: -3px -2px #9e2a2b, 3px 2px #2694a6;
+      border-radius: 0;
+    }
+    & :is(.codex-entry[aria-pressed=true],.world-index button[aria-current]) {
+      background: var(--field-fibre), #143942;
+      box-shadow: var(--field-edge);
+      color: #f4efe6;
+      border-radius: 2px;
+    }
+    & .codex-entry:not([aria-pressed=true]):hover { background: #182e32; }
+    & :is(.codex-filter,.world-choice,.world-index button[aria-pressed],.edition-dice-tabs button) {
+      border-radius: 2px;
+      &:is([aria-expanded=true],[aria-pressed=true],[aria-current=page]) {
+        background: var(--field-fibre), #e2ded2;
+        color: #121d20;
+        box-shadow: var(--field-edge);
+      }
+    }
+    & :is(.refuge-sheet button,.world-index button,.codex-entry,.codex-filter,.world-choice):focus-visible {
+      outline: 2px solid #95d9e1;
+      outline-offset: 2px;
+    }
+    & .refuge-sheet [data-stat] { border-radius: 3px; border-top: 2px solid var(--stat-ink); }
+    & [data-refuge-project=complete] .refuge-progress { background: #a7cfb7; }
+    & [data-refuge-project] > div:last-child { flex-wrap: wrap; }
+    @media (max-width: 767px) {
+      & :is(.refuge-sheet button,.world-index button,.world-index select,.codex-filter,.codex-actions button,.compendium-hero button,.world-choice,.assim-stepper__btn,.edition-dice-tabs button) {
+        min-height: 44px;
+        min-width: 44px;
+      }
+      & .refuge-sheet [data-stat] > div:last-child { flex-wrap: wrap; }
+    }
+  }
+  [data-assim-shell] :is(.compendium-hero,.world-studio > header) { position: relative; isolation: isolate; }
+  [data-assim-shell] .world-studio > header {
+    background: var(--field-fibre),linear-gradient(100deg,#101c21,#12353b);
+    padding: clamp(1rem,2vw,1.5rem);
+  }
+  [data-assim-shell] [data-field-trigger] {
+    font-family: var(--field-type);
+    font-weight: 750;
+    border-radius: 0;
+    background: #e2ded2;
+    color: #111615;
+    box-shadow: -3px -2px #9e2a2b,3px 2px #2694a6;
+  }
+  .edition-dice[data-edition=assimilacao] [data-field-roll] {
+    border-radius: 2px;
+    border-inline-start: 3px solid #5f939a;
+    &[data-field-roll=critical] { border-color: #81d2d2; background: #12353b; }
+    & .roll-private { color: #ffd4ce; background: #482027; border-color: #944d55; }
+    & button[title] { min-width: 44px; min-height: 44px; }
+  }
+  [data-assim-shell] :is(.world-hero,.group-hero,.compendium-hero,.world-studio > header) > .af-mycelium {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    top: 0;
+    right: 0;
+    width: min(65%, 400px);
+    height: min(100%, 124px);
+    color: #88e1df;
+    opacity: .46;
+    mask-image: linear-gradient(55deg,transparent 15%,black);
+    transform-origin: top right;
   }
 }
-@keyframes field-rule { from {scale: 0 1} }
-@keyframes field-brush { from {background-size: 0 100%} to {background-size: 100% 100%} }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  html:not([data-fx=off]) [data-assim-shell]:not([data-fx=off]):not(:has([data-fx=off],:focus-visible)) {
+    & [data-field-trigger] {
+      transition: scale 120ms var(--field-ease);
+      &:active { scale: .97; }
+    }
+    & [data-field-roll]:first-child, & [data-shell-current] > svg {
+      transition: opacity 150ms ease-out, translate 160ms var(--field-ease);
+      @starting-style { opacity: .5; translate: 0 3px; }
+    }
+    & #campaign-modal-root .rpg-modal-frame {
+      transition: opacity 150ms ease-out, scale 180ms var(--field-ease);
+      @starting-style { opacity: 0; scale: .97; }
+    }
+    @media (hover:hover) and (pointer:fine) {
+      & .field-infected:hover [data-band] svg { animation: as-beat 1.3s ease-out; }
+    }
+    & :is(.world-hero,.group-hero,.compendium-hero,.world-studio > header) > .af-mycelium {
+      transition: opacity 320ms ease-out, scale 400ms var(--field-ease);
+      @starting-style { opacity: 0; scale: .94; }
+    }
+    & :is([data-field-page],[data-shell-menu],[data-shell-bottom],#campaign-modal-root,.ar-dock) {
+      & :is(.btn-accent,.btn-ghost-glass,.codex-filter,.codex-actions button,.compendium-hero button,.studio-add,.studio-ref,.world-choice,.world-shortcut,
+            .refuge-sheet button,.assim-stepper__btn,.edition-dice-tabs button,[data-shell-links] a,[data-shell-bottom] a):not(:disabled) {
+        transition: scale 120ms var(--field-ease), translate 140ms var(--field-ease);
+        &:active { scale: .97; translate: 0 1px; }
+      }
+      & :is(.refuge-value,.ar-pool > div > b,.ar-totals,.codex-reading-head,.compendium-filter-fields,.world-index [id] > .space-y-3) {
+        transition: opacity 140ms ease-out, translate 170ms var(--field-ease);
+        @starting-style { opacity: .5; translate: 0 4px; }
+      }
+      & .refuge-progress { transition: transform 230ms var(--field-ease); }
+      & .refuge-marks button::before {
+        transition: scale 150ms var(--field-ease),rotate 150ms var(--field-ease);
+        scale: .85;
+      }
+      & .refuge-marks [aria-pressed=true]::before { scale: 1.08; rotate: 12deg; }
+      & :is(.codex-entry,.world-index button,.world-choice) > :first-child {
+        transition: translate 150ms var(--field-ease);
+      }
+      & :is(.codex-entry,.world-index button,.world-choice):is([aria-current=true],[aria-pressed=true]) > :first-child {
+        translate: 2px 0;
+      }
+      & .rpg-modal-head::before { transform-origin: left; transition: scale 200ms var(--field-ease); @starting-style { scale: 0 1; } }
+      @media (hover:hover) and (pointer:fine) {
+        & :is(.world-index button,.codex-entry,.refuge-blueprint,.arsenal-card,[data-shell-links] a) :is(img,svg):first-child {
+          transition: scale 160ms var(--field-ease);
+        }
+        & :is(.world-index button,.codex-entry,.refuge-blueprint,.arsenal-card,[data-shell-links] a):hover :is(img,svg):first-child {
+          scale: 1.045;
+        }
+      }
+    }
+  }
+  html:not([data-fx=off]) [data-lobby-cover][data-theme=assimilacao-overgrown] .rpg-cover > img { transition: scale 260ms ease-out; }
+  @media (hover:hover) and (pointer:fine) {
+    html:not([data-fx=off]) [data-lobby-cover][data-theme=assimilacao-overgrown]:hover .rpg-cover > img { scale: 1.035; }
+  }
+}
 
 /* Mesma tira de tinta da ficha nas ações da mesa, do arquivo e do registro.
    Dados, trilhas, retratos e cartas ilustradas mantêm a própria geometria. */
