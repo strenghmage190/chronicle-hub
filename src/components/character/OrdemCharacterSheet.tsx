@@ -37,6 +37,12 @@ const OrdemCompendiumDrawer = dynamic(
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { OrdemAttributeSigil } from "@/components/character/OrdemAttributeSigil";
 import {
+  computeOrdemVitalStatus,
+  filterOrdemSkills,
+  getOrdemAffinityKey,
+  resolveOrdemSkillFilter,
+} from "@/components/character/ordemSheetHelpers";
+import {
   OrdemDirectRollToast,
   OrdemModifierPopover,
   type OrdemDirectRollResult,
@@ -86,6 +92,7 @@ import {
   changeOrdemNex,
   calcOrdemUsedLoad,
   normalizeOrdemData,
+  type OrdemAttributeKey,
   type OrdemClass,
   type OrdemElement,
   type OrdemInventoryItem,
@@ -148,7 +155,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       return next;
     });
   }, []);
-  const [skillFilter, setSkillFilter] = useState<"all" | "trained">("all");
+  const [skillFilter, setSkillFilter] = useState<"auto" | "trained" | "all">("auto");
+  const [skillAttrFilter, setSkillAttrFilter] = useState<OrdemAttributeKey | "all">("all");
   const [skillSearch, setSkillSearch] = useState("");
   const [ritualElementFilter, setRitualElementFilter] = useState<OrdemElement | "Todos">("Todos");
   const [ritualSearch, setRitualSearch] = useState("");
@@ -258,16 +266,21 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     [canEdit, character, enqueue]
   );
 
-  const filteredSkills = useMemo(() => {
+  const { trainedCount, effectiveSkillFilter, filteredSkills } = useMemo(() => {
     const currentOrd = character ? normalizeOrdemData(character.systemData) : null;
-    const q = skillSearch.trim().toLowerCase();
-    return ORDEM_SKILLS.filter((skill) => {
-      const bonus = currentOrd?.skills[skill] ?? 0;
-      if (skillFilter === "trained" && bonus <= 0) return false;
-      if (q && !skill.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [character, skillFilter, skillSearch]);
+    const skillsMap = currentOrd?.skills ?? {};
+    const trained = ORDEM_SKILLS.filter((skill) => (skillsMap[skill] ?? 0) > 0).length;
+    const resolved = resolveOrdemSkillFilter(skillFilter, trained);
+    return {
+      trainedCount: trained,
+      effectiveSkillFilter: resolved,
+      filteredSkills: filterOrdemSkills(ORDEM_SKILLS, skillsMap, ORDEM_SKILL_ATTRIBUTE, {
+        mode: resolved,
+        attr: skillAttrFilter,
+        query: skillSearch,
+      }),
+    };
+  }, [character, skillFilter, skillAttrFilter, skillSearch]);
 
   if (loading) {
     return (
@@ -334,10 +347,22 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const pdMax = ordem.pdMax ?? calcOrdemPdMax(ordem.classe, ordem.nex, ordem.attributes.pre, ordem.survivorStage ?? 1);
   const pdCurrent = ordem.pdCurrent ?? pdMax;
   const categoryLimits = getOrdemCategoryLimits(ordem.patente);
-  const isDying = ordem.pvCurrent <= 0;
-  const isBloodied = !isDying && ordem.pvCurrent <= Math.floor(ordem.pvMax / 2);
-  const isMaddening = usePd ? pdCurrent <= 0 : ordem.sanCurrent <= 0;
-  const isDisturbed = !isMaddening && (usePd ? pdCurrent <= Math.floor(pdMax / 2) : ordem.sanCurrent <= Math.floor(ordem.sanMax / 2));
+  const {
+    isDying,
+    isBloodied,
+    isMaddening,
+    isDisturbed,
+    mentalCritical,
+  } = computeOrdemVitalStatus({
+    pvCurrent: ordem.pvCurrent,
+    pvMax: ordem.pvMax,
+    sanCurrent: ordem.sanCurrent,
+    sanMax: ordem.sanMax,
+    pdCurrent,
+    pdMax,
+    usePd,
+  });
+  const affinityKey = getOrdemAffinityKey(ordem.affinity);
 
   const handleAdjustResource = (field: "pv" | "san" | "pe" | "pd" | "nex", delta: number) => {
     if (!canEdit) return;
@@ -597,8 +622,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   const leftColumn = (
     <div
+      data-dying={isDying ? "true" : undefined}
       className={cn(
-        "ordem-dossier-surface ordem-dossier-panel space-y-3 border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl",
+        "ordem-dossier-surface ordem-dossier-panel ordem-vitals-panel space-y-3 border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl",
         flash === "damage" && "animate-damage-flash",
         flash === "xp" && "animate-xp-glow"
       )}
@@ -639,7 +665,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 className="font-display w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-base font-bold text-[var(--text-primary)]"
               />
             ) : (
-              <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
+              <h1 className="font-display ordem-mental-glitch truncate text-lg font-bold text-[var(--text-primary)]">
                 {character.name}
               </h1>
             )}
@@ -911,6 +937,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         <div className="flex flex-wrap items-center gap-2 py-0.5">
           {isDying ? (
             <span className="ordem-status-stamp" data-tone="danger">
+              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
               Morrendo
             </span>
           ) : isBloodied ? (
@@ -920,6 +947,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           ) : null}
           {isMaddening ? (
             <span className="ordem-status-stamp" data-tone="mental">
+              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
               Enlouquecendo
             </span>
           ) : isDisturbed ? (
@@ -932,6 +960,15 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               Sobrecarga ({usedLoad}/{maxLoad})
             </span>
           ) : null}
+        </div>
+      ) : null}
+
+      {isMaddening || mentalCritical ? (
+        <div role="status" className="ordem-mental-alert-banner">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            MEMBRANA INSTÁVEL // {isMaddening ? "ENLOUQUECENDO" : "SANIDADE CRÍTICA"}
+          </span>
         </div>
       ) : null}
 
@@ -1514,14 +1551,21 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         true
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-[var(--radius-control)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[#111114] hover:opacity-90"
+                    className="ordem-tactical-btn inline-flex items-center gap-1 bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)] hover:opacity-90"
                   >
                     <Plus className="h-3.5 w-3.5" /> Adicionar Item
                   </button>
                 ) : null}
               </div>
 
-              <div className="h-2 overflow-hidden rounded-full bg-zinc-900">
+              <div
+                className="chronicle-progress h-2 overflow-hidden rounded-full bg-zinc-900"
+                role="progressbar"
+                aria-label="Espaços de carga utilizados"
+                aria-valuenow={usedLoad}
+                aria-valuemin={0}
+                aria-valuemax={Math.max(1, maxLoad)}
+              >
                 <div
                   className={cn(
                     "h-full transition-all",
@@ -1814,27 +1858,27 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           <div className="flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px]">
             <button
               type="button"
-              onClick={() => setSkillFilter("all")}
+              onClick={() => setSkillFilter("trained")}
               className={cn(
-                "rounded px-1.5 py-0.5 font-semibold transition",
-                skillFilter === "all"
+                "ordem-tactical-btn rounded px-1.5 py-0.5 font-semibold transition",
+                effectiveSkillFilter === "trained"
                   ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
                   : "text-[var(--text-muted)]"
               )}
             >
-              Todas
+              Treinadas ({trainedCount})
             </button>
             <button
               type="button"
-              onClick={() => setSkillFilter("trained")}
+              onClick={() => setSkillFilter("all")}
               className={cn(
-                "rounded px-1.5 py-0.5 font-semibold transition",
-                skillFilter === "trained"
+                "ordem-tactical-btn rounded px-1.5 py-0.5 font-semibold transition",
+                effectiveSkillFilter === "all"
                   ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
                   : "text-[var(--text-muted)]"
               )}
             >
-              Treinadas
+              Todas ({ORDEM_SKILLS.length})
             </button>
           </div>
         </div>
@@ -1846,12 +1890,53 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           type="search"
           value={skillSearch}
           onChange={(e) => setSkillSearch(e.target.value)}
-          placeholder="Filtrar perícia..."
+          placeholder="Buscar perícia..."
           className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] py-1.5 pr-2.5 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
         />
       </div>
 
+      <div className="grid grid-cols-6 gap-1">
+        {(
+          [
+            { key: "all", label: "Todas" },
+            { key: "agi", label: "AGI" },
+            { key: "for", label: "FOR" },
+            { key: "int", label: "INT" },
+            { key: "pre", label: "PRE" },
+            { key: "vig", label: "VIG" },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            data-active={skillAttrFilter === item.key}
+            onClick={() => setSkillAttrFilter(item.key)}
+            className="ordem-tactical-btn border border-[var(--border)] bg-[var(--bg-base)] px-1 py-1 text-[9.5px] font-bold uppercase text-[var(--text-secondary)]"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5">
+        {filteredSkills.length === 0 ? (
+          <div className="rounded-[2px] border border-dashed border-[var(--border)] bg-[var(--bg-base)]/60 p-4 text-center">
+            <p className="ordem-typewriter text-[11px] text-[var(--text-muted)]">
+              Nenhuma perícia encontrada para o filtro atual.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSkillFilter("all");
+                setSkillAttrFilter("all");
+                setSkillSearch("");
+              }}
+              className="ordem-tactical-btn mt-2 border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--text-primary)] hover:border-[var(--accent)]"
+            >
+              Mostrar todas as {ORDEM_SKILLS.length} perícias
+            </button>
+          </div>
+        ) : null}
         {filteredSkills.map((skill) => {
           const bonus = ordem.skills[skill] ?? 0;
           const attrKey = ORDEM_SKILL_ATTRIBUTE[skill] ?? "int";
@@ -1956,11 +2041,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     className={cn(
                       "ordem-training-badge font-mono-num inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold transition",
                       bonus >= 15
-                        ? "border-rose-500/60 bg-rose-600/20 text-rose-200"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                         : bonus >= 10
-                          ? "border-[#d4af37]/50 bg-[#d4af37]/15 text-[#f3d478]"
+                          ? "border-[#d4af37]/60 bg-[#d4af37]/20 text-[#f3d478]"
                           : bonus >= 5
-                            ? "border-zinc-400/40 bg-zinc-200/10 text-zinc-100"
+                            ? "border-[#c81d25]/60 bg-[#c81d25]/20 text-rose-100"
                             : "border-transparent text-[var(--text-muted)]",
                       canEdit && "hover:border-[var(--accent)]"
                     )}
@@ -1976,16 +2061,14 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     </div>
   );
 
-  const mentalCritical = usePd
-    ? pdCurrent <= Math.max(1, Math.floor(pdMax * 0.25))
-    : ordem.sanCurrent <= Math.max(1, Math.floor(ordem.sanMax * 0.25));
-
   return (
     <div
       data-edition="ordem_paranormal"
       data-system="ordem"
       data-paper={paperMode}
-      data-affinity={ordem.affinity ? ordem.affinity.toLowerCase() : undefined}
+      data-affinity={affinityKey}
+      data-dying={isDying ? "true" : undefined}
+      data-maddening={isMaddening || mentalCritical ? "true" : undefined}
       data-mental-critical={mentalCritical ? "true" : undefined}
       className="system-surface edition-sheet ordem-sheet-root arcana-dossier lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible"
       style={{"--exposure": Math.max(ordem.nex / 99, 1 - (usePd ? pdCurrent / Math.max(1, pdMax) : ordem.sanCurrent / Math.max(1, ordem.sanMax)))} as React.CSSProperties}

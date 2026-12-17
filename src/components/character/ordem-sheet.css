@@ -4,12 +4,89 @@
 
 @media screen {
   .ordem-sheet-root {
+    --ordem-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
     background-image:
       radial-gradient(ellipse 80% 50% at 50% 18%, rgba(28, 22, 18, 0.35), transparent 68%),
       radial-gradient(circle at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.82) 100%),
       url("/images/ordem/scenes/ordo-desk.webp");
     background-size: cover;
     background-position: center;
+  }
+
+  /* 5 Afinidades Elementais (NEX 50%+) */
+  .ordem-sheet-root[data-affinity="sangue"] {
+    --accent: #c81d25;
+    --accent-foreground: #fef2f2;
+    --accent-muted: #f87171;
+    --accent-soft: rgba(200, 29, 37, 0.2);
+  }
+
+  .ordem-sheet-root[data-affinity="morte"] {
+    --accent: #9a978e;
+    --accent-foreground: #121210;
+    --accent-muted: #d6d3cb;
+    --accent-soft: rgba(154, 151, 142, 0.2);
+  }
+
+  .ordem-sheet-root[data-affinity="conhecimento"] {
+    --accent: #d4af37;
+    --accent-foreground: #14120b;
+    --accent-muted: #f3d478;
+    --accent-soft: rgba(212, 175, 55, 0.2);
+  }
+
+  .ordem-sheet-root[data-affinity="energia"] {
+    --accent: #a855f7;
+    --accent-foreground: #faf5ff;
+    --accent-muted: #c084fc;
+    --accent-soft: rgba(168, 85, 247, 0.2);
+  }
+
+  .ordem-sheet-root[data-affinity="energia"] .ordem-dossier-panel {
+    box-shadow: inset 0 1px 0 rgba(0, 229, 255, 0.38);
+  }
+
+  .ordem-sheet-root[data-affinity="medo"] {
+    --accent: #f3f4f6;
+    --accent-foreground: #111318;
+    --accent-muted: #e5e7eb;
+    --accent-soft: rgba(243, 244, 246, 0.16);
+  }
+
+  .ordem-sheet-root[data-paper="manila"][data-affinity="sangue"] {
+    --accent: #991b1b;
+    --accent-foreground: #fef2f2;
+    --accent-muted: #991b1b;
+    --accent-soft: rgba(153, 27, 27, 0.14);
+  }
+
+  .ordem-sheet-root[data-paper="manila"][data-affinity="morte"] {
+    --accent: #4b4942;
+    --accent-foreground: #f8fafc;
+    --accent-muted: #3f3d37;
+    --accent-soft: rgba(75, 73, 66, 0.14);
+  }
+
+  .ordem-sheet-root[data-paper="manila"][data-affinity="conhecimento"] {
+    --accent: #9a6e14;
+    --accent-foreground: #fffbeb;
+    --accent-muted: #85580b;
+    --accent-soft: rgba(154, 110, 20, 0.16);
+  }
+
+  .ordem-sheet-root[data-paper="manila"][data-affinity="energia"] {
+    --accent: #7e22ce;
+    --accent-foreground: #faf5ff;
+    --accent-muted: #6b21a8;
+    --accent-soft: rgba(126, 34, 206, 0.14);
+  }
+
+  .ordem-sheet-root[data-paper="manila"][data-affinity="medo"] {
+    --accent: #1f242c;
+    --accent-foreground: #f8fafc;
+    --accent-muted: #1f242c;
+    --accent-soft: rgba(31, 36, 44, 0.14);
   }
 
   .ordem-sheet-root[data-fx="off"],
@@ -23,6 +100,88 @@
 
   .ordem-sheet-root[data-affinity="sangue"][data-mental-critical="true"]:not([data-fx="off"]) {
     box-shadow: inset 0 0 110px rgba(185, 28, 28, 0.28);
+  }
+
+  /* Reação a Morrendo (0 PV) e Enlouquecendo (SAN baixa/0) */
+  .ordem-vitals-panel {
+    position: relative;
+  }
+
+  .ordem-vitals-panel[data-dying="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid rgba(220, 38, 38, 0.72);
+    pointer-events: none;
+    animation: ordem-dying-pulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes ordem-dying-pulse {
+    0%, 100% { opacity: 0.2; }
+    50% { opacity: 0.68; }
+  }
+
+  .ordem-sheet-root[data-maddening="true"]:not([data-fx="off"])::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+    opacity: 0.18;
+  }
+
+  .ordem-sheet-root[data-maddening="true"]:not([data-fx="off"]) .ordem-mental-glitch {
+    display: inline-block;
+    animation: ordem-sheet-glitch 4.4s steps(1, end) infinite;
+  }
+
+  @keyframes ordem-sheet-glitch {
+    0%, 91%, 100% {
+      transform: translate3d(0, 0, 0);
+      text-shadow: none;
+    }
+    92% {
+      transform: translate3d(1.5px, 0, 0);
+      text-shadow: -1.5px 0 rgba(220, 38, 38, 0.75), 1px 0 rgba(6, 182, 212, 0.5);
+    }
+    94% {
+      transform: translate3d(-1.5px, 0, 0);
+      text-shadow: 1.5px 0 rgba(220, 38, 38, 0.75);
+    }
+    96% {
+      transform: translate3d(0, 0, 0);
+      text-shadow: none;
+    }
+  }
+
+  .ordem-mental-alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 2px;
+    border: 1px solid rgba(165, 180, 252, 0.48);
+    background: rgba(49, 46, 129, 0.28);
+    padding: 0.4rem 0.6rem;
+    font-family: var(--font-typewriter), var(--font-jetbrains), monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #c7d2fe;
+  }
+
+  .ordem-sheet-root[data-paper="manila"] .ordem-mental-alert-banner {
+    border-color: rgba(55, 48, 163, 0.45);
+    background: rgba(55, 48, 163, 0.12);
+    color: #312e81;
   }
 
   .ordem-sheet-root[data-affinity="medo"] .sheet-cockpit > header button.bg-\[var\(--accent\)\] {
@@ -100,15 +259,74 @@
   .ordem-status-stamp[data-tone="load"] { color: #fbbf24; background: rgba(120, 53, 15, 0.26); }
 
   .ordem-tactical-btn {
+    position: relative;
+    overflow: hidden;
     border-radius: 2px;
     font-family: var(--font-jetbrains), ui-monospace, monospace;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
-    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    transition:
+      transform 140ms var(--ordem-ease-out),
+      border-color 140ms ease,
+      background-color 140ms ease,
+      color 140ms ease;
   }
+
+  .ordem-tactical-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 140ms var(--ordem-ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ordem-tactical-btn:hover:not(:disabled)::before {
+      transform: scaleX(1);
+    }
+  }
+
+  .ordem-tactical-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
   .ordem-tactical-btn[data-active="true"] {
     background: var(--accent);
     color: var(--accent-foreground);
     border-color: var(--accent);
+  }
+
+  .ordem-crit-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 2px solid currentColor;
+    border-radius: 2px;
+    padding: 2px 7px;
+    font-family: var(--font-typewriter), var(--font-jetbrains), monospace;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transform: rotate(-2deg);
+    animation: ordem-crit-impact 240ms var(--ordem-ease-out) both;
+  }
+
+  @keyframes ordem-crit-impact {
+    0% {
+      opacity: 0;
+      transform: scale(1.24) rotate(-5deg);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(0.97) rotate(-1deg);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) rotate(-2deg);
+    }
   }
 
   .ordem-punch-dot {
@@ -302,9 +520,33 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ordem-cast-flash {
+  .ordem-cast-flash,
+  .ordem-crit-stamp,
+  .ordem-vitals-panel[data-dying="true"]::after,
+  .ordem-sheet-root[data-maddening="true"] .ordem-mental-glitch {
     animation: none;
   }
+
+  .ordem-tactical-btn::before {
+    transition-duration: 0ms;
+  }
+}
+
+[data-fx="off"] :is(
+  .ordem-cast-flash,
+  .ordem-crit-stamp,
+  .ordem-vitals-panel[data-dying="true"]::after,
+  .ordem-mental-glitch
+) {
+  animation: none;
+}
+
+[data-fx="off"] .ordem-sheet-root[data-maddening="true"]::after {
+  display: none;
+}
+
+[data-fx="off"] .ordem-tactical-btn::before {
+  transition-duration: 0ms;
 }
 
 @media print {

@@ -28,6 +28,7 @@ import { AssimilationGlyph } from "./AssimilationGlyph";
 import { AssimilationAdaptationSpend } from "./AssimilationAdaptationSpend";
 import { spendableAssimilationSymbols } from "@/lib/systems/assimilationRollSymbols";
 import {
+  AlertTriangle,
   Check,
   Dices,
   Droplet,
@@ -1706,7 +1707,7 @@ function StandardDiceDrawer({
                         ordemAttackMode ? ordemThreatRange : 20
                       );
                     }}
-                    className="btn-accent min-h-9 flex-1 rounded-lg px-3 text-xs font-bold"
+                    className="btn-accent ordem-tactical-btn min-h-9 flex-1 px-3 text-xs font-bold"
                   >
                     Rolar {Math.max(1, (ordemAttr <= 0 ? 2 : ordemAttr) + ordemExtraDice) + (ordemAttr <= 0 ? "d20↓" : "d20")} {ordemBonus + ordemExtraBonus >= 0 ? `+ ${ordemBonus + ordemExtraBonus}` : `− ${Math.abs(ordemBonus + ordemExtraBonus)}`}
                   </button>
@@ -2095,24 +2096,101 @@ function StandardDiceDrawer({
                     </div>
                   </div>
                 ) : trayResult.kind === "ordem" ? (
-                  <div className="space-y-3">
-                    <p className="text-center text-xs font-semibold text-cyan-200">
-                      {trayResult.res.summary}
-                    </p>
-                    <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5">
-                      {trayResult.res.dice.map((val, idx) => (
-                        <DiceFace
-                          key={`ord-${idx}`}
-                          value={val}
-                          kind="ordem"
-                          selected={idx === trayResult.res.dice.indexOf(trayResult.res.chosen)}
-                          title={idx === trayResult.res.dice.indexOf(trayResult.res.chosen) ? "Dado escolhido" : undefined}
-                          animate
-                          delayMs={idx * 55}
-                        />
-                      ))}
-                    </div>
-                  </div>
+                  (() => {
+                    const keptIdx = trayResult.res.dice.indexOf(trayResult.res.chosen);
+                    const isNat20 = trayResult.res.chosen === 20;
+                    const isCrit = trayResult.res.outcome === "critical";
+                    const isFumble = trayResult.res.outcome === "fumble";
+                    const bonusVal = trayResult.res.bonus;
+                    const bonusText = bonusVal >= 0 ? `+ ${bonusVal}` : `− ${Math.abs(bonusVal)}`;
+
+                    return (
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <span className="font-mono-num rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                            {trayResult.res.disadvantage ? "Menor mantido · Atrib. 0" : "Maior mantido"}
+                          </span>
+                          {isNat20 ? (
+                            <span className="ordem-crit-stamp text-[#f3d478]">
+                              <Sparkles className="h-3 w-3" /> 20 Natural // Crítico
+                            </span>
+                          ) : isCrit ? (
+                            <span className="ordem-crit-stamp text-[#f3d478]">
+                              <Sparkles className="h-3 w-3" /> Crítico · Margem {ordemThreatRange}+
+                            </span>
+                          ) : isFumble ? (
+                            <span className="ordem-crit-stamp text-rose-300">
+                              <AlertTriangle className="h-3 w-3" /> 1 Natural // Desastre
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5">
+                          {trayResult.res.dice.map((val, idx) => {
+                            const isKept = idx === keptIdx;
+                            return (
+                              <div
+                                key={`ord-${idx}`}
+                                className={cn(
+                                  "flex flex-col items-center gap-1 transition-opacity",
+                                  !isKept && trayResult.res.dice.length > 1 && "scale-95 opacity-55"
+                                )}
+                              >
+                                <DiceFace
+                                  value={val}
+                                  kind="ordem"
+                                  selected={isKept}
+                                  title={isKept ? "Dado mantido" : "Dado descartado"}
+                                  animate
+                                  delayMs={idx * 55}
+                                />
+                                {isKept && trayResult.res.dice.length > 1 ? (
+                                  <span className="font-mono-num rounded-[2px] border border-[var(--accent)]/60 bg-[var(--accent)]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#ece7de]">
+                                    Mantido
+                                  </span>
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <p className="font-mono-num text-center text-sm font-bold text-[#ece7de]">
+                          <span className="text-[var(--text-secondary)]">
+                            {trayResult.res.chosen} {bonusText} ={" "}
+                          </span>
+                          <span className={cn("text-lg", isCrit ? "text-[#f3d478]" : isFumble ? "text-rose-300" : "text-cyan-200")}>
+                            {trayResult.res.total}
+                          </span>
+                        </p>
+
+                        {isCrit && ordemAttackMode ? (
+                          <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-[2px] border border-[#d4af37]/45 bg-[#d4af37]/10 px-2.5 py-2">
+                            <span className="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#f3d478]">
+                              Rolar Dano Crítico (×{ordemCritMult}):
+                            </span>
+                            {[6, 8, 10, 12].map((sides) => (
+                              <button
+                                key={sides}
+                                type="button"
+                                disabled={rolling}
+                                onClick={() =>
+                                  handleRollGeneric(
+                                    ordemCritMult,
+                                    sides,
+                                    0,
+                                    `Dano Crítico (${ordemCritMult}d${sides})`
+                                  )
+                                }
+                                className="ordem-tactical-btn font-mono-num rounded-[2px] border border-[#d4af37]/60 bg-black/40 px-2 py-1 text-[10.5px] font-bold text-[#f3d478] hover:bg-[#d4af37]/20"
+                              >
+                                {ordemCritMult}d{sides}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })()
                 ) : trayResult.kind === "assimilacao" ? null : (
                   <div className="space-y-3">
                     <p className="text-center text-xs font-semibold text-[var(--text-primary)]">

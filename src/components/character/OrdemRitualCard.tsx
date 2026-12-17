@@ -295,14 +295,15 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
                 <button
                   type="button"
                   key={option.key}
+                  data-active={active.key === option.key}
                   onClick={() => {
                     setSelectedKey(option.key);
                     setShowFullBase(false);
                   }}
                   className={cn(
-                    "font-mono-num min-w-0 truncate whitespace-nowrap rounded border px-1 py-1 text-[9.5px] font-semibold transition",
+                    "ordem-tactical-btn font-mono-num min-w-0 truncate whitespace-nowrap border px-1 py-1 text-[9.5px] font-semibold",
                     active.key === option.key
-                      ? "border-[var(--accent)] bg-[var(--accent)]/25 text-[#ece7de]"
+                      ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                       : "border-[var(--border)] bg-black/30 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   )}
                 >
@@ -317,7 +318,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
               type="button"
               disabled={!canEdit}
               onClick={() => onCast(ritual, active)}
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-2 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
+              className="ordem-tactical-btn inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-2 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
             >
               <Sparkles className="h-3 w-3 shrink-0 text-[var(--accent)]" />
               {canEdit ? `Conjurar · ${active.costPe} PE` : "Rolar Ritual"}

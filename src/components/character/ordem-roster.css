@@ -1,0 +1,149 @@
+/* ==========================================================================
+   ORDEM PARANORMAL — Arquivo de Agentes (Seleção de Fichas Ordo Realitas)
+   ========================================================================== */
+
+.ordem-roster-root {
+  --ordem-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ordem-roster-root .ordem-typewriter {
+  font-family: var(--font-typewriter), var(--font-jetbrains), monospace;
+}
+
+.ordem-dossier-card {
+  --card-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--card-accent);
+  background: var(--bg-surface);
+  transition:
+    transform 160ms var(--ordem-ease-out),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.ordem-dossier-card[data-affinity="sangue"] {
+  --card-accent: #c81d25;
+}
+
+.ordem-dossier-card[data-affinity="morte"] {
+  --card-accent: #9a978e;
+}
+
+.ordem-dossier-card[data-affinity="conhecimento"] {
+  --card-accent: #d4af37;
+}
+
+.ordem-dossier-card[data-affinity="energia"] {
+  --card-accent: #a855f7;
+  box-shadow: inset 0 1px 0 rgba(0, 229, 255, 0.35);
+}
+
+.ordem-dossier-card[data-affinity="medo"] {
+  --card-accent: #f3f4f6;
+}
+
+.ordem-dossier-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    320px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--card-accent) 18%, transparent),
+    transparent 65%
+  );
+  transition: opacity 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ordem-dossier-card:hover {
+    border-color: color-mix(in srgb, var(--card-accent) 65%, var(--border-strong));
+    transform: translateY(-2px);
+  }
+
+  .ordem-dossier-card:hover::before {
+    opacity: 1;
+  }
+}
+
+.ordem-dossier-card:active {
+  transform: scale(0.985);
+}
+
+.ordem-roster-photo {
+  position: relative;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 45%, var(--border-strong));
+  background: var(--bg-base);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.ordem-roster-clip {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 9px;
+  border-radius: 9999px;
+  border: 1.5px solid #9c7a44;
+  background: linear-gradient(180deg, #d7b678, #8e6b35);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ordem-roster-barcode {
+  height: 14px;
+  width: 72px;
+  color: var(--text-muted);
+  opacity: 0.45;
+  background-image: repeating-linear-gradient(
+    90deg,
+    currentColor 0 1px,
+    transparent 1px 3px,
+    currentColor 3px 5px,
+    transparent 5px 6px,
+    currentColor 6px 7px,
+    transparent 7px 10px
+  );
+}
+
+.ordem-roster-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
+  transition: transform 140ms var(--ordem-ease-out), border-color 140ms ease, background-color 140ms ease;
+}
+
+.ordem-roster-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordem-dossier-card,
+  .ordem-dossier-card::before,
+  .ordem-roster-btn {
+    transition: none;
+  }
+
+  .ordem-dossier-card:hover {
+    transform: none;
+  }
+}
+
+[data-fx="off"] .ordem-dossier-card,
+[data-fx="off"] .ordem-dossier-card::before,
+[data-fx="off"] .ordem-roster-btn {
+  transition: none;
+}
+
+[data-fx="off"] .ordem-dossier-card:hover {
+  transform: none;
+}
