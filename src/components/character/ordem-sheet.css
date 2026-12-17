@@ -122,7 +122,89 @@
     50% { opacity: 0.68; }
   }
 
-  .ordem-sheet-root[data-maddening="true"]:not([data-fx="off"])::after {
+  /* 5 Assinaturas Atmosféricas dos Elementos (Afinidade NEX 50%+) */
+  .ordem-sheet-root[data-affinity="sangue"]:not([data-fx="off"]) .ordem-sigil-blood-ring {
+    transform-origin: 140px 140px;
+    animation: ordem-blood-lubdub 2.6s ease-in-out infinite;
+  }
+
+  @keyframes ordem-blood-lubdub {
+    0%, 100% {
+      opacity: 0.45;
+      transform: scale(1);
+    }
+    14% {
+      opacity: 0.92;
+      transform: scale(1.035);
+    }
+    28% {
+      opacity: 0.55;
+      transform: scale(1);
+    }
+    40% {
+      opacity: 0.82;
+      transform: scale(1.02);
+    }
+    58% {
+      opacity: 0.45;
+      transform: scale(1);
+    }
+  }
+
+  .ordem-sheet-root[data-affinity="morte"] .ordem-photo-pin img {
+    filter: saturate(0.84) contrast(1.06);
+  }
+
+  .ordem-sheet-root[data-affinity="morte"]:not([data-fx="off"]) .ordem-death-spiral {
+    transform-origin: 140px 140px;
+    animation: ordem-death-spin 36s linear infinite;
+  }
+
+  @keyframes ordem-death-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .ordem-sheet-root[data-affinity="conhecimento"] .ordem-dossier-panel {
+    background-image:
+      linear-gradient(90deg, rgba(212, 175, 55, 0.55) 12px, transparent 12px),
+      linear-gradient(180deg, rgba(212, 175, 55, 0.55) 12px, transparent 12px);
+    background-size: 100% 1px, 1px 100%;
+    background-repeat: no-repeat;
+  }
+
+  .ordem-sheet-root[data-affinity="energia"]:not([data-fx="off"]) .ordem-folder-tab {
+    animation: ordem-energy-glitch 5.2s steps(1, end) infinite;
+  }
+
+  @keyframes ordem-energy-glitch {
+    0%, 93%, 100% {
+      transform: translate3d(0, 0, 0);
+      border-bottom-color: var(--border);
+    }
+    94% {
+      transform: translate3d(1.5px, 0, 0);
+      border-bottom-color: rgba(0, 229, 255, 0.72);
+    }
+    96% {
+      transform: translate3d(-1.5px, 0, 0);
+      border-bottom-color: rgba(168, 85, 247, 0.78);
+    }
+  }
+
+  .ordem-sheet-root[data-affinity="medo"]:not([data-fx="off"])::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.07;
+    background-image: radial-gradient(rgba(243, 244, 246, 0.55) 0.75px, transparent 0.75px);
+    background-size: 6px 6px;
+  }
+
+  /* SAN <= 50%: interferência CRT nas bordas e tarja de censura piscando */
+  .ordem-sheet-root[data-san-low="true"]:not([data-fx="off"])::after {
     content: "";
     position: fixed;
     inset: 0;
@@ -135,7 +217,25 @@
       transparent 1px,
       transparent 4px
     );
-    opacity: 0.18;
+    opacity: 0.16;
+  }
+
+  .ordem-redaction-flicker {
+    display: inline-block;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    animation: ordem-redact-blink 3.8s steps(1, end) infinite;
+  }
+
+  @keyframes ordem-redact-blink {
+    0%, 84%, 100% { opacity: 0.3; }
+    86% { opacity: 0.92; }
+    88% { opacity: 0.2; }
+    90% { opacity: 0.85; }
+  }
+
+  .ordem-badge-slam {
+    animation: ordem-crit-impact 260ms var(--ordem-ease-out) both;
   }
 
   .ordem-sheet-root[data-maddening="true"]:not([data-fx="off"]) .ordem-mental-glitch {
@@ -279,7 +379,7 @@
     background: color-mix(in srgb, var(--accent) 18%, transparent);
     transform-origin: left center;
     transform: scaleX(0);
-    transition: transform 140ms var(--ordem-ease-out);
+    transition: transform 130ms var(--ordem-ease-out);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -510,20 +610,44 @@
 
   @keyframes ordem-cast-flash {
     0% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
-    45% { filter: drop-shadow(0 0 12px var(--accent)); transform: scale(1.08); }
+    45% { filter: drop-shadow(0 0 14px var(--cast-glow, var(--accent))); transform: scale(1.08); }
     100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
   }
 
   .ordem-cast-flash {
-    animation: ordem-cast-flash 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    --cast-glow: var(--accent);
+    animation: ordem-cast-flash 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .ordem-cast-flash[data-element="sangue"] { --cast-glow: #c81d25; }
+  .ordem-cast-flash[data-element="morte"] { --cast-glow: #a1a1aa; }
+  .ordem-cast-flash[data-element="conhecimento"] { --cast-glow: #d4af37; }
+  .ordem-cast-flash[data-element="energia"] { --cast-glow: #a855f7; }
+  .ordem-cast-flash[data-element="medo"] { --cast-glow: #f3f4f6; }
+
+  .ordem-crit-shake {
+    animation: ordem-crit-tremor 160ms linear both;
+  }
+
+  @keyframes ordem-crit-tremor {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    25% { transform: translate3d(-2.5px, 1.5px, 0); }
+    50% { transform: translate3d(2.5px, -1.5px, 0); }
+    75% { transform: translate3d(-1.5px, -1px, 0); }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ordem-cast-flash,
   .ordem-crit-stamp,
+  .ordem-crit-shake,
+  .ordem-badge-slam,
+  .ordem-redaction-flicker,
   .ordem-vitals-panel[data-dying="true"]::after,
-  .ordem-sheet-root[data-maddening="true"] .ordem-mental-glitch {
+  .ordem-sheet-root[data-maddening="true"] .ordem-mental-glitch,
+  .ordem-sheet-root[data-affinity="sangue"] .ordem-sigil-blood-ring,
+  .ordem-sheet-root[data-affinity="morte"] .ordem-death-spiral,
+  .ordem-sheet-root[data-affinity="energia"] .ordem-folder-tab {
     animation: none;
   }
 
@@ -535,13 +659,20 @@
 [data-fx="off"] :is(
   .ordem-cast-flash,
   .ordem-crit-stamp,
+  .ordem-crit-shake,
+  .ordem-badge-slam,
+  .ordem-redaction-flicker,
   .ordem-vitals-panel[data-dying="true"]::after,
-  .ordem-mental-glitch
+  .ordem-mental-glitch,
+  .ordem-sigil-blood-ring,
+  .ordem-death-spiral,
+  .ordem-folder-tab
 ) {
   animation: none;
 }
 
-[data-fx="off"] .ordem-sheet-root[data-maddening="true"]::after {
+[data-fx="off"] .ordem-sheet-root:is([data-san-low="true"], [data-maddening="true"])::after,
+[data-fx="off"] .ordem-sheet-root[data-affinity="medo"]::before {
   display: none;
 }
 

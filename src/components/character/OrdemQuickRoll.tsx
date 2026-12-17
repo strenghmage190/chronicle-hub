@@ -76,12 +76,14 @@ export function OrdemDirectRollToast({
 
   return (
     <div
+      key={roll.id}
       role="status"
       aria-live="polite"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
         "no-print fixed right-4 bottom-4 z-[var(--z-toast)] w-[min(365px,calc(100vw-2rem))] rounded-xl border bg-[#141418]/98 p-3 shadow-2xl transition-[transform,opacity,border-color]",
+        (isNat20 || isCrit) && !ritualCast?.damageOnly && "ordem-crit-shake",
         ritualCast?.damageOnly
           ? "border-[#b08d57]/70"
           : isNat20

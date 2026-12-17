@@ -12,6 +12,7 @@ import {
   Backpack,
   BookMarked,
   BookOpen,
+  Coffee,
   Dices,
   Flame,
   Lock,
@@ -36,6 +37,7 @@ const OrdemCompendiumDrawer = dynamic(
 );
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { OrdemAttributeSigil } from "@/components/character/OrdemAttributeSigil";
+import { OrdemInterludeModal } from "@/components/character/OrdemInterludeModal";
 import {
   computeOrdemVitalStatus,
   filterOrdemSkills,
@@ -131,6 +133,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [loading, setLoading] = useState(true);
   const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(campaign.id, characterId, pushToast);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [interludeOpen, setInterludeOpen] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [centerTab, setCenterTab] = useState<OrdemCenterTab>("rituals");
   const [paperMode, setPaperMode] = useState<"slate" | "manila">("slate");
@@ -630,8 +633,30 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       )}
     >
       <div className="ordem-folder-tab -mx-3.5 -mt-3.5 mb-1">
-        <span>ORDO REALITAS // AGENTE</span>
-        <span>{ordem.patente}</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span>
+            DOC. {ordem.dossierMeta?.protocolNumber || characterId.slice(0, 6).toUpperCase()}
+          </span>
+          {isDisturbed || isMaddening || mentalCritical ? (
+            <span aria-hidden="true" className="ordem-redaction-flicker">
+              ████
+            </span>
+          ) : null}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={() => setInterludeOpen(true)}
+              title="Abrir Ações de Interlúdio (Descanso, Relaxar, Alimentar-se...)"
+              className="ordem-tactical-btn inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)] hover:border-[var(--accent)]"
+            >
+              <Coffee className="h-2.5 w-2.5 text-[var(--accent)]" />
+              Interlúdio
+            </button>
+          ) : null}
+          <span>{ordem.patente}</span>
+        </div>
       </div>
 
       {/* Identidade */}
@@ -932,43 +957,114 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         </div>
       ) : null}
 
-      {/* Carimbos automáticos de condição */}
+      {/* Carimbos automáticos de condição + Marcadores de 3 Rodadas */}
       {(isDying || isBloodied || isMaddening || isDisturbed || overloaded) ? (
-        <div className="flex flex-wrap items-center gap-2 py-0.5">
+        <div className="space-y-1.5 py-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {isDying ? (
+              <span className="ordem-status-stamp ordem-badge-slam" data-tone="danger">
+                <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                Morrendo
+              </span>
+            ) : isBloodied ? (
+              <span className="ordem-status-stamp ordem-badge-slam" data-tone="warn">
+                Machucado
+              </span>
+            ) : null}
+            {isMaddening ? (
+              <span className="ordem-status-stamp ordem-badge-slam" data-tone="mental">
+                <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                Enlouquecendo
+              </span>
+            ) : isDisturbed ? (
+              <span className="ordem-status-stamp" data-tone="mental">
+                Perturbado
+              </span>
+            ) : null}
+            {overloaded ? (
+              <span className="ordem-status-stamp" data-tone="load">
+                Sobrecarga ({usedLoad}/{maxLoad})
+              </span>
+            ) : null}
+          </div>
+
           {isDying ? (
-            <span className="ordem-status-stamp" data-tone="danger">
-              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-              Morrendo
-            </span>
-          ) : isBloodied ? (
-            <span className="ordem-status-stamp" data-tone="warn">
-              Machucado
-            </span>
-          ) : null}
-          {isMaddening ? (
-            <span className="ordem-status-stamp" data-tone="mental">
-              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-              Enlouquecendo
-            </span>
-          ) : isDisturbed ? (
-            <span className="ordem-status-stamp" data-tone="mental">
-              Perturbado
-            </span>
-          ) : null}
-          {overloaded ? (
-            <span className="ordem-status-stamp" data-tone="load">
-              Sobrecarga ({usedLoad}/{maxLoad})
-            </span>
+            <div className="flex items-center justify-between gap-2 rounded-[2px] border border-red-500/45 bg-red-950/35 px-2.5 py-1.5 text-[10.5px]">
+              <span className="ordem-typewriter font-bold uppercase tracking-wider text-red-200">
+                Rodadas Morrendo
+              </span>
+              <div className="flex items-center gap-1">
+                {[1, 2, 3].map((round) => {
+                  const marked = (ordem.dyingRounds ?? 0) >= round;
+                  return (
+                    <button
+                      key={round}
+                      type="button"
+                      disabled={!canEdit}
+                      aria-pressed={marked}
+                      aria-label={`Rodada Morrendo ${round} de 3`}
+                      onClick={() => {
+                        const cur = ordem.dyingRounds ?? 0;
+                        updateOrdem({ dyingRounds: cur === round ? round - 1 : round }, true);
+                      }}
+                      className={cn(
+                        "font-mono-num flex h-6 w-6 items-center justify-center rounded-[2px] border text-[10px] font-bold transition",
+                        marked
+                          ? "border-red-400 bg-red-600 text-white"
+                          : "border-red-500/40 bg-black/40 text-red-200/70 hover:border-red-400"
+                      )}
+                    >
+                      {round}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           ) : null}
         </div>
       ) : null}
 
       {isMaddening || mentalCritical ? (
-        <div role="status" className="ordem-mental-alert-banner">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            MEMBRANA INSTÁVEL // {isMaddening ? "ENLOUQUECENDO" : "SANIDADE CRÍTICA"}
-          </span>
+        <div role="status" className="ordem-mental-alert-banner flex-col items-stretch gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {isMaddening
+                ? "PROTOCOLO DE EMERGÊNCIA // ENLOUQUECENDO"
+                : "MEMBRANA INSTÁVEL // SANIDADE CRÍTICA"}
+            </span>
+          </div>
+          {isMaddening ? (
+            <div className="flex items-center justify-between gap-2 border-t border-indigo-400/25 pt-1 text-[10px]">
+              <span className="opacity-85">Acalmar (Diplomacia/Religião DT 20)</span>
+              <div className="flex items-center gap-1">
+                {[1, 2, 3].map((round) => {
+                  const marked = (ordem.maddeningRounds ?? 0) >= round;
+                  return (
+                    <button
+                      key={round}
+                      type="button"
+                      disabled={!canEdit}
+                      aria-pressed={marked}
+                      aria-label={`Rodada Enlouquecendo ${round} de 3`}
+                      onClick={() => {
+                        const cur = ordem.maddeningRounds ?? 0;
+                        updateOrdem({ maddeningRounds: cur === round ? round - 1 : round }, true);
+                      }}
+                      className={cn(
+                        "font-mono-num flex h-5 w-5 items-center justify-center rounded-[2px] border text-[9.5px] font-bold transition",
+                        marked
+                          ? "border-indigo-300 bg-indigo-500 text-white"
+                          : "border-indigo-400/40 bg-black/35 text-current opacity-75 hover:opacity-100"
+                      )}
+                    >
+                      {round}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -2068,6 +2164,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       data-paper={paperMode}
       data-affinity={affinityKey}
       data-dying={isDying ? "true" : undefined}
+      data-san-low={isDisturbed || isMaddening || mentalCritical ? "true" : undefined}
       data-maddening={isMaddening || mentalCritical ? "true" : undefined}
       data-mental-critical={mentalCritical ? "true" : undefined}
       className="system-surface edition-sheet ordem-sheet-root arcana-dossier lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible"
@@ -2162,6 +2259,46 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           />
         ) : null
       }
+    />
+    <OrdemInterludeModal
+      open={interludeOpen}
+      onClose={() => setInterludeOpen(false)}
+      pePerTurn={pePerTurn}
+      usePd={usePd}
+      pvCurrent={ordem.pvCurrent}
+      pvMax={ordem.pvMax}
+      peCurrent={ordem.peCurrent}
+      peMax={ordem.peMax}
+      sanCurrent={ordem.sanCurrent}
+      sanMax={ordem.sanMax}
+      pdCurrent={pdCurrent}
+      pdMax={pdMax}
+      onApply={(res) => {
+        const patch: Partial<OrdemSystemData> = {};
+        if (res.pvGain > 0) {
+          patch.pvCurrent = Math.min(ordem.pvMax, ordem.pvCurrent + res.pvGain);
+          if (patch.pvCurrent > 0 && ordem.dyingRounds) patch.dyingRounds = 0;
+        }
+        if (res.peGain > 0) {
+          patch.peCurrent = Math.min(ordem.peMax, ordem.peCurrent + res.peGain);
+        }
+        if (res.sanGain > 0) {
+          patch.sanCurrent = Math.min(ordem.sanMax, ordem.sanCurrent + res.sanGain);
+          if (patch.sanCurrent > 0 && ordem.maddeningRounds) patch.maddeningRounds = 0;
+        }
+        if (res.pdGain > 0) {
+          patch.pdCurrent = Math.min(pdMax, pdCurrent + res.pdGain);
+          if (patch.pdCurrent > 0 && ordem.maddeningRounds) patch.maddeningRounds = 0;
+        }
+        if (Object.keys(patch).length > 0) {
+          updateOrdem(patch, true);
+        }
+        pushToast({
+          title: `Interlúdio: ${res.label}`,
+          description: res.note,
+          variant: "success",
+        });
+      }}
     />
     <OrdemModifierPopover
       target={modifierTarget}

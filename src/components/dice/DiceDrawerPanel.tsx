@@ -41,6 +41,7 @@ import {
   Swords,
   Trash2,
   X,
+  Zap,
 } from "lucide-react";
 import { AssimilationEventDeck } from "./AssimilationEventDeck";
 import { confirmAssimilation } from "@/lib/firebase/confirmAssimilation";
@@ -2105,18 +2106,18 @@ function StandardDiceDrawer({
                     const bonusText = bonusVal >= 0 ? `+ ${bonusVal}` : `− ${Math.abs(bonusVal)}`;
 
                     return (
-                      <div className="space-y-3">
+                      <div key={rollAnimKey} className={cn("space-y-3", isCrit && "ordem-crit-shake")}>
                         <div className="flex flex-wrap items-center justify-center gap-2">
                           <span className="font-mono-num rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                             {trayResult.res.disadvantage ? "Menor mantido · Atrib. 0" : "Maior mantido"}
                           </span>
                           {isNat20 ? (
                             <span className="ordem-crit-stamp text-[#f3d478]">
-                              <Sparkles className="h-3 w-3" /> 20 Natural // Crítico
+                              <Zap className="h-3 w-3" /> 20 Natural // Crítico!
                             </span>
                           ) : isCrit ? (
                             <span className="ordem-crit-stamp text-[#f3d478]">
-                              <Sparkles className="h-3 w-3" /> Crítico · Margem {ordemThreatRange}+
+                              <Zap className="h-3 w-3" /> Crítico! · Margem {ordemThreatRange}+
                             </span>
                           ) : isFumble ? (
                             <span className="ordem-crit-stamp text-rose-300">

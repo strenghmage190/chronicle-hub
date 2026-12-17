@@ -269,6 +269,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
           <img
             src={ritualSymbolSrc}
             alt=""
+            data-element={ritual.element.toLowerCase()}
             className={cn("object-contain", isFlashing && "ordem-cast-flash")}
           />
         ) : (

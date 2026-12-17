@@ -175,7 +175,27 @@ export function OrdemAttributeSigil({
           stroke="color-mix(in srgb, var(--accent, #c5a059) 22%, transparent)"
           strokeWidth="1"
           strokeDasharray="3 5"
+          className={affinity === "Sangue" ? "ordem-sigil-blood-ring" : undefined}
         />
+
+        {/* Morte: espiral geométrica minimalista atrás do pentagrama */}
+        {affinity === "Morte" ? (
+          <path
+            d="M 140 140 m -4 0 a 4 4 0 1 1 8 0 a 8 8 0 1 1 -16 0 a 14 14 0 1 1 28 0 a 22 22 0 1 1 -44 0 a 32 32 0 1 1 64 0"
+            fill="none"
+            stroke="var(--accent, #9a978e)"
+            strokeOpacity="0.22"
+            strokeWidth="1.1"
+            className="ordem-death-spiral"
+          />
+        ) : null}
+
+        {/* Conhecimento: marcas geométricas douradas nos cantos do sigilo */}
+        {affinity === "Conhecimento" ? (
+          <g stroke="var(--accent, #d4af37)" strokeOpacity="0.45" strokeWidth="1.2" fill="none">
+            <path d="M 18 30 V 18 H 30 M 250 18 H 262 V 30 M 18 250 V 262 H 30 M 250 262 H 262 V 250" />
+          </g>
+        ) : null}
 
         {/* 5 Concentric Pentagons */}
         {concentricRings.map((pts, idx) => (
