@@ -16,3 +16,16 @@ node_modules
 
 scripts/admin
 scripts/privacy-maintenance.mjs
+
+# Matrizes de arte. O app usa as variantes em /images/ordem/rituals.
+/public/images/ordem/Simbolos Ocultistas - Ordem Paranormal/
+/public/images/ordem/Símbolos/
+/public/images/ordem/Criaturas Tokens Wiki/
+/public/images/ordem/icons/rituals/
+
+# Material de revisão e saídas locais.
+/docs/videos/
+/gravacoes-chronicle-hub/
+/.next-wizard/
+/repomix-output.txt
+/repomix-output.xml
