@@ -271,7 +271,7 @@ export function AssimRollForm({
           {pool.map(
             (n, i) =>
               n > 0 && (
-                <b key={i}>
+                <b key={i + ":" + n}>
                   <AssimDie type={(["d6", "d10", "d12"] as const)[i]}>
                     {n}d{[6, 10, 12][i]}
                   </AssimDie>

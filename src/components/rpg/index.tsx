@@ -1,5 +1,6 @@
 "use client";
 
+import { Mycelium } from "../character/AssimFieldTheme";
 import { BEYONDERS_ART_GALLERY } from "@/lib/systems/beyondersAssets";
 import { Check, Copy, Crown, Eye, EyeOff, HelpCircle } from "lucide-react";
 import { useContext, useState, type ReactNode } from "react";
@@ -259,6 +260,7 @@ export function WorldHero({
   const art = bannerUrl || getThemeMeta(themeId).defaultBackdrop;
   return (
     <header className="world-hero">
+      {themeId === "assimilacao-overgrown" && <Mycelium />}
       <div className="world-hero-art" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={art} alt="" decoding="async" />

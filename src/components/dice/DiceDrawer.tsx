@@ -110,6 +110,7 @@ export const DiceDrawer = memo(function DiceDrawer({
       {!hideFloatingTrigger && !isCharacterDetail ? (
         <button
           type="button"
+          data-field-trigger={campaign.system === "assimilacao" || undefined}
           onClick={() => setOpen(true)}
           className="no-print btn-accent fixed right-4 bottom-20 z-[var(--z-fab)] inline-flex h-11 items-center gap-2 rounded-[var(--radius-badge)] px-4 text-xs font-semibold shadow-2xl md:bottom-6"
           aria-label="Abrir Rolador de Dados"

@@ -1,6 +1,7 @@
 import { AssimDie } from "@/components/dice/assimilacao/AssimDie";
 import { ChevronLeft, ChevronRight, Diamond, Eye, Flame } from "lucide-react";
 import "./assim-tension.css";
+import { Mycelium } from "../AssimFieldTheme";
 import { useId, useCallback, useEffect, useRef } from "react";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import type { AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
@@ -75,7 +76,9 @@ export function FieldBanner({
   title,
   detail,
   pool,
+  level,
 }: {
+  level: number;
   title: string;
   detail: string;
   pool: { d6: number; d10: number } | { d12: number };
@@ -90,6 +93,7 @@ export function FieldBanner({
   const formula = "d12" in pool ? pool.d12 + "d12" : pool.d6 + "d6 + " + pool.d10 + "d10";
   return (
     <header className="ac-banner">
+      <Mycelium level={level} />
       <div>
         <h3 className="font-display">{title}</h3>
         <Symbology />
@@ -100,7 +104,7 @@ export function FieldBanner({
           </b>
         </p>
       </div>
-      <div className="ae-dice" key={formula} aria-hidden>
+      <div className="ae-dice" aria-hidden>
         {dice.map((type, i) => (
           <AssimDie key={i} type={type} index={i}>
             {type}
@@ -192,15 +196,13 @@ export function TensionWire({ determinationLevel }: { determinationLevel: number
   return (
     <svg viewBox="0 0 600 42" preserveAspectRatio="none" fill="none" strokeWidth="2" aria-hidden>
       <defs>
-        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="600">
-          <stop offset={split} stopColor="#e56b70" />
-          <stop offset={split} stopColor="#62c6d0" />
-        </linearGradient>
+        <path id={id} d={Array.from({length:10},(_,i)=>{
+          const x=60*i;
+          return `M${x} 21q30 -14 60 0M${x} 21q30 14 60 0M${x+18} 6l22 28m-22 -1l21 -26m-15 13l-4 -8 11 4 5 11 5 -2`;
+        }).join(" ")} />
       </defs>
-      <path stroke={`url(#${id})`} d={Array.from({length:10},(_,i)=>{
-        const x=60*i;
-        return `M${x} 21q30 -14 60 0M${x} 21q30 14 60 0M${x+18} 6l22 28m-22 -1l21 -26m-15 13l-4 -8 11 4 5 11 5 -2`;
-      }).join(" ")} />
+      <use href={`#${id}`} stroke="#62c6d0" />
+      <use href={`#${id}`} stroke="#e56b70" style={{ clipPath: `inset(0 calc(100% - ${split}) 0 0) view-box` }} />
     </svg>
   );
 }
@@ -246,7 +248,9 @@ export function TensionScale({ determination: det, enabled, min=0, max=10, chang
         </div>
         <div className="af-wire" aria-hidden="true">
           <TensionWire determinationLevel={det} />
-          <i style={{ left: det * 10 + "%", animationDuration: 3.2 - assim * 0.2 + "s" }} />
+          <span className="af-eye" style={{ transform: `translateX(${det * 10}cqw)` }}>
+            <i style={{ animationDuration: 3.2 - assim * 0.2 + "s" }} />
+          </span>
         </div>
     </>
   );

@@ -40,6 +40,7 @@ import {
 } from "@/lib/systems/wizardRules";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
+import { fieldInput, livingStage } from "../AssimFieldTheme";
 import { useEntryEffects } from "../AssimEntryEffects";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
@@ -595,7 +596,7 @@ export function AssimilacaoWizardSteps({
         </div>
         <div className="af-wire" aria-hidden="true">
           <TensionWire determinationLevel={tugOfWar.determinationLevel} />
-          <i style={{ left: tugOfWar.determinationLevel * 10 + "%" }} />
+          <span className="af-eye" style={{ transform: `translateX(${tugOfWar.determinationLevel * 10}cqw)` }}><i /></span>
         </div>
       </div>
 
@@ -608,7 +609,7 @@ export function AssimilacaoWizardSteps({
   );
 
   if (!open) return null;
-  if (registered) return <div className="ae-creation" data-fx={effects.fx}><Registered name={registered.name} photo={registered.photo} finish={()=>{
+  if (registered) return <div {...fieldInput} className="ae-creation" data-depth={livingStage(tugOfWar.assimilationLevel)} data-fx={effects.fx}><Registered name={registered.name} photo={registered.photo} finish={()=>{
     onClose();
     onCreated(registered.id);
   }}/></div>;
@@ -619,10 +620,10 @@ export function AssimilacaoWizardSteps({
     detail={stepIndex===3 ? `Prévia · ${lastInstinct.label} + ${lastAptitude.label}` :
       stepIndex===4 ? `Saúde ${healthMax} · Teste de Assimilação` : `${kit.equipment.length} itens · ${xpRemaining} XP livres · Assimilação`}
     pool={stepIndex===3 ? {d6:instincts[lastInstinct.key], d10} : {d12:tugOfWar.assimilationLevel}}
-    key={stepIndex===3 ? lastInstinct.key + lastAptitude.key : stepIndex}
+    level={tugOfWar.assimilationLevel}
   />;
   return (
-    <div className="ae-creation" data-fx={effects.fx}>
+    <div {...fieldInput} className="ae-creation" data-depth={livingStage(tugOfWar.assimilationLevel)} data-fx={effects.fx}>
     <WizardShell
       headerAction={effects.control}
       draft={draft}

@@ -6,7 +6,7 @@ import {
 } from "@/lib/systems/assimilacao";
 import { AssimilationGlyph } from "../dice/AssimilationGlyph";
 import "./vital-signs.css";
-export function VitalSigns({ data: d }: { data: AssimilacaoSheetData }) {
+export function VitalSigns({ data: d, memorial = false }: { data: AssimilacaoSheetData; memorial?: boolean }) {
   const max = getHealthPerLevel(d.instincts.potencia, d.instincts.resolucao),
     index = Math.min(5, Math.floor(d.healthDamage / max)),
     pressure = getAccumulatedMutationPressures(d.mutations);
@@ -15,30 +15,30 @@ export function VitalSigns({ data: d }: { data: AssimilacaoSheetData }) {
       <div data-band={Math.floor(index / 2)}>
         <svg width="60" height="24" aria-hidden="true">
           <path
-            d="M0 13H15l4 -5 4 6 5 -13 5 21 4 -12 4 3H60"
+            d={memorial ? "M0 13H60" : "M0 13H15l4 -5 4 6 5 -13 5 21 4 -12 4 3H60"}
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
           />
         </svg>
-        {ASSIMILACAO_HEALTH_LEVELS[index].label}{" "}
-        <b>
+        {memorial ? "Memorial" : ASSIMILACAO_HEALTH_LEVELS[index].label}{" "}
+        {!memorial && <b key={d.healthDamage}>
           {Math.max(0, max * (index + 1) - d.healthDamage)}/{max}
-        </b>
+        </b>}
       </div>
       <div>
-        Det. {d.determinationLevel}
+        Det. <em>{d.determinationLevel}</em>
         <i>
-          <span style={{ width: d.determinationLevel * 10 + "%" }} />
+          <span style={{ transform: `scaleX(${d.determinationLevel / 10})` }} />
         </i>
-        {d.assimilationLevel} Assim.
+        <em>{d.assimilationLevel}</em> Assim.
       </div>
       <div>
         <strong data-alert={pressure >= 7}>
           <AssimilationGlyph kind="pressao" />
           Inoportunas {pressure}/10
         </strong>
-        <b>{d.xpDisponivel} XP livres</b>
+        <b key={d.xpDisponivel}>{d.xpDisponivel} XP livres</b>
       </div>
     </div>
   );

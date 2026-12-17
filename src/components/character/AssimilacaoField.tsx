@@ -1,8 +1,10 @@
+import { FieldDecision, FieldDialog } from "./AssimFieldDialog";
 import { GearEditor } from "./AssimGearEditor";
 import {
   consume,
   gearRoll,
   locationOf,
+  locations,
   relocate,
   storeItem,
   strikeOf,
@@ -12,7 +14,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AssimDie } from "../dice/assimilacao/AssimDie";
 import { InstinctArt } from "./wizard/AssimilacaoScenes";
 import { Package, Pencil, Check, Brain, Wrench, Zap } from "lucide-react";
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
@@ -141,8 +143,7 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
           </div>
         );
       })}
-      <dialog className="af-dialog" ref={dialog} aria-label="Clareza de propósito">
-        <h3>Clareza de propósito</h3>
+      <FieldDialog section="Prontuário" ref={dialog} title="Clareza de propósito">
         <p>{purposes.find((p) => p.id === target)?.text}</p>
         <button className="af-primary" disabled={!canEdit || data.determinationLevel >= 10} onClick={() => finish()}>
           Recuperar 1 nível de Determinação
@@ -159,14 +160,53 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
           <small>Sem Pressões para neutralizar.</small>
         )}
         <button onClick={() => dialog.current?.close()}>Cancelar</button>
-      </dialog>
+      </FieldDialog>
     </div>
   );
 }
 
+function PointControls({ label, lower, raise, children }: {
+  label: string;
+  lower?: () => void;
+  raise?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div role="group" aria-label={label} className="af-counter">
+      <button type="button" disabled={!lower} onClick={lower} aria-label={"Diminuir " + label} title={"Diminuir " + label}>−</button>
+      {children}
+      <button type="button" disabled={!raise} onClick={raise} aria-label={"Aumentar " + label} title={"Aumentar " + label}>+</button>
+    </div>
+  );
+}
+
+export function Experience({ value }: { value: number }) {
+  const label = useRef<HTMLSpanElement>(null);
+  const previous = useRef(value);
+  useEffect(() => {
+    const delta = value - previous.current;
+    previous.current = value;
+    const node = label.current;
+    if (!delta || !node?.getClientRects().length ||
+      !node.closest('.assim-sheet[data-fx="on"]') ||
+      document.documentElement.hasAttribute("data-assim-keyboard") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const flash = node.animate([
+      { transform: `translateY(${delta > 0 ? 4 : -4}px)`, color: delta > 0 ? "#84eff1" : "#ffaaaa" },
+      { transform: "translateY(0)" },
+    ], { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    return () => flash.cancel();
+  }, [value]);
+  return <span className="af-xp-value" ref={label}>{value} XP</span>;
+}
+
 export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => void }) {
-  const [amount, setAmount] = useState(1);
-  const [hit, markHit] = useState(0);
+  const [amount, setAmount] = useState("");
+  const [adjusting, setAdjusting] = useState(false);
+  const controlsId = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const [focusAmount, setFocusAmount] = useState(false);
   const per = getHealthPerLevel(data.instincts.potencia, data.instincts.resolucao);
   const index = Math.min(5, Math.floor(data.healthDamage / per)),
     level = ASSIMILACAO_HEALTH_LEVELS[index];
@@ -174,19 +214,65 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
   const effective = Math.min(6, level.level + (data.treatment ?? 0)),
     weekly = effective <= 4;
   const recovery = getNaturalRecoveryAmount(data, weekly ? "week" : "rest");
+  const points = Number(amount);
+  const valid = Number.isInteger(points) && points > 0 && points <= per * 6;
+  const invalid = amount !== "" && !valid;
+  const health = <b aria-live="polite">{left} / {6 * per} PS</b>;
+  function adjust(delta: number) {
+    patch(p => damage(p, p.healthDamage - delta));
+    if (adjusting) {
+      setAdjusting(false);
+      setAmount("");
+      toggle.current?.focus({ preventScroll: true });
+    }
+  }
   return (
-    <div className="af-health" data-impact={hit || undefined} data-band={index < 2 ? "healthy" : index < 4 ? "hurt" : "critical"}>
+    <div className="af-health" data-band={index < 2 ? "healthy" : index < 4 ? "hurt" : "critical"}>
       <div className="af-pulse">
         <div>
           <strong>{left ? level.label : "Saúde esgotada"}</strong>
-          <b>
-            {left} / {6 * per} PS
-          </b>
+          {canEdit ? (
+            <PointControls label="saúde"
+              lower={left ? () => adjust(-1) : undefined}
+              raise={data.healthDamage ? () => adjust(1) : undefined}>
+              <button ref={toggle} type="button" className="af-health-total"
+                title="Ajustar vários pontos de saúde"
+                aria-label={`${left} / ${6 * per} PS, ajustar pontos de saúde`}
+                aria-expanded={adjusting} aria-controls={adjusting ? controlsId : undefined}
+                onClick={(event) => {
+                  setFocusAmount(event.detail === 0 || window.matchMedia("(pointer: fine)").matches);
+                  setAmount("");
+                  setAdjusting(!adjusting);
+                }}>
+                {health}
+              </button>
+            </PointControls>
+          ) : health}
         </div>
         <svg viewBox="0 0 360 44" preserveAspectRatio="none" aria-hidden>
           <path d="M0 25H50l6-6 6 6h17l7 10 7-32 9 38 6-16h22l9-9 9 9h75l7-4 7 4h14l6 10 7-32 9 38 6-16h23l8-9 9 9h41" />
         </svg>
       </div>
+      {canEdit && adjusting && (
+        <div className="af-health-adjust no-print" id={controlsId} onKeyDown={e => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            setAdjusting(false);
+            toggle.current?.focus();
+          }
+        }}>
+          <input autoFocus={focusAmount} aria-label="Quantidade de pontos de saúde"
+            aria-invalid={invalid} aria-describedby={invalid ? controlsId + "-error" : undefined} type="number" inputMode="numeric"
+            min={1} max={per * 6} placeholder="PS" value={amount} onChange={e => setAmount(e.target.value)} />
+          <button type="button" disabled={!valid || !left} onClick={() => adjust(-points)}>− Dano</button>
+          <button type="button" disabled={!valid || !data.healthDamage} onClick={() => adjust(points)}>+ Cura</button>
+          {invalid && (
+            <small role="status" id={controlsId + "-error"}>
+              Use um número inteiro de 1 a {per * 6} PS.
+            </small>
+          )}
+        </div>
+      )}
       <p>
         {level.level === 2
           ? "−2 Sucessos. Gaste 1 ponto de Determinação para agir."
@@ -202,49 +288,35 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
         onDamage={(value) => patch((p) => damage(p, value))}
       />
       <div className="af-care af-row">
-        <input
-          className="no-print"
-          aria-label="Quantidade de dano"
-          type="number"
-          min={1}
-          max={per * 6}
-          value={amount}
-          onChange={(e) => setAmount(Math.min(per * 6, Math.max(1, Math.trunc(+e.target.value))))}
-        />
-        <button disabled={!canEdit || !left} onClick={() => {
-          markHit(n => n === 1 ? 2 : 1);
-          patch((p) => damage(p, p.healthDamage + amount));
-        }}>
-          Sofrer dano
-        </button>
-        <button
-          disabled={!canEdit || !data.healthDamage}
-          onClick={() => patch((p) => damage(p, p.healthDamage - 1))}
-        >
-          Curar 1
-        </button>
-        <select
-          aria-label="Tratamento médico"
-          title="Tratamento médico"
-          disabled={!canEdit || !data.healthDamage}
-          value={data.treatment ?? 0}
-          onChange={(e) => patch((p) => ({ ...p, treatment: +e.target.value }))}
-        >
-          {Array.from({ length: 6 }, (_, n) => (
-            <option key={n} value={n}>
-              {n ? "+" + n + " para recuperação" : "Sem tratamento"}
-            </option>
-          ))}
-        </select>
+        <small>
+          {effective < 3 ? "Sem recuperação natural" : weekly ? "Repouso semanal" : "Repouso completo"} · {per} PS por nível
+        </small>
+        {data.healthDamage > 0 && (
+          <>
+            <select
+              aria-label="Tratamento médico"
+              title="Tratamento médico"
+              disabled={!canEdit}
+              value={data.treatment ?? 0}
+              onChange={(e) => patch((p) => ({ ...p, treatment: +e.target.value }))}
+            >
+              {Array.from({ length: 6 }, (_, n) => (
+                <option key={n} value={n}>
+                  {n ? "+" + n + " para recuperação" : "Sem tratamento"}
+                </option>
+              ))}
+            </select>
 
-        <button
-          disabled={!canEdit || !recovery}
-          onClick={() =>
-            patch((p) => damage(p, p.healthDamage - getNaturalRecoveryAmount(p, weekly ? "week" : "rest")))
-          }
-        >
-          Recuperar +{recovery} PS
-        </button>
+            <button
+              disabled={!canEdit || !recovery}
+              onClick={() =>
+                patch((p) => damage(p, p.healthDamage - getNaturalRecoveryAmount(p, weekly ? "week" : "rest")))
+              }
+            >
+              Recuperar +{recovery} PS
+            </button>
+          </>
+        )}
         <button
           disabled={!canEdit}
           title="Recupera Determinação e Saúde elegível em boas condições"
@@ -253,10 +325,6 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
           Repouso de 8&nbsp;h
         </button>
       </div>
-      <small>
-        {effective < 3 ? "Sem recuperação natural" : weekly ? "Repouso semanal" : "Repouso completo"} · {per} PS
-        por nível
-      </small>
     </div>
   );
 }
@@ -267,7 +335,7 @@ export function Evolution({ data, patch, canEdit, traits }: Props & { traits: ()
   const { value, group, cost } = price(data, stat);
   return (
     <div className="af-evolve">
-      <h3 aria-live="polite">Evoluir · {data.xpDisponivel} XP livres</h3>
+      <h3 aria-live="polite"><Experience value={data.xpDisponivel} /> livres</h3>
       <div className="af-file">
         <select aria-label="Aptidão para evoluir" value={stat} onChange={(e) => pick(e.target.value as Stat)}>
           {stats.map((s) => (
@@ -328,7 +396,7 @@ export function RollStage({
           ? values[first] + values[other] + "d12 · Manter 2"
           : values[first] + "d6 + " + values[second] + "d10 · Manter 1"}
       </p>
-      <div className="af-dice" key={first + other} aria-hidden>
+      <div className="af-dice" aria-hidden>
         {dice.map((die, i) => (
           <AssimDie key={i} type={die} index={i}>{die}</AssimDie>
         ))}
@@ -438,7 +506,7 @@ export function Pool({
             )}
             <div className="af-group" data-inactive={!!i && (!!wild || group !== i)}>
               <h3 className={i ? "hidden print:block" : ""}>
-                {["Instintos · d6", "Conhecimentos · d10", "Práticas · d10"][i]}
+                {["Instintos", "Conhecimentos", "Práticas"][i]} · <span className="font-mono-num">{i ? "d10" : "d6"}</span>
               </h3>
               {list.map(({ key, label }) => {
                 const n = values[key],
@@ -494,6 +562,8 @@ export function Pool({
 
 export function Pack({ data, patch, canEdit, characterId }: Props & { characterId: string }) {
   const items = data.equipment;
+  const [dragged, setDragged] = useState("");
+  const moving = items.find(i => i.id === dragged);
   const [adding, setAdding] = useState<Location | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   function openSlot(location: NonNullable<typeof adding>) {
@@ -501,6 +571,7 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
     setAdding(location);
     dialog.current?.showModal();
   }
+  const [removing, setRemoving] = useState(false);
   const [chosen, choose] = useState("");
   const item = items.find((i) => i.id === chosen);
   const strike = item && strikeOf(item);
@@ -521,11 +592,24 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
     return (
       <button
         key={i.id}
+        draggable={canEdit && !!size(i)}
+        data-broken={grade(i) === 0 || undefined}
+        data-place={locationOf(i)}
+        onDragStart={event => {
+          if (!canEdit || !size(i)) return event.preventDefault();
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("application/x-assim-item", i.id);
+          setDragged(i.id);
+        }}
+        onDragEnd={() => setDragged("")}
         aria-pressed={chosen === i.id}
         style={{ gridColumn: size(i) === 2 ? "span 2" : "auto" }}
         onClick={() => choose(chosen === i.id ? "" : i.id)}
       >
-        <Package size={22} aria-hidden />
+        <i className="af-item-icon"><Package size={22} aria-hidden />
+        {grade(i) === 0 && <svg className="af-fracture" aria-hidden viewBox="0 0 24 24">
+          <path d="M15 0L9 8L14 11L7 16L12 18L8 24M14 11L19 10L22 14" />
+        </svg>}</i>
         <b>{i.name}</b>
         <small>
           {grade(i)} · {qualities[grade(i)]}
@@ -547,27 +631,38 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
       {(["body", "bag"] as const).map((k) => {
         const used = k === "body" ? body : bag,
           limit = k === "body" ? 3 : capacity;
+        const destination = canEdit && moving && locationOf(moving) !== k ? relocate(moving, k) : null;
+        const fits = destination && storeItem(items, destination) !== items;
         return (
-          <div key={k}>
+          <div key={k} data-storage={k} data-drop={destination ? (fits ? "yes" : "no") : undefined}
+            onDragOver={event => {
+              if (!fits) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+            }}
+            onDrop={event => {
+              if (!destination || !fits || event.dataTransfer.getData("application/x-assim-item") !== dragged) return;
+              event.preventDefault();
+              setDragged("");
+              save(destination);
+            }}>
             <h3>
-              {k === "body" ? "No corpo" : "Mochila"} · {used}/{limit}
+              {k === "body" ? "No corpo" : "Mochila"} · <span className="font-mono-num">{used}/{limit}</span>
+              {destination && <small> · {fits ? "Solte aqui" : "Sem espaço"}</small>}
             </h3>
             {used > limit && <p role="alert">Excesso de {used - limit} espaço(s). Redistribua os itens.</p>}
             <div className="af-slots">
               {items.filter((i) => place(i) === k && size(i) > 0).map(slot)}
-              {Array.from({ length: Math.max(0, Math.min(60, limit - used)) }, (_, n) =>
-                canEdit ? (
-                  <button
-                    key={n}
-                    className="af-empty"
-                    aria-label={"Adicionar em " + (k === "body" ? "Corpo" : "Mochila") + " · vaga " + (n + 1)}
-                    onClick={() => openSlot(k)}
-                  >
-                    + Livre
-                  </button>
-                ) : (
-                  <span key={n}>Livre</span>
-                ),
+              {used < limit && canEdit && (
+                <button
+                  className="af-empty no-print"
+                  style={{ gridColumn: "span " + (3 - (used % 3)) }}
+                  aria-label={k === "body" ? "Adicionar ao corpo" : "Adicionar à mochila"}
+                  onClick={() => openSlot(k)}
+                >
+                  <b>+ Adicionar</b>
+                  <small>{limit - used} {limit - used === 1 ? "espaço livre" : "espaços livres"}</small>
+                </button>
               )}
             </div>
           </div>
@@ -578,9 +673,8 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
           + Discreto · 0 espaços
         </button>
       )}
-      <dialog
-        className="af-dialog ag-dialog no-print"
-        aria-label={item ? "Editar equipamento" : "Adicionar equipamento"}
+      <FieldDialog wide section="Mochila"
+        title={item ? "Editar equipamento" : adding ? "Adicionar · " + locations[adding] : "Adicionar equipamento"}
         ref={dialog}
         onClose={() => setAdding(null)}
       >
@@ -589,14 +683,13 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
             items={items}
             destination={adding}
             existing={item}
-            close={() => dialog.current?.close()}
             save={save}
           />
         )}
-      </dialog>
+      </FieldDialog>
       {items.some((i) => !size(i)) && (
         <>
-          <h3>Discretos · 0 espaços</h3>
+          <h3>Discretos · <span className="font-mono-num">0</span> espaços</h3>
           <div className="af-slots">{items.filter((i) => !size(i)).map(slot)}</div>
         </>
       )}
@@ -654,14 +747,11 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
               ))}
             </select>
           </label>
-          <div className="af-row">
-            <button disabled={!grade(item)} onClick={() => change(wear)}>
-              +1 Pressão · {item.wear ?? 0}/{grade(item)}
-            </button>
-            <button disabled={!item.wear} onClick={() => set({ wear: (item.wear ?? 0) - 1 })}>
-              −1 Pressão
-            </button>
-          </div>
+          <PointControls label="pressão do item"
+            lower={item.wear ? () => change(i => ({ ...i, wear: Math.max(0, (i.wear ?? 0) - 1) })) : undefined}
+            raise={grade(item) ? () => change(wear) : undefined}>
+            <span aria-live="polite">Pressão · {item.wear ?? 0}/{grade(item)}</span>
+          </PointControls>
           {grade(item) > 3 && (
             <label>
               Sucessos usados na sessão{" "}
@@ -689,19 +779,18 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
             value={item.notes ?? ""}
             onChange={(e) => set({ notes: e.target.value })}
           />
-          <button
-            onClick={() => {
-              if (window.confirm("Remover " + item.name + "?")) {
-                patch((d) => ({
-                  ...d,
-                  equipment: d.equipment.filter((i) => i.id !== chosen),
-                }));
+          <button className="af-danger" onClick={() => setRemoving(true)}>Remover item</button>
+          {removing && canEdit && (
+            <FieldDecision section="Mochila" title="Remover item?" danger accept="Remover"
+              onClose={() => setRemoving(false)}
+              onAccept={() => {
+                patch((d) => ({ ...d, equipment: d.equipment.filter((i) => i.id !== chosen) }));
+                setRemoving(false);
                 choose("");
-              }
-            }}
-          >
-            Remover item
-          </button>
+              }}>
+              <p>{item.name} sairá do inventário.</p>
+            </FieldDecision>
+          )}
         </fieldset>
       )}
     </div>

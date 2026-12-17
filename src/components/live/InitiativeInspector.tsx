@@ -15,6 +15,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { sheetRollOptions } from "@/lib/dice/sheetOptions";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { Mycelium } from "../character/AssimFieldTheme";
 import { AssimilationInspector } from "./AssimilationInspector";
 import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
@@ -79,6 +80,7 @@ export function InitiativeInspector({
   return (
     <article className="encounter-inspector space-y-3" data-beast={beast ? true : undefined}>
       <header className="flex items-center gap-3">
+        {assim && <Mycelium level={assim.assimilationLevel} />}
         {avatar ? (
           <img src={avatar} alt="" className="size-[72px] rounded-lg object-cover" />
         ) : beast ? <BeastPortrait beast={beast} /> : (

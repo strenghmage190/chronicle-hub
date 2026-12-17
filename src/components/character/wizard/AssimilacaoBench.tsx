@@ -170,10 +170,7 @@ export function AssimilacaoBench({name, age, player, refuge, generation, crossin
             <input className="input-dark aj-name" required placeholder="Seu nome" value={name[0]}
               onChange={event => {
                 play("key");
-                const field = event.currentTarget;
-                if (!field.closest('[data-fx="off"]') && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-                  field.animate([{transform:"translateY(1px)"},{transform:"none"}], {duration:85});
-                name[1](field.value);
+                name[1](event.currentTarget.value);
               }} />
           </label>
           <div className="ab-fields">
@@ -220,9 +217,11 @@ export function BenchTension({determinationLevel, assimilationLevel}: {determina
   return (
     <div className="ab-tension font-mono-num">
       <span>Determinação <b>{determinationLevel}</b></span>
-      <div aria-hidden style={{background:`linear-gradient(90deg,#ae473a ${determinationLevel*10}%, #4dabb3 0) center / 100% 3px no-repeat`}}>
+      <div aria-hidden>
         <TensionWire determinationLevel={determinationLevel} />
-        <i style={{left: determinationLevel * 10 + "%", animationDuration:`${3.2-assimilationLevel*.2}s`, opacity:.74+assimilationLevel*.026}} />
+        <span className="af-eye" style={{transform: `translateX(${determinationLevel * 10}cqw)`}}>
+          <i style={{animationDuration:`${3.2-assimilationLevel*.2}s`, opacity:.74+assimilationLevel*.026}} />
+        </span>
       </div>
       <span><b>{assimilationLevel}</b> Assimilação</span>
     </div>

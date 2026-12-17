@@ -1,6 +1,8 @@
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { ArrowUp, ArrowDown, Minus, Plus, GripVertical } from "lucide-react";
 import "./assim-board.css";
+import { Mycelium } from "./AssimFieldTheme";
+import { FieldDialog } from "./AssimFieldDialog";
 
 const panels = {
   identity: ["Prontuário", "Identidade", "34"],
@@ -54,13 +56,40 @@ export function useFieldBoard(key: string) {
   function focus(panel: Panel) {
     setActive(panel);
     if (layout.folded.includes(panel)) update({ folded: layout.folded.filter((k) => k !== panel) });
+    const smooth = layout.effects && !document.documentElement.hasAttribute("data-assim-keyboard")
+      && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     requestAnimationFrame(() =>
       grid.current
         ?.querySelector<HTMLElement>('[data-panel="' + panel + '"]')
-        ?.scrollIntoView({ block: "start", behavior: layout.effects && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" }),
+        ?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "instant" }),
     );
   }
-  return { layout, update, active, focus, grid };
+  const positions = useRef(new Map<Element, DOMRect>());
+  useLayoutEffect(() => {
+    const before = positions.current;
+    const moved = Array.from(before, ([node, rect]) => {
+      const now = node.getBoundingClientRect();
+      return { node, x: rect.left - now.left, y: rect.top - now.top };
+    });
+    before.clear();
+    for (const { node, x, y } of moved) {
+      if (x || y) node.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }],
+        { duration: 250, easing: "cubic-bezier(.23,1,.32,1)" });
+    }
+  }, [layout.order]);
+
+  function move(from: number, to: number) {
+    if (from < 0 || to < 0 || to >= order.length || from === to) return;
+    if (layout.effects && !layout.tabs && !document.documentElement.hasAttribute("data-assim-keyboard")
+      && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const panel of grid.current?.children ?? []) positions.current.set(panel, panel.getBoundingClientRect());
+    }
+    const next = layout.order.slice();
+    next.splice(to, 0, ...next.splice(from, 1));
+    update({ order: next });
+  }
+  const settings = useRef<HTMLDialogElement>(null);
+  return { layout, update, active, focus, grid, move, settings };
 }
 
 export function FieldBoard({
@@ -72,8 +101,22 @@ export function FieldBoard({
   blocks: Record<Panel, ReactNode>;
   pocket: boolean;
 }) {
-  const { grid, layout, active, focus, update } = view;
+  const { grid, layout, active, focus, update, move, settings } = view;
   const drag = useRef<Panel | null>(null);
+  const [over, setOver] = useState<Panel | null>(null);
+  const marker = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const line = marker.current;
+    const tab = line?.parentElement?.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!line || !tab) return;
+    const align = () => {
+      line.style.transform = `translate(${tab.offsetLeft + 6}px,${tab.offsetTop + tab.offsetHeight - 3}px) scaleX(${tab.offsetWidth - 12})`;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(tab);
+    return () => observer.disconnect();
+  }, [active, layout.tabs, layout.order]);
   useEffect(() => {
     if (!grid.current || layout.tabs) return;
     const observer = new ResizeObserver((entries) => {
@@ -86,28 +129,50 @@ export function FieldBoard({
     grid.current.querySelectorAll(".af-panel").forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [layout.tabs, grid]);
-  function move(from: number, to: number) {
-    if (from < 0 || to < 0 || to >= order.length || from === to) return;
-    const next = layout.order.slice();
-    next.splice(to, 0, ...next.splice(from, 1));
-    update({ order: next });
-  }
   return (
     <div className={pocket ? "af-board hidden lg:block" : "af-board"} data-tabs={layout.tabs}>
-      <nav className="af-nav no-print" aria-label="Navegar na ficha">
-        <div className="af-modes">
-          {["Mural", "Abas"].map((title, i) => (
-            <button key={title} aria-pressed={layout.tabs === Boolean(i)} onClick={() => update({ tabs: !!i })}>
-              {title}
-            </button>
-          ))}
+      <FieldDialog title="Exibição da ficha" section="Preferências" ref={settings}>
+        <div className="af-view-options">
+          <div className="af-modes" role="group" aria-label="Modo de exibição">
+            <button aria-pressed={!layout.tabs} onClick={() => update({ tabs: false })}>Mural</button>
+            <button aria-pressed={layout.tabs} onClick={() => update({ tabs: true })}>Abas</button>
+          </div>
+          <label>
+            <input type="checkbox" checked={layout.effects} onChange={e => update({ effects: e.target.checked })} />
+            Esporos e animações
+          </label>
+          <h4>{layout.tabs ? "Ordem das abas" : "Ordem dos painéis"}</h4>
+          <ol>
+            {layout.order.map((id, index) => (
+              <li key={id}>
+                <span>{panels[id][0]}</span>
+                <button aria-label={"Subir " + panels[id][0]} disabled={!index} onClick={() => move(index, index - 1)}>
+                  <ArrowUp size={16} />
+                </button>
+                <button aria-label={"Descer " + panels[id][0]} disabled={index === order.length - 1}
+                  onClick={() => move(index, index + 1)}>
+                  <ArrowDown size={16} />
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="af-decision">
+            <button disabled={layout.order.join() === order.join() && !layout.folded.length}
+              onClick={() => update({ order, folded: [] })}>Restaurar painéis</button>
+            <button className="af-primary" onClick={() => settings.current?.close()}>Concluir</button>
+          </div>
         </div>
-        {layout.order.map((k) => (
+      </FieldDialog>
+      {layout.tabs && (
+        <nav className="af-nav no-print" aria-label="Navegar na ficha">
+          {layout.order.map((k) => (
             <button key={k} aria-pressed={active === k} onClick={() => focus(k)}>
               {panels[k][1]}
             </button>
           ))}
-      </nav>
+          <span ref={marker} className="af-tab-marker" aria-hidden />
+        </nav>
+      )}
       <div className="af-grid" data-default={layout.order.join() === order.join()} ref={grid}>
         {layout.order.map((key, i) => {
           const [title, , art] = panels[key],
@@ -116,14 +181,21 @@ export function FieldBoard({
             <article
               key={key}
               data-panel={key}
-              data-current={active === key}
+              data-over={over === key || undefined}
+              onDragLeave={e => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+              }}
+              data-current={layout.tabs && active === key}
               data-inactive={layout.tabs && active !== key}
               onDragOver={(e) => {
-                if (drag.current) e.preventDefault();
+                if (!drag.current) return;
+                e.preventDefault();
+                setOver(drag.current !== key ? key : null);
               }}
               onDrop={(e) => {
                 if (drag.current) {
                   e.preventDefault();
+                  setOver(null);
                   move(layout.order.indexOf(drag.current), i);
                   drag.current = null;
                 }
@@ -141,31 +213,22 @@ export function FieldBoard({
                 >
                   {!layout.tabs && (
                     <span
+                      title="Arrastar para reordenar"
                       draggable
                       className="af-grip no-print"
-                      title="Arrastar bloco"
                       onDragStart={(e) => {
                         drag.current = key;
                         e.dataTransfer.setData("text/plain", title);
                       }}
-                      onDragEnd={() => (drag.current = null)}
+                      onDragEnd={() => { drag.current = null; setOver(null); }}
                     >
                       <GripVertical size={17} />
                     </span>
                   )}
+                  <Mycelium />
                   <h2>{title}</h2>
                   {!layout.tabs && (
                     <div className="no-print">
-                      <button aria-label={"Subir " + title} disabled={!i} onClick={() => move(i, i - 1)}>
-                        <ArrowUp size={16} />
-                      </button>
-                      <button
-                        aria-label={"Descer " + title}
-                        disabled={i === order.length - 1}
-                        onClick={() => move(i, i + 1)}
-                      >
-                        <ArrowDown size={16} />
-                      </button>
                       <button
                         aria-label={(folded ? "Abrir " : "Recolher ") + title}
                         aria-expanded={!folded}

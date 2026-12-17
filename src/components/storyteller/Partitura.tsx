@@ -340,9 +340,9 @@ export function Partitura({
           {renaming ? "✓" : "✎"}
         </button>
         <Counter label="Em cena" value={players} min={1} set={size} />
-        <b>Rodada {s.round}</b>
-        <button disabled={blocked} onClick={() => edit(advanceTurn)}>
-          <span className="as-turn-label">Turno · </span>{s.gm ? "Assimilador" : "Infectados"} →
+        <b className="font-mono-num" key={s.round}>Rodada {s.round}</b>
+        <button data-side={s.gm ? "gm" : "players"} disabled={blocked} onClick={() => edit(advanceTurn)}>
+          <span key={s.gm ? "gm" : "players"}><span className="as-turn-label">Turno · </span>{s.gm ? "Assimilador" : "Infectados"} →</span>
         </button>
       </div>
       <nav className="as-score-tabs" aria-label="Partes do conflito">

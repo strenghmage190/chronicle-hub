@@ -33,7 +33,7 @@
 }
 .ae-dice .ar-cast {
   width: 36px;
-  font: 700 12px monospace;
+  font: 700 12px var(--font-jetbrains), monospace;
   text-shadow: 0 1px 3px #000;
 }
 .infectados .inf-add button.ae-impact { padding: 12px 18px; }
@@ -115,51 +115,19 @@
       }
       & .inf-grid article,
       & .inf-add {
-        transition:
-          translate 160ms,
-          border-color 160ms,
-          box-shadow 160ms;
-        animation: as-arrive 230ms var(--arrival, 0ms) backwards;
-        &:is(:hover, :focus-within) {
-          translate: 0 -3px;
-          box-shadow:
-            0 8px 14px #03090888,
-            inset 0 0 28px #2896a624;
-          &::after {
-            opacity: 1;
-            animation: as-filament 1.45s linear infinite;
-          }
-          & .inf-vitals [data-band] svg {
-            animation: as-beat 2.2s infinite;
-          }
-          & .inf-vitals [data-band] path {
-            stroke-dasharray: 120;
-            animation: ae-trace 850ms ease-out;
-          }
-          & .inf-profile :is(img, b) {
-            scale: 1.055;
-            rotate: -1deg;
+        transition: translate 150ms var(--af-out);
+        animation: as-arrive 180ms var(--af-out) var(--arrival, 0ms) backwards;
+        @media (hover: hover) and (pointer: fine) {
+          &:hover {
+            translate: 0 -2px;
+            &::after { opacity: 1; animation: as-filament 1.45s linear; }
+            & .inf-profile :is(img, b) { scale: 1.035; rotate: -1deg; }
           }
         }
       }
-      & .inf-profile :is(img, b) {
-        transition:
-          scale 180ms,
-          rotate 180ms;
-      }
-      & .inf-vitals i span {
-        transform-origin: left;
-        animation: ae-fill 350ms var(--arrival, 0ms) backwards;
-      }
-      & .inf-grid[data-list="true"] {
-        animation: as-arrive 180ms;
-      }
-      & .inf-grid[data-list="false"] {
-        animation: ae-mural 180ms;
-      }
-      & nav button[aria-pressed="true"] {
-        animation: as-stamp 140ms;
-      }
+      & .inf-profile :is(img, b) { transition: scale 180ms var(--af-out), rotate 180ms var(--af-out); }
+      & .inf-grid[data-list="true"] { animation: as-arrive 150ms var(--af-out); }
+      & .inf-grid[data-list="false"] { animation: ae-mural 150ms var(--af-out); }
     }
     & .ae-creation {
       & :is(.studio-segments, .ac-meter, .ak-item) {
@@ -190,32 +158,18 @@
       & .ak-item[data-carried="false"] {
         animation: ae-store 260ms ease-out;
       }
-      & .ak-xp i[data-free="true"],
-      & .ac-seeds i[data-lit="true"] {
-        animation: as-land 250ms ease-out;
+      & .ak-xp i, & .ac-seeds i {
+        transition: scale 150ms var(--af-out), opacity 150ms ease-out;
       }
-      & .ak-xp i[data-free="false"],
-      & .ac-seeds i[data-lit="false"] {
-        animation: as-release 140ms ease-out;
+      & .ak-xp i[data-free="false"], & .ac-seeds i[data-lit="false"] {
+        scale: .82;
+        opacity: .65;
       }
       & .ak-catalog button:enabled:active,
       & .ac-pick:active {
         scale: 0.97;
       }
     }
-  }
-}
-@keyframes ae-trace {
-  from {
-    stroke-dashoffset: 120;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes ae-fill {
-  from {
-    scale: 0 1;
   }
 }
 @keyframes ae-mural {

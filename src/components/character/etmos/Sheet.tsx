@@ -94,6 +94,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   const [ask, setAsk] = useState(""),
     [secrets, setSecrets] = useState(false);
   const original = useRef<{ data: Etmos; name: string; concept: string; avatar: string | null } | null>(null);
+  const pdfBusy = useRef(false);
   const [live, setLive] = useState<Etmos>();
   const [pending, setPending] = useState(false);
   const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(cid, id, pushToast, 450);
@@ -167,13 +168,35 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     setAvatar(char.avatarUrl ?? null);
     setConcept(char.concept || "");
   }
+  async function exportPdf(target: CharacterData, data: Etmos) {
+    if (pdfBusy.current) return;
+    pdfBusy.current = true;
+    try {
+      const { exportEtmosPdf } = await import("@/lib/systems/etmosPdf");
+      await exportEtmosPdf({
+        name: target.name,
+        playerName: target.playerName,
+        concept: target.concept,
+        data,
+        proezas,
+      });
+    } catch (e) {
+      pushToast({
+        title: "Não foi possível gerar o PDF",
+        description: e instanceof Error ? e.message : "Erro ao preencher a ficha oficial.",
+        variant: "error",
+      });
+    } finally {
+      pdfBusy.current = false;
+    }
+  }
   useEffect(() => {
     if (!char || char.system !== "etmos" || !user) return;
     const action = window.location.hash;
     if (action !== "#editar" && action !== "#pdf") return;
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     if (action === "#editar" && editable) startEditing(char, normalizeEtmos(char.systemData));
-    if (action === "#pdf") window.print();
+    if (action === "#pdf") void exportPdf(char, normalizeEtmos(char.systemData));
   }, [char, user, editable]);
   if (error || char === null || (char && char.system !== "etmos"))
     return <p role="alert">{error || "Orador indisponível."}</p>;
@@ -452,7 +475,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         }
         onOpenTree={() => show("relations")}
         onOpenCompendium={() => show("compendium")}
-        onPrint={() => window.print()}
+        onPrint={() => void exportPdf(char, d)}
         onOpenDice={editable ? () => roll("Corpo") : undefined}
         leftColumn={null}
         rightColumn={null}

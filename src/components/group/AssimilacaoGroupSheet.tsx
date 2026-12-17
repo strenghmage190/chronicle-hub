@@ -88,7 +88,7 @@ export function AssimilacaoGroupSheet({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="refuge-sheet space-y-6">
       {/* Identidade & Criação / Demografia */}
       <div className="grid gap-6 lg:grid-cols-3">
         <RpgPanel className="space-y-4 p-5 lg:col-span-2">
@@ -145,7 +145,7 @@ export function AssimilacaoGroupSheet({
             <div className="flex items-center justify-between">
               <span className="text-[var(--text-secondary)]">Pontos gastos / Criação</span>
               <span
-                className={`font-bold ${
+                className={`font-mono-num font-bold ${
                   remainingPoints < 0 ? "text-[var(--accent-muted)]" : "text-[var(--text-muted)]"
                 }`}
               >
@@ -157,13 +157,13 @@ export function AssimilacaoGroupSheet({
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3">
               <p className="text-[var(--text-muted)]">Habitantes</p>
-              <p className="mt-0.5 text-base font-bold text-[var(--text-secondary)]">
+              <p className="font-mono-num mt-0.5 text-base font-bold text-[var(--text-secondary)]">
                 ~{approxPeople}
               </p>
             </div>
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3">
               <p className="text-[var(--text-muted)]">Dependentes</p>
-              <p className="mt-0.5 text-base font-bold text-[var(--accent-muted)]">
+              <p className="font-mono-num mt-0.5 text-base font-bold text-[var(--accent-muted)]">
                 {dependents} {dependents === 1 ? "nível" : "níveis"}
               </p>
             </div>
@@ -194,7 +194,7 @@ export function AssimilacaoGroupSheet({
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-2 text-sm font-semibold"><GroupEmblem kind={key} />{label}</span>
-                    <span className="text-sm font-bold text-[var(--text-muted)]">
+                    <span className="refuge-value text-sm font-bold" key={stat.current}>
                       {stat.current} / {stat.max}
                     </span>
                   </div>
@@ -295,7 +295,7 @@ export function AssimilacaoGroupSheet({
                   >
                     <Minus className="h-3 w-3" />
                   </button>
-                  <span className="text-base font-bold text-[var(--text-muted)]">{val}</span>
+                  <span key={val} className="refuge-value text-base font-bold">{val}</span>
                   <button
                     type="button"
                     disabled={!canEdit || val >= 999}
@@ -407,6 +407,7 @@ export function AssimilacaoGroupSheet({
               {sheet.assimilacao.projects.map((proj) => (
                 <div
                   key={proj.id}
+                  data-refuge-project={proj.completed ? "complete" : "active"}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2.5"
                 >
                   <div className="min-w-24 flex-1">
@@ -419,10 +420,8 @@ export function AssimilacaoGroupSheet({
                     </p>
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-elevated)]">
                       <div
-                        className="h-full bg-[var(--assim-teal)] transition-all"
-                        style={{
-                          width: `${Math.min(100, (proj.current / Math.max(1, proj.max)) * 100)}%`,
-                        }}
+                        className="refuge-progress h-full origin-left bg-[var(--assim-teal)]"
+                        style={{ transform: `scaleX(${Math.max(0, Math.min(1, proj.current / Math.max(1, proj.max)))})` }}
                       />
                     </div>
                   </div>
@@ -436,7 +435,7 @@ export function AssimilacaoGroupSheet({
                     >
                       <Minus className="h-3 w-3" />
                     </button>
-                    <span className="min-w-[2.5rem] text-center text-xs font-bold text-[var(--text-muted)]">
+                    <span key={proj.current} className="refuge-value min-w-[2.5rem] text-center text-xs font-bold">
                       {proj.current}/{proj.max}
                     </span>
                     <button

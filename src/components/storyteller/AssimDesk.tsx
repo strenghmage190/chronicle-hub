@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef, useLayoutEffect, type ReactNode } from "react";
 import { FieldPocket } from "../live/AssimilationInspector";
 import Link from "next/link";
 import { ChevronDown, GripVertical, Dices } from "lucide-react";
@@ -6,6 +6,7 @@ import { normalizeAssimilacaoData, type AssimilacaoSheetData as Sheet } from "@/
 import { clarity, damage } from "@/lib/systems/assimilacaoField";
 import { score } from "@/lib/systems/assimilacaoConflict";
 import type { CharacterData } from "@/lib/v5/types";
+import { livingStage, Mycelium } from "../character/AssimFieldTheme";
 import { VitalSigns } from "../character/VitalSigns";
 import { Partitura } from "./Partitura";
 import { FieldGuide, Territory, regionDefaults } from "./AssimFieldTools";
@@ -18,8 +19,9 @@ function Survivor({ char, cid, edit }: { char: CharacterData; cid: string; edit:
     [expanded, expand] = useState(false);
   const active = d.purposes.filter((p) => p.state === "ativo" && p.text.trim());
   return (
-    <div className="as-survivor">
+    <div className="as-survivor" data-depth={livingStage(d.assimilationLevel)}>
       <div className="as-row">
+        <Mycelium level={d.assimilationLevel} />
         {char.avatarUrl && <img alt="" src={char.avatarUrl} />}
         <Link href={"/c/" + cid + "/characters/" + char.id}>{char.name} ↗</Link>
         {!d.determinationPoints && <strong className="as-alert">Suscetível</strong>}
@@ -129,8 +131,25 @@ export default function AssimDesk({
     }
   }, [key, data]);
   const patch = (p: Partial<State>) => update((x) => ({ ...x, ...p }));
+  const grid = useRef<HTMLDivElement>(null);
+  const previous = useRef(new Map<Element, DOMRect>());
+  useLayoutEffect(() => {
+    const shifts = Array.from(previous.current, ([section, from]) => {
+      const to = section.getBoundingClientRect();
+      return { section, dx: from.left - to.left, dy: from.top - to.top };
+    });
+    previous.current.clear();
+    for (const {section, dx, dy} of shifts) {
+      if (dx || dy) section.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }],
+        { duration: 250, easing: "cubic-bezier(.23,1,.32,1)" });
+    }
+  }, [data.order]);
   function move(i: number, to: number) {
     if (i < 0 || i >= 4 || to < 0 || to >= 4) return;
+    if (data.effects !== false && !grid.current?.closest("[data-keyboard=true]") &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const child of grid.current?.children ?? []) previous.current.set(child, child.getBoundingClientRect());
+    }
     const order = [...data.order];
     order.splice(to, 0, ...order.splice(i, 1));
     patch({ order });
@@ -182,7 +201,7 @@ export default function AssimDesk({
         </button>
         <small>{error ? "Armazenamento indisponível" : "Partitura e região salvas nesta aba"}</small>
       </div>
-      <div className="as-grid">
+      <div className="as-grid" ref={grid}>
         {data.order.map((id, i) => {
           const open = !data.folded.includes(id) && (id !== 0 || data.conflict);
           return (

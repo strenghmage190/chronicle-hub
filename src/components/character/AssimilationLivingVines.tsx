@@ -1,6 +1,8 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import "./assim-living.css";
+import { livingStage, Mycelium } from "./AssimFieldTheme";
 
 interface AssimilationLivingVinesProps {
   assimilationLevel: number;
@@ -28,20 +30,14 @@ const STAGES = [
   { id: 4, src: "/images/assimilacao/artes/arte-37.webp" },
 ];
 
-function getActiveStage(level: number): number {
-  if (level <= 2) return 1;
-  if (level <= 5) return 2;
-  if (level <= 8) return 3;
-  return 4;
-}
-
 export function AssimilationLivingVines({
   assimilationLevel,
   determinationPoints = 5,
   enabled,
 }: AssimilationLivingVinesProps) {
-  const activeStage = getActiveStage(assimilationLevel);
-  const showSpores = enabled && assimilationLevel > 0;
+  const depth = livingStage(assimilationLevel);
+  const activeStage = Math.min(4, depth + 1);
+  const showSpores = enabled && depth > 0;
   const showPulse = enabled && assimilationLevel >= 9;
   const detLow = enabled && determinationPoints > 0 && determinationPoints <= 2;
   const detZero = enabled && determinationPoints === 0;
@@ -53,7 +49,7 @@ export function AssimilationLivingVines({
     >
       {/* 4 Estágios de Fundo em Crossfade Suave */}
       {STAGES.map((stage) => {
-        const isCurrent = enabled ? stage.id === activeStage : stage.id === 1;
+        const isCurrent = stage.id === activeStage;
         return (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -63,7 +59,6 @@ export function AssimilationLivingVines({
             className="absolute inset-0 h-full w-full object-cover"
             style={{
               opacity: isCurrent ? 0.72 : 0,
-              transition: "opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           />
         );
@@ -84,13 +79,17 @@ export function AssimilationLivingVines({
           className="absolute inset-0 transition-opacity duration-700"
           style={{
             boxShadow: detZero
-              ? "inset 0 0 95px rgba(82, 183, 136, 0.28), inset 0 0 140px rgba(196, 69, 54, 0.16)"
-              : "inset 0 0 75px rgba(82, 183, 136, 0.18)",
+              ? "inset 0 0 95px rgba(47, 172, 192, 0.28), inset 0 0 140px rgba(196, 69, 54, 0.16)"
+              : "inset 0 0 75px rgba(47, 172, 192, 0.18)",
           }}
         />
       ) : null}
 
-      {/* Esporos Bioluminescentes (Nível 6+) */}
+      {depth > 0 && (
+        <div className="af-fringe">
+          <Mycelium /><Mycelium />
+        </div>
+      )}
       {showSpores
         ? SPORE_PARTICLES.slice(0,assimilationLevel).map((p, idx) => (
             <span
@@ -101,7 +100,7 @@ export function AssimilationLivingVines({
                   left: p.left,
                   width: `${p.size}px`,
                   height: `${p.size}px`,
-                  background: idx % 2 === 0 ? "#dac593" : "#78bbc0",
+                  background: idx % 2 === 0 ? "#ebe6d8" : "#78bbc0",
                   boxShadow: "0 0 8px rgba(81, 158, 161, 0.75)",
                   "--spore-dur": p.dur,
                   "--spore-delay": p.delay,
@@ -117,7 +116,7 @@ export function AssimilationLivingVines({
           className="assim-mycelium-pulse absolute inset-0"
           style={{
             boxShadow:
-              "inset 0 0 85px rgba(82, 183, 136, 0.26), inset 0 0 130px rgba(196, 69, 54, 0.2)",
+              "inset 0 0 85px rgba(47, 172, 192, 0.26), inset 0 0 130px rgba(196, 69, 54, 0.2)",
           }}
         />
       ) : null}

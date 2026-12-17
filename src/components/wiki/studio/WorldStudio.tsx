@@ -30,6 +30,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { deleteNpc, deleteFaction, deleteLocation, updateNpc, updateFaction, updateLocation } from "@/lib/firebase/wiki";
+import { Mycelium } from "../../character/AssimFieldTheme";
 import { getSystemWikiLabels } from "@/lib/systems/catalog";
 import { getLocationAncestors, wouldCreateLocationCycle } from "@/lib/wiki/locationHierarchy";
 import { EntityCoverHeader } from "./EntityCoverHeader";
@@ -212,6 +213,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     </fieldset>;
   return <div className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
     <header className="flex flex-wrap items-center justify-between gap-4">
+      {system === "assimilacao" && <Mycelium />}
       <div><h1 className="font-display text-3xl">{title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
       </div>
