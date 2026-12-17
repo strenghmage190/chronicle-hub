@@ -9,6 +9,10 @@ import { changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
   ChevronDown,
+  Club,
+  Diamond,
+  Heart,
+  Spade,
   ArrowLeft,
   ArrowRight,
   Undo2,
@@ -91,6 +95,20 @@ import { Heartbeat } from "./wizard/AssimilacaoScenes";
 import { Experience, Evolution, Monitor, Pack, Pool, PurposeFile, RollStage } from "./AssimilacaoField";
 import { damage, clarity } from "@/lib/systems/assimilacaoField";
 import { meetsAssimilacaoTraitRequirement } from "@/lib/systems/assimilacaoRequirements";
+
+const suits = { "♥": Heart, "♦": Diamond, "♠": Spade, "♣": Club };
+
+function CardLabel({ text }: { text: string }) {
+  const symbol = text.slice(-1);
+  if (!Object.hasOwn(suits, symbol)) return <>{text}</>;
+  const Suit = suits[symbol as keyof typeof suits];
+  return (
+    <>
+      {text.slice(0, -1)}
+      <Suit className="af-suit-symbol" strokeWidth={1.5} role="img" aria-label={symbol} />
+    </>
+  );
+}
 
 export function AssimilacaoCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, isStoryteller } = useCampaign();
@@ -1025,7 +1043,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           aria-expanded={open}
           onClick={() => expandCard(open ? "" : key)}
         >
-          <b>{m.cardCode || "✦"}</b>
+          <b>{m.cardCode ? <CardLabel text={m.cardCode} /> : <Sparkles size={16} aria-hidden />}</b>
           <Specimen code={m.cardCode || ""} />
           <span>
             <strong>{m.name}</strong>
@@ -1194,7 +1212,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                     )}
                   >
                     <div>
-                      <span className="block font-semibold">{label}</span>
+                      <span className="block font-semibold"><CardLabel text={label} /></span>
                       <span className="font-mono-num text-xs font-bold">{count}</span>
                     </div>
                     {canEdit && count > 0 ? (
@@ -1254,7 +1272,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                       title={mutationByCode.get(code)?.name}
                     >
                       <Undo2 size={15} aria-hidden="true" />
-                      Retomar <span className="font-mono-num">{code}</span>
+                      Retomar <span className="font-mono-num"><CardLabel text={code} /></span>
                     </button>
                   ))}
                 </div>
@@ -1274,7 +1292,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 setSuit(key === suit ? null : key);
               }}
             >
-              <b>{["♥", "♦", "♠", "♣"][i]}</b> {["Evolutivas", "Adaptativas", "Inoportunas", "Singulares"][i]}
+              <b><CardLabel text={["♥", "♦", "♠", "♣"][i]} /></b> {["Evolutivas", "Adaptativas", "Inoportunas", "Singulares"][i]}
             </button>
           ))}
         </div>}

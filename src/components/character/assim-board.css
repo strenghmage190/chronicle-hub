@@ -127,10 +127,7 @@
   flex: 1;
   min-width: 0;
   color: #eae4d7;
-  font:
-    700 clamp(1.4rem, 6cqi, 2rem)/1.03 var(--font-cormorant),
-    Georgia,
-    serif;
+  font: 700 clamp(1.4rem, 6cqi, 2rem)/1.03 var(--font-display);
   text-shadow: 1px 2px 4px #000;
 }
 .af-cover button {
@@ -244,7 +241,7 @@
   background: repeating-linear-gradient(transparent 0 1.58rem, #89734c42 1.58rem 1.63rem), #eae4d7;
   color: #2b3327;
   line-height: 1.63rem;
-  font-family: Georgia, serif;
+  font-family: var(--font-prose);
   font-size: 1rem;
   margin-top: 0.4rem;
   padding-block: 0.1rem;
@@ -374,6 +371,17 @@
   border-block: 1px solid #768984;
   background: #101d17;
 }
+.af-pulse .af-counter .af-health-total, .af-pulse > div > b, .af-roll p, .af-xp-value {
+  font-family: var(--font-jetbrains, ui-monospace), monospace;
+  font-variant-numeric: tabular-nums;
+}
+.af-suit-symbol {
+  display: inline-block;
+  vertical-align: -.08em;
+  width: .9em;
+  height: .9em;
+  fill: currentColor;
+}
 .af-roll p {
   margin: 0.25rem 0 0.55rem;
   color: #eae4d7;
@@ -429,7 +437,12 @@
   color: #adb4a5;
   font-size: 0.8rem;
 }
+.af-content h3 .font-mono-num {
+  font-size: .78em;
+  white-space: nowrap;
+}
 .af-slots button b {
+  font-weight: 700;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -626,7 +639,7 @@
     align-items: center;
     text-transform: uppercase;
     letter-spacing: 0.09em;
-    font: 700 13px/1.2 monospace;
+    font: 700 13px/1.2 var(--font-jetbrains, ui-monospace), monospace;
     border-block: 1px solid #76644b;
   }
   & .ab-ecg {
@@ -638,7 +651,7 @@
     fill: none;
   }
   & .af-stamp {
-    font: 700 13px monospace;
+    font: 700 13px var(--font-jetbrains, ui-monospace), monospace;
     letter-spacing: 0.03em;
     padding: 3px 5px;
     border: 3px double;
@@ -661,9 +674,7 @@
   }
   & h1 {
     overflow-wrap: anywhere;
-    font:
-      700 26px/1.1 Georgia,
-      serif;
+    font: 700 28px/1.1 var(--font-display);
   }
 }
 .af-balance[data-wild="true"],
@@ -684,7 +695,7 @@
   margin: 4px 0;
   & .ar-cast {
     width: 33px;
-    font: 700 12px monospace;
+    font: 700 12px var(--font-jetbrains, ui-monospace), monospace;
     text-shadow: 0 1px 2px #000;
   }
 }
@@ -725,7 +736,7 @@
     position: absolute;
     right: 4px;
     top: 5px;
-    font: 700 18px Georgia;
+    font: 700 17px/1.2 var(--font-jetbrains, ui-monospace), monospace;
     color: #eae4d7;
   }
   &[aria-pressed="true"] {
@@ -780,7 +791,7 @@
     font-size: 12px;
   }
   & b {
-    font: 21px/1 Georgia;
+    font: 21px/1 var(--font-sans);
     color: #eae4d7;
   }
 
@@ -804,7 +815,7 @@
     linear-gradient(to right, transparent 20px, #b54939 20px 21px, transparent 21px),
     repeating-linear-gradient(transparent 0 26px, #2c636947 26px 27px), #eae4d7;
   color: #18261f;
-  font: 17px/27px Georgia;
+  font: 17px/27px var(--font-prose);
   padding: 27px 12px 27px 30px;
   caret-color: #872317;
   &::placeholder {
@@ -965,7 +976,7 @@
     min-height: 32px;
   }
   & [data-status] {
-    font: 12px system-ui;
+    font: 600 12px/1.3 var(--font-sans);
     padding: 2px 6px;
     border-radius: 12px;
     color: #eae4d7;
@@ -978,9 +989,7 @@
   & p {
     white-space: pre-wrap;
     margin-top: 0.2rem;
-    font:
-      16px/1.2 Georgia,
-      serif;
+    font: 17px/1.35 var(--font-prose);
   }
 }
 .af-slots button.af-empty {
@@ -1187,7 +1196,7 @@
   }
   & b {
     color: var(--resource);
-    font: 600 14px monospace;
+    font: 600 14px var(--font-jetbrains, ui-monospace), monospace;
   }
   & .af-refill {
     width: auto;
@@ -1292,25 +1301,20 @@
   & .af-card-title[aria-expanded="true"] {
     border-color: var(--ink);
   }
-  & .af-card-title[aria-expanded="true"] svg:last-child {
+  & .af-card-title[aria-expanded="true"] > svg:last-child {
     rotate: 180deg;
   }
-  & .af-card-title svg:first-of-type {
+  & .af-card-title > svg:first-of-type {
     width: 23px;
     height: 23px;
   }
   & .af-card-title strong {
     display: block;
-    font:
-      700 16px/1.2 var(--font-cormorant),
-      Georgia,
-      serif;
+    font: 700 17px/1.15 var(--font-display);
     color: #eae4d7;
   }
   & .af-card-title b {
-    font:
-      700 16px Georgia,
-      serif;
+    font: 700 15px/1.2 var(--font-jetbrains, ui-monospace), monospace;
     min-width: 25px;
   }
   & .af-card-title small {

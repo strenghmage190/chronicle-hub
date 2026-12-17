@@ -506,7 +506,7 @@ export function Pool({
             )}
             <div className="af-group" data-inactive={!!i && (!!wild || group !== i)}>
               <h3 className={i ? "hidden print:block" : ""}>
-                {["Instintos · d6", "Conhecimentos · d10", "Práticas · d10"][i]}
+                {["Instintos", "Conhecimentos", "Práticas"][i]} · <span className="font-mono-num">{i ? "d10" : "d6"}</span>
               </h3>
               {list.map(({ key, label }) => {
                 const n = values[key],
@@ -647,7 +647,7 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
               save(destination);
             }}>
             <h3>
-              {k === "body" ? "No corpo" : "Mochila"} · {used}/{limit}
+              {k === "body" ? "No corpo" : "Mochila"} · <span className="font-mono-num">{used}/{limit}</span>
               {destination && <small> · {fits ? "Solte aqui" : "Sem espaço"}</small>}
             </h3>
             {used > limit && <p role="alert">Excesso de {used - limit} espaço(s). Redistribua os itens.</p>}
@@ -689,7 +689,7 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
       </FieldDialog>
       {items.some((i) => !size(i)) && (
         <>
-          <h3>Discretos · 0 espaços</h3>
+          <h3>Discretos · <span className="font-mono-num">0</span> espaços</h3>
           <div className="af-slots">{items.filter((i) => !size(i)).map(slot)}</div>
         </>
       )}

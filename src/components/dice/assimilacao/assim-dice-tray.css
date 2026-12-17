@@ -750,7 +750,7 @@
   background: repeating-linear-gradient(115deg,#14212499 0 1px,transparent 1px 5px),#0b1113;
   border-block: 1px solid #40565a;
   padding: 10px;
-  & b { width:64px; font:700 14px monospace; }
+  & b { width:64px; font:700 14px var(--font-jetbrains, ui-monospace), monospace; }
 }
 .ar-total, .ar-pressure { display:block; text-align:center; font-size:18px; font-weight:700; }
 .ar-total, .ar-pressure[data-risk="true"] { background:var(--assim-blood-ink); color:#fff; padding:6px; }
@@ -809,7 +809,7 @@
   justify-content:space-between;
   color:#d4dfda;
   font-size:14px;
-  & strong { color:#9ce7eb; font:700 16px monospace; }
+  & strong { color:#9ce7eb; font:700 16px var(--font-jetbrains, ui-monospace), monospace; }
 }
 .ar-totals {
   display:grid;
@@ -829,7 +829,7 @@
     font-size:13px;
     text-align:center;
     & > span { grid-column: 1/-1; }
-    & b { font:700 23px/1.2 Georgia,serif; text-align:left; }
+    & b { font:700 22px/1.2 var(--font-jetbrains, ui-monospace), monospace; text-align:left; }
     & .assim-glyph { width:25px; height:25px; color:var(--tone); justify-self:end; }
     &[data-kind="sucesso"] { --tone:#c8dca9; }
     &[data-kind="adaptacao"] { --tone:#79deec; }

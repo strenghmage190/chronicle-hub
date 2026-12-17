@@ -1,3 +1,14 @@
+/* Keep the sheet and its portalled controls on the same local typefaces. */
+.assim-sheet.system-surface[data-edition="assimilacao"], .ar-dock,
+.rpg-modal-frame:has(:is(.arsenal-header,form)[data-system="assimilacao"]) {
+  --edition-title: var(--font-cormorant, Georgia), serif;
+  --edition-heading: var(--edition-title);
+  --edition-control: var(--font-inter, system-ui), sans-serif;
+  --font-sans: var(--edition-control);
+  --font-display: var(--edition-heading);
+  font-family: var(--font-sans);
+}
+
 @media screen {
   .assim-sheet, .ar-dock, .rpg-modal-frame:has(:is(.arsenal-header,form)[data-system="assimilacao"]) {
     --af-seam: linear-gradient(90deg,#9e2a2b 0 36%,#d8d2c5 36% 39%,#2694a6 39%);
@@ -301,7 +312,7 @@
     & .af-health .assim-drop::before {
       transition: scale 150ms var(--af-out), opacity 150ms ease-out;
     }
-    & .af-card-title svg:last-child { transition: rotate 150ms var(--af-out); }
+    & .af-card-title > svg:last-child { transition: rotate 150ms var(--af-out); }
     & .af-card-body[data-inactive=false] {
       transform-origin: top;
       transition: opacity 150ms ease-out, transform 180ms var(--af-out);
