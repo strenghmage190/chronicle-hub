@@ -9,8 +9,10 @@ import {
   Clock,
   Eye,
   EyeOff,
+  FileText,
   Lock,
   MapPin,
+  Play,
   Plus,
   Search,
   Square,
@@ -21,14 +23,23 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { DiaryMoments } from "./DiaryMoments";
+import { SessionRecapModal } from "./SessionRecapModal";
+import "./diary-timeline.css";
 import { useCampaign } from "@/components/providers/CampaignProvider";
-import { CoverArt, CampaignHero, OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
+import { CoverArt, CampaignHero, OrnamentDivider, RpgPanel } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { MentionText } from "@/components/wiki/MentionText";
 import { MentionTextarea } from "@/components/wiki/MentionTextarea";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { runOptimisticWrite } from "@/lib/firebase/optimisticWrite";
+import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
+import {
+  buildLastSessionRecap,
+  classifyTimelineNode,
+  findRelatedDocumentsForTimeline,
+  type TimelineNodeVariant,
+} from "@/lib/diary/timelineHelpers";
 import {
   createSessionEntry,
   deleteSessionEntry,
@@ -50,6 +61,7 @@ import { cn } from "@/lib/utils";
 import type {
   CampaignFaction,
   CampaignLocation,
+  DiscoveredDocument,
   NpcComposite,
   SessionEntry,
   SessionQuest,
@@ -92,7 +104,6 @@ type TimelineItem =
 export function DiaryHub() {
   const { campaign, member, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
-  const themeId = useThemeId();
 
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
   const [eventLimit, setEventLimit] = useState(40);
@@ -100,12 +111,14 @@ export function DiaryHub() {
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
+  const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"timeline" | "moments">("timeline");
+  const [recapOpen, setRecapOpen] = useState(false);
 
   const [search, setSearch] = useState("");
   const [eraFilter, setEraFilter] = useState<string>("all");
-  const [kindFilter, setKindFilter] = useState<"all" | "session" | "event">("all");
+  const [kindFilter, setKindFilter] = useState<"all" | "session" | "event" | "secret">("all");
   const [onlyActiveQuests, setOnlyActiveQuests] = useState(false);
   const [sortNewestFirst, setSortNewestFirst] = useState(true);
 
@@ -168,14 +181,16 @@ export function DiaryHub() {
     const u3 = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
     const u4 = subscribeCampaignFactions(campaign.id, isStoryteller, setFactions);
     const u5 = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
+    const u6 = subscribeCampaignDocuments(campaign.id, isStoryteller, member.uid, setDocuments);
     return () => {
       u1();
 
       u3();
       u4();
       u5();
+      u6();
     };
-  }, [campaign.id, isStoryteller, pushToast]);
+  }, [campaign.id, isStoryteller, member.uid, pushToast]);
 
   useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, setEvents,
     err => pushToast({title:"Erro ao carregar eventos", description:formatFirebaseError(err), variant:"error"}), eventLimit),
@@ -205,8 +220,9 @@ export function DiaryHub() {
     const q = search.trim().toLowerCase();
     const items: TimelineItem[] = [];
 
-    if (kindFilter === "all" || kindFilter === "session") {
+    if (kindFilter === "all" || kindFilter === "session" || kindFilter === "secret") {
       for (const s of sessions) {
+        if (kindFilter === "secret" && s.isPublished) continue;
         const era = s.era?.trim() || "Sessões da Mesa";
         if (eraFilter !== "all" && era !== eraFilter) continue;
         if (
@@ -229,8 +245,9 @@ export function DiaryHub() {
       }
     }
 
-    if (kindFilter === "all" || kindFilter === "event") {
+    if (kindFilter === "all" || kindFilter === "event" || kindFilter === "secret") {
       for (const ev of events) {
+        if (kindFilter === "secret" && ev.isVisible) continue;
         if (onlyActiveQuests) continue;
         const era = ev.era?.trim() || "Cronologia";
         if (eraFilter !== "all" && era !== eraFilter) continue;
@@ -249,6 +266,11 @@ export function DiaryHub() {
     items.sort((a, b) => (sortNewestFirst ? b.sortKey - a.sortKey : a.sortKey - b.sortKey));
     return items;
   }, [sessions, events, kindFilter, eraFilter, onlyActiveQuests, search, sortNewestFirst]);
+
+  const latestRecap = useMemo(
+    () => buildLastSessionRecap(sessions, isStoryteller),
+    [sessions, isStoryteller]
+  );
 
   const openCreateSession = () => {
     const nextNum =
@@ -475,26 +497,40 @@ export function DiaryHub() {
           { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões" },
           { value: events.length, label: events.length === 1 ? "Evento" : "Eventos" },
         ]}
-        actions={isStoryteller ? (
+        actions={
           <>
-            <button
-              type="button"
-              onClick={openCreateEvent}
-              className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
-            >
-              <Clock className="h-4 w-4 text-amber-400" />
-              Novo Evento In-Game
-            </button>
-            <button
-              type="button"
-              onClick={openCreateSession}
-              className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-            >
-              <Plus className="h-4 w-4" />
-              Nova Sessão
-            </button>
+            {latestRecap ? (
+              <button
+                type="button"
+                onClick={() => setRecapOpen(true)}
+                className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                <Play className="h-3.5 w-3.5 text-[var(--hub-accent,var(--accent))]" />
+                Recap da Última Sessão
+              </button>
+            ) : null}
+            {isStoryteller ? (
+              <>
+                <button
+                  type="button"
+                  onClick={openCreateEvent}
+                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+                >
+                  <Clock className="h-4 w-4 text-amber-400" />
+                  Novo Evento In-Game
+                </button>
+                <button
+                  type="button"
+                  onClick={openCreateSession}
+                  className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+                >
+                  <Plus className="h-4 w-4" />
+                  Nova Sessão
+                </button>
+              </>
+            ) : null}
           </>
-        ) : null}
+        }
       />
 
       {/* Filters & Facets */}
@@ -531,7 +567,8 @@ export function DiaryHub() {
               [
                 { id: "all", label: "Tudo" },
                 { id: "session", label: "Sessões" },
-                { id: "event", label: "Eventos In-Game" },
+                { id: "event", label: "Marcos & Eventos" },
+                ...(isStoryteller ? [{ id: "secret", label: "Só Mestre" } as const] : []),
               ] as const
             ).map((k) => (
               <button
@@ -629,25 +666,38 @@ export function DiaryHub() {
             </div>
           </RpgPanel>
         ) : null}
-        <div className="relative space-y-5 border-l-2 border-[var(--border)] pl-5 sm:pl-7">
+        <div className="chronicle-timeline-rail relative space-y-5 pl-5 sm:pl-7">
           {combinedTimeline.map((item) => {
             const showEraBanner = item.era !== lastRenderedEra;
             lastRenderedEra = item.era;
 
             if (item.kind === "session") {
               const entry = item.data;
+              const nodeMeta = classifyTimelineNode("session", entry.isPublished);
               const linkedNpcs = (entry.linkedNpcIds ?? [])
                 .map((id) => npcMap.get(id))
                 .filter((x): x is NpcComposite => Boolean(x));
               const linkedLocs = (entry.linkedLocationIds ?? [])
                 .map((id) => locationMap.get(id))
                 .filter((x): x is CampaignLocation => Boolean(x));
+              const linkedDocs = findRelatedDocumentsForTimeline(
+                `${entry.title} ${entry.summary}`,
+                [
+                  `sessao-${String(entry.sessionNumber).padStart(2, "0")}`,
+                  `sessão ${entry.sessionNumber}`,
+                  `#${entry.sessionNumber}`,
+                  ...linkedNpcs.map((n) => n.name),
+                  ...linkedLocs.map((l) => l.name),
+                ],
+                documents,
+                isStoryteller
+              );
 
               return (
                 <div key={`session-${entry.id}`} className="cv-card space-y-4">
                   {showEraBanner ? <EraBanner era={item.era} /> : null}
                   <TimelineHead
-                    theme={themeId}
+                    variant={nodeMeta.variant}
                     date={entry.inGameDate || entry.realDate}
                     label={`Sessão ${String(entry.sessionNumber).padStart(2, "0")}`}
                   />
@@ -655,9 +705,7 @@ export function DiaryHub() {
                     as="article"
                     dossierLabel={`SESSÃO #${String(entry.sessionNumber).padStart(2, "0")}`}
                     className={cn(
-                      entry.isPublished
-                        ? ""
-                        : "border-dashed border-amber-700/60 opacity-85"
+                      !entry.isPublished && "timeline-card--secret opacity-90"
                     )}
                   >
                     {campaign.system === "beyonders" && <CoverArt seed={entry.id} className="max-h-48" />}
@@ -748,24 +796,33 @@ export function DiaryHub() {
                       </div>
                     ) : null}
 
-                    {linkedNpcs.length > 0 || linkedLocs.length > 0 ? (
+                    {linkedLocs.length > 0 || linkedNpcs.length > 0 || linkedDocs.length > 0 ? (
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {linkedNpcs.map((n) => (
-                          <Link
-                            key={n.id}
-                            href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(n.id)}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-violet-700/40 bg-violet-950/30 px-2 py-0.5 text-[11px] text-violet-200"
-                          >
-                            <Users className="h-3 w-3" /> {n.name}
-                          </Link>
-                        ))}
                         {linkedLocs.map((l) => (
                           <Link
                             key={l.id}
                             href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(l.id)}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-cyan-700/40 bg-cyan-950/30 px-2 py-0.5 text-[11px] text-cyan-200"
+                            className="timeline-chip"
                           >
-                            <MapPin className="h-3 w-3" /> {l.name}
+                            <MapPin className="h-3 w-3 text-[var(--hub-accent-2,var(--accent-muted))]" /> {l.name}
+                          </Link>
+                        ))}
+                        {linkedNpcs.map((n) => (
+                          <Link
+                            key={n.id}
+                            href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(n.id)}`}
+                            className="timeline-chip"
+                          >
+                            <Users className="h-3 w-3 text-[var(--hub-accent,var(--accent))]" /> {n.name}
+                          </Link>
+                        ))}
+                        {linkedDocs.map((d) => (
+                          <Link
+                            key={d.id}
+                            href={`/c/${campaign.id}/documents?selected=${encodeURIComponent(d.id)}`}
+                            className="timeline-chip"
+                          >
+                            <FileText className="h-3 w-3 text-[var(--hub-accent,var(--accent))]" /> {d.title}
                           </Link>
                         ))}
                       </div>
@@ -811,6 +868,7 @@ export function DiaryHub() {
             // Timeline In-Game Event Card
             const ev = item.data;
             const evMeta = EVENT_TYPE_META[ev.eventType] ?? EVENT_TYPE_META.milestone;
+            const evNode = classifyTimelineNode("event", ev.isVisible);
             const evNpcs = (ev.linkedNpcIds ?? [])
               .map((id) => npcMap.get(id))
               .filter((x): x is NpcComposite => Boolean(x));
@@ -820,18 +878,27 @@ export function DiaryHub() {
             const evLocs = (ev.linkedLocationIds ?? [])
               .map((id) => locationMap.get(id))
               .filter((x): x is CampaignLocation => Boolean(x));
+            const evDocs = findRelatedDocumentsForTimeline(
+              `${ev.title} ${ev.summary}`,
+              [
+                ev.evidenceObject ?? "",
+                ev.era,
+                ...evNpcs.map((n) => n.name),
+                ...evLocs.map((l) => l.name),
+              ],
+              documents,
+              isStoryteller
+            );
 
             return (
               <div key={`event-${ev.id}`} className="cv-card space-y-4">
                 {showEraBanner ? <EraBanner era={item.era} /> : null}
-                <TimelineHead theme={themeId} date={ev.inGameDate} label={evMeta.label} />
+                <TimelineHead variant={evNode.variant} date={ev.inGameDate} label={evMeta.label} />
                 <RpgPanel
                   as="article"
                   dossierLabel={evMeta.label.toUpperCase()}
                   className={cn(
-                    ev.isVisible
-                      ? ""
-                      : "border-dashed border-amber-700/60 opacity-85"
+                    !ev.isVisible && "timeline-card--secret opacity-90"
                   )}
                 >
                   <div className="p-4">
@@ -921,33 +988,42 @@ export function DiaryHub() {
                     </div>
                   ) : null}
 
-                  {evNpcs.length > 0 || evFactions.length > 0 || evLocs.length > 0 ? (
+                  {evNpcs.length > 0 || evFactions.length > 0 || evLocs.length > 0 || evDocs.length > 0 ? (
                     <div className="mt-3 flex flex-wrap gap-1.5">
+                      {evLocs.map((l) => (
+                        <Link
+                          key={l.id}
+                          href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(l.id)}`}
+                          className="timeline-chip"
+                        >
+                          <MapPin className="h-3 w-3 text-[var(--hub-accent-2,var(--accent-muted))]" /> {l.name}
+                        </Link>
+                      ))}
                       {evNpcs.map((n) => (
                         <Link
                           key={n.id}
                           href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(n.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-violet-700/40 bg-violet-950/30 px-2 py-0.5 text-[11px] text-violet-200"
+                          className="timeline-chip"
                         >
-                          <Users className="h-3 w-3" /> {n.name}
+                          <Users className="h-3 w-3 text-[var(--hub-accent,var(--accent))]" /> {n.name}
                         </Link>
                       ))}
                       {evFactions.map((f) => (
                         <Link
                           key={f.id}
                           href={`/c/${campaign.id}/factions?selected=${encodeURIComponent(f.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-amber-700/40 bg-amber-950/30 px-2 py-0.5 text-[11px] text-amber-200"
+                          className="timeline-chip"
                         >
-                          <Building2 className="h-3 w-3" /> {f.name}
+                          <Building2 className="h-3 w-3 text-[var(--hub-accent-2,var(--accent-muted))]" /> {f.name}
                         </Link>
                       ))}
-                      {evLocs.map((l) => (
+                      {evDocs.map((d) => (
                         <Link
-                          key={l.id}
-                          href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(l.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-700/40 bg-cyan-950/30 px-2 py-0.5 text-[11px] text-cyan-200"
+                          key={d.id}
+                          href={`/c/${campaign.id}/documents?selected=${encodeURIComponent(d.id)}`}
+                          className="timeline-chip"
                         >
-                          <MapPin className="h-3 w-3" /> {l.name}
+                          <FileText className="h-3 w-3 text-[var(--hub-accent,var(--accent))]" /> {d.title}
                         </Link>
                       ))}
                     </div>
@@ -1294,6 +1370,21 @@ export function DiaryHub() {
         </Modal>
       ) : null}
 
+      {/* Session Recap Modal */}
+      {recapOpen ? (
+        <SessionRecapModal
+          open={recapOpen}
+          onClose={() => setRecapOpen(false)}
+          campaignId={campaign.id}
+          campaignName={campaign.name}
+          sessions={sessions}
+          npcs={npcs}
+          locations={locations}
+          documents={documents}
+          isStoryteller={isStoryteller}
+        />
+      ) : null}
+
       {/* Storyteller Secret Modal */}
       {secretTarget ? (
         <Modal
@@ -1324,23 +1415,29 @@ function EraBanner({ era }: { era: string }) {
 }
 
 function TimelineHead({
-  theme,
+  variant,
   date,
   label,
 }: {
-  theme: string;
+  variant: TimelineNodeVariant;
   date?: string | null;
   label: string;
 }) {
-  const isEcdise = theme === "terminal-ecdise";
-  const shape = isEcdise
-    ? "-left-[29px] sm:-left-[37px] h-2 w-4 bg-[var(--accent-primary)]"
-    : theme === "victorian-occult"
-      ? "-left-[28px] sm:-left-[36px] h-3.5 w-3.5 rotate-45 border-2 border-[var(--accent-primary)] bg-[var(--bg-base)]"
-      : "-left-[28px] sm:-left-[36px] h-3.5 w-3.5 rotate-45 border-2 border-[var(--bg-base)] bg-[var(--accent-primary)]";
   return (
     <div className="relative flex flex-wrap items-baseline gap-x-3">
-      <span className={`absolute top-2 ${shape}`} aria-hidden="true" />
+      {variant === "secret" ? (
+        <span className="timeline-marker timeline-marker--secret" aria-hidden="true">
+          <Lock className="h-2.5 w-2.5" />
+        </span>
+      ) : (
+        <span
+          className={cn(
+            "timeline-marker",
+            variant === "session" ? "timeline-marker--session" : "timeline-marker--milestone"
+          )}
+          aria-hidden="true"
+        />
+      )}
       <span className="font-display text-xl font-semibold text-[var(--text-primary)]">
         {date || label}
       </span>

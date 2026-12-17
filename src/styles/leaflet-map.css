@@ -470,9 +470,14 @@
 /* ==========================================================================
    Peles por Sistema da Campanha + Radar de Pin + Hachura de Zonas + Névoa
    ========================================================================== */
+.chronicle-map .map-floating-panel {
+  border-color: var(--hub-border, var(--border));
+  border-radius: var(--hub-radius, var(--radius-card));
+}
+
 .chronicle-map[data-campaign-system="ordem_paranormal"] .map-floating-panel {
-  border-radius: 2px;
-  border-top: 2px solid var(--accent);
+  border-radius: var(--hub-radius, 0px);
+  border-top: 2px solid var(--hub-accent, var(--accent));
   backdrop-filter: blur(10px);
 }
 

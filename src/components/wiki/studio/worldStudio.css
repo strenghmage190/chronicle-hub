@@ -23,3 +23,148 @@
 .world-create label :is(input, select) { margin-top: .25rem; }
 
 .world-studio .world-search input { padding-left: 2rem; }
+
+/* ==========================================================================
+   WIKI VIVA — Fichários, Status, Mapa Direto & Cofre de Segredos
+   ========================================================================== */
+.wiki-index-card {
+  border-radius: var(--hub-radius, 8px);
+  border: 1px solid transparent;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.wiki-index-card[data-selected="true"] {
+  border-color: var(--hub-accent, var(--accent));
+  background: color-mix(in srgb, var(--hub-accent, var(--accent)) 10%, var(--hub-surface, var(--bg-surface)));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wiki-index-card:hover {
+    border-color: var(--hub-border, var(--border));
+    background: color-mix(in srgb, var(--hub-surface, var(--bg-surface)) 78%, transparent);
+  }
+}
+
+.wiki-portrait--dead {
+  position: relative;
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+
+.wiki-portrait--dead::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    rgba(239, 68, 68, 0.55) 50%,
+    transparent calc(50% + 1px)
+  );
+}
+
+.wiki-name--dead {
+  text-decoration: line-through;
+  opacity: 0.74;
+}
+
+.wiki-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: var(--hub-radius, 9999px);
+  border: 1px solid var(--hub-border, var(--border));
+  padding: 0.1rem 0.45rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wiki-pill--alive,
+.wiki-pill--ally {
+  border-color: rgba(45, 212, 191, 0.4);
+  background: rgba(19, 78, 74, 0.35);
+  color: #99f6e4;
+}
+
+.wiki-pill--dead,
+.wiki-pill--hostile {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.4);
+  color: #fecaca;
+}
+
+.wiki-pill--missing,
+.wiki-pill--tense {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(120, 53, 15, 0.38);
+  color: #fde68a;
+}
+
+.wiki-pill--neutral {
+  border-color: var(--hub-border, var(--border));
+  background: color-mix(in srgb, var(--hub-surface, var(--bg-surface)) 80%, transparent);
+  color: var(--text-secondary);
+}
+
+.wiki-map-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: var(--hub-radius, 6px);
+  border: 1px solid var(--hub-border, var(--border));
+  background: var(--hub-surface, var(--bg-surface));
+  padding: 0.25rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--hub-accent-2, var(--accent-muted));
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wiki-map-shortcut:hover {
+    border-color: var(--hub-accent, var(--accent));
+    color: var(--text-primary);
+  }
+}
+
+.wiki-public-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hub-border, var(--border));
+  padding-bottom: 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.wiki-secrets-vault {
+  border-radius: var(--hub-radius, 12px);
+  border: 1px dashed rgba(245, 158, 11, 0.45);
+  background: color-mix(in srgb, var(--hub-surface, var(--bg-surface)) 88%, rgba(24, 18, 10, 0.4));
+  padding: 1rem;
+}
+
+.wiki-secrets-redacted {
+  border-radius: var(--hub-radius, 12px);
+  border: 1px solid var(--hub-border, var(--border));
+  background: color-mix(in srgb, var(--hub-bg, var(--bg-base)) 90%, transparent);
+  padding: 1rem 1.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wiki-index-card,
+  .wiki-map-shortcut {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .wiki-index-card,
+[data-fx="off"] .wiki-map-shortcut {
+  transition: none;
+}

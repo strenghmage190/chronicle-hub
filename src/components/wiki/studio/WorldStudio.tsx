@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { LoadingRows } from "@/components/layout/SectionLoading";
 import { useContext, useCallback, useEffect, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Eye, EyeOff, Lock, Plus, ShieldAlert } from "lucide-react";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
+import { preserveInternalStandingTag, stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
 
 import type { ForgeSeed } from "./EnemyForgeWizard";
 
@@ -60,6 +61,32 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const [busy,setBusy]=useState(false);
   const [forge,setForge]=useState<ForgeSeed | true | null>(null);
   const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate}|null>(null);
+  const [screenShareMode, setScreenShareMode] = useState(false);
+
+  useEffect(() => {
+    if (!gm) {
+      setScreenShareMode(false);
+      return;
+    }
+    try {
+      const saved = window.sessionStorage.getItem(`chronicle:gm-screen-share:${campaign.id}`);
+      if (saved === "1") setScreenShareMode(true);
+    } catch {
+      // ignore storage errors
+    }
+  }, [campaign.id, gm]);
+
+  const toggleScreenShare = useCallback(() => {
+    setScreenShareMode((prev) => {
+      const next = !prev;
+      try {
+        window.sessionStorage.setItem(`chronicle:gm-screen-share:${campaign.id}`, next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, [campaign.id]);
   const source:Article|undefined=world.articles[kind].find(x=>x.id===selected);
   const edit=gm && !!editor && editor.id===selected;
   const dirty=edit && Object.keys(editor.patch).length>0;
@@ -150,7 +177,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   } : undefined;
   const list = status === "loading" ? <LoadingRows label="Carregando registros…"/> :
     status === "error" ? <p role="alert">Não foi possível carregar os registros.</p> :
-    <WorldIndex kind={kind} world={world} gm={gm} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
+    <WorldIndex kind={kind} world={world} gm={gm} campaignId={campaign.id} screenShareMode={screenShareMode} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
   const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
   const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");
   const records: Article[] = world.articles[kind];
@@ -188,21 +215,74 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       {kind==="location" && <nav aria-label="Caminho do local" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
         {getLocationAncestors(world.locations,a.id).map(l=><button type="button" className="hover:text-[var(--accent)]" key={l.id} onClick={()=>select(l.id)}>{l.name} ›</button>)}<span className="font-medium text-[var(--text-primary)]">{a.name}</span></nav>}
       <EntityCoverHeader coverSeed={campaign.system === "beyonders" ? a.id : undefined} title={a.name} avatarUrl={a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
-        subtitle={a[subtitleKey] ?? a.district} tags={a.tags} badges={<FogSeal state={fog}/>} dead={a.status==="dead"}
+        subtitle={a[subtitleKey] ?? a.district} tags={stripInternalWikiTags(a.tags)} badges={<FogSeal state={fog}/>} dead={a.status==="dead"}
         canEdit={gm} editMode={edit} onToggleEditMode={next=>{
           if(next && !edit) setEditor({id:a.id,patch:{}}); else if(!next && discard()) setEditor(null);
         }} onTitle={name=>change({name})} onAvatar={v=>change({[avatarKey]:v})} onCover={coverUrl=>change({coverUrl})}
         subtitleLabel={kind==="npc" ? "Frase marcante" : "Lema"} onSubtitle={kind==="location" ? undefined : v=>change({[subtitleKey]:v})}
-        onTags={tags=>change({tags})} onDelete={remove}
+        onTags={tags=>change({tags:preserveInternalStandingTag(a.tags, tags)})} onDelete={remove}
         onSpotlight={spotlight && (()=>void spotlight(a[avatarKey] ?? a.coverUrl ?? null,a[subtitleKey] ?? "",a.publicBio || a.philosophy || a.description))}
         extraActions={edit && <button type="button" className="btn-accent" disabled={!dirty || !a.name.trim()} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button>}/>
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
         <main className="min-w-0 space-y-5">
-          {gm && kind==="npc" && <NpcEnemyStatblockPanel key={a.id} campaign={campaign.id} npc={a.id} name={a.name} system={system} legacy={!!(a.quickStats || a.systemProfile?.["VD ou NEX"])}/>}
+          {gm ? (
+            <div className="wiki-public-banner">
+              <span>Conteúdo Público</span>
+              {screenShareMode ? (
+                <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  Tela compartilhada ativa
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           <WorldNarrative key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight}/>
           {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
             {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
-          {gm && <SecretNotesPanel campaignId={campaign.id} entityType={kind} entityId={a.id} entityTitle={a.name}/>}
+          {gm && (
+            screenShareMode ? (
+              <section className="wiki-secrets-redacted flex flex-wrap items-center justify-between gap-3" aria-label="Segredos ocultos">
+                <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
+                  <Lock className="h-4 w-4 shrink-0 text-amber-300" />
+                  <div>
+                    <p className="font-semibold text-[var(--text-primary)]">
+                      Segredos do Mestre ocultos (Modo Tela Compartilhada)
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Notas privadas e ficha de ameaça protegidas contra spoilers.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleScreenShare}
+                  className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  Mostrar Segredos
+                </button>
+              </section>
+            ) : (
+              <section className="wiki-secrets-vault space-y-4" aria-label="Segredos do Mestre">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2.5">
+                  <span className="font-mono-num inline-flex items-center gap-1.5 rounded bg-amber-950/70 px-2 py-0.5 text-[11px] font-bold tracking-wider text-amber-200 uppercase">
+                    <Lock className="h-3 w-3" />
+                    Apenas Mestre
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleScreenShare}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <EyeOff className="h-3.5 w-3.5" />
+                    Ocultar Segredos
+                  </button>
+                </div>
+                {kind==="npc" && <NpcEnemyStatblockPanel key={a.id} campaign={campaign.id} npc={a.id} name={a.name} system={system} legacy={!!(a.quickStats || a.systemProfile?.["VD ou NEX"])}/>}
+                <SecretNotesPanel campaignId={campaign.id} entityType={kind} entityId={a.id} entityTitle={a.name}/>
+              </section>
+            )
+          )}
         </main>
         <div className="min-w-0 space-y-4"><WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>
           <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
@@ -215,8 +295,23 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       <div><h1 className="font-display text-3xl">{title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
       </div>
-      <div className="flex flex-wrap gap-2">{gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}
-      {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}</div>
+      <div className="flex flex-wrap gap-2">
+        {gm && (
+          <button
+            type="button"
+            aria-pressed={screenShareMode}
+            onClick={toggleScreenShare}
+            className={`btn-ghost-glass inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold ${
+              screenShareMode ? "border-amber-400/60 bg-amber-950/35 text-amber-200" : ""
+            }`}
+          >
+            {screenShareMode ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+            {screenShareMode ? "Modo Tela Compartilhada: ON" : "Ocultar Segredos"}
+          </button>
+        )}
+        {gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}
+        {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}
+      </div>
     </header>
     {gm && forge && <EnemyForgeWizard seed={forge===true?undefined:forge} campaign={campaign.id} system={system} onClose={()=>setForge(null)} onSaved={id=>{setForge(null);if(kind==="npc"){navigate(id);}else router.push(base+"/npcs?selected="+id);}}/>}
     {gm && creation && <WorldCreateModal initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}

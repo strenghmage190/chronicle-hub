@@ -4,17 +4,19 @@
 
 .relations-board-canvas {
   --board-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  background-color: var(--bg-surface);
+  border-radius: var(--hub-radius, var(--radius-card));
+  background-color: var(--hub-surface, var(--bg-surface));
+  border-color: var(--hub-border, var(--border));
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--border) 28%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--border) 28%, transparent) 1px, transparent 1px),
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border) 60%, transparent) 1px, transparent 0);
+    linear-gradient(to right, color-mix(in srgb, var(--hub-border, var(--border)) 30%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--hub-border, var(--border)) 30%, transparent) 1px, transparent 1px),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--hub-border, var(--border)) 60%, transparent) 1px, transparent 0);
   background-size: 96px 96px, 96px 96px, 24px 24px;
 }
 
 .relations-board-canvas[data-campaign-system="ordem_paranormal"] {
-  border-radius: 2px;
-  border-top: 2px solid var(--accent);
+  border-radius: var(--hub-radius, 0px);
+  border-top: 2px solid var(--hub-accent, var(--accent));
 }
 
 .relations-board-canvas[data-campaign-system="beyonders"] {

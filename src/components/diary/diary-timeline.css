@@ -1,0 +1,109 @@
+/* ==========================================================================
+   A CRÔNICA VIVA — Timeline & Sessões + Recap Cinematográfico
+   Herda automaticamente as variáveis --hub-* de [data-system].
+   ========================================================================== */
+
+.chronicle-timeline-rail {
+  border-left: 2px solid var(--hub-border, var(--border));
+}
+
+.timeline-marker {
+  position: absolute;
+  top: 0.45rem;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.timeline-marker--session {
+  left: -1.875rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  border: 2px solid var(--hub-bg, var(--bg-base));
+  background: var(--hub-accent, var(--accent));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hub-accent, var(--accent)) 24%, transparent);
+}
+
+.timeline-marker--milestone {
+  left: -1.8125rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  transform: rotate(45deg);
+  border: 2px solid var(--hub-accent-2, var(--accent-muted));
+  background: var(--hub-bg, var(--bg-base));
+}
+
+.timeline-marker--secret {
+  left: -1.9375rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: var(--hub-radius, 3px);
+  border: 1px dashed rgba(245, 158, 11, 0.72);
+  background: rgba(24, 18, 10, 0.94);
+  color: #fbbf24;
+}
+
+@media (min-width: 640px) {
+  .timeline-marker--session {
+    left: -2.375rem;
+  }
+
+  .timeline-marker--milestone {
+    left: -2.3125rem;
+  }
+
+  .timeline-marker--secret {
+    left: -2.4375rem;
+  }
+}
+
+.timeline-card--secret {
+  border-style: dashed;
+  border-color: rgba(245, 158, 11, 0.48);
+  background: color-mix(in srgb, var(--hub-surface, var(--bg-surface)) 86%, rgba(120, 53, 15, 0.25));
+}
+
+.timeline-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: var(--hub-radius, 6px);
+  border: 1px solid var(--hub-border, var(--border));
+  background: color-mix(in srgb, var(--hub-surface, var(--bg-surface)) 82%, transparent);
+  padding: 0.22rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .timeline-chip:hover {
+    border-color: var(--hub-accent, var(--accent));
+    background: color-mix(in srgb, var(--hub-accent, var(--accent)) 14%, transparent);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+  }
+}
+
+.recap-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--hub-radius, var(--radius-card));
+  border: 1px solid var(--hub-border, var(--border));
+  background-color: var(--hub-bg, var(--bg-base));
+  background-image:
+    radial-gradient(ellipse 85% 55% at 50% -10%, color-mix(in srgb, var(--hub-accent, var(--accent)) 22%, transparent), transparent 72%),
+    var(--hub-texture, none);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-chip {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .timeline-chip {
+  transition: none;
+}
