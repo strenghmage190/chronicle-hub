@@ -1606,8 +1606,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
         {centerTab === "inventory" ? (
           <div className="space-y-4">
-            <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
-            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
+            <div className="ordem-dossier-panel border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
+              <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
+            </div>
+            <div className="ordem-dossier-panel space-y-2.5 border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">

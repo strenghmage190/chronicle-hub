@@ -302,27 +302,27 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
                     setShowFullBase(false);
                   }}
                   className={cn(
-                    "ordem-tactical-btn font-mono-num min-w-0 truncate whitespace-nowrap border px-1 py-1 text-[9.5px] font-semibold",
+                    "ordem-tactical-btn font-mono-num min-w-0 whitespace-nowrap border px-1.5 py-1 text-[10px] font-semibold",
                     active.key === option.key
                       ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                       : "border-[var(--border)] bg-black/30 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   )}
                 >
-                  {option.shortLabel} {option.costPe}
+                  {option.key === "Normal" ? "Base" : option.shortLabel} {option.costPe}
                 </button>
               ))}
             </div>
           ) : null}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               disabled={!canEdit}
               onClick={() => onCast(ritual, active)}
-              className="ordem-tactical-btn inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-2 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
+              className="ordem-tactical-btn inline-flex min-w-[7rem] flex-1 items-center justify-center gap-1 whitespace-nowrap border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-2 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
             >
               <Sparkles className="h-3 w-3 shrink-0 text-[var(--accent)]" />
-              {canEdit ? `Conjurar · ${active.costPe} PE` : "Rolar Ritual"}
+              {canEdit ? `Conjurar (${active.costPe} PE)` : "Rolar Ritual"}
             </button>
             {active.damage ? (
               <button

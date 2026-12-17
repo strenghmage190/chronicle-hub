@@ -500,7 +500,7 @@ export default function ArsenalDialog({
         )}
 
         {owned.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/40 p-4 text-center text-xs text-[var(--text-secondary)]">
+          <div className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/40 p-4 text-center text-xs text-[var(--text-secondary)]">
             Nenhum equipamento na ficha. Abra o <strong>Compêndio</strong> ou a{" "}
             <strong>Forja</strong> para adicionar armas e itens.
           </div>
@@ -686,7 +686,7 @@ export default function ArsenalDialog({
         {!visible.length ? (
           <p
             role="status"
-            className="rounded-xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--text-secondary)]"
+            className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--text-secondary)]"
           >
             {isOwnedView
               ? "Nenhum item da ficha corresponde à busca."
@@ -702,7 +702,7 @@ export default function ArsenalDialog({
           <div className="mt-4 flex justify-center">
             <button
               type="button"
-              className="btn-ghost-glass min-h-10 rounded-lg px-4 text-xs"
+              className="btn-ghost-glass min-h-10 rounded-[var(--radius-control)] px-4 text-xs"
               onClick={() => setLimit(limit + 24)}
             >
               Carregar mais ({visible.length - limit} restantes)
