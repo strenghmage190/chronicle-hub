@@ -29,6 +29,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.479.0",
     "next": "^15.5.29",
+    "pdf-lib": "^1.17.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-image-crop": "^11.0.10",
@@ -47,8 +48,8 @@
     "@types/react-dom": "^19.0.4",
     "eslint": "^9.22.0",
     "eslint-config-next": "^15.5.29",
-    "tailwindcss": "^4.0.15",
     "postcss": "8.5.34",
+    "tailwindcss": "^4.0.15",
     "typescript": "^5.8.2",
     "vitest": "^5.1.2"
   },
