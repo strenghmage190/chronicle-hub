@@ -35,6 +35,9 @@ export function OrdemStepAuth({
   onAvatarChange,
   onMetaChange,
 }: OrdemStepAuthProps) {
+  const hasSignature = Boolean(dossierMeta.signature?.trim());
+  const showApprovedStamp = stampedApproved || hasSignature;
+
   return (
     <div className="space-y-6">
       {/* Dados Pessoais Datilografados */}
@@ -138,7 +141,7 @@ export function OrdemStepAuth({
             </span>
             <input
               type="text"
-              value={dossierMeta.signature ?? name}
+              value={dossierMeta.signature ?? ""}
               onChange={(e) => onMetaChange("signature", e.target.value)}
               placeholder="Assinatura do Agente"
               className="ordem-signature-ink min-h-12 w-full border-b-2 border-[#141311]/45 bg-transparent px-2 py-1 text-3xl focus:border-[#8f131b] focus:outline-none"
@@ -146,7 +149,7 @@ export function OrdemStepAuth({
           </label>
         </div>
 
-        {stampedApproved ? (
+        {showApprovedStamp ? (
           <div className="ordem-approved-stamp ordem-typewriter pointer-events-none absolute right-6 top-6 rounded px-4 py-2 text-sm font-extrabold tracking-widest shadow-lg">
             APROVADO // ORDO REALITAS
           </div>

@@ -113,7 +113,13 @@ export function OrdemStepOrigins({
                 <h3 className="ordem-typewriter text-lg font-bold text-[#141311]">{selected.name}</h3>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  key={`stamp-${selected.name}`}
+                  className="ordem-origin-stamp-in ordem-typewriter rounded border border-[#8f131b] bg-[#8f131b]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#8f131b]"
+                >
+                  ORIGEM SELECIONADA
+                </span>
                 {(selected.name === "Amnésico" ? amnesicoSkills : selected.skills).map((sk) => (
                   <span
                     key={sk}
@@ -129,7 +135,12 @@ export function OrdemStepOrigins({
               {selected.summary}
             </p>
 
-            <div className="rounded border border-[#141311]/20 bg-[#e3dac9]/70 p-3">
+            <div className="relative overflow-hidden rounded border border-[#141311]/20 bg-[#e3dac9]/70 p-3">
+              <div
+                key={`redaction-${selected.name}`}
+                aria-hidden="true"
+                className="ordem-redaction-bar"
+              />
               <p className="ordem-typewriter text-xs font-bold text-[#8f131b]">
                 Poder de Origem — {selected.powerName}
               </p>
