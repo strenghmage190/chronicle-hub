@@ -3,6 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
 import { buildShapeSketchPoints } from "@/lib/map/sketchGeometry";
+import { computeZoneCentroid } from "@/lib/map/campaignMapSkin";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -1135,6 +1136,21 @@ export function LeafletMapCanvas({
               ...commonStyle,
             });
 
+      // Subtle diagonal hatch overlay inside territory zone
+      const hatchLayer =
+        zone.shape === "polygon" && zoneLatLngs.length >= 3
+          ? L.polygon(zoneLatLngs, {
+              stroke: false,
+              fillColor: safeColor,
+              fillOpacity: 0.08,
+              dashArray: "4 6",
+              interactive: false,
+            })
+          : null;
+      if (hatchLayer) {
+        hatchLayer.addTo(group);
+      }
+
       shapeLayer.bindTooltip(
         tooltipText(
           `${zone.name}${isRumorZone ? " (Rumor ?)" : ""}${!zone.isVisible ? " (Oculto)" : ""}`
@@ -1158,6 +1174,22 @@ export function LeafletMapCanvas({
         callbacksRef.current.onSelectZone(zone.id);
       });
       shapeLayer.addTo(group);
+
+      if (!isHoverOnly && zone.name) {
+        const centroid =
+          zone.shape === "polygon"
+            ? computeZoneCentroid(zone.points, zone.lat, zone.lng)
+            : ([zone.lat, zone.lng] as [number, number]);
+        L.marker(centroid, {
+          interactive: false,
+          icon: L.divIcon({
+            html: `<span class="chronicle-zone-label">${escapeHtml(zone.name)}${!zone.isVisible ? " (Oculto)" : ""}</span>`,
+            className: "",
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          }),
+        }).addTo(group);
+      }
     }
 
     if (placingMode === "polygon" && draftPolygonPoints.length > 0) {
@@ -1291,6 +1323,13 @@ export function LeafletMapCanvas({
             : isRumorPin
               ? `<span title="Rumor / Incerto" style="position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">?</span>`
               : "";
+      const radarHtml = isSelected
+        ? `<span class="chronicle-pin-radar" style="--pin-color:${renderColor};" aria-hidden="true"></span>`
+        : "";
+      const secretHtml = isSecretPin
+        ? `<span class="chronicle-pin-secret-tag">SÓ MESTRE</span>`
+        : "";
+
       const html = isRegion
         ? `
           <div style="position:relative;
@@ -1305,6 +1344,8 @@ export function LeafletMapCanvas({
             transform:translate(-50%,-50%) ${isSelected ? "scale(1.08)" : "scale(1)"};
             transition:transform 150ms ease;
           ">
+            ${radarHtml}
+            ${secretHtml}
             <span style="display:inline-flex;color:${renderColor};">${svg}</span>
             <span>${pin.label.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</span>
             ${doorBadge}
@@ -1321,7 +1362,7 @@ export function LeafletMapCanvas({
             opacity:${pinOpacity};
             transform:${isSelected ? "scale(1.15)" : isResourceMatch ? "scale(1.12)" : "scale(1)"};
             transition:transform 150ms ease;
-          ">${svg}${doorBadge}</div>
+          ">${radarHtml}${secretHtml}${svg}${doorBadge}</div>
         `;
 
       const icon = L.divIcon({
