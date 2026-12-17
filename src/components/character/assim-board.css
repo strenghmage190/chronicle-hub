@@ -890,6 +890,7 @@
 }
 .af-pulse .af-counter { margin-inline-start: auto; }
 .af-content .af-counter > button, .af-health-adjust button {
+  touch-action: manipulation;
   display: grid;
   place-items: center;
   min-height: 36px;
@@ -927,6 +928,7 @@
   display: grid;
   grid-template-columns: 4.5rem 1fr 1fr;
   gap: .4rem;
+  & small { grid-column: 1 / -1; color: #ffb5b5; }
   & button { font-size: .9rem; }
   & button:first-of-type { background: #78282a; border-color: #c45959; }
   & input[type=number] { width: 100%; }

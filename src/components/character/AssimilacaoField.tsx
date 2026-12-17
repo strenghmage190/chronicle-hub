@@ -185,6 +185,7 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
   const [adjusting, setAdjusting] = useState(false);
   const controlsId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
+  const [focusAmount, setFocusAmount] = useState(false);
   const per = getHealthPerLevel(data.instincts.potencia, data.instincts.resolucao);
   const index = Math.min(5, Math.floor(data.healthDamage / per)),
     level = ASSIMILACAO_HEALTH_LEVELS[index];
@@ -194,6 +195,7 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
   const recovery = getNaturalRecoveryAmount(data, weekly ? "week" : "rest");
   const points = Number(amount);
   const valid = Number.isInteger(points) && points > 0 && points <= per * 6;
+  const invalid = amount !== "" && !valid;
   const health = <b aria-live="polite">{left} / {6 * per} PS</b>;
   function adjust(delta: number) {
     patch(p => damage(p, p.healthDamage - delta));
@@ -213,8 +215,14 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
               lower={left ? () => adjust(-1) : undefined}
               raise={data.healthDamage ? () => adjust(1) : undefined}>
               <button ref={toggle} type="button" className="af-health-total"
-                title="Ajustar vários pontos de saúde" aria-expanded={adjusting} aria-controls={controlsId}
-                onClick={() => { setAmount(""); setAdjusting(!adjusting); }}>
+                title="Ajustar vários pontos de saúde"
+                aria-label={`${left} / ${6 * per} PS, ajustar pontos de saúde`}
+                aria-expanded={adjusting} aria-controls={adjusting ? controlsId : undefined}
+                onClick={(event) => {
+                  setFocusAmount(event.detail === 0 || window.matchMedia("(pointer: fine)").matches);
+                  setAmount("");
+                  setAdjusting(!adjusting);
+                }}>
                 {health}
               </button>
             </PointControls>
@@ -232,10 +240,16 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
             toggle.current?.focus();
           }
         }}>
-          <input autoFocus aria-label="Quantidade de pontos de saúde" type="number" inputMode="numeric"
+          <input autoFocus={focusAmount} aria-label="Quantidade de pontos de saúde"
+            aria-invalid={invalid} aria-describedby={invalid ? controlsId + "-error" : undefined} type="number" inputMode="numeric"
             min={1} max={per * 6} placeholder="PS" value={amount} onChange={e => setAmount(e.target.value)} />
           <button type="button" disabled={!valid || !left} onClick={() => adjust(-points)}>− Dano</button>
           <button type="button" disabled={!valid || !data.healthDamage} onClick={() => adjust(points)}>+ Cura</button>
+          {invalid && (
+            <small role="status" id={controlsId + "-error"}>
+              Use um número inteiro de 1 a {per * 6} PS.
+            </small>
+          )}
         </div>
       )}
       <p>

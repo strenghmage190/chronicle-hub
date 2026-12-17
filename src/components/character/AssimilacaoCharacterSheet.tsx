@@ -24,7 +24,7 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { AssimilacaoCompendiumMode } from "@/components/character/AssimilacaoCompendiumDrawer";
 
 const AssimilacaoCompendiumDrawer = dynamic(
@@ -127,6 +127,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
     characterId,
     pushToast,
   );
+  const profileId = useId();
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [pocketMode, setPocketMode] = useState(false);
   const [savingFavorite, setSavingFavorite] = useState(false);
@@ -203,6 +204,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       window.history.replaceState(window.history.state, "", location.pathname + location.search);
       if (action === "#pdf") window.print();
       else if (canEdit) {
+        setPocketMode(false);
         board.focus("identity");
         setProfileEditorOpen(true);
       }
@@ -573,10 +575,12 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
 
             <div className="grid gap-2.5 min-w-0">
               <div className="min-w-0">
-                <label className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <label htmlFor={profileId + "-name"} className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                   Nome do Infectado
                 </label>
                 <input
+                  id={profileId + "-name"}
+                  name="name"
                   type="text"
                   defaultValue={character.name}
                   onChange={(e) => {
@@ -610,10 +614,12 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                  <label htmlFor={profileId + "-geracao"} className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                     Geração
                   </label>
                   <input
+                    id={profileId + "-geracao"}
+                    name="geracao"
                     type="text"
                     value={data.geracao}
                     onChange={(e) => patchData((p) => ({ ...p, geracao: e.target.value }))}
@@ -621,10 +627,12 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                  <label htmlFor={profileId + "-xpDisponivel"} className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                     XP
                   </label>
                   <input
+                    id={profileId + "-xpDisponivel"}
+                    name="xpDisponivel"
                     type="number"
                     min={0}
                     value={data.xpDisponivel}
@@ -639,10 +647,12 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 </div>
               </div>
               <div>
-                <label className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <label htmlFor={profileId + "-refugio"} className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                   Refúgio
                 </label>
                 <input
+                  id={profileId + "-refugio"}
+                  name="refugio"
                   type="text"
                   value={data.refugio}
                   placeholder="Refúgio"
@@ -651,10 +661,12 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 />
               </div>
               <div>
-                <label className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <label htmlFor={profileId + "-eventoMarcante"} className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                   Origem 1 — Evento Marcante
                 </label>
                 <input
+                  id={profileId + "-eventoMarcante"}
+                  name="eventoMarcante"
                   type="text"
                   value={data.eventoMarcante}
                   placeholder="Ex.: Sobreviveu ao incêndio do abrigo..."
@@ -663,10 +675,12 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 />
               </div>
               <div>
-                <label className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <label htmlFor={profileId + "-ocupacao"} className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                   Origem 2 — Ocupação
                 </label>
                 <input
+                  id={profileId + "-ocupacao"}
+                  name="ocupacao"
                   type="text"
                   value={data.ocupacao}
                   placeholder="Ex.: Socorrista, Mecânico, Batedora..."
@@ -1449,7 +1463,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                   aria-pressed={profileEditorOpen}
                   onClick={() => {
                     setProfileEditorOpen(!profileEditorOpen);
-                    if (!profileEditorOpen) board.focus("identity");
+                    if (!profileEditorOpen) {
+                      setPocketMode(false);
+                      board.focus("identity");
+                    }
                   }}
                 >
                   {profileEditorOpen ? "Concluir" : "Editar"}
@@ -1469,7 +1486,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               {!memorial && (
                 <button
                   type="button"
-                  onClick={() => setPocketMode((open) => !open)}
+                  onClick={() => {
+                    setProfileEditorOpen(false);
+                    setPocketMode((open) => !open);
+                  }}
                   aria-label={pocketMode ? "Ficha completa" : "Ficha de Bolso"}
                   aria-pressed={pocketMode}
                   className="af-pocket-toggle btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold lg:hidden"
