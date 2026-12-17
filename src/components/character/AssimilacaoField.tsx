@@ -14,7 +14,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AssimDie } from "../dice/assimilacao/AssimDie";
 import { InstinctArt } from "./wizard/AssimilacaoScenes";
 import { Package, Pencil, Check, Brain, Wrench, Zap } from "lucide-react";
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 import {
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
@@ -165,9 +165,26 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
   );
 }
 
+function PointControls({ label, lower, raise, children }: {
+  label: string;
+  lower?: () => void;
+  raise?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div role="group" aria-label={label} className="af-counter">
+      <button type="button" disabled={!lower} onClick={lower} aria-label={"Diminuir " + label} title={"Diminuir " + label}>−</button>
+      {children}
+      <button type="button" disabled={!raise} onClick={raise} aria-label={"Aumentar " + label} title={"Aumentar " + label}>+</button>
+    </div>
+  );
+}
+
 export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => void }) {
-  const [amount, setAmount] = useState(1);
-  const [hit, markHit] = useState(0);
+  const [amount, setAmount] = useState("");
+  const [adjusting, setAdjusting] = useState(false);
+  const controlsId = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
   const per = getHealthPerLevel(data.instincts.potencia, data.instincts.resolucao);
   const index = Math.min(5, Math.floor(data.healthDamage / per)),
     level = ASSIMILACAO_HEALTH_LEVELS[index];
@@ -175,19 +192,52 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
   const effective = Math.min(6, level.level + (data.treatment ?? 0)),
     weekly = effective <= 4;
   const recovery = getNaturalRecoveryAmount(data, weekly ? "week" : "rest");
+  const points = Number(amount);
+  const valid = Number.isInteger(points) && points > 0 && points <= per * 6;
+  const health = <b aria-live="polite">{left} / {6 * per} PS</b>;
+  function adjust(delta: number) {
+    patch(p => damage(p, p.healthDamage - delta));
+    if (adjusting) {
+      setAdjusting(false);
+      setAmount("");
+      toggle.current?.focus({ preventScroll: true });
+    }
+  }
   return (
-    <div className="af-health" data-impact={hit || undefined} data-band={index < 2 ? "healthy" : index < 4 ? "hurt" : "critical"}>
+    <div className="af-health" data-band={index < 2 ? "healthy" : index < 4 ? "hurt" : "critical"}>
       <div className="af-pulse">
         <div>
           <strong>{left ? level.label : "Saúde esgotada"}</strong>
-          <b>
-            {left} / {6 * per} PS
-          </b>
+          {canEdit ? (
+            <PointControls label="saúde"
+              lower={left ? () => adjust(-1) : undefined}
+              raise={data.healthDamage ? () => adjust(1) : undefined}>
+              <button ref={toggle} type="button" className="af-health-total"
+                title="Ajustar vários pontos de saúde" aria-expanded={adjusting} aria-controls={controlsId}
+                onClick={() => { setAmount(""); setAdjusting(!adjusting); }}>
+                {health}
+              </button>
+            </PointControls>
+          ) : health}
         </div>
         <svg viewBox="0 0 360 44" preserveAspectRatio="none" aria-hidden>
           <path d="M0 25H50l6-6 6 6h17l7 10 7-32 9 38 6-16h22l9-9 9 9h75l7-4 7 4h14l6 10 7-32 9 38 6-16h23l8-9 9 9h41" />
         </svg>
       </div>
+      {canEdit && adjusting && (
+        <div className="af-health-adjust no-print" id={controlsId} onKeyDown={e => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            setAdjusting(false);
+            toggle.current?.focus();
+          }
+        }}>
+          <input autoFocus aria-label="Quantidade de pontos de saúde" type="number" inputMode="numeric"
+            min={1} max={per * 6} placeholder="PS" value={amount} onChange={e => setAmount(e.target.value)} />
+          <button type="button" disabled={!valid || !left} onClick={() => adjust(-points)}>− Dano</button>
+          <button type="button" disabled={!valid || !data.healthDamage} onClick={() => adjust(points)}>+ Cura</button>
+        </div>
+      )}
       <p>
         {level.level === 2
           ? "−2 Sucessos. Gaste 1 ponto de Determinação para agir."
@@ -203,49 +253,35 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
         onDamage={(value) => patch((p) => damage(p, value))}
       />
       <div className="af-care af-row">
-        <input
-          className="no-print"
-          aria-label="Quantidade de dano"
-          type="number"
-          min={1}
-          max={per * 6}
-          value={amount}
-          onChange={(e) => setAmount(Math.min(per * 6, Math.max(1, Math.trunc(+e.target.value))))}
-        />
-        <button disabled={!canEdit || !left} onClick={() => {
-          markHit(n => n === 1 ? 2 : 1);
-          patch((p) => damage(p, p.healthDamage + amount));
-        }}>
-          Sofrer dano
-        </button>
-        <button
-          disabled={!canEdit || !data.healthDamage}
-          onClick={() => patch((p) => damage(p, p.healthDamage - 1))}
-        >
-          Curar 1
-        </button>
-        <select
-          aria-label="Tratamento médico"
-          title="Tratamento médico"
-          disabled={!canEdit || !data.healthDamage}
-          value={data.treatment ?? 0}
-          onChange={(e) => patch((p) => ({ ...p, treatment: +e.target.value }))}
-        >
-          {Array.from({ length: 6 }, (_, n) => (
-            <option key={n} value={n}>
-              {n ? "+" + n + " para recuperação" : "Sem tratamento"}
-            </option>
-          ))}
-        </select>
+        <small>
+          {effective < 3 ? "Sem recuperação natural" : weekly ? "Repouso semanal" : "Repouso completo"} · {per} PS por nível
+        </small>
+        {data.healthDamage > 0 && (
+          <>
+            <select
+              aria-label="Tratamento médico"
+              title="Tratamento médico"
+              disabled={!canEdit}
+              value={data.treatment ?? 0}
+              onChange={(e) => patch((p) => ({ ...p, treatment: +e.target.value }))}
+            >
+              {Array.from({ length: 6 }, (_, n) => (
+                <option key={n} value={n}>
+                  {n ? "+" + n + " para recuperação" : "Sem tratamento"}
+                </option>
+              ))}
+            </select>
 
-        <button
-          disabled={!canEdit || !recovery}
-          onClick={() =>
-            patch((p) => damage(p, p.healthDamage - getNaturalRecoveryAmount(p, weekly ? "week" : "rest")))
-          }
-        >
-          Recuperar +{recovery} PS
-        </button>
+            <button
+              disabled={!canEdit || !recovery}
+              onClick={() =>
+                patch((p) => damage(p, p.healthDamage - getNaturalRecoveryAmount(p, weekly ? "week" : "rest")))
+              }
+            >
+              Recuperar +{recovery} PS
+            </button>
+          </>
+        )}
         <button
           disabled={!canEdit}
           title="Recupera Determinação e Saúde elegível em boas condições"
@@ -254,10 +290,6 @@ export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => vo
           Repouso de 8&nbsp;h
         </button>
       </div>
-      <small>
-        {effective < 3 ? "Sem recuperação natural" : weekly ? "Repouso semanal" : "Repouso completo"} · {per} PS
-        por nível
-      </small>
     </div>
   );
 }
@@ -651,14 +683,11 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
               ))}
             </select>
           </label>
-          <div className="af-row">
-            <button disabled={!grade(item)} onClick={() => change(wear)}>
-              +1 Pressão · {item.wear ?? 0}/{grade(item)}
-            </button>
-            <button disabled={!item.wear} onClick={() => set({ wear: (item.wear ?? 0) - 1 })}>
-              −1 Pressão
-            </button>
-          </div>
+          <PointControls label="pressão do item"
+            lower={item.wear ? () => change(i => ({ ...i, wear: Math.max(0, (i.wear ?? 0) - 1) })) : undefined}
+            raise={grade(item) ? () => change(wear) : undefined}>
+            <span aria-live="polite">Pressão · {item.wear ?? 0}/{grade(item)}</span>
+          </PointControls>
           {grade(item) > 3 && (
             <label>
               Sucessos usados na sessão{" "}
