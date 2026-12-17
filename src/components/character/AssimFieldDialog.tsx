@@ -58,6 +58,9 @@ export function FieldDecision({ title, section, children, accept, onAccept, onCl
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  const start = useRef<number | null>(null);
+  const [holding, setHolding] = useState(false);
+  const [hint, setHint] = useState(false);
   const allowed = match === undefined || (match.length > 0 && text === match);
   return (
     <FieldDialog title={title} section={section} ref={dialog} onClose={onClose}>
@@ -70,12 +73,29 @@ export function FieldDecision({ title, section, children, accept, onAccept, onCl
       )}
       <div className="af-decision">
         <button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
-        <button type="button" className={danger ? "af-danger" : "af-primary"} disabled={!allowed}
-          onClick={() => {
+        <button type="button" className={danger ? "af-danger af-hold" : "af-primary"} disabled={!allowed}
+          data-holding={holding || undefined}
+          title={danger ? "Segure por 0,6 s e solte para confirmar" : undefined}
+          onPointerDown={event => {
+            if (!danger || event.button !== 0 || !event.isPrimary) return;
+            start.current = performance.now();
+            setHolding(true);
+          }}
+          onPointerLeave={() => { start.current = null; setHolding(false); }}
+          onPointerCancel={() => { start.current = null; setHolding(false); }}
+          onPointerUp={() => setHolding(false)}
+          onClick={event => {
+            // Keyboard and assistive activation already have a confirmation step.
+            if (danger && event.detail > 0) {
+              const elapsed = start.current === null ? 0 : performance.now() - start.current;
+              start.current = null;
+              if (elapsed < 600) { setHint(true); return; }
+            }
             if (!allowed || !dialog.current?.open) return;
             dialog.current.close();
             onAccept();
-          }}>{accept}</button>
+          }}>{accept}{danger && <small aria-hidden>Segure 0,6 s</small>}</button>
+        {hint && <small role="status" className="af-hint">Segure o botão por 0,6 s e solte. Pelo teclado, pressione Enter.</small>}
       </div>
     </FieldDialog>
   );

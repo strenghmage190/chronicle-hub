@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { ArrowUp, ArrowDown, Minus, Plus, GripVertical } from "lucide-react";
 import "./assim-board.css";
+import { Mycelium } from "./AssimilationLivingVines";
 import { FieldDialog } from "./AssimFieldDialog";
 
 const panels = {
@@ -63,8 +64,26 @@ export function useFieldBoard(key: string) {
         ?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "instant" }),
     );
   }
+  const positions = useRef(new Map<Element, DOMRect>());
+  useLayoutEffect(() => {
+    const before = positions.current;
+    const moved = Array.from(before, ([node, rect]) => {
+      const now = node.getBoundingClientRect();
+      return { node, x: rect.left - now.left, y: rect.top - now.top };
+    });
+    before.clear();
+    for (const { node, x, y } of moved) {
+      if (x || y) node.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }],
+        { duration: 250, easing: "cubic-bezier(.23,1,.32,1)" });
+    }
+  }, [layout.order]);
+
   function move(from: number, to: number) {
     if (from < 0 || to < 0 || to >= order.length || from === to) return;
+    if (layout.effects && !layout.tabs && !document.documentElement.hasAttribute("data-assim-keyboard")
+      && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const panel of grid.current?.children ?? []) positions.current.set(panel, panel.getBoundingClientRect());
+    }
     const next = layout.order.slice();
     next.splice(to, 0, ...next.splice(from, 1));
     update({ order: next });
@@ -84,6 +103,20 @@ export function FieldBoard({
 }) {
   const { grid, layout, active, focus, update, move, settings } = view;
   const drag = useRef<Panel | null>(null);
+  const [over, setOver] = useState<Panel | null>(null);
+  const marker = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const line = marker.current;
+    const tab = line?.parentElement?.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!line || !tab) return;
+    const align = () => {
+      line.style.transform = `translate(${tab.offsetLeft + 6}px,${tab.offsetTop + tab.offsetHeight - 3}px) scaleX(${tab.offsetWidth - 12})`;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(tab);
+    return () => observer.disconnect();
+  }, [active, layout.tabs, layout.order]);
   useEffect(() => {
     if (!grid.current || layout.tabs) return;
     const observer = new ResizeObserver((entries) => {
@@ -137,6 +170,7 @@ export function FieldBoard({
               {panels[k][1]}
             </button>
           ))}
+          <span ref={marker} className="af-tab-marker" aria-hidden />
         </nav>
       )}
       <div className="af-grid" data-default={layout.order.join() === order.join()} ref={grid}>
@@ -147,14 +181,21 @@ export function FieldBoard({
             <article
               key={key}
               data-panel={key}
+              data-over={over === key || undefined}
+              onDragLeave={e => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+              }}
               data-current={layout.tabs && active === key}
               data-inactive={layout.tabs && active !== key}
               onDragOver={(e) => {
-                if (drag.current) e.preventDefault();
+                if (!drag.current) return;
+                e.preventDefault();
+                setOver(drag.current !== key ? key : null);
               }}
               onDrop={(e) => {
                 if (drag.current) {
                   e.preventDefault();
+                  setOver(null);
                   move(layout.order.indexOf(drag.current), i);
                   drag.current = null;
                 }
@@ -179,11 +220,12 @@ export function FieldBoard({
                         drag.current = key;
                         e.dataTransfer.setData("text/plain", title);
                       }}
-                      onDragEnd={() => (drag.current = null)}
+                      onDragEnd={() => { drag.current = null; setOver(null); }}
                     >
                       <GripVertical size={17} />
                     </span>
                   )}
+                  <Mycelium />
                   <h2>{title}</h2>
                   {!layout.tabs && (
                     <div className="no-print">

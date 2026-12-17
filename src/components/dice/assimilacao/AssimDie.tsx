@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useRef, useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import type { AssimilacaoDieRoll, AssimilacaoDieType } from "@/lib/dice/engine";
 import { AssimilationGlyph } from "../AssimilationGlyph";
@@ -93,6 +93,39 @@ export function RolledDie({
   index: number;
   toggle: () => void;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const die = button.current;
+    const stack = die?.closest<HTMLElement>(".ar-stack");
+    if (!kept || !die || !stack || matchMedia("(prefers-reduced-motion: reduce)").matches
+      || document.querySelector('[data-fx="off"], [data-assim-keyboard]')) return;
+    // Copy only the selected symbols; the original faces and counters remain readable.
+    const frame = stack.getBoundingClientRect();
+    const moves = Array.from(die.querySelectorAll<SVGElement>(".ar-marks .assim-glyph"), glyph => {
+      const target = stack.querySelector(`.ar-totals [data-kind="${glyph.dataset.kind}"] .assim-glyph`);
+      if (!target) return;
+      const start = glyph.getBoundingClientRect(), end = target.getBoundingClientRect();
+      const copy = glyph.cloneNode(true) as SVGElement;
+      copy.setAttribute("aria-hidden", "true");
+      copy.classList.add("ar-flight");
+      copy.style.left = start.left - frame.left + "px";
+      copy.style.top = start.top - frame.top + "px";
+      copy.style.color = getComputedStyle(glyph).color;
+      return { copy, dx: end.left - start.left, dy: end.top - start.top };
+    });
+    const flights = moves.map(move => {
+      if (!move) return;
+      const { copy, dx, dy } = move;
+      stack.append(copy);
+      const flight = copy.animate([
+        { transform: "translate(0,0)", opacity: 1 },
+        { transform: `translate(${dx}px,${dy}px) scale(.75)`, opacity: .25 },
+      ], { duration: 250, easing: "cubic-bezier(.23,1,.32,1)" });
+      flight.onfinish = () => copy.remove();
+      return () => { flight.cancel(); copy.remove(); };
+    });
+    return () => flights.forEach(cancel => cancel?.());
+  }, [kept]);
   const symbols = (["sucesso", "adaptacao", "pressao"] as const).flatMap((kind) =>
     Array.from({ length: die[kind] }, () => kind),
   );
@@ -101,6 +134,7 @@ export function RolledDie({
   return (
     <button
       type="button"
+      ref={button}
       className="assim-die"
       data-die={die.dieType}
       aria-label={label}

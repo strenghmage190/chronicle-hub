@@ -260,15 +260,17 @@
     /* One moving surface per window, including the inventory editor. */
     & dialog {
       opacity: 0;
-      translate: 0 6px;
-      transition: opacity 120ms ease-out, translate 120ms var(--af-out),
+      transform-origin: clamp(0%, calc(50% + var(--af-origin-x,50vw) - 50vw), 100%)
+        clamp(0%, calc(50% + var(--af-origin-y,50vh) - 50vh), 100%);
+      scale: .96;
+      transition: opacity 120ms ease-out, scale 120ms var(--af-out),
         display 120ms allow-discrete, overlay 120ms allow-discrete;
       &:not([open]) { pointer-events: none; }
       &[open] {
         opacity: 1;
-        translate: 0 0;
+        scale: 1;
         transition-duration: 200ms;
-        @starting-style { opacity: 0; translate: 0 6px; }
+        @starting-style { opacity: 0; scale: .96; }
       }
       &::backdrop {
         opacity: 0;
@@ -305,7 +307,7 @@
       transition: opacity 150ms ease-out, transform 180ms var(--af-out);
       @starting-style { opacity: .35; transform: translateY(-4px) scaleY(.97); }
     }
-    & .af-slots button[aria-pressed=true] > svg {
+    & .af-slots button[aria-pressed=true] > .af-item-icon {
       transition: transform 180ms var(--af-out);
       transform: translateY(-2px);
       @starting-style { transform: translateY(-6px) rotate(-8deg); }

@@ -1866,7 +1866,7 @@ function StandardDiceDrawer({
                                     />
                                   ))}
                                 </div>
-                                <div className="ar-totals" aria-live="polite">
+                                <div className="ar-totals" data-critical={trayResult.critical || undefined} aria-live="polite">
                                   <span className="assim-result-count" data-kind="sucesso">
                                     <AssimilationGlyph kind="sucesso" /> <b>{sumS}</b> <span>Sucesso{sumS === 1 ? "" : "s"}</span>
                                   </span>

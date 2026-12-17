@@ -396,7 +396,7 @@ export function RollStage({
           ? values[first] + values[other] + "d12 · Manter 2"
           : values[first] + "d6 + " + values[second] + "d10 · Manter 1"}
       </p>
-      <div className="af-dice" key={first + other} aria-hidden>
+      <div className="af-dice" aria-hidden>
         {dice.map((die, i) => (
           <AssimDie key={i} type={die} index={i}>{die}</AssimDie>
         ))}
@@ -562,6 +562,8 @@ export function Pool({
 
 export function Pack({ data, patch, canEdit, characterId }: Props & { characterId: string }) {
   const items = data.equipment;
+  const [dragged, setDragged] = useState("");
+  const moving = items.find(i => i.id === dragged);
   const [adding, setAdding] = useState<Location | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   function openSlot(location: NonNullable<typeof adding>) {
@@ -590,11 +592,24 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
     return (
       <button
         key={i.id}
+        draggable={canEdit && !!size(i)}
+        data-broken={grade(i) === 0 || undefined}
+        data-place={locationOf(i)}
+        onDragStart={event => {
+          if (!canEdit || !size(i)) return event.preventDefault();
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("application/x-assim-item", i.id);
+          setDragged(i.id);
+        }}
+        onDragEnd={() => setDragged("")}
         aria-pressed={chosen === i.id}
         style={{ gridColumn: size(i) === 2 ? "span 2" : "auto" }}
         onClick={() => choose(chosen === i.id ? "" : i.id)}
       >
-        <Package size={22} aria-hidden />
+        <i className="af-item-icon"><Package size={22} aria-hidden />
+        {grade(i) === 0 && <svg className="af-fracture" aria-hidden viewBox="0 0 24 24">
+          <path d="M15 0L9 8L14 11L7 16L12 18L8 24M14 11L19 10L22 14" />
+        </svg>}</i>
         <b>{i.name}</b>
         <small>
           {grade(i)} · {qualities[grade(i)]}
@@ -616,10 +631,24 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
       {(["body", "bag"] as const).map((k) => {
         const used = k === "body" ? body : bag,
           limit = k === "body" ? 3 : capacity;
+        const destination = canEdit && moving && locationOf(moving) !== k ? relocate(moving, k) : null;
+        const fits = destination && storeItem(items, destination) !== items;
         return (
-          <div key={k}>
+          <div key={k} data-storage={k} data-drop={destination ? (fits ? "yes" : "no") : undefined}
+            onDragOver={event => {
+              if (!fits) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+            }}
+            onDrop={event => {
+              if (!destination || !fits || event.dataTransfer.getData("application/x-assim-item") !== dragged) return;
+              event.preventDefault();
+              setDragged("");
+              save(destination);
+            }}>
             <h3>
               {k === "body" ? "No corpo" : "Mochila"} · {used}/{limit}
+              {destination && <small> · {fits ? "Solte aqui" : "Sem espaço"}</small>}
             </h3>
             {used > limit && <p role="alert">Excesso de {used - limit} espaço(s). Redistribua os itens.</p>}
             <div className="af-slots">

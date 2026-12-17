@@ -78,7 +78,8 @@ import { MutationMap, Specimen } from "@/components/rpg/MutationSpecimen";
 import { MutationAbilities } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { readAptitude, type Aptitude } from "@/components/dice/AssimilacaoPoolSelector";
-import { AssimilationLivingVines } from "./AssimilationLivingVines";
+import { healthLevel } from "@/lib/dice/pendingAssimilation";
+import { AssimilationLivingVines, livingStage } from "./AssimilationLivingVines";
 import { AssimilationTugOfWarCard } from "./AssimilationTugOfWarCard";
 import { AssimilacaoFavoriteRolls, AssimilacaoPocket } from "./AssimilacaoPocket";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
@@ -119,13 +120,23 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   useEffect(() => {
     const root = document.documentElement;
     const keyboard = () => root.setAttribute("data-assim-keyboard", "");
-    const pointer = () => root.removeAttribute("data-assim-keyboard");
+    const pointer = (event: PointerEvent) => {
+      root.removeAttribute("data-assim-keyboard");
+      if (!(event.target instanceof Element)) return;
+      const trigger = event.target.closest("button, summary, [role=button]");
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      root.style.setProperty("--af-origin-x", (rect.left + rect.width / 2) + "px");
+      root.style.setProperty("--af-origin-y", (rect.top + rect.height / 2) + "px");
+    };
     document.addEventListener("keydown", keyboard, true);
     document.addEventListener("pointerdown", pointer, true);
     return () => {
       document.removeEventListener("keydown", keyboard, true);
       document.removeEventListener("pointerdown", pointer, true);
-      pointer();
+      root.removeAttribute("data-assim-keyboard");
+      root.style.removeProperty("--af-origin-x");
+      root.style.removeProperty("--af-origin-y");
     };
   }, []);
   const { campaign, isStoryteller } = useCampaign();
@@ -172,6 +183,32 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
     window.addEventListener("assim:archive", openArchive);
     return () => window.removeEventListener("assim:archive", openArchive);
   }, [board, campaign.id, characterId]);
+  const record = useRef<HTMLDivElement>(null);
+  const known = useRef<Map<string, number> | null>(null);
+  useEffect(() => {
+    if (!data || loading || character?.id !== characterId) {
+      known.current = null;
+      return;
+    }
+    const before = known.current;
+    known.current = new Map(data.mutations.map(m => [m.id, getAcquiredMutationLevels(m).length]));
+    if (!before || !organicEffects || document.documentElement.hasAttribute("data-assim-keyboard")
+      || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const { id, cardCode } of data.mutations) {
+      const count = known.current.get(id) ?? 0;
+      if (count <= (before.get(id) ?? -1)) continue;
+      const strips = record.current?.querySelectorAll<HTMLElement>(
+        `[data-record="${CSS.escape(id)}"], [data-hand="${CSS.escape(cardCode)}"]`,
+      );
+      for (const strip of strips ?? []) {
+        if (!strip.getClientRects().length) continue;
+        strip.animate([
+          { clipPath: "inset(0 0 95% 0)", opacity: .25 },
+          { clipPath: "inset(0)", opacity: 1 },
+        ], { duration: 250, easing: "cubic-bezier(.23,1,.32,1)" });
+      }
+    }
+  }, [character?.id, characterId, loading, organicEffects, data?.mutations]);
   const manifestLock = useRef(false);
   const draftRef = useRef<AssimilacaoSheetData | null>(null);
   useEffect(() => {
@@ -707,7 +744,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         ) : (
           <div className="af-specimen space-y-2.5">
             <div className="af-strip">
-              Espécime vivo <Heartbeat />
+              {memorial ? "Memorial" : "Espécime vivo"} <Heartbeat />
             </div>
             <div className="flex items-start justify-between gap-2 min-w-0">
               <div className="flex items-center gap-3 min-w-0">
@@ -981,7 +1018,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
     };
     const names = owned.map((n) => levels?.[n - 1]?.name).filter(Boolean);
     return (
-      <div className="af-strip-card" key={key} data-kind={m.category}>
+      <div className="af-strip-card" key={key} data-hand={key.startsWith("hand-") ? m.cardCode : undefined} data-kind={m.category}>
         <button
           type="button"
           className="af-card-title"
@@ -1246,7 +1283,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         ) : (
           <div className="af-deck">
             {activeMutations.map((m) => (
-              <div key={m.id} data-inactive={!!suit && m.category !== suit}>
+              <div key={m.id} data-record={m.id} data-inactive={!!suit && m.category !== suit}>
                 {strip(
                   m,
                   "owned-" + m.id,
@@ -1418,19 +1455,26 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
 
   return (
     <div
+      ref={record}
       className="system-surface edition-sheet assim-sheet relative bg-[#090e0b] min-h-dvh print:h-auto print:overflow-visible"
       data-edition="assimilacao"
       data-system="assimilacao"
       data-assimilation={data.assimilationLevel}
+      data-depth={livingStage(data.assimilationLevel)}
+      data-vitals={memorial ? "memorial" : healthLevel(data) <= 2 ? "critical" : "stable"}
+      data-sync={canEdit ? saveState : undefined}
       data-fx={organicEffects ? "on" : "off"}
       data-det-low={data.determinationPoints > 0 && data.determinationPoints <= 2 ? "true" : undefined}
       data-det-zero={data.determinationPoints === 0 ? "true" : undefined}
-      style={{ "--infection": data.assimilationLevel / 10 } as React.CSSProperties}
+      style={{
+        "--infection": data.assimilationLevel / 10,
+        "--af-fracture": 1 - data.determinationPoints / 10,
+      } as React.CSSProperties}
     >
       <AssimilationLivingVines
         assimilationLevel={data.assimilationLevel}
         determinationPoints={data.determinationPoints}
-        enabled={organicEffects}
+        enabled={organicEffects && !memorial}
       />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <SheetCockpitLayout

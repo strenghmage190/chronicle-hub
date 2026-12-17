@@ -150,7 +150,7 @@
 }
 @keyframes ar-land {
   from {
-    transform: perspective(240px) translateY(-8px) rotateX(55deg) rotateZ(-16deg);
+    transform: perspective(240px) translateY(-8px) rotateX(55deg) rotateZ(var(--ar-tilt,-16deg));
     opacity: 0;
   }
   70% {
@@ -160,4 +160,16 @@
 [data-fx="off"] .assim-result-dice .assim-die {
   animation: none;
   transition: none;
+}
+.ar-results .ar-stack { position: relative; }
+.ar-stack .ar-flight {
+  position: absolute;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .ar-totals[data-critical=true] b { animation: as-split 150ms ease-out; }
+  .assim-result-dice .assim-die:nth-child(even) { --ar-tilt: 12deg; }
 }

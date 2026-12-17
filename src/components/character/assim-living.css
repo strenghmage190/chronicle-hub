@@ -1,0 +1,217 @@
+/* Infection follows the edges of the record. Text and controls stay above it. */
+.af-mycelium { display: none; }
+@media screen {
+  .assim-sheet {
+    --af-growth: 0;
+    --af-ink-depth: 0;
+    &[data-depth="1"] { --af-growth: .32; --af-ink-depth: .44; }
+    &[data-depth="2"] { --af-growth: .6; --af-ink-depth: .58; }
+    &[data-depth="3"] { --af-growth: .84; --af-ink-depth: .74; }
+    &[data-depth="4"] { --af-growth: 1; --af-ink-depth: .94; }
+    & .af-cover { position: relative; isolation: isolate; }
+    & .af-mycelium {
+      display: block;
+      pointer-events: none;
+      position: absolute;
+      inset: 0 0 auto auto;
+      width: 60%;
+      height: 100%;
+      color: #83ece5;
+      opacity: var(--af-ink-depth);
+      stroke-dasharray: 1;
+      stroke-dashoffset: calc(1 - var(--af-growth));
+      & g { opacity: var(--af-growth); }
+    }
+    & .af-cover .af-mycelium { z-index: -1; mask-image: linear-gradient(90deg, transparent, black 68%); }
+    & [data-panel=balance] .af-mycelium { width: 48%; scale: 1 -1; }
+    & [data-panel=health] .af-mycelium { width: 74%; height: 80%; }
+    & [data-panel=archive] .af-mycelium { width: 52%; }
+    & [data-panel=skills] .af-mycelium { width: 68%; scale: 1 -1; }
+    & [data-panel=pack] .af-mycelium { height: 66%; }
+    & .af-fringe { opacity: .5; }
+    & .af-fringe .af-mycelium {
+      & path { vector-effect: non-scaling-stroke; }
+      width: min(40vw, 500px);
+      height: min(38vh, 350px);
+      &:last-child { inset: auto auto 0 0; rotate: 180deg; }
+    }
+    &:is([data-depth="2"],[data-depth="3"],[data-depth="4"]) .af-panel {
+      border-top-color: #71d9d4;
+      box-shadow: inset 2px 0 #35848b88, 0 9px 25px #0004;
+    }
+    &[data-depth="4"] .af-panel {
+      border-color: #52afb6;
+      background: linear-gradient(120deg,#0a3338,#0c181b 46%,#102729);
+      box-shadow: inset 0 0 26px #238e9429, 0 0 12px #2598a435;
+    }
+    & .af-score b:first-child { position: relative; }
+    & .af-score b:first-child::after {
+      content: "";
+      pointer-events: none;
+      position: absolute;
+      inset: -2px 0;
+      background: #ed8787;
+      clip-path: polygon(82% 0,72% 22%,84% 30%,70% 48%,78% 56%,51% 87%,73% 56%,65% 47%,79% 30%,68% 22%);
+      transform-origin: top;
+      scale: 1 var(--af-fracture);
+    }
+    &[data-vitals=critical] .af-pulse { box-shadow: inset 0 0 0 1px #c75859; }
+    &[data-vitals=memorial] {
+      & :is(.af-specimen, .af-cover, .assim-vines-layer) { filter: grayscale(1); }
+      & :is(.af-pulse svg, .ab-ecg) { animation: none; mask: none; color: #bec8c6; }
+      & :is(.af-pulse svg, .ab-ecg) path { animation: none; stroke-dasharray: none; d: path("M0 19H360"); }
+      & .af-wire i { animation: none; }
+    }
+    & .af-origins p.truncate {
+      position: relative;
+      text-decoration: none;
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 50% 0 auto;
+        height: 2px;
+        background: #e8998c;
+        transform-origin: left;
+        transform: rotate(-1deg) scaleX(0);
+        clip-path: polygon(0 20%,70% 0,100% 60%,64% 85%,0 100%);
+      }
+      &:has(+ button[aria-pressed=true])::after { transform: rotate(-1deg) scaleX(1); }
+    }
+    & .af-purpose span[data-status=clareza] {
+      border: 2px solid currentColor;
+      color: #8ee1db;
+      padding: 1px 5px;
+      text-transform: uppercase;
+      rotate: -4deg;
+      font-weight: 800;
+    }
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .assim-sheet[data-fx=on] {
+    & .assim-vines-layer > img { transition: opacity 500ms ease-out; }
+    & .af-mycelium { transition: stroke-dashoffset 500ms ease-out, opacity 250ms ease-out; }
+    & .af-switch { position: relative; }
+    & .af-switch:has(> button:nth-child(2):last-child)::after {
+      content: "";
+      position: absolute;
+      inset: auto auto 0 4%;
+      height: 2px;
+      width: 42%;
+      pointer-events: none;
+      background: #91e2de;
+      transition: translate 180ms var(--af-out);
+    }
+    & .af-switch:has(> button:nth-child(2):last-child[aria-pressed=true])::after { translate: 119% 0; }
+    & .af-score b:first-child::after { transition: scale 200ms var(--af-out); }
+    &:is([data-depth="3"],[data-depth="4"]):not([data-vitals=memorial]) {
+      & .af-mycelium g { animation: af-breathe 3.6s ease-in-out infinite alternate; }
+      & .af-fringe { animation: af-static 11s linear infinite; position: absolute; inset: 0; }
+    }
+    &[data-vitals=critical] .assim-vines-layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 70px #bb343a80;
+      animation: af-breathe .92s ease-in-out infinite alternate;
+    }
+    & .af-origins p.truncate::after { transition: transform 200ms var(--af-out); }
+    & .af-purpose span[data-status=clareza] { animation: af-seal 180ms var(--af-out); }
+    & .assim-pocket-view {
+      transition: opacity 180ms ease-out, transform 250ms var(--af-out);
+      transform-origin: top right;
+      @starting-style { opacity: .3; transform: translateY(12px) rotate(-1deg); }
+    }
+    &[data-sync=saving] .sheet-cockpit [role=status] > span:first-child {
+      background: #83ece5;
+      animation: af-sync .9s ease-in-out infinite alternate;
+    }
+  }
+}
+@keyframes af-breathe { from { opacity: .4; } to { opacity: .94; } }
+@keyframes af-static { 0%,88%,91%,100% { transform: none; } 89% { transform: translateX(-2px); } 90% { transform: translateX(1px); } }
+@keyframes af-sync { from { opacity: .6; scale: .95; } to { opacity: 1; scale: 1.45; } }
+@keyframes af-seal { from { opacity: .3; scale: 1.18; } 70% { scale: .96; } }
+
+.af-tab-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 2px;
+  transform-origin: left;
+  pointer-events: none;
+  background: #97f4ef;
+}
+.af-grid article[data-over] > .af-panel, .af-file [data-drop=yes] {
+  outline: 2px dashed #79dcdf;
+  outline-offset: 2px;
+}
+.af-file [data-drop=no] { outline: 1px dashed #e6797e; }
+.af-slots button[draggable=true] { cursor: grab; }
+.af-item-icon { position: relative; display: inline-grid; place-items: center; }
+.af-item-icon .af-fracture {
+  position: absolute;
+  stroke: #ff8a8b;
+  stroke-width: 2.5;
+  fill: none;
+}
+.af-slots button[data-broken] .lucide-package { opacity: .5; }
+.af-hint { grid-column: 1 / -1; }
+.af-hold {
+  position: relative;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+  flex-wrap: wrap;
+  & small { width: 100%; font: 500 .75rem/1.25 var(--font-sans,sans-serif); }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 4px 2px;
+    height: 3px;
+    background: #fff3e5;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  &[data-holding]::after {
+    transform: scaleX(1);
+    transition: transform 600ms linear;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .assim-sheet[data-fx=on] {
+    & .af-tab-marker { transition: transform 180ms var(--af-out); }
+    & .af-grid article > .af-panel { transition: translate 150ms var(--af-out); }
+    & .af-grid article[data-over] > .af-panel { translate: 0 5px; }
+    & .af-file [data-drop=yes] .af-slots { translate: 0 -2px; }
+    & .af-slots { transition: translate 150ms var(--af-out); }
+    & .af-fracture path { animation: af-crack 180ms var(--af-out); }
+    & .af-slots [data-place=body][aria-pressed=true] .af-item-icon {
+      @starting-style { transform: translate(-8px,4px) rotate(-16deg); }
+    }
+    & .af-roll[data-wild=true] .ar-cast[data-type=d12] {
+      animation: af-instinct 200ms var(--af-out);
+      &::after {
+        content: "d6";
+        opacity: 0;
+        display: grid;
+        place-items: center;
+        position: absolute;
+        inset: 4%;
+        background: #8b2626;
+        border: 1px solid #ed938a;
+        animation: af-shed 180ms var(--af-out) both;
+      }
+    }
+  }
+  html:has(.assim-sheet[data-fx=on]) .rpg-modal-frame {
+    transform-origin: clamp(0%, calc(50% + var(--af-origin-x,50vw) - 50vw), 100%)
+      clamp(0%, calc(50% + var(--af-origin-y,50vh) - 50vh), 100%);
+  }
+}
+@keyframes af-crack { from { stroke-dasharray: 48; stroke-dashoffset: 48; } to { stroke-dasharray: 48; stroke-dashoffset: 0; } }
+@keyframes af-instinct { from { transform: perspective(200px) rotateX(-60deg) rotate(-12deg); } }
+@keyframes af-shed { from { opacity: 1; } to { opacity: 0; clip-path: inset(45%); } }
