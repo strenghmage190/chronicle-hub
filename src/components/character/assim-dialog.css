@@ -195,6 +195,11 @@
       }
     }
   }
+  @media (max-width: 1023px) {
+    .assim-sheet[data-edition="assimilacao"] .sheet-cockpit > header :is(a,button) {
+      min-height: 44px;
+    }
+  }
   @media (max-width: 640px) {
     .assim-sheet[data-edition="assimilacao"] .sheet-cockpit > header {
       gap: .5rem;
@@ -205,6 +210,20 @@
       & .af-pocket-toggle span { display: none; }
       & > div:last-child button { flex: 1; justify-content: center; }
       & > div:last-child .btn-accent { padding-inline: .4rem; }
+      @media (max-width: 370px) {
+        padding-inline: .35rem;
+        & > div { gap: .25rem; }
+        & > div:first-child a span {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        & > div > button:not(.btn-accent) { padding-inline: .25rem; }
+        & > div:last-child button { flex-basis: auto; }
+        & > div:last-child .codex-filter svg { display: none; }
+      }
     }
     .rpg-modal-frame:has(:is(.arsenal-header,form)[data-system="assimilacao"]) .arsenal-header {
       max-height: 39dvh;

@@ -557,19 +557,16 @@ export function Pack({ data, patch, canEdit, characterId }: Props & { characterI
             {used > limit && <p role="alert">Excesso de {used - limit} espaço(s). Redistribua os itens.</p>}
             <div className="af-slots">
               {items.filter((i) => place(i) === k && size(i) > 0).map(slot)}
-              {Array.from({ length: Math.max(0, Math.min(60, limit - used)) }, (_, n) =>
-                canEdit ? (
-                  <button
-                    key={n}
-                    className="af-empty"
-                    aria-label={"Adicionar em " + (k === "body" ? "Corpo" : "Mochila") + " · vaga " + (n + 1)}
-                    onClick={() => openSlot(k)}
-                  >
-                    + Livre
-                  </button>
-                ) : (
-                  <span key={n}>Livre</span>
-                ),
+              {used < limit && canEdit && (
+                <button
+                  className="af-empty no-print"
+                  style={{ gridColumn: "span " + (3 - (used % 3)) }}
+                  aria-label={k === "body" ? "Adicionar ao corpo" : "Adicionar à mochila"}
+                  onClick={() => openSlot(k)}
+                >
+                  <b>+ Adicionar</b>
+                  <small>{limit - used} {limit - used === 1 ? "espaço livre" : "espaços livres"}</small>
+                </button>
               )}
             </div>
           </div>

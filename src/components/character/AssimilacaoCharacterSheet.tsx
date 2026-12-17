@@ -13,16 +13,13 @@ import {
   ArrowRight,
   Undo2,
   Backpack,
-  BookOpen,
   Dices,
   Loader2,
-  Pencil,
   Sparkles,
-  Sprout,
+  SlidersHorizontal,
   Smartphone,
   Star,
   Trash2,
-  UserRound,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -106,6 +103,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const evolutionDialog = useRef<HTMLDialogElement>(null);
   const [decision, decide] = useState<
     | { action: "delete"; name: string }
+    | { action: "remove"; kind: "traits" | "mutations"; id: string; name: string }
     | { action: "trait"; trait: AssimilacaoTraitCatalogEntry }
     | { action: "unmark"; code: string; level: number; name: string }
   >();
@@ -561,13 +559,6 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Editar identidade
               </span>
-              <button
-                type="button"
-                onClick={() => setProfileEditorOpen(false)}
-                className="btn-accent rounded-[var(--radius-control)] px-2.5 py-1 text-[11px] font-semibold"
-              >
-                Concluir
-              </button>
             </div>
             <div className="assim-portrait w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-2">
               <ImageUpload
@@ -724,16 +715,6 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                   </div>
                 </div>
               </div>
-              {canEdit ? (
-                <button
-                  type="button"
-                  onClick={() => setProfileEditorOpen(true)}
-                  title="Editar identidade do infectado"
-                  className="btn-ghost-glass no-print flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-              ) : null}
             </div>
           </div>
         )}
@@ -755,9 +736,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 <span className="text-[var(--text-muted)]">Evento: </span>
                 {data.eventoMarcante || "—"}
               </p>
-              <button
+              {data.eventoMarcante && <button
                 type="button"
                 disabled={!canEdit}
+                aria-label="Usar origem de evento"
                 aria-pressed={data.eventoMarcanteUsado}
                 onClick={() =>
                   patchData((p) => ({
@@ -773,16 +755,17 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 )}
               >
                 {data.eventoMarcanteUsado ? "Usado" : "Disponível"}
-              </button>
+              </button>}
             </div>
             <div className="flex items-center justify-between gap-2 min-w-0">
               <p className="truncate text-[var(--text-secondary)]" title={data.ocupacao}>
                 <span className="text-[var(--text-muted)]">Ocupação: </span>
                 {data.ocupacao || "—"}
               </p>
-              <button
+              {data.ocupacao && <button
                 type="button"
                 disabled={!canEdit}
+                aria-label="Usar origem de ocupação"
                 aria-pressed={data.ocupacaoUsada}
                 onClick={() =>
                   patchData((p) => ({
@@ -798,14 +781,14 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 )}
               >
                 {data.ocupacaoUsada ? "Usada" : "Disponível"}
-              </button>
+              </button>}
             </div>
           </div>
         )}
         <div className="af-row af-session no-print">
           <small>Origens · 1 uso por sessão</small>
           <button
-            disabled={!canEdit}
+            disabled={!canEdit || !(data.ocupacaoUsada || data.eventoMarcanteUsado || data.equipment.some(i => i.bonuses))}
             onClick={() =>
               patchData((d) => ({
                 ...d,
@@ -1012,49 +995,24 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           Características ({data.traits.length})
         </button>
       </div>
-      <div className="af-tools no-print">
-        {canEdit && (
-          <button className="af-action" onClick={() => evolutionDialog.current?.showModal()}>
-            Evoluir · {data.xpDisponivel} XP
-          </button>
-        )}
-        {!showTraits && (
-          <>
-            <button
-              disabled={!canEdit || !data.assimilationLevel}
-              onClick={() => handleRollAssimilationTest()}
-              aria-label="Teste de Assimilação"
-            >
-              Teste de Assim.
+      {!showTraits && (
+        <div className="af-tools no-print">
+          <span data-alert={accumulatedPressures >= 7} title="Pressões em Inoportunas">
+            Pressões {accumulatedPressures}/10
+            {accumulatedPressures >= 10 ? " · Perda de controle" : accumulatedPressures >= 7 ? " · Risco crítico" : ""}
+          </span>
+          {canEdit && (
+            <button disabled={!data.assimilationLevel} onClick={() => handleRollAssimilationTest()}>
+              Teste de Assimilação
             </button>
-            <button onClick={() => setMapOpen(true)} aria-label="Corpo anatômico">
-              <UserRound size={14} /> Corpo
+          )}
+          {isStoryteller && canEdit && (
+            <button disabled={manifesting} onClick={() => manifest({ type: "grant" })}>
+              +1 Singular ♣
             </button>
-            <span data-alert={accumulatedPressures >= 7} title="Pressões em Inoportunas">
-              Pressões {accumulatedPressures}/10
-              {accumulatedPressures >= 10
-                ? " · Perda de controle"
-                : accumulatedPressures >= 7
-                  ? " · Risco crítico"
-                  : ""}
-            </span>
-            {isStoryteller && canEdit && (
-              <button disabled={manifesting} onClick={() => manifest({ type: "grant" })}>
-                +1 Singular ♣
-              </button>
-            )}
-            <button
-              onClick={() => {
-                setCompendiumMode("mutations");
-                setCompendiumOpen(true);
-              }}
-              title="Compêndio de 52 cartas"
-            >
-              <BookOpen size={14} /> Compêndio
-            </button>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       <section
         data-inactive={!showTraits}
         className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3"
@@ -1066,20 +1024,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               Características de Infectado
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setCompendiumMode("traits");
-              setCompendiumOpen(true);
-            }}
-            className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[11px] font-semibold"
-          >
-            <BookOpen className="h-3.5 w-3.5" /> Compêndio
-          </button>
         </div>
         {data.traits.length === 0 ? (
           <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--text-muted)]">
-            Nenhuma característica adicionada. Abra o Compêndio para escolher!
+            Nenhuma característica registrada. Consulte o Compêndio no topo da ficha.
           </p>
         ) : (
           <div className="space-y-2">
@@ -1104,12 +1052,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                     <button
                       type="button"
                       aria-label={`Remover ${t.name}`}
-                      onClick={() =>
-                        patchData((p) => ({
-                          ...p,
-                          traits: p.traits.filter((item) => item.id !== t.id),
-                        }))
-                      }
+                      onClick={() => decide({ action: "remove", kind: "traits", id: t.id, name: t.name })}
                       className="text-[var(--text-muted)] hover:text-rose-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -1255,10 +1198,11 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           </>
         )}
 
-        <div className="af-suits no-print">
+        {(activeMutations.length > 3 || suit) && <div className="af-suits no-print">
           {(["evolutiva", "adaptativa", "inoportuna", "singular"] as const).map((key, i) => (
             <button
               key={key}
+              disabled={key !== suit && !activeMutations.some(m => m.category === key)}
               aria-pressed={key === suit}
               onClick={() => {
                 expandCard("");
@@ -1268,7 +1212,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               <b>{["♥", "♦", "♠", "♣"][i]}</b> {["Evolutivas", "Adaptativas", "Inoportunas", "Singulares"][i]}
             </button>
           ))}
-        </div>
+        </div>}
         {activeMutations.length === 0 ? (
           <p>Nenhuma Assimilação manifestada ainda.</p>
         ) : (
@@ -1297,12 +1241,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                       <button
                         type="button"
                         aria-label={`Remover ${m.name}`}
-                        onClick={() =>
-                          patchData((p) => ({
-                            ...p,
-                            mutations: p.mutations.filter((item) => item.id !== m.id),
-                          }))
-                        }
+                        onClick={() => decide({ action: "remove", kind: "mutations", id: m.id, name: m.name })}
                         className="text-[var(--text-muted)] hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1362,7 +1301,6 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         ))}
       </div>
       <div data-inactive={notebook !== "Mochila"}>
-        {!memorial && <Arsenal label="+ Abrir Arsenal & Forja" characterId={characterId} canEdit={canEdit} />}
         <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -1519,18 +1457,14 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               )}
               <button
                 type="button"
-                aria-pressed={organicEffects}
-                onClick={() => board.update({ effects: !organicEffects })}
-                aria-label="Esporos e animações"
-                title="Ativar ou desativar vinhas, esporos e animações"
-                className={cn(
-                  "inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition",
-                  pocketMode && "hidden lg:inline-flex",
-                  "af-effects",
-                )}
+                aria-label="Exibição da ficha"
+                title="Exibição, ordem dos painéis e animações"
+                aria-haspopup="dialog"
+                onClick={() => board.settings.current?.showModal()}
+                className={cn("inline-flex", pocketMode && "hidden lg:inline-flex")}
               >
-                <Sprout className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Esporos</span>
+                <SlidersHorizontal size={16} />
+                <span className="hidden md:inline">Exibição</span>
               </button>
               {!memorial && (
                 <button
@@ -1555,7 +1489,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           onOpenDice={
             canEdit ? () => handleRollSelectedPool(false, aptitude, selInstinct, false, wild) : undefined
           }
-          onOpenCompendium={() => setCompendiumOpen(true)}
+          onOpenCompendium={() => {
+            setCompendiumMode(showTraits ? "traits" : "mutations");
+            setCompendiumOpen(true);
+          }}
           onPrint={() => window.print()}
           leftColumn={null}
           centerColumn={null}
@@ -1573,6 +1510,15 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         <FieldDecision section="Prontuário" title="Excluir Infectado?" danger accept="Excluir ficha"
           match={decision.name} onClose={() => decide(undefined)} onAccept={() => void handleDelete()}>
           <p>A exclusão da ficha é permanente.</p>
+        </FieldDecision>
+      )}
+      {canEdit && decision?.action === "remove" && (
+        <FieldDecision section="Arquivo biológico" title={`Remover ${decision.name}?`} danger
+          accept="Remover" onClose={() => decide(undefined)}
+          onAccept={() => patchData(p => decision.kind === "traits"
+            ? { ...p, traits: p.traits.filter(row => row.id !== decision.id) }
+            : { ...p, mutations: p.mutations.filter(row => row.id !== decision.id) })}>
+          <p>{decision.kind === "traits" ? "A remoção não devolve XP." : "Todas as habilidades adquiridas nesta carta serão removidas."}</p>
         </FieldDecision>
       )}
       {canEdit && decision?.action === "unmark" && (

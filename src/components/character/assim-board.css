@@ -71,11 +71,6 @@
   background: none;
   border-color: transparent;
 }
-.af-board[data-tabs="true"] .af-modes {
-  gap: 0;
-  padding-right: 0.65rem;
-  border-right: 1px solid var(--af-rule);
-}
 .assim-sheet :is(.af-board, .af-dialog) button:disabled {
   opacity: 0.48;
   cursor: not-allowed;
@@ -469,26 +464,13 @@
   }
   .af-grid > article {
     margin-bottom: 1rem;
-    scroll-margin-top: 10rem;
+    scroll-margin-top: 7rem;
   }
   .af-nav {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 0.15rem;
     padding: 0.2rem;
-  }
-  .af-modes,
-  .af-board[data-tabs="true"] .af-modes {
-    grid-column: 1/-1;
-    border: none;
-    padding: 0;
-  }
-  .af-modes button {
-    flex: 1;
-  }
-  .af-board button:not(.assim-drop),
-  .assim-sheet .sheet-cockpit > header button {
-    min-height: 44px;
   }
   .af-nav button {
     padding: 0.35rem;
@@ -946,9 +928,9 @@
 }
 .af-slots button.af-empty {
   background: transparent;
-  border: 1px dashed #a69f83;
+  border: 1px dashed #689ca3;
   box-shadow: none;
-  color: #d2ceb9;
+  color: #c5e2e6;
   font-size: 13px;
 }
 .af-file .af-dialog input {
@@ -1191,8 +1173,9 @@
 }
 .af-tools {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  &:has(button + button) { grid-template-columns: 1fr 1.35fr 1fr; }
+  gap: 6px;
   & button,
   & span {
     display: flex;
@@ -1461,7 +1444,7 @@
         color:white;
       }
     }
-    & [data-panel="identity"] .af-switch, & .af-nav>button:nth-child(-n+4) {--plate:#8b2626}
+    & [data-panel="identity"] .af-switch, & .af-nav>button:nth-child(-n+3) {--plate:#8b2626}
     & .af-panel button.af-action:is(:enabled,:disabled,:hover) {
       color: #101820;
       background: #eee9de;
@@ -1507,7 +1490,7 @@
       &:focus-visible { outline: 2px solid white; outline-offset: -4px; }
     }
     & a { display: inline-flex; }
-    & button.af-action, & button.af-effects[aria-pressed=true] {
+    & button.af-action {
       --plate: #8b2626;
       border-color: #c85457;
     }
@@ -1521,6 +1504,47 @@
       box-shadow: none;
       background: transparent;
       &::before { background: #eee9de; }
+    }
+  }
+}
+
+.af-view-options {
+  display: grid;
+  gap: .65rem;
+  & .af-modes button { flex: 1; }
+  & label { display: flex; align-items: center; gap: .65rem; min-height: 44px; }
+  & input { accent-color: #2694a6; width: 1.15rem; height: 1.15rem; }
+  & h4 { font-weight: 700; color: #9edee7; }
+  & li {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 44px 44px;
+    align-items: center;
+    gap: .5rem;
+    padding-block: .2rem;
+    border-top: 1px solid #42656c;
+  }
+}
+@media screen and (min-width: 1024px) and (min-height: 560px) {
+  .assim-sheet .sheet-cockpit:has(.af-board[data-tabs=false]) > header {
+    position: sticky;
+    top: 0;
+  }
+}
+@media screen and (max-width: 760px) {
+  .assim-sheet .af-scale button, .assim-sheet .af-line button, .assim-sheet .af-cover button,
+  .assim-sheet .af-board button[aria-label^="Remover "] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .assim-sheet .af-points { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+  .assim-sheet .af-points button { max-width: 54px; }
+  .assim-sheet .af-health .assim-drop { width: 44px; height: 44px; }
+  .assim-sheet .af-health .assim-health [data-band] > div > div { gap: 0; }
+  .assim-sheet .af-grip { display: none; }
+  @container (max-width: 405px) {
+    .af-health .assim-health {
+      grid-template-columns: minmax(0, 1fr);
+      & [data-band] > div { flex-direction: row; }
     }
   }
 }
