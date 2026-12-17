@@ -107,7 +107,7 @@ export function RolledDie({
       title={label}
       disabled={disabled}
       aria-pressed={kept}
-      style={{ animationDelay: Math.min(index, 6) * 35 + "ms" }}
+      style={{ animationDelay: Math.min(index, 5) * 15 + "ms" }}
       onClick={toggle}
     >
       <AssimDie type={die.dieType}>

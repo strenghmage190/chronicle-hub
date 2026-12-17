@@ -55,10 +55,12 @@ export function useFieldBoard(key: string) {
   function focus(panel: Panel) {
     setActive(panel);
     if (layout.folded.includes(panel)) update({ folded: layout.folded.filter((k) => k !== panel) });
+    const smooth = layout.effects && !document.documentElement.hasAttribute("data-assim-keyboard")
+      && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     requestAnimationFrame(() =>
       grid.current
         ?.querySelector<HTMLElement>('[data-panel="' + panel + '"]')
-        ?.scrollIntoView({ block: "start", behavior: layout.effects && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" }),
+        ?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "instant" }),
     );
   }
   function move(from: number, to: number) {

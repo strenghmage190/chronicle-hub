@@ -87,7 +87,7 @@ import type { CharacterData } from "@/lib/v5/types";
 
 import { FieldBoard, useFieldBoard } from "./AssimilacaoBoard";
 import { Heartbeat } from "./wizard/AssimilacaoScenes";
-import { Evolution, Monitor, Pack, Pool, PurposeFile, RollStage } from "./AssimilacaoField";
+import { Experience, Evolution, Monitor, Pack, Pool, PurposeFile, RollStage } from "./AssimilacaoField";
 import { damage, clarity } from "@/lib/systems/assimilacaoField";
 import { meetsAssimilacaoTraitRequirement } from "@/lib/systems/assimilacaoRequirements";
 
@@ -114,6 +114,20 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const [suit, setSuit] = useState<AssimilacaoMutationCategory | null>(null);
   const [notebook, setNotebook] = useState("Mochila");
   const organicEffects = board.layout.effects;
+
+  // Capture before the browser moves focus into a dialog, including portals.
+  useEffect(() => {
+    const root = document.documentElement;
+    const keyboard = () => root.setAttribute("data-assim-keyboard", "");
+    const pointer = () => root.removeAttribute("data-assim-keyboard");
+    document.addEventListener("keydown", keyboard, true);
+    document.addEventListener("pointerdown", pointer, true);
+    return () => {
+      document.removeEventListener("keydown", keyboard, true);
+      document.removeEventListener("pointerdown", pointer, true);
+      pointer();
+    };
+  }, []);
   const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
@@ -724,7 +738,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                     ) : null}
                     <span className="font-mono-num rounded-[var(--radius-badge)] border border-cyan-500/35 bg-cyan-950/30 px-2 py-0.5 font-bold text-cyan-300">
                       {age && age + " · "}
-                      {data.xpDisponivel} XP
+                      <Experience value={data.xpDisponivel} />
                     </span>
                   </div>
                 </div>
@@ -817,7 +831,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         </div>
         {canEdit && (
           <button className="af-action no-print" onClick={() => evolutionDialog.current?.showModal()}>
-            Evoluir · {data.xpDisponivel} XP livres
+            Evoluir · <Experience value={data.xpDisponivel} /> livres
           </button>
         )}
       </div>
@@ -1552,7 +1566,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         <FieldDecision section="Características" title={decision.trait.name} accept="Comprar"
           onClose={() => decide(undefined)} onAccept={() => handleAddTraitFromCompendium(decision.trait, true)}>
           <p>A mesa autorizou esta compra por <strong>{decision.trait.cost} XP</strong>?</p>
-          <p>Saldo atual · {data.xpDisponivel} XP</p>
+          <p>Saldo atual · <Experience value={data.xpDisponivel} /></p>
         </FieldDecision>
       )}
       <FieldDialog ref={pressureDialog} section="Arquivo biológico" title="Neutralizar 1 Pressão">

@@ -319,9 +319,9 @@
 .assim-sheet[data-fx="on"] .af-pulse svg {
   mask-image: linear-gradient(90deg, #0005, #000 48%, #0005 62%);
   mask-size: 215% 100%;
-  animation: af-scan var(--pace) linear infinite;
+  animation: af-monitor var(--pace) linear infinite;
 }
-@keyframes af-scan {
+@keyframes af-monitor {
   from {
     mask-position: 100%;
   }
@@ -819,18 +819,17 @@
     }
     & .af-specimen .ab-ecg path {
       stroke-dasharray: 300 40;
-      animation: af-scan 3s linear infinite;
+      animation: af-trace 3s linear infinite;
     }
 
   }
 }
 @keyframes af-heart {
   20% {
-    scale: 1.17;
-    box-shadow: 0 0 20px #68cbd6;
+    scale: 1.08;
   }
 }
-@keyframes af-scan {
+@keyframes af-trace {
   to {
     stroke-dashoffset: -340;
   }

@@ -127,7 +127,6 @@
   transform: rotate(-34deg);
   border: 1.5px solid color-mix(in srgb, var(--band) 45%, #5f6658);
   background: rgb(9 14 11 / 55%);
-  transition: background 150ms ease, transform 150ms ease, border-color 150ms ease;
 }
 .assim-drop[aria-pressed="true"]::before {
   background: linear-gradient(140deg, color-mix(in srgb, var(--band) 72%, white), var(--band) 60%);

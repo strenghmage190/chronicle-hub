@@ -238,35 +238,92 @@
     :is(.assim-sheet,.ar-dock) dialog.af-window .ag-editor nav button { flex-basis: 7rem; }
   }
 }
+.af-xp-value { display: inline-block; font-variant-numeric: tabular-nums; }
+.af-health .assim-drop[data-healthy=false]::before { scale: .78; opacity: .6; }
+
 @media screen and (prefers-reduced-motion: no-preference) {
-  body:not(:has([data-fx="off"])) .ar-dock {
-    & dialog[open], & .ar-setup, & .ar-commit { animation: af-unfold 190ms ease-out; }
-    & button { transition: translate 120ms, border-color 140ms, background-color 140ms; }
-    & button:active:enabled { translate: 0 2px; }
+  .assim-sheet, .ar-dock {
+    --af-out: cubic-bezier(.23, 1, .32, 1);
   }
-  .assim-sheet[data-fx="on"], body:has(.assim-sheet[data-fx="on"]) .rpg-modal-frame:has(:is(.arsenal-header,form)[data-system="assimilacao"]) {
-    & :is(button, summary, .af-purchase) {
-      transition: background-color 140ms, border-color 140ms, box-shadow 150ms, translate 120ms;
-      &:active:not(:disabled) { translate: 0 2px; }
+
+  body:not(:has([data-fx="off"])) .ar-dock,
+  .assim-sheet[data-fx="on"] {
+    & :is(button, summary, .af-purchase):not(.assim-drop, .assim-die) {
+      transition: scale 120ms var(--af-out), translate 120ms var(--af-out);
+      &:active:not(:disabled, :focus-visible) { scale: .97; }
     }
-    & dialog[open], & .rpg-modal-frame, & .af-card-body[data-inactive="false"],
-    & .af-grid > article[data-inactive="false"] .af-content[data-inactive="false"],
-    & .ag-editor :is(form,.ag-list) {
-      animation: af-unfold 190ms ease-out;
+    & :is(.af-primary, .af-action, .assim-cta-primary):enabled:active:not(:focus-visible) {
+      text-shadow: -1px 0 #9e2a2b, 1px 0 #2694a6;
+      translate: 0 1px;
     }
-    & dialog[open]::backdrop { animation: af-dim 170ms ease-out; }
-    & .af-switch button[aria-pressed="true"], & .af-nav button[aria-pressed="true"],
-    & .af-window nav button[aria-pressed="true"] {
-      animation: af-stamp 170ms ease-out;
+
+    /* One moving surface per window, including the inventory editor. */
+    & dialog {
+      opacity: 0;
+      translate: 0 6px;
+      transition: opacity 120ms ease-out, translate 120ms var(--af-out),
+        display 120ms allow-discrete, overlay 120ms allow-discrete;
+      &:not([open]) { pointer-events: none; }
+      &[open] {
+        opacity: 1;
+        translate: 0 0;
+        transition-duration: 200ms;
+        @starting-style { opacity: 0; translate: 0 6px; }
+      }
+      &::backdrop {
+        opacity: 0;
+        transition: opacity 120ms ease-out, display 120ms allow-discrete, overlay 120ms allow-discrete;
+      }
+      &[open]::backdrop {
+        opacity: 1;
+        @starting-style { opacity: 0; }
+      }
+      &:not([open])::backdrop { pointer-events: none; }
     }
-    & .af-dice > *, & .af-content > [data-inactive="false"], & .af-package-choice {
-      animation: af-unfold 160ms ease-out;
+    & .ar-setup, & .ar-commit, & .af-package-choice {
+      transition: opacity 150ms var(--af-out);
+      @starting-style { opacity: .5; }
     }
   }
-  body:has(.assim-sheet[data-fx="on"]) .rpg-modal-frame:has(:is(.arsenal-header,form)[data-system="assimilacao"]) {
-    animation: af-unfold 190ms ease-out;
+  .assim-sheet[data-fx="on"] {
+    & .af-board[data-tabs=true] article[data-inactive=false] > .af-panel {
+      transition: opacity 120ms var(--af-out);
+      @starting-style { opacity: .65; }
+    }
+    & .af-dice .ar-cast {
+      transition: opacity 120ms ease-out, transform 150ms var(--af-out);
+      @starting-style { opacity: .6; transform: translateY(-3px); }
+    }
+    & .af-wire .af-eye { transition: transform 200ms var(--af-out); }
+    & .af-wire use:last-child { transition: clip-path 200ms var(--af-out); }
+    & .af-health .assim-drop::before {
+      transition: scale 150ms var(--af-out), opacity 150ms ease-out;
+    }
+    & .af-card-title svg:last-child { transition: rotate 150ms var(--af-out); }
+    & .af-card-body[data-inactive=false] {
+      transform-origin: top;
+      transition: opacity 150ms ease-out, transform 180ms var(--af-out);
+      @starting-style { opacity: .35; transform: translateY(-4px) scaleY(.97); }
+    }
+    & .af-slots button[aria-pressed=true] > svg {
+      transition: transform 180ms var(--af-out);
+      transform: translateY(-2px);
+      @starting-style { transform: translateY(-6px) rotate(-8deg); }
+    }
   }
 }
-@keyframes af-stamp { from { scale: .965; } 65% { scale: 1.012; } }
-@keyframes af-unfold { from { opacity: 0; translate: 0 7px; } }
-@keyframes af-dim { from { opacity: 0; } }
+
+/* The shared modal and dice drawer can be outside the sheet in a portal. */
+@media screen {
+  html[data-assim-keyboard]:has(.assim-sheet),
+  html:has(.assim-sheet[data-fx="off"]) {
+    & :is(.assim-sheet, .ar-dock, .rpg-modal-backdrop),
+    & :is(.assim-sheet, .ar-dock, .rpg-modal-backdrop) *,
+    & :is(.assim-sheet, .ar-dock, .rpg-modal-backdrop) *::before,
+    & :is(.assim-sheet, .ar-dock, .rpg-modal-backdrop) *::after,
+    & :is(.assim-sheet, .ar-dock) dialog::backdrop {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

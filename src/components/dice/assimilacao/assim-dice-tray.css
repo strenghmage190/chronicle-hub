@@ -66,7 +66,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-secondary);
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease;
   cursor: pointer;
 }
 
@@ -215,7 +215,7 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease, color 150ms ease;
 }
 
 .assim-item:hover {
@@ -510,12 +510,14 @@
   font-size: 0.8125rem;
   font-weight: 800;
   cursor: pointer;
-  transition: transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+  transition: transform 120ms ease-out, opacity 150ms ease;
 }
 
-.assim-cta-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--tray-cyan) 32%, transparent);
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .assim-cta-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--tray-cyan) 32%, transparent);
+  }
 }
 
 .assim-cta-secondary {

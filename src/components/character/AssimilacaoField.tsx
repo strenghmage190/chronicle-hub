@@ -14,7 +14,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AssimDie } from "../dice/assimilacao/AssimDie";
 import { InstinctArt } from "./wizard/AssimilacaoScenes";
 import { Package, Pencil, Check, Brain, Wrench, Zap } from "lucide-react";
-import { Fragment, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
@@ -180,6 +180,27 @@ function PointControls({ label, lower, raise, children }: {
   );
 }
 
+export function Experience({ value }: { value: number }) {
+  const label = useRef<HTMLSpanElement>(null);
+  const previous = useRef(value);
+  useEffect(() => {
+    const delta = value - previous.current;
+    previous.current = value;
+    const node = label.current;
+    if (!delta || !node?.getClientRects().length ||
+      !node.closest('.assim-sheet[data-fx="on"]') ||
+      document.documentElement.hasAttribute("data-assim-keyboard") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const flash = node.animate([
+      { transform: `translateY(${delta > 0 ? 4 : -4}px)`, color: delta > 0 ? "#84eff1" : "#ffaaaa" },
+      { transform: "translateY(0)" },
+    ], { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    return () => flash.cancel();
+  }, [value]);
+  return <span className="af-xp-value" ref={label}>{value} XP</span>;
+}
+
 export function Monitor({ data, patch, canEdit, rest }: Props & { rest: () => void }) {
   const [amount, setAmount] = useState("");
   const [adjusting, setAdjusting] = useState(false);
@@ -314,7 +335,7 @@ export function Evolution({ data, patch, canEdit, traits }: Props & { traits: ()
   const { value, group, cost } = price(data, stat);
   return (
     <div className="af-evolve">
-      <h3 aria-live="polite">{data.xpDisponivel} XP livres</h3>
+      <h3 aria-live="polite"><Experience value={data.xpDisponivel} /> livres</h3>
       <div className="af-file">
         <select aria-label="Aptidão para evoluir" value={stat} onChange={(e) => pick(e.target.value as Stat)}>
           {stats.map((s) => (
