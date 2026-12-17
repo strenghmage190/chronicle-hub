@@ -331,7 +331,7 @@
   align-items: center;
   padding: 2px 3px 2px 6px;
   gap: 4px;
-  font: bold 13px monospace;
+  font: bold 13px var(--font-jetbrains), monospace;
   background: #8b2626;
   color: white;
 }
@@ -392,7 +392,7 @@
   border-color: #919b7c;
 }
 .as-card b {
-  font: 700 21px serif;
+  font: 700 21px var(--font-jetbrains), monospace;
 }
 .as-desk .as-card button:not(.assim-die, .arcana-cover) {
   font-size: 12px;
@@ -407,7 +407,7 @@
   outline-offset: -6px;
 }
 .as-card-back span {
-  font: 700 36px serif;
+  font: 700 36px var(--font-display);
   text-shadow:
     -3px -1px #9e2a2b,
     3px 1px #2694a6;

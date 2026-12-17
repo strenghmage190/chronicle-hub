@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { ASSIMILACAO_GENERATIONS, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { VitalSigns } from "./VitalSigns";
 import { useEntryEffects } from "./AssimEntryEffects";
+import { fieldInput, livingStage, Mycelium } from "./AssimFieldTheme";
 import "./infectados.css";
 
 const fold = (s: string) =>
@@ -86,7 +87,7 @@ export default function Infectados({
     </button>
   );
   return (
-    <main className="infectados" data-edition="assimilacao" data-fx={effects.fx}>
+    <main {...fieldInput} className="infectados" data-edition="assimilacao" data-fx={effects.fx}>
       <header>
         <div>
           <small>
@@ -156,8 +157,9 @@ export default function Infectados({
                       href = root + c.id,
                       own = c.userId === uid;
                     return (
-                      <article key={c.id} style={{ "--arrival": Math.min(index, 6) * 45 + "ms" } as React.CSSProperties}>
+                      <article key={c.id} data-memorial={dead} data-depth={livingStage(d.assimilationLevel)} style={{ "--arrival": Math.min(index, 4) * 15 + "ms" } as React.CSSProperties}>
                         <Link className="inf-profile" href={href}>
+                          {!dead && <Mycelium level={d.assimilationLevel} />}
                           {c.avatarUrl ? (
                             <img alt="" src={c.avatarUrl} />
                           ) : (
@@ -173,7 +175,7 @@ export default function Infectados({
                             {own ? " · Sua ficha" : c.playerName && " · " + c.playerName}
                           </div>
                         </Link>
-                        <VitalSigns data={d} />
+                        <VitalSigns data={d} memorial={dead} />
                         <footer>
                           <Link className="ae-impact" href={href}>Abrir ficha</Link>
                           {!dead && (own || master) && (

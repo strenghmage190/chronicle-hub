@@ -104,7 +104,7 @@
   color: #17201f;
   display: grid;
   place-items: center;
-  font: 40px serif;
+  font: 700 40px/1 var(--font-display);
   clip-path: polygon(0 3%, 97% 0, 100% 97%, 3% 100%);
 }
 .infectados footer {

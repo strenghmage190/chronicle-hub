@@ -711,11 +711,7 @@
     & :is(.as-desk,.af-tools,.af-dialog,.ar-setup,.af-parasite) {--brush:#164854}
     & .ae-impact:not(:disabled),
     & .ae-creation .ritual-studio:not([data-act]) button.studio-next:enabled,
-    & :is(.as-desk button.as-primary,.ritual-studio[data-edition=assimilacao][data-act] .studio-actions button.studio-next):enabled {
-      transition:filter 150ms, translate 150ms, scale 150ms;
-      &:hover {filter:drop-shadow(-5px -3px 0 #9e2a2b) drop-shadow(5px 3px 0 #2694a6);box-shadow:none;animation:as-split 120ms}
-      &:active {translate:2px 2px;scale:.97;filter:none;box-shadow:none;transition-duration:80ms}
-    }
+    & :is(.as-desk button.as-primary,.ritual-studio[data-edition=assimilacao][data-act] .studio-actions button.studio-next):enabled,
     & :is(.assim-sheet .af-roll .af-row button:first-child,.assim-sheet .sheet-cockpit > header button.btn-accent,
       .assim-sheet dialog.af-dialog[open] button.af-primary,
       .ar-dock .edition-dice[data-edition=assimilacao] :is(.assim-tray-body,.ar-commit) button.assim-cta-primary):enabled {
@@ -728,11 +724,11 @@
     & .af-health[data-impact] {animation:as-shake 180ms,as-flash 180ms}
     & .af-health[data-impact="2"] {animation-name:as-shake-back,as-flash}
     & .ae-dice .ar-cast {
-      animation:as-land 320ms both;
-      animation-delay:var(--delay,0ms);
-      &[data-type=d12] {animation-name:as-turn;animation-duration:400ms}
+      animation: as-land 200ms cubic-bezier(.23,1,.32,1) backwards;
+      animation-delay: min(var(--delay,0ms) / 3, 75ms);
+      &[data-type=d12] { animation-name: as-turn; }
     }
-    & .assim-sheet, & .ae-creation :is(.ak-choices,.ak-packs) button:enabled { --filament-count: 1; }
+    & :is(.assim-sheet,.ae-creation,.as-desk) { --filament-count: 1; }
     & .ae-creation :is(.ak-choices,.ak-packs) button:enabled,
     & :is(.af-parasite,[aria-label="Teste de Assimilação"],.as-draw,.as-sort):enabled {
       position:relative;
@@ -743,7 +739,10 @@
     & :is(.as-row,.as-score-tabs) button[aria-pressed=true]:not(.af-parasite),
     & .af-purpose :is([data-status],[data-state]) {animation:as-stamp 140ms ease-out}
     & .af-purpose :is([data-status=inerte],[data-state=inerte]) {animation:as-release 140ms ease-out}
-    & :is(.as-page:not([hidden]),.as-body:not([hidden]),.as-card) {animation:as-arrive 180ms ease-out}
+    & :is(.as-page:not([hidden]),.as-body:not([hidden]),.as-card) {
+      transition: opacity 150ms ease-out;
+      @starting-style { opacity: .65; }
+    }
   }
 }
 @keyframes as-split {35% {text-shadow:-2px 0 #9e2a2b,2px 0 #2694a6} 75% {text-shadow:1px 0 #9e2a2b,-1px 0 #2694a6}}
@@ -751,8 +750,8 @@
 @keyframes as-shake {20%,65% {translate:-4px} 42%,82% {translate:3px}}
 @keyframes as-shake-back {20%,65% {translate:4px} 42%,82% {translate:-3px}}
 @keyframes as-flash {40% {box-shadow:0 0 0 3px #b63440, inset 0 0 18px #9e2a2b88}}
-@keyframes as-land {from {transform:translateY(-12px) rotate(-18deg) scale(.4); opacity:0} 66% {transform:translateY(3px) rotate(3deg) scale(1.05)}}
-@keyframes as-turn {from {transform:rotate(-180deg) scale(.8);filter:brightness(.8);clip-path:inset(8%)} 55% {filter:drop-shadow(0 0 6px #67f6ff) brightness(1.7)} to {clip-path:inset(-20%)}}
+@keyframes as-land { from { transform: translateY(-6px) rotate(-12deg) scale(.95); opacity: 0; } }
+@keyframes as-turn { from { transform: perspective(200px) rotateX(-55deg) rotate(-12deg); opacity: .35; } }
 @keyframes as-filament {
   0%,100% {clip-path:polygon(0 0,50% 0,50% 50%,0 50%)}
   25% {clip-path:polygon(50% 0,100% 0,100% 50%,50% 50%)}

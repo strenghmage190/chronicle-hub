@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { ArrowUp, ArrowDown, Minus, Plus, GripVertical } from "lucide-react";
 import "./assim-board.css";
-import { Mycelium } from "./AssimilationLivingVines";
+import { Mycelium } from "./AssimFieldTheme";
 import { FieldDialog } from "./AssimFieldDialog";
 
 const panels = {

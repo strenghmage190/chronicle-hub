@@ -1,6 +1,7 @@
 import { AssimDie } from "@/components/dice/assimilacao/AssimDie";
 import { ChevronLeft, ChevronRight, Diamond, Eye, Flame } from "lucide-react";
 import "./assim-tension.css";
+import { Mycelium } from "../AssimFieldTheme";
 import { useId, useCallback, useEffect, useRef } from "react";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import type { AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
@@ -75,7 +76,9 @@ export function FieldBanner({
   title,
   detail,
   pool,
+  level,
 }: {
+  level: number;
   title: string;
   detail: string;
   pool: { d6: number; d10: number } | { d12: number };
@@ -90,6 +93,7 @@ export function FieldBanner({
   const formula = "d12" in pool ? pool.d12 + "d12" : pool.d6 + "d6 + " + pool.d10 + "d10";
   return (
     <header className="ac-banner">
+      <Mycelium level={level} />
       <div>
         <h3 className="font-display">{title}</h3>
         <Symbology />
@@ -100,7 +104,7 @@ export function FieldBanner({
           </b>
         </p>
       </div>
-      <div className="ae-dice" key={formula} aria-hidden>
+      <div className="ae-dice" aria-hidden>
         {dice.map((type, i) => (
           <AssimDie key={i} type={type} index={i}>
             {type}

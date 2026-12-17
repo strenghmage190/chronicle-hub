@@ -750,7 +750,7 @@
     linear-gradient(#20170cc7, #21170cd9),
     url(/images/assimilacao/artes/arte-30.webp) center/cover;
   p {
-    font: 600 1.125rem/1.45 Georgia, serif;
+    font: 600 1.125rem/1.45 var(--font-prose);
     color: #fff4d8;
     white-space: pre-wrap;
   }

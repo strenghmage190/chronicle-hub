@@ -1,0 +1,133 @@
+/* Shared field typography and motion for the archive, registration and GM desk. */
+:is(.infectados, .ae-creation, .ae-creation .ritual-studio[data-edition=assimilacao],
+    .session-dashboard[data-edition=assimilacao], .as-desk) {
+  --af-out: cubic-bezier(.23,1,.32,1);
+  --edition-title: var(--font-cormorant, Georgia), serif;
+  --edition-heading: var(--edition-title);
+  --ritual-title: var(--edition-title);
+  --ritual-heading: var(--edition-title);
+  --ritual-control: var(--edition-control);
+  --edition-control: var(--font-inter, system-ui), sans-serif;
+  --font-display: var(--edition-heading);
+  --font-sans: var(--edition-control);
+  font-family: var(--font-sans);
+  & :is(.studio-actions [role=status],.studio-bar,.ab-identity) { font-family: var(--font-sans); }
+  & :is(button, select, input):not(.font-mono-num, .font-display) { font-family: var(--font-sans); }
+  & :is(.ac-banner h3, .ab-archive h3, .field-title h1, .as-survivor a, .encounter-inspector h3, .as-head button[aria-expanded]) {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.12;
+  }
+  & :is(.inf-profile h2, .infectados > header h1) { font-weight: 700; }
+  & :is(.as-survivor a, .as-head button[aria-expanded]) { font-size: 1.25rem; }
+  & :is(.ak-xp strong, .inf-vitals b, .inf-vitals em, .ai-instincts strong, .ai-skills strong,
+        .ai-inspector h4 span, .ai-primary strong, input[type=number], .as-quick select, .arena-row .font-mono-num) {
+    font-family: var(--font-jetbrains, ui-monospace), monospace;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+}
+:is(.inf-profile,.as-survivor > .as-row:first-child,.ac-banner,.encounter-inspector > header:has(.af-mycelium)) {
+  position: relative;
+  isolation: isolate;
+}
+.af-mycelium[data-growth] {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  height: min(100%, 76px);
+  width: min(65%, 250px);
+  color: #76dfdb;
+  mask-image: linear-gradient(115deg, transparent 8%, black 90%);
+  stroke-dasharray: 1;
+  stroke-dashoffset: .7;
+  opacity: .42;
+  &[data-growth="0"] { opacity: 0; stroke-dashoffset: 1; }
+  &[data-growth="2"] { opacity: .5; stroke-dashoffset: .4; }
+  &[data-growth="3"] { opacity: .64; stroke-dashoffset: .16; }
+  &[data-growth="4"] { opacity: .8; stroke-dashoffset: 0; }
+}
+:is(.inf-grid article,.as-survivor)[data-depth="4"]:not([data-memorial=true]) {
+  border-color: #55bbc1;
+  background: linear-gradient(130deg,#0b3439,#0d1b1d 75%);
+}
+.inf-grid article[data-memorial=true] :is(.inf-profile, .inf-vitals) { filter: grayscale(1); }
+.inf-vitals i span { transform-origin: left; }
+.inf-vitals [data-band="1"] { background: #633539; }
+.inf-vitals [data-band="2"] { background: #84272a; }
+.ae-creation .ab-tension > div { container-type: inline-size; }
+.ae-creation .ab-tension .af-eye {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  pointer-events: none;
+}
+.as-score-title button[data-side=gm] { background: #174a55; border-color: #6ebfc6; }
+.as-score-title button[data-side=players] { background: #81282c; border-color: #dd7978; }
+.session-dashboard[data-edition=assimilacao] .arena-row[data-active=true] {
+  box-shadow: inset 3px 0 #81e4df;
+  border-color: #54b6bd;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is(.infectados,.ae-creation,.session-dashboard[data-edition=assimilacao]):not([data-fx=off],[data-keyboard=true]):not(:has(.as-desk[data-fx=off])) {
+    & :is(button:enabled, a[href], summary):not(.assim-die) {
+      transition: scale 120ms var(--af-out), translate 120ms var(--af-out);
+      &:active:not(:focus-visible) { scale: .97; }
+    }
+    & :is(.ae-impact,.studio-next,.as-primary,.ai-primary):active:not(:disabled,:focus-visible) {
+      text-shadow: -1px 0 #9e2a2b, 1px 0 #2694a6;
+      translate: 0 1px;
+    }
+    & :is(.rpg-modal-frame, .ac-dialog, dialog[open]) {
+      transform-origin: clamp(0%,calc(50% + var(--af-origin-x,50vw) - 50vw),100%)
+        clamp(0%,calc(50% + var(--af-origin-y,50vh) - 50vh),100%);
+      transition: opacity 180ms ease-out, scale 200ms var(--af-out);
+      @starting-style { opacity: 0; scale: .96; }
+    }
+    & .af-mycelium[data-growth] { transition: opacity 200ms ease-out, stroke-dashoffset 350ms ease-out; }
+    & .af-mycelium:is([data-growth="3"],[data-growth="4"]) g {
+      animation: field-spores 3.6s ease-in-out infinite alternate;
+    }
+    & :is(.af-wire,.ab-tension) .af-eye { transition: transform 200ms var(--af-out); }
+    & :is(.af-wire,.ab-tension) use:last-child { transition: clip-path 200ms var(--af-out); }
+    & .inf-vitals i span { transition: transform 200ms var(--af-out); }
+    & .inf-vitals b, & .as-score-title .font-mono-num, & .as-score-title button[data-side] > span {
+      transition: opacity 150ms ease-out, translate 150ms var(--af-out);
+      @starting-style { opacity: .5; translate: 0 3px; }
+    }
+    & .as-survivor .inf-vitals [data-band="2"] svg,
+    & article[data-memorial=false] .inf-vitals [data-band="2"] svg {
+      animation: field-spores .92s ease-in-out infinite alternate;
+    }
+    & .as-head button[aria-expanded] svg, & .ai-pocket summary svg, & .ai-mutation summary > svg:last-child {
+      transition: transform 150ms var(--af-out), rotate 150ms var(--af-out);
+    }
+    & :is(.ai-inspector, .ai-mutation[open] > :not(summary), .encounter-inspector, .field-workspace:not(.hidden)) {
+      transition: opacity 150ms ease-out, translate 180ms var(--af-out);
+      @starting-style { opacity: .5; translate: 0 4px; }
+    }
+    & :is(.ai-instincts,.ai-skills) button[aria-pressed=true] strong { scale: 1.08; }
+    & :is(.ai-instincts,.ai-skills) strong { transition: scale 120ms var(--af-out); }
+    & .arena-row[data-active=true] { animation: field-turn 200ms var(--af-out); }
+    & .as-score-title button[data-side]::before { transform-origin: left; }
+    & .as-score-title button[data-side=gm]::before { transform-origin: right; }
+    & .as-score-title button[data-side=gm] .as-turn-label { color: #8be3e2; }
+  }
+}
+@keyframes field-turn { from { opacity: .65; translate: -3px 0; } }
+@keyframes field-spores { from { opacity: .5; } to { opacity: 1; } }
+
+:is(.infectados,.ae-creation,.session-dashboard[data-edition=assimilacao]):is([data-fx=off],[data-keyboard=true]),
+.session-dashboard[data-edition=assimilacao]:has(.as-desk[data-fx=off]) {
+  & *, & *::before, & *::after { animation: none !important; transition: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.infectados,.ae-creation,.session-dashboard[data-edition=assimilacao]) {
+    & *, & *::before, & *::after { animation: none !important; transition: none !important; }
+  }
+}
+@media print { .af-mycelium[data-growth] { display: none; } }
