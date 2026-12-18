@@ -148,25 +148,29 @@ export function creature(
   id: string,
   rng = Math.random,
   npc?: { id: string; name: string },
+  stats?: { body: number; mind: number; soul: number; wounds: number },
 ): InitiativeEntry {
+  const { body, mind, soul } = stats ?? b;
   return {
     id,
     name: npc?.name ?? b.name,
     ...(npc && { npcId: npc.id }),
     etmosModel: b.name,
+    ...(stats && { etmosStats: { body, mind, soul } }),
     kind: "npc",
     conditions: [],
-    initiative: rollEtmos(b.body, 0, rng).total,
+    initiative: rollEtmos(body, 0, rng).total,
     notes: "",
     sceneResources: [
-      { id: "et-wounds", label: "Ferimentos", current: 0, max: 4 + b.body },
-      { id: "et-stress", label: "Estresse", current: 0, max: 4 + b.soul },
+      { id: "et-wounds", label: "Ferimentos", current: 0, max: stats?.wounds ?? 4 + body },
+      { id: "et-stress", label: "Estresse", current: 0, max: 4 + soul },
     ],
   };
 }
 export function profile(e: InitiativeEntry) {
   if (!e.sceneResources?.some((r) => r.id === "et-wounds")) return;
-  const model = bestiary.find((b) => b.name === (e.etmosModel ?? e.name));
+  const template = bestiary.find((b) => b.name === (e.etmosModel ?? e.name));
+  const model = template && e.etmosStats ? { ...template, ...e.etmosStats } : template;
   if (!model || !e.etmosCombatant || model.combatant) return model;
   return { ...model, combatant: true, details: "Combatente (" + e.etmosCombatant + ") · Variante da mesa" };
 }

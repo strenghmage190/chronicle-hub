@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
 import { manuscripts, suggestions } from "@/lib/systems/etmosManuscripts";
-import { initialEtmos, creationErrors } from "@/lib/systems/etmos";
+import { guidedEtmos, initialEtmos, creationErrors } from "@/lib/systems/etmos";
 import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
 import { createCharacter } from "@/lib/firebase/characters";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -36,7 +36,7 @@ export default function Wizard(p: {
   const [mode, setMode] = useState(p.initialMode ?? "guided"),
     [step, setStep] = useState(0),
     [house, setHouse] = useState(false);
-  const [data, set] = useState(() => ({ ...initialEtmos(), ...suggestions(p.etmosManuscript) })),
+  const [data, set] = useState(() => ({ ...guidedEtmos(), ...suggestions(p.etmosManuscript) })),
     [name, setName] = useState(""),
     [concept, setConcept] = useState(""),
     [player, setPlayer] = useState(p.defaultPlayerName);
@@ -223,7 +223,7 @@ export default function Wizard(p: {
               !quick &&
               editorStep === 1 && (
                 <p className="print-guide">
-                  Distribua seis pontos. Cole duas habilidades de cada tipo. Use + para repetir e × para
+                  Distribua seis pontos, até quatro por atributo. Cole duas habilidades de cada tipo. Use + para repetir e × para
                   retirar.
                 </p>
               )

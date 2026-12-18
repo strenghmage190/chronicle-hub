@@ -76,3 +76,12 @@ it("distingue Combatente, teste do alvo e ataques sem teste do atacante", () => 
   expect(attackTest(curupira, "Explosão elemental", "Corpo", 6)).toBeNull();
   expect(attackTest(seco, "Grito fúnebre", "Corpo", 6)).toBeNull();
 });
+
+it("preserva ajustes de uma criatura de cena sem alterar o modelo", () => {
+  const model = bestiary[0];
+  const row = creature(model, "c", () => 0, undefined, { body: 2, mind: 0, soul: 5, wounds: 9 });
+  expect(row.initiative).toBe(4);
+  expect(row.sceneResources?.map(r => r.max)).toEqual([9, 9]);
+  expect(profile(JSON.parse(JSON.stringify(row)))).toMatchObject({ body: 2, mind: 0, soul: 5 });
+  expect(profile(creature(model, "d"))).toBe(model);
+});

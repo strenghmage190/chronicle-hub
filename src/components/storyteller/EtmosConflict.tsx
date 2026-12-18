@@ -42,6 +42,8 @@ export function Bestiary({
   inspect(id: string): void;
 }) {
   const { scene, save } = useInitiative(cid);
+  const [model, selectModel] = useState(bestiary[0]);
+  const [stats, setStats] = useState({ body: model.body, mind: model.mind, soul: model.soul, wounds: 4 + model.body });
   const [linked, link] = useState("");
   const [name, rename] = useState("");
   const visible = npcs.filter(
@@ -80,27 +82,50 @@ export function Bestiary({
           )}
         </div>
         <p>
-          Escolha um modelo para rolar 2d6 + Corpo. Para vincular um NPC, revele-o à mesa no{" "}
+          Escolha um modelo abaixo e ajuste os valores antes de rolar a iniciativa. Para vincular um NPC, revele-o à mesa no{" "}
           <Link className="underline" href={"/c/" + cid + "/npcs"}>
             cadastro de NPCs
           </Link>
           .
         </p>
         {scene && scene.entries.length >= 60 && <p role="alert">A cena já tem 60 participantes.</p>}
-        <div className="br-beasts">
-          {bestiary.map((b) => (
-            <button
-              key={b.name}
-              disabled={!scene || scene.entries.length >= 60 || (!!linked && !npc)}
-              onClick={() => {
+        <fieldset>
+          <legend className="font-display">{model.name} · Ajustar antes de entrar</legend>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {(["body", "mind", "soul", "wounds"] as const).map(key => (
+              <label key={key}>
+                {{ body: "Corpo", mind: "Mente", soul: "Alma", wounds: "Ferimentos" }[key]}
+                <input type="number" className="input-dark w-full" value={stats[key]}
+                  min={key === "wounds" ? 1 : 0} max={99}
+                  onChange={e => {
+                    const n = Math.max(key === "wounds" ? 1 : 0, Math.min(99, Math.trunc(Number(e.target.value))));
+                    setStats({ ...stats, [key]: n, ...(key === "body" && stats.wounds === 4 + stats.body ? { wounds: Math.min(99, 4 + n) } : {}) });
+                  }} />
+              </label>
+            ))}
+          </div>
+          <button type="button" className="btn-accent mt-3"
+            disabled={!scene || scene.entries.length >= 60 || (!!linked && !npc)}
+            onClick={() => {
                 if (!scene) return;
-                const row = creature(b, safeUuid(), Math.random, npc);
+                const row = creature(model, safeUuid(), Math.random, npc, stats);
                 if (!npc && name.trim()) row.name = name.trim();
                 const entries = [...scene.entries, row].sort(compareInitiative);
                 const current = scene.active && scene.entries[scene.turnIndex];
                 save({ ...scene, entries, active: true, turnIndex: current ? entries.indexOf(current) : 0 });
                 close();
                 inspect(row.id);
+            }}>Adicionar à iniciativa · 2d6 + {stats.body}</button>
+        </fieldset>
+        <div className="br-beasts">
+          {bestiary.map((b) => (
+            <button
+              key={b.name}
+              aria-pressed={model.name === b.name}
+              disabled={!scene || scene.entries.length >= 60 || (!!linked && !npc)}
+              onClick={() => {
+                selectModel(b);
+                setStats({ body: b.body, mind: b.mind, soul: b.soul, wounds: 4 + b.body });
               }}
             >
               <b>{b.name}</b>

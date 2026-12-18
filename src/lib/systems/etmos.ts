@@ -119,6 +119,13 @@ export type Etmos = ReturnType<typeof additions> &
     lucky: boolean;
     extras: string[];
   };
+export function guidedEtmos(): Etmos {
+  return { ...initialEtmos(), Corpo: 0, Mente: 0, Alma: 0 };
+}
+export function attributeCeiling(d: Etmos, attribute: (typeof attributes)[number]) {
+  const others = d.Corpo + d.Mente + d.Alma - d[attribute];
+  return Math.max(0, Math.min(4, quotas(d).points - others));
+}
 export function initialEtmos(): Etmos {
   return {
     ...additions(),
@@ -212,7 +219,7 @@ export function limits(d: Etmos, proezas = false) {
     wounds:
       4 +
       Number(d.meal === "Ferimentos") +
-      Math.floor(d.Corpo / 2) +
+      Math.ceil(d.Corpo / 2) +
       Number(d.origins.includes("Atleta")),
   };
 }

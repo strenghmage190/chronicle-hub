@@ -297,19 +297,22 @@ export function Grimoire({
             )}
           </div>
           <WordBanner example={words} terms={[a,b,...suffix,target].filter(Boolean)} live />
-          <div className="et-cols">
-            {[d.actions, d.objects].map((terms, i) => (
-              <label key={i}>
-                {i ? "Objeto" : "Função"}
-                <select value={i ? b : a} onChange={(e) => (i ? setObject : setAction)(e.target.value)}>
-                  {terms.map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
+          <p>Escolha uma função (o que fazer) e um objeto (o alvo). Acrescente características para detalhar o efeito. Por exemplo, Invocar + Elemento + Fogo pode acender uma vela.</p>
+          {[d.actions, d.objects].map((terms, i) => (
+            <fieldset key={i}>
+              <legend>{i ? "Objeto" : "Função"}</legend>
+              <div className="et-row ez-traits">
+                {terms.map(t => (
+                  <button key={t} type="button" aria-pressed={t === (i ? b : a)}
+                    onClick={() => (i ? setObject : setAction)(t)}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
           {(!a || !b) && <p>Escolha uma função e um objeto na edição da ficha.</p>}
+          <fieldset><legend>Características</legend>
           <div className="et-row ez-traits">
             {d.traits.map((t) => (
               <button
@@ -323,6 +326,7 @@ export function Grimoire({
               </button>
             ))}
           </div>
+          </fieldset>
           <details>
             <summary>Complementos · nível {d.level}</summary>
             <div className="et-row">

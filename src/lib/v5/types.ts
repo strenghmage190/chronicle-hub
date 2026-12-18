@@ -540,6 +540,7 @@ export interface CampaignSpotlight {
 
 export interface InitiativeEntry {
   etmosModel?: string;
+  etmosStats?: { body: number; mind: number; soul: number };
   etmosCombatant?: "Corpo" | "Mente" | "Alma";
   sceneResources?: import("@/lib/systems/encounterTemplates").SceneReserve[];
   deadlines?: import("@/lib/systems/conditionTurns").ConditionDeadline[];

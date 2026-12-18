@@ -3,7 +3,7 @@ import { CurupiraTrail, EssencePrint, Relic, TradePrint } from "./Cordel";
 import { AttributeHint, SpellLesson } from "./Calouro";
 import { PrintChoices, WordPreview } from "./Mural";
 import { useState } from "react";
-import { attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
+import { attributeCeiling, attributes, partitions, quotas, worlds, type Etmos, type Partition } from "@/lib/systems/etmos";
 import {
   cardArt,
   gifted,
@@ -254,7 +254,7 @@ export function Editor({
                   <div className="bv-attribute">
                     <strong className="font-display">{a}</strong>
                     <span aria-hidden="true">
-                      {[1, 2, 3, 4, 5, 6].map((n) => (
+                      {(house ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]).map((n) => (
                         <i key={n} data-ink={d[a] >= n} />
                       ))}
                     </span>
@@ -274,7 +274,7 @@ export function Editor({
                     <button
                       type="button"
                       aria-label={"Aumentar " + a}
-                      disabled={d[a] >= 6}
+                      disabled={d[a] >= (house ? 6 : attributeCeiling(d, a))}
                       onClick={() => set({ ...d, [a]: d[a] + 1 })}
                     >
                       +
@@ -352,6 +352,7 @@ export function Editor({
             </>
           ) : (
             <>
+              <p>Escolha as partículas que seu orador vai aprender. A função indica a ação, o objeto define o alvo e as características detalham o efeito.</p>
               <WordPreview data={d} />
               <SpellLesson data={d} proezas={proezas} novice={novice} />
               <div
