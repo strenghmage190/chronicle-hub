@@ -1,4 +1,5 @@
 "use client";
+import { etmosPools, setEtmosPool } from "@/lib/wiki/enemies";
 
 import { removeThreatPower } from "@/lib/systems/infectedForge";
 import { ThreatRatingFields } from "./ThreatRatingFields";
@@ -101,6 +102,10 @@ export function EnemyNumbers({
   const set = (patch: Partial<NpcEnemyStatblock>) => change({ ...b, ...patch });
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {b.system === "etmos" && (Object.keys(etmosPools) as (keyof typeof etmosPools)[]).map(key => (
+        <NumberField key={key} label={etmosPools[key]} value={b.standardPools[key]} max={99}
+          set={n => change(setEtmosPool(b, key, n))} />
+      ))}
       {b.system === "beyonders" && <NumberField label="Sequência" value={b.sequence ?? 9} max={9} set={sequence => set({ sequence })} />}
       {b.system === "generic" && !compact && (
         <NumberField
@@ -170,7 +175,7 @@ export function EnemyNumbers({
         </>
       )}
       <NumberField
-        label={vampire || b.system === "beyonders" ? "Vitalidade" : assim ? "Saúde" : "PV máximo"}
+        label={vampire || b.system === "beyonders" ? "Vitalidade" : assim ? "Saúde" : b.system === "etmos" ? "Limite de Ferimentos" : "PV máximo"}
         min={1}
         value={b.hpMax}
         set={(n) => {
@@ -604,7 +609,7 @@ export function EnemyCard({
         {tiers[b.tier]} · {b.archetype}
       </p>
       {track(
-        vampire || b.system === "beyonders" ? "Vitalidade" : b.system === "assimilacao" ? "Saúde" : "PV",
+        vampire || b.system === "beyonders" ? "Vitalidade" : b.system === "assimilacao" ? "Saúde" : b.system === "etmos" ? "Ferimentos disponíveis" : "PV",
         "hp",
         b.hpCurrent + "/" + b.hpMax,
         vampire ? [] : b.system === "assimilacao" ? [-1, 1] : [-5, -1, 1, 5],

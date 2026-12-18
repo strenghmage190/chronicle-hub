@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  adjustEnemyTrack,
+  setEtmosPool, adjustEnemyTrack,
   archetypes,
   enemyPreset,
   enemyRoll,
@@ -96,4 +96,13 @@ describe("Rolagens de ameaças de Assimilação", () => {
     expect(enemyRoll("assimilacao", "Eco", "Eco", "8d6 + 8d6", true)).toBeNull();
     expect(enemyRoll("assimilacao", "Eco", "Eco", "2d20")).toBeNull();
   });
+});
+
+it("ajusta atributos de Etmos e preserva ataques personalizados", () => {
+  const b = enemyPreset("etmos", "standard", "Fera");
+  b.attacks[2].poolOrFormula = "2d6+8";
+  const next = setEtmosPool(setEtmosPool(b, "mental", 0), "social", 4);
+  expect(next.attributes).toBe("Corpo 3 · Mente 0 · Alma 4 · 9 m");
+  expect(next.attacks.map(a => a.poolOrFormula)).toEqual(["2d6+3", "2d6+0", "2d6+8"]);
+  expect(next.standardPools).toEqual({ physical: 3, mental: 0, social: 4 });
 });

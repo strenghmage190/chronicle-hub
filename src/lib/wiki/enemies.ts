@@ -194,6 +194,22 @@ export function enemyPreset(
     })),
   };
 }
+export const etmosPools = { physical: "Corpo", mental: "Mente", social: "Alma" } as const;
+
+export function setEtmosPool(b: NpcEnemyStatblock, key: keyof typeof etmosPools, value: number): NpcEnemyStatblock {
+  const label = etmosPools[key];
+  const previous = b.standardPools[key];
+  return {
+    ...b,
+    standardPools: { ...b.standardPools, [key]: value },
+    attributes: b.attributes.replace(new RegExp(label + " [0-9]+"), label + " " + value),
+    attacks: b.attacks.map(a =>
+      a.id.startsWith("teste-") && a.name === label && a.poolOrFormula === "2d6+" + previous
+        ? { ...a, poolOrFormula: "2d6+" + value }
+        : a),
+  };
+}
+
 export function enemyRoll(
   system: CampaignSystem,
   name: string,
