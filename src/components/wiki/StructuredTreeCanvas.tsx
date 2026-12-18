@@ -44,6 +44,14 @@ import {
   getAncestryAndDescendants,
   type LayoutNode,
 } from "@/lib/wiki/treeLayout";
+import {
+  buildFreeWebPath,
+  classifyRelationEdgeTone,
+  computePathMidpoint,
+  getWebSpotlight,
+  type RelationEdgeTone,
+} from "@/lib/wiki/relationsSpotlight";
+import "./relations-board.css";
 
 export type TreeQuickActionDirection = "parent" | "partner" | "child";
 
@@ -55,6 +63,8 @@ export interface ResolvedMemberDisplay {
 
 interface StructuredTreeCanvasProps {
   etmos?: boolean;
+  campaignSystem?: string;
+  treeId?: string;
   members: FamilyTreeMember[];
   unions: FamilyTreeUnion[];
   mode: FamilyTreeMode;
@@ -93,6 +103,8 @@ function initialsOf(name: string): string {
 
 export function StructuredTreeCanvas({
   etmos = false,
+  campaignSystem = "generic",
+  treeId,
   members,
   unions,
   mode,
@@ -115,7 +127,36 @@ export function StructuredTreeCanvas({
   const [transform, setTransform] = useState({ x: 80, y: 56, scale: 1 });
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [hoveredMemberId, setHoveredMemberId] = useState<string | null>(null);
+  const [relationFilter, setRelationFilter] = useState<"all" | RelationEdgeTone>("all");
+  const [canvasMode, setCanvasMode] = useState<"hierarchy" | "free">("hierarchy");
+  const [freeOffsets, setFreeOffsets] = useState<Record<string, { dx: number; dy: number }>>(() => {
+    if (!treeId || typeof window === "undefined") return {};
+    try {
+      const raw = sessionStorage.getItem(`relations-free-web:${treeId}`);
+      return raw ? (JSON.parse(raw) as Record<string, { dx: number; dy: number }>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const nodeDragRef = useRef<{
+    memberId: string;
+    startX: number;
+    startY: number;
+    origDx: number;
+    origDy: number;
+    moved: boolean;
+  } | null>(null);
   const hasFittedInitialRef = useRef(false);
+
+  useEffect(() => {
+    if (!treeId) return;
+    try {
+      sessionStorage.setItem(`relations-free-web:${treeId}`, JSON.stringify(freeOffsets));
+    } catch {
+      /* ignore */
+    }
+  }, [treeId, freeOffsets]);
 
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStartRef = useRef<{ dist: number; scale: number; midX: number; midY: number } | null>(
@@ -138,10 +179,46 @@ export function StructuredTreeCanvas({
     [members, unions, mode, collapsedIds, secretMemberIds, secretUnionIds]
   );
 
-  const highlightedIds = useMemo(() => {
-    if (!selectedMemberId) return null;
-    return getAncestryAndDescendants(selectedMemberId, members, unions);
-  }, [selectedMemberId, members, unions]);
+  const focusMemberId = hoveredMemberId ?? selectedMemberId;
+
+  const spotlight = useMemo(() => {
+    if (!focusMemberId) return null;
+    const direct = getWebSpotlight(focusMemberId, layout.edges);
+    if (!direct) return null;
+    if (!hoveredMemberId && selectedMemberId) {
+      const lineage = getAncestryAndDescendants(selectedMemberId, members, unions);
+      for (const id of lineage) direct.nodeIds.add(id);
+    }
+    return direct;
+  }, [focusMemberId, hoveredMemberId, selectedMemberId, layout.edges, members, unions]);
+
+  const memberById = useMemo(
+    () => new Map(members.map((m) => [m.id, m])),
+    [members]
+  );
+
+  const unionById = useMemo(
+    () => new Map(unions.map((u) => [u.id, u])),
+    [unions]
+  );
+
+  const positionedNodes = useMemo(
+    () =>
+      layout.nodes.map((node) => {
+        const off = canvasMode === "free" ? freeOffsets[node.member.id] : undefined;
+        return {
+          ...node,
+          x: node.x + (off?.dx ?? 0),
+          y: node.y + (off?.dy ?? 0),
+        };
+      }),
+    [layout.nodes, canvasMode, freeOffsets]
+  );
+
+  const nodePosById = useMemo(
+    () => new Map(positionedNodes.map((n) => [n.member.id, n])),
+    [positionedNodes]
+  );
 
   const fitToBounds = useCallback(() => {
     const el = containerRef.current;
@@ -349,18 +426,36 @@ export function StructuredTreeCanvas({
   return (
     <div
       data-tree-canvas
+      data-campaign-system={campaignSystem}
       ref={containerRef}
       onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUpOrCancel}
-      onPointerCancel={handlePointerUpOrCancel}
-      onWheel={handleWheel}
-      className="relative h-[68vh] min-h-[460px] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/80 select-none touch-none"
-      style={etmos ? undefined : {
-        backgroundImage:
-          "radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 0)",
-        backgroundSize: "24px 24px",
+      onPointerMove={(e) => {
+        if (nodeDragRef.current) {
+          const drag = nodeDragRef.current;
+          const dx = (e.clientX - drag.startX) / transform.scale;
+          const dy = (e.clientY - drag.startY) / transform.scale;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) drag.moved = true;
+          setFreeOffsets((prev) => ({
+            ...prev,
+            [drag.memberId]: { dx: drag.origDx + dx, dy: drag.origDy + dy },
+          }));
+          return;
+        }
+        handlePointerMove(e);
       }}
+      onPointerUp={(e) => {
+        if (nodeDragRef.current) {
+          nodeDragRef.current = null;
+          return;
+        }
+        handlePointerUpOrCancel(e);
+      }}
+      onPointerCancel={(e) => {
+        nodeDragRef.current = null;
+        handlePointerUpOrCancel(e);
+      }}
+      onWheel={handleWheel}
+      className={`relations-board-canvas relative h-[68vh] min-h-[460px] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] select-none touch-none ${etmos ? "" : ""}`}
     >
       {etmos && <ForestEyes />}
       {layout.nodes.length === 0 && (
@@ -421,52 +516,151 @@ export function StructuredTreeCanvas({
             viewBox={`${svgOffsetX} ${svgOffsetY} ${svgWidth} ${svgHeight}`}
           >
             {layout.edges.map((edge) => {
-              const isHighlighted =
-                !highlightedIds ||
-                highlightedIds.has(edge.sourceId) ||
-                highlightedIds.has(edge.targetId);
+              const targetMember = memberById.get(edge.targetId);
+              const sourceMember = memberById.get(edge.sourceId);
+              const edgeLabel =
+                targetMember?.relationTag ||
+                sourceMember?.relationTag ||
+                (edge.kind === "secret" ? "Segredo" : "");
+              const tone = classifyRelationEdgeTone({
+                edgeKind: edge.kind,
+                label: edgeLabel,
+                isSecret: edge.kind === "secret",
+              });
+
+              let pathD = edge.pathD;
+              if (canvasMode === "free") {
+                const a = nodePosById.get(edge.sourceId);
+                const b = nodePosById.get(edge.targetId);
+                if (a && b) {
+                  pathD = buildFreeWebPath(
+                    a.x + a.width / 2,
+                    a.y + a.height / 2,
+                    b.x + b.width / 2,
+                    b.y + b.height / 2
+                  );
+                }
+              }
+
+              const matchesSpotlight =
+                !spotlight ||
+                spotlight.edgeIds.has(edge.id) ||
+                (spotlight.nodeIds.has(edge.sourceId) &&
+                  spotlight.nodeIds.has(edge.targetId));
+              const matchesFilter =
+                relationFilter === "all" || relationFilter === tone;
+              const edgeOpacity =
+                !matchesFilter ? 0.1 : !matchesSpotlight ? 0.18 : 0.92;
+
               const stroke =
-                edge.kind === "secret"
-                  ? "var(--accent)"
-                  : edge.kind === "union-link"
-                    ? "var(--accent)"
-                    : "var(--border)";
+                tone === "conflict"
+                  ? "#b03a37"
+                  : tone === "mystery"
+                    ? "#2896a6"
+                    : "#c89b54";
               const dash =
-                edge.kind === "divorced" || edge.kind === "secret" ? "6 5" : undefined;
+                tone === "mystery" || edge.kind === "divorced" ? "7 5" : undefined;
 
               return (
                 <path
                   key={edge.id}
-                  d={edge.pathD}
+                  d={pathD}
                   fill="none"
                   stroke={stroke}
                   data-link={edge.kind}
+                  data-tone={tone}
+                  className={`tree-edge-path ${tone === "mystery" ? "tree-edge-mystery" : ""}`}
                   strokeWidth={edge.kind === "union-link" ? 2.5 : 2}
                   strokeDasharray={dash}
-                  opacity={isHighlighted ? 0.9 : 0.25}
+                  opacity={edgeOpacity}
                 />
               );
             })}
 
-            {layout.unionNodes.map((un) => (
-              <circle
-                key={`u-dot-${un.union.id}`}
-                cx={un.x}
-                cy={un.y}
-                r={5}
-                fill={un.isSecret ? "var(--bg-surface)" : "var(--accent)"}
-                stroke="var(--bg-surface)"
-                strokeWidth={2}
-              />
-            ))}
+            {canvasMode === "hierarchy" &&
+              layout.unionNodes.map((un) => {
+                const uObj = unionById.get(un.union.id);
+                const tone = classifyRelationEdgeTone({
+                  edgeKind: un.isSecret ? "secret" : "union",
+                  label: uObj?.label,
+                  isSecret: un.isSecret,
+                });
+                const dotColor =
+                  tone === "conflict"
+                    ? "#b03a37"
+                    : tone === "mystery"
+                      ? "#2896a6"
+                      : "#c89b54";
+                return (
+                  <circle
+                    key={`u-dot-${un.union.id}`}
+                    cx={un.x}
+                    cy={un.y}
+                    r={5}
+                    fill={un.isSecret ? "var(--bg-surface)" : dotColor}
+                    stroke="var(--bg-surface)"
+                    strokeWidth={2}
+                  />
+                );
+              })}
           </svg>
 
+          {/* Midpoint Edge Labels */}
+          {layout.edges.map((edge) => {
+            const targetMember = memberById.get(edge.targetId);
+            const edgeLabel =
+              targetMember?.relationTag ||
+              (edge.kind === "secret" ? "Segredo" : "");
+            if (!edgeLabel) return null;
+            const tone = classifyRelationEdgeTone({
+              edgeKind: edge.kind,
+              label: edgeLabel,
+              isSecret: edge.kind === "secret",
+            });
+            let pathD = edge.pathD;
+            if (canvasMode === "free") {
+              const a = nodePosById.get(edge.sourceId);
+              const b = nodePosById.get(edge.targetId);
+              if (a && b) {
+                pathD = buildFreeWebPath(
+                  a.x + a.width / 2,
+                  a.y + a.height / 2,
+                  b.x + b.width / 2,
+                  b.y + b.height / 2
+                );
+              }
+            }
+            const mid = computePathMidpoint(pathD);
+            if (!mid) return null;
+            const matchesSpotlight =
+              !spotlight ||
+              spotlight.edgeIds.has(edge.id) ||
+              (spotlight.nodeIds.has(edge.sourceId) &&
+                spotlight.nodeIds.has(edge.targetId));
+            const matchesFilter =
+              relationFilter === "all" || relationFilter === tone;
+            return (
+              <span
+                key={`lbl-${edge.id}`}
+                style={{
+                  left: mid.x,
+                  top: mid.y,
+                  opacity: !matchesFilter ? 0.1 : !matchesSpotlight ? 0.18 : 0.96,
+                }}
+                className="tree-edge-label"
+              >
+                {edgeLabel}
+              </span>
+            );
+          })}
+
           {/* Member Cards */}
-          {layout.nodes.map((node) => {
+          {positionedNodes.map((node) => {
             const { member } = node;
             const display = resolveDisplay(member);
             const isSelected = selectedMemberId === member.id;
-            const isDimmed = highlightedIds !== null && !highlightedIds.has(member.id);
+            const isDimmed =
+              spotlight !== null && !spotlight.nodeIds.has(member.id);
             const isDead = member.status === "dead";
             const isTorpor = member.status === "torpor";
             const isMissing = member.status === "missing";
@@ -478,16 +672,39 @@ export function StructuredTreeCanvas({
                 data-tree-card="true"
                 data-secret={node.isSecret || undefined}
                 data-selected={isSelected || undefined}
+                data-dimmed={isDimmed || undefined}
                 title={display.name}
                 data-tree-interactive="true"
+                onMouseEnter={() => setHoveredMemberId(member.id)}
+                onMouseLeave={() =>
+                  setHoveredMemberId((prev) =>
+                    prev === member.id ? null : prev
+                  )
+                }
+                onPointerDown={(e) => {
+                  if (canvasMode !== "free") return;
+                  e.stopPropagation();
+                  const cur = freeOffsets[member.id] ?? { dx: 0, dy: 0 };
+                  nodeDragRef.current = {
+                    memberId: member.id,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origDx: cur.dx,
+                    origDy: cur.dy,
+                    moved: false,
+                  };
+                }}
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (nodeDragRef.current?.moved) return;
                   onSelectMember(member.id);
                   if (!editMode) {
                     onInspectMember(member);
                   }
                 }}
-                className={`group absolute cursor-pointer rounded-xl border transition-all duration-150 ${
+                className={`tree-card-node group absolute cursor-pointer rounded-xl border ${
+                  isDead ? "tree-card-dead" : ""
+                } ${
                   node.isSecret
                     ? "border-dashed border-[var(--accent)]/80 bg-[var(--bg-raised)]/95"
                     : isSelected
@@ -495,13 +712,19 @@ export function StructuredTreeCanvas({
                       : isTorpor
                         ? "border-sky-500/50 bg-[var(--bg-raised)]/95 hover:border-[var(--accent)]/70"
                         : "border-[var(--border)] bg-[var(--bg-raised)]/95 hover:border-[var(--accent)]/70"
-                } ${isDimmed ? "opacity-35" : "opacity-100"}`}
+                }`}
                 style={{
                   width: node.width,
                   height: node.height,
                   transform: `translate3d(${node.x}px, ${node.y}px, 0)`,
                 }}
               >
+                {!etmos ? <span className="tree-board-pin" aria-hidden="true" /> : null}
+                {node.isSecret ? (
+                  <span className="font-mono-num absolute -top-2.5 right-2 z-[4] inline-flex items-center gap-0.5 rounded-[2px] border border-amber-500/60 bg-[#141311] px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-amber-200">
+                    <Lock className="h-2.5 w-2.5" /> Só Mestre
+                  </span>
+                ) : null}
                 <div
                   className="flex h-full items-center gap-3 px-3 py-2"
                   role="button"
@@ -625,6 +848,65 @@ export function StructuredTreeCanvas({
           })}
         </div>
       )}
+
+      {/* Top-Center Relation Filters & Layout Mode */}
+      <div
+        data-tree-interactive="true"
+        className="absolute top-3 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/90 px-2 py-1 shadow-md backdrop-blur md:flex"
+      >
+        {(
+          [
+            { id: "all", label: "Todos" },
+            { id: "alliance", label: "Alianças" },
+            { id: "conflict", label: "Conflitos" },
+            { id: "mystery", label: "Mistérios" },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setRelationFilter(item.id)}
+            className={`rounded-lg px-2 py-1 text-[10.5px] font-semibold transition ${
+              relationFilter === item.id
+                ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+
+        <span className="mx-0.5 h-4 w-px bg-[var(--border)]" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={() =>
+            setCanvasMode((m) => (m === "hierarchy" ? "free" : "hierarchy"))
+          }
+          title={
+            canvasMode === "free"
+              ? "Voltar para árvore hierárquica automática"
+              : "Ativar Teia Livre (arraste os nós)"
+          }
+          className={`rounded-lg px-2 py-1 text-[10.5px] font-semibold transition ${
+            canvasMode === "free"
+              ? "bg-[var(--accent)]/20 text-[var(--accent)] ring-1 ring-[var(--accent)]/50"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          {canvasMode === "free" ? "Teia Livre (Arraste)" : "Hierarquia"}
+        </button>
+
+        {canvasMode === "free" && Object.keys(freeOffsets).length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setFreeOffsets({})}
+            className="rounded-lg px-2 py-1 text-[10.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          >
+            Resetar
+          </button>
+        ) : null}
+      </div>
 
       {/* Top-Left Search Control */}
       <div

@@ -68,18 +68,22 @@ export function OrdemDirectRollToast({
   if (!roll) return null;
 
   const isNat20 = roll.res.chosen === 20;
+  const isCrit = roll.res.outcome === "critical";
   const isNat1 = roll.res.chosen === 1;
+  const keptIdx = roll.res.dice.indexOf(roll.res.chosen);
   const totalBonus = roll.res.bonus;
   const bonusStr = totalBonus >= 0 ? `+ ${totalBonus}` : `− ${Math.abs(totalBonus)}`;
 
   return (
     <div
+      key={roll.id}
       role="status"
       aria-live="polite"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
         "no-print fixed right-4 bottom-4 z-[var(--z-toast)] w-[min(365px,calc(100vw-2rem))] rounded-xl border bg-[#141418]/98 p-3 shadow-2xl transition-[transform,opacity,border-color]",
+        (isNat20 || isCrit) && !ritualCast?.damageOnly && "ordem-crit-shake",
         ritualCast?.damageOnly
           ? "border-[#b08d57]/70"
           : isNat20
@@ -148,19 +152,20 @@ export function OrdemDirectRollToast({
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
               {roll.res.dice.map((die, idx) => {
-                const isChosen = die === roll.res.chosen;
+                const isChosen = idx === keptIdx;
                 return (
                   <span
                     key={`${idx}-${die}`}
+                    title={isChosen ? "Dado mantido" : "Dado descartado"}
                     className={cn(
                       "font-mono-num inline-flex h-7 min-w-7 items-center justify-center rounded-md border px-1.5 text-xs font-bold",
-                      isChosen && isNat20
+                      isChosen && (isNat20 || isCrit)
                         ? "border-[#d4af37] bg-[#d4af37]/25 text-[#f3d478]"
                         : isChosen && isNat1
                           ? "border-rose-500 bg-rose-600/25 text-rose-200"
                           : isChosen
                             ? "border-[#b08d57] bg-[#b08d57]/20 text-[#ece7de]"
-                            : "border-white/10 bg-black/30 text-[#938b7f] opacity-65"
+                            : "border-white/10 bg-black/30 text-[#938b7f] opacity-55"
                     )}
                   >
                     {die}
@@ -176,7 +181,7 @@ export function OrdemDirectRollToast({
               <strong
                 className={cn(
                   "text-lg font-extrabold",
-                  isNat20 ? "text-[#f3d478]" : isNat1 ? "text-rose-300" : "text-[#e6dfd3]"
+                  isNat20 || isCrit ? "text-[#f3d478]" : isNat1 ? "text-rose-300" : "text-[#e6dfd3]"
                 )}
               >
                 {roll.res.total}
@@ -184,23 +189,23 @@ export function OrdemDirectRollToast({
             </div>
           </div>
 
-          {isNat20 || isNat1 ? (
-            <p
-              className={cn(
-                "mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider",
-                isNat20 ? "text-[#f3d478]" : "text-rose-300"
-              )}
-            >
-              {isNat20 ? (
-                <>
-                  <Sparkles className="h-3 w-3" /> 20 Natural!
-                </>
-              ) : (
-                <>
+          {roll.res.dice.length > 1 || isNat20 || isCrit || isNat1 ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {roll.res.dice.length > 1 ? (
+                <span className="font-mono-num rounded-[2px] border border-white/10 bg-black/30 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase text-[#b8b0a2]">
+                  {roll.res.disadvantage ? "Menor (Atrib. 0)" : "Maior mantido"}
+                </span>
+              ) : null}
+              {isNat20 || isCrit ? (
+                <span className="ordem-crit-stamp text-[#f3d478]">
+                  <Sparkles className="h-3 w-3" /> {isNat20 ? "20 Natural!" : "Crítico!"}
+                </span>
+              ) : isNat1 ? (
+                <span className="ordem-crit-stamp text-rose-300">
                   <AlertTriangle className="h-3 w-3" /> 1 Natural (Desastre)
-                </>
-              )}
-            </p>
+                </span>
+              ) : null}
+            </div>
           ) : null}
 
           {ritualCast && !ritualCast.passed && ritualCast.sanLossOnFail > 0 && onApplyParanormalLoss ? (

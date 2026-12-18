@@ -53,6 +53,7 @@ const CampaignAppearanceModal = dynamic(
 import { useAuth } from "@/components/providers/AuthProvider";
 import { logoutUser } from "@/lib/firebase/auth";
 import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
+import { resolveHubSystemSkin } from "@/lib/systems/hubSkin";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
 import type { Campaign, CampaignMember } from "@/lib/v5/types";
@@ -628,6 +629,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   return (
     <div
       data-theme={effectiveTheme}
+      data-system={resolveHubSystemSkin(campaign.system)}
       data-campaign-shell=""
       data-assim-shell={campaign.system === "assimilacao" || undefined}
       data-etmos-shell={campaign.system === "etmos" || undefined}

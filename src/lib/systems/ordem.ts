@@ -294,6 +294,8 @@ export interface OrdemSystemData {
   peMax: number;
   pdCurrent?: number;
   pdMax?: number;
+  dyingRounds?: number;
+  maddeningRounds?: number;
   maxLoadOverride?: number | null;
   attributes: Record<OrdemAttributeKey, number>;
   skills: Record<string, OrdemTrainingBonus>;

@@ -1,0 +1,127 @@
+/* ==========================================================================
+   QUADRO DE FIOS VERMELHOS — Relações, Árvores & Linhagens
+   ========================================================================== */
+
+.relations-board-canvas {
+  --board-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  border-radius: var(--hub-radius, var(--radius-card));
+  background-color: var(--hub-surface, var(--bg-surface));
+  border-color: var(--hub-border, var(--border));
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--hub-border, var(--border)) 30%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--hub-border, var(--border)) 30%, transparent) 1px, transparent 1px),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--hub-border, var(--border)) 60%, transparent) 1px, transparent 0);
+  background-size: 96px 96px, 96px 96px, 24px 24px;
+}
+
+.relations-board-canvas[data-campaign-system="ordem_paranormal"] {
+  border-radius: var(--hub-radius, 0px);
+  border-top: 2px solid var(--hub-accent, var(--accent));
+}
+
+.relations-board-canvas[data-campaign-system="beyonders"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.relations-board-canvas[data-campaign-system="assimilacao"] {
+  border-color: color-mix(in srgb, var(--assim-moss, #52b788) 45%, var(--border));
+}
+
+.tree-board-pin {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  border: 2px solid #141311;
+  background: radial-gradient(circle at 35% 30%, #f87171, #991b1b);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.relations-board-canvas[data-campaign-system="beyonders"] .tree-board-pin {
+  background: radial-gradient(circle at 35% 30%, #fde68a, #b45309);
+}
+
+.relations-board-canvas[data-campaign-system="assimilacao"] .tree-board-pin {
+  background: radial-gradient(circle at 35% 30%, #d99b26, #78350f);
+}
+
+.tree-card-node {
+  transition:
+    opacity 180ms var(--board-ease-out),
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.tree-card-node[data-dimmed="true"] {
+  opacity: 0.18;
+}
+
+.tree-card-dead::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    rgba(244, 63, 94, 0.38) 50%,
+    transparent calc(50% + 1px)
+  );
+}
+
+.tree-edge-path {
+  transition: opacity 180ms var(--board-ease-out);
+}
+
+.tree-edge-mystery {
+  animation: tree-edge-flow 14s linear infinite;
+}
+
+@keyframes tree-edge-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -110; }
+}
+
+.tree-edge-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(11, 12, 16, 0.9);
+  padding: 1px 6px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #e4e4e7;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  transition: opacity 180ms var(--board-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-edge-mystery {
+    animation: none;
+  }
+  .tree-card-node,
+  .tree-edge-path,
+  .tree-edge-label {
+    transition-duration: 0ms;
+  }
+}
+
+[data-fx="off"] .tree-edge-mystery {
+  animation: none;
+}
+
+[data-fx="off"] .tree-card-node,
+[data-fx="off"] .tree-edge-path,
+[data-fx="off"] .tree-edge-label {
+  transition-duration: 0ms;
+}

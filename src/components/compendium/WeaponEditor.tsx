@@ -1017,7 +1017,7 @@ export function WeaponEditor({
                   !tagOptions[sys].length &&
                   improvementFieldEntries.length === 0 &&
                   sys !== "generic" && (
-                    <p className="rounded-lg border border-dashed border-white/10 p-4 text-xs text-[var(--text-secondary)]">
+                    <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-4 text-xs text-[var(--text-secondary)]">
                       Este sistema não possui modificações adicionais para este tipo de item. Use a aba{" "}
                       <strong>3. Descrição & Tags</strong> para adicionar tags livres ou notas.
                     </p>
@@ -1061,7 +1061,7 @@ export function WeaponEditor({
         </div>
 
         {/* COLUNA DIREITA (38%) — PREVIEW VIVO EM CARD TÁTICO + RODAPÉ FIXO */}
-        <aside className="forge-preview-pedestal flex min-h-0 flex-col justify-between gap-4 border-t border-white/[0.08] p-4 md:w-[38%] md:border-l md:border-t-0 sm:p-5">
+        <aside className="forge-preview-pedestal flex min-h-0 flex-col justify-between gap-4 border-t border-[var(--border)] p-4 md:w-[38%] md:border-l md:border-t-0 sm:p-5">
           <div className="min-h-0 space-y-3 overflow-y-auto">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -1072,7 +1072,7 @@ export function WeaponEditor({
             <ArsenalCard item={draft} />
 
             {rollSummaryText && (
-              <div className="rounded-lg border border-white/[0.07] bg-[var(--bg-surface)]/70 px-3 py-2 text-xs">
+              <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/70 px-3 py-2 text-xs">
                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   Rolagem Calculada
                 </span>
@@ -1089,7 +1089,7 @@ export function WeaponEditor({
             )}
           </div>
 
-          <div className="shrink-0 space-y-2.5 border-t border-white/[0.08] pt-3">
+          <div className="shrink-0 space-y-2.5 border-t border-[var(--border)] pt-3">
             {sheet && (
               <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
                 <input

@@ -127,33 +127,33 @@ export function OrdemCompendiumDrawer({
     <SheetCatalogPanel system="ordem_paranormal" title="Compêndio de Ordem Paranormal"
       search={search} onSearch={setSearch}
       placeholder="Buscar ritual, poder, classe ou origem" onClose={onClose}>
-        <div className="space-y-3 border-b border-[#2a2a2e] bg-[#0d0d0d]/70 p-4">
+        <div className="space-y-3 border-b border-[var(--border)] bg-[var(--bg-surface)]/80 p-4">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               aria-pressed={tab === "rituals"}
               onClick={() => changeTab("rituals")}
               className={cn(
-                "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold transition",
                 tab === "rituals"
-                  ? "border-cyan-500 bg-cyan-950/60 text-cyan-100"
-                  : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                  : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               )}
             >
-              <Flame className="h-3.5 w-3.5" /> Rituais
+              <Flame className="h-3.5 w-3.5 text-[var(--accent)]" /> Rituais
             </button>
             <button
               type="button"
               aria-pressed={tab === "abilities"}
               onClick={() => changeTab("abilities")}
               className={cn(
-                "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold transition",
                 tab === "abilities"
-                  ? "border-amber-500 bg-amber-950/50 text-amber-100"
-                  : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                  : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               )}
             >
-              <Sparkles className="h-3.5 w-3.5" /> Poderes & Classes
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" /> Poderes & Classes
             </button>
           </div>
 

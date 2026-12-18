@@ -783,6 +783,8 @@ function TreesView() {
           <StructuredTreeCanvas
             key={etmos ? activeTree.id : undefined}
             etmos={etmos}
+            campaignSystem={campaign.system ?? "generic"}
+            treeId={activeTree.id}
             members={mergedTree.members}
             unions={mergedTree.unions}
             mode={activeTree.mode}

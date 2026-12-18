@@ -6,6 +6,7 @@ import {
   calcOrdemMaxLoad,
   calcOrdemUsedLoad,
   getOrdemCategoryLimits,
+  getOrdemStartingTrainingBonus,
   ORDEM_ELEMENTS,
   ORDEM_PATENTES,
   ORDEM_SKILLS,
@@ -65,6 +66,7 @@ export function OrdemStepTrainingGear({
 }: OrdemStepTrainingGearProps) {
   const [elementFilter, setElementFilter] = useState<OrdemElement | "Todos">("Todos");
   const [ritualSearch, setRitualSearch] = useState("");
+  const trainingBonus = getOrdemStartingTrainingBonus(nex, improvedAt35, improvedAt70);
 
   const maxLoad = calcOrdemMaxLoad(forAttr);
   const usedLoad = calcOrdemUsedLoad(selectedEquipment);
@@ -122,15 +124,20 @@ export function OrdemStepTrainingGear({
                 disabled={fromOrigin}
                 data-active={active}
                 onClick={() => onToggleSkill(sk)}
-                className="ordem-stamp-btn flex min-h-11 items-center justify-between gap-1.5 rounded px-2.5 py-1.5 text-left text-xs font-medium disabled:opacity-90"
+                className="ordem-stamp-btn ordem-skill-btn flex min-h-11 min-w-0 items-center justify-between gap-1.5 rounded px-2.5 py-1.5 text-left text-xs font-medium disabled:opacity-90"
               >
-                <span className="truncate">{sk}</span>
+                <span aria-hidden="true" className="ordem-skill-ink" />
+                <span className="relative z-[1] min-w-0 truncate">{sk}</span>
                 {fromOrigin ? (
-                  <span className="ordem-typewriter shrink-0 rounded bg-[#141311]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase">
+                  <span className="ordem-typewriter relative z-[1] inline-flex shrink-0 items-center gap-1 rounded bg-[#141311]/20 px-1.5 py-0.5 text-[9px] font-bold uppercase">
                     Origem
+                    <span className="font-mono-num">+{trainingBonus}</span>
                   </span>
                 ) : active ? (
-                  <Check className="h-3.5 w-3.5 shrink-0" />
+                  <span className="ordem-skill-bonus-badge relative z-[1] inline-flex shrink-0 items-center gap-1 rounded bg-[#f8f3eb]/20 px-1.5 py-0.5 font-mono-num text-[10px] font-bold">
+                    <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    +{trainingBonus}
+                  </span>
                 ) : null}
               </button>
             );

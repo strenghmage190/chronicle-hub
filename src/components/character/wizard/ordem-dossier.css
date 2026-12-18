@@ -18,12 +18,44 @@
   --dossier-crimson-blood: #991b1b;
   --dossier-brass: #9c7a44;
   --dossier-border: rgba(20, 19, 17, 0.28);
+  --ordem-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ordem-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   background:
     radial-gradient(ellipse at 50% 20%, rgba(44, 34, 24, 0.28), transparent 68%),
     radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.78) 100%),
     url("/images/ordem/scenes/ordo-desk.webp") center/cover no-repeat,
     #111012;
+}
+
+/* Camada 2: Reação sutil da mesa e da pasta à exposição paranormal (NEX) */
+.ordem-dossier-desk[data-nex-tier="strained"]::before,
+.ordem-dossier-desk[data-nex-tier="high"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.18;
+}
+
+.ordem-dossier-desk[data-nex-tier="high"]::before {
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 48%, rgba(143, 19, 27, 0.24) 100%),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  opacity: 0.32;
 }
 
 .ordem-dossier-sheet {
@@ -62,12 +94,18 @@
   position: relative;
   border: 1px solid rgba(20, 19, 17, 0.28);
   background: var(--dossier-paper-light);
-  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  transition: transform 140ms var(--ordem-ease-out), border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
-.ordem-perforated-card:hover {
-  border-color: rgba(20, 19, 17, 0.58);
-  background: #eae2d3;
+@media (hover: hover) and (pointer: fine) {
+  .ordem-perforated-card:hover:not(:disabled) {
+    border-color: rgba(20, 19, 17, 0.58);
+    background: #eae2d3;
+  }
+}
+
+.ordem-perforated-card:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .ordem-perforated-card[data-selected="true"] {
@@ -116,12 +154,22 @@
   border: 1.5px solid rgba(20, 19, 17, 0.45);
   background: rgba(255, 252, 245, 0.45);
   color: var(--dossier-ink);
-  transition: all 140ms ease;
+  transition:
+    transform 140ms var(--ordem-ease-out),
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
-.ordem-stamp-btn:hover {
-  border-color: var(--dossier-ink);
-  background: rgba(255, 252, 245, 0.78);
+@media (hover: hover) and (pointer: fine) {
+  .ordem-stamp-btn:hover:not(:disabled) {
+    border-color: var(--dossier-ink);
+    background: rgba(255, 252, 245, 0.78);
+  }
+}
+
+.ordem-stamp-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .ordem-stamp-btn[data-active="true"] {
@@ -136,29 +184,436 @@
   color: var(--dossier-crimson-blood);
   background: rgba(227, 218, 201, 0.92);
   box-shadow: 0 0 0 1px rgba(153, 27, 27, 0.28) inset;
-  transform: rotate(-7deg);
-  animation: ordem-stamp-impact 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform: rotate(-2deg);
+  animation: ordem-stamp-impact 280ms var(--ordem-ease-out) both;
 }
 
 @keyframes ordem-stamp-impact {
   0% {
     opacity: 0;
-    transform: scale(1.65) rotate(-14deg);
+    transform: scale(1.25) rotate(-6deg);
   }
   70% {
     opacity: 1;
-    transform: scale(0.95) rotate(-6deg);
+    transform: scale(0.97) rotate(-1.2deg);
   }
   100% {
     opacity: 1;
-    transform: scale(1) rotate(-7deg);
+    transform: scale(1) rotate(-2deg);
   }
 }
 
+/* ==========================================================================
+   CAMADA 1: Folhear página de dossiê entre etapas (200ms)
+   ========================================================================== */
+.ordem-dossier-page {
+  position: relative;
+}
+
+.ordem-dossier-page[data-direction="forward"] {
+  animation: ordem-page-forward 210ms var(--ordem-ease-out) both;
+}
+
+.ordem-dossier-page[data-direction="backward"] {
+  animation: ordem-page-backward 210ms var(--ordem-ease-out) both;
+}
+
+.ordem-dossier-page[data-direction="forward"]::before,
+.ordem-dossier-page[data-direction="backward"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(90deg, rgba(20, 19, 17, 0.16), transparent 28%);
+  animation: ordem-page-shadow-sweep 210ms var(--ordem-ease-out) both;
+}
+
+@keyframes ordem-page-forward {
+  from {
+    opacity: 0.25;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ordem-page-backward {
+  from {
+    opacity: 0.25;
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ordem-page-shadow-sweep {
+  from {
+    opacity: 0.7;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ==========================================================================
+   CAMADA 2: Pulso carmesim discreto na folha + micro-glitch no código DOC
+   ========================================================================== */
+.ordem-dossier-sheet[data-nex-tier="high"] {
+  border-color: rgba(143, 19, 27, 0.65);
+}
+
+.ordem-dossier-sheet[data-nex-tier="high"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid rgba(153, 27, 27, 0.55);
+  pointer-events: none;
+  z-index: 5;
+  animation: ordem-nex-border-pulse 2.8s ease-in-out infinite;
+}
+
+@keyframes ordem-nex-border-pulse {
+  0%, 100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.ordem-doc-glitch {
+  display: inline-block;
+}
+
+.ordem-doc-glitch[data-nex-tier="high"] {
+  animation: ordem-doc-micro-glitch 4.6s steps(1, end) infinite;
+}
+
+@keyframes ordem-doc-micro-glitch {
+  0%, 91%, 100% {
+    transform: translate3d(0, 0, 0);
+    text-shadow: none;
+  }
+  92% {
+    transform: translate3d(1.5px, 0, 0);
+    text-shadow: -1.5px 0 rgba(143, 19, 27, 0.8), 1px 0 rgba(14, 116, 144, 0.5);
+  }
+  94% {
+    transform: translate3d(-1.5px, 0, 0);
+    text-shadow: 1.5px 0 rgba(143, 19, 27, 0.8);
+  }
+  96% {
+    transform: translate3d(0, 0, 0);
+    text-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   CAMADA 3: Pulso no vértice do Pentagrama de Atributos
+   ========================================================================== */
+.ordem-vertex-pulse-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid #a62626;
+  pointer-events: none;
+  animation: ordem-vertex-ring 260ms var(--ordem-ease-out) both;
+}
+
+.ordem-vertex-medallion-pop {
+  animation: ordem-vertex-pop 180ms var(--ordem-ease-out);
+}
+
+@keyframes ordem-vertex-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+
+@keyframes ordem-vertex-pop {
+  0% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ==========================================================================
+   CAMADA 4: Tarja de censura da Origem e varredura de tinta em Perícias
+   ========================================================================== */
+.ordem-redaction-bar {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    to bottom,
+    #141311 0px,
+    #141311 14px,
+    rgba(20, 19, 17, 0.92) 14px,
+    rgba(20, 19, 17, 0.92) 18px
+  );
+  animation: ordem-redaction-reveal 280ms var(--ordem-ease-out) forwards;
+}
+
+@keyframes ordem-redaction-reveal {
+  0% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  75% {
+    opacity: 0.95;
+    clip-path: inset(0 0 0 88%);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+.ordem-origin-stamp-in {
+  animation: ordem-origin-stamp 220ms var(--ordem-ease-out) both;
+}
+
+@keyframes ordem-origin-stamp {
+  0% {
+    opacity: 0.25;
+    transform: scale(1.14) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.ordem-skill-btn {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 252, 245, 0.55);
+}
+
+.ordem-skill-btn[data-active="true"] {
+  background: rgba(255, 252, 245, 0.55);
+  border-color: var(--dossier-crimson);
+  color: #f8f3eb;
+}
+
+.ordem-skill-ink {
+  position: absolute;
+  inset: 0;
+  background: var(--dossier-crimson);
+  pointer-events: none;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 130ms var(--ordem-ease-out);
+}
+
+.ordem-skill-btn[data-active="true"] .ordem-skill-ink {
+  transform: scaleX(1);
+}
+
+.ordem-skill-bonus-badge {
+  animation: ordem-skill-badge-pop 160ms var(--ordem-ease-out) both;
+}
+
+@keyframes ordem-skill-badge-pop {
+  0% {
+    opacity: 0.35;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ==========================================================================
+   CAMADA 5: Cut-in Cinematográfico "CREDENCIAL ORDO REALITAS ATIVA"
+   ========================================================================== */
+.ordem-cutin-stage {
+  --ordem-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(143, 19, 27, 0.22), transparent 62%),
+    #090a0e;
+  animation: ordem-cutin-fade 220ms var(--ordem-ease-out) both;
+}
+
+.ordem-cutin-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(255, 255, 255, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.35;
+}
+
+.ordem-cutin-terminal {
+  animation: ordem-cutin-terminal-in 260ms var(--ordem-ease-out) both;
+}
+
+.ordem-cutin-shake {
+  animation: ordem-cutin-tremor 180ms linear 520ms both;
+}
+
+.ordem-cutin-banner {
+  background:
+    linear-gradient(102deg, #111012 0%, #161418 58%, rgba(143, 19, 27, 0.92) 58.2%, #8f131b 100%);
+  border-top: 2px solid #8f131b;
+  border-bottom: 2px solid #8f131b;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+  animation: ordem-cutin-banner-in 280ms var(--ordem-ease-out) 120ms both;
+}
+
+.ordem-cutin-stamp {
+  border: 4px solid #b91c1c;
+  background: rgba(227, 218, 201, 0.96);
+  color: #991b1b;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  animation: ordem-cutin-stamp-slam 240ms var(--ordem-ease-out) 480ms both;
+}
+
+@keyframes ordem-cutin-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ordem-cutin-terminal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ordem-cutin-banner-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ordem-cutin-stamp-slam {
+  0% {
+    opacity: 0;
+    transform: scale(1.32) rotate(-7deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-2.5deg);
+  }
+}
+
+@keyframes ordem-cutin-tremor {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-3px, 2px, 0); }
+  50% { transform: translate3d(3px, -2px, 0); }
+  75% { transform: translate3d(-2px, -1px, 0); }
+}
+
+/* ==========================================================================
+   Movimento reduzido e Modo Foco ([data-fx="off"])
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  .ordem-approved-stamp {
+  .ordem-approved-stamp,
+  .ordem-origin-stamp-in,
+  .ordem-skill-bonus-badge,
+  .ordem-vertex-medallion-pop,
+  .ordem-vertex-pulse-ring {
     animation: none;
   }
+
+  .ordem-dossier-page[data-direction="forward"],
+  .ordem-dossier-page[data-direction="backward"] {
+    animation: ordem-cutin-fade 160ms ease both;
+  }
+
+  .ordem-dossier-page[data-direction="forward"]::before,
+  .ordem-dossier-page[data-direction="backward"]::before,
+  .ordem-redaction-bar {
+    display: none;
+  }
+
+  .ordem-dossier-sheet[data-nex-tier="high"]::after {
+    animation: none;
+    opacity: 0.45;
+  }
+
+  .ordem-doc-glitch[data-nex-tier="high"] {
+    animation: none;
+  }
+
+  .ordem-skill-ink {
+    transition-duration: 0ms;
+  }
+
+  .ordem-cutin-terminal,
+  .ordem-cutin-banner,
+  .ordem-cutin-stamp,
+  .ordem-cutin-shake {
+    animation: none;
+  }
+}
+
+[data-fx="off"] :is(
+  .ordem-approved-stamp,
+  .ordem-origin-stamp-in,
+  .ordem-skill-bonus-badge,
+  .ordem-vertex-medallion-pop,
+  .ordem-vertex-pulse-ring,
+  .ordem-dossier-page,
+  .ordem-doc-glitch,
+  .ordem-cutin-stage,
+  .ordem-cutin-terminal,
+  .ordem-cutin-banner,
+  .ordem-cutin-stamp,
+  .ordem-cutin-shake
+) {
+  animation: none;
+}
+
+[data-fx="off"] .ordem-dossier-page::before,
+[data-fx="off"] .ordem-redaction-bar,
+[data-fx="off"] .ordem-cutin-scanlines {
+  display: none;
+}
+
+[data-fx="off"] .ordem-dossier-sheet[data-nex-tier="high"]::after {
+  animation: none;
+  opacity: 0.45;
+}
+
+[data-fx="off"] .ordem-skill-ink {
+  transition-duration: 0ms;
 }
 
 .ordem-dossier-scroll::-webkit-scrollbar {

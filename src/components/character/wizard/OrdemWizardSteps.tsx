@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, FileText, Sparkles, UserCheck, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CreationDraftStatus } from "./CreationDraftStatus";
 import { creationDraftKey, draftField, draftStep, useRitualDraft } from "./useRitualDraft";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -50,6 +50,8 @@ import { OrdemStepClass } from "./ordem/OrdemStepClass";
 import { OrdemStepIntro } from "./ordem/OrdemStepIntro";
 import { OrdemStepOrigins, type OrdemOriginEntry } from "./ordem/OrdemStepOrigins";
 import { OrdemStepTrainingGear } from "./ordem/OrdemStepTrainingGear";
+import { OrdemCredentialCutIn } from "./ordem/OrdemCredentialCutIn";
+import { getOrdemNexExposureTier } from "./ordem/ordemWizardMotion";
 import "./ordem-dossier.css";
 
 interface OrdemWizardStepsProps {
@@ -85,10 +87,24 @@ export function OrdemWizardSteps({
   const { pushToast } = useToast();
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [stepIndex, setStepIndex] = useState(0);
+  const [stepDirection, setStepDirection] = useState<"initial" | "forward" | "backward">("initial");
+  const scrollBodyRef = useRef<HTMLDivElement | null>(null);
   const [allowHouseRules, setAllowHouseRules] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [stampedApproved, setStampedApproved] = useState(false);
   const [mobileCredentialOpen, setMobileCredentialOpen] = useState(false);
+  const [cutInPayload, setCutInPayload] = useState<{
+    id: string;
+    name: string;
+    classe: OrdemClass;
+    trilha: string;
+    patente: string;
+    nex: number;
+    survivorStage: number;
+    avatarUrl: string;
+    signature: string;
+    protocolNumber: string;
+  } | null>(null);
 
   const [protocolNumber, setProtocolNumber] = useState(() => {
     const a = Math.floor(100000 + Math.random() * 899999);
@@ -350,6 +366,14 @@ export function OrdemWizardSteps({
     });
   };
 
+  const goToStep = (next: number) => {
+    const clamped = Math.max(0, Math.min(DOSSIER_STEPS.length - 1, next));
+    if (clamped === stepIndex) return;
+    setStepDirection(clamped > stepIndex ? "forward" : "backward");
+    setStepIndex(clamped);
+    scrollBodyRef.current?.scrollTo({ top: 0 });
+  };
+
   const handleSubmit = async (withStamp = false) => {
     const cleanName = name.trim();
     if (!cleanName) {
@@ -359,7 +383,6 @@ export function OrdemWizardSteps({
 
     if (withStamp) {
       setStampedApproved(true);
-      await new Promise((resolve) => setTimeout(resolve, 460));
     }
 
     setSubmitting(true);
@@ -381,6 +404,7 @@ export function OrdemWizardSteps({
         });
       }
 
+      const resolvedSignature = dossierMeta.signature?.trim() || cleanName;
       const systemData = {
         ...defaults,
         classe,
@@ -408,7 +432,7 @@ export function OrdemWizardSteps({
         dossierMeta: {
           ...dossierMeta,
           protocolNumber,
-          signature: dossierMeta.signature?.trim() || cleanName,
+          signature: resolvedSignature,
         },
       };
 
@@ -426,23 +450,38 @@ export function OrdemWizardSteps({
 
       pushToast({ title: "Dossiê arquivado na Ordo Realitas", variant: "success" });
       draft.clear();
-      onCreated(id);
+      if (withStamp) {
+        setCutInPayload({
+          id,
+          name: cleanName,
+          classe,
+          trilha: trilha.trim(),
+          patente,
+          nex,
+          survivorStage,
+          avatarUrl,
+          signature: resolvedSignature,
+          protocolNumber,
+        });
+      } else {
+        onCreated(id);
+      }
     } catch (error) {
       pushToast({ title: formatFirebaseError(error), variant: "error" });
+      setStampedApproved(false);
     } finally {
       setSubmitting(false);
-      setStampedApproved(false);
     }
   };
 
   useEffect(() => {
-    if (!open || mode !== "guided") return;
+    if (!open || mode !== "guided" || cutInPayload) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, mode, onClose]);
+  }, [open, mode, cutInPayload, onClose]);
 
   if (!open) return null;
 
@@ -552,6 +591,7 @@ export function OrdemWizardSteps({
   // === MODO GUIADO: DOSSIÊ CONFIDENCIAL ORDO REALITAS ===
   const usedLoad = calcOrdemUsedLoad(selectedEquipment);
   const maxLoad = calcOrdemMaxLoad(attributes.for);
+  const nexTier = getOrdemNexExposureTier(nex);
   const canProceed = name.trim().length > 0 && (stepIndex < DOSSIER_STEPS.length - 1 || !strict || validation.isValid);
   const stepErrorsByIndex: Record<number, string[]> = {
     0: [
@@ -670,7 +710,7 @@ export function OrdemWizardSteps({
               <button
                 type="button"
                 disabled={firstBlockingStep !== -1 && idx > firstBlockingStep}
-                onClick={() => setStepIndex(idx)}
+                onClick={() => goToStep(idx)}
                 className={`ordem-typewriter text-left disabled:cursor-not-allowed disabled:opacity-45 ${
                   active
                     ? "font-bold text-[#8f131b]"
@@ -693,11 +733,15 @@ export function OrdemWizardSteps({
       role="dialog"
       aria-modal="true"
       aria-label="Dossiê Confidencial Ordo Realitas"
+      data-nex-tier={nexTier}
       className="ordem-dossier-desk fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-2 sm:p-4 lg:p-6"
     >
       <div className="flex max-h-[94vh] w-full max-w-6xl gap-5">
         {/* Folha Principal em Papel Manila */}
-        <div className="ordem-dossier-sheet flex min-h-0 flex-1 flex-col overflow-hidden rounded-md">
+        <div
+          data-nex-tier={nexTier}
+          className="ordem-dossier-sheet flex min-h-0 flex-1 flex-col overflow-hidden rounded-md"
+        >
           {/* Cabeçalho Oficial */}
           <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#141311]/25 bg-[#cfc3ad]/55 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
@@ -707,11 +751,22 @@ export function OrdemWizardSteps({
                 className="h-9 w-auto shrink-0 object-contain"
               />
               <div className="min-w-0">
-                <p className="ordem-typewriter truncate text-xs font-bold tracking-[0.2em] text-[#141311]">
-                  ORDO REALITAS
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="ordem-typewriter truncate text-xs font-bold tracking-[0.2em] text-[#141311]">
+                    ORDO REALITAS
+                  </p>
+                  {nexTier === "high" ? (
+                    <span className="ordem-typewriter inline-flex items-center gap-1 rounded bg-[#8f131b] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#f8f3eb]">
+                      <AlertTriangle className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                      EXPOSIÇÃO ELEVADA
+                    </span>
+                  ) : null}
+                </div>
                 <p className="ordem-typewriter truncate text-[11px] text-[#8f131b]">
-                  Documento oficial nº {protocolNumber} · CONFIDENCIAL
+                  <span className="ordem-doc-glitch" data-nex-tier={nexTier}>
+                    Documento oficial nº {protocolNumber}
+                  </span>{" "}
+                  · CONFIDENCIAL
                 </p>
                 <CreationDraftStatus draft={draft} busy={submitting} />
               </div>
@@ -747,7 +802,7 @@ export function OrdemWizardSteps({
                 <button
                   key={st.id}
                   type="button"
-                  onClick={() => setStepIndex(idx)}
+                  onClick={() => goToStep(idx)}
                   className={`ordem-typewriter shrink-0 whitespace-nowrap rounded px-3 py-1.5 text-xs font-bold transition ${
                     active
                       ? "bg-[#8f131b] text-[#f8f3eb]"
@@ -763,7 +818,15 @@ export function OrdemWizardSteps({
           </nav>
 
           {/* Corpo Rolável do Papel */}
-          <div className="ordem-dossier-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+          <div
+            ref={scrollBodyRef}
+            className="ordem-dossier-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-5 sm:px-6"
+          >
+            <div
+              key={stepIndex}
+              data-direction={stepDirection}
+              className="ordem-dossier-page"
+            >
             {stepIndex === 0 ? (
               <OrdemStepIntro
                 name={name}
@@ -887,7 +950,7 @@ export function OrdemWizardSteps({
                           <span>{item.text}</span>
                           <button
                             type="button"
-                            onClick={() => setStepIndex(item.step)}
+                            onClick={() => goToStep(item.step)}
                             className="ordem-typewriter shrink-0 rounded border border-[#8f131b]/40 bg-[#f8f3eb] px-2 py-0.5 text-[11px] font-bold text-[#8f131b] hover:bg-[#8f131b] hover:text-[#f8f3eb]"
                           >
                             Corrigir ({idx === 0 && item.step === 0 ? "Etapa 1" : `Etapa ${item.step + 1}`})
@@ -904,6 +967,7 @@ export function OrdemWizardSteps({
                 ) : null}
               </div>
             ) : null}
+            </div>
           </div>
 
           {/* Drawer Mobile de Credencial (sem sobrepor navegação) */}
@@ -927,7 +991,7 @@ export function OrdemWizardSteps({
               <button
                 type="button"
                 disabled={stepIndex === 0}
-                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+                onClick={() => goToStep(stepIndex - 1)}
                 className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1 rounded px-3 py-1.5 text-xs font-bold disabled:opacity-35"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -961,7 +1025,7 @@ export function OrdemWizardSteps({
                 <button
                   type="button"
                   disabled={currentStepErrors.length > 0}
-                  onClick={() => setStepIndex((i) => Math.min(DOSSIER_STEPS.length - 1, i + 1))}
+                  onClick={() => goToStep(stepIndex + 1)}
                   className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1 rounded bg-[#141311] px-4 py-1.5 text-xs font-bold text-[#e3dac9] hover:bg-[#8f131b] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Próxima Etapa
@@ -987,6 +1051,25 @@ export function OrdemWizardSteps({
           {credentialCard}
         </aside>
       </div>
+
+      {cutInPayload ? (
+        <OrdemCredentialCutIn
+          protocolNumber={cutInPayload.protocolNumber}
+          name={cutInPayload.name}
+          classe={cutInPayload.classe}
+          trilha={cutInPayload.trilha}
+          patente={cutInPayload.patente}
+          nex={cutInPayload.nex}
+          survivorStage={cutInPayload.survivorStage}
+          avatarUrl={cutInPayload.avatarUrl}
+          signature={cutInPayload.signature}
+          onComplete={() => {
+            const createdId = cutInPayload.id;
+            setCutInPayload(null);
+            onCreated(createdId);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

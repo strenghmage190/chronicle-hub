@@ -1,9 +1,10 @@
 "use client";
 
-import { CheckSquare, Square } from "lucide-react";
+import { AlertTriangle, CheckSquare, Square } from "lucide-react";
 import { ORDEM_BRAND_ASSETS } from "@/lib/systems/ordemAssets";
 import { ORDEM_VALID_NEX } from "@/lib/systems/wizardRules";
 import type { OrdemOptionalRules } from "@/lib/systems/ordem";
+import { getOrdemNexExposureTier } from "./ordemWizardMotion";
 
 interface OrdemStepIntroProps {
   name: string;
@@ -62,6 +63,8 @@ export function OrdemStepIntro({
   onSurvivorStageChange,
   onToggleOptionalRule,
 }: OrdemStepIntroProps) {
+  const nexTier = getOrdemNexExposureTier(nex);
+
   return (
     <div className="space-y-6">
       {/* Termo de Boas-Vindas */}
@@ -69,7 +72,10 @@ export function OrdemStepIntro({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1.5">
             <p className="ordem-typewriter text-xs uppercase tracking-[0.18em] text-[#8f131b]">
-              MEMORANDO DE ADMISSÃO · DOC. {protocolNumber}
+              MEMORANDO DE ADMISSÃO ·{" "}
+              <span className="ordem-doc-glitch" data-nex-tier={nexTier}>
+                DOC. {protocolNumber}
+              </span>
             </p>
             <h2 className="ordem-typewriter text-xl font-bold text-[#141311] sm:text-2xl">
               Termo de Boas-Vindas da Ordo Realitas
@@ -136,9 +142,27 @@ export function OrdemStepIntro({
           <span className="ordem-typewriter text-xs uppercase tracking-wider text-[#4b453b]">
             Nível de Exposição Paranormal (NEX Inicial)
           </span>
-          <span className="ordem-typewriter rounded bg-[#141311] px-2 py-0.5 text-xs font-bold text-[#e3dac9]">
-            {nex === 0 ? `0% · Sobrevivente (Estágio ${survivorStage})` : `${nex}% NEX`}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {nexTier === "clean" && nex > 0 ? (
+              <span className="ordem-typewriter rounded border border-[#141311]/35 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#141311]">
+                RECRUTA
+              </span>
+            ) : null}
+            {nexTier === "strained" ? (
+              <span className="ordem-typewriter rounded border border-[#8f131b]/45 bg-[#8f131b]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#8f131b]">
+                EXPOSIÇÃO MODERADA
+              </span>
+            ) : null}
+            {nexTier === "high" ? (
+              <span className="ordem-typewriter inline-flex items-center gap-1 rounded bg-[#8f131b] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#f8f3eb]">
+                <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                EXPOSIÇÃO PARANORMAL ELEVADA
+              </span>
+            ) : null}
+            <span className="ordem-typewriter rounded bg-[#141311] px-2 py-0.5 text-xs font-bold text-[#e3dac9]">
+              {nex === 0 ? `0% · Sobrevivente (Estágio ${survivorStage})` : `${nex}% NEX`}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">

@@ -533,3 +533,122 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   --edition-control:system-ui,sans-serif;
   --edition-prose:system-ui,sans-serif;
 }
+
+/* ==========================================================================
+   HERANÇA AUTOMÁTICA DE PELE POR SISTEMA ([data-system])
+   Tokens compartilhados para Mapa, Grafo, Documentos, Timeline e Wiki
+   ========================================================================== */
+:root,
+[data-system="livre"] {
+  --hub-bg: var(--bg-base);
+  --hub-surface: var(--bg-surface);
+  --hub-border: var(--border);
+  --hub-accent: var(--accent);
+  --hub-accent-2: var(--accent-muted);
+  --hub-radius: var(--radius-card);
+  --hub-texture: none;
+}
+
+[data-system="etmos"] {
+  --hub-bg: #12151c;
+  --hub-surface: #191f2a;
+  --hub-border: rgba(244, 196, 48, 0.28);
+  --hub-accent: #f4c430;
+  --hub-accent-2: #2ec486;
+  --hub-radius: 2px;
+  --hub-texture: radial-gradient(circle at 1px 1px, rgba(244, 196, 48, 0.08) 1px, transparent 0);
+}
+
+[data-system="assimilacao"] {
+  --hub-bg: #0d0b0a;
+  --hub-surface: #171311;
+  --hub-border: rgba(139, 38, 38, 0.34);
+  --hub-accent: #8b2626;
+  --hub-accent-2: #2896a6;
+  --hub-radius: 2px;
+  --hub-texture: radial-gradient(ellipse at 50% 18%, rgba(40, 150, 166, 0.08), transparent 65%);
+}
+
+[data-system="ordem"] {
+  --hub-bg: #101114;
+  --hub-surface: #18191e;
+  --hub-border: rgba(176, 141, 87, 0.3);
+  --hub-accent: #c81d25;
+  --hub-accent-2: #d4af37;
+  --hub-radius: 2px;
+  --hub-texture: repeating-linear-gradient(
+    to bottom,
+    rgba(230, 223, 211, 0.016) 0px,
+    rgba(230, 223, 211, 0.016) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+[data-campaign-shell][data-system="ordem"]:is([data-theme="terminal-ecdise"], [data-theme="ecdise_terminal"]) {
+  --bg-base: #101114;
+  --bg-base-rgb: 16, 17, 20;
+  --bg-surface: #18191e;
+  --bg-surface-elevated: #23242b;
+  --bg-sidebar: rgba(14, 15, 19, 0.94);
+  --accent: #b08d57;
+  --accent-hover: #c9a66b;
+  --accent-foreground: #14110b;
+  --accent-soft: rgba(176, 141, 87, 0.18);
+  --accent-muted: #e6dfd3;
+  --border: rgba(230, 223, 211, 0.13);
+  --border-strong: rgba(176, 141, 87, 0.36);
+  --text-primary: #ece7de;
+  --text-secondary: #c9c1b4;
+  --text-muted: #938b7f;
+  --radius-card: 3px;
+  --radius-control: 2px;
+  --radius-badge: 2px;
+  --bg-pattern:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(176, 141, 87, 0.14), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 90% 15%, rgba(200, 29, 37, 0.08), transparent 65%);
+}
+
+[data-system="beyonders"] {
+  --hub-bg: #111014;
+  --hub-surface: #181620;
+  --hub-border: rgba(197, 160, 89, 0.3);
+  --hub-accent: #c5a059;
+  --hub-accent-2: #6b7280;
+  --hub-radius: 4px;
+  --hub-texture: radial-gradient(ellipse at 50% 0%, rgba(197, 160, 89, 0.09), transparent 68%);
+}
+
+[data-system="vampiro"] {
+  --hub-bg: #0c080a;
+  --hub-surface: #161013;
+  --hub-border: rgba(158, 27, 50, 0.34);
+  --hub-accent: #9e1b32;
+  --hub-accent-2: #d4af37;
+  --hub-radius: 2px;
+  --hub-texture: radial-gradient(ellipse at 50% 10%, rgba(158, 27, 50, 0.1), transparent 68%);
+}
+
+[data-system="vampiro-v20"] {
+  --hub-bg: #0c080a;
+  --hub-surface: #181113;
+  --hub-border: rgba(212, 175, 55, 0.32);
+  --hub-accent: #9e1b32;
+  --hub-accent-2: #d4af37;
+  --hub-radius: 3px;
+  --hub-texture: radial-gradient(ellipse at 50% 10%, rgba(212, 175, 55, 0.09), transparent 68%);
+}
+
+[data-system="tokyo-ghoul"] {
+  --hub-bg: #070709;
+  --hub-surface: #111116;
+  --hub-border: rgba(217, 4, 41, 0.34);
+  --hub-accent: #d90429;
+  --hub-accent-2: #f5f5f5;
+  --hub-radius: 0px;
+  --hub-texture: radial-gradient(circle at 1px 1px, rgba(245, 245, 245, 0.06) 1px, transparent 0);
+}
+
+[data-fx="off"] {
+  --hub-texture: none;
+}

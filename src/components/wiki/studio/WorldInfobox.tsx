@@ -5,6 +5,13 @@ import { relations, fogLabels } from "./WorldIndex";
 import { LOCATION_TYPE_LABELS, wouldCreateLocationCycle } from "@/lib/wiki/locationHierarchy";
 import { getSystemWikiLabels } from "@/lib/systems/catalog";
 import type { CampaignSystem } from "@/lib/systems/types";
+import {
+  extractStandingFromTags,
+  FACTION_STANDING_META,
+  resolveFactionStanding,
+  withFactionStandingTag,
+  type FactionStanding,
+} from "@/lib/wiki/wikiLivingHelpers";
 
 export function WorldInfobox({ a, kind, world, edit, gm, base, change, create, system, statusLabels }: {
   a: Article; kind: Kind; world: WorldData; edit: boolean; gm: boolean; base: string; system: CampaignSystem;
@@ -62,6 +69,44 @@ export function WorldInfobox({ a, kind, world, edit, gm, base, change, create, s
           <option value="">Sem vínculo</option>{Array.from(new Set([...world.pins.map(p=>p.subMapId), a.linkedSubMapId])).filter(Boolean).map(id=>
             <option key={id} value={id!}>{world.pins.find(p=>p.subMapId===id)?.label || id}</option>)}</select></label>}
       </> : <>
+        {edit ? (
+          <label>
+            Relação com o grupo
+            <select
+              value={extractStandingFromTags(a.tags) ?? ""}
+              onChange={(e) =>
+                change({
+                  tags: withFactionStandingTag(
+                    a.tags,
+                    (e.target.value as FactionStanding | "") ?? ""
+                  ),
+                })
+              }
+            >
+              <option value="">Automática (pelos membros)</option>
+              {(Object.entries(FACTION_STANDING_META) as Array<[FactionStanding, { label: string }]>).map(
+                ([key, meta]) => (
+                  <option key={key} value={key}>
+                    {meta.label}
+                  </option>
+                )
+              )}
+            </select>
+          </label>
+        ) : (
+          (() => {
+            const standing = resolveFactionStanding(a, world.npcs);
+            const meta = FACTION_STANDING_META[standing];
+            return (
+              <div>
+                <small>Relação com o grupo</small>
+                <p className="mt-1">
+                  <span className={`wiki-pill ${meta.pillClass}`}>{meta.label}</span>
+                </p>
+              </div>
+            );
+          })()
+        )}
         {picker("leaderNpcId","npc","Liderança")}{(edit || !world.npcs.some(n=>n.id===a.leaderNpcId)) && field("leaderName","Nome da liderança")}
         {picker("headquartersLocationId","location","Sede principal")}{picker("territoryLocationIds","location","Territórios",true)}
         {field("territories","Domínios descritos",1000)}

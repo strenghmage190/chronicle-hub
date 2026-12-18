@@ -77,6 +77,16 @@
   --btn-ink: #06232d;
   --btn-rim: #99efffc9;
 }
+[data-campaign-shell][data-system="ordem"]:is([data-theme="terminal-ecdise"], [data-theme="ecdise_terminal"]),
+.ordem-sheet-root {
+  --btn-top: #c7a268;
+  --btn-bottom: #8f6d3d;
+  --btn-ink: #14110b;
+  --btn-rim: rgba(212, 175, 55, 0.45);
+  --btn-halo: rgba(176, 141, 87, 0.32);
+  --btn-radius: 2px;
+  --modal-aura: rgba(176, 141, 87, 0.16);
+}
 :is([data-theme="assimilacao-overgrown"], [data-assim-shell]) {
   --btn-top: #ded8cc;
   --btn-bottom: var(--assim-bone);
@@ -292,6 +302,40 @@ button.resource-step.btn-ghost-glass:disabled {
     repeating-linear-gradient(0deg, transparent 0 3px, #578d9710 3px 4px),
     linear-gradient(var(--bg-surface-elevated), var(--bg-surface));
   border-top: 2px solid var(--btn-rim);
+}
+[data-system="ordem"] .rpg-modal-frame {
+  border-radius: 2px;
+  border-color: var(--hub-border, rgba(176, 141, 87, 0.34));
+  border-top: 2px solid var(--hub-accent, #c81d25);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(230, 223, 211, 0.022) 3px 4px),
+    linear-gradient(#1b1c22, #141519);
+  box-shadow:
+    inset 0 0 0 1px rgba(230, 223, 211, 0.06),
+    0 24px 70px #000a;
+}
+[data-system="ordem"] .rpg-modal-head {
+  border-bottom: 1px dashed var(--border-strong);
+}
+[data-system="ordem"] .rpg-modal-close {
+  border-radius: 2px;
+  border-color: var(--border-strong);
+}
+[data-system="etmos"] .rpg-modal-frame {
+  border-radius: var(--hub-radius, 2px);
+  border-top: 3px solid var(--hub-accent, #f4c430);
+}
+[data-system="beyonders"] .rpg-modal-frame {
+  border-radius: var(--hub-radius, 4px);
+  border-color: var(--hub-border, rgba(197, 160, 89, 0.3));
+}
+:is([data-system="vampiro"], [data-system="vampiro-v20"]) .rpg-modal-frame {
+  border-radius: var(--hub-radius, 2px);
+  border-top: 2px solid var(--hub-accent, #9e1b32);
+}
+[data-system="tokyo-ghoul"] .rpg-modal-frame {
+  border-radius: 0px;
+  border-top: 2px solid var(--hub-accent, #d90429);
 }
 [data-theme="crimson-gothic"] .rpg-modal-frame .rpg-corner {
   display: block;

@@ -2138,7 +2138,11 @@ export function TerritoryMapHub() {
   }
 
   return (
-    <div className="chronicle-map contents" data-theme={campaign.system === "assimilacao" ? "assimilacao-overgrown" : undefined}>
+    <div
+      className="chronicle-map contents"
+      data-campaign-system={campaign.system ?? "generic"}
+      data-theme={campaign.system === "assimilacao" ? "assimilacao-overgrown" : undefined}
+    >
       <div
         className={cn(
           "isolate overflow-hidden bg-[var(--bg-base)]",
@@ -2985,8 +2989,42 @@ export function TerritoryMapHub() {
                   >
                     <ArrowLeft className="h-3 w-3" /> Voltar à Legenda
                   </button>
+
+                  {selectedPin.isSecret || !selectedPin.isVisible || selectedPin.visibilityMode === "hidden" ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-amber-500/45 bg-amber-950/35 px-2.5 py-2">
+                      <span className="font-mono-num text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                        SÓ MESTRE
+                      </span>
+                      {isStoryteller ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void updateMapPin(campaign.id, selectedPin.id, {
+                              isVisible: true,
+                              isSecret: false,
+                              visibilityMode: "always_visible",
+                            }).then(() => {
+                              handleMapPing(selectedPin.lat, selectedPin.lng);
+                              pushToast({
+                                title: `${selectedPin.label} revelado aos jogadores`,
+                                variant: "success",
+                              });
+                            }).catch((err) => reportWriteError("Erro ao revelar pin", err));
+                          }}
+                          className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-2.5 py-1 text-[10.5px] font-bold"
+                        >
+                          <Eye className="h-3 w-3" />
+                          Revelar p/ Jogadores
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+
                   <div>
-                    <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                    <span className="font-mono-num inline-block rounded-[var(--radius-badge)] border border-[var(--border)] bg-black/35 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase text-[var(--text-muted)]">
+                      {PIN_CATEGORY_META[selectedPin.category]?.shortLabel ?? selectedPin.category}
+                    </span>
+                    <h3 className="font-display mt-1 text-sm font-semibold text-[var(--text-primary)]">
                       {linkedLocation?.name ?? selectedPin.label}
                     </h3>
                     {selectedPin.subtitle || linkedLocation?.district ? (
@@ -3002,6 +3040,28 @@ export function TerritoryMapHub() {
                       emptyFallback="Sem descrição registrada."
                     />
                   </div>
+                  {linkedNpc ? (
+                    <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-black/30 px-2.5 py-1.5 text-[11px]">
+                      <span className="text-[var(--text-muted)]">NPC ligado:</span>{" "}
+                      <Link
+                        href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(linkedNpc.id)}`}
+                        className="font-semibold text-[var(--accent-muted)] hover:underline"
+                      >
+                        {linkedNpc.name}
+                      </Link>
+                    </div>
+                  ) : null}
+                  {linkedFaction ? (
+                    <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-black/30 px-2.5 py-1.5 text-[11px]">
+                      <span className="text-[var(--text-muted)]">Facção:</span>{" "}
+                      <Link
+                        href={`/c/${campaign.id}/factions?selected=${encodeURIComponent(linkedFaction.id)}`}
+                        className="font-semibold text-[var(--accent-muted)] hover:underline"
+                      >
+                        {linkedFaction.name}
+                      </Link>
+                    </div>
+                  ) : null}
                   {linkedLocation ? (
                     <Link
                       href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(linkedLocation.id)}`}

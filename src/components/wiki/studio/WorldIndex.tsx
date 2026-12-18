@@ -1,16 +1,22 @@
 import { useId, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { Building, Castle, ChevronDown, ChevronRight, DoorOpen, Flag, Globe, Map, MapPin, Plus, Search, X } from "lucide-react";
 import { FogSeal } from "@/components/rpg";
 import { buildLocationTree, getLocationAncestors, type LocationTreeNode } from "@/lib/wiki/locationHierarchy";
+import {
+  buildLocationMapHref,
+  FACTION_STANDING_META,
+  getNpcImpression,
+  resolveFactionStanding,
+} from "@/lib/wiki/wikiLivingHelpers";
 import { type Article, type Kind, type WorldData } from "./worldData";
 
 export const relations = { ally: "Aliado", neutral: "Neutro", hostile: "Hostil", unknown: "Desconhecido" };
 export const fogLabels = { hidden: "Oculto", partial: "Parcial", revealed: "Revelado" };
-const marks = { ally: "bg-emerald-400", neutral: "bg-zinc-400", hostile: "bg-red-400", unknown: "bg-violet-400" };
 const locationIcons = { world: Globe, region: Map, city: Castle, district: MapPin, building: Building, room: DoorOpen, landmark: Flag };
 
-export function WorldIndex({ world, kind, gm, selected, select, create, statusLabels }: {
-  world: WorldData; kind: Kind; gm: boolean; selected: string | null; select: (id: string) => void;
+export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = false, selected, select, create, statusLabels }: {
+  world: WorldData; kind: Kind; gm: boolean; campaignId: string; screenShareMode?: boolean; selected: string | null; select: (id: string) => void;
   create: (parent?: string) => void; statusLabels: Record<string, string>;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -26,18 +32,71 @@ export function WorldIndex({ world, kind, gm, selected, select, create, statusLa
   const memberCount = (id: string) => world.npcs.filter(n => n.details?.factionId === id || n.details?.secondaryFactionIds?.includes(id)).length;
   const row = (a: Article, prefix?: ReactNode, path?: string) => {
     const picture = a.avatarUrl || a.crestUrl || a.imageUrl;
-    const subtitle = kind === "faction" ? `${memberCount(a.id)} NPCs · ${world.locations.filter(l => l.factionId === a.id || a.territoryLocationIds?.includes(l.id)).length} locais`
-      : path || a.roleTitle || a.affiliation || a.district;
-    return <div key={a.id} className="flex min-w-0 items-center border-b border-[var(--border)]">
+    const isDeadNpc = kind === "npc" && a.status === "dead";
+    const factionName = kind === "npc" && a.factionId
+      ? world.factions.find((f) => f.id === a.factionId)?.name
+      : undefined;
+    const impression = kind === "npc" ? getNpcImpression(a) : "";
+    const standing = kind === "faction" ? resolveFactionStanding(a, world.npcs) : null;
+    const standingMeta = standing ? FACTION_STANDING_META[standing] : null;
+    const subtitle = kind === "faction"
+      ? `${memberCount(a.id)} NPCs · ${world.locations.filter(l => l.factionId === a.id || a.territoryLocationIds?.includes(l.id)).length} locais`
+      : kind === "npc"
+        ? [factionName || a.affiliation, impression].filter(Boolean).join(" · ") || a.roleTitle
+        : path || a.district;
+
+    const npcStatusClass = a.status === "dead"
+      ? "wiki-pill--dead"
+      : a.status === "missing" || a.status === "torpor"
+        ? "wiki-pill--missing"
+        : "wiki-pill--alive";
+
+    return <div
+      key={a.id}
+      data-selected={selected === a.id || undefined}
+      className="wiki-index-card flex min-w-0 items-center gap-1 border-b border-[var(--border)] px-1"
+    >
       {prefix}
       <button type="button" aria-current={selected === a.id || undefined} onClick={() => select(a.id)}
-        className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 text-left hover:bg-[var(--bg-raised)] aria-current:bg-[var(--bg-raised)]">
-        {kind !== "location" && <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-[var(--bg-base)]">
-          {picture ? <img src={picture} alt="" className="size-full object-cover" /> : a.name.slice(0, 1)}</span>}
-        <span className="min-w-0 flex-1"><strong className="block truncate">{a.name}</strong><small className="block truncate">{subtitle}</small></span>
-        {a.relationship && <span data-relation={a.relationship} title={relations[a.relationship]} className={`size-2 shrink-0 rounded-full ${marks[a.relationship]}`} />}
-        {(gm || a.visibilityState === "partial") && <FogSeal state={a.visibilityState ?? (a.isVisible ? "revealed" : "hidden")} />}
+        className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left">
+        {kind !== "location" && <span className={`relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[var(--hub-radius,8px)] bg-[var(--bg-base)] ${isDeadNpc ? "wiki-portrait--dead" : ""}`}>
+          {picture ? <img src={picture} alt="" className="size-full object-cover" /> : a.name.slice(0, 2).toUpperCase()}</span>}
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <strong className={`block truncate ${isDeadNpc ? "wiki-name--dead" : ""}`}>{a.name}</strong>
+            {kind === "npc" && a.status ? (
+              <span className={`wiki-pill ${npcStatusClass}`}>
+                {statusLabels[a.status] ?? a.status}{isDeadNpc ? " ✕" : ""}
+              </span>
+            ) : null}
+            {kind === "npc" && (a.relationship === "ally" || a.relationship === "hostile") ? (
+              <span
+                data-relation={a.relationship}
+                className={`wiki-pill ${a.relationship === "ally" ? "wiki-pill--ally" : "wiki-pill--hostile"}`}
+              >
+                {relations[a.relationship]}
+              </span>
+            ) : null}
+            {standingMeta ? (
+              <span className={`wiki-pill ${standingMeta.pillClass}`}>
+                {standingMeta.label}
+              </span>
+            ) : null}
+          </span>
+          {subtitle ? <small className="block truncate">{subtitle}</small> : null}
+        </span>
+        {(!screenShareMode && (gm || a.visibilityState === "partial")) && <FogSeal state={a.visibilityState ?? (a.isVisible ? "revealed" : "hidden")} />}
       </button>
+      {kind === "location" && (
+        <Link
+          href={buildLocationMapHref(campaignId, a.id, world.pins)}
+          className="wiki-map-shortcut shrink-0"
+          title={`Ver ${a.name} no mapa`}
+        >
+          <MapPin size={12} />
+          <span className="hidden sm:inline">Ver no Mapa</span>
+        </Link>
+      )}
       {kind === "location" && gm && <button type="button" className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--accent)]" aria-label={`Criar sub-local em ${a.name}`} onClick={() => create(a.id)}><Plus size={16} /></button>}
     </div>;
   };
