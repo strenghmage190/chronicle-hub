@@ -1,6 +1,8 @@
 "use client";
 import { Broadside, FireSerpent } from "./Cordel";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
+import { choiceHints } from "./choiceHints";
 import {
   Clover,
   Eclipse,
@@ -130,10 +132,35 @@ export function PrintChoices({
   cap: (term: string) => number;
 }) {
   const [query, search] = useState("");
+  const tipId = useId();
+  const [tip, setTip] = useState<{ term: string; left: number; top: number; above: boolean } | null>(null);
+  useEffect(() => {
+    if (!tip) return;
+    const dismiss = () => setTip(null);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [tip]);
+  function explain(term: string, button: HTMLButtonElement) {
+    const rect = button.getBoundingClientRect();
+    const half = Math.min(144, window.innerWidth / 2 - 12);
+    const above = rect.top > 140;
+    setTip({ term, above, top: above ? rect.top - 8 : rect.bottom + 8,
+      left: Math.max(half + 12, Math.min(window.innerWidth - half - 12, rect.left + rect.width / 2)) });
+  }
   const visible = terms.filter((term) => fold(term).includes(fold(query)));
   const remove = (i: number) => update(selected.filter((_, j) => j !== i));
   return (
     <section className="print-picker" data-roots={roots || undefined} data-trade={trade} aria-label={label}>
+      {tip && createPortal(
+        <div id={tipId} role="tooltip" className="et-choice-tip"
+          style={{ left: tip.left, top: tip.top, transform: tip.above ? "translate(-50%, -100%)" : "translateX(-50%)" }}>
+          <strong>{tip.term}</strong>
+          {choiceHints[tip.term] ?? "Linhagem definida pelo Mestre desta campanha."}
+        </div>, document.body)}
       <div className="print-tools">
         <strong aria-live="polite">
           {label} · {selected.length}/{count}
@@ -182,11 +209,18 @@ export function PrintChoices({
             <button
               key={term}
               data-syllable={deck ? codeOf(term) : undefined}
-              disabled={full && !n}
+              disabled={deck && full && !n}
+              aria-disabled={full && !n}
+              aria-describedby={tip?.term === term ? tipId : undefined}
+              onMouseEnter={roots || trade ? e => explain(term, e.currentTarget) : undefined}
+              onMouseLeave={() => setTip(null)}
+              onFocus={roots || trade ? e => explain(term, e.currentTarget) : undefined}
+              onBlur={() => setTip(null)}
+              onKeyDown={e => { if (e.key === "Escape") setTip(null); }}
               type="button"
               aria-label={(toggle ? "Retirar " : "Adicionar ") + term}
               aria-pressed={!!n}
-              onClick={() => (toggle ? remove(selected.indexOf(term)) : update([...selected, term]))}
+              onClick={() => !(full && !n) && (toggle ? remove(selected.indexOf(term)) : update([...selected, term]))}
             >
               {deck ? (
                 <>

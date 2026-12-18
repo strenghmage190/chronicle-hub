@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import {
-  initialEtmos,
+  guidedEtmos, attributeCeiling, initialEtmos,
   normalizeEtmos,
   creationErrors,
   limits,
@@ -132,4 +132,15 @@ it("mantém prioridade dos jogadores em empate com NPC", async () => {
   );
   expect(order[0].kind).toBe("pc");
   expect(order[0].initiative).toBe(4);
+});
+
+it("distribui seis pontos sem ultrapassar o teto e arredonda Ferimentos", () => {
+  const start = guidedEtmos();
+  expect(start).toMatchObject({ Corpo: 0, Mente: 0, Alma: 0 });
+  expect(attributeCeiling(start, "Corpo")).toBe(4);
+  const full = { ...start, Corpo: 4, Mente: 2 };
+  expect(attributeCeiling(full, "Alma")).toBe(0);
+  expect(attributeCeiling({ ...full, Mente: 1 }, "Alma")).toBe(1);
+  expect([0,1,2,3,4].map(Corpo => limits({ ...start, Corpo }).wounds)).toEqual([4,5,5,6,6]);
+  expect(limits({ ...start, Corpo: 1, origins: ["Atleta"], meal: "Ferimentos" }).wounds).toBe(7);
 });

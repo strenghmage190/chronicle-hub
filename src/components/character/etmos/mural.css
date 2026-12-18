@@ -604,3 +604,19 @@
     display: none;
   }
 }
+
+.et-choice-tip {
+  position: fixed;
+  z-index: var(--z-tooltip, calc(var(--z-modal) + 1));
+  pointer-events: none;
+  width: min(288px, calc(100vw - 24px));
+  padding: .7rem .9rem;
+  border-radius: var(--radius-control);
+  background: #161426;
+  color: #fff4d9;
+  box-shadow: 0 4px 16px #10141f40;
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.et-choice-tip strong { display: block; color: #ffc647; }
+.print-stickers button[aria-disabled="true"] { opacity: .6; cursor: help; }
