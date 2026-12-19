@@ -1,0 +1,144 @@
+.ez-sheet .ez-panel .et-wall {
+  container: grimoire / inline-size;
+  gap: 10px;
+  padding: 10px 14px 14px;
+  & :is(.eg-tabs, .eg-categories, .eg-add) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    & button {
+      flex: 1 1 auto;
+      font: 400 18px/1.15 var(--zine-title);
+      padding: 6px 8px;
+      background: var(--zine-ink);
+      color: var(--zine-paper);
+    }
+    & button[aria-current] {
+      color: var(--zine-key);
+      border-color: var(--zine-key);
+      box-shadow: inset 0 -3px var(--zine-key);
+    }
+  }
+  & .eg-line {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 4px;
+    background: var(--zine-ink);
+    border-block: 2px solid var(--zine-fire);
+    & .bv-words {
+      border: 0;
+      padding: 8px 0;
+      & strong { font-size: clamp(26px, 8cqi, 44px); }
+      & p, & span { font-size: 15px; letter-spacing: .04em; }
+    }
+    & .eg-help { display: grid; place-items: center; padding: 0; color: var(--zine-key); }
+  }
+  & .eg-hand {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: min(46cqi, 310px);
+    & button {
+      width: clamp(46px, 13cqi, 64px);
+      padding: 0;
+      background: transparent;
+      border: 0;
+      font-size: 12px;
+      &:nth-child(odd) { rotate: -4deg; }
+      &:nth-child(even) { rotate: 4deg; }
+    }
+  }
+  & :is(.eg-hand, .eg-library) .et-card {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: auto;
+    max-width: 96px;
+    object-fit: contain;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  & .eg-library {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(114px, 100%), 1fr));
+    gap: 10px;
+    & > div { position: relative; display: grid; }
+    & button:first-child {
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      align-content: center;
+      padding: 8px 5px;
+      &[aria-pressed="true"] {
+        color: var(--zine-ink);
+        background: var(--zine-key);
+        &::before { content: none; }
+        & span::before { content: "✓ "; }
+      }
+    }
+    & button + button {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: grid;
+      place-items: center;
+      background: var(--zine-ink);
+      color: var(--zine-paper);
+    }
+  }
+  & .eg-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: end;
+    & > :only-child, & details[open] { grid-column: 1 / -1; }
+    & summary { padding-block: 10px; }
+  }
+  & .eg-result {
+    display: grid;
+    gap: 8px;
+    background: var(--zine-panel);
+    & .ez-cast {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      & .et-mark { font-size: 25px; min-height: 48px; padding-inline: 6px; }
+    }
+  }
+  @container grimoire (max-width: 390px) {
+    & .eg-tabs button { font-size: 16px; padding-inline: 4px; }
+    & .eg-result .ez-cast {
+      grid-template-columns: 1fr 1fr;
+      & .et-mark { grid-column: 1 / -1; }
+    }
+    & .eg-line .bv-words p { display: none; }
+    & .eg-hand { max-width: 100px; }
+  }
+  @media screen and (max-width: 700px) {
+    & .eg-result { position: sticky; bottom: 0; z-index: 1; padding-block: 6px; }
+  }
+  @media (hover: hover) {
+    & .eg-hand button:hover {
+      z-index: 2;
+      position: relative;
+      & img { transform: scale(1.6); transform-origin: left center; }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ez-sheet:not([data-fx="off"], [data-fx="off"] *) .eg-hand:not(:focus-within) img {
+    animation: eg-deal 160ms ease-out;
+  }
+}
+@keyframes eg-deal {
+  from { opacity: .55; transform: translateY(-5px) rotate(-6deg); }
+}
+.ez-sheet .ez-panel .et-meter:has(> button) {
+  & > b { grid-column: 1; }
+  & > button { grid-row: 1 / 3; grid-column: 2; }
+  & > button:last-child { grid-column: 3; }
+  & > div { grid-column: 1; grid-row: 2; }
+  & > div.ez-stress { grid-column: 1 / -1; grid-row: 3; }
+  & > div:empty { display: none; }
+}
