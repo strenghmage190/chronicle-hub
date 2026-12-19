@@ -88,42 +88,50 @@
     resize: vertical;
     background: repeating-linear-gradient(transparent 0 23px, #30213c30 23px 24px) 0 9px, #fff4;
   }
-  & .ec-story {
-    background: transparent;
-    padding: 0;
-    border: 0;
-    color: inherit;
-    & > strong {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 0;
-      padding: 8px 16px;
-      min-height: 46px;
-      background: var(--ec-sun);
-      position: relative;
-      &::before {
-        content: "";
-        position: absolute;
-        inset: 0 16px 0 auto;
-        width: 32px;
-        opacity: .5;
-        background: repeating-linear-gradient(115deg, transparent 0 5px, var(--ec-ink) 5px 7px);
-        clip-path: polygon(0 100%, 70% 0, 100% 0, 30% 100%);
+  & .ec-tabs {
+    display: grid;
+    grid-template-columns: 1.2fr 1.4fr 1fr 1fr;
+    gap: 2px;
+    background: var(--ec-ink);
+    border-block: 2px solid var(--ec-ink);
+    & button {
+      min-width: 0;
+      min-height: 44px;
+      padding: 6px 2px;
+      border: 0;
+      border-radius: 0;
+      background: var(--ec-ink);
+      color: var(--ec-sheet);
+      font: 400 clamp(16px, 4.5cqi, 20px)/1.15 var(--ec-title);
+      text-align: center;
+      cursor: pointer;
+      &:hover { color: var(--ec-sun); }
+      &[aria-selected="true"] {
+        background: var(--ec-sun);
+        color: var(--ec-ink);
+        box-shadow: inset 0 -4px var(--ec-print);
       }
-      color: var(--ec-ink);
-      font: 400 23px/1 var(--ec-title);
-      letter-spacing: .035em;
+      &:focus-visible { outline: 2px dashed currentColor; outline-offset: -5px; }
     }
-    & .ec-page {
-      margin: 0;
-      gap: 18px;
-      grid-template-columns: minmax(0, 1fr);
-      @container (min-width: 530px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        & .ec-field:nth-child(3) { grid-column: 1 / -1; }
-      }
+    @container (max-width: 310px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+  & .ec-page {
+    grid-template-columns: minmax(0, 1fr);
+    &:focus-visible { outline: 2px solid var(--ec-print); outline-offset: -3px; }
+    & .ec-field span { font-weight: 500; line-height: 1.55; margin: 0; }
+    & .ec-field b { font-weight: 400; display: block; margin-bottom: 6px; }
+    @container (min-width: 530px) {
+      &[aria-labelledby$="values"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  }
+  @media screen {
+    & .ec-page[hidden], & .ec-page .ec-field .ec-print-label { display: none; }
+  }
+  @media print {
+    & .ec-tabs { display: none; }
+    & .ec-page[hidden] { display: grid; }
   }
   & fieldset { min-width: 0; display: block; border: 0; padding: 0; margin: 0; }
   & .ec-poles {

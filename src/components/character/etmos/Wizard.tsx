@@ -4,7 +4,7 @@ import { WizardShell, type WizardMode } from "../wizard/WizardShell";
 import { manuscripts, suggestions } from "@/lib/systems/etmosManuscripts";
 import { SectionNav } from "./SectionNav";
 import { quickSections } from "./sections";
-import { Concept } from "./Concept";
+import { Concept, type ConceptPage } from "./Concept";
 import { conceptFields, guidedEtmos, initialEtmos, creationErrors } from "@/lib/systems/etmos";
 import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
 import { createCharacter } from "@/lib/firebase/characters";
@@ -62,6 +62,7 @@ export default function Wizard(p: {
     setStep(index);
     requestAnimationFrame(() => stage.current?.focus({ preventScroll: true }));
   }
+  const [conceptPageKey, setConceptPageKey] = useState<ConceptPage>("appearance");
   const [quickSection, setQuickSection] = useState<typeof quickSections[number]>("speaker");
   const quick = mode === "quick";
   const d = quick
@@ -143,7 +144,7 @@ export default function Wizard(p: {
     </>
   );
   const conceptPage = (
-    <Concept data={profile} basic={concept} setBasic={setConcept} level={d.level} world={d.world}
+    <Concept page={conceptPageKey} select={setConceptPageKey} data={profile} basic={concept} setBasic={setConcept} level={d.level} world={d.world}
       effort={d.effort} change={patch => setProfile({ ...profile, ...patch })} />
   );
   const portrait = (

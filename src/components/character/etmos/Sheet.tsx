@@ -37,7 +37,7 @@ import { School } from "./School";
 import { trackName } from "@/lib/systems/etmosSchool";
 import { SectionNav } from "./SectionNav";
 import { editSections, type EditSection } from "./sections";
-import { Concept } from "./Concept";
+import { Concept, type ConceptPage } from "./Concept";
 import { schoolYear, isSceneField } from "@/lib/systems/etmos";
 import { skills, skillBonus, elements } from "@/lib/systems/etmosLexicon";
 import type { CharacterData } from "@/lib/v5/types";
@@ -80,6 +80,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     base = "/c/" + cid;
   const [source, setChar] = useState<CharacterData | null>(),
     [error, setError] = useState("");
+  const [conceptPageKey, setConceptPageKey] = useState<ConceptPage>("appearance");
   const [editSection, setEditSection] = useState<EditSection>("speaker");
   const [draft, setDraft] = useState<Etmos | null>(null),
     [name, setName] = useState(""),
@@ -498,7 +499,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
               speaker,
               concept: (
                 <div className="et-studio">
-                  <Concept data={d} level={d.level} world={d.world} basic={char.concept || ""} />
+                  <Concept page={conceptPageKey} select={setConceptPageKey} data={d} level={d.level} world={d.world} basic={char.concept || ""} />
                   {editable && <button onClick={() => {
                     startEditing(char, d);
                     setEditSection("concept");
@@ -744,7 +745,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                     </div>
                   </div>
                   {editSection === "concept" ? (
-                    <Concept data={draft} basic={concept} setBasic={setConcept} level={draft.level}
+                    <Concept page={conceptPageKey} select={setConceptPageKey} data={draft} basic={concept} setBasic={setConcept} level={draft.level}
                       world={draft.world} change={patch => setDraft({ ...draft, ...patch })} />
                   ) : editSection !== "speaker" && (
                     <Editor section={editSection} lineages={campaign.etmosLineages} data={draft}

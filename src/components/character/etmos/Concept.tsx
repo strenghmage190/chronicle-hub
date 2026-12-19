@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { conceptAxes, schoolYear, type conceptFields } from "@/lib/systems/etmos";
 import "./concept.css";
 
@@ -7,9 +8,19 @@ const descriptions = [
   ["importantPoints", "Pontos de importância", "Pessoas, lugares e lembranças que importam"],
   ["future", "Futuro", "Quem você quer se tornar?"],
 ] as const;
+const pages = [
+  ["appearance", "Aparência"],
+  ["importantPoints", "Importância"],
+  ["future", "Futuro"],
+  ["values", "Valores"],
+] as const;
+export type ConceptPage = typeof pages[number][0];
+
 const positions = ["Primeiro polo", "Mais perto do primeiro", "Equilíbrio", "Mais perto do segundo", "Segundo polo"];
 
 type Props = {
+  page: ConceptPage;
+  select: (page: ConceptPage) => void;
   data: Profile;
   level: number;
   effort?: number;
@@ -20,7 +31,8 @@ type Props = {
   | { change?: undefined; setBasic?: undefined }
 );
 
-export function Concept({ data, basic, change, setBasic, level, effort, world }: Props) {
+export function Concept({ page, select, data, basic, change, setBasic, level, effort, world }: Props) {
+  const id = useId();
   const Field = change ? "label" : "div";
   return (
     <section className="et-concept" data-world={world} aria-label="Conceito do orador">
@@ -47,14 +59,34 @@ export function Concept({ data, basic, change, setBasic, level, effort, world }:
         </Field>
       </div>
       <div className="ec-story">
-        <strong>Traços e futuro</strong>
-        <div className="ec-page">
-          {descriptions.map(([key, label, hint]) => (
-            <Field className="ec-field" key={key}>{label}
-              {change ? <textarea className="input-dark" rows={2} maxLength={1500} value={data[key]}
-                placeholder={hint} onChange={e => change({ [key]: e.target.value })} /> : <span>{data[key] || "—"}</span>}
-            </Field>
+        <div className="ec-tabs" role="tablist" aria-label="Traços e futuro">
+          {pages.map(([key, label], index) => (
+            <button key={key} type="button" role="tab" id={id + key}
+              aria-controls={id + key + "-page"} aria-selected={page === key}
+              tabIndex={page === key ? 0 : -1} onClick={() => select(key)}
+              onKeyDown={event => {
+                const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: pages.length - 1 };
+                if (!(event.key in next)) return;
+                event.preventDefault();
+                const target = pages[(next[event.key as keyof typeof next] + pages.length) % pages.length][0];
+                select(target);
+                document.getElementById(id + target)?.focus();
+              }}>{label}</button>
           ))}
+        </div>
+        {descriptions.map(([key, label, hint]) => (
+          <div key={key} className="ec-page" role="tabpanel" id={id + key + "-page"}
+            aria-labelledby={id + key} hidden={page !== key} tabIndex={change ? undefined : 0}>
+            <Field className="ec-field">
+              <b className={key === "importantPoints" ? undefined : "ec-print-label"}>{label}</b>
+              {change ? <textarea className="input-dark" rows={6} maxLength={1500} value={data[key]}
+                aria-label={label} placeholder={hint} onChange={e => change({ [key]: e.target.value })} />
+                : <span>{data[key] || "Sem registro."}</span>}
+            </Field>
+          </div>
+        ))}
+        <div className="ec-page" role="tabpanel" id={id + "values-page"} aria-labelledby={id + "values"}
+          hidden={page !== "values"} tabIndex={change ? undefined : 0}>
           {conceptAxes.map(([label, left, right, position]) => (
             <fieldset key={left}>
               <legend>{label}</legend>
