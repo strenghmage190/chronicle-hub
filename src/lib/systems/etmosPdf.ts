@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { limits, type Etmos } from "./etmos";
+import { conceptAxes, schoolYear, limits, type Etmos } from "./etmos";
 import { codeOf, gifted, skillBonus, vocabulary } from "./etmosLexicon";
 
 export const ETMOS_PDF_TEMPLATE_URL = "/assets/etmos/ficha-etmos.pdf";
@@ -84,6 +84,7 @@ const PAGE_1_BOXES = {
   playerName: { x: 202.4, y: 697.4, w: 341.4, h: 21.0 },
   characterName: { x: 226.4, y: 665.4, w: 317.9, h: 21.0 },
   schoolYear: { x: 155.4, y: 625.9, w: 30.0, h: 21.0 },
+  age: { x: 245.5, y: 625.9, w: 30, h: 21 },
   level: { x: 337.4, y: 625.9, w: 30.0, h: 21.0 },
   effort: { x: 513.8, y: 625.9, w: 30.5, h: 21.0 },
   corpo: makeRowBoxes([82.0, 100.0, 118.5, 136.9, 155.4, 173.4], 557.4, 14.5, 13.5),
@@ -106,6 +107,7 @@ const PAGE_1_BOXES = {
 
 const PAGE_2_BOXES = {
   basic: { x: 63.5, y: 659.9, w: 237.9, h: 37.0 },
+  appearance: { x: 63.5, y: 596.4, w: 237.9, h: 37 },
   importantPoints: { x: 309.4, y: 596.4, w: 238.9, h: 101.5 },
   future: { x: 309.4, y: 515.4, w: 238.9, h: 55.0 },
 } as const;
@@ -431,7 +433,9 @@ export async function fillEtmosPdf(
   const p1 = pages[0];
   drawSingleLine(p1, regular, input.playerName ?? "", PAGE_1_BOXES.playerName, 11, 8);
   drawSingleLine(p1, bold, input.name, PAGE_1_BOXES.characterName, 11, 8);
-  drawCenteredValue(p1, bold, d.level <= 5 ? `${d.level}º` : "Form.", PAGE_1_BOXES.schoolYear, 10, 7.5);
+  const { year } = schoolYear(d.level);
+  drawCenteredValue(p1, bold, d.age, PAGE_1_BOXES.age);
+  drawCenteredValue(p1, bold, year ? `${year}º` : "Form.", PAGE_1_BOXES.schoolYear, 10, 7.5);
   drawCenteredValue(p1, bold, String(d.level), PAGE_1_BOXES.level, 11, 8);
   drawCenteredValue(p1, bold, String(d.effort), PAGE_1_BOXES.effort, 11, 8);
 
@@ -513,7 +517,18 @@ export async function fillEtmosPdf(
   const p2 = pages[1];
   drawMultiline(p2, regular, input.concept?.trim() ? [input.concept.trim()] : [], PAGE_2_BOXES.basic);
 
+  drawMultiline(p2, regular, [d.appearance], PAGE_2_BOXES.appearance);
+  conceptAxes.forEach(([, left, right, position], index) => {
+    const y = 550 - index * 17;
+    drawCenteredValue(p2, regular, d[left], { x: 65, y: y - 5, w: 70, h: 14 }, 9, 7);
+    drawCenteredValue(p2, regular, d[right], { x: 230, y: y - 5, w: 69, h: 14 }, 9, 7);
+    if (/^[0-4]$/.test(d[position])) {
+      p2.drawCircle({ x: 147 + 18 * Number(d[position]), y, size: 3, color: INK_COLOR });
+    }
+  });
+
   const importantLines: string[] = [];
+  if (d.importantPoints.trim()) importantLines.push(d.importantPoints.trim());
   if (d.notes.trim()) importantLines.push(d.notes.trim());
   if (d.spells.length > 0) {
     importantLines.push("Frases do Grimório:");
@@ -526,7 +541,7 @@ export async function fillEtmosPdf(
   drawMultiline(
     p2,
     regular,
-    d.studying.trim() ? [`Estudando: ${d.studying.trim()}`] : [],
+    d.future.trim() ? [d.future] : d.studying.trim() ? [`Estudando: ${d.studying.trim()}`] : [],
     PAGE_2_BOXES.future,
   );
 
