@@ -118,7 +118,7 @@ export function HumanityTracker({
       )}
 
       {!disabled && onAdjust ? (
-        <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
           <div className="flex items-center gap-1">
             <span className="text-[var(--text-muted)]">Hum</span>
             <button

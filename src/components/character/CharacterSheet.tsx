@@ -1,4 +1,5 @@
 "use client";
+import { SheetTabs, useSheetTab } from "./shared/SheetTabs";
 
 import { havenBenefits, readResidents } from "@/lib/v5/havenLedger";
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
@@ -189,8 +190,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<SheetTab>("disciplines");
-  const [rightTab, setRightTab] = useState<"skills" | "specialties">("skills");
+  const [activeTab, setActiveTab] = useSheetTab<SheetTab>("sangue", "disciplines", [
+    "disciplines","blood_web","advantages","haven","clan_predator","inventory", ...(isStoryteller ? ["secrets" as const] : [])
+  ]);
+  const [rightTab, setRightTab] = useSheetTab<"skills" | "specialties">("perícias", "skills", ["skills", "specialties"]);
   const [skillCatFilter, setSkillCatFilter] = useState<"all" | "physical" | "social" | "mental">("all");
   const [selectedAttr, setSelectedAttr] = useState<AttributeKey | null>(null);
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
@@ -641,7 +644,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   alt={character.clan}
                   className="h-5 w-5 shrink-0 text-[var(--accent-muted)]"
                 />
-                <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
+                <h1 className="font-display wrap-anywhere text-lg font-bold text-[var(--text-primary)]">
                   {character.name}
                 </h1>
               </div>
@@ -1035,7 +1038,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-red-500/30 bg-red-950/25 px-1.5 text-[10px] font-semibold text-red-200/90 transition hover:border-red-500/65 hover:bg-red-950/45"
             >
               <Droplet className="h-3 w-3 shrink-0 text-red-400" />
-              <span className="truncate">Rouse 1d10</span>
+              <span className="whitespace-normal">Rouse 1d10</span>
             </button>
           </div>
         )}
@@ -1182,7 +1185,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   const centerColumn = (
     <section className="v5-panel-surface space-y-4 rounded-[var(--radius-control)] border border-[var(--border)] p-4">
-      <div className="chronicle-scroll sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
+      <div className="chronicle-scroll lg:sticky lg:top-0 lg:z-[var(--z-sticky)] -mx-4 -mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
         {(
           [
             { id: "disciplines", label: "Disciplinas" },
@@ -1202,7 +1205,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               aria-pressed={active}
               onClick={() => setActiveTab(t.id)}
               className={cn(
-                "min-h-11 shrink-0 whitespace-nowrap border-b-2 text-xs font-semibold transition",
+                "min-h-11 min-w-11 flex-auto whitespace-nowrap border-b-2 text-xs font-semibold transition",
                 active
                   ? "border-amber-400/85 text-amber-100"
                   : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -1267,7 +1270,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         />
       )}
 
-      {activeTab === "advantages" ? (
+      <div hidden={activeTab !== "advantages"}>
         <AdvantagesAndTouchstonesTab
           advantages={character.advantages}
           touchstones={character.touchstones}
@@ -1288,7 +1291,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           }}
           onOpenCompendium={() => setCompendium({ open: true, mode: "advantages" })}
         />
-      ) : null}
+      </div>
 
       {activeTab === "haven" ? (
         <HavenTab
@@ -1319,8 +1322,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       ) : null}
 
       {activeTab === "clan_predator" ? (
-        <div className="space-y-4 text-xs">
-          {/* Dossiê do Clã com Vitral */}
+        <div className="space-y-4 text-xs"><SheetTabs name="Dossiê do clã" pages={[
+{ id: "clan", label: "Linhagem", content: (
           <div className="relative overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
             <ClanStainedBackdrop clan={character.clan} />
             <div className="relative z-10 space-y-2.5">
@@ -1369,9 +1372,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               ) : null}
             </div>
           </div>
-
-          <div className="grid gap-3 md:grid-cols-2">
-            {/* Tipo de Predador */}
+)},
+{ id: "hunt", label: "Predador", content: (
             <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
               <div className="flex items-center gap-2">
                 <PredatorEmblem name={character.predatorType || "Outro"} />
@@ -1399,8 +1401,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 </p>
               )}
             </div>
-
-            {/* Corte, Seita, Status & Culto */}
+)},
+{ id: "court", label: "Política", content: (
             <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
               <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                 Corte, Seita & Culto
@@ -1483,9 +1485,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 </dl>
               )}
             </div>
-          </div>
-
-          {/* Ambição, Desejo, Abraço & Marca da Morte */}
+)},
+{ id: "story", label: "História", content: (
           <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
             <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
               Ambição, Desejo & História do Abraço
@@ -1550,21 +1551,20 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               </div>
             )}
           </div>
-        </div>
+)}
+]} />        </div>
       ) : null}
 
-      {activeTab === "inventory" ? (
-        <>
-          <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
+      <div hidden={activeTab !== "inventory"}>
         <InventoryAndNotesTab
           inventory={character.inventory}
+          arsenal={activeTab === "inventory" && <InventoryArsenal characterId={characterId} canEdit={canEdit}/>}
           personalNotes={character.personalNotes}
           canEdit={canEdit}
           onOpenCompendium={() => setCompendium({ open: true, mode: "items" })}
           onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
           onNotesChange={(personalNotes) => queuePatch({ personalNotes })}
-        /></>
-      ) : null}
+        /></div>
 
       {activeTab === "secrets" && isStoryteller ? (
         <SecretNotesPanel
@@ -2724,41 +2724,14 @@ function AdvantagesAndTouchstonesTab({
     loresheet: "Loresheet",
   };
 
-  return (
-    <div className="grid gap-4 2xl:grid-cols-2">
-      {/* Vantagens, Antecedentes e Defeitos */}
-      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
-            Vantagens, Qualidades & Defeitos
-          </h4>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenCompendium}
-              className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
-              Compêndio
-            </button>
-            {editMode ? (
-              <button
-                type="button"
-                onClick={() => setShowAddAdv((v) => !v)}
-                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Adicionar
-              </button>
-            ) : null}
-          </div>
-        </div>
-
+  const merits = advantages.filter(a => a.type !== "flaw");
+  const flaws = advantages.filter(a => a.type === "flaw");
+  const list = (items: typeof advantages) => (
         <div className="space-y-2">
-          {advantages.length === 0 ? (
+          {items.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">Nenhum item cadastrado.</p>
           ) : (
-            advantages.map((adv) => (
+            items.map((adv) => (
               <div
                 key={adv.id}
                 className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
@@ -2802,7 +2775,35 @@ function AdvantagesAndTouchstonesTab({
             ))
           )}
         </div>
-
+  );
+  return (
+    <div className="space-y-3">
+      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
+            Vantagens
+          </h4>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenCompendium}
+              className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+              Compêndio
+            </button>
+            {editMode ? (
+              <button
+                type="button"
+                onClick={() => setShowAddAdv((v) => !v)}
+                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Adicionar
+              </button>
+            ) : null}
+          </div>
+        </div>
         {editMode && showAddAdv ? (
           <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
             <ChoiceChips
@@ -2861,9 +2862,22 @@ function AdvantagesAndTouchstonesTab({
             </div>
           </div>
         ) : null}
-      </div>
-
-      {/* Pilares e Convicções em Polaroids */}
+      </div><SheetTabs name="Vantagens e humanidade" pages={[
+{ id: "merit", label: "Méritos", count: merits.length, content: (
+list(merits)
+)},
+{ id: "flaws", label: "Defeitos", count: flaws.length, content: (
+list(flaws)
+)},
+{ id: "convictions", label: "Convicções", content: (
+<div className="space-y-3">
+  {!touchstones.some(t => t.conviction) && <p>Registre uma convicção ao adicionar um pilar.</p>}
+  {touchstones.filter(t => t.conviction).map(t => <blockquote className="border-l-2 border-[var(--accent)] pl-3" key={t.id}>
+    <p>{t.conviction}</p><footer className="text-sm text-[var(--text-secondary)]">{t.name}</footer>
+  </blockquote>)}
+</div>
+)},
+{ id: "pillars", label: "Pilares", count: touchstones.length, content: (
       <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
@@ -3052,7 +3066,8 @@ function AdvantagesAndTouchstonesTab({
           </div>
         ) : null}
       </div>
-    </div>
+)}
+]} />    </div>
   );
 }
 
@@ -3078,6 +3093,7 @@ const NIGHT_CARRY_CATEGORIES = [
 ] as const;
 
 function InventoryAndNotesTab({
+  arsenal,
   inventory,
   personalNotes,
   canEdit,
@@ -3085,6 +3101,7 @@ function InventoryAndNotesTab({
   onInventoryChange,
   onNotesChange,
 }: {
+  arsenal: React.ReactNode;
   inventory: CharacterData["inventory"];
   personalNotes: string;
   canEdit: boolean;
@@ -3102,10 +3119,9 @@ function InventoryAndNotesTab({
   const nightItems = inventory.filter((item) => nightKeys.has(item.category));
   const otherItems = inventory.filter((item) => !nightKeys.has(item.category));
 
-  return (
-    <div className="space-y-4">
-      {/* O Que Você Carrega na Noite */}
-      <section className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+  return (<SheetTabs name="Inventário pessoal" pages={[
+{ id: "items", label: "Equipamentos", count: inventory.length, content: (
+<div className="space-y-3">{arsenal}      <section className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
             O Que Você Carrega na Noite
@@ -3185,10 +3201,7 @@ function InventoryAndNotesTab({
             );
           })}
         </div>
-      </section>
-
-      <div className="grid gap-4 2xl:grid-cols-2">
-      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      </section>      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
             Inventário & Pertences
@@ -3316,8 +3329,9 @@ function InventoryAndNotesTab({
             </div>
           </div>
         ) : null}
-      </div>
-
+      </div></div>
+)},
+{ id: "notes", label: "Anotações", content: (
       <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex items-center gap-2">
           <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
@@ -3346,9 +3360,8 @@ function InventoryAndNotesTab({
           </p>
         )}
       </div>
-    </div>
-    </div>
-  );
+)}
+]} />  );
 }
 
 function HavenTab({
