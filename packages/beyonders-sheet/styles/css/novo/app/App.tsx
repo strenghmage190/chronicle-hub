@@ -6,7 +6,7 @@ import "../../../components/_weapons.css";
 import SkillTree from "../../skiltreepa/SkillTree";
 import Portal from "./components/Portal";
 import { SkillTreeOverlay } from "./components/SkillTreeOverlay";
-import { useSheetTab } from "@/components/character/shared/SheetTabs";
+import { useSheetTab, useSheetPrinting } from "@/components/character/shared/SheetTabs";
 import { Activity, useState, useMemo, useEffect, useRef } from "react";
 import {
   FlaskConical,
@@ -145,6 +145,7 @@ function SheetTabs({ activeTabs, renderTabContent, active, select }: {
   select: (key: TabKey) => void;
   renderTabContent: (tab: TabKey, select: (tab: TabKey) => void) => React.ReactNode;
 }) {
+  const printing = useSheetPrinting();
   const current = groups.find(g => g.keys.includes(active)) ?? groups[1];
   const [visited, setVisited] = useState<TabKey[]>([]);
   useEffect(() => {
@@ -152,7 +153,7 @@ function SheetTabs({ activeTabs, renderTabContent, active, select }: {
   }, [active]);
   return (
     <div className="overflow-hidden rounded-2xl border border-zinc-800/60 bg-zinc-900/50">
-      <nav className="hidden lg:grid lg:grid-cols-4 gap-1 bg-black/30 p-1" aria-label="Grupos da ficha">
+      <nav className="no-print hidden lg:grid lg:grid-cols-4 gap-1 bg-black/30 p-1" aria-label="Grupos da ficha">
         {groups.map(group => (
           <button key={group.label} type="button" aria-pressed={current === group}
             className={`min-h-11 rounded-lg px-1 text-xs font-semibold ${current === group
@@ -162,7 +163,7 @@ function SheetTabs({ activeTabs, renderTabContent, active, select }: {
           </button>
         ))}
       </nav>
-      <nav className="flex flex-wrap gap-1 border-b border-zinc-800/60 px-2" aria-label={current.label}>
+      <nav className="no-print flex flex-wrap gap-1 border-b border-zinc-800/60 px-2" aria-label={current.label}>
         {activeTabs.filter(tab => current.keys.includes(tab.key)).map(({ key, label, icon: Icon }) => (
           <button key={key} type="button" onClick={() => select(key)} aria-pressed={active === key}
             className={`flex min-h-11 flex-auto items-center justify-center gap-2 border-b-2 px-2 text-xs ${active === key
@@ -171,9 +172,10 @@ function SheetTabs({ activeTabs, renderTabContent, active, select }: {
           </button>
         ))}
       </nav>
-      {activeTabs.filter(tab => tab.key === active || visited.includes(tab.key)).map(({key, label}) => (
-        <Activity key={key} mode={active === key ? "visible" : "hidden"}>
-          <section aria-label={label} className="chronicle-scroll overflow-x-auto p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto">
+      {activeTabs.filter(tab => printing || tab.key === active || visited.includes(tab.key)).map(({key, label}) => (
+        <Activity key={key} mode={printing || active === key ? "visible" : "hidden"}>
+          <section aria-label={label} className="chronicle-scroll overflow-x-auto p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto print:max-h-none print:overflow-visible">
+            <h2 className="hidden print:block">{label}</h2>
             {renderTabContent(key, select)}
           </section>
         </Activity>
@@ -1701,7 +1703,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
       </div>
 
       {/* Top Bar */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-zinc-950/80 border-b border-zinc-800/60">
+      <header className="no-print sticky top-0 z-50 backdrop-blur-xl bg-zinc-950/80 border-b border-zinc-800/60">
         <div className="max-w-[1600px] mx-auto px-3 min-h-12 flex flex-wrap gap-2 items-center justify-between">
           <button
             aria-label="Voltar" onClick={goBackToAgents}

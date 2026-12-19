@@ -1,11 +1,17 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 // SystemCharacterSheet remounts this scope on character, member and role changes.
 export const SheetScope = createContext("");
 
-export function useSheetTab<T extends string>(name: string, initial: T, allowed: readonly T[], preferInitial = false) {
+export function useSheetTab<T extends string>(
+  name: string,
+  initial: T,
+  allowed: readonly T[],
+  preferInitial = false,
+) {
   const scope = useContext(SheetScope);
   const key = "sheet-tab:" + scope + ":" + name;
   const [value, setValue] = useState<T>(() => {
@@ -66,4 +72,20 @@ export function SheetTabs({ name, pages }: { name: string; pages: Page[] }) {
       ))}
     </div>
   );
+}
+
+// Prepare browser print preview without changing the player's selected page or filters.
+export function useSheetPrinting() {
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+  return printing;
 }

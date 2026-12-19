@@ -1185,7 +1185,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   const centerColumn = (
     <section className="v5-panel-surface space-y-4 rounded-[var(--radius-control)] border border-[var(--border)] p-4">
-      <div className="chronicle-scroll lg:sticky lg:top-0 lg:z-[var(--z-sticky)] -mx-4 -mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
+      <div className="chronicle-scroll lg:sticky lg:top-0 lg:z-[var(--z-sticky)] -mx-4 -mt-4 grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-x-2 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
         {(
           [
             { id: "disciplines", label: "Disciplinas" },
@@ -1206,9 +1206,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               onClick={() => setActiveTab(t.id)}
               className={cn(
                 "min-h-11 min-w-11 flex-auto whitespace-nowrap border-b-2 text-xs font-semibold transition",
+                t.id === "secrets" && "col-span-3",
                 active
                   ? "border-amber-400/85 text-amber-100"
-                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
               )}
             >
               {t.label}
@@ -1315,256 +1316,343 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   },
                 ],
               },
-              true
+              true,
             )
           }
         />
       ) : null}
 
       {activeTab === "clan_predator" ? (
-        <div className="space-y-4 text-xs"><SheetTabs name="Dossiê do clã" pages={[
-{ id: "clan", label: "Linhagem", content: (
-          <div className="relative overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
-            <ClanStainedBackdrop clan={character.clan} />
-            <div className="relative z-10 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <WodSymbol
-                    src={getClanSymbolSrc(character.clan)}
-                    alt={character.clan}
-                    className="h-8 w-8 text-[var(--accent-muted)]"
-                  />
-                  <div>
-                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                      Clã {character.clan}
-                    </h3>
-                    {epithets[character.clan] && (
-                      <p className="text-[11px] italic text-[var(--accent-muted)]">
-                        {epithets[character.clan]}
+        <div className="space-y-4 text-xs">
+          <SheetTabs
+            name="Dossiê do clã"
+            pages={[
+              {
+                id: "clan",
+                label: "Linhagem",
+                content: (
+                  <div className="relative overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
+                    <ClanStainedBackdrop clan={character.clan} />
+                    <div className="relative z-10 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <WodSymbol
+                            src={getClanSymbolSrc(character.clan)}
+                            alt={character.clan}
+                            className="h-8 w-8 text-[var(--accent-muted)]"
+                          />
+                          <div>
+                            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                              Clã {character.clan}
+                            </h3>
+                            {epithets[character.clan] && (
+                              <p className="text-[11px] italic text-[var(--accent-muted)]">
+                                {epithets[character.clan]}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        {clanCompendium && (
+                          <div className="flex flex-wrap gap-1">
+                            {clanCompendium.disciplines.map((d) => (
+                              <span
+                                key={d}
+                                className="rounded-full border border-[var(--border)] bg-[var(--bg-surface)]/80 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                              >
+                                {d}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      {clanCompendium ? (
+                        <div className="grid gap-2 pt-1 sm:grid-cols-2">
+                          <div className="rounded-[var(--radius-control)] border border-red-900/40 bg-red-950/20 p-2.5">
+                            <p className="font-semibold text-red-300">Perdição</p>
+                            <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">
+                              {clanCompendium.bane}
+                            </p>
+                          </div>
+                          <div className="rounded-[var(--radius-control)] border border-amber-900/40 bg-amber-950/20 p-2.5">
+                            <p className="font-semibold text-amber-300">Compulsão</p>
+                            <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">
+                              {clanCompendium.compulsion}
+                            </p>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                id: "hunt",
+                label: "Predador",
+                content: (
+                  <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+                    <div className="flex items-center gap-2">
+                      <PredatorEmblem name={character.predatorType || "Outro"} />
+                      <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                        Predador: {predatorCompendium?.name || character.predatorType || "Não definido"}
+                      </h3>
+                    </div>
+                    {predatorCompendium ? (
+                      <>
+                        <p className="leading-relaxed text-[var(--text-secondary)]">
+                          {predatorCompendium.summary}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Disciplinas sugeridas: {predatorCompendium.disciplineOptions.join(" · ")}
+                          {predatorCompendium.grantsAdvantages.length > 0
+                            ? ` · Vantagens: ${predatorCompendium.grantsAdvantages.map((a) => a.name).join(", ")}`
+                            : ""}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-[var(--text-muted)]">
+                        {character.predatorType
+                          ? "Predador personalizado ou de suplemento."
+                          : "Nenhum Tipo de Predador selecionado ainda."}
                       </p>
                     )}
                   </div>
-                </div>
-                {clanCompendium && (
-                  <div className="flex flex-wrap gap-1">
-                    {clanCompendium.disciplines.map((d) => (
-                      <span
-                        key={d}
-                        className="rounded-full border border-[var(--border)] bg-[var(--bg-surface)]/80 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]"
-                      >
-                        {d}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {clanCompendium ? (
-                <div className="grid gap-2 pt-1 sm:grid-cols-2">
-                  <div className="rounded-[var(--radius-control)] border border-red-900/40 bg-red-950/20 p-2.5">
-                    <p className="font-semibold text-red-300">Perdição</p>
-                    <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">{clanCompendium.bane}</p>
-                  </div>
-                  <div className="rounded-[var(--radius-control)] border border-amber-900/40 bg-amber-950/20 p-2.5">
-                    <p className="font-semibold text-amber-300">Compulsão</p>
-                    <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">{clanCompendium.compulsion}</p>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          </div>
-)},
-{ id: "hunt", label: "Predador", content: (
-            <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-              <div className="flex items-center gap-2">
-                <PredatorEmblem name={character.predatorType || "Outro"} />
-                <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
-                  Predador: {predatorCompendium?.name || character.predatorType || "Não definido"}
-                </h3>
-              </div>
-              {predatorCompendium ? (
-                <>
-                  <p className="leading-relaxed text-[var(--text-secondary)]">
-                    {predatorCompendium.summary}
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    Disciplinas sugeridas: {predatorCompendium.disciplineOptions.join(" · ")}
-                    {predatorCompendium.grantsAdvantages.length > 0
-                      ? ` · Vantagens: ${predatorCompendium.grantsAdvantages.map((a) => a.name).join(", ")}`
-                      : ""}
-                  </p>
-                </>
-              ) : (
-                <p className="text-[var(--text-muted)]">
-                  {character.predatorType
-                    ? "Predador personalizado ou de suplemento."
-                    : "Nenhum Tipo de Predador selecionado ainda."}
-                </p>
-              )}
-            </div>
-)},
-{ id: "court", label: "Política", content: (
-            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-              <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
-                Corte, Seita & Culto
-              </h3>
-              {profileEditorOpen && canEdit ? (
-                <div className="space-y-2">
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Seita</span>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {["Camarilla", "Anarquistas", "Independente", "Autarca"].map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          aria-pressed={sect === s}
-                          onClick={() => patchSystemData({ sect: s, sealedSect: s })}
-                          className={cn(
-                            "rounded-[var(--radius-control)] border px-2 py-1 text-[11px]",
-                            sect === s
-                              ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
-                              : "border-[var(--border)] text-[var(--text-muted)]"
-                          )}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <FieldInput
-                      label="Culto / Facção"
-                      value={faction}
-                      disabled={!effectiveCanEdit}
-                      onChange={(v) => patchSystemData({ faction: v }, false)}
-                    />
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                        Status na Cidade
-                      </label>
-                      <div className="flex gap-1 pt-1">
-                        {[0, 1, 2, 3, 4, 5].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            aria-pressed={statusRank === n}
-                            onClick={() => patchSystemData({ status: n })}
-                            className={cn(
-                              "font-mono-num h-8 w-8 rounded-[var(--radius-control)] border text-xs font-bold",
-                              statusRank === n
-                                ? "border-[var(--accent)] bg-[var(--accent)]/25 text-[var(--text-primary)]"
-                                : "border-[var(--border)] text-[var(--text-muted)]"
-                            )}
-                          >
-                            {n}
-                          </button>
-                        ))}
+                ),
+              },
+              {
+                id: "court",
+                label: "Política",
+                content: (
+                  <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+                    <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                      Corte, Seita & Culto
+                    </h3>
+                    {profileEditorOpen && canEdit ? (
+                      <div className="space-y-2">
+                        <div>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            Seita
+                          </span>
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {["Camarilla", "Anarquistas", "Independente", "Autarca"].map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                aria-pressed={sect === s}
+                                onClick={() => patchSystemData({ sect: s, sealedSect: s })}
+                                className={cn(
+                                  "rounded-[var(--radius-control)] border px-2 py-1 text-[11px]",
+                                  sect === s
+                                    ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
+                                    : "border-[var(--border)] text-[var(--text-muted)]",
+                                )}
+                              >
+                                {s}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <FieldInput
+                            label="Culto / Facção"
+                            value={faction}
+                            disabled={!effectiveCanEdit}
+                            onChange={(v) => patchSystemData({ faction: v }, false)}
+                          />
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                              Status na Cidade
+                            </label>
+                            <div className="flex gap-1 pt-1">
+                              {[0, 1, 2, 3, 4, 5].map((n) => (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  aria-pressed={statusRank === n}
+                                  onClick={() => patchSystemData({ status: n })}
+                                  className={cn(
+                                    "font-mono-num h-8 w-8 rounded-[var(--radius-control)] border text-xs font-bold",
+                                    statusRank === n
+                                      ? "border-[var(--accent)] bg-[var(--accent)]/25 text-[var(--text-primary)]"
+                                      : "border-[var(--border)] text-[var(--text-muted)]",
+                                  )}
+                                >
+                                  {n}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <dl className="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                          <dt className="text-[10px] uppercase text-[var(--text-muted)]">Seita</dt>
+                          <dd className="font-semibold text-[var(--text-primary)]">
+                            {sect || "Não declarada"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] uppercase text-[var(--text-muted)]">Status na Cidade</dt>
+                          <dd className="font-mono-num font-semibold text-amber-200">
+                            {"●".repeat(statusRank)}
+                            {"○".repeat(Math.max(0, 5 - statusRank))} ({statusRank})
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] uppercase text-[var(--text-muted)]">Culto / Facção</dt>
+                          <dd className="text-[var(--text-secondary)]">{faction || "Nenhum / Ortodoxo"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] uppercase text-[var(--text-muted)]">Idade no Sangue</dt>
+                          <dd className="text-[var(--text-secondary)]">
+                            {bloodAge || `${character.generation}ª Geração`}
+                          </dd>
+                        </div>
+                      </dl>
+                    )}
                   </div>
-                </div>
-              ) : (
-                <dl className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <dt className="text-[10px] uppercase text-[var(--text-muted)]">Seita</dt>
-                    <dd className="font-semibold text-[var(--text-primary)]">{sect || "Não declarada"}</dd>
+                ),
+              },
+              {
+                id: "story",
+                label: "História",
+                content: (
+                  <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+                    <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                      Ambição, Desejo & História do Abraço
+                    </h3>
+                    {profileEditorOpen && canEdit ? (
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        <FieldInput
+                          label="Ambição"
+                          value={character.ambition}
+                          disabled={!effectiveCanEdit}
+                          onChange={(v) => queuePatch({ ambition: v })}
+                        />
+                        <FieldInput
+                          label="Desejo"
+                          value={character.desire}
+                          disabled={!effectiveCanEdit}
+                          onChange={(v) => queuePatch({ desire: v })}
+                        />
+                        <FieldInput
+                          label="Senhor (Sire)"
+                          value={character.sire}
+                          disabled={!effectiveCanEdit}
+                          onChange={(v) => queuePatch({ sire: v })}
+                        />
+                        <FieldInput
+                          label="Clã do Senhor"
+                          value={sireClan}
+                          disabled={!effectiveCanEdit}
+                          onChange={(v) => patchSystemData({ sireClan: v }, false)}
+                        />
+                        <FieldInput
+                          label="Circunstância do Abraço"
+                          value={embrace}
+                          disabled={!effectiveCanEdit}
+                          onChange={(v) => patchSystemData({ embrace: v }, false)}
+                        />
+                        <FieldInput
+                          label="Marca da Morte"
+                          value={deathMark}
+                          disabled={!effectiveCanEdit}
+                          onChange={(v) => patchSystemData({ deathMark: v }, false)}
+                        />
+                        <div className="space-y-1 sm:col-span-2">
+                          <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                            Lembrança do Abraço
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={embraceMemory}
+                            onChange={(e) => patchSystemData({ embraceMemory: e.target.value }, false)}
+                            placeholder="O que aconteceu na noite em que você morreu e despertou..."
+                            className="input-dark w-full rounded-[var(--radius-control)] p-2.5 text-xs"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-[var(--radius-control)] border border-amber-500/25 bg-amber-950/15 p-2.5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                            Ambição
+                          </p>
+                          <p className="mt-0.5 text-xs text-[var(--text-primary)]">
+                            {character.ambition || "Não definida"}
+                          </p>
+                        </div>
+                        <div className="rounded-[var(--radius-control)] border border-rose-500/25 bg-rose-950/15 p-2.5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-300">
+                            Desejo
+                          </p>
+                          <p className="mt-0.5 text-xs text-[var(--text-primary)]">
+                            {character.desire || "Não definido"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            Senhor & Linhagem
+                          </p>
+                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                            {character.sire || "Desconhecido"}
+                            {sireClan ? ` (${sireClan})` : ""}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            Marca da Morte
+                          </p>
+                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                            {deathMark || "Nenhuma marca registrada"}
+                          </p>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            Circunstância do Abraço {embrace ? `· ${embrace}` : ""}
+                          </p>
+                          <p className="mt-0.5 whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-secondary)]">
+                            {embraceMemory ||
+                              (embrace
+                                ? "Sem lembrança detalhada registrada."
+                                : "História do Abraço não registrada.")}
+                          </p>
+                        </div>
+                        {tenets.length > 0 && (
+                          <div className="sm:col-span-2 border-t border-[var(--border)] pt-2">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                              Princípios Pessoais
+                            </p>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[var(--text-secondary)]">
+                              {tenets.map((t, idx) => (
+                                <li key={idx}>{t}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <dt className="text-[10px] uppercase text-[var(--text-muted)]">Status na Cidade</dt>
-                    <dd className="font-mono-num font-semibold text-amber-200">
-                      {"●".repeat(statusRank)}{"○".repeat(Math.max(0, 5 - statusRank))} ({statusRank})
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] uppercase text-[var(--text-muted)]">Culto / Facção</dt>
-                    <dd className="text-[var(--text-secondary)]">{faction || "Nenhum / Ortodoxo"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] uppercase text-[var(--text-muted)]">Idade no Sangue</dt>
-                    <dd className="text-[var(--text-secondary)]">{bloodAge || `${character.generation}ª Geração`}</dd>
-                  </div>
-                </dl>
-              )}
-            </div>
-)},
-{ id: "story", label: "História", content: (
-          <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-            <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
-              Ambição, Desejo & História do Abraço
-            </h3>
-            {profileEditorOpen && canEdit ? (
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                <FieldInput label="Ambição" value={character.ambition} disabled={!effectiveCanEdit} onChange={(v) => queuePatch({ ambition: v })} />
-                <FieldInput label="Desejo" value={character.desire} disabled={!effectiveCanEdit} onChange={(v) => queuePatch({ desire: v })} />
-                <FieldInput label="Senhor (Sire)" value={character.sire} disabled={!effectiveCanEdit} onChange={(v) => queuePatch({ sire: v })} />
-                <FieldInput label="Clã do Senhor" value={sireClan} disabled={!effectiveCanEdit} onChange={(v) => patchSystemData({ sireClan: v }, false)} />
-                <FieldInput label="Circunstância do Abraço" value={embrace} disabled={!effectiveCanEdit} onChange={(v) => patchSystemData({ embrace: v }, false)} />
-                <FieldInput label="Marca da Morte" value={deathMark} disabled={!effectiveCanEdit} onChange={(v) => patchSystemData({ deathMark: v }, false)} />
-                <div className="space-y-1 sm:col-span-2">
-                  <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                    Lembrança do Abraço
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={embraceMemory}
-                    onChange={(e) => patchSystemData({ embraceMemory: e.target.value }, false)}
-                    placeholder="O que aconteceu na noite em que você morreu e despertou..."
-                    className="input-dark w-full rounded-[var(--radius-control)] p-2.5 text-xs"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-[var(--radius-control)] border border-amber-500/25 bg-amber-950/15 p-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Ambição</p>
-                  <p className="mt-0.5 text-xs text-[var(--text-primary)]">{character.ambition || "Não definida"}</p>
-                </div>
-                <div className="rounded-[var(--radius-control)] border border-rose-500/25 bg-rose-950/15 p-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-300">Desejo</p>
-                  <p className="mt-0.5 text-xs text-[var(--text-primary)]">{character.desire || "Não definido"}</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Senhor & Linhagem</p>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    {character.sire || "Desconhecido"}{sireClan ? ` (${sireClan})` : ""}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Marca da Morte</p>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{deathMark || "Nenhuma marca registrada"}</p>
-                </div>
-                <div className="sm:col-span-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    Circunstância do Abraço {embrace ? `· ${embrace}` : ""}
-                  </p>
-                  <p className="mt-0.5 whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {embraceMemory || (embrace ? "Sem lembrança detalhada registrada." : "História do Abraço não registrada.")}
-                  </p>
-                </div>
-                {tenets.length > 0 && (
-                  <div className="sm:col-span-2 border-t border-[var(--border)] pt-2">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Princípios Pessoais</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-[var(--text-secondary)]">
-                      {tenets.map((t, idx) => <li key={idx}>{t}</li>)}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-)}
-]} />        </div>
+                ),
+              },
+            ]}
+          />{" "}
+        </div>
       ) : null}
 
       <div hidden={activeTab !== "inventory"}>
         <InventoryAndNotesTab
           inventory={character.inventory}
-          arsenal={activeTab === "inventory" && <InventoryArsenal characterId={characterId} canEdit={canEdit}/>}
+          arsenal={
+            activeTab === "inventory" && <InventoryArsenal characterId={characterId} canEdit={canEdit} />
+          }
           personalNotes={character.personalNotes}
           canEdit={canEdit}
           onOpenCompendium={() => setCompendium({ open: true, mode: "items" })}
           onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
           onNotesChange={(personalNotes) => queuePatch({ personalNotes })}
-        /></div>
+        />
+      </div>
 
       {activeTab === "secrets" && isStoryteller ? (
         <SecretNotesPanel
@@ -2724,57 +2812,49 @@ function AdvantagesAndTouchstonesTab({
     loresheet: "Loresheet",
   };
 
-  const merits = advantages.filter(a => a.type !== "flaw");
-  const flaws = advantages.filter(a => a.type === "flaw");
+  const merits = advantages.filter((a) => a.type !== "flaw");
+  const flaws = advantages.filter((a) => a.type === "flaw");
   const list = (items: typeof advantages) => (
-        <div className="space-y-2">
-          {items.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)]">Nenhum item cadastrado.</p>
-          ) : (
-            items.map((adv) => (
-              <div
-                key={adv.id}
-                className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={cn(
-                        "rounded px-1.5 py-0.5 text-[10px] font-semibold",
-                        adv.type === "flaw"
-                          ? "bg-red-950 text-red-300"
-                          : "bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]"
-                      )}
-                    >
-                      {typeLabel[adv.type]}
-                    </span>
-                    <span className="text-sm font-medium text-[var(--text-primary)]">
-                      {adv.name}
-                    </span>
-                    <span className="font-mono-num text-xs text-red-400">
-                      {"●".repeat(adv.dots)}
-                    </span>
-                  </div>
-                  {adv.description ? (
-                    <MarkdownContent content={adv.description} className="mt-1" />
-                  ) : null}
-                </div>
-                {editMode ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onAdvantagesChange(advantages.filter((a) => a.id !== adv.id))
-                    }
-                    className="text-[var(--text-muted)] hover:text-red-400"
-                    aria-label={`Remover ${adv.name}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                ) : null}
+    <div className="space-y-2">
+      {items.length === 0 ? (
+        <p className="text-xs text-[var(--text-muted)]">Nenhum item cadastrado.</p>
+      ) : (
+        items.map((adv) => (
+          <div
+            key={adv.id}
+            className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={cn(
+                    "rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                    adv.type === "flaw"
+                      ? "bg-red-950 text-red-300"
+                      : "bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]",
+                  )}
+                >
+                  {typeLabel[adv.type]}
+                </span>
+                <span className="text-sm font-medium text-[var(--text-primary)]">{adv.name}</span>
+                <span className="font-mono-num text-xs text-red-400">{"●".repeat(adv.dots)}</span>
               </div>
-            ))
-          )}
-        </div>
+              {adv.description ? <MarkdownContent content={adv.description} className="mt-1" /> : null}
+            </div>
+            {editMode ? (
+              <button
+                type="button"
+                onClick={() => onAdvantagesChange(advantages.filter((a) => a.id !== adv.id))}
+                className="text-[var(--text-muted)] hover:text-red-400"
+                aria-label={`Remover ${adv.name}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+        ))
+      )}
+    </div>
   );
   return (
     <div className="space-y-3">
@@ -2862,212 +2942,245 @@ function AdvantagesAndTouchstonesTab({
             </div>
           </div>
         ) : null}
-      </div><SheetTabs name="Vantagens e humanidade" pages={[
-{ id: "merit", label: "Méritos", count: merits.length, content: (
-list(merits)
-)},
-{ id: "flaws", label: "Defeitos", count: flaws.length, content: (
-list(flaws)
-)},
-{ id: "convictions", label: "Convicções", content: (
-<div className="space-y-3">
-  {!touchstones.some(t => t.conviction) && <p>Registre uma convicção ao adicionar um pilar.</p>}
-  {touchstones.filter(t => t.conviction).map(t => <blockquote className="border-l-2 border-[var(--accent)] pl-3" key={t.id}>
-    <p>{t.conviction}</p><footer className="text-sm text-[var(--text-secondary)]">{t.name}</footer>
-  </blockquote>)}
-</div>
-)},
-{ id: "pillars", label: "Pilares", count: touchstones.length, content: (
-      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
-            Pilares & Convicções (Touchstones)
-          </h4>
-          {editMode ? (
-            <button
-              type="button"
-              onClick={() => setShowAddTs((v) => !v)}
-              className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Adicionar
-            </button>
-          ) : null}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          {touchstones.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] sm:col-span-2">Nenhum Pilar cadastrado.</p>
-          ) : (
-            touchstones.map((ts, idx) => {
-              const status: TouchstoneStatus = ts.status ?? "intact";
-              const stateInfo = TOUCHSTONE_STATES.find((s) => s.value === status) ?? TOUCHSTONE_STATES[0];
-              const bondIdx = BOND_IMAGE_INDEX[ts.bond ?? "Família"] ?? 0;
-              const imgSrc = `/images/v5/mortals/pilar-${bondIdx * 3 + (idx % 3) + 1}.webp`;
-
-              return (
-                <article
-                  key={ts.id}
-                  data-status={status}
-                  className={cn(
-                    "relative flex flex-col justify-between gap-2.5 rounded-[var(--radius-control)] border bg-[#161116] p-2.5 shadow-md transition",
-                    status === "destroyed"
-                      ? "border-red-700/75 opacity-80"
-                      : status === "injured"
-                        ? "border-orange-600/70"
-                        : status === "threatened"
-                          ? "border-amber-600/60"
-                          : "border-[#4b3b34]"
-                  )}
-                >
-                  <div className="flex items-start gap-2.5">
-                    <div className="shrink-0 rounded-sm border border-[#d6c2aa]/40 bg-[#ede0d2] p-1 pb-2 shadow">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imgSrc}
-                        alt={ts.name}
-                        className={cn(
-                          "h-14 w-14 object-cover",
-                          status === "destroyed" && "grayscale"
-                        )}
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-1">
-                        <div>
-                          {ts.bond && (
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300/80">
-                              {ts.bond}
-                            </span>
-                          )}
-                          <p className={cn("font-display text-sm font-bold text-[var(--text-primary)]", status === "destroyed" && "line-through")}>
-                            {ts.name}
-                          </p>
-                        </div>
-                        {editMode ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onTouchstonesChange(touchstones.filter((t) => t.id !== ts.id))
-                            }
-                            className="text-[var(--text-muted)] hover:text-red-400"
-                            aria-label={`Remover ${ts.name}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        ) : null}
-                      </div>
-                      {ts.conviction ? (
-                        <p className="mt-1 text-xs leading-snug text-[var(--text-secondary)] italic">
-                          &ldquo;{ts.conviction}&rdquo;
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {/* Estado em campanha */}
-                  <div className="space-y-1.5 border-t border-white/10 pt-2">
-                    <div className="flex flex-wrap gap-1" role="group" aria-label={`Estado de ${ts.name}`}>
-                      {TOUCHSTONE_STATES.map((st) => (
-                        <button
-                          key={st.value}
-                          type="button"
-                          disabled={!canEdit}
-                          aria-pressed={status === st.value}
-                          onClick={() =>
-                            onTouchstonesChange(
-                              touchstones.map((t) =>
-                                t.id === ts.id ? { ...t, status: st.value } : t
-                              )
-                            )
-                          }
-                          className={cn(
-                            "rounded border px-1.5 py-0.5 text-[10px] font-semibold transition disabled:opacity-60",
-                            status === st.value
-                              ? st.tone
-                              : "border-white/10 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                          )}
-                        >
-                          {st.label}
-                        </button>
-                      ))}
-                    </div>
-                    {stateInfo.stainsDelta && canEdit ? (
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded bg-red-950/40 px-2 py-1 text-[10px] text-red-200">
-                        <span>{stateInfo.stainsHint}</span>
-                        <button
-                          type="button"
-                          onClick={() => onApplyStains(stateInfo.stainsDelta!)}
-                          className="rounded border border-red-500/60 bg-red-900/70 px-1.5 py-0.5 font-bold text-white hover:bg-red-800"
-                        >
-                          +{stateInfo.stainsDelta} Mancha{stateInfo.stainsDelta > 1 ? "s" : ""}
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
-                </article>
-              );
-            })
-          )}
-        </div>
-
-        {editMode && showAddTs ? (
-          <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
-            <ChoiceChips
-              label="Vínculo"
-              value={tsBond}
-              onChange={setTsBond}
-              choices={[
-                { value: "Família", label: "Família" },
-                { value: "Amizade", label: "Amizade" },
-                { value: "Mentoria", label: "Mentoria" },
-                { value: "Amor", label: "Amor" },
-              ]}
-            />
-            <input
-              type="text"
-              value={tsName}
-              onChange={(e) => setTsName(e.target.value)}
-              placeholder="Nome do Pilar mortal..."
-              className="input-dark min-h-[36px] w-full rounded-[var(--radius-control)] px-2.5 text-xs"
-            />
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={tsConviction}
-                onChange={(e) => setTsConviction(e.target.value)}
-                placeholder="Convicção ligada a ele..."
-                className="input-dark min-h-[36px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
-              />
-              <button
-                type="button"
-                onClick={() => setShowAddTs(false)}
-                className="btn-ghost-glass min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-medium"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!tsName.trim()) return;
-                  onTouchstonesChange([
-                    ...touchstones,
-                    { id: makeId(), name: tsName.trim(), conviction: tsConviction.trim(), bond: tsBond, status: "intact" },
-                  ]);
-                  setTsName("");
-                  setTsConviction("");
-                  setShowAddTs(false);
-                }}
-                className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
-              >
-                Salvar
-              </button>
-            </div>
-          </div>
-        ) : null}
       </div>
-)}
-]} />    </div>
+      <SheetTabs
+        name="Vantagens e humanidade"
+        pages={[
+          { id: "merit", label: "Méritos", count: merits.length, content: list(merits) },
+          { id: "flaws", label: "Defeitos", count: flaws.length, content: list(flaws) },
+          {
+            id: "convictions",
+            label: "Convicções",
+            content: (
+              <div className="space-y-3">
+                {!touchstones.some((t) => t.conviction) && (
+                  <p>Registre uma convicção ao adicionar um pilar.</p>
+                )}
+                {touchstones
+                  .filter((t) => t.conviction)
+                  .map((t) => (
+                    <blockquote className="border-l-2 border-[var(--accent)] pl-3" key={t.id}>
+                      <p>{t.conviction}</p>
+                      <footer className="text-sm text-[var(--text-secondary)]">{t.name}</footer>
+                    </blockquote>
+                  ))}
+              </div>
+            ),
+          },
+          {
+            id: "pillars",
+            label: "Pilares",
+            count: touchstones.length,
+            content: (
+              <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
+                    Pilares & Convicções (Touchstones)
+                  </h4>
+                  {editMode ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddTs((v) => !v)}
+                      className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Adicionar
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {touchstones.length === 0 ? (
+                    <p className="text-xs text-[var(--text-muted)] sm:col-span-2">Nenhum Pilar cadastrado.</p>
+                  ) : (
+                    touchstones.map((ts, idx) => {
+                      const status: TouchstoneStatus = ts.status ?? "intact";
+                      const stateInfo =
+                        TOUCHSTONE_STATES.find((s) => s.value === status) ?? TOUCHSTONE_STATES[0];
+                      const bondIdx = BOND_IMAGE_INDEX[ts.bond ?? "Família"] ?? 0;
+                      const imgSrc = `/images/v5/mortals/pilar-${bondIdx * 3 + (idx % 3) + 1}.webp`;
+
+                      return (
+                        <article
+                          key={ts.id}
+                          data-status={status}
+                          className={cn(
+                            "relative flex flex-col justify-between gap-2.5 rounded-[var(--radius-control)] border bg-[#161116] p-2.5 shadow-md transition",
+                            status === "destroyed"
+                              ? "border-red-700/75 opacity-80"
+                              : status === "injured"
+                                ? "border-orange-600/70"
+                                : status === "threatened"
+                                  ? "border-amber-600/60"
+                                  : "border-[#4b3b34]",
+                          )}
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <div className="shrink-0 rounded-sm border border-[#d6c2aa]/40 bg-[#ede0d2] p-1 pb-2 shadow">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={imgSrc}
+                                alt={ts.name}
+                                className={cn(
+                                  "h-14 w-14 object-cover",
+                                  status === "destroyed" && "grayscale",
+                                )}
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-1">
+                                <div>
+                                  {ts.bond && (
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300/80">
+                                      {ts.bond}
+                                    </span>
+                                  )}
+                                  <p
+                                    className={cn(
+                                      "font-display text-sm font-bold text-[var(--text-primary)]",
+                                      status === "destroyed" && "line-through",
+                                    )}
+                                  >
+                                    {ts.name}
+                                  </p>
+                                </div>
+                                {editMode ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onTouchstonesChange(touchstones.filter((t) => t.id !== ts.id))
+                                    }
+                                    className="text-[var(--text-muted)] hover:text-red-400"
+                                    aria-label={`Remover ${ts.name}`}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                ) : null}
+                              </div>
+                              {ts.conviction ? (
+                                <p className="mt-1 text-xs leading-snug text-[var(--text-secondary)] italic">
+                                  &ldquo;{ts.conviction}&rdquo;
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          {/* Estado em campanha */}
+                          <div className="space-y-1.5 border-t border-white/10 pt-2">
+                            <div
+                              className="flex flex-wrap gap-1"
+                              role="group"
+                              aria-label={`Estado de ${ts.name}`}
+                            >
+                              {TOUCHSTONE_STATES.map((st) => (
+                                <button
+                                  key={st.value}
+                                  type="button"
+                                  disabled={!canEdit}
+                                  aria-pressed={status === st.value}
+                                  onClick={() =>
+                                    onTouchstonesChange(
+                                      touchstones.map((t) =>
+                                        t.id === ts.id ? { ...t, status: st.value } : t,
+                                      ),
+                                    )
+                                  }
+                                  className={cn(
+                                    "rounded border px-1.5 py-0.5 text-[10px] font-semibold transition disabled:opacity-60",
+                                    status === st.value
+                                      ? st.tone
+                                      : "border-white/10 text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                                  )}
+                                >
+                                  {st.label}
+                                </button>
+                              ))}
+                            </div>
+                            {stateInfo.stainsDelta && canEdit ? (
+                              <div className="flex flex-wrap items-center justify-between gap-1.5 rounded bg-red-950/40 px-2 py-1 text-[10px] text-red-200">
+                                <span>{stateInfo.stainsHint}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => onApplyStains(stateInfo.stainsDelta!)}
+                                  className="rounded border border-red-500/60 bg-red-900/70 px-1.5 py-0.5 font-bold text-white hover:bg-red-800"
+                                >
+                                  +{stateInfo.stainsDelta} Mancha{stateInfo.stainsDelta > 1 ? "s" : ""}
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+
+                {editMode && showAddTs ? (
+                  <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+                    <ChoiceChips
+                      label="Vínculo"
+                      value={tsBond}
+                      onChange={setTsBond}
+                      choices={[
+                        { value: "Família", label: "Família" },
+                        { value: "Amizade", label: "Amizade" },
+                        { value: "Mentoria", label: "Mentoria" },
+                        { value: "Amor", label: "Amor" },
+                      ]}
+                    />
+                    <input
+                      type="text"
+                      value={tsName}
+                      onChange={(e) => setTsName(e.target.value)}
+                      placeholder="Nome do Pilar mortal..."
+                      className="input-dark min-h-[36px] w-full rounded-[var(--radius-control)] px-2.5 text-xs"
+                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={tsConviction}
+                        onChange={(e) => setTsConviction(e.target.value)}
+                        placeholder="Convicção ligada a ele..."
+                        className="input-dark min-h-[36px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAddTs(false)}
+                        className="btn-ghost-glass min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-medium"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!tsName.trim()) return;
+                          onTouchstonesChange([
+                            ...touchstones,
+                            {
+                              id: makeId(),
+                              name: tsName.trim(),
+                              conviction: tsConviction.trim(),
+                              bond: tsBond,
+                              status: "intact",
+                            },
+                          ]);
+                          setTsName("");
+                          setTsConviction("");
+                          setShowAddTs(false);
+                        }}
+                        className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+                      >
+                        Salvar
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ),
+          },
+        ]}
+      />{" "}
+    </div>
   );
 }
 
@@ -3119,249 +3232,265 @@ function InventoryAndNotesTab({
   const nightItems = inventory.filter((item) => nightKeys.has(item.category));
   const otherItems = inventory.filter((item) => !nightKeys.has(item.category));
 
-  return (<SheetTabs name="Inventário pessoal" pages={[
-{ id: "items", label: "Equipamentos", count: inventory.length, content: (
-<div className="space-y-3">{arsenal}      <section className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
-            O Que Você Carrega na Noite
-          </h4>
-          <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-            {nightItems.length}/3 espaços pessoais
-          </span>
-        </div>
-        <div className="grid gap-2.5 md:grid-cols-3">
-          {NIGHT_CARRY_CATEGORIES.map((slot) => {
-            const matched = inventory.find((item) => item.category === slot.key);
-            return (
-              <div
-                key={slot.key}
-                className="flex flex-col justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
-              >
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-muted)]">
-                    {slot.label}
-                  </p>
-                  {matched ? (
-                    <>
-                      <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-                        {matched.name}
-                      </p>
-                      {matched.notes && (
-                        <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                          {matched.notes}
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <p className="mt-1 text-xs italic text-[var(--text-muted)]">
-                      {slot.hint}
+  return (
+    <SheetTabs
+      name="Inventário pessoal"
+      pages={[
+        {
+          id: "items",
+          label: "Equipamentos",
+          count: inventory.length,
+          content: (
+            <div className="space-y-3">
+              {arsenal}{" "}
+              <section className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                    O Que Você Carrega na Noite
+                  </h4>
+                  <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                    {nightItems.length}/3 espaços pessoais
+                  </span>
+                </div>
+                <div className="grid gap-2.5 md:grid-cols-3">
+                  {NIGHT_CARRY_CATEGORIES.map((slot) => {
+                    const matched = inventory.find((item) => item.category === slot.key);
+                    return (
+                      <div
+                        key={slot.key}
+                        className="flex flex-col justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+                      >
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-muted)]">
+                            {slot.label}
+                          </p>
+                          {matched ? (
+                            <>
+                              <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
+                                {matched.name}
+                              </p>
+                              {matched.notes && (
+                                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                                  {matched.notes}
+                                </p>
+                              )}
+                            </>
+                          ) : (
+                            <p className="mt-1 text-xs italic text-[var(--text-muted)]">{slot.hint}</p>
+                          )}
+                        </div>
+
+                        {canEdit && (
+                          <div className="flex flex-wrap gap-1 border-t border-white/10 pt-2">
+                            {matched ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onInventoryChange(inventory.filter((i) => i.id !== matched.id))
+                                }
+                                className="text-[11px] text-red-300 hover:underline"
+                              >
+                                Remover
+                              </button>
+                            ) : (
+                              slot.suggestions.map((sugg) => (
+                                <button
+                                  key={sugg}
+                                  type="button"
+                                  onClick={() =>
+                                    onInventoryChange([
+                                      ...inventory,
+                                      {
+                                        id: makeId(),
+                                        name: sugg,
+                                        category: slot.key,
+                                        quantity: 1,
+                                        notes: slot.hint,
+                                      },
+                                    ])
+                                  }
+                                  className="rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                                >
+                                  + {sugg}
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>{" "}
+              <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
+                    Inventário & Pertences
+                  </h4>
+                  {canEdit ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {onOpenCompendium ? (
+                        <button
+                          type="button"
+                          onClick={onOpenCompendium}
+                          className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
+                        >
+                          <BookOpen className="h-3.5 w-3.5" />
+                          Compêndio
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setShowAddItem((v) => !v)}
+                        className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Adicionar
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="space-y-2">
+                  {otherItems.length === 0 ? (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Nenhum equipamento adicional registrado.
                     </p>
+                  ) : (
+                    otherItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-[var(--text-primary)]">
+                            <span className="font-mono-num mr-1.5 text-xs text-red-400">
+                              {item.quantity}x
+                            </span>
+                            {item.name}
+                            <span className="ml-2 rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                              {item.category}
+                            </span>
+                          </p>
+                          {item.notes ? (
+                            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{item.notes}</p>
+                          ) : null}
+                        </div>
+                        {canEdit ? (
+                          <button
+                            type="button"
+                            onClick={() => onInventoryChange(inventory.filter((i) => i.id !== item.id))}
+                            className="text-[var(--text-muted)] hover:text-red-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        ) : null}
+                      </div>
+                    ))
                   )}
                 </div>
 
-                {canEdit && (
-                  <div className="flex flex-wrap gap-1 border-t border-white/10 pt-2">
-                    {matched ? (
+                {canEdit && showAddItem ? (
+                  <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        type="text"
+                        value={itemName}
+                        onChange={(e) => setItemName(e.target.value)}
+                        placeholder="Item (ex.: Pistola 9mm, Celular descartável)"
+                        className="min-h-[36px] min-w-[160px] flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
+                      />
+                      <input
+                        type="text"
+                        value={itemCategory}
+                        onChange={(e) => setItemCategory(e.target.value)}
+                        placeholder="Categoria"
+                        className="min-h-[36px] w-28 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        max={999}
+                        value={itemQty}
+                        onChange={(e) => setItemQty(Math.max(1, Number(e.target.value) || 1))}
+                        className="font-mono-num min-h-[36px] w-16 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 text-center text-xs text-[var(--text-primary)]"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={itemNotes}
+                        onChange={(e) => setItemNotes(e.target.value)}
+                        placeholder="Observações..."
+                        className="min-h-[36px] flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
+                      />
                       <button
                         type="button"
-                        onClick={() =>
-                          onInventoryChange(inventory.filter((i) => i.id !== matched.id))
-                        }
-                        className="text-[11px] text-red-300 hover:underline"
+                        onClick={() => {
+                          if (!itemName.trim()) return;
+                          onInventoryChange([
+                            ...inventory,
+                            {
+                              id: makeId(),
+                              name: itemName.trim(),
+                              category: itemCategory.trim() || "Geral",
+                              quantity: itemQty,
+                              notes: itemNotes.trim(),
+                            },
+                          ]);
+                          setItemName("");
+                          setItemNotes("");
+                          setItemQty(1);
+                          setShowAddItem(false);
+                        }}
+                        className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
                       >
-                        Remover
+                        Salvar
                       </button>
-                    ) : (
-                      slot.suggestions.map((sugg) => (
-                        <button
-                          key={sugg}
-                          type="button"
-                          onClick={() =>
-                            onInventoryChange([
-                              ...inventory,
-                              {
-                                id: makeId(),
-                                name: sugg,
-                                category: slot.key,
-                                quantity: 1,
-                                notes: slot.hint,
-                              },
-                            ])
-                          }
-                          className="rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-                        >
-                          + {sugg}
-                        </button>
-                      ))
-                    )}
+                    </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
-            Inventário & Pertences
-          </h4>
-          {canEdit ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {onOpenCompendium ? (
-                <button
-                  type="button"
-                  onClick={onOpenCompendium}
-                  className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  Compêndio
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setShowAddItem((v) => !v)}
-                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Adicionar
-              </button>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="space-y-2">
-          {otherItems.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)]">Nenhum equipamento adicional registrado.</p>
-          ) : (
-            otherItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
-              >
-                <div>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">
-                    <span className="font-mono-num mr-1.5 text-xs text-red-400">
-                      {item.quantity}x
-                    </span>
-                    {item.name}
-                    <span className="ml-2 rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
-                      {item.category}
-                    </span>
-                  </p>
-                  {item.notes ? (
-                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{item.notes}</p>
-                  ) : null}
-                </div>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onInventoryChange(inventory.filter((i) => i.id !== item.id))
-                    }
-                    className="text-[var(--text-muted)] hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
                 ) : null}
               </div>
-            ))
-          )}
-        </div>
-
-        {canEdit && showAddItem ? (
-          <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
-            <div className="flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={itemName}
-                onChange={(e) => setItemName(e.target.value)}
-                placeholder="Item (ex.: Pistola 9mm, Celular descartável)"
-                className="min-h-[36px] min-w-[160px] flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
-              />
-              <input
-                type="text"
-                value={itemCategory}
-                onChange={(e) => setItemCategory(e.target.value)}
-                placeholder="Categoria"
-                className="min-h-[36px] w-28 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
-              />
-              <input
-                type="number"
-                min={1}
-                max={999}
-                value={itemQty}
-                onChange={(e) => setItemQty(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num min-h-[36px] w-16 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 text-center text-xs text-[var(--text-primary)]"
-              />
             </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={itemNotes}
-                onChange={(e) => setItemNotes(e.target.value)}
-                placeholder="Observações..."
-                className="min-h-[36px] flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (!itemName.trim()) return;
-                  onInventoryChange([
-                    ...inventory,
-                    {
-                      id: makeId(),
-                      name: itemName.trim(),
-                      category: itemCategory.trim() || "Geral",
-                      quantity: itemQty,
-                      notes: itemNotes.trim(),
-                    },
-                  ]);
-                  setItemName("");
-                  setItemNotes("");
-                  setItemQty(1);
-                  setShowAddItem(false);
-                }}
-                className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
-              >
-                Salvar
-              </button>
+          ),
+        },
+        {
+          id: "notes",
+          label: "Anotações",
+          content: (
+            <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+              <div className="flex items-center gap-2">
+                <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
+                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                  Anotações Pessoais do Jogador
+                </h4>
+              </div>
+              {canEdit ? (
+                <textarea
+                  rows={11}
+                  value={personalNotes}
+                  onChange={(e) => onNotesChange(e.target.value)}
+                  maxLength={20000}
+                  placeholder="Diário pessoal, contatos, dívidas de favores (Boons), pistas..."
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                />
+              ) : personalNotes.trim() ? (
+                <div className="rounded-[var(--radius-control)] bg-[var(--bg-surface)]/50 p-3">
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {personalNotes}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs italic text-[var(--text-muted)]">
+                  Nenhuma anotação pessoal registrada. Alterne para o Modo Edição para escrever.
+                </p>
+              )}
             </div>
-          </div>
-        ) : null}
-      </div></div>
-)},
-{ id: "notes", label: "Anotações", content: (
-      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex items-center gap-2">
-          <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
-          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
-            Anotações Pessoais do Jogador
-          </h4>
-        </div>
-        {canEdit ? (
-          <textarea
-            rows={11}
-            value={personalNotes}
-            onChange={(e) => onNotesChange(e.target.value)}
-            maxLength={20000}
-            placeholder="Diário pessoal, contatos, dívidas de favores (Boons), pistas..."
-            className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
-          />
-        ) : personalNotes.trim() ? (
-          <div className="rounded-[var(--radius-control)] bg-[var(--bg-surface)]/50 p-3">
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]">
-              {personalNotes}
-            </p>
-          </div>
-        ) : (
-          <p className="text-xs italic text-[var(--text-muted)]">
-            Nenhuma anotação pessoal registrada. Alterne para o Modo Edição para escrever.
-          </p>
-        )}
-      </div>
-)}
-]} />  );
+          ),
+        },
+      ]}
+    />
+  );
 }
 
 function HavenTab({

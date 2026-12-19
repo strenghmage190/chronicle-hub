@@ -138,6 +138,11 @@ export function PowerAccordionRow({
         </div>
       </div>
 
+      {!open && <div className="hidden print:block">
+        {dicePool && <p>Parada · {dicePool}</p>}
+        {amalgam && <p>Amálgama · {amalgam}</p>}
+        {description && <p className="whitespace-pre-wrap">{description}</p>}
+      </div>}
       {/* Conteúdo expandido em leitura editorial limpa */}
       {open ? (
         <div id={detailsId} className="space-y-2 border-t border-[var(--border)] px-3 py-2.5 text-xs">

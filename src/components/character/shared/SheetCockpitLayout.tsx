@@ -65,7 +65,11 @@ export function SheetCockpitLayout({
   mobileLabels,
   dialogs,
 }: SheetCockpitLayoutProps) {
-  const [mobilePane, setMobilePane] = useSheetTab<CockpitMobilePane>("painel", "center", ["vitals", "center", "skills"]);
+  const [mobilePane, setMobilePane] = useSheetTab<CockpitMobilePane>("painel", "center", [
+    "vitals",
+    "center",
+    "skills",
+  ]);
 
   const labels = {
     vitals: mobileLabels?.vitals ?? "Vitais & Atributos",
@@ -77,7 +81,7 @@ export function SheetCockpitLayout({
     <div
       className={cn(
         "sheet-cockpit mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 pb-24 sm:px-5 lg:pb-6",
-        lockDesktopViewport && "lg:h-full lg:max-h-dvh lg:overflow-hidden lg:pb-3"
+        lockDesktopViewport && "lg:h-full lg:max-h-dvh lg:overflow-hidden lg:pb-3",
       )}
     >
       {/* Topbar única de 48px */}
@@ -91,18 +95,27 @@ export function SheetCockpitLayout({
             <span>{backLabel}</span>
           </Link>
           <span className="h-3.5 w-px bg-[var(--border)]" aria-hidden="true" />
-          <span role="status" className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <span
+            role="status"
+            className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]"
+          >
             <span
               className={cn(
                 "h-1.5 w-1.5 rounded-full",
-                onRetrySave ? "bg-red-400" : /salvando|pendente/i.test(saveStatusText)
-                  ? "animate-pulse bg-[var(--accent)]"
-                  : "bg-[var(--accent-muted)]"
+                onRetrySave
+                  ? "bg-red-400"
+                  : /salvando|pendente/i.test(saveStatusText)
+                    ? "animate-pulse bg-[var(--accent)]"
+                    : "bg-[var(--accent-muted)]",
               )}
             />
             {saveStatusText}
           </span>
-          {onRetrySave && <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onRetrySave}>Tentar novamente</button>}
+          {onRetrySave && (
+            <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onRetrySave}>
+              Tentar novamente
+            </button>
+          )}
           {headerStatus}
         </div>
 
@@ -140,14 +153,16 @@ export function SheetCockpitLayout({
             </button>
           ) : null}
 
-          {onOpenDice && <button
-            type="button"
-            onClick={onOpenDice}
-            className="btn-accent inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
-          >
-            <Dices className="h-3.5 w-3.5" />
-            <span>Dados</span>
-          </button>}
+          {onOpenDice && (
+            <button
+              type="button"
+              onClick={onOpenDice}
+              className="btn-accent inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+            >
+              <Dices className="h-3.5 w-3.5" />
+              <span>Dados</span>
+            </button>
+          )}
 
           {onPrint ? (
             <button
@@ -163,73 +178,85 @@ export function SheetCockpitLayout({
         </div>
       </header>
 
-      {toolbar && <div className={cn("shrink-0 no-print", mobileContent && "hidden lg:block print:block")}>{toolbar}</div>}
+      {toolbar && (
+        <div className={cn("shrink-0 no-print", mobileContent && "hidden lg:block")}>{toolbar}</div>
+      )}
       {mobileContent && <div className="lg:hidden no-print">{mobileContent}</div>}
 
-      {board ?? <>
-      {/* Mobile (< lg): barra segmentada fixa no topo alternando as 3 colunas */}
-      <div className={cn("no-print sheet-mobile-pages grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden", mobileContent ? "hidden" : "grid")}>
-        {(["vitals", "center", "skills"] as const).map((pane) => {
-          const active = mobilePane === pane;
-          return (
-            <button
-              key={pane}
-              type="button"
-              aria-pressed={active}
-              onClick={event => { setMobilePane(pane); if (event.currentTarget.closest(".ordem-sheet-root")) event.currentTarget.closest(".sheet-cockpit")?.scrollIntoView({block:"start"}); }}
+      {board ?? (
+        <>
+          {/* Mobile (< lg): barra segmentada fixa no topo alternando as 3 colunas */}
+          <div
+            className={cn(
+              "no-print sheet-mobile-pages grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden",
+              mobileContent ? "hidden" : "grid",
+            )}
+          >
+            {(["vitals", "center", "skills"] as const).map((pane) => {
+              const active = mobilePane === pane;
+              return (
+                <button
+                  key={pane}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={(event) => {
+                    setMobilePane(pane);
+                    if (event.currentTarget.closest(".ordem-sheet-root"))
+                      event.currentTarget.closest(".sheet-cockpit")?.scrollIntoView({ block: "start" });
+                  }}
+                  className={cn(
+                    "min-h-[44px] rounded-[var(--radius-control)] px-2 text-xs font-semibold transition",
+                    active
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                  )}
+                >
+                  {labels[pane]}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Cockpit Desktop 3 Colunas / Mobile Alternado */}
+          <div
+            className={cn(
+              "sheet-cockpit-columns grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]",
+              mobileContent && "hidden lg:grid print:grid",
+              lockDesktopViewport && "lg:min-h-0 lg:flex-1 lg:items-stretch",
+            )}
+          >
+            <aside
               className={cn(
-                "min-h-[44px] rounded-[var(--radius-control)] px-2 text-xs font-semibold transition",
-                active
-                  ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                "min-w-0 space-y-3",
+                lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
+                mobilePane !== "vitals" && "hidden lg:block print:block",
               )}
             >
-              {labels[pane]}
-            </button>
-          );
-        })}
-      </div>
+              {leftColumn}
+            </aside>
 
-      {/* Cockpit Desktop 3 Colunas / Mobile Alternado */}
-      <div
-        className={cn(
-          "sheet-cockpit-columns grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]",
-          mobileContent && "hidden lg:grid print:grid",
-          lockDesktopViewport && "lg:min-h-0 lg:flex-1 lg:items-stretch"
-        )}
-      >
-        <aside
-          className={cn(
-            "min-w-0 space-y-3",
-            lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
-            mobilePane !== "vitals" && "hidden lg:block print:block"
-          )}
-        >
-          {leftColumn}
-        </aside>
+            <main
+              className={cn(
+                "min-w-0 space-y-3",
+                lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
+                mobilePane !== "center" && "hidden lg:block print:block",
+              )}
+            >
+              {centerColumn}
+            </main>
 
-        <main
-          className={cn(
-            "min-w-0 space-y-3",
-            lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
-            mobilePane !== "center" && "hidden lg:block print:block"
-          )}
-        >
-          {centerColumn}
-        </main>
-
-        <aside
-          className={cn(
-            "min-w-0 space-y-3",
-            lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
-            mobilePane !== "skills" && "hidden lg:block print:block"
-          )}
-        >
-          {rightColumn}
-        </aside>
-      </div>
-
-      </>}
+            <aside
+              className={cn(
+                "min-w-0 space-y-3",
+                lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
+                mobilePane !== "skills" && "hidden lg:block print:block",
+              )}
+            >
+              {rightColumn}
+            </aside>
+          </div>
+        </>
+      )}
       {dialogs}
     </div>
   );

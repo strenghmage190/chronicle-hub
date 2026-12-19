@@ -764,7 +764,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         centerColumn={
           <div className="@container space-y-3">
             {/* Tabs */}
-            <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
+            <div className="no-print flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
               <V20TabBtn
                 active={activeTab === "traits"}
                 onClick={() => setActiveTab("traits")}
@@ -1212,7 +1212,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                             Histórico, Equipamentos & Notas do Personagem
                           </h4>
                         </div>
-                        <InventoryArsenal characterId={characterId} canEdit={canEdit} />
+                        {activeTab === "merits" && (
+                          <InventoryArsenal characterId={characterId} canEdit={canEdit} />
+                        )}
                         <textarea
                           rows={12}
                           disabled={!canEdit}
@@ -1228,12 +1230,14 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               />
             </div>
             {activeTab === "secrets" && isStoryteller ? (
-              <SecretNotesPanel
-                campaignId={campaign.id}
-                entityType="character"
-                entityId={character.id}
-                entityTitle={character.name}
-              />
+              <div className="no-print">
+                <SecretNotesPanel
+                  campaignId={campaign.id}
+                  entityType="character"
+                  entityId={character.id}
+                  entityTitle={character.name}
+                />
+              </div>
             ) : null}
           </div>
         }
