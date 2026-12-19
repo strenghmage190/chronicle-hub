@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
 import { manuscripts, suggestions } from "@/lib/systems/etmosManuscripts";
-import { guidedEtmos, initialEtmos, creationErrors } from "@/lib/systems/etmos";
+import { Age, Concept } from "./Concept";
+import { conceptFields, schoolYear, guidedEtmos, initialEtmos, creationErrors } from "@/lib/systems/etmos";
 import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
 import { createCharacter } from "@/lib/firebase/characters";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -41,6 +42,7 @@ export default function Wizard(p: {
     [name, setName] = useState(""),
     [concept, setConcept] = useState(""),
     [player, setPlayer] = useState(p.defaultPlayerName);
+  const [profile, setProfile] = useState(conceptFields);
   const [avatar, setAvatar] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [upload, setUpload] = useState(false),
@@ -86,7 +88,7 @@ export default function Wizard(p: {
         clan: d.world,
         concept: concept.trim() || "Orador",
         initialCharacter: { avatarUrl: avatar },
-        initialSystemData: { ...d },
+        initialSystemData: { ...d, ...profile },
       });
       if (!stage.current) return;
       const finish = () => {
@@ -140,7 +142,7 @@ export default function Wizard(p: {
   const portrait = (
     <>
       <label>
-        Conceito
+        Conceito básico
         <input
           className="input-dark"
           maxLength={100}
@@ -149,6 +151,9 @@ export default function Wizard(p: {
           onChange={(e) => setConcept(e.target.value)}
         />
       </label>
+      <p>{schoolYear(d.level).label} · Nível {d.level} · Dados de Empenho {d.effort}</p>
+      <Age value={profile.age} change={age => setProfile({ ...profile, age })} />
+      <Concept basic={concept} data={profile} change={patch => setProfile({ ...profile, ...patch })} />
       <details>
         <summary>Retrato {avatar ? "· trocar" : "· adicionar"}</summary>
         <ImageUpload label="Retrato" value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />

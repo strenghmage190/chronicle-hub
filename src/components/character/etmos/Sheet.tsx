@@ -35,7 +35,8 @@ import {
 } from "@/lib/systems/etmos";
 import { School } from "./School";
 import { trackName } from "@/lib/systems/etmosSchool";
-import { isSceneField } from "@/lib/systems/etmos";
+import { Age, Concept } from "./Concept";
+import { schoolYear, isSceneField } from "@/lib/systems/etmos";
 import { skills, skillBonus, elements } from "@/lib/systems/etmosLexicon";
 import type { CharacterData } from "@/lib/v5/types";
 import { SheetCockpitLayout } from "../shared/SheetCockpitLayout";
@@ -80,6 +81,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   const [draft, setDraft] = useState<Etmos | null>(null),
     [name, setName] = useState(""),
     [avatar, setAvatar] = useState<string | null>(null),
+    [player, setPlayer] = useState(""),
     [concept, setConcept] = useState("");
   const [busy, setBusy] = useState(false),
     saving = useRef(false),
@@ -93,7 +95,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   const [effect, setEffect] = useState("");
   const [ask, setAsk] = useState(""),
     [secrets, setSecrets] = useState(false);
-  const original = useRef<{ data: Etmos; name: string; concept: string; avatar: string | null } | null>(null);
+  const original = useRef<{ data: Etmos; name: string; player: string; concept: string; avatar: string | null } | null>(null);
   const pdfBusy = useRef(false);
   const [live, setLive] = useState<Etmos>();
   const [pending, setPending] = useState(false);
@@ -144,13 +146,14 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     }
     enqueue({
       ...(prev.name !== name && { name }),
+      ...(prev.player !== player && { playerName: player }),
       ...(prev.concept !== concept && { concept }),
       ...(prev.avatar !== avatar && { avatarUrl: avatar }),
       ...(prev.data.world !== draft.world && { clan: draft.world }),
       ...(Object.keys(patch).length && { systemDataPatch: patch }),
     });
-    original.current = { data: draft, name, concept, avatar };
-  }, [draft, editable, name, concept, avatar, upload, enqueue]);
+    original.current = { data: draft, name, player, concept, avatar };
+  }, [draft, editable, name, player, concept, avatar, upload, enqueue]);
   useEffect(() => {
     if (!char || !editable) return;
     setActiveCharacter({ id, campaignId: cid, name: char.name, system: "etmos" });
@@ -160,11 +163,13 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     original.current = {
       data: d,
       name: char.name,
+      player: char.playerName || "",
       avatar: char.avatarUrl ?? null,
       concept: char.concept || "",
     };
     setDraft(d);
     setName(char.name);
+    setPlayer(char.playerName || "");
     setAvatar(char.avatarUrl ?? null);
     setConcept(char.concept || "");
   }
@@ -256,6 +261,8 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         <strong title="Defesa física"><small>Defesa física</small>{defense(d)}</strong>
         <b>Nível {d.level}</b>
       </div>
+      <p>{schoolYear(d.level).label} · Idade {d.age || "—"}</p>
+      <Concept data={d} basic={char.concept || ""} />
       {d.totem && <p className="ez-totem">Totem · {d.totem}</p>}
       <div className="ez-condition">
         <b>Fadiga · {state}</b>
@@ -359,6 +366,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   );
   const year = (
     <div className="et-studio ez-year">
+      <p>{schoolYear(d.level).label} · Nível {d.level}</p>
       {tracks.map((k) => (
         <div key={k} className="ez-track">
           <b>
@@ -709,9 +717,15 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                     <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
                   </label>
                   <label>
-                    Conceito
+                    Jogador
+                    <input value={player} maxLength={120} onChange={e => setPlayer(e.target.value)} />
+                  </label>
+                  <Age value={draft.age} change={age => setDraft({ ...draft, age })} />
+                  <label>
+                    Conceito básico
                     <input value={concept} maxLength={180} onChange={(e) => setConcept(e.target.value)} />
                   </label>
+                  <Concept data={draft} basic={concept} change={patch => setDraft({ ...draft, ...patch })} />
                   <ImageUpload value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
                   <Editor lineages={campaign.etmosLineages} data={draft} set={setDraft} proezas={proezas} />
                   <button
@@ -743,7 +757,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                 {ask === "Encerrar ano" && (
                   <ul className="ez-report">
                     <li>
-                      Nível {d.level} → {d.level + 1}
+                      {schoolYear(d.level).label} · Nível {d.level} → {schoolYear(d.level + 1).label} · Nível {d.level + 1}
                     </li>
                     {tracks.map((k) => (
                       <li key={k}>
