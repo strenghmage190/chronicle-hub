@@ -65,7 +65,7 @@ export function buildLastSessionRecap(
   if (pool.length === 0) return null;
 
   const sorted = [...pool].sort((a, b) => b.sessionNumber - a.sessionNumber);
-  let target =
+  const target =
     (preferredSessionId ? sorted.find((s) => s.id === preferredSessionId) : undefined) ??
     sorted.find((s) => s.isPublished) ??
     sorted[0];

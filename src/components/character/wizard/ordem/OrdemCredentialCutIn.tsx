@@ -74,7 +74,7 @@ export function OrdemCredentialCutIn({
         className="relative flex w-full max-w-4xl cursor-pointer flex-col items-center gap-5 text-left focus:outline-none"
       >
         <p className="ordem-cutin-terminal ordem-typewriter w-full text-center text-xs uppercase tracking-[0.22em] text-[#e3dac9]/85 sm:text-sm">
-          REGISTRANDO AGENTE // DOC. {protocolNumber} // {nexLabel}
+          REGISTRANDO AGENTE // DOC. {protocolNumber} {"//"} {nexLabel}
         </p>
 
         <div className="ordem-cutin-shake relative w-full">
