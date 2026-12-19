@@ -1,3 +1,4 @@
+import { useSheetTab } from "@/components/character/shared/SheetTabs";
 import React, { useEffect, useState, memo } from "react";
 import { Eye, Heart, BookOpen, Target, Anchor, StickyNote } from "lucide-react";
 
@@ -15,12 +16,12 @@ interface NotesTabContentProps {
 }
 
 const sections = [
-  { key: "aparencia", label: "Aparencia", icon: Eye, color: "text-emerald-400" },
+  { key: "aparencia", label: "Aparência", icon: Eye, color: "text-emerald-400" },
   { key: "personalidade", label: "Personalidade", icon: Heart, color: "text-pink-400" },
   { key: "historico", label: "Histórico", icon: BookOpen, color: "text-amber-400" },
   { key: "objetivo", label: "Objetivo", icon: Target, color: "text-red-400" },
-  { key: "ancoras", label: "Ancoras", icon: Anchor, color: "text-blue-400" },
-  { key: "anotacoes", label: "Anotacoes Gerais", icon: StickyNote, color: "text-purple-400" },
+  { key: "ancoras", label: "Âncoras", icon: Anchor, color: "text-blue-400" },
+  { key: "anotacoes", label: "Anotações gerais", icon: StickyNote, color: "text-purple-400" },
 ] as const;
 
 const buildNotesWithConcept = (
@@ -50,49 +51,32 @@ export const NotesTabContent = memo(function NotesTabContent({ notes: initialNot
     setNotes((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleBlur = (key: string) => {
-    setEditing(null);
-    onUpdate?.(notes);
-  };
-
+  const [expanded, expand] = useSheetTab("notas", "historico", ["", ...sections.map(s => s.key)]);
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div className="space-y-1">
       {sections.map(({ key, label, icon: Icon, color }) => (
-        <div
-          key={key}
-          className={`rounded-xl border bg-zinc-900/30 overflow-hidden transition-all ${
-            key === "historico" || key === "anotacoes" ? "md:col-span-2" : ""
-          } ${editing === key ? "border-red-800/50" : "border-zinc-800/40"}`}
-        >
-          <div className="flex items-center gap-2 px-4 py-2.5 border-b border-zinc-800/40 bg-zinc-900/50">
-            <Icon className={`w-4 h-4 ${color}`} />
-            <span className="text-xs tracking-widest uppercase text-zinc-400" style={{ fontFamily: "'Cinzel', serif" }}>
-              {label}
-            </span>
+        <div key={key} className="rounded-xl border border-zinc-800/70 bg-zinc-900/30">
+          <button type="button" aria-expanded={expanded === key}
+            onClick={() => expand(expanded === key ? "" : key)}
+            className="flex w-full items-center gap-2 px-3 text-left min-h-11 text-sm text-zinc-200">
+            <Icon className={`size-4 shrink-0 ${color}`} />
+            <span>{label}</span>
+            {expanded !== key && <span className="min-w-0 flex-1 truncate text-xs text-zinc-400 print:hidden">{notes[key]}</span>}
+            <span aria-hidden className="ml-auto text-lg text-amber-200 print:hidden">{expanded === key ? "−" : "+"}</span>
+          </button>
+          <div className={expanded === key ? "border-t border-zinc-800/60 p-3" : "hidden print:block"}>
+            {editing === key ? (
+              <textarea value={notes[key]} onChange={e => handleChange(key, e.target.value)}
+                onBlur={() => { setEditing(null); onUpdate?.(notes); }}
+                autoFocus aria-label={label}
+                className="min-h-28 w-full resize-y bg-transparent text-sm text-zinc-200" />
+            ) : (
+              <button type="button" disabled={!onUpdate} onClick={() => setEditing(key)}
+                className="min-h-11 w-full text-left text-sm whitespace-pre-wrap wrap-anywhere text-zinc-300">
+                {notes[key] || (onUpdate ? "Clique para escrever…" : "Sem registro")}
+              </button>
+            )}
           </div>
-          {editing === key ? (
-            <div className="p-3">
-              <textarea
-                value={notes[key]}
-                onChange={(e) => handleChange(key, e.target.value)}
-                onBlur={() => handleBlur(key)}
-                autoFocus
-                className="w-full min-h-[100px] bg-transparent text-sm text-zinc-300 border-none outline-none resize-y placeholder:text-zinc-700"
-                placeholder={`Escreva sobre ${label.toLowerCase()}...`}
-              />
-            </div>
-          ) : (
-            <div
-              onClick={() => setEditing(key)}
-              className="p-4 cursor-text min-h-[80px] hover:bg-zinc-800/20 transition-colors"
-            >
-              {notes[key] ? (
-                <p className="text-sm text-zinc-400 whitespace-pre-wrap">{notes[key]}</p>
-              ) : (
-                <p className="text-sm text-zinc-700 italic">Clique para escrever...</p>
-              )}
-            </div>
-          )}
         </div>
       ))}
     </div>

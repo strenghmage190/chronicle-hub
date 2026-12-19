@@ -6,7 +6,8 @@ import "../../../components/_weapons.css";
 import SkillTree from "../../skiltreepa/SkillTree";
 import Portal from "./components/Portal";
 import { SkillTreeOverlay } from "./components/SkillTreeOverlay";
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useSheetTab } from "@/components/character/shared/SheetTabs";
+import { Activity, useState, useMemo, useEffect, useRef } from "react";
 import {
   FlaskConical,
   Save,
@@ -131,55 +132,52 @@ const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
 import { BeyondersWorkshop } from "../../../../src/features/crafting/components/BeyondersWorkshop";
 import type { SheetProps } from "../../../../contract";
 
-function SheetTabs({ activeTabs, renderTabContent, openCombat }: {
-  openCombat?: boolean;
+const groups: { label: string; keys: TabKey[] }[] = [
+  { label: "Combate", keys: ["combate", "recursos"] },
+  { label: "Sobrenatural", keys: ["beyonder", "magia", "sefirah", "sombras"] },
+  { label: "Personagem", keys: ["historico", "antecedentes", "ancoras"] },
+  { label: "Recursos", keys: ["inventario", "linguas"] },
+];
+
+function SheetTabs({ activeTabs, renderTabContent, active, select }: {
   activeTabs: typeof tabs;
+  active: TabKey;
+  select: (key: TabKey) => void;
   renderTabContent: (tab: TabKey, select: (tab: TabKey) => void) => React.ReactNode;
 }) {
-  const [activeTab, setActiveTab] = useState<TabKey>(openCombat ? "combate" : "beyonder");
+  const current = groups.find(g => g.keys.includes(active)) ?? groups[1];
+  const [visited, setVisited] = useState<TabKey[]>([]);
   useEffect(() => {
-    if (activeTabs.some((tab) => tab.key === activeTab)) return;
-    setActiveTab(activeTabs[0]?.key ?? "beyonder");
-  }, [activeTab, activeTabs]);
+    setVisited(prev => prev.includes(active) ? prev : [...prev, active]);
+  }, [active]);
   return (
-    <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800/60 backdrop-blur-sm overflow-hidden">
-      {/* Tab Navigation */}
-      <nav
-        className="flex flex-wrap border-b border-zinc-800/60 p-1 select-none"
-        role="tablist"
-        aria-label="Abas da ficha"
-      >
-        {activeTabs.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => setActiveTab(key)}
-            role="tab"
-            id={`tab-${key}`}
-            aria-selected={activeTab === key}
-            aria-controls={`tab-panel-${key}`}
-            tabIndex={0}
-            className={`flex items-center gap-1 px-2.5 py-2 text-[11px] whitespace-nowrap transition-all relative shrink-0 ${
-              activeTab === key ? "text-red-400" : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            <Icon className="w-3 h-3" />
-            <span>{label}</span>
-            {activeTab === key && (
-              <div className="absolute bottom-0 left-1.5 right-1.5 h-0.5 bg-red-500 rounded-full" />
-            )}
+    <div className="overflow-hidden rounded-2xl border border-zinc-800/60 bg-zinc-900/50">
+      <nav className="hidden lg:grid lg:grid-cols-4 gap-1 bg-black/30 p-1" aria-label="Grupos da ficha">
+        {groups.map(group => (
+          <button key={group.label} type="button" aria-pressed={current === group}
+            className={`min-h-11 rounded-lg px-1 text-xs font-semibold ${current === group
+              ? "bg-amber-400/15 text-amber-200" : "text-zinc-300 hover:bg-white/5"}`}
+            onClick={() => { if (current !== group) select(group.keys[0]); }}>
+            {group.label}
           </button>
         ))}
       </nav>
-
-      {/* Tab Content */}
-      <div
-        id={`tab-panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`tab-${activeTab}`}
-        className="p-4 max-h-[calc(100vh-160px)] overflow-y-auto"
-      >
-        {renderTabContent(activeTab, setActiveTab)}
-      </div>
+      <nav className="flex flex-wrap gap-1 border-b border-zinc-800/60 px-2" aria-label={current.label}>
+        {activeTabs.filter(tab => current.keys.includes(tab.key)).map(({ key, label, icon: Icon }) => (
+          <button key={key} type="button" onClick={() => select(key)} aria-pressed={active === key}
+            className={`flex min-h-11 flex-auto items-center justify-center gap-2 border-b-2 px-2 text-xs ${active === key
+              ? "border-amber-300 text-amber-100" : "border-transparent text-zinc-300 hover:text-white"}`}>
+            <Icon size={15}/>{label}
+          </button>
+        ))}
+      </nav>
+      {activeTabs.filter(tab => tab.key === active || visited.includes(tab.key)).map(({key, label}) => (
+        <Activity key={key} mode={active === key ? "visible" : "hidden"}>
+          <section aria-label={label} className="chronicle-scroll overflow-x-auto p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto">
+            {renderTabContent(key, select)}
+          </section>
+        </Activity>
+      ))}
     </div>
   );
 }
@@ -198,7 +196,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
 
 
   const [showSkillTree, setShowSkillTree] = useState<boolean>(false);
-  const [sidebarTab, setSidebarTab] = useState<"skills" | "pa" | "corruption">("skills");
+  const [sidebarTab, setSidebarTab] = useSheetTab<"skills" | "pa" | "corruption">("perícias", "skills", ["skills","pa","corruption"]);
   const [mythicalFormOpen, setMythicalFormOpen] = useState(false);
   const [isMythicalFormActive, setIsMythicalFormActive] = useState(false);
   const [pathwaySelectorOpen, setPathwaySelectorOpen] = useState(false);
@@ -816,6 +814,18 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
   }, [d.pathway, localSecondary, canAccessSefirahTab]);
 
 
+
+  const [active, select] = useSheetTab<TabKey>("beyonders", openCombat ? "combate" : "beyonder",
+    activeTabs.map(tab => tab.key), openCombat);
+  const [column, changeColumn] = useSheetTab("coluna", "actions", ["identity", "actions", "skills"], openCombat);
+  const [more, setMore] = useState(false);
+  const sheetStart = useRef<HTMLDivElement>(null);
+  function jump(destination: string, tab?: TabKey) {
+    setMore(false);
+    changeColumn(destination);
+    if (tab) select(tab);
+    sheetStart.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }
 
   const pathwayColor: string = (d as any).pathwayColor ?? '#9c27b0';
 
@@ -1692,9 +1702,9 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
 
       {/* Top Bar */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-zinc-950/80 border-b border-zinc-800/60">
-        <div className="max-w-[1600px] mx-auto px-4 h-12 flex items-center justify-between">
+        <div className="max-w-[1600px] mx-auto px-3 min-h-12 flex flex-wrap gap-2 items-center justify-between">
           <button
-            onClick={goBackToAgents}
+            aria-label="Voltar" onClick={goBackToAgents}
             className="flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-300 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -1748,10 +1758,30 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
       </header>
 
       {/* Main Content */}
-      <div className="relative max-w-[1600px] mx-auto px-3 py-4">
+      <div ref={sheetStart} className="relative mx-auto max-w-[1600px] scroll-mt-14 px-3 pt-4 pb-28 lg:pb-4">
+        <nav aria-label="Atalhos da ficha" className="no-print fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-amber-200/25 bg-zinc-950 p-1 pb-[calc(.25rem+env(safe-area-inset-bottom))] lg:hidden">
+          {more && <div className="chronicle-scroll grid max-h-[60dvh] grid-cols-2 gap-1 overflow-y-auto p-2">
+            {activeTabs.filter(t => !["combate","magia"].includes(t.key)).map(tab => (
+              <button type="button" key={tab.key} className="min-h-11 rounded-lg bg-zinc-900 text-sm" onClick={() => jump("actions",tab.key)}>{tab.label}</button>
+            ))}
+          </div>}
+          <div className="grid grid-cols-5 text-xs">
+            {([
+              ["identity", "Ficha", Users], ["actions", "Combate", Swords, "combate"],
+              ["actions", "Magia", Wand2, "magia"], ["skills", "Perícias", Dice6],
+            ] as const).map(([dest,label,Icon,tab]) => (
+              <button type="button" key={label} className="grid min-h-14 text-xs place-items-center content-center gap-1 rounded-lg aria-pressed:bg-amber-200/15 aria-pressed:text-amber-200"
+                aria-pressed={column === dest && (!tab || tab === active)} onClick={() => jump(dest,tab)}>
+                <Icon size={17}/>{label}
+              </button>
+            ))}
+            <button type="button" className="grid min-h-14 text-xs place-items-center content-center gap-1 rounded-lg aria-expanded:bg-amber-200/15"
+              aria-expanded={more} onClick={() => setMore(!more)}><BookOpen size={17}/>Mais</button>
+          </div>
+        </nav>
         <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr_280px] xl:grid-cols-[300px_1fr_300px] gap-4 items-start">
           {/* ========== LEFT COLUMN ========== */}
-          <aside className="space-y-4">
+          <aside className={column === "identity" ? "min-w-0 space-y-4" : "hidden min-w-0 space-y-4 lg:block print:block"}>
             {/* Character Profile Card */}
             <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800/60 p-4 backdrop-blur-sm relative overflow-hidden">
               {/* Subtle card shimmer */}
@@ -2285,7 +2315,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
           </aside>
 
           {/* ========== MIDDLE COLUMN ========== */}
-          <main className="min-w-0 lg:pt-4">
+          <main className={column === "actions" ? "min-w-0 lg:pt-4" : "hidden min-w-0 lg:block lg:pt-4 print:block"}>
             {hasLegacySkills && (
               <div className="mb-4 p-4 rounded-2xl bg-amber-950/40 border border-amber-500/30 backdrop-blur-md shadow-lg shadow-amber-950/25 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
@@ -2312,11 +2342,11 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
               </div>
             )}
 
-            <SheetTabs openCombat={openCombat} activeTabs={activeTabs} renderTabContent={renderTabContent} />
+            <SheetTabs active={active} select={select} activeTabs={activeTabs} renderTabContent={renderTabContent} />
           </main>
 
           {/* ========== RIGHT COLUMN ========== */}
-          <aside className="space-y-4 lg:pt-4 lg:self-start lg:sticky lg:top-4">
+          <aside className={`min-w-0 space-y-4 lg:pt-4 lg:self-start lg:sticky lg:top-4 ${column !== "skills" ? "hidden lg:block print:block" : ""}`}>
             {/* Sidebar tabs */}
             <div className="flex rounded-xl overflow-hidden border border-zinc-800/60">
                 {[

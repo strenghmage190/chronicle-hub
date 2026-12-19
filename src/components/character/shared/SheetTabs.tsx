@@ -5,12 +5,12 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 // SystemCharacterSheet remounts this scope on character, member and role changes.
 export const SheetScope = createContext("");
 
-export function useSheetTab<T extends string>(name: string, initial: T, allowed: readonly T[]) {
+export function useSheetTab<T extends string>(name: string, initial: T, allowed: readonly T[], preferInitial = false) {
   const scope = useContext(SheetScope);
   const key = "sheet-tab:" + scope + ":" + name;
   const [value, setValue] = useState<T>(() => {
     try {
-      const saved = scope && sessionStorage.getItem(key);
+      const saved = !preferInitial && scope && sessionStorage.getItem(key);
       return allowed.find((item) => item === saved) ?? initial;
     } catch {
       return initial;
