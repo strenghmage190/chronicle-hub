@@ -79,8 +79,14 @@ function ScopedSheet({characterId}:{characterId:string}) {
       setSaving(false);
     }
   }
+  const canManagePrivacy = !sheet.assimilationMemorialAt && (owner || isStoryteller);
+  if (campaign.system === "etmos") {
+    return <EtmosSheet characterId={characterId} privacy={canManagePrivacy ? {
+      checked: sheet.isPrivate === true, onChange: change, disabled: saving,
+    } : undefined} />;
+  }
   return <>
-    {!sheet.assimilationMemorialAt && (owner || isStoryteller) && (
+    {canManagePrivacy && (
       <div className="mx-auto max-w-6xl px-4 py-1 print:hidden">
         <SheetPrivacy checked={sheet.isPrivate === true} onChange={change} disabled={saving} beyonders={beyonders} />
       </div>
@@ -97,7 +103,6 @@ function SheetContent({characterId}:{characterId:string}) {
     return <BeyondersCharacterSheet key={campaign.id + "/" + characterId} characterId={characterId} />;
   }
 
-  if (system === "etmos") return <EtmosSheet key={campaign.id + characterId} characterId={characterId} />;
   const sheet =
     system === "ordem_paranormal" ? (
       <OrdemCharacterSheet characterId={characterId} />

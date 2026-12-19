@@ -806,3 +806,58 @@
 .ez-untrained small {
   width: 100%;
 }
+
+.ez-sheet .sheet-cockpit > header > div:first-child > button.ez-visibility {
+  min-height: 44px;
+  min-width: 44px;
+  border-bottom-color: var(--zine-key);
+  &:not(:hover, :focus-visible) { color: var(--zine-key); }
+  @media (max-width: 1150px) {
+    & span { display: none; }
+  }
+}
+
+.ez-modal .ez-audience {
+  display: grid;
+  gap: 10px;
+  & button {
+    display: grid;
+    grid-template-columns: 22px 1fr 20px;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    text-align: left;
+    font: 500 14px/1.4 system-ui, sans-serif;
+    background: var(--zine-panel);
+    color: var(--zine-paper);
+    border: 2px solid transparent;
+    box-shadow: 3px 3px #030409;
+    & strong {
+      display: block;
+      font: 400 21px/1.3 var(--zine-title);
+      text-transform: uppercase;
+    }
+    &[aria-pressed="true"] {
+      background: var(--zine-key);
+      color: var(--zine-ink);
+    }
+    &:is(:hover, :focus-visible) { border-color: var(--zine-fire); }
+  }
+}
+
+@media (max-width: 460px) {
+  .ez-sheet[data-idle] .sheet-cockpit > header [role="status"],
+  .ez-sheet .sheet-cockpit > header button.ez-edit-sheet span {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .ez-sheet .sheet-cockpit > header > div:last-child {
+    grid-template-columns: 1.15fr 1.3fr 1fr 44px;
+    & button {
+      font-size: 14px;
+      padding-inline: 2px;
+    }
+  }
+}

@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import dynamic from "next/dynamic";
 import { effects } from "./effects";
-import { Dices } from "lucide-react";
+import { Dices, LockKeyhole, Users, Check } from "lucide-react";
 import { EtmosModal } from "./EtmosModal";
 import { Board, useBoard } from "./Board";
 import { Evolution, rewards } from "./Evolution";
@@ -60,13 +60,15 @@ const Compendium = dynamic(() =>
   import("@/components/compendium/CompendiumHub").then((m) => m.CompendiumHub),
 );
 
-export default function Sheet({ characterId }: { characterId: string }) {
+type Privacy = { checked: boolean; onChange: (value: boolean) => void; disabled: boolean };
+
+export default function Sheet({ characterId, privacy }: { characterId: string; privacy?: Privacy }) {
   const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const scope = JSON.stringify([campaign.id, characterId, user?.uid, isStoryteller]);
-  return <CharacterSheet key={scope} scope={scope} id={characterId} />;
+  return <CharacterSheet key={scope} scope={scope} id={characterId} privacy={privacy} />;
 }
-function CharacterSheet({ id, scope }: { id: string; scope: string }) {
+function CharacterSheet({ id, scope, privacy }: { id: string; scope: string; privacy?: Privacy }) {
   const view = useBoard("etmos:board:" + scope);
   const [panel, show] = useState("");
   const [reward, choose] = useState<(typeof rewards)[number]>();
@@ -545,7 +547,32 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     />
   );
   return (
-    <div className="ez-sheet" data-world={d.world} data-fx={view.layout.light ? "off" : undefined}>
+    <div className="ez-sheet" data-idle={savingText === "Etmos" || undefined} data-world={d.world} data-fx={view.layout.light ? "off" : undefined}>
+      {privacy && panel === "visibility" && (
+        <EtmosModal open title="Quem pode ver?" tag="Visibilidade" size="sm" onClose={close}>
+          <div className="ez-audience">
+            {[
+              { value: true, icon: LockKeyhole, label: "Privada", hint: "Só o dono, o Mestre e os Co-Mestres." },
+              { value: false, icon: Users, label: "Toda a mesa", hint: "Todos os participantes da campanha." },
+            ].map(({ value, icon: Icon, label, hint }) => (
+              <button
+                type="button"
+                key={label}
+                aria-pressed={privacy.checked === value}
+                disabled={privacy.disabled}
+                onClick={() => {
+                  if (privacy.checked !== value) privacy.onChange(value);
+                  close();
+                }}
+              >
+                <Icon size={20} aria-hidden />
+                <span><strong>{label}</strong>{hint}</span>
+                {privacy.checked === value && <Check size={20} aria-hidden />}
+              </button>
+            ))}
+          </div>
+        </EtmosModal>
+      )}
       <SheetCockpitLayout
         backHref={base + "/characters"}
         backLabel="Oradores"
@@ -556,10 +583,23 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
           <>
             {view.controls}
             {editable ? (
-              <button className="btn-ghost-glass min-h-11 px-3" onClick={() => startEditing(char, d)}>
-                Editar ficha
+              <button className="ez-edit-sheet btn-ghost-glass min-h-11 px-3" aria-label="Editar ficha" onClick={() => startEditing(char, d)}>
+                Editar <span>ficha</span>
               </button>
             ) : null}
+            {privacy && (
+              <button
+                type="button"
+                className="ez-visibility"
+                aria-haspopup="dialog"
+                aria-label={privacy.checked ? "Ficha privada · alterar visibilidade" : "Ficha visível à mesa · alterar visibilidade"}
+                disabled={privacy.disabled}
+                onClick={() => show("visibility")}
+              >
+                {privacy.checked ? <LockKeyhole aria-hidden /> : <Users aria-hidden />}
+                <span>{privacy.checked ? "Privada" : "Mesa"}</span>
+              </button>
+            )}
           </>
         }
         onOpenTree={() => show("relations")}
