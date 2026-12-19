@@ -54,6 +54,7 @@ export function cap(term: string) {
       : Infinity;
 }
 export function Editor({
+  section,
   data: d,
   house = false,
   novice = false,
@@ -67,6 +68,7 @@ export function Editor({
   novice?: boolean;
   set: (d: Etmos) => void;
   step?: number;
+  section?: "roots" | "attributes" | "skills" | "magic" | "notes";
   lineages?: string;
   proezas: boolean;
 }) {
@@ -176,7 +178,7 @@ export function Editor({
       className={step === undefined ? "et-studio" : "print-fields"}
       data-notebook={step === 3 || undefined}
     >
-      {(step === undefined || step === 0) && (
+      {(step === 0 || (step === undefined && (!section || section === "roots"))) && (
         <>
           {step === undefined && (
             <>
@@ -225,7 +227,7 @@ export function Editor({
           )}
         </>
       )}
-      {(step === undefined || step === 1) && (
+      {(step === 1 || (step === undefined && (!section || section === "attributes"))) && (
         <>
           <strong className={step === 1 ? "bv-budget" : undefined} aria-live="polite">
             {spent} / {quotas(d).points} pontos de atributo
@@ -298,6 +300,10 @@ export function Editor({
               ))}
             </div>
           )}
+        </>
+      )}
+      {(step === 1 || (step === undefined && (!section || section === "skills"))) && (
+        <>
           {step === undefined ? (
             <>
               {group("practice")}
@@ -337,7 +343,7 @@ export function Editor({
           )}
         </>
       )}
-      {(step === undefined || step === 2) && (
+      {(step === 2 || (step === undefined && (!section || section === "magic"))) && (
         <>
           {step === undefined ? (
             <>
@@ -398,7 +404,7 @@ export function Editor({
             ))}
         </>
       )}
-      {(step === undefined || step === 3) && (
+      {(step === 3 || (step === undefined && (!section || section === "notes"))) && (
         <>
           {step === 3 && <h3 className="font-display">Caderno de campo</h3>}
           <label>

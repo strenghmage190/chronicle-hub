@@ -46,8 +46,8 @@ export function Concept({ data, basic, change, setBasic, level, effort, world }:
             placeholder="—" onChange={e => change({ age: e.target.value.replace(/\D/g, "") })} /> : <span>{data.age || "—"}</span>}
         </Field>
       </div>
-      <details className="ec-story">
-        <summary>Traços e futuro</summary>
+      <div className="ec-story">
+        <strong>Traços e futuro</strong>
         <div className="ec-page">
           {descriptions.map(([key, label, hint]) => (
             <Field className="ec-field" key={key}>{label}
@@ -78,7 +78,7 @@ export function Concept({ data, basic, change, setBasic, level, effort, world }:
             </fieldset>
           ))}
         </div>
-      </details>
+      </div>
     </section>
   );
 }

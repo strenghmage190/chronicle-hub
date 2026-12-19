@@ -46,8 +46,14 @@ function lessons(d: Etmos, proezas: boolean) {
       page: "72–75",
     },
     {
+      title: "O rosto no cartaz",
+      note: "Confira o nome e o mundo de origem. Se quiser, escolha um retrato.",
+      example: "Você pode trocar o retrato mais tarde na aba Orador da edição.",
+      page: "50–52",
+    },
+    {
       title: "Uma frase para lembrar de você",
-      note: "O conceito dá uma pista de quem você é e do que quer. O retrato é opcional.",
+      note: "O conceito dá uma pista de quem você é e do que quer. Nos valores e no comportamento, escreva os dois polos e marque onde você está. Toque de novo para desmarcar.",
       example:
         d.world === "Fantástico"
           ? "“Mensageira da mata que perdeu o caminho de casa.” Já temos uma profissão e um motivo para pedir ajuda à turma."
@@ -140,12 +146,12 @@ export function Notebook({
       </button>
       <aside className="bv-lesson" id={id} hidden={!novice && !more} aria-label="Dica da etapa">
         <div aria-hidden="true">
-          {step === 0 || step === 5 || step === 6 ? (
+          {step === 0 || step === 6 || step === 7 ? (
             <Teacher />
           ) : step === 2 ? (
             <RedCap />
           ) : (
-            <EssencePrint attribute={step === 3 ? "Corpo" : "Mente"} />
+            <EssencePrint attribute={step === 4 ? "Corpo" : "Mente"} />
           )}
         </div>
         <div>

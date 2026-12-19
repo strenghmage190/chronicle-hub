@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
 import { manuscripts, suggestions } from "@/lib/systems/etmosManuscripts";
+import { SectionNav } from "./SectionNav";
+import { quickSections } from "./sections";
 import { Concept } from "./Concept";
 import { conceptFields, guidedEtmos, initialEtmos, creationErrors } from "@/lib/systems/etmos";
 import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
@@ -16,11 +18,11 @@ import { Notebook } from "./Calouro";
 import { Editor } from "./Editor";
 import { Alley, Crossroads, Departure, Placard, WallMode } from "./BrasilVerso";
 
-const opening = ["O Becão", "Encruzilhada", "Cartaz do Orador"];
+const opening = ["O Becão", "Encruzilhada", "Cartaz do Orador", "Conceito"];
 const steps = [...opening, "Raízes e Totem", "Formação", "Grimório", "Revisão"].map((label, i) => ({
   id: String(i),
   label,
-  caption: ["Cena 0", "Cena 1A", "Cena 1B", "Cena 2", "Ato II", "Ato III", "Cena 6"][i],
+  caption: ["Cena 0", "Cena 1A", "Cena 1B", "Cena 1C", "Cena 2", "Ato II", "Ato III", "Cena final"][i],
 }));
 export default function Wizard(p: {
   campaign: Campaign;
@@ -60,6 +62,7 @@ export default function Wizard(p: {
     setStep(index);
     requestAnimationFrame(() => stage.current?.focus({ preventScroll: true }));
   }
+  const [quickSection, setQuickSection] = useState<typeof quickSections[number]>("speaker");
   const quick = mode === "quick";
   const d = quick
     ? {
@@ -139,15 +142,12 @@ export default function Wizard(p: {
       </label>
     </>
   );
+  const conceptPage = (
+    <Concept data={profile} basic={concept} setBasic={setConcept} level={d.level} world={d.world}
+      effort={d.effort} change={patch => setProfile({ ...profile, ...patch })} />
+  );
   const portrait = (
-    <>
-      <Concept data={profile} basic={concept} setBasic={setConcept} level={d.level} world={d.world}
-        effort={d.effort} change={patch => setProfile({ ...profile, ...patch })} />
-      <details>
-        <summary>Retrato {avatar ? "· trocar" : "· adicionar"}</summary>
-        <ImageUpload label="Retrato" value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
-      </details>
-    </>
+    <ImageUpload label="Retrato" value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
   );
   const poster = { d, name, concept, avatar, proezas };
   return (
@@ -207,6 +207,8 @@ export default function Wizard(p: {
             <p className="bv-stamp">{d.world}</p>
             {portrait}
           </Placard>
+        ) : !quick && step === 3 ? (
+          <div className="et-studio print-studio" inert={busy}>{conceptPage}</div>
         ) : (
           <div className="et-studio print-studio" inert={busy} key={quick ? "quick" : step}>
             {!quick && editorStep === 0 ? (
@@ -241,15 +243,22 @@ export default function Wizard(p: {
               </section>
             )}
             {quick && (
-              <div className="print-id">
-                {identity}
-                {portrait}
-              </div>
+              <>
+                <SectionNav label="Criação rápida" sections={quickSections} current={quickSection}
+                  select={setQuickSection} />
+                <div hidden={quickSection !== "speaker"}>
+                  <div className="print-id">
+                    {identity}
+                    {portrait}
+                  </div>
+                </div>
+                {quickSection === "concept" && conceptPage}
+              </>
             )}
             {!quick && editorStep === 2 && p.etmosManuscript !== undefined && (
               <p>Manuscrito de {manuscripts[p.etmosManuscript][0]} · Você pode trocar as partículas sugeridas.</p>
             )}
-            {quick ? (
+            {quick ? quickSection === "review" && (
               <>
                 <p>Modelo pronto · Orador de elementos. Volte ao guiado para personalizar.</p>
                 <Poster {...poster} full />

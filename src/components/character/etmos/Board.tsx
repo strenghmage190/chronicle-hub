@@ -2,36 +2,19 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Minus, Plus, Feather, SprayCan } from "lucide-react";
 
-const titles = {
-  speaker: "Orador",
-  magic: "Grimório",
-  skills: "Formação",
-  attributes: "Atributos",
-  notes: "Mochila e cadernos",
-  year: "Desenvolvimento",
-};
-type Block = keyof typeof titles;
-const keys = Object.keys(titles) as Block[];
-type Layout = { order: Block[]; folded: Block[]; tabs: boolean; light: boolean };
+import { boardLayout, keys, titles, type Block } from "./sections";
+
+type Layout = ReturnType<typeof boardLayout>;
 function readLayout(key: string): Layout {
-  const initial = { order: keys, folded: [], tabs: false, light: false };
   try {
-    const data = JSON.parse(localStorage.getItem(key) || "null");
-    if (!data || !Array.isArray(data.order) || !Array.isArray(data.folded)) return initial;
-    const order = Array.from(new Set<Block>([...data.order, ...keys])).filter((k) => keys.includes(k));
-    return {
-      order,
-      folded: keys.filter((k) => data.folded.includes(k)),
-      tabs: data.tabs === true,
-      light: data.light === true,
-    };
+    return boardLayout(JSON.parse(localStorage.getItem(key) || "null"));
   } catch {
-    return initial;
+    return boardLayout(null);
   }
 }
 export function useBoard(key: string) {
   const [layout, set] = useState(() => readLayout(key));
-  const [current, select] = useState<Block>("magic");
+  const [current, select] = useState<Block>("speaker");
   function update(patch: Partial<Layout>) {
     const next = { ...layout, ...patch };
     set(next);

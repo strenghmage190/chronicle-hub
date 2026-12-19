@@ -35,6 +35,8 @@ import {
 } from "@/lib/systems/etmos";
 import { School } from "./School";
 import { trackName } from "@/lib/systems/etmosSchool";
+import { SectionNav } from "./SectionNav";
+import { editSections, type EditSection } from "./sections";
 import { Concept } from "./Concept";
 import { schoolYear, isSceneField } from "@/lib/systems/etmos";
 import { skills, skillBonus, elements } from "@/lib/systems/etmosLexicon";
@@ -78,6 +80,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     base = "/c/" + cid;
   const [source, setChar] = useState<CharacterData | null>(),
     [error, setError] = useState("");
+  const [editSection, setEditSection] = useState<EditSection>("speaker");
   const [draft, setDraft] = useState<Etmos | null>(null),
     [name, setName] = useState(""),
     [avatar, setAvatar] = useState<string | null>(null),
@@ -167,6 +170,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
       avatar: char.avatarUrl ?? null,
       concept: char.concept || "",
     };
+    setEditSection(view.layout.tabs && view.current !== "year" ? view.current : "speaker");
     setDraft(d);
     setName(char.name);
     setPlayer(char.playerName || "");
@@ -261,7 +265,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         <strong title="Defesa física"><small>Defesa física</small>{defense(d)}</strong>
         <b>Nível {d.level}</b>
       </div>
-      <Concept data={d} level={d.level} world={d.world} basic={char.concept || ""} />
+      <p>{schoolYear(d.level).label} · Idade {d.age || "—"}</p>
       {d.totem && <p className="ez-totem">Totem · {d.totem}</p>}
       <div className="ez-condition">
         <b>Fadiga · {state}</b>
@@ -492,6 +496,15 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
             view={view}
             blocks={{
               speaker,
+              concept: (
+                <div className="et-studio">
+                  <Concept data={d} level={d.level} world={d.world} basic={char.concept || ""} />
+                  {editable && <button onClick={() => {
+                    startEditing(char, d);
+                    setEditSection("concept");
+                  }}>Editar conceito</button>}
+                </div>
+              ),
               attributes: plates,
               skills: formation,
               notes,
@@ -711,26 +724,32 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
             >
               {draft && (
                 <div className="et-studio">
-                  <label>
-                    Nome
-                    <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-                  </label>
-                  <label>
-                    Jogador
-                    <input value={player} maxLength={120} onChange={e => setPlayer(e.target.value)} />
-                  </label>
-                  <Concept data={draft} basic={concept} setBasic={setConcept} level={draft.level}
-                    world={draft.world} change={patch => setDraft({ ...draft, ...patch })} />
-                  <ImageUpload value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
-                  <Editor lineages={campaign.etmosLineages} data={draft} set={setDraft} proezas={proezas} />
-                  <button
-                    onClick={() => {
-                      setDraft(null);
-                      setAsk("Excluir orador");
-                    }}
-                  >
-                    Excluir orador…
-                  </button>
+                  <SectionNav label="Seções de edição" sections={editSections} current={editSection}
+                    select={setEditSection} />
+                  <div hidden={editSection !== "speaker"}>
+                    <div className="et-studio">
+                      <label>
+                        Nome
+                        <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+                      </label>
+                      <label>
+                        Jogador
+                        <input value={player} maxLength={120} onChange={e => setPlayer(e.target.value)} />
+                      </label>
+                      <ImageUpload value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
+                      <button onClick={() => {
+                        setDraft(null);
+                        setAsk("Excluir orador");
+                      }}>Excluir orador…</button>
+                    </div>
+                  </div>
+                  {editSection === "concept" ? (
+                    <Concept data={draft} basic={concept} setBasic={setConcept} level={draft.level}
+                      world={draft.world} change={patch => setDraft({ ...draft, ...patch })} />
+                  ) : editSection !== "speaker" && (
+                    <Editor section={editSection} lineages={campaign.etmosLineages} data={draft}
+                      set={setDraft} proezas={proezas} />
+                  )}
                 </div>
               )}
             </EtmosModal>
