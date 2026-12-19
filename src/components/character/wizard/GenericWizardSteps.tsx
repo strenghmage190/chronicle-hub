@@ -186,6 +186,7 @@ export function GenericWizardSteps({
   initialMode = "guided",
 }: GenericWizardStepsProps) {
   const { pushToast } = useToast();
+  const [isPrivate, setPrivate] = useState(false);
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [stepIndex, setStepIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -198,6 +199,7 @@ export function GenericWizardSteps({
   const [allowHouseRules, setAllowHouseRules] = useState(false);
 
   const draft = useRitualDraft(creationDraftKey("generic", campaign.id, userId), {
+    isPrivate: draftField(isPrivate, setPrivate),
     stepIndex: draftStep(stepIndex, setStepIndex, STEPS.length),
     mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
     name: draftField(name, setName),
@@ -237,6 +239,7 @@ export function GenericWizardSteps({
     setSubmitting(true);
     try {
       const id = await createCharacter({
+        isPrivate,
         campaignId: campaign.id,
         userId,
         name: cleanName,
@@ -444,6 +447,7 @@ const renderPresetGrid = () => (
 
   return (
     <WizardShell
+      privacy={{ checked: isPrivate, onChange: setPrivate }}
       draft={draft}
       open={open}
       onClose={onClose}

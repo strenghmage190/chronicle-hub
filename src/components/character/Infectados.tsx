@@ -59,6 +59,7 @@ export default function Infectados({
       const id = await createCharacter({
         campaignId,
         userId: uid,
+        isPrivate: c.isPrivate,
         name: "Cópia de " + c.name,
         playerName: c.userId === uid ? c.playerName : "",
         system: "assimilacao",

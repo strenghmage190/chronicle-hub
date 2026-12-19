@@ -17,8 +17,6 @@ import {
   doc,
   increment,
   onSnapshot,
-  orderBy,
-  query,
   runTransaction,
   serverTimestamp,
   setDoc,
@@ -68,12 +66,15 @@ import type {
   StorytellerSecret,
   TrackerField,
 } from "@/lib/v5/types";
-import { getFirebaseDb, requireFirebaseDb } from "./config";
-import { getCachedSnapshot, subscribeCached } from "./liveStore";
+import { getFirebaseAuth, getFirebaseDb, requireFirebaseDb } from "./config";
+import { subscribeCampaign, subscribeCampaignMembership } from "./campaigns";
+import { visibleCharacters } from "./visibleCharacters";
+import { subscribeCached } from "./liveStore";
 
 import { rememberCharacterCount } from "./characterCountCache";
 
 export async function createCharacter(params: {
+  isPrivate?: boolean;
   campaignId: string;
   userId: string;
   name: string;
@@ -179,6 +180,7 @@ export async function createCharacter(params: {
   const collectionRef = collection(db, "campaigns", params.campaignId, "characters");
   const character = {
     ...payload,
+    isPrivate: params.isPrivate ?? false,
     system,
     ...(systemData ? { systemData } : {}),
     createdAt: serverTimestamp(),
@@ -379,35 +381,53 @@ export function subscribeCampaignCharacters(
   includeMemorials = false,
 ): Unsubscribe {
   const db = getFirebaseDb();
-  if (!db) {
+  const uid = getFirebaseAuth()?.currentUser?.uid;
+  if (!db || !uid) {
     onData([]);
     return () => {};
   }
 
   return subscribeCached<CharacterData[]>(
-    `characters:${campaignId}`,
-    (emitData, emitError) => {
-      const q = query(
-        collection(db, "campaigns", campaignId, "characters"),
-        orderBy("name", "asc")
-      );
-
-      return onSnapshot(
-        q,
-        (snap) => {
-          const items: CharacterData[] = snap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<CharacterData, "id">),
-            avatarUrl: sanitizeImageUrl(d.get("avatarUrl")),
-          }));
-          rememberCharacterCount(campaignId, items.length);
-          emitData(items);
-        },
-        (err) => emitError(err)
-      );
+    JSON.stringify(["characters", campaignId, uid]),
+    (emit, fail) => {
+      let stop: Unsubscribe | undefined;
+      let master: boolean | undefined;
+      let primary: boolean | undefined;
+      let delegated: boolean | undefined;
+      let generation = 0;
+      const error = (err: Error) => {
+        emit([]);
+        fail(err);
+      };
+      function refresh() {
+        if (!db || !uid || primary === undefined || delegated === undefined || master === (primary || delegated)) return;
+        master = primary || delegated;
+        const current = ++generation;
+        if (stop) { stop(); emit([]); }
+        stop = onSnapshot(visibleCharacters(db, campaignId, uid, master),
+          { includeMetadataChanges: true },
+          snap => {
+            if (generation !== current || snap.metadata.fromCache) return;
+            const items = snap.docs.map(row => ({
+              ...row.data(), id: row.id, avatarUrl: sanitizeImageUrl(row.get("avatarUrl")),
+            } as CharacterData)).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+            rememberCharacterCount(campaignId, items.length);
+            emit(items);
+          },
+          err => { if (generation === current) error(err); });
+      }
+      const campaign = subscribeCampaign(campaignId, row => {
+        primary = row?.storytellerId === uid;
+        refresh();
+      }, error);
+      const membership = subscribeCampaignMembership(campaignId, uid, row => {
+        delegated = row?.role === "storyteller";
+        refresh();
+      }, error);
+      return () => { generation++; stop?.(); campaign(); membership(); };
     },
-    includeMemorials ? onData : (items) => onData(items.filter((character) => !character.assimilationMemorialAt)),
-    onError
+    includeMemorials ? onData : items => onData(items.filter(c => !c.assimilationMemorialAt)),
+    onError, 0
   );
 }
 
@@ -418,41 +438,31 @@ export function subscribeCharacter(
   onError?: (err: Error) => void
 ): Unsubscribe {
   const db = getFirebaseDb();
-  if (!db) {
+  const uid = getFirebaseAuth()?.currentUser?.uid;
+  if (!db || !uid) {
     onData(null);
     return () => {};
   }
-
-  const charKey = `character:${campaignId}:${characterId}`;
-  if (getCachedSnapshot<CharacterData | null>(charKey) === undefined) {
-    const list = getCachedSnapshot<CharacterData[]>(`characters:${campaignId}`);
-    const match = list?.find((item) => item.id === characterId);
-    if (match) {
-      onData(match);
-    }
-  }
-
   return subscribeCached<CharacterData | null>(
-    charKey,
-    (emitData, emitError) =>
-      onSnapshot(
-        doc(db, "campaigns", campaignId, "characters", characterId),
-        (snap) => {
-          if (!snap.exists()) {
-            emitData(null);
-            return;
-          }
-          emitData({
-            id: snap.id,
-            ...(snap.data() as Omit<CharacterData, "id">),
-            avatarUrl: sanitizeImageUrl(snap.get("avatarUrl")),
-          });
-        },
-        (err) => emitError(err)
-      ),
-    onData,
-    onError
+    JSON.stringify(["character", campaignId, characterId, uid]),
+    (emit, fail) => onSnapshot(
+      doc(db, "campaigns", campaignId, "characters", characterId),
+      { includeMetadataChanges: true },
+      snap => {
+        if (snap.metadata.fromCache) return;
+        emit(snap.exists() ? {
+          ...snap.data(), id: snap.id, avatarUrl: sanitizeImageUrl(snap.get("avatarUrl")),
+        } as CharacterData : null);
+      },
+      err => { emit(null); fail(err); }
+    ),
+    onData, onError, 0
   );
+}
+
+export function setCharacterPrivacy(campaignId: string, characterId: string, isPrivate: boolean) {
+  return updateDoc(doc(requireFirebaseDb(), "campaigns", campaignId, "characters", characterId),
+    { isPrivate, updatedAt: serverTimestamp() });
 }
 
 export async function updateAssimilacaoFields(

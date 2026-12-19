@@ -654,6 +654,7 @@ service cloud.firestore {
 
     function isValidCharacter(data, expectedCampaignId) {
       let allowed = [
+        'isPrivate',
         'campaignId',
         'userId',
         'system',
@@ -731,6 +732,7 @@ service cloud.firestore {
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
+        data.get("isPrivate", false) is bool &&
         (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128) &&
         isValidSystemChoice(data) &&
         (!('systemData' in data) || (data.systemData is map && data.systemData.keys().size() <= 60)) &&
@@ -2246,9 +2248,13 @@ service cloud.firestore {
             getAfter(npc).data.relationship == 'hostile' &&
             getAfter(stats).data.system == 'assimilacao';
         }
-        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+        allow get: if isStoryteller(campaignId) || (isCampaignMember(campaignId) &&
+          (resource.data.userId == request.auth.uid || resource.data.get("isPrivate", false) == false));
+        allow list: if isStoryteller(campaignId) || (isCampaignMember(campaignId) &&
+          (resource.data.userId == request.auth.uid || resource.data.isPrivate == false));
 
         allow create: if canWriteCampaign() &&
+          request.resource.data.isPrivate is bool &&
           !('assimilationMemorialAt' in request.resource.data) &&
           characterId in getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.ids &&
           getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.lastId == characterId && ((
@@ -2258,6 +2264,7 @@ service cloud.firestore {
           isValidCharacter(request.resource.data, campaignId));
 
         allow update: if canWriteCampaign() &&
+          (!('isPrivate' in resource.data) || 'isPrivate' in request.resource.data) &&
           !('assimilationMemorialAt' in resource.data) &&
           ('assimilationMemorialAt' in request.resource.data
             ? archivingLostInfected()

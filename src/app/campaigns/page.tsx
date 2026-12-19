@@ -52,14 +52,14 @@ function tsMs(value: unknown): number {
   return 0;
 }
 
-function CharCount({ campaignId }: { campaignId: string }) {
+function CharCount({ campaignId, uid, master }: { campaignId: string; uid: string; master: boolean }) {
   const marker = useRef<HTMLSpanElement>(null);
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
     const load = () => {
       if (!active) return;
-      void getCampaignCharacterCount(campaignId).then((value) => {
+      void getCampaignCharacterCount(campaignId, uid, master).then((value) => {
         if (active) setCount(value);
       });
     };
@@ -81,7 +81,7 @@ function CharCount({ campaignId }: { campaignId: string }) {
       active = false;
       observer?.disconnect();
     };
-  }, [campaignId]);
+  }, [campaignId, uid, master]);
   return (
     <span ref={marker} className="inline-flex items-center gap-1.5">
       <ScrollText className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -666,7 +666,7 @@ function CampaignsLobbyContent() {
                           <Users size={15} />
                           {camp.memberIds?.length ?? 1}
                         </span>
-                        <CharCount campaignId={camp.id} />
+                        <CharCount campaignId={camp.id} uid={user.uid} master={camp.storytellerId === user.uid} />
                       </div>
                       <div className={lobby.actions}>
                         <Link

@@ -1,5 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { SheetPrivacy } from "./SheetPrivacy";
+import { subscribeCharacter, setCharacterPrivacy } from "@/lib/firebase/characters";
+import { useToast } from "@/components/ui/ToastProvider";
+import type { CharacterData } from "@/lib/v5/types";
 import dynamic from "next/dynamic";
 import { CharacterTreeShortcut } from "@/components/character/CharacterTreeShortcut";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -52,6 +57,38 @@ export function SystemCharacterSheet({ characterId }: { characterId: string }) {
 }
 
 function ScopedSheet({characterId}:{characterId:string}) {
+  const { campaign, member, isStoryteller } = useCampaign();
+  const { pushToast } = useToast();
+  const [sheet, setSheet] = useState<CharacterData | null>();
+  const [saving, setSaving] = useState(false);
+  useEffect(() => subscribeCharacter(campaign.id, characterId, setSheet), [campaign.id, characterId]);
+
+  if (sheet === undefined) return <SheetLoadingSkeleton />;
+  if (!sheet) return <p role="status" className="p-6">Ficha indisponível ou sem permissão de acesso.</p>;
+  const beyonders = campaign.system === "beyonders";
+  const owner = sheet.userId === member.uid;
+  async function change(value: boolean) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await setCharacterPrivacy(campaign.id, characterId, value);
+    } catch {
+      pushToast({ title: "Não foi possível alterar a privacidade da ficha.", variant: "error" });
+    } finally {
+      setSaving(false);
+    }
+  }
+  return <>
+    {!sheet.assimilationMemorialAt && (owner || isStoryteller) && (
+      <div className="mx-auto max-w-6xl px-4 py-1 print:hidden">
+        <SheetPrivacy checked={sheet.isPrivate === true} onChange={change} disabled={saving} beyonders={beyonders} />
+      </div>
+    )}
+    <SheetContent characterId={characterId} />
+  </>;
+}
+
+function SheetContent({characterId}:{characterId:string}) {
   const {campaign} = useCampaign();
   const system = campaign.system ?? "vtm_v5";
 

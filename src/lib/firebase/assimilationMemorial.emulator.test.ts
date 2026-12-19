@@ -10,7 +10,7 @@ import { logDiceRoll } from "./dice";
 import { transformLostInfected } from "./wiki";
 
 let db: Firestore;
-vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
+vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db, getFirebaseAuth: () => ({ currentUser: { uid: "gm" } }) }));
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 it.skipIf(!host)("cria uma ameaça oculta e arquiva a ficha perdida atomicamente", async () => {

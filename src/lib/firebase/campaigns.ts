@@ -505,7 +505,7 @@ export async function exportCampaignSnapshot(
     const visible = where("isVisible", "==", true);
     const [characters, npcs, factions, locations, sessions, timelineEvents, documents,
       mapPins, familyTrees, homebrewItems] = await Promise.all([
-      read("characters"), read("npcs", where("visibilityState", "==", "revealed")),
+      read("characters", where("isPrivate", "==", false)), read("npcs", where("visibilityState", "==", "revealed")),
       read("factions", visible), read("locations", visible),
       read("sessions", where("isPublished", "==", true)), read("timelineEvents", visible),
       read("documents", visible),

@@ -33,6 +33,7 @@ export default function Wizard(p: {
   isStoryteller: boolean;
 }) {
   const proezas = !!p.campaign.etmosProezas;
+  const [isPrivate, setPrivate] = useState(false);
   const [mode, setMode] = useState(p.initialMode ?? "guided"),
     [step, setStep] = useState(0),
     [house, setHouse] = useState(false);
@@ -76,6 +77,7 @@ export default function Wizard(p: {
     setError("");
     try {
       const id = await createCharacter({
+        isPrivate,
         campaignId: p.campaign.id,
         userId: p.userId,
         name: name.trim(),
@@ -156,6 +158,7 @@ export default function Wizard(p: {
   const poster = { d, name, concept, avatar, proezas };
   return (
     <WizardShell
+      privacy={{ checked: isPrivate, onChange: setPrivate }}
       open={p.open}
       onClose={p.onClose}
       system="etmos"

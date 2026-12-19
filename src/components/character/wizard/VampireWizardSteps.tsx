@@ -217,6 +217,7 @@ export function VampireWizardSteps({
   const isV20 = system === "vtm_v20";
   const steps = isV20 ? V20_STEPS : V5_STEPS;
 
+  const [isPrivate, setPrivate] = useState(false);
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [step, setStep] = useState(0);
   const [consecrating, setConsecrating] = useState(false);
@@ -456,6 +457,7 @@ export function VampireWizardSteps({
   const [v20Flaws, setV20Flaws] = useState<V20NamedTrait[]>([]);
 
   const v20Draft = useRitualDraft(isV20 ? creationDraftKey("vtm_v20", campaign.id, userId) : null, {
+    isPrivate: draftField(isPrivate, setPrivate),
     step: draftStep(step, setStep, V20_STEPS.length),
     mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
     name: draftField(name, setName),
@@ -487,6 +489,7 @@ export function VampireWizardSteps({
   const draft = useRitualDraft(!isV20 && presentation === "page"
     ? `chronicle:v5-ritual:v1:${campaign.id}:${userId}`
     : null, {
+    isPrivate: draftField(isPrivate, setPrivate),
     mode: draftField(mode, setMode),
     step: draftField(step, value => setStep(clamp(Math.trunc(value), 0, V5_STEPS.length - 1))),
     name: draftField(name, setName),
@@ -1009,6 +1012,7 @@ export function VampireWizardSteps({
             ? 0
             : (V5_GENERATION_PRESETS.find((p) => p.generation === quickGen)?.bloodPotency ?? 1);
           const id = await createCharacter({
+            isPrivate,
             campaignId: campaign.id,
             userId,
             name: name.trim(),
@@ -1041,6 +1045,7 @@ export function VampireWizardSteps({
             weakness: v20ClanInfo.weakness,
           };
           const id = await createCharacter({
+            isPrivate,
             campaignId: campaign.id,
             userId,
             name: name.trim(),
@@ -1108,6 +1113,7 @@ export function VampireWizardSteps({
         );
 
         const id = await createCharacter({
+          isPrivate,
           campaignId: campaign.id,
           userId,
           name: name.trim(),
@@ -1178,6 +1184,7 @@ export function VampireWizardSteps({
         };
 
         const id = await createCharacter({
+          isPrivate,
           campaignId: campaign.id,
           userId,
           name: name.trim(),
@@ -1786,6 +1793,7 @@ export function VampireWizardSteps({
 
   return (
     <WizardShell
+      privacy={{ checked: isPrivate, onChange: setPrivate }}
       open={open}
       onClose={onClose}
       presentation={presentation}

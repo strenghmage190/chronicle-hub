@@ -44,9 +44,9 @@ export default function NewCharacterPage() {
             playerName={member.displayName}
             defaultAvatar=""
             onCancel={back}
-            onCreate={async agent => {
+            onCreate={async (agent, isPrivate) => {
               const id = await createCharacter({
-                campaignId: campaign.id, userId: member.uid, name: agent.character.name,
+                isPrivate, campaignId: campaign.id, userId: member.uid, name: agent.character.name,
                 concept: agent.character.concept, playerName: member.displayName, system, initialSystemData: agent,
               });
               router.replace(list + "/" + id);

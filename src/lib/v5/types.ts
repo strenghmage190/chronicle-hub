@@ -133,6 +133,7 @@ export type TrackerField =
   | "xp";
 
 export interface CharacterData {
+  isPrivate?: boolean;
   assimilationMemorialAt?: unknown;
   id: string;
   campaignId: string;

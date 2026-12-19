@@ -7,7 +7,7 @@ const hidden = { id: "privado", isVisible: false, isPublished: false, visibility
 const pin = { id: "p", mapId: "main", isVisible: true, isSecret: false, visibilityMode: "always_visible",
   lat: 10, lng: 20, label: "Praça", createdBy: "privado" };
 const rows: SharedRows = {
-  characters: [{ id: "c", name: "Helena", systemData: { info: "privado" }, personalNotes: "privado" }],
+  characters: [{ id: "privado", name: "privado", isPrivate: true }, { id: "c", name: "Helena", systemData: { info: "privado" }, personalNotes: "privado" }],
   npcs: [hidden, { id: "n", name: "Eva", visibilityState: "revealed", notes: "privado" }],
   factions: [hidden], locations: [hidden], documents: [hidden], timelineEvents: [hidden],
   sessions: [hidden, { id: "s", sessionNumber: 1, title: "Partida", isPublished: true,

@@ -85,6 +85,7 @@ export function OrdemWizardSteps({
   initialMode = "guided",
 }: OrdemWizardStepsProps) {
   const { pushToast } = useToast();
+  const [isPrivate, setPrivate] = useState(false);
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [stepIndex, setStepIndex] = useState(0);
   const [stepDirection, setStepDirection] = useState<"initial" | "forward" | "backward">("initial");
@@ -157,6 +158,7 @@ export function OrdemWizardSteps({
   });
 
   const draft = useRitualDraft(creationDraftKey("ordem_paranormal", campaign.id, userId), {
+    isPrivate: draftField(isPrivate, setPrivate),
     stepIndex: draftStep(stepIndex, setStepIndex, DOSSIER_STEPS.length),
     mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
     name: draftField(name, setName),
@@ -437,6 +439,7 @@ export function OrdemWizardSteps({
       };
 
       const id = await createCharacter({
+        isPrivate,
         campaignId: campaign.id,
         userId,
         name: cleanName,
@@ -489,6 +492,7 @@ export function OrdemWizardSteps({
   if (mode === "quick") {
     return (
       <WizardShell
+        privacy={{ checked: isPrivate, onChange: setPrivate }}
         draft={draft}
         open={open}
         onClose={onClose}

@@ -193,6 +193,7 @@ const isAmmunitionEquipment = (item: Equipment): item is Ammunition => {
     return item.category === 'Munição';
 };
 
+import { SheetPrivacy } from "@/components/character/SheetPrivacy";
 import { CreationDraftStatus } from "@/components/character/wizard/CreationDraftStatus";
 import { draftField, draftStep, useRitualDraft } from "@/components/character/wizard/useRitualDraft";
 import type { WizardProps } from '../../wizard';
@@ -654,7 +655,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
         }));
     };
 
+    const [isPrivate, setPrivate] = useState(false);
     const draft = useRitualDraft(draftKey ?? null, {
+        isPrivate: draftField(isPrivate, setPrivate),
         act: draftStep(act, setAct, 8, 1),
         characterName: draftField(characterName, setCharacterName),
         portrait: draftField(portrait, setPortrait),
@@ -1341,7 +1344,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 }
             };
 
-            await onCreate(newAgentData);
+            await onCreate(newAgentData, isPrivate);
             draft.clear();
         } catch (error) {
             console.error("Erro ao criar personagem:", error);
@@ -1404,6 +1407,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 <main key={act} ref={content} tabIndex={-1} aria-label={ACTS[act - 1]} className={'min-w-0 space-y-6 overflow-y-auto focus:outline-none overscroll-contain px-4 py-6 sm:px-8 ' + (mobileSummary ? 'hidden lg:block' : '')}>
                     <div><p className="ritual-inscription text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[position]}</p>
                         <h2 className="ritual-act-title text-3xl text-[#f3e6c8] sm:text-4xl">{ACTS[act - 1]}</h2></div>
+                    <SheetPrivacy checked={isPrivate} onChange={setPrivate} disabled={isCreating} beyonders />
                     {act === 1 && (
                         <>
                         <Step1Concept

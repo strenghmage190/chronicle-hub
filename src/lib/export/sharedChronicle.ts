@@ -59,7 +59,7 @@ export function sharedChronicle(campaign: unknown, rows: SharedRows) {
   return {
     exportedAt: new Date().toISOString(),
     campaign: details,
-    characters: published(z.object({ id, name: text, clan: text, playerName: text, concept: text }), rows.characters),
+    characters: published(z.object({ id, name: text, clan: text, playerName: text, concept: text, isPrivate: z.literal(false).optional() }).transform(({ isPrivate, ...profile }) => profile), rows.characters),
     npcs: published(z.object({
       id, visibilityState: z.literal("revealed"), name: text, status: text, relationship: text,
     }), rows.npcs),

@@ -98,6 +98,7 @@ export function AssimilacaoWizardSteps({
 }: AssimilacaoWizardStepsProps) {
   const effects = useEntryEffects();
   const { pushToast } = useToast();
+  const [isPrivate, setPrivate] = useState(false);
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [crossing, setCrossing] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
@@ -170,6 +171,7 @@ export function AssimilacaoWizardSteps({
   const [determinationLevel, setDeterminationLevel] = useState(9);
 
   const draft = useRitualDraft(creationDraftKey("assimilacao", campaign.id, userId), {
+    isPrivate: draftField(isPrivate, setPrivate),
     stepIndex: {
       value: STEPS[stepIndex].id,
       restore(saved: unknown) {
@@ -480,6 +482,7 @@ export function AssimilacaoWizardSteps({
       };
 
       const id = await createCharacter({
+        isPrivate,
         campaignId: campaign.id,
         userId,
         name: cleanName,
@@ -625,6 +628,7 @@ export function AssimilacaoWizardSteps({
   return (
     <div {...fieldInput} className="ae-creation" data-depth={livingStage(tugOfWar.assimilationLevel)} data-fx={effects.fx}>
     <WizardShell
+      privacy={{ checked: isPrivate, onChange: setPrivate }}
       headerAction={effects.control}
       draft={draft}
       open={open}

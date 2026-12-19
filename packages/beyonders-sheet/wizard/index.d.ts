@@ -5,7 +5,7 @@ export interface WizardProps {
   permissions: BeyondersPermissions;
   playerName: string;
   defaultAvatar: string;
-  onCreate(agent: Record<string, unknown> & {character: {name: string; concept: string}}): Promise<void>;
+  onCreate(agent: Record<string, unknown> & {character: {name: string; concept: string}}, isPrivate: boolean): Promise<void>;
   onCancel(): void;
 }
 export function CharacterCreationWizard(props: WizardProps): ReactElement;
