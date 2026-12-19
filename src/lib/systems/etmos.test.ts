@@ -2,6 +2,7 @@ import { it, expect } from "vitest";
 import {
   guidedEtmos, attributeCeiling, initialEtmos,
   normalizeEtmos,
+  packEtmos, schoolYear,
   creationErrors,
   limits,
   casting,
@@ -143,4 +144,21 @@ it("distribui seis pontos sem ultrapassar o teto e arredonda Ferimentos", () => 
   expect(attributeCeiling({ ...full, Mente: 1 }, "Alma")).toBe(1);
   expect([0,1,2,3,4].map(Corpo => limits({ ...start, Corpo }).wounds)).toEqual([4,5,5,6,6]);
   expect(limits({ ...start, Corpo: 1, origins: ["Atleta"], meal: "Ferimentos" }).wounds).toBe(7);
+});
+
+it("vincula ano e curso ao nível, inclusive na virada do 2º ano (livro-base p. 86)", () => {
+  const next = advance({ ...d, level: 2, Físico: 25, Mental: 25, Emocional: 25 });
+  expect(next.level).toBe(3);
+  expect([1, 2, next.level, 4, 5, 6].map(n => schoolYear(n).year)).toEqual([1, 2, 3, 1, 2, null]);
+  expect(schoolYear(4).label).toContain("Técnico");
+  expect(() => advance({ ...next, level: 6 })).toThrow();
+});
+
+it("reabre o conceito por campo sem exigir dados novos em fichas antigas", () => {
+  const old = normalizeEtmos({ level: 2, effort: 0, recovered: false });
+  expect(old.age).toBe("");
+  const updated = { ...old, age: "16", appearance: "Sardas", valuePosition: "0", future: "Ensinar" };
+  const stored = packEtmos(updated);
+  expect(Object.keys(stored).length).toBeLessThanOrEqual(60);
+  expect(normalizeEtmos(stored)).toEqual(updated);
 });

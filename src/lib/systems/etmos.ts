@@ -27,7 +27,33 @@ function validItem(v: Enchantment) {
     typeof v.consumable === "boolean"
   );
 }
+// Livro-base, pp. 52–53. Os polos e a posição podem mudar durante a campanha.
+export const conceptFields = () => ({
+  age: "",
+  appearance: "",
+  importantPoints: "",
+  future: "",
+  valueLeft: "",
+  valueRight: "",
+  valuePosition: "",
+  behaviorLeft: "",
+  behaviorRight: "",
+  behaviorPosition: "",
+});
+export const conceptAxes = [
+  ["Valores", "valueLeft", "valueRight", "valuePosition"],
+  ["Comportamento", "behaviorLeft", "behaviorRight", "behaviorPosition"],
+] as const;
+
+// Livro-base, p. 86. A contagem de anos recomeça no Técnico.
+export function schoolYear(level: number) {
+  const year = level <= 3 ? level : level <= 5 ? level - 3 : null;
+  const course = level <= 3 ? "Ensino Médio Mágico" : "Ensino Técnico Superior Mágico";
+  return { year, label: year ? `${year}º ano do ${course}` : "Estudos concluídos" };
+}
+
 const sceneFields = () => ({
+  ...conceptFields(),
   inspired: false,
   concert: false,
   waived: [] as string[],
