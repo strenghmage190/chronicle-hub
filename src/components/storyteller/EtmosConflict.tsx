@@ -16,7 +16,7 @@ import {
 } from "@/lib/systems/etmosDesk";
 import { attributes, grades, costs, thresholds, normalizeEtmos } from "@/lib/systems/etmos";
 import { EtmosModal } from "../character/etmos/EtmosModal";
-import { AttackLine, BeastMeter, BeastStats } from "./BeastCard";
+import { AttackLine, BeastMeter, BeastPortrait, BeastStats } from "./BeastCard";
 import { Stamp } from "../character/etmos/Stamp";
 
 export function SceneCount({ cid, npcs }: { cid: string; npcs: NpcPublic[] }) {
@@ -372,18 +372,48 @@ export function SceneCreatures({ cid, inspect }: { cid: string; inspect(id: stri
   const { scene } = useInitiative(cid);
   const rows = scene?.entries.filter((e) => e.kind !== "pc") ?? [];
   return (
-    <section className="br-paper br-desk">
+    <section className="br-paper br-desk br-creatures">
       <h2>NPCs e criaturas da cena · {rows.length}</h2>
-      {rows.map((e) => (
-        <div className="br-line" key={e.id}>
-          <button onClick={() => inspect(e.id)}>
-            <Stamp kind="chama" />
-            {e.name} · Inic. {e.initiative}
-          </button>
-          <Stats entry={e} />
-          <small>{e.sceneResources?.map((r) => r.label + " " + r.current + "/" + r.max).join(" · ")}</small>
-        </div>
-      ))}
+      {rows.length === 0 ? (
+        <p>Use “Ameaça” para adicionar uma criatura à cena.</p>
+      ) : (
+        <ul>
+          {rows.map((e) => {
+            const beast = profile(e);
+            return (
+              <li key={e.id}>
+                <button type="button" onClick={() => inspect(e.id)} aria-label={`Abrir ${e.name} no combate · Iniciativa ${e.initiative}`}>
+                  {beast ? <BeastPortrait beast={beast} /> : <Stamp kind="chama" />}
+                  <span>{e.name}</span>
+                  <span>Inic. <b className="font-mono-num">{e.initiative}</b></span>
+                </button>
+                {beast ? (
+                  <div className="br-student">
+                    <div>
+                      <span>Corpo <b>{beast.body}</b></span>
+                      <span>Mente <b>{beast.mind}</b></span>
+                      <span>Alma <b>{beast.soul}</b></span>
+                    </div>
+                    <p>{beast.move} m · Complexidade máxima {complexity(beast.mind)}</p>
+                  </div>
+                ) : (
+                  <p>Sem modelo · iniciativa manual</p>
+                )}
+                {!!e.sceneResources?.length && (
+                  <dl>
+                    {e.sceneResources.map((r) => (
+                      <div key={r.id}>
+                        <dt>{r.label}</dt>
+                        <dd className="font-mono-num">{r.current}/{r.max}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
