@@ -1,4 +1,5 @@
 "use client";
+import { useSheetTab } from "./shared/SheetTabs";
 
 import { Arsenal } from "@/components/compendium/Arsenal";
 import "./assim-sheet.css";
@@ -132,7 +133,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const [wild, setWild] = useState<AssimilacaoInstinctKey | null>(null);
   const [expandedCard, expandCard] = useState("");
   const [suit, setSuit] = useState<AssimilacaoMutationCategory | null>(null);
-  const [notebook, setNotebook] = useState("Mochila");
+
   const organicEffects = board.layout.effects;
 
   // Capture before the browser moves focus into a dialog, including portals.
@@ -185,8 +186,12 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const [compendiumMode, setCompendiumMode] = useState<AssimilacaoCompendiumMode>("traits");
 
   const [pkgMenuOpen, setPkgMenuOpen] = useState(false);
-  const [showPurposes, setShowPurposes] = useState(false);
-  const [showTraits, setShowTraits] = useState(false);
+  const [identityPage, setIdentityPage] = useSheetTab("prontuário", "origens", ["origens","propósitos"]);
+  const showPurposes = identityPage === "propósitos";
+  const books = isStoryteller ? ["Mochila", "Diário de campo", "Segredos"] : ["Mochila", "Diário de campo"];
+  const [notebook, setNotebook] = useSheetTab("caderno", "Mochila", books);
+  const [archivePage, setArchivePage] = useSheetTab("arquivo", "mutations", ["mutations", "hand", "draw", "traits"]);
+  const showTraits = archivePage === "traits";
 
   const [mapOpen, setMapOpen] = useState(false);
   const [projectingAppearance, setProjectingAppearance] = useState(false);
@@ -195,7 +200,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
     function openArchive(event: Event) {
       const target = (event as CustomEvent).detail;
       if (target?.campaign !== campaign.id || target.character !== characterId) return;
-      setShowTraits(false);
+      setArchivePage("mutations");
       setSuit(null);
       board.focus("archive");
     }
@@ -398,7 +403,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const handleRollAssimilationTest = (overrideLevel?: number) => {
     if (!canEdit) return;
     const level = overrideLevel ?? data.assimilationLevel;
-    setShowTraits(false);
+    setArchivePage("draw");
     board.focus("archive");
     requestDiceRoll({
       label: `Teste de Assimilação (Nível ${level})`,
@@ -805,10 +810,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       </section>
 
       <div className="af-row af-switch no-print" role="group" aria-label="Prontuário">
-        <button aria-pressed={!showPurposes} onClick={() => setShowPurposes(false)}>
+        <button aria-pressed={!showPurposes} onClick={() => setIdentityPage("origens")}>
           Origens & XP
         </button>
-        <button aria-pressed={showPurposes} onClick={() => setShowPurposes(true)}>
+        <button aria-pressed={showPurposes} onClick={() => setIdentityPage("propósitos")}>
           Propósitos ({data.purposes.filter((p) => p.text.trim()).length}/4)
         </button>
       </div>
@@ -928,7 +933,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             board.focus("skills");
           }}
           onClarity={() => {
-            setShowPurposes(true);
+            setIdentityPage("propósitos");
             board.focus("identity");
           }}
           isStoryteller={isStoryteller}
@@ -979,7 +984,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           ),
         }));
         if (totalPendingDraws) {
-          setShowTraits(false);
+          setArchivePage("draw");
           board.focus("archive");
         }
       }}
@@ -1071,13 +1076,11 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   }
   const archive = (
     <>
-      <div className="af-row af-switch no-print" role="group" aria-label="Arquivo biológico">
-        <button className="af-parasite" aria-pressed={!showTraits} onClick={() => setShowTraits(false)}>
-          Mutações ({activeMutations.length})
-        </button>
-        <button aria-pressed={showTraits} onClick={() => setShowTraits(true)}>
-          Características ({data.traits.length})
-        </button>
+      <div className="af-row af-switch af-archive-pages no-print" role="group" aria-label="Arquivo biológico">
+        <button aria-pressed={archivePage === "mutations"} onClick={() => setArchivePage("mutations")}>Mutações ({activeMutations.length})</button>
+        <button aria-pressed={archivePage === "hand"} onClick={() => setArchivePage("hand")}>Mão ({data.mutationHand.length})</button>
+        <button aria-pressed={archivePage === "draw"} onClick={() => setArchivePage("draw")}>Sorteios ({totalPendingDraws})</button>
+        <button aria-pressed={showTraits} onClick={() => setArchivePage("traits")}>Características ({data.traits.length})</button>
       </div>
       {!showTraits && (
         <div className="af-tools no-print">
@@ -1103,7 +1106,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-cyan-400" />
+            <Sparkles className="h-4 w-4 text-[var(--assim-moss)]" />
             <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
               Características de Infectado
             </h3>
@@ -1123,7 +1126,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-bold text-[var(--text-primary)]">{t.name}</span>
-                    <span className="font-mono-num rounded border border-cyan-500/30 bg-cyan-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+                    <span className="font-mono-num rounded border border-[var(--assim-moss)]/30 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                       {t.cost} XP
                     </span>
                     {t.requirement ? (
@@ -1143,15 +1146,15 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                     </button>
                   ) : null}
                 </div>
+                  <details><summary className="min-h-11 cursor-pointer py-3 text-sm">Efeito</summary>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   <AssimilationRuleText text={t.description} />
-                </p>
-              </div>
+                </p></details>              </div>
             ))}
           </div>
         )}
       </section>
-      <section data-inactive={showTraits} className="af-mutations">
+      <section data-inactive={archivePage !== "draw"} className="af-mutations">
         {totalPendingDraws > 0 ? (
           <div className="rounded-[var(--radius-control)] border border-cyan-500/40 bg-cyan-950/20 p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1231,9 +1234,11 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               })}
             </div>
           </div>
-        ) : null}
-
-        {data.mutationHand.length > 0 && (
+        ) : <p>Sem sorteios pendentes.</p>}
+      </section>
+      <section data-inactive={archivePage !== "hand"} className="af-mutations">
+        {!data.mutationHand.length && !data.passedMutationCards.length && <p>Nenhuma carta na mão.</p>}
+        {(data.mutationHand.length > 0 || data.passedMutationCards.length > 0) && (
           <>
             <h3>Mão de cartas</h3>
             <p className="text-xs">
@@ -1281,7 +1286,8 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             )}
           </>
         )}
-
+      </section>
+      <section data-inactive={archivePage !== "mutations"} className="af-mutations">
         {(activeMutations.length > 3 || suit) && <div className="af-suits no-print">
           {(["evolutiva", "adaptativa", "inoportuna", "singular"] as const).map((key, i) => (
             <button
@@ -1369,7 +1375,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         )}
       </section>
 
-      {!showTraits &&
+      {archivePage === "mutations" &&
         suit &&
         !activeMutations.some((m) => m.category === suit) &&
         activeMutations.length > 0 && <p>Nenhuma mutação deste naipe.</p>}
@@ -1378,7 +1384,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const pack = (
     <>
       <div className="af-row af-bookmarks no-print">
-        {["Mochila", "Diário de campo", "Segredos"].map((label) => (
+        {books.map((label) => (
           <button key={label} aria-pressed={notebook === label} onClick={() => setNotebook(label)}>
             {label}
           </button>
@@ -1459,7 +1465,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         />
       </section>
 
-      {notebook === "Segredos" && (
+      {isStoryteller && notebook === "Segredos" && (
         <div className="no-print">
           <SecretNotesPanel
             campaignId={campaign.id}
@@ -1534,6 +1540,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           }
           headerStatus={
             <>
+              <span className="font-mono-num text-xs font-bold">Saúde {healthLevel(data)} · Assimilação {data.assimilationPoints}/{data.assimilationLevel}</span>
               {canEdit && (
                 <button
                   className="af-action"
@@ -1710,7 +1717,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
           canEdit
             ? () => {
                 setMapOpen(false);
-                setShowTraits(false);
+                setArchivePage(totalPendingDraws ? "draw" : data.mutationHand.length ? "hand" : "mutations");
                 board.focus("archive");
                 if (totalPendingDraws === 0 && data.mutationHand.length === 0) {
                   setCompendiumMode("mutations");

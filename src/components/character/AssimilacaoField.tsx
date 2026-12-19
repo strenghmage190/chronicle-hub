@@ -61,6 +61,7 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
     patch((p) => clarity(p, target, mutation));
     dialog.current?.close();
   }
+  const [reading, setReading] = useState("");
   const purposes = data.purposes.slice();
   for (const type of ["pessoal", "coletivo"] as const) {
     for (let i = purposes.filter((x) => x.type === type).length; i < 2; i++)
@@ -126,7 +127,15 @@ export function PurposeFile({ data, canEdit, patch }: Props) {
               )}
             </div>
             <p className={editing === p.id && canEdit ? "hidden print:block" : ""}>
-              {p.text || "Sem propósito registrado"}
+              {p.text.length > 96 ? (
+                <>
+                  <span className="hidden print:inline">{p.text}</span>
+                  <button className="no-print min-h-11 text-left" aria-expanded={reading === p.id}
+                    onClick={() => setReading(reading === p.id ? "" : p.id)}>
+                    {reading === p.id ? p.text : p.text.slice(0, 96) + "…"} <b>{reading === p.id ? "Recolher" : "Ler mais"}</b>
+                  </button>
+                </>
+              ) : p.text || "Sem propósito registrado"}
             </p>
             {editing === p.id && canEdit && (
               <textarea

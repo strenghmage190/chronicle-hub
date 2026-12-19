@@ -1,3 +1,4 @@
+import { useSheetTab } from "./shared/SheetTabs";
 import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { ArrowUp, ArrowDown, Minus, Plus, GripVertical } from "lucide-react";
 import "./assim-board.css";
@@ -42,7 +43,7 @@ function restore(key: string): View {
 }
 export function useFieldBoard(key: string) {
   const [layout, setLayout] = useState(() => restore(key));
-  const [active, setActive] = useState<Panel>("identity");
+  const [active, setActive] = useSheetTab<Panel>("painel-campo", "identity", order);
   const grid = useRef<HTMLDivElement>(null);
   function update(patch: Partial<View>) {
     const next = { ...layout, ...patch };

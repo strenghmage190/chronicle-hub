@@ -1609,3 +1609,12 @@
     }
   }
 }
+
+.af-content .af-switch.af-archive-pages button {
+  grid-column: auto;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+@media print {
+  .af-board details::details-content { content-visibility: visible; }
+}
