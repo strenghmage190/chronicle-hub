@@ -1,4 +1,5 @@
 "use client";
+import { SheetTabs, useSheetTab } from "./shared/SheetTabs";
 
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
@@ -31,7 +32,7 @@ import type { CompendiumMode } from "@/components/character/CompendiumDrawer";
 
 const CompendiumDrawer = dynamic(
   () => import("@/components/character/CompendiumDrawer").then((m) => m.CompendiumDrawer),
-  { ssr: false }
+  { ssr: false },
 );
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
@@ -67,11 +68,7 @@ import {
   type V20NamedTrait,
   type V20SystemData,
 } from "@/lib/systems/v20";
-import {
-  getV20PowersByDiscipline,
-  V20_FLAWS_CATALOG,
-  V20_MERITS_CATALOG,
-} from "@/lib/compendium/vtm-v20";
+import { getV20PowersByDiscipline, V20_FLAWS_CATALOG, V20_MERITS_CATALOG } from "@/lib/compendium/vtm-v20";
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData, Discipline } from "@/lib/v5/types";
 
@@ -90,8 +87,16 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
-  const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(campaign.id, characterId, pushToast);
-  const [activeTab, setActiveTab] = useState<V20Tab>("traits");
+  const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(
+    campaign.id,
+    characterId,
+    pushToast,
+  );
+  const [activeTab, setActiveTab] = useSheetTab<V20Tab>(
+    "codex",
+    "traits",
+    isStoryteller ? ["traits", "disciplines", "merits", "secrets"] : ["traits", "disciplines", "merits"],
+  );
   const [compendium, setCompendium] = useState<{
     open: boolean;
     mode: CompendiumMode;
@@ -116,12 +121,11 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         const prev = prevRef.current;
         if (prev) {
           const prevDmg = normalizeV20Data(prev.systemData, prev.generation).healthBoxes.filter(
-            (b) => b !== "none"
+            (b) => b !== "none",
           ).length;
-          const nextDmg = normalizeV20Data(
-            incoming.systemData,
-            incoming.generation
-          ).healthBoxes.filter((b) => b !== "none").length;
+          const nextDmg = normalizeV20Data(incoming.systemData, incoming.generation).healthBoxes.filter(
+            (b) => b !== "none",
+          ).length;
           if (nextDmg > prevDmg) {
             setFlash("damage");
             setTimeout(() => setFlash("none"), 950);
@@ -145,11 +149,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           description: formatFirebaseError(err),
           variant: "error",
         });
-      }
+      },
     );
-    const unsubMembers = isStoryteller
-      ? subscribeCampaignMembers(campaign.id, setMembers)
-      : () => {};
+    const unsubMembers = isStoryteller ? subscribeCampaignMembers(campaign.id, setMembers) : () => {};
 
     return () => {
       unsub();
@@ -157,9 +159,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     };
   }, [campaign.id, characterId, isStoryteller, pushToast, overlay, discard, user?.uid]);
 
-  const canEdit = Boolean(
-    character && (isStoryteller || (user && character.userId === user.uid))
-  );
+  const canEdit = Boolean(character && (isStoryteller || (user && character.userId === user.uid)));
 
   useEffect(() => {
     if (!character) return;
@@ -183,17 +183,23 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const queuePatch = useCallback(
     (restPatch: Partial<CharacterData>, immediate = false, fields: Record<string, unknown> = {}) => {
       if (!character || !canEdit) return;
-      setCharacter((prev) => prev && ({
-        ...prev,
-        ...restPatch,
-        systemData: applySheetFields(prev.systemData ?? {}, fields),
-      }));
-      enqueue({
-        ...restPatch,
-        ...(Object.keys(fields).length && {systemDataPatch:fields}),
-      },immediate);
+      setCharacter(
+        (prev) =>
+          prev && {
+            ...prev,
+            ...restPatch,
+            systemData: applySheetFields(prev.systemData ?? {}, fields),
+          },
+      );
+      enqueue(
+        {
+          ...restPatch,
+          ...(Object.keys(fields).length && { systemDataPatch: fields }),
+        },
+        immediate,
+      );
     },
-    [canEdit, character, enqueue]
+    [canEdit, character, enqueue],
   );
 
   if (loading) {
@@ -243,17 +249,20 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         generation: clampedGen,
       },
       true,
-      changedSheetFields(v20, nextV20)
+      changedSheetFields(v20, nextV20),
     );
   };
 
-  const reportCombatError = (err: unknown) => pushToast({
-    title: "Erro ao atualizar ficha", description: formatFirebaseError(err), variant: "error",
-  });
+  const reportCombatError = (err: unknown) =>
+    pushToast({
+      title: "Erro ao atualizar ficha",
+      description: formatFirebaseError(err),
+      variant: "error",
+    });
 
   const handleAdjustV20 = (
     field: "blood" | "willpowerTemp" | "willpowerPerm" | "pathRating",
-    delta: number
+    delta: number,
   ) => {
     if (!canEdit) return;
     setCharacter((prev) => {
@@ -289,7 +298,11 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   const handleDelete = async () => {
-    if (!canEdit || window.prompt(`Digite o nome da ficha para excluir “${character.name}”.`) !== character.name) return;
+    if (
+      !canEdit ||
+      window.prompt(`Digite o nome da ficha para excluir “${character.name}”.`) !== character.name
+    )
+      return;
     try {
       await deleteCharacter(campaign.id, character.id);
       pushToast({ title: "Ficha excluída", variant: "info" });
@@ -308,843 +321,920 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
       data-edition="vtm_v20"
       data-blood-low={v20.bloodPoolCurrent <= 3 ? "true" : "false"}
       data-wound-penalty={woundPenalty === null ? "torpor" : String(Math.abs(woundPenalty))}
-      className={cn("system-surface edition-sheet v20-codex-sheet", flash === "damage" && "animate-damage-flash", flash === "xp" && "animate-xp-glow")}
+      className={cn(
+        "system-surface edition-sheet v20-codex-sheet",
+        flash === "damage" && "animate-damage-flash",
+        flash === "xp" && "animate-xp-glow",
+      )}
     >
       <SheetCockpitLayout
         backHref={`/c/${campaign.id}/characters`}
-        onRetrySave={canEdit && saveState==="error" ? flushPending : undefined}
-        saveStatusText={saveState==="error" ? "Falha ao salvar" : !canEdit ? "Somente leitura" : saveState === "saving" ? "Salvando..." : "Salvo"}
+        onRetrySave={canEdit && saveState === "error" ? flushPending : undefined}
+        saveStatusText={
+          saveState === "error"
+            ? "Falha ao salvar"
+            : !canEdit
+              ? "Somente leitura"
+              : saveState === "saving"
+                ? "Salvando..."
+                : "Salvo"
+        }
         arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit} />}
         onPrint={() => window.print()}
-        onOpenDice={canEdit ? () => requestDiceRoll({ label: "Teste V20", characterId, characterName: character.name }) : undefined}
+        onOpenDice={
+          canEdit
+            ? () => requestDiceRoll({ label: "Teste V20", characterId, characterName: character.name })
+            : undefined
+        }
         mobileLabels={{ vitals: "Identidade", center: "Ficha", skills: "Vitais" }}
-        headerStatus={<>
-          {isStoryteller && members.length > 0 ? (
-            <label className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
-              <span>Dono:</span>
-              <select
-                value={character.userId}
-                onChange={(e) => {
-                  const nextUid = e.target.value;
-                  const targetMember = members.find((m) => m.uid === nextUid);
-                  queuePatch(
-                    {
-                      userId: nextUid,
-                      playerName: targetMember?.displayName ?? character.playerName,
-                    },
-                    true
-                  );
-                }}
-                className="bg-transparent font-medium text-[var(--text-primary)] focus:outline-none"
-              >
-                {members.map((m) => (
-                  <option key={m.uid} value={m.uid} className="bg-zinc-900">
-                    {m.displayName} {m.role === "storyteller" ? "(Mestre)" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {canEdit ? (
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="btn-danger inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
-            >
-              <Trash2 className="h-3.5 w-3.5" /> Excluir
-            </button>
-          ) : null}
-        </>}
-        leftColumn={
-        <section className="v20-panel grid min-w-0 content-start gap-3 rounded-lg bg-[var(--bg-surface)] p-3">
-          <div className="space-y-2.5">
-            {character.avatarUrl ? (
-              <img
-                src={character.avatarUrl}
-                alt={character.name}
-                className="aspect-square w-full max-w-[144px] mx-auto rounded-[var(--radius-card)] border border-[var(--border)] object-cover"
-              />
-            ) : (
-              <div className="relative flex aspect-square w-full max-w-[144px] mx-auto flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
-                <WodSymbol
-                  src={getClanSymbolSrc(character.clan)}
-                  alt={character.clan}
-                  className="relative h-20 w-20 text-[var(--accent-muted)] drop-shadow-[0_0_12px_rgba(201,162,77,0.35)]"
-                />
-                <span className="font-display relative mt-2 text-sm font-bold tracking-wide text-[var(--text-primary)]">
-                  {character.clan}
-                </span>
-                <span className="relative text-[11px] text-[var(--text-secondary)]">
-                  {character.generation}ª Geração
-                </span>
-              </div>
-            )}
-            {canEdit ? (
-              <ImageUpload
-                label=""
-                value={character.avatarUrl}
-                onChange={(url) => queuePatch({ avatarUrl: url }, true)}
-                placeholder="URL do retrato..."
-                aspect={1}
-              />
+        headerStatus={
+          <>
+            {isStoryteller && members.length > 0 ? (
+              <label className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
+                <span>Dono:</span>
+                <select
+                  value={character.userId}
+                  onChange={(e) => {
+                    const nextUid = e.target.value;
+                    const targetMember = members.find((m) => m.uid === nextUid);
+                    queuePatch(
+                      {
+                        userId: nextUid,
+                        playerName: targetMember?.displayName ?? character.playerName,
+                      },
+                      true,
+                    );
+                  }}
+                  className="bg-transparent font-medium text-[var(--text-primary)] focus:outline-none"
+                >
+                  {members.map((m) => (
+                    <option key={m.uid} value={m.uid} className="bg-zinc-900">
+                      {m.displayName} {m.role === "storyteller" ? "(Mestre)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
             ) : null}
-          </div>
-
-          <div className="grid min-w-0 grid-cols-2 gap-2 [&_input]:min-w-0 [&_select]:w-full">
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                Personagem (V20)
-              </label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={character.name}
-                onChange={(e) => queuePatch({ name: e.target.value })}
-                className="font-display w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                Jogador
-              </label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={character.playerName}
-                onChange={(e) => queuePatch({ playerName: e.target.value })}
-                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                Clã
-              </label>
-              <select
-                disabled={!canEdit}
-                value={character.clan}
-                onChange={(e) => queuePatch({ clan: e.target.value }, true)}
-                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="btn-danger inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
               >
-                {V20_CLANS.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name} ({c.nickname})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                Natureza
-              </label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={v20.nature}
-                onChange={(e) => updateV20({ nature: e.target.value })}
-                placeholder="Ex.: Sobrevivente, Juiz..."
-                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                Comportamento
-              </label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={v20.demeanor}
-                onChange={(e) => updateV20({ demeanor: e.target.value })}
-                placeholder="Ex.: Galante, Solitário..."
-                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
-              />
-            </div>
-
-            <div className="col-span-2 grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                  Geração
-                </label>
-                <input
-                  type="number"
-                  min={4}
-                  max={15}
-                  disabled={!canEdit}
-                  value={character.generation}
-                  onChange={(e) => handleGenerationChange(Number(e.target.value))}
-                  className="font-mono-num w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm font-bold text-[var(--accent-muted)]"
+                <Trash2 className="h-3.5 w-3.5" /> Excluir
+              </button>
+            ) : null}
+          </>
+        }
+        leftColumn={
+          <section className="v20-panel grid min-w-0 content-start gap-3 rounded-lg bg-[var(--bg-surface)] p-3">
+            <div className="flex items-center gap-3">
+              {character.avatarUrl ? (
+                <img
+                  src={character.avatarUrl}
+                  alt={character.name}
+                  className="aspect-square w-full max-w-[80px] mx-auto rounded-[var(--radius-card)] border border-[var(--border)] object-cover"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                  Senhor
-                </label>
-                <input
-                  type="text"
-                  disabled={!canEdit}
-                  value={character.sire}
-                  onChange={(e) => queuePatch({ sire: e.target.value })}
-                  className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm text-[var(--text-primary)]"
-                />
+              ) : (
+                <div className="relative flex aspect-square w-full max-w-[80px] mx-auto flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
+                  <WodSymbol
+                    src={getClanSymbolSrc(character.clan)}
+                    alt={character.clan}
+                    className="relative h-12 w-12 text-[var(--accent-muted)] drop-shadow-[0_0_12px_rgba(201,162,77,0.35)]"
+                  />
+                </div>
+              )}
+              <div className="min-w-0 wrap-anywhere">
+                <h2 className="font-display text-xl">{character.name}</h2>
+                <p>
+                  {character.clan} · {character.generation}ª geração
+                </p>
+                <p className="text-sm text-[var(--text-secondary)]">{character.playerName}</p>
               </div>
             </div>
+            <p>{character.concept}</p>
+            <dl className="space-y-2 text-sm">
+              {[
+                ["Natureza", v20.nature],
+                ["Comportamento", v20.demeanor],
+                ["Senhor", character.sire],
+                ["Fraqueza", v20.weakness || clanInfo?.weakness],
+              ].map(
+                ([label, text]) =>
+                  text && (
+                    <div key={label}>
+                      <dt className="font-semibold text-[var(--v20-gold)]">{label}</dt>
+                      <dd className="wrap-anywhere">{text}</dd>
+                    </div>
+                  ),
+              )}
+            </dl>
+            {canEdit && (
+              <details className="no-print">
+                <summary className="min-h-11 cursor-pointer py-3 font-semibold">Editar identidade</summary>
+                <ImageUpload
+                  label=""
+                  value={character.avatarUrl}
+                  onChange={(url) => queuePatch({ avatarUrl: url }, true)}
+                  placeholder="URL do retrato..."
+                  aspect={1}
+                />{" "}
+                <div className="grid min-w-0 grid-cols-2 gap-2 [&_input]:min-w-0 [&_select]:w-full">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                      Personagem (V20)
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!canEdit}
+                      value={character.name}
+                      onChange={(e) => queuePatch({ name: e.target.value })}
+                      className="font-display w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
+                    />
+                  </div>
 
-            <div className="space-y-1 col-span-2">
-              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
-                Conceito & Fraqueza do Clã
-              </label>
-              <div className="grid gap-2">
-                <input
-                  type="text"
-                  disabled={!canEdit}
-                  value={character.concept}
-                  onChange={(e) => queuePatch({ concept: e.target.value })}
-                  placeholder="Conceito do personagem..."
-                  className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
-                />
-                <input
-                  type="text"
-                  disabled={!canEdit}
-                  value={v20.weakness || clanInfo?.weakness || ""}
-                  onChange={(e) => updateV20({ weakness: e.target.value })}
-                  placeholder="Fraqueza de Clã..."
-                  className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-secondary)]"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                      Jogador
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!canEdit}
+                      value={character.playerName}
+                      onChange={(e) => queuePatch({ playerName: e.target.value })}
+                      className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                      Clã
+                    </label>
+                    <select
+                      disabled={!canEdit}
+                      value={character.clan}
+                      onChange={(e) => queuePatch({ clan: e.target.value }, true)}
+                      className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                    >
+                      {V20_CLANS.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name} ({c.nickname})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                      Natureza
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!canEdit}
+                      value={v20.nature}
+                      onChange={(e) => updateV20({ nature: e.target.value })}
+                      placeholder="Ex.: Sobrevivente, Juiz..."
+                      className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                      Comportamento
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!canEdit}
+                      value={v20.demeanor}
+                      onChange={(e) => updateV20({ demeanor: e.target.value })}
+                      placeholder="Ex.: Galante, Solitário..."
+                      className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                    />
+                  </div>
+
+                  <div className="col-span-2 grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                        Geração
+                      </label>
+                      <input
+                        type="number"
+                        min={4}
+                        max={15}
+                        disabled={!canEdit}
+                        value={character.generation}
+                        onChange={(e) => handleGenerationChange(Number(e.target.value))}
+                        className="font-mono-num w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm font-bold text-[var(--accent-muted)]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                        Senhor
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!canEdit}
+                        value={character.sire}
+                        onChange={(e) => queuePatch({ sire: e.target.value })}
+                        className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm text-[var(--text-primary)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 col-span-2">
+                    <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                      Conceito & Fraqueza do Clã
+                    </label>
+                    <div className="grid gap-2">
+                      <input
+                        type="text"
+                        disabled={!canEdit}
+                        value={character.concept}
+                        onChange={(e) => queuePatch({ concept: e.target.value })}
+                        placeholder="Conceito do personagem..."
+                        className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                      />
+                      <input
+                        type="text"
+                        disabled={!canEdit}
+                        value={v20.weakness || clanInfo?.weakness || ""}
+                        onChange={(e) => updateV20({ weakness: e.target.value })}
+                        placeholder="Fraqueza de Clã..."
+                        className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </details>
+            )}{" "}
+          </section>
         }
         rightColumn={
-        <section className="grid gap-3">
-          {/* Blood Pool */}
-          <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
-                <Droplet className="h-4 w-4" /> Parada de Sangue
-              </span>
-              <span className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
-                {v20.bloodPoolCurrent} / {v20.bloodPoolMax}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-1">
-              {Array.from({ length: Math.min(20, v20.bloodPoolMax) }, (_, idx) => {
-                const filled = idx < v20.bloodPoolCurrent;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={!canEdit}
-                    aria-pressed={filled}
-                    data-filled={filled ? "true" : "false"}
-                    onClick={() =>
-                      updateV20(
-                        { bloodPoolCurrent: idx + 1 === v20.bloodPoolCurrent ? idx : idx + 1 },
-                        true
-                      )
-                    }
-                    className="v20-blood-pip"
-                    title={`Ponto ${idx + 1}`}
-                  />
-                );
-              })}
-              {v20.bloodPoolMax > 20 ? (
-                <span className="text-[10px] text-[var(--text-muted)]">
-                  (+{v20.bloodPoolMax - 20} pts ancião)
+          <section className="grid gap-3">
+            {/* Blood Pool */}
+            <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-3">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
+                  <Droplet className="h-4 w-4" /> Parada de Sangue
                 </span>
-              ) : null}
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-              <span>
-                Máx/Turno: <strong className="text-red-300">{genRules.bloodPerTurn}</strong> · Traço Máx:{" "}
-                <strong className="text-[var(--text-primary)]">{genRules.maxTrait}</strong>
-              </span>
-              {canEdit ? (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => void handleAdjustV20("blood", -1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  >
-                    <Minus className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleAdjustV20("blood", 1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-red-800/70 bg-red-950/60 text-red-200"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          {/* 7 Health Levels */}
-          <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                <Heart className="h-4 w-4 text-red-400" /> Vitalidade (7 Níveis)
-              </span>
-              <span className="font-mono-num text-[11px] font-semibold text-amber-300">
-                {woundPenalty === null
-                  ? "INCAPACITADO"
-                  : woundPenalty === 0
-                    ? "Sem penalidade"
-                    : `Penalidade: ${woundPenalty}`}
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              <V20HealthTrack boxes={v20.healthBoxes} canEdit={canEdit} onCycle={handleCycleHealth} />
-            </div>
-          </div>
-
-          {/* Willpower, Humanity/Path, Virtues & XP */}
-          <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
-            <div>
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5 font-semibold text-[var(--v20-gold)]">
-                  <Shield className="h-3.5 w-3.5" /> Força de Vontade
-                </span>
-                <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
-                  Temp {v20.willpowerTemp} / Perm {v20.willpowerPerm}
+                <span className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
+                  {v20.bloodPoolCurrent} / {v20.bloodPoolMax}
                 </span>
               </div>
-              <div className="v20-willpower flex flex-wrap items-center justify-between gap-2">
-                <DotRating
-                  label="Permanente"
-                  value={v20.willpowerPerm}
-                  max={10}
-                  disabled={!canEdit}
-                  onChange={(val) =>
-                    updateV20(
-                      {
-                        willpowerPerm: Math.max(1, val),
-                        willpowerTemp: Math.min(v20.willpowerTemp, Math.max(1, val)),
-                      },
-                      true
-                    )
-                  }
-                />
+
+              <div className="flex flex-wrap gap-1">
+                {Array.from({ length: Math.min(20, v20.bloodPoolMax) }, (_, idx) => {
+                  const filled = idx < v20.bloodPoolCurrent;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={!canEdit}
+                      aria-pressed={filled}
+                      data-filled={filled ? "true" : "false"}
+                      onClick={() =>
+                        updateV20(
+                          { bloodPoolCurrent: idx + 1 === v20.bloodPoolCurrent ? idx : idx + 1 },
+                          true,
+                        )
+                      }
+                      className="v20-blood-pip"
+                      title={`Ponto ${idx + 1}`}
+                    />
+                  );
+                })}
+                {v20.bloodPoolMax > 20 ? (
+                  <span className="text-[10px] text-[var(--text-muted)]">
+                    (+{v20.bloodPoolMax - 20} pts ancião)
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                <span>
+                  Máx/Turno: <strong className="text-red-300">{genRules.bloodPerTurn}</strong> · Traço Máx:{" "}
+                  <strong className="text-[var(--text-primary)]">{genRules.maxTrait}</strong>
+                </span>
                 {canEdit ? (
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => void handleAdjustV20("willpowerTemp", -1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-xs"
+                      onClick={() => void handleAdjustV20("blood", -1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
                     >
-                      -
+                      <Minus className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleAdjustV20("willpowerTemp", 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--v20-gold)]/60 bg-[var(--v20-gold)]/10 text-xs text-[var(--v20-gold)]"
+                      onClick={() => void handleAdjustV20("blood", 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-red-800/70 bg-red-950/60 text-red-200"
                     >
-                      +
+                      <Plus className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 ) : null}
               </div>
             </div>
 
-            <div className="border-t border-[var(--border)] pt-2">
-              <div className="flex items-center justify-between gap-2">
-                <input
-                  type="text"
-                  disabled={!canEdit}
-                  value={v20.pathName}
-                  onChange={(e) => updateV20({ pathName: e.target.value })}
-                  className="w-36 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
-                />
-                <span className="font-mono-num text-xs font-bold text-amber-300">
-                  {v20.pathRating} / 10
+            {/* 7 Health Levels */}
+            <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-3">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                  <Heart className="h-4 w-4 text-red-400" /> Vitalidade (7 Níveis)
+                </span>
+                <span className="font-mono-num text-[11px] font-semibold text-amber-300">
+                  {woundPenalty === null
+                    ? "INCAPACITADO"
+                    : woundPenalty === 0
+                      ? "Sem penalidade"
+                      : `Penalidade: ${woundPenalty}`}
                 </span>
               </div>
-              <div className="mt-1.5 flex items-center justify-between gap-1">
-                <div className="grid min-w-0 grid-cols-5 gap-0.5">
-                  {Array.from({ length: 10 }, (_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() => updateV20({ pathRating: idx + 1 === v20.pathRating ? idx : idx + 1 }, true)}
-                      aria-label={`Definir ${v20.pathName} em ${idx + Number(idx + 1 !== v20.pathRating)}`}
-                      className="btn-ghost-glass grid min-h-11 min-w-11 place-items-center"
-                    >
-                      <span aria-hidden="true" className={cn(
-                        "h-3.5 w-3.5 rounded-full border",
-                        idx < v20.pathRating
-                          ? "border-amber-400 bg-amber-500"
-                          : "border-[var(--border)] bg-[var(--bg-surface)]"
-                      )} />
-                    </button>
-                  ))}
-                </div>
+
+              <div className="space-y-1">
+                <V20HealthTrack boxes={v20.healthBoxes} canEdit={canEdit} onCycle={handleCycleHealth} />
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 text-xs">
-              <span className="flex items-center gap-1 text-amber-300">
-                <Sparkles className="h-3.5 w-3.5" /> XP Livre:
-              </span>
-              <input
-                type="number"
-                min={0}
-                disabled={!canEdit}
-                value={character.xpCurrent}
-                onChange={(e) =>
-                  queuePatch({ xpCurrent: Math.max(0, Number(e.target.value) || 0) })
-                }
-                className="font-mono-num w-20 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-right text-xs font-bold text-amber-300"
-              />
-            </div>
-          </div>
-        </section>
-        }
-        centerColumn={
-          <div className="@container space-y-3">
-        {/* Tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
-          <V20TabBtn
-            active={activeTab === "traits"}
-            onClick={() => setActiveTab("traits")}
-            icon={Flame}
-            label="Atributos, Habilidades & Virtudes"
-          />
-          <V20TabBtn
-            active={activeTab === "disciplines"}
-            onClick={() => setActiveTab("disciplines")}
-            icon={Droplet}
-            label={`Disciplinas & Antecedentes (${character.disciplines.length + v20.backgrounds.length})`}
-          />
-          <V20TabBtn
-            active={activeTab === "merits"}
-            onClick={() => setActiveTab("merits")}
-            icon={Backpack}
-            label="Qualidades, Defeitos & Notas"
-          />
-          {isStoryteller ? (
-            <V20TabBtn
-              active={activeTab === "secrets"}
-              onClick={() => setActiveTab("secrets")}
-              icon={Lock}
-              label="Segredos do Mestre"
-            />
-          ) : null}
-        </div>
-
-        {/* Tab: Attributes, 30 Abilities & Virtues */}
-        {activeTab === "traits" ? (
-          <div className="space-y-6">
-            <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-              {(["physical", "social", "mental"] as const).map((cat) => (
-                <div
-                  key={cat}
-                  className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
-                >
-                  <h3 className="font-display text-sm font-semibold text-[var(--accent-muted)] uppercase">
-                    {cat === "physical" ? "Físicos" : cat === "social" ? "Sociais" : "Mentais"}
-                  </h3>
-                  {V20_ATTRIBUTES.filter((a) => a.category === cat).map((attr) => (
-                    <div key={attr.key} className="flex min-w-0 items-center justify-between gap-2">
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--text-primary)]">
-                        {attr.label}
-                      </span>
-                      <DotRating
-                        label={attr.label}
-                        value={v20.attributes[attr.key]}
-                        max={Math.max(5, genRules.maxTrait)}
-                        disabled={!canEdit}
-                        onChange={(val) =>
-                          updateV20(
-                            {
-                              attributes: {
-                                ...v20.attributes,
-                                [attr.key]: val,
-                              },
-                            },
-                            true
-                          )
-                        }
-                      />
-                    </div>
-                  ))}
+            {/* Willpower, Humanity/Path, Virtues & XP */}
+            <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-3">
+              <div>
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1.5 font-semibold text-[var(--v20-gold)]">
+                    <Shield className="h-3.5 w-3.5" /> Força de Vontade
+                  </span>
+                  <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+                    Temp {v20.willpowerTemp} / Perm {v20.willpowerPerm}
+                  </span>
                 </div>
-              ))}
-            </div>
-
-            <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-              {(
-                [
-                  { cat: "talents", title: "Talentos (10)" },
-                  { cat: "skills", title: "Perícias (10)" },
-                  { cat: "knowledges", title: "Conhecimentos (10)" },
-                ] as const
-              ).map(({ cat, title }) => (
-                <div
-                  key={cat}
-                  className="min-w-0 space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
-                >
-                  <h3 className="font-display text-sm font-semibold text-[var(--text-primary)] uppercase">
-                    {title}
-                  </h3>
-                  {V20_ABILITIES.filter((ab) => ab.category === cat).map((ab) => (
-                    <div key={ab.key} className="flex min-w-0 items-center gap-1.5">
+                <div className="v20-willpower flex flex-wrap items-center justify-between gap-2">
+                  <DotRating
+                    label="Permanente"
+                    value={v20.willpowerPerm}
+                    max={10}
+                    disabled={!canEdit}
+                    onChange={(val) =>
+                      updateV20(
+                        {
+                          willpowerPerm: Math.max(1, val),
+                          willpowerTemp: Math.min(v20.willpowerTemp, Math.max(1, val)),
+                        },
+                        true,
+                      )
+                    }
+                  />
+                  {canEdit ? (
+                    <div className="flex items-center gap-1">
                       <button
+                        type="button"
+                        onClick={() => void handleAdjustV20("willpowerTemp", -1)}
+                        className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-xs"
+                      >
+                        -
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleAdjustV20("willpowerTemp", 1)}
+                        className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--v20-gold)]/60 bg-[var(--v20-gold)]/10 text-xs text-[var(--v20-gold)]"
+                      >
+                        +
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="border-t border-[var(--border)] pt-2">
+                <div className="flex items-center justify-between gap-2">
+                  <input
+                    type="text"
+                    disabled={!canEdit}
+                    value={v20.pathName}
+                    onChange={(e) => updateV20({ pathName: e.target.value })}
+                    className="w-36 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
+                  />
+                  <span className="font-mono-num text-xs font-bold text-amber-300">
+                    {v20.pathRating} / 10
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-1">
+                  <div className="grid min-w-0 grid-cols-5 gap-0.5">
+                    {Array.from({ length: 10 }, (_, idx) => (
+                      <button
+                        key={idx}
                         type="button"
                         disabled={!canEdit}
                         onClick={() =>
-                          requestDiceRoll({
-                            label: ab.label,
-                            characterId,
-                            skillKey: ab.key,
-                          })
+                          updateV20({ pathRating: idx + 1 === v20.pathRating ? idx : idx + 1 }, true)
                         }
-                        title={`Preparar teste de ${ab.label}`}
-                        className="no-print shrink-0 rounded p-1 text-[var(--text-muted)] transition hover:bg-white/5 hover:text-[var(--accent-muted)]"
+                        aria-label={`Definir ${v20.pathName} em ${idx + Number(idx + 1 !== v20.pathRating)}`}
+                        className="btn-ghost-glass grid min-h-11 min-w-11 place-items-center"
                       >
-                        <Dices className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--text-primary)]">
-                        {ab.label}
-                      </span>
-                      <div className="shrink-0">
-                        <DotRating
-                          label={ab.label}
-                          value={v20.abilities[ab.key] ?? 0}
-                          max={Math.max(5, genRules.maxTrait)}
-                          disabled={!canEdit}
-                          onChange={(val) =>
-                            updateV20(
-                              {
-                                abilities: {
-                                  ...v20.abilities,
-                                  [ab.key]: val,
-                                },
-                              },
-                              true
-                            )
-                          }
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "h-3.5 w-3.5 rounded-full border",
+                            idx < v20.pathRating
+                              ? "border-amber-400 bg-amber-500"
+                              : "border-[var(--border)] bg-[var(--bg-surface)]",
+                          )}
                         />
-                      </div>
-                    </div>
-                  ))}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
-
-            {/* Virtues */}
-            <div className="grid gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4 @xl:grid-cols-3">
-              <div className="space-y-1.5">
-                <select
-                  disabled={!canEdit}
-                  value={v20.virtues.conscienceLabel}
-                  onChange={(e) =>
-                    updateV20(
-                      {
-                        virtues: {
-                          ...v20.virtues,
-                          conscienceLabel: e.target.value as "Consciência" | "Convicção",
-                        },
-                      },
-                      true
-                    )
-                  }
-                  className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
-                >
-                  <option value="Consciência">Consciência</option>
-                  <option value="Convicção">Convicção</option>
-                </select>
-                <DotRating
-                  label="Nível"
-                  value={v20.virtues.conscience}
-                  max={5}
-                  disabled={!canEdit}
-                  onChange={(val) =>
-                    updateV20({ virtues: { ...v20.virtues, conscience: val } }, true)
-                  }
-                />
               </div>
 
-              <div className="space-y-1.5">
-                <select
-                  disabled={!canEdit}
-                  value={v20.virtues.selfControlLabel}
-                  onChange={(e) =>
-                    updateV20(
-                      {
-                        virtues: {
-                          ...v20.virtues,
-                          selfControlLabel: e.target.value as "Autocontrole" | "Instinto",
-                        },
-                      },
-                      true
-                    )
-                  }
-                  className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
-                >
-                  <option value="Autocontrole">Autocontrole</option>
-                  <option value="Instinto">Instinto</option>
-                </select>
-                <DotRating
-                  label="Nível"
-                  value={v20.virtues.selfControl}
-                  max={5}
-                  disabled={!canEdit}
-                  onChange={(val) =>
-                    updateV20({ virtues: { ...v20.virtues, selfControl: val } }, true)
-                  }
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="inline-block text-xs font-semibold text-[var(--text-primary)]">
-                  Coragem
+              <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 text-xs">
+                <span className="flex items-center gap-1 text-amber-300">
+                  <Sparkles className="h-3.5 w-3.5" /> XP Livre:
                 </span>
-                <DotRating
-                  label="Nível"
-                  value={v20.virtues.courage}
-                  max={5}
+                <input
+                  type="number"
+                  min={0}
                   disabled={!canEdit}
-                  onChange={(val) =>
-                    updateV20({ virtues: { ...v20.virtues, courage: val } }, true)
-                  }
+                  value={character.xpCurrent}
+                  onChange={(e) => queuePatch({ xpCurrent: Math.max(0, Number(e.target.value) || 0) })}
+                  className="font-mono-num w-20 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-right text-xs font-bold text-amber-300"
                 />
               </div>
             </div>
-          </div>
-        ) : null}
-
-        {/* Tab: Disciplines & Backgrounds */}
-        {activeTab === "disciplines" ? (
-          <div className="grid gap-6 @2xl:grid-cols-2">
-            {/* Disciplines */}
-            <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
-              <div className="flex items-center justify-between">
-                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
-                  Disciplinas V20
-                </h4>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const existingNames = new Set(character.disciplines.map((d) => d.name.toLowerCase()));
-                      const nextName =
-                        clanInfo?.disciplines.find((d) => d !== "Livre" && !existingNames.has(d.toLowerCase())) ??
-                        V20_DISCIPLINES.find((d) => !existingNames.has(d.toLowerCase())) ??
-                        V20_DISCIPLINES[0];
-                      const nextDisc: Discipline = {
-                        id: makeId(),
-                        name: nextName,
-                        level: 1,
-                        powers: [],
-                      };
-                      queuePatch({ disciplines: [...character.disciplines, nextDisc] }, true);
-                    }}
-                    className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Disciplina
-                  </button>
-                ) : null}
-              </div>
-
-              <datalist id="v20-disciplines-list">
-                {V20_DISCIPLINES.map((d) => (
-                  <option key={d} value={d} />
-                ))}
-              </datalist>
-
-              {character.disciplines.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)]">Nenhuma disciplina adicionada.</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {character.disciplines.map((disc) => {
-                    const catalogPowers = getV20PowersByDiscipline(disc.name, disc.level);
-                    return (
-                      <div
-                        key={disc.id}
-                        className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
-                      >
-                        <div className="flex items-center gap-2">
-                          <WodSymbol
-                            src={getDisciplineSymbolSrc(disc.name)}
-                            alt={disc.name}
-                            className="h-5 w-5 text-[var(--accent-muted)]"
-                          />
-                          <input
-                            type="text"
-                            list="v20-disciplines-list"
-                            disabled={!canEdit}
-                            value={disc.name}
-                            onChange={(e) =>
-                              queuePatch({
-                                disciplines: character.disciplines.map((d) =>
-                                  d.id === disc.id ? { ...d, name: e.target.value } : d
-                                ),
-                              })
-                            }
-                            className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]"
-                          />
+          </section>
+        }
+        centerColumn={
+          <div className="@container space-y-3">
+            {/* Tabs */}
+            <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
+              <V20TabBtn
+                active={activeTab === "traits"}
+                onClick={() => setActiveTab("traits")}
+                icon={Flame}
+                label="Traços"
+              />
+              <V20TabBtn
+                active={activeTab === "disciplines"}
+                onClick={() => setActiveTab("disciplines")}
+                icon={Droplet}
+                label={`Dons e laços (${character.disciplines.length + v20.backgrounds.length})`}
+              />
+              <V20TabBtn
+                active={activeTab === "merits"}
+                onClick={() => setActiveTab("merits")}
+                icon={Backpack}
+                label="Dossiê"
+              />
+              {isStoryteller ? (
+                <V20TabBtn
+                  active={activeTab === "secrets"}
+                  onClick={() => setActiveTab("secrets")}
+                  icon={Lock}
+                  label="Segredos"
+                />
+              ) : null}
+            </div>
+            <div className={activeTab === "traits" ? "min-w-0" : "hidden print:block"}>
+              {" "}
+              <div className="space-y-3">
+                <div className="v20-attributes grid gap-2">
+                  {(["physical", "social", "mental"] as const).map((cat) => (
+                    <div
+                      key={cat}
+                      className="space-y-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-2"
+                    >
+                      <h3 className="font-display text-sm font-semibold text-[var(--accent-muted)] uppercase">
+                        {cat === "physical" ? "Físicos" : cat === "social" ? "Sociais" : "Mentais"}
+                      </h3>
+                      {V20_ATTRIBUTES.filter((a) => a.category === cat).map((attr) => (
+                        <div key={attr.key} className="flex min-w-0 items-center justify-between gap-2">
+                          <span className="min-w-0 flex-1 wrap-anywhere text-sm font-medium text-[var(--text-primary)]">
+                            {attr.label}
+                          </span>
                           <DotRating
-                            label=""
-                            value={disc.level}
-                            max={5}
+                            label={attr.label}
+                            value={v20.attributes[attr.key]}
+                            max={Math.max(5, genRules.maxTrait)}
                             disabled={!canEdit}
-                            onChange={(lvl) =>
-                              queuePatch(
+                            onChange={(val) =>
+                              updateV20(
                                 {
-                                  disciplines: character.disciplines.map((d) =>
-                                    d.id === disc.id ? { ...d, level: lvl } : d
-                                  ),
+                                  attributes: {
+                                    ...v20.attributes,
+                                    [attr.key]: val,
+                                  },
                                 },
-                                true
+                                true,
                               )
                             }
                           />
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+
+                <SheetTabs
+                  name="Habilidades e virtudes"
+                  pages={[
+                    ...(["talents", "skills", "knowledges"] as const).map((cat, i) => ({
+                      id: cat,
+                      label: ["Talentos", "Perícias", "Conhecimentos"][i],
+                      content: (
+                        <div className="grid gap-x-4 @min-[34rem]:grid-cols-2">
+                          {V20_ABILITIES.filter((ab) => ab.category === cat).map((ab) => (
+                            <div
+                              key={ab.key}
+                              className="flex min-w-0 items-center gap-1.5 border-b border-[var(--border)] py-1"
+                            >
+                              <button
+                                type="button"
+                                disabled={!canEdit}
+                                onClick={() =>
+                                  requestDiceRoll({
+                                    label: ab.label,
+                                    characterId,
+                                    skillKey: ab.key,
+                                  })
+                                }
+                                title={`Preparar teste de ${ab.label}`}
+                                className="no-print min-h-11 min-w-11 grid place-items-center shrink-0 rounded text-[var(--text-muted)] transition hover:bg-white/5 hover:text-[var(--accent-muted)]"
+                              >
+                                <Dices className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="min-w-0 flex-1 wrap-anywhere text-sm font-medium text-[var(--text-primary)]">
+                                {ab.label}
+                              </span>
+                              <div className="shrink-0">
+                                <DotRating
+                                  label={ab.label}
+                                  value={v20.abilities[ab.key] ?? 0}
+                                  max={Math.max(5, genRules.maxTrait)}
+                                  disabled={!canEdit}
+                                  onChange={(val) =>
+                                    updateV20(
+                                      {
+                                        abilities: {
+                                          ...v20.abilities,
+                                          [ab.key]: val,
+                                        },
+                                      },
+                                      true,
+                                    )
+                                  }
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ),
+                    })),
+                    {
+                      id: "virtues",
+                      label: "Virtudes",
+                      content: (
+                        <div className="grid gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4 @xl:grid-cols-3">
+                          <div className="space-y-1.5">
+                            <select
+                              disabled={!canEdit}
+                              value={v20.virtues.conscienceLabel}
+                              onChange={(e) =>
+                                updateV20(
+                                  {
+                                    virtues: {
+                                      ...v20.virtues,
+                                      conscienceLabel: e.target.value as "Consciência" | "Convicção",
+                                    },
+                                  },
+                                  true,
+                                )
+                              }
+                              className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
+                            >
+                              <option value="Consciência">Consciência</option>
+                              <option value="Convicção">Convicção</option>
+                            </select>
+                            <DotRating
+                              label="Nível"
+                              value={v20.virtues.conscience}
+                              max={5}
+                              disabled={!canEdit}
+                              onChange={(val) =>
+                                updateV20({ virtues: { ...v20.virtues, conscience: val } }, true)
+                              }
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <select
+                              disabled={!canEdit}
+                              value={v20.virtues.selfControlLabel}
+                              onChange={(e) =>
+                                updateV20(
+                                  {
+                                    virtues: {
+                                      ...v20.virtues,
+                                      selfControlLabel: e.target.value as "Autocontrole" | "Instinto",
+                                    },
+                                  },
+                                  true,
+                                )
+                              }
+                              className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
+                            >
+                              <option value="Autocontrole">Autocontrole</option>
+                              <option value="Instinto">Instinto</option>
+                            </select>
+                            <DotRating
+                              label="Nível"
+                              value={v20.virtues.selfControl}
+                              max={5}
+                              disabled={!canEdit}
+                              onChange={(val) =>
+                                updateV20({ virtues: { ...v20.virtues, selfControl: val } }, true)
+                              }
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <span className="inline-block text-xs font-semibold text-[var(--text-primary)]">
+                              Coragem
+                            </span>
+                            <DotRating
+                              label="Nível"
+                              value={v20.virtues.courage}
+                              max={5}
+                              disabled={!canEdit}
+                              onChange={(val) =>
+                                updateV20({ virtues: { ...v20.virtues, courage: val } }, true)
+                              }
+                            />
+                          </div>
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            </div>
+            <div className={activeTab === "disciplines" ? "min-w-0" : "hidden print:block"}>
+              <SheetTabs
+                name="Dons e laços"
+                pages={[
+                  {
+                    id: "disc",
+                    label: "Disciplinas",
+                    count: character.disciplines.length,
+                    content: (
+                      <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                            Disciplinas V20
+                          </h4>
                           {canEdit ? (
                             <button
                               type="button"
-                              onClick={() =>
-                                queuePatch(
-                                  {
-                                    disciplines: character.disciplines.filter((d) => d.id !== disc.id),
-                                  },
-                                  true
-                                )
-                              }
-                              className="text-[var(--text-muted)] hover:text-red-400"
+                              onClick={() => {
+                                const existingNames = new Set(
+                                  character.disciplines.map((d) => d.name.toLowerCase()),
+                                );
+                                const nextName =
+                                  clanInfo?.disciplines.find(
+                                    (d) => d !== "Livre" && !existingNames.has(d.toLowerCase()),
+                                  ) ??
+                                  V20_DISCIPLINES.find((d) => !existingNames.has(d.toLowerCase())) ??
+                                  V20_DISCIPLINES[0];
+                                const nextDisc: Discipline = {
+                                  id: makeId(),
+                                  name: nextName,
+                                  level: 1,
+                                  powers: [],
+                                };
+                                queuePatch({ disciplines: [...character.disciplines, nextDisc] }, true);
+                              }}
+                              className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Plus className="h-3.5 w-3.5" /> Disciplina
                             </button>
                           ) : null}
                         </div>
 
-                        {(disc.powers?.length ?? 0) > 0 ? (
-                          <div className="space-y-1.5 border-t border-[var(--border)] pt-2">
-                            {disc.powers.map((pow) => (
-                              <PowerAccordionRow
-                                key={pow.id}
-                                level={pow.level}
-                                name={pow.name}
-                                cost={pow.cost}
-                                dicePool={pow.dicePool}
-                                description={pow.description}
-                                isEditMode={canEdit}
-                                onRemove={() =>
-                                  queuePatch(
-                                    {
-                                      disciplines: character.disciplines.map((d) =>
-                                        d.id === disc.id
-                                          ? {
-                                              ...d,
-                                              powers: d.powers.filter((p) => p.id !== pow.id),
-                                            }
-                                          : d
-                                      ),
-                                    },
-                                    true
-                                  )
-                                }
-                              />
-                            ))}
+                        <datalist id="v20-disciplines-list">
+                          {V20_DISCIPLINES.map((d) => (
+                            <option key={d} value={d} />
+                          ))}
+                        </datalist>
+
+                        {character.disciplines.length === 0 ? (
+                          <p className="text-xs text-[var(--text-muted)]">Nenhuma disciplina adicionada.</p>
+                        ) : (
+                          <div className="space-y-2.5">
+                            {character.disciplines.map((disc) => {
+                              const catalogPowers = getV20PowersByDiscipline(disc.name, disc.level);
+                              return (
+                                <div
+                                  key={disc.id}
+                                  className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <WodSymbol
+                                      src={getDisciplineSymbolSrc(disc.name)}
+                                      alt={disc.name}
+                                      className="h-5 w-5 text-[var(--accent-muted)]"
+                                    />
+                                    <input
+                                      type="text"
+                                      list="v20-disciplines-list"
+                                      disabled={!canEdit}
+                                      value={disc.name}
+                                      onChange={(e) =>
+                                        queuePatch({
+                                          disciplines: character.disciplines.map((d) =>
+                                            d.id === disc.id ? { ...d, name: e.target.value } : d,
+                                          ),
+                                        })
+                                      }
+                                      className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]"
+                                    />
+                                    <DotRating
+                                      label=""
+                                      value={disc.level}
+                                      max={5}
+                                      disabled={!canEdit}
+                                      onChange={(lvl) =>
+                                        queuePatch(
+                                          {
+                                            disciplines: character.disciplines.map((d) =>
+                                              d.id === disc.id ? { ...d, level: lvl } : d,
+                                            ),
+                                          },
+                                          true,
+                                        )
+                                      }
+                                    />
+                                    {canEdit ? (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          queuePatch(
+                                            {
+                                              disciplines: character.disciplines.filter(
+                                                (d) => d.id !== disc.id,
+                                              ),
+                                            },
+                                            true,
+                                          )
+                                        }
+                                        className="text-[var(--text-muted)] hover:text-red-400"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    ) : null}
+                                  </div>
+
+                                  {(disc.powers?.length ?? 0) > 0 ? (
+                                    <div className="space-y-1.5 border-t border-[var(--border)] pt-2">
+                                      {disc.powers.map((pow) => (
+                                        <PowerAccordionRow
+                                          key={pow.id}
+                                          level={pow.level}
+                                          name={pow.name}
+                                          cost={pow.cost}
+                                          dicePool={pow.dicePool}
+                                          description={pow.description}
+                                          isEditMode={canEdit}
+                                          onRemove={() =>
+                                            queuePatch(
+                                              {
+                                                disciplines: character.disciplines.map((d) =>
+                                                  d.id === disc.id
+                                                    ? {
+                                                        ...d,
+                                                        powers: d.powers.filter((p) => p.id !== pow.id),
+                                                      }
+                                                    : d,
+                                                ),
+                                              },
+                                              true,
+                                            )
+                                          }
+                                        />
+                                      ))}
+                                    </div>
+                                  ) : null}
+
+                                  {canEdit && catalogPowers.length > 0 ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setCompendium({
+                                          open: true,
+                                          mode: "powers",
+                                          initialDiscipline: disc.name,
+                                          maxLevel: disc.level,
+                                        })
+                                      }
+                                      className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                                    >
+                                      <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+                                      Compêndio de {disc.name}
+                                    </button>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
                           </div>
-                        ) : null}
-
-                        {canEdit && catalogPowers.length > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCompendium({
-                                open: true,
-                                mode: "powers",
-                                initialDiscipline: disc.name,
-                                maxLevel: disc.level,
-                              })
-                            }
-                            className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
-                          >
-                            <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
-                            Compêndio de {disc.name}
-                          </button>
-                        ) : null}
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Backgrounds */}
-            <V20TraitListBox
-              title="Antecedentes"
-              suggestions={V20_BACKGROUNDS}
-              items={v20.backgrounds}
-              canEdit={canEdit}
-              emptyText="Nenhum antecedente registrado."
-              defaultName="Contatos"
-              onChange={(items) => updateV20({ backgrounds: items }, true)}
-            />
-          </div>
-        ) : null}
-
-        {/* Tab: Merits, Flaws & Notes */}
-        {activeTab === "merits" ? (
-          <div className="grid gap-6 @2xl:grid-cols-2">
-            <div className="space-y-4">
-              <V20TraitListBox
-                title="Qualidades"
-                suggestions={V20_MERITS_CATALOG.map((m) => m.name)}
-                items={v20.merits}
-                canEdit={canEdit}
-                emptyText="Nenhuma qualidade registrada."
-                defaultName="Sentidos Aguçados"
-                onChange={(items) => updateV20({ merits: items }, true)}
-              />
-              <V20TraitListBox
-                title="Defeitos"
-                suggestions={V20_FLAWS_CATALOG.map((f) => f.name)}
-                items={v20.flaws}
-                canEdit={canEdit}
-                emptyText="Nenhum defeito registrado."
-                defaultName="Presa Exclusiva"
-                onChange={(items) => updateV20({ flaws: items }, true)}
+                    ),
+                  },
+                  {
+                    id: "bg",
+                    label: "Antecedentes",
+                    count: v20.backgrounds.length,
+                    content: (
+                      <V20TraitListBox
+                        title="Antecedentes"
+                        suggestions={V20_BACKGROUNDS}
+                        items={v20.backgrounds}
+                        canEdit={canEdit}
+                        emptyText="Nenhum antecedente registrado."
+                        defaultName="Contatos"
+                        onChange={(items) => updateV20({ backgrounds: items }, true)}
+                      />
+                    ),
+                  },
+                ]}
               />
             </div>
-
-            <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
-              <div className="flex items-center gap-2">
-                <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
-                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
-                  Histórico, Equipamentos & Notas do Personagem
-                </h4>
-              </div>
-              <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
-              <textarea
-                rows={12}
-                disabled={!canEdit}
-                value={character.personalNotes}
-                onChange={(e) => queuePatch({ personalNotes: e.target.value })}
-                placeholder="Refúgio, contatos, aliados mortais, história pessoal..."
-                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)]"
+            <div className={activeTab === "merits" ? "min-w-0" : "hidden print:block"}>
+              <SheetTabs
+                name="Dossiê"
+                pages={[
+                  {
+                    id: "merits",
+                    label: "Qualidades",
+                    count: v20.merits.length,
+                    content: (
+                      <V20TraitListBox
+                        title="Qualidades"
+                        suggestions={V20_MERITS_CATALOG.map((m) => m.name)}
+                        items={v20.merits}
+                        canEdit={canEdit}
+                        emptyText="Nenhuma qualidade registrada."
+                        defaultName="Sentidos Aguçados"
+                        onChange={(items) => updateV20({ merits: items }, true)}
+                      />
+                    ),
+                  },
+                  {
+                    id: "flaws",
+                    label: "Defeitos",
+                    count: v20.flaws.length,
+                    content: (
+                      <V20TraitListBox
+                        title="Defeitos"
+                        suggestions={V20_FLAWS_CATALOG.map((f) => f.name)}
+                        items={v20.flaws}
+                        canEdit={canEdit}
+                        emptyText="Nenhum defeito registrado."
+                        defaultName="Presa Exclusiva"
+                        onChange={(items) => updateV20({ flaws: items }, true)}
+                      />
+                    ),
+                  },
+                  {
+                    id: "notes",
+                    label: "História",
+                    content: (
+                      <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+                        <div className="flex items-center gap-2">
+                          <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
+                          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                            Histórico, Equipamentos & Notas do Personagem
+                          </h4>
+                        </div>
+                        <InventoryArsenal characterId={characterId} canEdit={canEdit} />
+                        <textarea
+                          rows={12}
+                          disabled={!canEdit}
+                          value={character.personalNotes}
+                          onChange={(e) => queuePatch({ personalNotes: e.target.value })}
+                          placeholder="Refúgio, contatos, aliados mortais, história pessoal..."
+                          className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)]"
+                        />
+                      </div>
+                    ),
+                  },
+                ]}
               />
             </div>
-          </div>
-        ) : null}
-
-        {activeTab === "secrets" && isStoryteller ? (
-          <SecretNotesPanel
-            campaignId={campaign.id}
-            entityType="character"
-            entityId={character.id}
-            entityTitle={character.name}
-          />
-        ) : null}
+            {activeTab === "secrets" && isStoryteller ? (
+              <SecretNotesPanel
+                campaignId={campaign.id}
+                entityType="character"
+                entityId={character.id}
+                entityTitle={character.name}
+              />
+            ) : null}
           </div>
         }
       />
@@ -1165,7 +1255,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         canEdit={canEdit}
         onAddPower={(pow) => {
           const existing = character.disciplines.find(
-            (d) => d.name.toLowerCase() === pow.discipline.toLowerCase()
+            (d) => d.name.toLowerCase() === pow.discipline.toLowerCase(),
           );
           const newPower = {
             id: makeId(),
@@ -1179,12 +1269,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             queuePatch(
               {
                 disciplines: character.disciplines.map((d) =>
-                  d.id === existing.id
-                    ? { ...d, powers: [...(d.powers ?? []), newPower] }
-                    : d
+                  d.id === existing.id ? { ...d, powers: [...(d.powers ?? []), newPower] } : d,
                 ),
               },
-              true
+              true,
             );
           } else {
             queuePatch(
@@ -1199,7 +1287,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   },
                 ],
               },
-              true
+              true,
             );
           }
           pushToast({ title: `${pow.name} adicionado`, variant: "success" });
@@ -1240,11 +1328,12 @@ function V20TabBtn({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-semibold transition",
+        "inline-flex min-h-11 flex-auto justify-center whitespace-nowrap items-center gap-2 rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-semibold transition",
         active
           ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-          : "border-transparent bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          : "border-transparent bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]",
       )}
     >
       <Icon className="h-3.5 w-3.5" />
@@ -1274,9 +1363,7 @@ function V20TraitListBox({
   return (
     <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
       <div className="flex items-center justify-between">
-        <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
-          {title}
-        </h4>
+        <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">{title}</h4>
         {canEdit ? (
           <button
             type="button"
@@ -1284,7 +1371,9 @@ function V20TraitListBox({
               const existingNames = new Set(items.map((it) => it.name.toLowerCase()));
               const nextName =
                 suggestions?.find((s) => !existingNames.has(s.toLowerCase())) ??
-                (existingNames.has(defaultName.toLowerCase()) ? `${defaultName} ${items.length + 1}` : defaultName);
+                (existingNames.has(defaultName.toLowerCase())
+                  ? `${defaultName} ${items.length + 1}`
+                  : defaultName);
               onChange([...items, { id: makeId(), name: nextName, rating: 1, notes: "" }]);
             }}
             className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
@@ -1317,11 +1406,7 @@ function V20TraitListBox({
                 disabled={!canEdit}
                 value={item.name}
                 onChange={(e) =>
-                  onChange(
-                    items.map((it) =>
-                      it.id === item.id ? { ...it, name: e.target.value } : it
-                    )
-                  )
+                  onChange(items.map((it) => (it.id === item.id ? { ...it, name: e.target.value } : it)))
                 }
                 className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
               />
@@ -1336,8 +1421,8 @@ function V20TraitListBox({
                     items.map((it) =>
                       it.id === item.id
                         ? { ...it, rating: Math.max(0, Math.min(7, Number(e.target.value) || 0)) }
-                        : it
-                    )
+                        : it,
+                    ),
                   )
                 }
                 className="font-mono-num w-14 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-center text-xs font-bold text-[var(--accent-muted)]"

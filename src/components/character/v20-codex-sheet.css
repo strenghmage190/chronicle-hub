@@ -104,3 +104,21 @@
     display: none !important;
   }
 }
+
+.v20-codex-sheet .v20-attributes > div {
+  display: grid;
+  gap: .5rem;
+  align-items: center;
+}
+@container (min-width: 32rem) {
+  .v20-codex-sheet .v20-attributes > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .v20-codex-sheet .v20-attributes h3 { grid-column: 1/-1; }
+  .v20-codex-sheet .v20-attributes > div > div { flex-direction: column; }
+}
+.v20-codex-sheet .sheet-index button[aria-pressed="true"] {
+  background: linear-gradient(125deg, #163d34, #0e2826);
+  border-color: var(--v20-gold);
+  color: #f6e3c4;
+}

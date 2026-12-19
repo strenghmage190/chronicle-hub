@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetScope } from "./shared/SheetTabs";
 import { useEffect, useState } from "react";
 import { SheetPrivacy } from "./SheetPrivacy";
 import { subscribeCharacter, setCharacterPrivacy } from "@/lib/firebase/characters";
@@ -53,7 +54,7 @@ const GenericCharacterSheet = dynamic(
 export function SystemCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, member, isStoryteller } = useCampaign();
   const scope = JSON.stringify([campaign.id, campaign.system, characterId, member.uid, isStoryteller]);
-  return <ScopedSheet key={scope} characterId={characterId} />;
+  return <SheetScope.Provider key={scope} value={scope}><ScopedSheet characterId={characterId} /></SheetScope.Provider>;
 }
 
 function ScopedSheet({characterId}:{characterId:string}) {
