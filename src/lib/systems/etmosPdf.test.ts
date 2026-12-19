@@ -29,6 +29,29 @@ describe("etmosPdf", () => {
     expect(sanitizePdfText("“Grimório” — 1º Ano • Nível 3")).toBe("“Grimório” — 1º Ano • Nível 3");
   });
 
+  it("permite editar, desmarcar e reabrir as duas páginas sem perder os dados", async () => {
+    const data = { ...initialEtmos(), age: "16", Físico: 13, actions: ["Ev Invocar"], valuePosition: "0" };
+    const doc = await PDFDocument.load(await fillEtmosPdf(templateBytes, { name: "Ariel", data }));
+    const form = doc.getForm();
+    expect(form.getTextField("characterName").getText()).toBe("Ariel");
+    expect(form.getTextField("effort").getText()).toBe("0");
+    expect(form.getTextField("growthPhysical_3").getText()).toBe("3");
+    expect(form.getRadioGroup("valuePosition").getSelected()).toBe("0");
+    expect(form.getCheckBox("corpo_1").isChecked()).toBe(true);
+    expect(form.getCheckBox("grimorio_EV").isChecked()).toBe(true);
+    for (const code of Object.keys(GRIMOIRE_CHECKBOXES))
+      expect(form.getCheckBox("grimorio_" + code)).toBeDefined();
+    form.getTextField("age").setText("17");
+    form.getTextField("future").setText("Aprender magia\nViajar");
+    form.getCheckBox("grimorio_EV").uncheck();
+    form.getRadioGroup("valuePosition").select("4");
+    const saved = (await PDFDocument.load(await doc.save())).getForm();
+    expect(saved.getTextField("age").getText()).toBe("17");
+    expect(saved.getTextField("future").getText()).toBe("Aprender magia\nViajar");
+    expect(saved.getCheckBox("grimorio_EV").isChecked()).toBe(false);
+    expect(saved.getRadioGroup("valuePosition").getSelected()).toBe("4");
+  });
+
   it("gera nome de arquivo seguro a partir do nome do personagem", () => {
     expect(etmosPdfFileName("João da Silva & Cia")).toBe("ficha-etmos-joao-da-silva-cia.pdf");
     expect(etmosPdfFileName("   ")).toBe("ficha-etmos.pdf");

@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, PDFName, StandardFonts, TextAlignment, rgb, type PDFPage } from "pdf-lib";
 import { conceptAxes, schoolYear, limits, type Etmos } from "./etmos";
 import { codeOf, gifted, skillBonus, vocabulary } from "./etmosLexicon";
 
@@ -15,7 +15,7 @@ export interface EtmosPdfInput {
 type Box = { x: number; y: number; w: number; h: number };
 
 const INK_COLOR = rgb(52 / 255, 23 / 255, 47 / 255);
-const PARTIAL_COLOR = rgb(140 / 255, 102 / 255, 134 / 255);
+const RULE_COLOR = rgb(0.56, 0.51, 0.62);
 
 const WIN_ANSI_EXTRAS = new Set([
   0x20ac, // €
@@ -203,189 +203,57 @@ export const GRIMOIRE_CHECKBOXES: Record<string, Box> = {
   ]),
 };
 
-function truncateWithEllipsis(font: PDFFont, text: string, size: number, maxWidth: number): string {
-  if (!text || maxWidth <= 0) return "";
-  if (font.widthOfTextAtSize(text, size) <= maxWidth) return text;
-  const suffix = "...";
-  const suffixWidth = font.widthOfTextAtSize(suffix, size);
-  if (suffixWidth > maxWidth) return "";
-  let end = text.length;
-  while (end > 0 && font.widthOfTextAtSize(text.slice(0, end), size) + suffixWidth > maxWidth) {
-    end--;
-  }
-  return text.slice(0, end).trimEnd() + suffix;
+function widget({ x, y, w, h }: Box) {
+  return {
+    x, y, width: w, height: h,
+    borderWidth: 0, borderColor: undefined, backgroundColor: undefined, textColor: INK_COLOR,
+  };
 }
 
-function drawCenteredValue(page: PDFPage, font: PDFFont, rawText: string, box: Box, maxSize = 11, minSize = 8) {
-  const text = sanitizePdfText(rawText).trim();
-  if (!text) return;
-  const availW = Math.max(4, box.w - 4);
-  let size = maxSize;
-  while (size > minSize && font.widthOfTextAtSize(text, size) > availW) {
-    size -= 0.5;
-  }
-  const fitted = truncateWithEllipsis(font, text, size, availW);
-  if (!fitted) return;
-  const textWidth = font.widthOfTextAtSize(fitted, size);
-  const textHeight = font.heightAtSize(size, { descender: false });
-  page.drawText(fitted, {
-    x: box.x + (box.w - textWidth) / 2,
-    y: box.y + (box.h - textHeight) / 2,
-    size,
-    font,
-    color: INK_COLOR,
-  });
-}
+async function editableFields(doc: PDFDocument) {
+  const form = doc.getForm();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  // Os leitores precisam da fonte no formulário para redesenhar o texto após a edição.
+  form.acroForm.dict.set(PDFName.of("DR"), doc.context.obj({ Font: { [font.name]: font.ref } }));
 
-function drawSingleLine(page: PDFPage, font: PDFFont, rawText: string, box: Box, maxSize = 11, minSize = 8) {
-  const text = sanitizePdfText(rawText).replace(/\n+/g, " ").trim();
-  if (!text) return;
-  const padX = 6;
-  const availW = Math.max(4, box.w - padX * 2);
-  let size = maxSize;
-  while (size > minSize && font.widthOfTextAtSize(text, size) > availW) {
-    size -= 0.5;
-  }
-  const fitted = truncateWithEllipsis(font, text, size, availW);
-  if (!fitted) return;
-  const textHeight = font.heightAtSize(size, { descender: false });
-  page.drawText(fitted, {
-    x: box.x + padX,
-    y: box.y + (box.h - textHeight) / 2,
-    size,
-    font,
-    color: INK_COLOR,
-  });
-}
-
-function wrapParagraphs(font: PDFFont, paragraphs: readonly string[], size: number, maxWidth: number): string[] {
-  const out: string[] = [];
-  for (const para of paragraphs) {
-    const clean = sanitizePdfText(para).trim();
-    if (!clean) continue;
-    for (const rawLine of clean.split("\n")) {
-      const line = rawLine.trim();
-      if (!line) continue;
-      const words = line.split(/\s+/);
-      let current = "";
-      for (const word of words) {
-        const candidate = current ? `${current} ${word}` : word;
-        if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
-          current = candidate;
-        } else {
-          if (current) {
-            out.push(current);
-            current = "";
-          }
-          if (font.widthOfTextAtSize(word, size) <= maxWidth) {
-            current = word;
-          } else {
-            let chunk = "";
-            for (const ch of word) {
-              if (font.widthOfTextAtSize(chunk + ch, size) <= maxWidth) {
-                chunk += ch;
-              } else {
-                if (chunk) out.push(chunk);
-                chunk = ch;
-              }
-            }
-            current = chunk;
-          }
-        }
-      }
-      if (current) out.push(current);
+  function text(page: PDFPage, name: string, box: Box, raw: string, multiline = false) {
+    const field = form.createTextField(name);
+    const value = sanitizePdfText(raw).trim();
+    let size = multiline ? 8.5 : box.h < 16 ? 9 : 11;
+    if (multiline) {
+      field.enableMultiline();
+      if (value.length > box.w * box.h / 55 || value.split("\n").length * 11 > box.h) size = 7;
+    } else {
+      if (box.w < 100) field.setAlignment(TextAlignment.Center);
+      while (size > 7 && font.widthOfTextAtSize(value, size) > box.w - 4) size -= 0.5;
     }
-  }
-  return out;
-}
-
-function drawMultiline(page: PDFPage, font: PDFFont, paragraphs: readonly string[], box: Box) {
-  const cleaned = paragraphs.map((p) => sanitizePdfText(p).trim()).filter(Boolean);
-  if (!cleaned.length) return;
-  const padX = 5;
-  const padY = 4;
-  const availW = Math.max(10, box.w - padX * 2);
-  const availH = Math.max(10, box.h - padY * 2);
-  const presets: readonly [number, number][] = [
-    [8.5, 10.5],
-    [7.5, 9.2],
-    [6.8, 8.2],
-  ];
-
-  let chosenSize = presets[presets.length - 1][0];
-  let chosenLeading = presets[presets.length - 1][1];
-  let wrapped: string[] = [];
-
-  for (const [size, leading] of presets) {
-    const lines = wrapParagraphs(font, cleaned, size, availW);
-    const maxLines = Math.max(1, Math.floor(availH / leading));
-    chosenSize = size;
-    chosenLeading = leading;
-    wrapped = lines;
-    if (lines.length <= maxLines) break;
+    field.acroField.setDefaultAppearance(`/${font.name} ${size} Tf`);
+    field.addToPage(page, { ...widget(box), font });
+    if (value) field.setText(value);
   }
 
-  const maxLines = Math.max(1, Math.floor(availH / chosenLeading));
-  if (wrapped.length > maxLines) {
-    const kept = wrapped.slice(0, maxLines);
-    const lastIdx = kept.length - 1;
-    kept[lastIdx] = truncateWithEllipsis(font, kept[lastIdx], chosenSize, availW);
-    wrapped = kept;
+  function checkbox(page: PDFPage, name: string, box: Box, checked: boolean) {
+    const field = form.createCheckBox(name);
+    field.addToPage(page, { ...widget(box), borderWidth: 0.6, borderColor: RULE_COLOR });
+    if (checked) field.check();
   }
 
-  let cursorY = box.y + box.h - padY - chosenSize;
-  for (const line of wrapped) {
-    if (cursorY < box.y + padY - 1) break;
-    page.drawText(line, {
-      x: box.x + padX,
-      y: cursorY,
-      size: chosenSize,
-      font,
-      color: INK_COLOR,
-    });
-    cursorY -= chosenLeading;
-  }
-}
-
-function fillSquare(page: PDFPage, box: Box, inset = 2.0) {
-  const w = Math.max(1, box.w - inset * 2);
-  const h = Math.max(1, box.h - inset * 2);
-  page.drawRectangle({
-    x: box.x + inset,
-    y: box.y + inset,
-    width: w,
-    height: h,
-    color: INK_COLOR,
-  });
-}
-
-function fillCount(page: PDFPage, boxes: readonly Box[], count: number, inset = 2.0) {
-  const clamped = Math.min(boxes.length, Math.max(0, Math.floor(count)));
-  for (let i = 0; i < clamped; i++) {
-    fillSquare(page, boxes[i], inset);
-  }
-}
-
-function fillGrowthTrack(page: PDFPage, boxes: readonly Box[], rawValue: number) {
-  const safe = Math.max(0, Math.floor(rawValue));
-  const full = Math.min(5, Math.floor(safe / 5));
-  const rem = safe % 5;
-  for (let i = 0; i < full; i++) {
-    fillSquare(page, boxes[i], 2.0);
-  }
-  if (full < 5 && rem > 0) {
-    const box = boxes[full];
-    const inset = 2.0;
-    const innerW = Math.max(1, box.w - inset * 2);
-    const innerH = Math.max(1, box.h - inset * 2);
-    page.drawRectangle({
-      x: box.x + inset,
-      y: box.y + inset,
-      width: innerW * (rem / 5),
-      height: innerH,
-      color: PARTIAL_COLOR,
+  function track(name: keyof typeof PAGE_1_BOXES, count: number) {
+    const boxes = PAGE_1_BOXES[name];
+    if (!Array.isArray(boxes)) throw Error("Trilha de Etmos inválida.");
+    boxes.forEach((box, i) => {
+      const key = `${name}_${i + 1}`;
+      if (name.startsWith("growth")) {
+        // Uma casa vale cinco marcos. O número permite editar também pontos parciais.
+        const marks = Math.max(0, Math.min(5, count - 5 * i));
+        text(doc.getPage(0), key, box, marks ? String(marks) : "");
+        form.getTextField(key).setMaxLength(1);
+      } else {
+        checkbox(doc.getPage(0), key, box, i < count);
+      }
     });
   }
+  return { form, font, text, checkbox, track };
 }
 
 function formatSkillList(d: Etmos, list: readonly string[]): string[] {
@@ -423,44 +291,43 @@ export async function fillEtmosPdf(
     throw new Error("O PDF base de Etmos precisa ter 2 páginas.");
   }
 
-  const regular = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const { form, font, text, checkbox, track } = await editableFields(doc);
   const d = input.data;
   const proezas = !!input.proezas;
   const max = limits(d, proezas);
 
   // Página 1
   const p1 = pages[0];
-  drawSingleLine(p1, regular, input.playerName ?? "", PAGE_1_BOXES.playerName, 11, 8);
-  drawSingleLine(p1, bold, input.name, PAGE_1_BOXES.characterName, 11, 8);
+  text(p1, "playerName", PAGE_1_BOXES.playerName, input.playerName ?? "");
+  text(p1, "characterName", PAGE_1_BOXES.characterName, input.name);
   const { year } = schoolYear(d.level);
-  drawCenteredValue(p1, bold, d.age, PAGE_1_BOXES.age);
-  drawCenteredValue(p1, bold, year ? `${year}º` : "Form.", PAGE_1_BOXES.schoolYear, 10, 7.5);
-  drawCenteredValue(p1, bold, String(d.level), PAGE_1_BOXES.level, 11, 8);
-  drawCenteredValue(p1, bold, String(d.effort), PAGE_1_BOXES.effort, 11, 8);
+  text(p1, "age", PAGE_1_BOXES.age, d.age);
+  text(p1, "schoolYear", PAGE_1_BOXES.schoolYear, year ? `${year}º` : "Form.");
+  text(p1, "level", PAGE_1_BOXES.level, String(d.level));
+  text(p1, "effort", PAGE_1_BOXES.effort, String(d.effort));
 
   // Ordem na folha: Corpo, Alma, Mente
-  fillCount(p1, PAGE_1_BOXES.corpo, d.Corpo);
-  fillCount(p1, PAGE_1_BOXES.alma, d.Alma);
-  fillCount(p1, PAGE_1_BOXES.mente, d.Mente);
+  track("corpo", d.Corpo);
+  track("alma", d.Alma);
+  track("mente", d.Mente);
 
   // Estados de fadiga (excesso acima do limite de estresse, até 9 caixas)
   const excess = Math.min(9, Math.max(0, d.stress - max.stress));
-  fillCount(p1, PAGE_1_BOXES.fatigue, excess);
+  track("fatigue", excess);
 
   // Limite de Ferimentos e Estresse Acumulado
-  drawCenteredValue(p1, bold, String(d.wounds), PAGE_1_BOXES.woundsCurrent, 11, 8);
-  drawCenteredValue(p1, bold, String(max.wounds), PAGE_1_BOXES.woundsMax, 11, 8);
-  drawCenteredValue(p1, bold, String(d.stress), PAGE_1_BOXES.stressCurrent, 11, 8);
-  drawCenteredValue(p1, bold, String(max.stress), PAGE_1_BOXES.stressMax, 11, 8);
+  text(p1, "woundsCurrent", PAGE_1_BOXES.woundsCurrent, String(d.wounds));
+  text(p1, "woundsMax", PAGE_1_BOXES.woundsMax, String(max.wounds));
+  text(p1, "stressCurrent", PAGE_1_BOXES.stressCurrent, String(d.stress));
+  text(p1, "stressMax", PAGE_1_BOXES.stressMax, String(max.stress));
 
   // Complexidade máxima de magia (Mente 0..6)
-  fillCount(p1, PAGE_1_BOXES.complexity, d.Mente);
+  track("complexity", d.Mente);
 
   // Marcos de crescimento (ordem na folha: Físicos, Emocionais, Mentais)
-  fillGrowthTrack(p1, PAGE_1_BOXES.growthPhysical, d["Físico"]);
-  fillGrowthTrack(p1, PAGE_1_BOXES.growthEmotional, d.Emocional);
-  fillGrowthTrack(p1, PAGE_1_BOXES.growthMental, d.Mental);
+  track("growthPhysical", d["Físico"]);
+  track("growthEmotional", d.Emocional);
+  track("growthMental", d.Mental);
 
   // Origens
   const originLines: string[] = [];
@@ -469,7 +336,7 @@ export async function fillEtmosPdf(
     const extra = d.extras[i]?.trim();
     originLines.push(extra ? `${origin} (${extra})` : origin);
   });
-  drawMultiline(p1, regular, originLines, PAGE_1_BOXES.origins);
+  text(p1, "origins", PAGE_1_BOXES.origins, originLines.join("\n"), true);
 
   // Habilidades práticas vs teóricas (inclui extras e origens concedidas)
   const practiceSet = new Set(vocabulary.practice);
@@ -495,12 +362,12 @@ export async function fillEtmosPdf(
   const practiceLines = formatSkillList(d, practiceDisplay);
   if (d.specialty.trim()) practiceLines.push(`Especialização: ${d.specialty.trim()}`);
   if (proezas && d.rudiments.length > 0) practiceLines.push(`Rudimentos: ${d.rudiments.join(", ")}`);
-  drawMultiline(p1, regular, practiceLines, PAGE_1_BOXES.practice);
+  text(p1, "practice", PAGE_1_BOXES.practice, practiceLines.join("\n"), true);
 
   const theoryLines = formatSkillList(d, theoryDisplay);
   const oralList = d.oral.map((x) => x.trim()).filter(Boolean);
   if (oralList.length > 0) theoryLines.push(`Expert em oratória: ${oralList.join(", ")}`);
-  drawMultiline(p1, regular, theoryLines, PAGE_1_BOXES.theory);
+  text(p1, "theory", PAGE_1_BOXES.theory, theoryLines.join("\n"), true);
 
   // Inventário
   const inventoryLines: string[] = [];
@@ -511,20 +378,25 @@ export async function fillEtmosPdf(
     inventoryLines.push(`${item.name}${charges}`);
   }
   if (d.familiar.trim()) inventoryLines.push(`Familiar: ${d.familiar.trim()} (vínculo ${d.bond})`);
-  drawMultiline(p1, regular, inventoryLines, PAGE_1_BOXES.inventory);
+  text(p1, "inventory", PAGE_1_BOXES.inventory, inventoryLines.join("\n"), true);
 
   // Página 2
   const p2 = pages[1];
-  drawMultiline(p2, regular, input.concept?.trim() ? [input.concept.trim()] : [], PAGE_2_BOXES.basic);
-
-  drawMultiline(p2, regular, [d.appearance], PAGE_2_BOXES.appearance);
+  text(p2, "basic", PAGE_2_BOXES.basic, input.concept ?? "", true);
+  text(p2, "appearance", PAGE_2_BOXES.appearance, d.appearance, true);
   conceptAxes.forEach(([, left, right, position], index) => {
     const y = 550 - index * 17;
-    drawCenteredValue(p2, regular, d[left], { x: 65, y: y - 5, w: 70, h: 14 }, 9, 7);
-    drawCenteredValue(p2, regular, d[right], { x: 230, y: y - 5, w: 69, h: 14 }, 9, 7);
-    if (/^[0-4]$/.test(d[position])) {
-      p2.drawCircle({ x: 147 + 18 * Number(d[position]), y, size: 3, color: INK_COLOR });
+    text(p2, left, { x: 65, y: y - 5, w: 70, h: 14 }, d[left]);
+    text(p2, right, { x: 230, y: y - 5, w: 69, h: 14 }, d[right]);
+    const axis = form.createRadioGroup(position);
+    axis.enableOffToggling();
+    for (let i = 0; i < 5; i++) {
+      axis.addOptionToPage(String(i), p2, {
+        ...widget({ x: 142 + 18 * i, y: y - 5, w: 10, h: 10 }),
+        borderWidth: 0.6, borderColor: RULE_COLOR,
+      });
     }
+    if (/^[0-4]$/.test(d[position])) axis.select(d[position]);
   });
 
   const importantLines: string[] = [];
@@ -536,22 +408,16 @@ export async function fillEtmosPdf(
       importantLines.push(s.intent.trim() ? `${s.words}: ${s.intent}` : s.words);
     }
   }
-  drawMultiline(p2, regular, importantLines, PAGE_2_BOXES.importantPoints);
+  text(p2, "importantPoints", PAGE_2_BOXES.importantPoints, importantLines.join("\n"), true);
+  const future = d.future.trim() || (d.studying.trim() ? `Estudando: ${d.studying.trim()}` : "");
+  text(p2, "future", PAGE_2_BOXES.future, future, true);
 
-  drawMultiline(
-    p2,
-    regular,
-    d.future.trim() ? [d.future] : d.studying.trim() ? [`Estudando: ${d.studying.trim()}`] : [],
-    PAGE_2_BOXES.future,
-  );
-
-  // Grimório: 70 checkboxes (Funções, Objetos, Características)
-  for (const term of [...d.actions, ...d.objects, ...d.traits]) {
-    const code = resolveParticleCode(term);
-    const box = GRIMOIRE_CHECKBOXES[code];
-    if (box) fillSquare(p2, box, 1.6);
+  const known = new Set([...d.actions, ...d.objects, ...d.traits].map(resolveParticleCode));
+  for (const [code, box] of Object.entries(GRIMOIRE_CHECKBOXES)) {
+    checkbox(p2, "grimorio_" + code, box, known.has(code));
   }
 
+  form.updateFieldAppearances(font);
   return doc.save();
 }
 
