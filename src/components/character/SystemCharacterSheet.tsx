@@ -2,7 +2,7 @@
 
 import { SheetScope } from "./shared/SheetTabs";
 import { useEffect, useState } from "react";
-import { SheetPrivacy } from "./SheetPrivacy";
+import { VisibilityProvider } from "./shared/SheetVisibility";
 import { subscribeCharacter, setCharacterPrivacy } from "@/lib/firebase/characters";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { CharacterData } from "@/lib/v5/types";
@@ -85,14 +85,12 @@ function ScopedSheet({characterId}:{characterId:string}) {
       checked: sheet.isPrivate === true, onChange: change, disabled: saving,
     } : undefined} />;
   }
-  return <>
-    {canManagePrivacy && (
-      <div className="mx-auto max-w-6xl px-4 py-1 print:hidden">
-        <SheetPrivacy checked={sheet.isPrivate === true} onChange={change} disabled={saving} beyonders={beyonders} />
-      </div>
-    )}
-    <SheetContent characterId={characterId} />
-  </>;
+  return (
+    <VisibilityProvider allowed={canManagePrivacy} checked={sheet.isPrivate === true}
+      onChange={change} disabled={saving} beyonders={beyonders}>
+      <SheetContent characterId={characterId} />
+    </VisibilityProvider>
+  );
 }
 
 function SheetContent({characterId}:{characterId:string}) {

@@ -1,4 +1,5 @@
 "use client";
+import { SheetVisibility } from "./shared/SheetVisibility";
 import { SheetTabs, useSheetTab } from "./shared/SheetTabs";
 
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
@@ -305,12 +306,15 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
       className="system-surface edition-sheet mx-auto max-w-6xl space-y-3 px-4 py-5 pb-24 sm:px-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/c/${campaign.id}/characters`}
-          className="no-print inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          <ArrowLeft className="h-4 w-4" /> Fichas
-        </Link>
+        <div className="no-print flex w-full items-center justify-between gap-3 sm:w-auto">
+          <Link
+            href={`/c/${campaign.id}/characters`}
+            className="no-print inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            <ArrowLeft className="h-4 w-4" /> Fichas
+          </Link>
+          <SheetVisibility />
+        </div>
 
         <div className="no-print flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
           <Arsenal characterId={characterId} canEdit={canEdit} />

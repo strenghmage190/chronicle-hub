@@ -1,4 +1,5 @@
 "use client";
+import { SheetVisibility } from "./SheetVisibility";
 
 import { ArrowLeft, BookOpen, Dices, GitBranch, Printer } from "lucide-react";
 import Link from "next/link";
@@ -116,6 +117,7 @@ export function SheetCockpitLayout({
               Tentar novamente
             </button>
           )}
+          <SheetVisibility />
           {headerStatus}
         </div>
 
