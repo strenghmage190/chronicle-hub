@@ -2234,6 +2234,19 @@ service cloud.firestore {
       }
 
       match /characters/{characterId} {
+        // Os valores iniciais positivos seguem o Ritual do Abraço de V5.
+        function validPlayerStartingXp(data) {
+          let age = data.get('systemData', {}).get('age', '');
+          return data.xpCurrent == data.xpTotal && (
+            data.xpCurrent == 0 || (
+              data.get('system', 'vtm_v5') == 'vtm_v5' &&
+              get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') == 'vtm_v5' &&
+              ((age == 'Neófito' && data.xpCurrent == 15) ||
+               (age == 'Ancilla' && data.clan != 'Sangue-Ralo' && data.xpCurrent == 35))
+            )
+          );
+        }
+
         function archivingLostInfected() {
           let d = request.resource.data;
           let system = get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5');
@@ -2259,7 +2272,8 @@ service cloud.firestore {
           characterId in getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.ids &&
           getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.lastId == characterId && ((
             isStoryteller(campaignId) ||
-            (isCampaignMember(campaignId) && request.resource.data.userId == request.auth.uid)
+            (isCampaignMember(campaignId) && request.resource.data.userId == request.auth.uid &&
+              validPlayerStartingXp(request.resource.data))
           ) &&
           isValidCharacter(request.resource.data, campaignId));
 
