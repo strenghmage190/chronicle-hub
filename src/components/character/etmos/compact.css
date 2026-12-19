@@ -1,0 +1,128 @@
+.ez-dock { display: none; }
+.ez-sheet .ez-panel {
+  & .ez-speaker, & .ez-year { gap: 10px; }
+  & .ez-pass {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+    color: var(--zine-ink);
+    background: var(--zine-paper);
+    border: 4px double var(--zine-ink);
+    padding: 9px;
+    overflow-wrap: anywhere;
+    & button { padding: 0; background: var(--zine-key); transform: rotate(-3deg); cursor: zoom-in; }
+    & img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+    & h3 { color: inherit; font: 400 30px/1.1 var(--zine-title); text-transform: uppercase; }
+    & span { display: block; }
+    & small { color: var(--zine-ink); grid-column: 1/-1; border-top: 2px solid; padding-top: 6px; font: 700 13px/1.25 system-ui; }
+  }
+  & .ez-stats {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 4px;
+    text-align: center;
+    & span { background: var(--zine-ink); padding: 6px 2px; font: 600 13px system-ui; }
+    & b { display: block; font: 400 22px var(--zine-title); color: var(--zine-key); }
+  }
+  & .ez-speaker .et-meter {
+    margin: 0;
+    padding: 6px;
+    gap: 3px 6px;
+    border: 0;
+    border-bottom: 1px dashed currentColor;
+    &::after { display: none; }
+    & > div.ez-stress { flex-wrap: wrap; }
+  }
+  & .ez-badges h4 { flex-basis: 100%; font: 400 18px "Etmos Gravura", sans-serif; color: var(--zine-key); }
+  & .ez-plates {
+    padding: 8px 10px;
+    gap: 5px;
+    & button { gap: 2px; padding: 5px 2px; font-size: 18px; }
+    & svg { height: 38px; width: 100%; }
+    & b { font-size: 26px; }
+  }
+  & .ez-plates + nav { padding: 4px 5px 0; gap: 2px; }
+  & .ez-plates + nav button { font-size: 16px; padding-inline: 4px; }
+  & .ez-pack .ez-notes p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-height: 0;
+    max-height: 40vh;
+    overflow: auto;
+    margin-bottom: 10px;
+  }
+  & .ez-pack [hidden] { display: none; }
+  & .ez-pack .ez-notes + button { width: 100%; }
+  & .ez-report-head {
+    border-left: 4px solid var(--zine-fire);
+    padding-left: 10px;
+    & h3 { font: 400 22px var(--zine-title); color: var(--zine-key); }
+    & b { display: block; }
+  }
+  & .ez-growth {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    & small { font: 500 12px system-ui; }
+  }
+  & .ez-segments {
+    display: flex;
+    gap: 4px;
+    margin-block: 4px;
+    & span { flex: 1; display: flex; gap: 1px; }
+    & i { flex: 1; height: 12px; background: color-mix(in srgb, var(--zine-paper) 25%, transparent); }
+    & i[data-on="true"] { background: var(--zine-key); }
+  }
+}
+.ez-portrait { width: 100%; max-height: 65dvh; object-fit: contain; }
+.ez-report .ez-stamp-year {
+  border: 3px double currentColor;
+  width: fit-content;
+  padding: 4px 10px;
+  font: 400 20px var(--zine-title);
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+@media screen and (width > 700px) {
+  .ez-grid[data-tabs="true"] .ez-content > .ez-local-tabs { display: none; }
+  .ez-content[data-folded="true"] { display: none; }
+}
+@media screen and (width <= 700px) {
+  .ez-sheet {
+    --dock-size: calc(64px + env(safe-area-inset-bottom, 0px));
+    & .sheet-cockpit > header .ez-switch { order: 0; flex: 0 1 auto; }
+    & .sheet-cockpit > header .ez-switch button:last-child { font-size: 0; min-width: 44px; gap: 0; }
+    & .ez-grid[data-tabs] [data-panel="magic"] .ez-content > nav.ez-local-tabs { display: none; }
+    & .ez-grid { padding-bottom: calc(var(--dock-size) + 16px); }
+    & .ez-grid > section[data-mobile="false"], & .ez-panel > header, & .ez-tabs,
+    & .ez-switch button:nth-child(-n+2) { display: none; }
+    & .ez-grid[data-tabs] .ez-local-tabs { display: flex; }
+    & .ez-panel .et-wall .eg-result { bottom: var(--dock-size); }
+    & .ez-dock {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.25fr 1fr .8fr;
+      position: fixed;
+      inset: auto 0 0;
+      z-index: var(--z-sticky, 20);
+      height: var(--dock-size);
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+      background: var(--zine-ink);
+      border-top: 2px solid var(--zine-key);
+      & button {
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 3px;
+        color: var(--zine-paper);
+        font: 400 16px/1 "Etmos Gravura", sans-serif;
+      }
+      & button[aria-current] { background: var(--zine-key); color: var(--zine-ink); }
+    }
+  }
+}
+@media print {
+  .ez-sheet .ez-panel .ez-pack .ez-notes p { max-height: none; overflow: visible; }
+  .ez-sheet .ez-panel .ez-pack [hidden] { display: block; }
+}

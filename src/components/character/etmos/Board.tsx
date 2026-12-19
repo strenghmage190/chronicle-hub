@@ -1,8 +1,21 @@
 "use client";
-import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Minus, Plus, Feather, SprayCan } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Minus,
+  Plus,
+  Feather,
+  SprayCan,
+  UserRound,
+  BookOpen,
+  Dices,
+  Backpack,
+  Ellipsis,
+} from "lucide-react";
 
-import { boardLayout, muralPanels, panelOrder, titles, type Block } from "./sections";
+import { EtmosModal } from "./EtmosModal";
+import { boardLayout, muralPanels, panelOrder, mobilePages, titles, type Block } from "./sections";
 
 type Layout = ReturnType<typeof boardLayout>;
 function readLayout(key: string): Layout {
@@ -17,8 +30,8 @@ export function useBoard(key: string) {
   const [current, setCurrent] = useState<Block>("speaker");
   const [active, setActive] = useState<Partial<Record<Block, Block>>>({});
   function select(page: Block) {
-    const panel = muralPanels.find(p => p.pages.includes(page));
-    if (panel) setActive(prev => ({ ...prev, [panel.id]: page }));
+    const panel = muralPanels.find((p) => p.pages.includes(page));
+    if (panel) setActive((prev) => ({ ...prev, [panel.id]: page }));
     setCurrent(page);
   }
   function update(patch: Partial<Layout>) {
@@ -50,8 +63,10 @@ export function useBoard(key: string) {
 export function Board({
   view,
   blocks,
+  plates,
 }: {
   view: ReturnType<typeof useBoard>;
+  plates: ReactNode;
   blocks: Record<Block, ReactNode>;
 }) {
   const {
@@ -61,11 +76,20 @@ export function Board({
     update,
   } = view;
   const panels = panelOrder(order);
+  const grid = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  function jump(k: Block) {
+    setMore(false);
+    select(k);
+    if (grid.current && grid.current.getBoundingClientRect().top < 0)
+      grid.current.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+  const icons = [UserRound, BookOpen, Dices, Backpack];
   function move(index: number, delta: number) {
     const next = [...panels];
     const other = index + delta;
     [next[index], next[other]] = [next[other], next[index]];
-    update({ order: next.flatMap(panel => panel.pages) });
+    update({ order: next.flatMap((panel) => panel.pages) });
   }
   return (
     <>
@@ -78,13 +102,20 @@ export function Board({
           ))}
         </nav>
       )}
-      <div className="ez-grid" data-tabs={tabs}>
+      <div ref={grid} className="ez-grid" data-tabs={tabs}>
         {panels.map(({ id, label, pages }, i) => {
           const page = view.active[id] ?? id;
           const closed = !tabs && folded.includes(id);
           const title = tabs ? titles[page] : label;
           return (
-            <section key={id} data-panel={id} data-block={page} hidden={tabs && !pages.includes(current)} aria-label={title}>
+            <section
+              key={id}
+              data-mobile={pages.includes(current)}
+              data-panel={id}
+              data-block={page}
+              hidden={tabs && !pages.includes(current)}
+              aria-label={title}
+            >
               <div className="ez-panel">
                 <header>
                   <h2>{title}</h2>
@@ -116,16 +147,21 @@ export function Board({
                     </div>
                   )}
                 </header>
-                <div className="ez-content" hidden={closed}>
-                  {!tabs && (
-                    <nav className="ez-local-tabs no-print" aria-label={label}>
-                      {pages.map(k => (
-                        <button type="button" key={k} aria-current={page === k ? "page" : undefined}
-                          onClick={() => select(k)}>{titles[k]}</button>
-                      ))}
-                    </nav>
-                  )}
-                  {pages.map(k => (
+                <div className="ez-content" data-folded={closed}>
+                  {id === "attributes" && plates}
+                  <nav className="ez-local-tabs no-print" aria-label={label}>
+                    {pages.map((k) => (
+                      <button
+                        type="button"
+                        key={k}
+                        aria-current={page === k ? "page" : undefined}
+                        onClick={() => select(k)}
+                      >
+                        {titles[k]}
+                      </button>
+                    ))}
+                  </nav>
+                  {pages.map((k) => (
                     <div key={k} hidden={page !== k} data-page={k}>
                       <h3 className="hidden print:block">{titles[k]}</h3>
                       {blocks[k]}
@@ -137,6 +173,42 @@ export function Board({
           );
         })}
       </div>
+      <nav className="ez-dock no-print" aria-label="Atalhos da ficha">
+        {mobilePages.map((k, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              type="button"
+              key={k}
+              aria-current={current === k ? "page" : undefined}
+              onClick={() => jump(k)}
+            >
+              <Icon size={19} />
+              {titles[k]}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          aria-current={mobilePages.some((k) => k === current) ? undefined : "page"}
+          aria-haspopup="dialog"
+          onClick={() => setMore(true)}
+        >
+          <Ellipsis size={19} />
+          Mais
+        </button>
+      </nav>
+      <EtmosModal open={more} title="Mais seções" size="sm" onClose={() => setMore(false)}>
+        <div className="et-studio">
+          {order
+            .filter((k) => !mobilePages.some((item) => item === k))
+            .map((k) => (
+              <button key={k} type="button" aria-pressed={current === k} onClick={() => jump(k)}>
+                {titles[k]}
+              </button>
+            ))}
+        </div>
+      </EtmosModal>
     </>
   );
 }

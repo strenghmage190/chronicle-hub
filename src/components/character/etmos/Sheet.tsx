@@ -7,8 +7,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import dynamic from "next/dynamic";
 import { effects } from "./effects";
-import { fatigueInfo } from "@/lib/systems/etmosChecks";
-import { Dices, LockKeyhole } from "lucide-react";
+import { Dices } from "lucide-react";
 import { EtmosModal } from "./EtmosModal";
 import { Board, useBoard } from "./Board";
 import { Evolution, rewards } from "./Evolution";
@@ -36,20 +35,21 @@ import {
 import { School } from "./School";
 import { trackName } from "@/lib/systems/etmosSchool";
 import { SectionNav } from "./SectionNav";
-import { editSections, type EditSection } from "./sections";
+import { editSections, editorFor, type EditSection } from "./sections";
 import { Concept, type ConceptPage } from "./Concept";
 import { schoolYear, isSceneField } from "@/lib/systems/etmos";
-import { skills, skillBonus, elements } from "@/lib/systems/etmosLexicon";
+import { skills, skillBonus, elements, vocabulary } from "@/lib/systems/etmosLexicon";
 import type { CharacterData } from "@/lib/v5/types";
 import { SheetCockpitLayout } from "../shared/SheetCockpitLayout";
 import { SecretNotesPanel } from "../SecretNotesPanel";
 import { Editor } from "./Editor";
-import { PosterCover, StampIcon } from "./Mural";
+import { StampIcon } from "./Mural";
 import { EssencePrint } from "./Cordel";
 import "./sheet-scenes.css";
+import "./compact.css";
 import { Meters } from "./Meters";
 import { Familiar, Study } from "./Modules";
-import { Workshop } from "./Workshop";
+import { Backpack } from "./Backpack";
 import { braceUses, receiveHit, earn, nextDay } from "@/lib/systems/etmosModules";
 import { defense } from "@/lib/systems/etmosScene";
 import { Interaction } from "./Actions";
@@ -82,6 +82,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     [error, setError] = useState("");
   const [conceptPageKey, setConceptPageKey] = useState<ConceptPage>("appearance");
   const [editSection, setEditSection] = useState<EditSection>("speaker");
+  const [noteField, setNoteField] = useState<"equipment" | "notes" | null>(null);
   const [draft, setDraft] = useState<Etmos | null>(null),
     [name, setName] = useState(""),
     [avatar, setAvatar] = useState<string | null>(null),
@@ -99,7 +100,13 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   const [effect, setEffect] = useState("");
   const [ask, setAsk] = useState(""),
     [secrets, setSecrets] = useState(false);
-  const original = useRef<{ data: Etmos; name: string; player: string; concept: string; avatar: string | null } | null>(null);
+  const original = useRef<{
+    data: Etmos;
+    name: string;
+    player: string;
+    concept: string;
+    avatar: string | null;
+  } | null>(null);
   const pdfBusy = useRef(false);
   const [live, setLive] = useState<Etmos>();
   const [pending, setPending] = useState(false);
@@ -171,7 +178,8 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
       avatar: char.avatarUrl ?? null,
       concept: char.concept || "",
     };
-    setEditSection(view.layout.tabs && view.current !== "year" ? view.current : "speaker");
+    setNoteField(null);
+    setEditSection(editorFor(view.current));
     setDraft(d);
     setName(char.name);
     setPlayer(char.playerName || "");
@@ -258,28 +266,31 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
       : pending || busy || saveState === "saving"
         ? "Salvando…"
         : "Etmos";
-  const { state } = fatigueInfo(d, proezas);
+  const portrait = char.avatarUrl || "/images/etmos/tucano.svg";
   const speaker = (
-    <div className="et-studio">
-      <div className="ez-cover">
-        <PosterCover world={d.world} avatar={char.avatarUrl || null} name={char.name} concept={[char.concept,char.playerName].filter(Boolean).join(" · ")} />
-        <strong title="Defesa física"><small>Defesa física</small>{defense(d)}</strong>
-        <b>Nível {d.level}</b>
-      </div>
-      <p>{schoolYear(d.level).label} · Idade {d.age || "—"}</p>
-      {d.totem && <p className="ez-totem">Totem · {d.totem}</p>}
-      <div className="ez-condition">
-        <b>Fadiga · {state}</b>
+    <div className="et-studio ez-speaker">
+      <div className="ez-pass">
+        <button type="button" onClick={() => show("portrait")} aria-label="Ampliar retrato">
+          <img src={portrait} alt="" />
+        </button>
         <div>
-          {[state === "Acima do limite" ? "Acima do limite" : "Normal", "Cansado", "Exausto", "Esgotado"].map(
-            (k) => (
-              <span key={k} data-current={state === k}>
-                {k}
-              </span>
-            ),
-          )}
+          <h3>{char.name}</h3>
+          <b>
+            {d.world} · Nível {d.level}
+          </b>
+          <span>{char.playerName}</span>
         </div>
-        <small>Complexidade máxima · {grades[thresholds.filter((t) => d.Mente >= t).length - 1]}</small>
+        <small>
+          {schoolYear(d.level).label} · Idade {d.age || "—"}
+        </small>
+      </div>
+      <div className="ez-stats">
+        <span>
+          Defesa física <b>{defense(d)}</b>
+        </span>
+        <span>
+          Complexidade máx. <b>{grades[thresholds.filter((t) => d.Mente >= t).length - 1]}</b>
+        </span>
       </div>
       <Meters
         d={d}
@@ -309,21 +320,51 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
           onClick={() => roll(k, "", undefined, false, true)}
           title={"Rolar " + k}
         >
-          <EssencePrint attribute={k} />{k} <b>{d[k]}</b>
+          <EssencePrint attribute={k} />
+          {k} <b>{d[k]}</b>
           {editable && <span>Rolar</span>}
         </button>
       ))}
     </div>
   );
-  const formation = (
+  const schoolProps = { d, change, roll, proezas, disabled: busy || !editable };
+  const origins = (
     <div className="et-studio">
-      <div className="ez-pair">
-        <Interaction {...{ d, change }} disabled={busy || !editable} />
-        <Workshop {...{ d, change }} disabled={busy || !editable} />
-      </div>
+      {d.totem && <p className="ez-totem">Totem · {d.totem}</p>}
+      {!d.origins.length && <p>Sem traços de origem.</p>}
+      {d.origins.length > 0 && (
+        <div className="ez-stamps">
+          {d.origins.map((k, i) => (
+            <span key={k + i}>
+              <StampIcon term={k} />
+              {k}
+            </span>
+          ))}
+        </div>
+      )}
       {campaign.etmosFamiliar && (
         <Familiar key={d.familiar + d.bond} {...{ d, change }} disabled={busy || !editable} />
       )}
+      {editable && (d.ritual || d.memory) && (
+        <button onClick={() => change((v) => ({ ...v, memory: false, ritual: false }))}>
+          Nova sessão de jogo · renovar memória e adivinhação
+        </button>
+      )}
+      <School {...schoolProps} section="origins" />
+      {editable && (
+        <button
+          onClick={() => {
+            startEditing(char, d);
+            setEditSection("roots");
+          }}
+        >
+          Editar origens e Totem
+        </button>
+      )}
+    </div>
+  );
+  const school = (
+    <div className="et-studio">
       {campaign.etmosStudy && (
         <Study
           {...{ d, change }}
@@ -331,36 +372,46 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
           check={() => roll("Mente", "Estudo · " + d.studying, 12)}
         />
       )}
+      <School {...schoolProps} section="school" />
+      {editable && <button onClick={() => show("day")}>Dia letivo</button>}
+    </div>
+  );
+  const known = [...new Set(skills(d))];
+  const formation = (
+    <div className="et-studio">
+      <Interaction {...{ d, change }} disabled={busy || !editable} />
       {proezas && <p>{d.rudiments.join(" · ")}</p>}
-      {d.origins.length>0 && <div className="ez-stamps">{d.origins.map((k,i)=><span key={k+i}><StampIcon term={k}/>{k}</span>)}</div>}
-      <div className="ez-badges">
-        {[...new Set(skills(d))].map((k) =>
-          !skillBonus(d, k) && !["Comunicação de intenção", "Rituais de adivinhação"].includes(k) ? (
-            <button className="ez-effect" aria-haspopup="dialog" key={k} onClick={() => setEffect(k)}>
-              <StampIcon term={k}/>{k} <span aria-hidden>ⓘ</span>
-            </button>
-          ) : (
-            <button
-              key={k}
-              disabled={!editable || (proezas && k !== "Rituais de adivinhação")}
-              onClick={() =>
-                k === "Comunicação de intenção"
-                  ? roll("Alma", k, 8)
-                  : roll(k, "", undefined, false, !!skillBonus(d, k))
-              }
-            >
-              {k}
-              {skillBonus(d, k) ? <b>+{skillBonus(d, k)}</b> : null}
-            </button>
-          ),
-        )}
-      </div>
-      {editable && (d.ritual || d.memory) && (
-        <button onClick={() => change((v) => ({ ...v, memory: false, ritual: false }))}>
-          Nova sessão de jogo · renovar memória e adivinhação
-        </button>
-      )}
-      <School {...{ d, change, roll, proezas }} disabled={busy || !editable} />
+      {(["Práticas", "Teóricas"] as const).map((group) => {
+        const list = known.filter((k) => vocabulary.practice.includes(k) === (group === "Práticas"));
+        return (
+          list.length > 0 && (
+            <div key={group} className="ez-badges">
+              <h4>{group}</h4>
+              {list.map((k) =>
+                !skillBonus(d, k) && !["Comunicação de intenção", "Rituais de adivinhação"].includes(k) ? (
+                  <button className="ez-effect" aria-haspopup="dialog" key={k} onClick={() => setEffect(k)}>
+                    <StampIcon term={k} />
+                    {k} <span aria-hidden>ⓘ</span>
+                  </button>
+                ) : (
+                  <button
+                    key={k}
+                    disabled={!editable || (proezas && k !== "Rituais de adivinhação")}
+                    onClick={() =>
+                      k === "Comunicação de intenção"
+                        ? roll("Alma", k, 8)
+                        : roll(k, "", undefined, false, !!skillBonus(d, k))
+                    }
+                  >
+                    {k}
+                    {skillBonus(d, k) ? <b>+{skillBonus(d, k)}</b> : null}
+                  </button>
+                ),
+              )}
+            </div>
+          )
+        );
+      })}
       {editable && (
         <button className="ez-untrained" onClick={() => roll("Sem treino")}>
           <Dices size={20} /> Rolar sem habilidade <small>Atributo ou 2d6 puro</small>
@@ -370,38 +421,64 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
   );
   const year = (
     <div className="et-studio ez-year">
-      <p>{schoolYear(d.level).label} · Nível {d.level}</p>
+      <div className="ez-report-head">
+        <h3>Boletim de Brasilis</h3>
+        <span>
+          {schoolYear(d.level).label} · Nível {d.level}
+        </span>
+        {d.level === 6 && <b>Formado</b>}
+      </div>
       {tracks.map((k) => (
-        <div key={k} className="ez-track">
-          <b>
-            {trackName(k)} · {Math.floor(d[k] / 5)}/5
-          </b>
-          <span className="ez-chalk" aria-hidden>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <i key={n} data-on={d[k] >= n * 5} />
-            ))}
-          </span>
-          <p>{d[k] === 25 ? "Categoria concluída" : (d[k] % 5) + " de 5 marcos para o próximo ponto"}</p>
-          {editable && (
-            <div className="et-row">
-              {[-1, 5].map((n) => (
-                <button
-                  key={n}
-                  disabled={
-                    busy ||
-                    d[k] + n < 0 ||
-                    (d[k] === 25 && n > 0) ||
-                    (d[k] === 25 && n < 0 && tracks.filter((t) => d[t] === 25).length <= d.bonuses.length)
-                  }
-                  onClick={() => change((v) => ({ ...v, [k]: Math.min(25, Math.max(0, v[k] + n)) }), k)}
-                >
-                  {n === 5 ? "+1 ponto" : "Corrigir −1 marco"}
-                </button>
+        <div key={k} className="ez-growth">
+          <div>
+            <b>
+              {trackName(k)} · {Math.floor(d[k] / 5)}/5
+            </b>
+            <span className="ez-segments" aria-hidden>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <span key={i}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <i key={n} data-on={d[k] >= i * 5 + n} />
+                  ))}
+                </span>
               ))}
-            </div>
+            </span>
+            <small>
+              {d[k] === 25 ? "Categoria concluída" : (d[k] % 5) + "/5 marcos para o próximo ponto"}
+            </small>
+          </div>
+          {editable && d.level < 6 && (
+            <button
+              disabled={busy || d[k] >= 25}
+              aria-label={"Somar 1 ponto em " + trackName(k)}
+              onClick={() => change((v) => ({ ...v, [k]: Math.min(25, v[k] + 5) }), k)}
+            >
+              +1 ponto
+            </button>
           )}
         </div>
       ))}
+      <School {...schoolProps} section="year" />
+      {editable && d.level < 6 && (
+        <details>
+          <summary>Corrigir marcos</summary>
+          <div className="et-row">
+            {tracks.map((k) => (
+              <button
+                key={k}
+                disabled={
+                  busy ||
+                  !d[k] ||
+                  (d[k] === 25 && tracks.filter((t) => d[t] === 25).length <= d.bonuses.length)
+                }
+                onClick={() => change((v) => ({ ...v, [k]: Math.max(0, v[k] - 1) }), k)}
+              >
+                {trackName(k)} −1
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       {d.level < 6 && (
         <details open={tracks.some((k) => d[k] === 25)} className="ez-bonuses">
           <summary>
@@ -455,17 +532,17 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
     </div>
   );
   const notes = (
-    <div className="et-studio ez-notes">
-      <h3>Equipamentos</h3>
-      <p>{d.equipment || "Mochila vazia"}</p>
-      <h3>Caderno público</h3>
-      <p>{d.notes || "Sem anotações"}</p>
-      {isStoryteller && (
-        <button className="ez-envelope" onClick={() => setSecrets(true)}>
-          <LockKeyhole size={18} /> Notas privadas
-        </button>
-      )}
-    </div>
+    <Backpack
+      d={d}
+      change={change}
+      disabled={!editable || busy}
+      editable={editable}
+      openSecrets={isStoryteller ? () => setSecrets(true) : undefined}
+      edit={(field) => {
+        startEditing(char, d);
+        setNoteField(field);
+      }}
+    />
   );
   return (
     <div className="ez-sheet" data-world={d.world} data-fx={view.layout.light ? "off" : undefined}>
@@ -495,19 +572,34 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         board={
           <Board
             view={view}
+            plates={plates}
             blocks={{
               speaker,
               concept: (
                 <div className="et-studio">
-                  <Concept page={conceptPageKey} select={setConceptPageKey} data={d} level={d.level} world={d.world} basic={char.concept || ""} />
-                  {editable && <button onClick={() => {
-                    startEditing(char, d);
-                    setEditSection("concept");
-                  }}>Editar conceito</button>}
+                  <Concept
+                    page={conceptPageKey}
+                    select={setConceptPageKey}
+                    data={d}
+                    level={d.level}
+                    world={d.world}
+                    basic={char.concept || ""}
+                  />
+                  {editable && (
+                    <button
+                      onClick={() => {
+                        startEditing(char, d);
+                        setEditSection("concept");
+                      }}
+                    >
+                      Editar conceito
+                    </button>
+                  )}
                 </div>
               ),
-              attributes: plates,
-              skills: formation,
+              attributes: formation,
+              skills: origins,
+              school,
               notes,
               year,
               magic: (
@@ -703,8 +795,38 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                 <Compendium />
               </EtmosModal>
             )}
+            <EtmosModal open={panel === "portrait"} title={char.name} onClose={close}>
+              <img className="ez-portrait" src={portrait} alt={char.name} />
+            </EtmosModal>
             <EtmosModal
-              open={editable && !!draft}
+              open={editable && !!draft && !!noteField}
+              onClose={save}
+              title={noteField === "notes" ? "Caderno público" : "Equipamentos"}
+              footer={
+                <>
+                  <span role="status">{savingText}</span>
+                  <button onClick={save}>Concluir</button>
+                </>
+              }
+            >
+              {draft && noteField && (
+                <div className="et-studio">
+                  <label>
+                    {noteField === "notes"
+                      ? "História, especializações e notas públicas"
+                      : "Itens da mochila"}
+                    <textarea
+                      rows={10}
+                      maxLength={noteField === "notes" ? 8000 : 4000}
+                      value={draft[noteField]}
+                      onChange={(e) => setDraft({ ...draft, [noteField]: e.target.value })}
+                    />
+                  </label>
+                </div>
+              )}
+            </EtmosModal>
+            <EtmosModal
+              open={editable && !!draft && !noteField}
               title="Editar orador"
               size="lg"
               onClose={save}
@@ -725,8 +847,12 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
             >
               {draft && (
                 <div className="et-studio">
-                  <SectionNav label="Seções de edição" sections={editSections} current={editSection}
-                    select={setEditSection} />
+                  <SectionNav
+                    label="Seções de edição"
+                    sections={editSections}
+                    current={editSection}
+                    select={setEditSection}
+                  />
                   <div hidden={editSection !== "speaker"}>
                     <div className="et-studio">
                       <label>
@@ -735,21 +861,40 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                       </label>
                       <label>
                         Jogador
-                        <input value={player} maxLength={120} onChange={e => setPlayer(e.target.value)} />
+                        <input value={player} maxLength={120} onChange={(e) => setPlayer(e.target.value)} />
                       </label>
                       <ImageUpload value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
-                      <button onClick={() => {
-                        setDraft(null);
-                        setAsk("Excluir orador");
-                      }}>Excluir orador…</button>
+                      <button
+                        onClick={() => {
+                          setDraft(null);
+                          setAsk("Excluir orador");
+                        }}
+                      >
+                        Excluir orador…
+                      </button>
                     </div>
                   </div>
                   {editSection === "concept" ? (
-                    <Concept page={conceptPageKey} select={setConceptPageKey} data={draft} basic={concept} setBasic={setConcept} level={draft.level}
-                      world={draft.world} change={patch => setDraft({ ...draft, ...patch })} />
-                  ) : editSection !== "speaker" && (
-                    <Editor section={editSection} lineages={campaign.etmosLineages} data={draft}
-                      set={setDraft} proezas={proezas} />
+                    <Concept
+                      page={conceptPageKey}
+                      select={setConceptPageKey}
+                      data={draft}
+                      basic={concept}
+                      setBasic={setConcept}
+                      level={draft.level}
+                      world={draft.world}
+                      change={(patch) => setDraft({ ...draft, ...patch })}
+                    />
+                  ) : (
+                    editSection !== "speaker" && (
+                      <Editor
+                        section={editSection}
+                        lineages={campaign.etmosLineages}
+                        data={draft}
+                        set={setDraft}
+                        proezas={proezas}
+                      />
+                    )
                   )}
                 </div>
               )}
@@ -771,8 +916,10 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                 </p>
                 {ask === "Encerrar ano" && (
                   <ul className="ez-report">
+                    <li className="ez-stamp-year">Previsão de aprovação</li>
                     <li>
-                      {schoolYear(d.level).label} · Nível {d.level} → {schoolYear(d.level + 1).label} · Nível {d.level + 1}
+                      {schoolYear(d.level).label} · Nível {d.level} → {schoolYear(d.level + 1).label} · Nível{" "}
+                      {d.level + 1}
                     </li>
                     {tracks.map((k) => (
                       <li key={k}>

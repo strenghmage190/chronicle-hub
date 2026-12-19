@@ -9,10 +9,10 @@ export function Meters({
 }: {
   d: Etmos;
   onAdjust?: Adjust;
-  onStress?: (value:number)=>void;
+  onStress?: (value: number) => void;
   proezas?: boolean;
 }) {
-  const max = limits(d,proezas);
+  const max = limits(d, proezas);
   const condition = d.dead ? "Morte" : d.wounds > max.wounds ? "Inconsciente" : "";
   return (
     <div className="et-meters">
@@ -28,27 +28,36 @@ export function Meters({
                 {value}
                 {limit ? "/" + limit : ""}
               </span>{" "}
-              {k === "stress" ? fatigue(d, proezas) : k === "wounds" ? condition : ""}
+              {k === "stress" ? "· " + (fatigue(d, proezas) || "Normal") : k === "wounds" ? condition : ""}
             </b>
-            {k==="stress" && onStress ? (
-              <div className="ez-stress" data-high={value>=limit}>
-                {Array.from({length:limit},(_,i)=>{
-                  const target=value===i+1 ? i : i+1;
-                  return <button key={i} type="button" aria-label={"Definir Estresse em "+target}
-                    aria-pressed={i<value} onClick={()=>onStress(target)}>
-                    <i className={i<value?"ink":""} style={{height:Math.min(22,8+value)}}/>
-                  </button>
+            {k === "stress" && onStress ? (
+              <div className="ez-stress" data-high={value >= limit}>
+                {Array.from({ length: limit }, (_, i) => {
+                  const target = value === i + 1 ? i : i + 1;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={"Definir Estresse em " + target}
+                      aria-pressed={i < value}
+                      onClick={() => onStress(target)}
+                    >
+                      <i className={i < value ? "ink" : ""} style={{ height: Math.min(22, 8 + value) }} />
+                    </button>
+                  );
                 })}
               </div>
-            ) : <div aria-hidden="true">
-              {Array.from({ length: limit || Math.min(10, value) }, (_, i) => (
-                <i
-                  key={i}
-                  className={i < value ? "ink" : ""}
-                  style={{ height: k === "stress" ? Math.min(22, 8 + value) : undefined }}
-                />
-              ))}
-            </div>}
+            ) : (
+              <div aria-hidden="true">
+                {Array.from({ length: limit || Math.min(10, value) }, (_, i) => (
+                  <i
+                    key={i}
+                    className={i < value ? "ink" : ""}
+                    style={{ height: k === "stress" ? Math.min(22, 8 + value) : undefined }}
+                  />
+                ))}
+              </div>
+            )}
             {onAdjust && (
               <>
                 <button

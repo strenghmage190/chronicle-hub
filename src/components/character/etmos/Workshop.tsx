@@ -232,7 +232,7 @@ export function Workshop({ d, change, disabled }: ModuleProps) {
   const vehicle = fixed || (!persistent && consumable);
   const valid = rank >= [1, 1, 2, 3, 3][grade] && !!d.specialty;
   return (
-    <details className="et-print">
+    <details open className="et-print">
       <summary>Encantamentos · {d.items.length}</summary>
       {d.items.map((item) => (
         <Project key={item.id} {...{ item, change, disabled }} />
