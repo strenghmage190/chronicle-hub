@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useState, useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Minus, Plus, Feather, SprayCan } from "lucide-react";
 
-import { boardLayout, keys, titles, type Block } from "./sections";
+import { boardLayout, muralPanels, panelOrder, titles, type Block } from "./sections";
 
 type Layout = ReturnType<typeof boardLayout>;
 function readLayout(key: string): Layout {
@@ -14,7 +14,13 @@ function readLayout(key: string): Layout {
 }
 export function useBoard(key: string) {
   const [layout, set] = useState(() => readLayout(key));
-  const [current, select] = useState<Block>("speaker");
+  const [current, setCurrent] = useState<Block>("speaker");
+  const [active, setActive] = useState<Partial<Record<Block, Block>>>({});
+  function select(page: Block) {
+    const panel = muralPanels.find(p => p.pages.includes(page));
+    if (panel) setActive(prev => ({ ...prev, [panel.id]: page }));
+    setCurrent(page);
+  }
   function update(patch: Partial<Layout>) {
     const next = { ...layout, ...patch };
     set(next);
@@ -38,7 +44,7 @@ export function useBoard(key: string) {
       </button>
     </div>
   );
-  return { layout, current, select, update, controls };
+  return { layout, current, active, select, update, controls };
 }
 
 export function Board({
@@ -54,31 +60,12 @@ export function Board({
     select,
     update,
   } = view;
-  const grid = useRef<HTMLDivElement>(null);
-  // One stable React tree keeps the workshop draft intact across column and tab changes.
-  useEffect(() => {
-    if (!grid.current || tabs) return;
-    const container = grid.current;
-    const observer = new ResizeObserver((entries) => {
-      for (const { target } of entries) {
-        if (target === container) {
-          container.dataset.wide = String(container.clientWidth >= 1070);
-          continue;
-        }
-        const block = target.parentElement;
-        if (block)
-          block.style.setProperty("--ez-rows", String(Math.ceil(target.getBoundingClientRect().height + 18)));
-      }
-    });
-    observer.observe(container);
-    container.querySelectorAll(".ez-panel").forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [tabs]);
+  const panels = panelOrder(order);
   function move(index: number, delta: number) {
-    const next = [...order];
+    const next = [...panels];
     const other = index + delta;
     [next[index], next[other]] = [next[other], next[index]];
-    update({ order: next });
+    update({ order: next.flatMap(panel => panel.pages) });
   }
   return (
     <>
@@ -91,35 +78,37 @@ export function Board({
           ))}
         </nav>
       )}
-      <div ref={grid} className="ez-grid" data-default={order.join() === keys.join()} data-tabs={tabs}>
-        {order.map((k, i) => {
-          const closed = !tabs && folded.includes(k);
+      <div className="ez-grid" data-tabs={tabs}>
+        {panels.map(({ id, label, pages }, i) => {
+          const page = view.active[id] ?? id;
+          const closed = !tabs && folded.includes(id);
+          const title = tabs ? titles[page] : label;
           return (
-            <section key={k} data-block={k} hidden={tabs && current !== k} aria-label={titles[k]}>
+            <section key={id} data-panel={id} data-block={page} hidden={tabs && !pages.includes(current)} aria-label={title}>
               <div className="ez-panel">
                 <header>
-                  <h2>{titles[k]}</h2>
+                  <h2>{title}</h2>
                   {!tabs && (
                     <div className="no-print">
                       <button
-                        aria-label={"Mover " + titles[k] + " antes"}
+                        aria-label={"Mover " + title + " antes"}
                         disabled={!i}
                         onClick={() => move(i, -1)}
                       >
                         <ArrowUp size={16} />
                       </button>
                       <button
-                        aria-label={"Mover " + titles[k] + " depois"}
-                        disabled={i === order.length - 1}
+                        aria-label={"Mover " + title + " depois"}
+                        disabled={i === panels.length - 1}
                         onClick={() => move(i, 1)}
                       >
                         <ArrowDown size={16} />
                       </button>
                       <button
-                        aria-label={(closed ? "Expandir " : "Recolher ") + titles[k]}
+                        aria-label={(closed ? "Expandir " : "Recolher ") + title}
                         aria-expanded={!closed}
                         onClick={() =>
-                          update({ folded: closed ? folded.filter((b) => b !== k) : [...folded, k] })
+                          update({ folded: closed ? folded.filter((b) => b !== id) : [...folded, id] })
                         }
                       >
                         {closed ? <Plus size={18} /> : <Minus size={18} />}
@@ -128,7 +117,20 @@ export function Board({
                   )}
                 </header>
                 <div className="ez-content" hidden={closed}>
-                  {blocks[k]}
+                  {!tabs && (
+                    <nav className="ez-local-tabs no-print" aria-label={label}>
+                      {pages.map(k => (
+                        <button type="button" key={k} aria-current={page === k ? "page" : undefined}
+                          onClick={() => select(k)}>{titles[k]}</button>
+                      ))}
+                    </nav>
+                  )}
+                  {pages.map(k => (
+                    <div key={k} hidden={page !== k} data-page={k}>
+                      <h3 className="hidden print:block">{titles[k]}</h3>
+                      {blocks[k]}
+                    </div>
+                  ))}
                 </div>
               </div>
             </section>

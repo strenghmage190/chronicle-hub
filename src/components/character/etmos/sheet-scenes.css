@@ -1,9 +1,3 @@
-@media screen {
-  .ez-grid[data-default="true"][data-wide="true"][data-tabs="false"] > section[data-block="notes"] {
-    grid-column: 3;
-    order: 1;
-  }
-}
 .ez-sheet .ez-panel {
   --coal: var(--zine-ink);
   --bv-key: var(--zine-key);

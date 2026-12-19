@@ -24,7 +24,7 @@ export function boardLayout(saved: unknown) {
   return {
     order,
     folded: keys.filter(k => folded.includes(k)),
-    tabs: data.tabs !== false,
+    tabs: data.tabs === true,
     light: data.light === true,
   };
 }
@@ -33,3 +33,15 @@ export const editSections = ["speaker", "concept", "roots", "attributes", "skill
 export type EditSection = typeof editSections[number];
 export const quickSections = ["speaker", "concept", "review"] as const;
 export const sectionLabels = { ...titles, roots: "Raízes e Totem", review: "Revisão" };
+
+export const muralPanels: { id: Block; label: string; pages: Block[] }[] = [
+  { id: "speaker", label: "Personagem", pages: ["speaker", "concept"] },
+  { id: "magic", label: "Recursos", pages: ["magic", "notes"] },
+  { id: "attributes", label: "Aprendizado", pages: ["attributes", "skills", "year"] },
+];
+
+export function panelOrder(order: Block[]) {
+  if (order.join() === keys.join()) return muralPanels;
+  return [...muralPanels].sort((a, b) =>
+    order.findIndex(k => a.pages.includes(k)) - order.findIndex(k => b.pages.includes(k)));
+}
