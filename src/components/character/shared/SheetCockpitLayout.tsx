@@ -2,7 +2,8 @@
 
 import { ArrowLeft, BookOpen, Dices, GitBranch, Printer } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useSheetTab } from "./SheetTabs";
+import { type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export type CockpitMobilePane = "vitals" | "center" | "skills";
@@ -64,7 +65,7 @@ export function SheetCockpitLayout({
   mobileLabels,
   dialogs,
 }: SheetCockpitLayoutProps) {
-  const [mobilePane, setMobilePane] = useState<CockpitMobilePane>("center");
+  const [mobilePane, setMobilePane] = useSheetTab<CockpitMobilePane>("painel", "center", ["vitals", "center", "skills"]);
 
   const labels = {
     vitals: mobileLabels?.vitals ?? "Vitais & Atributos",
@@ -162,19 +163,20 @@ export function SheetCockpitLayout({
         </div>
       </header>
 
-      {toolbar && <div className={cn("shrink-0 no-print", mobileContent && "hidden lg:block")}>{toolbar}</div>}
+      {toolbar && <div className={cn("shrink-0 no-print", mobileContent && "hidden lg:block print:block")}>{toolbar}</div>}
       {mobileContent && <div className="lg:hidden no-print">{mobileContent}</div>}
 
       {board ?? <>
       {/* Mobile (< lg): barra segmentada fixa no topo alternando as 3 colunas */}
-      <div className={cn("no-print grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden", mobileContent ? "hidden" : "grid")}>
+      <div className={cn("no-print sheet-mobile-pages grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden", mobileContent ? "hidden" : "grid")}>
         {(["vitals", "center", "skills"] as const).map((pane) => {
           const active = mobilePane === pane;
           return (
             <button
               key={pane}
               type="button"
-              onClick={() => setMobilePane(pane)}
+              aria-pressed={active}
+              onClick={event => { setMobilePane(pane); if (event.currentTarget.closest(".ordem-sheet-root")) event.currentTarget.closest(".sheet-cockpit")?.scrollIntoView({block:"start"}); }}
               className={cn(
                 "min-h-[44px] rounded-[var(--radius-control)] px-2 text-xs font-semibold transition",
                 active
@@ -200,7 +202,7 @@ export function SheetCockpitLayout({
           className={cn(
             "min-w-0 space-y-3",
             lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
-            mobilePane !== "vitals" && "hidden lg:block"
+            mobilePane !== "vitals" && "hidden lg:block print:block"
           )}
         >
           {leftColumn}
@@ -210,7 +212,7 @@ export function SheetCockpitLayout({
           className={cn(
             "min-w-0 space-y-3",
             lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
-            mobilePane !== "center" && "hidden lg:block"
+            mobilePane !== "center" && "hidden lg:block print:block"
           )}
         >
           {centerColumn}
@@ -220,7 +222,7 @@ export function SheetCockpitLayout({
           className={cn(
             "min-w-0 space-y-3",
             lockDesktopViewport && "chronicle-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
-            mobilePane !== "skills" && "hidden lg:block"
+            mobilePane !== "skills" && "hidden lg:block print:block"
           )}
         >
           {rightColumn}

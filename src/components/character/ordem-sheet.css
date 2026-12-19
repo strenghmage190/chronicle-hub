@@ -713,3 +713,18 @@
     color: #111827 !important;
   }
 }
+
+@media screen and (width < 64rem) {
+  .ordem-sheet-root .sheet-mobile-pages {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-nav);
+    padding-bottom: calc(.25rem + env(safe-area-inset-bottom));
+  }
+  .ordem-sheet-root .sheet-cockpit { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+.ordem-sheet-root .sheet-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+}
+.ordem-sheet-root .sheet-index button { padding-inline: .25rem; }

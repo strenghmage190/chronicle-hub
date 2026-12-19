@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface OrdemRitualCardProps {
+  unit?: "PE" | "PD";
   ritual: OrdemRitual;
   dtRitual: number;
   canEdit: boolean;
@@ -32,6 +33,7 @@ interface OrdemRitualCardProps {
 
 export const OrdemRitualCard = memo(function OrdemRitualCard({
   ritual,
+  unit = "PE",
   dtRitual,
   canEdit,
   isEditMode,
@@ -44,6 +46,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
   const parsed = useMemo(() => parseOrdemRitual(ritual), [ritual]);
   const [selectedKey, setSelectedKey] = useState<OrdemRitualVersionKey>("Normal");
   const [showFullBase, setShowFullBase] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
 
   const active =
@@ -56,7 +59,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
       <PowerAccordionRow
         level={ritual.circle}
         name={ritual.name}
-        cost={`${active.costPe} PE`}
+        cost={`${active.costPe} ${unit}`}
         dicePool={`${active.execution} · ${active.range}`}
         description={parsed.cleanBase}
         icon={
@@ -127,7 +130,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
                 />
               </label>
               <label className="space-y-0.5 text-[var(--text-muted)]">
-                <span>Custo PE</span>
+                <span>Custo {unit}</span>
                 <input
                   type="number"
                   min={0}
@@ -257,6 +260,21 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
   ];
 
   return (
+    <div className="ordem-ritual-card rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-2" data-element={ritual.element.toLowerCase()}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <OrdemElementSymbol element={ritual.element} size="sm" />
+          <span className="min-w-0 flex-1 wrap-anywhere">
+            <strong className="block text-sm">{ritual.name || "Ritual sem nome"}</strong>
+            <span className="text-xs">{ritual.circle}º · {ritual.element} · {active.key}</span>
+          </span>
+          {expanded ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
+        </button>
+        {!expanded && <button type="button" disabled={!canEdit} className="ordem-tactical-btn min-h-11 border border-[var(--accent)] px-2 text-xs font-semibold" onClick={() => onCast(ritual,active)}>
+          Conjurar · {active.costPe} {unit}
+        </button>}
+      </div>
+      <div className={expanded ? "mt-2" : "hidden print:block"}>
     <CollectibleArcanaCard
       theme={{ system: "ordem", element: ritual.element }}
       title={ritual.name || "Ritual sem nome"}
@@ -287,7 +305,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
           ) : null}
         </>
       }
-      cost={`${active.costPe} PE`}
+      cost={`${active.costPe} ${unit}`}
       actions={
         <div className="flex w-full flex-col gap-1.5">
           {parsed.versions.length > 1 ? (
@@ -322,14 +340,14 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
               className="ordem-tactical-btn inline-flex min-w-[7rem] flex-1 items-center justify-center gap-1 whitespace-nowrap border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-2 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
             >
               <Sparkles className="h-3 w-3 shrink-0 text-[var(--accent)]" />
-              {canEdit ? `Conjurar (${active.costPe} PE)` : "Rolar Ritual"}
+              {canEdit ? `Conjurar (${active.costPe} ${unit})` : "Rolar Ritual"}
             </button>
             {active.damage ? (
               <button
                 type="button"
                 disabled={!canEdit}
                 onClick={() => onRollDamageOnly(ritual, active)}
-                title={`Rolar só ${active.damage.kind} (${active.damage.formula}) sem gastar PE`}
+                title={`Rolar só ${active.damage.kind} (${active.damage.formula}) sem gastar ${unit}`}
                 className="font-mono-num inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--border)] bg-black/35 px-2 py-1.5 text-[10.5px] font-semibold text-[#ece7de] hover:border-[var(--accent)]"
               >
                 <Dices className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
@@ -423,7 +441,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
             <div className="rounded-md border border-[var(--accent)]/50 bg-[var(--accent)]/10 px-2.5 py-2">
               <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
                 <span className="font-mono-num text-[10.5px] font-bold tracking-wide text-[#f3d478] uppercase">
-                  {active.label} · {active.costPe} PE
+                  {active.label} · {active.costPe} {unit}
                 </span>
                 {active.requirement ? (
                   <span className="rounded border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-200">
@@ -436,6 +454,6 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
           </div>
         )}
       </div>
-    </CollectibleArcanaCard>
+    </CollectibleArcanaCard></div></div>
   );
 });
