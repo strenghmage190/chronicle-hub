@@ -69,3 +69,15 @@
     color: #111111 !important;
   }
 }
+
+.generic-sheet-card .generic-meter {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: .25rem .5rem;
+  align-items: center;
+  & > div:last-child { grid-area: 1 / 2 / 3 / 3; }
+  & strong { overflow-wrap: anywhere; }
+}
+@media print {
+  .generic-sheet-card details::details-content { content-visibility: visible; }
+}
