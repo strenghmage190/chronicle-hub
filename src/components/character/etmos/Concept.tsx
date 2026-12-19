@@ -1,59 +1,84 @@
-import { conceptAxes, type conceptFields } from "@/lib/systems/etmos";
+import { conceptAxes, schoolYear, type conceptFields } from "@/lib/systems/etmos";
+import "./concept.css";
 
 type Profile = ReturnType<typeof conceptFields>;
 const descriptions = [
-  ["appearance", "Aparência"],
-  ["importantPoints", "Pontos de importância"],
-  ["future", "Futuro"],
+  ["appearance", "Aparência", "O que chama atenção de primeira?"],
+  ["importantPoints", "Pontos de importância", "Pessoas, lugares e lembranças que importam"],
+  ["future", "Futuro", "Quem você quer se tornar?"],
 ] as const;
 const positions = ["Primeiro polo", "Mais perto do primeiro", "Equilíbrio", "Mais perto do segundo", "Segundo polo"];
 
-export function Concept({ data, basic, change }: {
+type Props = {
   data: Profile;
+  level: number;
+  effort?: number;
   basic: string;
-  change?: (patch: Partial<Profile>) => void;
-}) {
-  return (
-    <details className="min-w-0 text-left">
-      <summary className="min-h-11 cursor-pointer py-2">Conceito · aparência, valores e futuro</summary>
-      <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
-        {!change && <p><b>Básico</b> · {basic || "—"}</p>}
-        {descriptions.map(([key, label]) => change ? (
-          <label key={key} className="grid min-w-0 gap-1">
-            {label}
-            <textarea className="input-dark w-full min-w-0" rows={3} maxLength={1500} value={data[key]}
-              onChange={e => change({ [key]: e.target.value })} />
-          </label>
-        ) : <p key={key} className="whitespace-pre-wrap"><b>{label}</b> · {data[key] || "—"}</p>)}
-        {conceptAxes.map(([label, left, right, position]) => change ? (
-          <fieldset key={left} className="grid min-w-0 gap-2">
-            <legend>{label}</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {[left, right].map((key, i) => (
-                <input key={key} className="input-dark min-h-11 w-full min-w-0" maxLength={60}
-                  placeholder={i ? "2º polo" : "1º polo"} aria-label={label + " · " + (i + 1) + "º polo"}
-                  value={data[key]} onChange={e => change({ [key]: e.target.value })} />
-              ))}
-            </div>
-            <select className="input-dark min-h-11 w-full min-w-0" aria-label={"Posição em " + label}
-              value={data[position]} onChange={e => change({ [position]: e.target.value })}>
-              <option value="">Marcar posição…</option>
-              {positions.map((text, i) => <option key={text} value={i}>{text}</option>)}
-            </select>
-          </fieldset>
-        ) : (
-          <p key={left}><b>{label}</b> · {data[left] || "—"} ↔ {data[right] || "—"}
-            {data[position] && <small className="block">{positions[Number(data[position])]}</small>}
-          </p>
-        ))}
-      </div>
-    </details>
-  );
-}
+  world: string;
+} & (
+  | { change: (patch: Partial<Profile>) => void; setBasic: (text: string) => void }
+  | { change?: undefined; setBasic?: undefined }
+);
 
-export function Age({ value, change }: { value: string; change: (age: string) => void }) {
-  return <label>Idade
-    <input className="input-dark min-h-11 w-full" inputMode="numeric" maxLength={3} value={value}
-      onChange={e => change(e.target.value.replace(/\D/g, ""))} />
-  </label>;
+export function Concept({ data, basic, change, setBasic, level, effort, world }: Props) {
+  const Field = change ? "label" : "div";
+  return (
+    <section className="et-concept" data-world={world} aria-label="Conceito do orador">
+      <div className="ec-year">
+        <div>
+          <strong>{schoolYear(level).label}</strong>
+          <span>Nível {level}{effort !== undefined && ` · Dados de Empenho ${effort}`}</span>
+        </div>
+        <svg viewBox="0 0 120 68" aria-hidden="true">
+          <circle cx="78" cy="36" r="28" fill="var(--ec-sun)" />
+          <path fill="currentColor" d="M0 68V55l15-8 12 4V30l7-2V17h2v11l9 2v22l6-4V36l12-6 9 6v17l9-6V24l15-5v20l8-4v-9h2v9l14 5v28Z"/>
+          <path stroke="var(--ec-sun)" strokeWidth="3" strokeDasharray="4 4" d="M33 34v13m6-13v19m18-13v14m8-14v12m22-23v23m5-23v14m17 0v12"/>
+          <path fill="currentColor" d="m8 14 9 1 4 4 4-6 11-4-14 14Zm34-6 7 2 4 3 3-5 8-2-11 11Z"/>
+        </svg>
+      </div>
+      <div className="ec-id">
+        <Field className="ec-field">Conceito básico
+          {change ? <input className="input-dark" maxLength={effort === undefined ? 180 : 100} placeholder="Aprendiz de lambe-lambe"
+            value={basic} onChange={e => setBasic(e.target.value)} /> : <span>{basic || "—"}</span>}
+        </Field>
+        <Field className="ec-field">Idade
+          {change ? <input className="input-dark" inputMode="numeric" maxLength={3} value={data.age}
+            placeholder="—" onChange={e => change({ age: e.target.value.replace(/\D/g, "") })} /> : <span>{data.age || "—"}</span>}
+        </Field>
+      </div>
+      <details className="ec-story">
+        <summary>Traços e futuro</summary>
+        <div className="ec-page">
+          {descriptions.map(([key, label, hint]) => (
+            <Field className="ec-field" key={key}>{label}
+              {change ? <textarea className="input-dark" rows={2} maxLength={1500} value={data[key]}
+                placeholder={hint} onChange={e => change({ [key]: e.target.value })} /> : <span>{data[key] || "—"}</span>}
+            </Field>
+          ))}
+          {conceptAxes.map(([label, left, right, position]) => (
+            <fieldset key={left}>
+              <legend>{label}</legend>
+              <div className="ec-poles">
+                {[left, right].map((key, i) => change ? (
+                  <input key={key} className="input-dark" maxLength={60}
+                    placeholder={i ? "2º polo" : "1º polo"} aria-label={label + " · " + (i + 1) + "º polo"}
+                    value={data[key]} onChange={e => change({ [key]: e.target.value })} />
+                ) : <span key={key}>{data[key] || "—"}</span>)}
+              </div>
+              <div className="ec-axis" role={change ? "group" : "img"}
+                aria-label={change ? "Posição em " + label : positions[Number.parseInt(data[position], 10)] || "Sem posição"}>
+                {positions.map((text, i) => {
+                  const active = data[position] === String(i);
+                  return change ? (
+                    <button key={text} type="button" title={text} aria-label={text} aria-pressed={active}
+                      onClick={() => change({ [position]: active ? "" : String(i) })} />
+                  ) : <i key={text} data-active={active} />;
+                })}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+      </details>
+    </section>
+  );
 }

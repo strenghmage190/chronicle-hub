@@ -1,0 +1,180 @@
+@font-face {
+  font-family: "Etmos Gravura";
+  src: url("/fonts/staatliches/staatliches-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+:is(.et-studio, .ritual-studio[data-edition="etmos"] .bv-paste) section.et-concept[data-world] {
+  --ec-ink: #192031;
+  --ec-sheet: #f6e7c7;
+  --ec-sun: #ffc438;
+  --ec-print: #a63218;
+  --ec-title: "Etmos Gravura", Impact, sans-serif;
+  &[data-world="Fantástico"] {
+    --ec-ink: #201633;
+    --ec-sheet: #f3e6fa;
+    --ec-sun: #52f5b2;
+    --ec-print: #9c1551;
+  }
+  container-type: inline-size;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--ec-ink);
+  background: var(--etmos-paper, none), var(--ec-sheet);
+  font: 500 16px/1.45 var(--font-space-grotesk, system-ui), sans-serif;
+  color-scheme: light;
+
+  & .ec-year {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    background: var(--ec-ink);
+    color: var(--ec-sheet);
+    padding-left: 14px;
+    border-bottom: 4px solid var(--ec-sun);
+    & div { padding: 12px 0; }
+    & strong {
+      display: block;
+      color: var(--ec-sun);
+      text-wrap: balance;
+      font: 400 clamp(19px, 6cqi, 26px)/1.05 var(--ec-title);
+    }
+    & span { display: block; margin-top: 4px; font-size: 13px; font-weight: 650; }
+    & svg { width: 24%; max-width: 138px; flex: none; }
+  }
+  & .ec-id, & .ec-page, & .ec-poles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4rem;
+    gap: 14px;
+  }
+  & .ec-id, & .ec-page { padding: 16px clamp(10px, 4cqi, 24px); }
+  & .ec-id > :last-child, & .ec-id > :last-child input { text-align: center; }
+  & .ec-field, & legend {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    color: var(--ec-print);
+    font: 400 19px/1.15 var(--ec-title);
+    letter-spacing: .035em;
+  }
+  & .ec-field span, & .ec-poles span {
+    display: block;
+    color: var(--ec-ink);
+    white-space: pre-wrap;
+    font: 550 16px/1.4 var(--font-space-grotesk, system-ui), sans-serif;
+    letter-spacing: normal;
+    margin-top: 4px;
+  }
+  & :is(input, textarea).input-dark {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 3px 0 0;
+    padding: 9px 6px;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 2px solid var(--ec-ink);
+    box-shadow: none;
+    background: #fff5;
+    color: var(--ec-ink);
+    font: 500 16px/1.5 var(--font-space-grotesk, system-ui), sans-serif;
+    letter-spacing: normal;
+    &::placeholder { color: #58505a; opacity: 1; }
+    &:focus { background: #fffaf0; border-color: var(--ec-print); }
+  }
+  & textarea.input-dark {
+    resize: vertical;
+    background: repeating-linear-gradient(transparent 0 23px, #30213c30 23px 24px) 0 9px, #fff4;
+  }
+  & details.ec-story {
+    background: transparent;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    & > summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      margin: 0;
+      padding: 8px 16px;
+      min-height: 46px;
+      background: var(--ec-sun);
+      position: relative;
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 48px 0 auto;
+        width: 32px;
+        opacity: .5;
+        background: repeating-linear-gradient(115deg, transparent 0 5px, var(--ec-ink) 5px 7px);
+        clip-path: polygon(0 100%, 70% 0, 100% 0, 30% 100%);
+      }
+      color: var(--ec-ink);
+      font: 400 23px/1 var(--ec-title);
+      letter-spacing: .035em;
+      &::-webkit-details-marker { display: none; }
+      &::after { content: "+"; font: 800 24px/1 system-ui; }
+    }
+    &[open] > summary::after { content: "−"; }
+    & .ec-page {
+      margin: 0;
+      gap: 18px;
+      grid-template-columns: minmax(0, 1fr);
+      @container (min-width: 530px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        & .ec-field:nth-child(3) { grid-column: 1 / -1; }
+      }
+    }
+  }
+  & fieldset { min-width: 0; display: block; border: 0; padding: 0; margin: 0; }
+  & .ec-poles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > :last-child { text-align: right; }
+  }
+  & .ec-axis {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: linear-gradient(var(--ec-ink), var(--ec-ink)) center / 80% 2px no-repeat;
+    & :is(button, i) {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      min-width: 0;
+      min-height: 32px;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+      background: transparent;
+      &::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border: 2px solid var(--ec-ink);
+        background: var(--ec-sheet);
+        transform: rotate(45deg);
+      }
+      &:is([aria-pressed="true"], [data-active="true"])::before {
+        width: 21px;
+        height: 21px;
+        background: var(--ec-print);
+        box-shadow: inset 0 0 0 2px var(--ec-sheet);
+      }
+    }
+    & button { min-height: 44px; cursor: pointer; }
+    & button:hover::before { border-color: var(--ec-print); }
+    & button[aria-pressed="false"]:hover::before { background: var(--ec-sun); }
+  }
+  & :is(button, summary, input, textarea):focus-visible {
+    outline: 3px solid var(--ec-print);
+    outline-offset: -3px;
+  }
+}
+
+.bv-placard .bv-paste .et-concept { margin-top: 16px; }
+
+.ritual-studio[data-edition="etmos"] .bv-placard .bv-paste:has(.ec-story) {
+  width: min(100%, 740px);
+}

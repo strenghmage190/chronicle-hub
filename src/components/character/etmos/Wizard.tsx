@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
 import { manuscripts, suggestions } from "@/lib/systems/etmosManuscripts";
-import { Age, Concept } from "./Concept";
-import { conceptFields, schoolYear, guidedEtmos, initialEtmos, creationErrors } from "@/lib/systems/etmos";
+import { Concept } from "./Concept";
+import { conceptFields, guidedEtmos, initialEtmos, creationErrors } from "@/lib/systems/etmos";
 import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
 import { createCharacter } from "@/lib/firebase/characters";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -141,19 +141,8 @@ export default function Wizard(p: {
   );
   const portrait = (
     <>
-      <label>
-        Conceito básico
-        <input
-          className="input-dark"
-          maxLength={100}
-          placeholder="Aprendiz de lambe-lambe"
-          value={concept}
-          onChange={(e) => setConcept(e.target.value)}
-        />
-      </label>
-      <p>{schoolYear(d.level).label} · Nível {d.level} · Dados de Empenho {d.effort}</p>
-      <Age value={profile.age} change={age => setProfile({ ...profile, age })} />
-      <Concept basic={concept} data={profile} change={patch => setProfile({ ...profile, ...patch })} />
+      <Concept data={profile} basic={concept} setBasic={setConcept} level={d.level} world={d.world}
+        effort={d.effort} change={patch => setProfile({ ...profile, ...patch })} />
       <details>
         <summary>Retrato {avatar ? "· trocar" : "· adicionar"}</summary>
         <ImageUpload label="Retrato" value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />

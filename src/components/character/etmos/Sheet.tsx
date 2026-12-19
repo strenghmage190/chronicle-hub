@@ -35,7 +35,7 @@ import {
 } from "@/lib/systems/etmos";
 import { School } from "./School";
 import { trackName } from "@/lib/systems/etmosSchool";
-import { Age, Concept } from "./Concept";
+import { Concept } from "./Concept";
 import { schoolYear, isSceneField } from "@/lib/systems/etmos";
 import { skills, skillBonus, elements } from "@/lib/systems/etmosLexicon";
 import type { CharacterData } from "@/lib/v5/types";
@@ -261,8 +261,7 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
         <strong title="Defesa física"><small>Defesa física</small>{defense(d)}</strong>
         <b>Nível {d.level}</b>
       </div>
-      <p>{schoolYear(d.level).label} · Idade {d.age || "—"}</p>
-      <Concept data={d} basic={char.concept || ""} />
+      <Concept data={d} level={d.level} world={d.world} basic={char.concept || ""} />
       {d.totem && <p className="ez-totem">Totem · {d.totem}</p>}
       <div className="ez-condition">
         <b>Fadiga · {state}</b>
@@ -720,12 +719,8 @@ function CharacterSheet({ id, scope }: { id: string; scope: string }) {
                     Jogador
                     <input value={player} maxLength={120} onChange={e => setPlayer(e.target.value)} />
                   </label>
-                  <Age value={draft.age} change={age => setDraft({ ...draft, age })} />
-                  <label>
-                    Conceito básico
-                    <input value={concept} maxLength={180} onChange={(e) => setConcept(e.target.value)} />
-                  </label>
-                  <Concept data={draft} basic={concept} change={patch => setDraft({ ...draft, ...patch })} />
+                  <Concept data={draft} basic={concept} setBasic={setConcept} level={draft.level}
+                    world={draft.world} change={patch => setDraft({ ...draft, ...patch })} />
                   <ImageUpload value={avatar} onChange={setAvatar} onUploadingChange={setUpload} />
                   <Editor lineages={campaign.etmosLineages} data={draft} set={setDraft} proezas={proezas} />
                   <button
