@@ -91,7 +91,7 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   .assim-sheet[data-fx=on] {
     & .assim-vines-layer > img { transition: opacity 500ms ease-out; }
-    & .af-mycelium { transition: stroke-dashoffset 500ms ease-out, opacity 250ms ease-out; }
+    & .af-mycelium { transition: stroke-dashoffset 220ms ease-out, opacity 160ms ease-out; }
     & .af-switch { position: relative; }
     & .af-switch:has(> button:nth-child(2):last-child)::after {
       content: "";

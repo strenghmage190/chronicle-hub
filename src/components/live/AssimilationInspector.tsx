@@ -215,7 +215,7 @@ export function AssimilationInspector({ char, data, tab }: Props & { tab: string
       assimD10: d10,
     });
   return (
-    <div className="ai-inspector">
+    <div key={tab} className="ai-inspector">
       {tab === "Combate" ? (
         <Equipment char={char} data={data} />
       ) : tab === "Poderes / Rituais" ? (

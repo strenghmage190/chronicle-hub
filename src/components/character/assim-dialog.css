@@ -213,30 +213,6 @@
     }
   }
   @media (max-width: 640px) {
-    .assim-sheet[data-edition="assimilacao"] .sheet-cockpit > header {
-      gap: .5rem;
-      padding: .55rem;
-      & > div { width: 100%; gap: .35rem; justify-content: space-between; }
-      & > div > span[aria-hidden] { display: none; }
-      & > div > :is(a, button):not(.btn-accent) { padding-inline: .4rem; }
-      & .af-pocket-toggle span { display: none; }
-      & > div:last-child button { flex: 1; justify-content: center; }
-      & > div:last-child .btn-accent { padding-inline: .4rem; }
-      @media (max-width: 370px) {
-        padding-inline: .35rem;
-        & > div { gap: .25rem; }
-        & > div:first-child a span {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip-path: inset(50%);
-        }
-        & > div > button:not(.btn-accent) { padding-inline: .25rem; }
-        & > div:last-child button { flex-basis: auto; }
-        & > div:last-child .codex-filter svg { display: none; }
-      }
-    }
     .rpg-modal-frame:has(:is(.arsenal-header,form)[data-system="assimilacao"]) .arsenal-header {
       max-height: 39dvh;
       overflow-y: auto;
@@ -313,7 +289,7 @@
       transition: scale 150ms var(--af-out), opacity 150ms ease-out;
     }
     & .af-card-title > svg:last-child { transition: rotate 150ms var(--af-out); }
-    & .af-card-body[data-inactive=false] {
+    & .af-board[data-tabs=true] .af-card-body[data-inactive=false] {
       transform-origin: top;
       transition: opacity 150ms ease-out, transform 180ms var(--af-out);
       @starting-style { opacity: .35; transform: translateY(-4px) scaleY(.97); }
@@ -339,4 +315,53 @@
       transition: none !important;
     }
   }
+}
+
+/* No celular, mantenha os dados na primeira linha enquanto as ferramentas estão recolhidas. */
+.assim-sheet .sheet-cockpit > header button.af-more-tools { display: none; }
+@media screen and (max-width: 640px) {
+  .assim-sheet[data-edition="assimilacao"] .sheet-cockpit > header {
+    padding: 4px;
+    gap: 4px;
+    & > div { justify-content: space-between; }
+    & > div:first-child { width: auto; flex: 1; gap: 3px; }
+    & > div > span[aria-hidden], & .af-pocket-toggle span { display: none; }
+    & > div > :is(a, button):not(.btn-accent) { padding-inline: .35rem; }
+    & > div:last-child button { flex: 1; justify-content: center; }
+    @media (max-width: 370px) {
+      & > div:last-child .codex-filter svg { display: none; }
+    }
+    & > div:last-child { width: 100%; gap: 4px; }
+    & > div:first-child button.af-more-tools {
+      display: inline-flex;
+      &[aria-expanded=true] { --plate: #8b2626; }
+    }
+    &:has(.af-more-tools[aria-expanded=false]) > div:last-child {
+      width: auto;
+      & > :not(.btn-accent) { display: none; }
+      &:not(:has(.btn-accent)) { display: none; }
+    }
+    & > div:last-child .btn-accent { min-width: 44px; min-height: 44px; padding-inline: .35rem; justify-content: center; }
+    &:has(.af-more-tools) > div:first-child a span,
+    &:has(.af-more-tools[aria-expanded=false]) .btn-accent span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    @media (max-width: 355px) {
+      padding-inline: 2px;
+      gap: 2px;
+      & > div:first-child { gap: 1px; }
+      & > div:first-child > :is(a, button):not(.btn-accent) { padding-inline: .18rem; }
+    }
+    @media (max-width: 410px) {
+      & > div:first-child:has(.af-more-tools) [role=status]:is([data-sync=idle] *, [data-sync=saved] *) {
+        font-size: 0;
+        gap: 0;
+      }
+    }
+  }
+  .assim-sheet .af-nav { margin-bottom: .4rem; }
 }

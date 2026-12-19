@@ -88,7 +88,7 @@
       transition: opacity 180ms ease-out, scale 200ms var(--af-out);
       @starting-style { opacity: 0; scale: .96; }
     }
-    & .af-mycelium[data-growth] { transition: opacity 200ms ease-out, stroke-dashoffset 350ms ease-out; }
+    & .af-mycelium[data-growth] { transition: opacity 160ms ease-out, stroke-dashoffset 220ms ease-out; }
     & .af-mycelium:is([data-growth="3"],[data-growth="4"]) g {
       animation: field-spores 3.6s ease-in-out infinite alternate;
     }
@@ -106,7 +106,11 @@
     & .as-head button[aria-expanded] svg, & .ai-pocket summary svg, & .ai-mutation summary > svg:last-child {
       transition: transform 150ms var(--af-out), rotate 150ms var(--af-out);
     }
-    & :is(.ai-inspector, .ai-mutation[open] > :not(summary), .encounter-inspector, .field-workspace:not(.hidden)) {
+    & .ai-inspector {
+      transition: opacity 120ms ease-out, translate 150ms var(--af-out);
+      @starting-style { opacity: .65; translate: 0 3px; }
+    }
+    & :is(.ai-mutation[open] > :not(summary), .field-workspace:not(.hidden)) {
       transition: opacity 150ms ease-out, translate 180ms var(--af-out);
       @starting-style { opacity: .5; translate: 0 4px; }
     }

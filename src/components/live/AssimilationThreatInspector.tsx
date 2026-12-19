@@ -166,7 +166,7 @@ export function AssimilationThreatInspector({ campaign, npc, name, block: snapsh
   const skills = tab === "Atributos";
   const archive = !combat && !skills && block && threatCards(block);
   return (
-    <fieldset className="ai-inspector ai-threat" disabled={busy}>
+    <fieldset key={editor ? "editor" : tab} className="ai-inspector ai-threat" disabled={busy}>
       {pending > 0 && <small role="status">Salvando… ({pending})</small>}
       {error && <p role="alert">{error}</p>}
       {editor ? (

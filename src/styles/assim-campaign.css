@@ -324,7 +324,7 @@
       & .field-infected:hover [data-band] svg { animation: as-beat 1.3s ease-out; }
     }
     & :is(.world-hero,.group-hero,.compendium-hero,.world-studio > header) > .af-mycelium {
-      transition: opacity 320ms ease-out, scale 400ms var(--field-ease);
+      transition: opacity 160ms ease-out, scale 210ms var(--field-ease);
       @starting-style { opacity: 0; scale: .94; }
     }
     & :is([data-field-page],[data-shell-menu],[data-shell-bottom],#campaign-modal-root,.ar-dock) {

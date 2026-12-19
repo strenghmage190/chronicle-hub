@@ -10,6 +10,7 @@ import { changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
   ChevronDown,
+  ChevronRight,
   Club,
   Diamond,
   Heart,
@@ -20,6 +21,7 @@ import {
   Backpack,
   Dices,
   Loader2,
+  Ellipsis,
   Sparkles,
   SlidersHorizontal,
   Pencil,
@@ -134,6 +136,9 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   const [offsetId, setOffsetId] = useState("");
   const [wild, setWild] = useState<AssimilacaoInstinctKey | null>(null);
   const [expandedCard, expandCard] = useState("");
+  const showMutation = useCallback((dialog: HTMLDialogElement | null) => {
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
   const [suit, setSuit] = useState<AssimilacaoMutationCategory | null>(null);
 
   const organicEffects = board.layout.effects;
@@ -176,6 +181,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   );
   const profileId = useId();
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [moreTools, setMoreTools] = useState(false);
   const [pocketMode, setPocketMode] = useState(false);
   const [savingFavorite, setSavingFavorite] = useState(false);
 
@@ -1035,21 +1041,34 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   ) {
     const card = mutationByCode.get(m.cardCode);
     const levels = card?.name === m.name ? card.levels : undefined;
-    const open = expandedCard === key;
+    const selection = (board.layout.tabs ? "tab:" : "mural:") + key;
+    const open = expandedCard === selection;
     const labels = {
       evolutiva: "Evolutiva",
       adaptativa: "Adaptativa",
       inoportuna: "Inoportuna",
       singular: "Singular",
     };
+    const details = (
+      <div className="af-card-body" data-inactive={!open}>
+        <p>
+          <AssimilationRuleText text={card?.name === m.name ? card.description : m.description} />
+        </p>
+        {levels && (
+          <MutationAbilities levels={levels} ownedLevels={owned} action={(n) => levelAction(m.cardCode, n)} />
+        )}
+        <div className="af-row no-print">{controls}</div>
+      </div>
+    );
     const names = owned.map((n) => levels?.[n - 1]?.name).filter(Boolean);
     return (
       <div className="af-strip-card" key={key} data-hand={key.startsWith("hand-") ? m.cardCode : undefined} data-kind={m.category}>
         <button
           type="button"
           className="af-card-title"
-          aria-expanded={open}
-          onClick={() => expandCard(open ? "" : key)}
+          aria-expanded={board.layout.tabs ? open : undefined}
+          aria-haspopup={board.layout.tabs ? undefined : "dialog"}
+          onClick={() => expandCard(open ? "" : selection)}
         >
           <b>{m.cardCode ? <CardLabel text={m.cardCode} /> : <Sparkles size={16} aria-hidden />}</b>
           <Specimen code={m.cardCode || ""} />
@@ -1062,17 +1081,18 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
               ))}
             </small>
           </span>
-          <ChevronDown size={17} aria-hidden />
+          {board.layout.tabs ? <ChevronDown size={17} aria-hidden /> : <ChevronRight size={17} aria-hidden />}
         </button>
-        <div className="af-card-body" data-inactive={!open}>
-          <p>
-            <AssimilationRuleText text={card?.name === m.name ? card.description : m.description} />
-          </p>
-          {levels && (
-            <MutationAbilities levels={levels} ownedLevels={owned} action={(n) => levelAction(m.cardCode, n)} />
-          )}
-          <div className="af-row no-print">{controls}</div>
-        </div>
+        {board.layout.tabs ? details : (
+          <>
+            <div className="hidden print:block">{details}</div>
+            {open && (
+              <FieldDialog ref={showMutation} section={labels[m.category]} title={m.name} onClose={() => expandCard("")}>
+                {details}
+              </FieldDialog>
+            )}
+          </>
+        )}
       </div>
     );
   }
@@ -1574,6 +1594,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                   type="button"
                   onClick={() => {
                     setProfileEditorOpen(false);
+                    setMoreTools(false);
                     setPocketMode((open) => !open);
                   }}
                   aria-label={pocketMode ? "Ficha completa" : "Ficha de Bolso"}
@@ -1582,6 +1603,17 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 >
                   <Smartphone className="size-4" aria-hidden="true" />
                   <span>{pocketMode ? "Ficha completa" : "Ficha de Bolso"}</span>
+                </button>
+              )}
+              {!pocketMode && (
+                <button
+                  type="button"
+                  className="af-more-tools"
+                  aria-label="Mais ações da ficha"
+                  aria-expanded={moreTools}
+                  onClick={() => setMoreTools(!moreTools)}
+                >
+                  <Ellipsis size={19} aria-hidden="true" />
                 </button>
               )}
             </>

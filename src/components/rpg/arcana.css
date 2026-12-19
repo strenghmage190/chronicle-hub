@@ -152,12 +152,18 @@
   --ground: #560e20;
   --ink: #fb929d;
 }
-/* O naipe colore a inscrição; a superfície continua a do herbário. */
+/* As quatro famílias de mutações usam o mesmo carvão, com tintas distintas por naipe. */
 .arcana[data-system="assimilacao"] {
-  --ground: #343d29;
-  --ink: #e6c688;
-  --suit-ink: #e6c688;
-  background: #1c2219;
+  --ground: #143f49;
+  --ink: #91dce1;
+  --suit-ink: #bce8ea;
+  background: #101e24;
+  & .arcana-cover {
+    background: var(--pattern), radial-gradient(ellipse at 50% 26%, var(--ground), #0a1319 85%);
+  }
+  &[data-suit="hearts"] { --ground: #54242b; --ink: #ffafb4; --suit-ink: #ffd1d1; }
+  &[data-suit="clubs"] { --ground: #273a40; --ink: #eae4d7; --suit-ink: #f6f1e8; }
+  &[data-suit="spades"] { --ground: #172e46; --ink: #add6f4; --suit-ink: #c6e4ff; }
 }
 .arcana[data-suit="hearts"] { --suit-ink: #ddb49b; }
 .arcana[data-suit="clubs"] { --suit-ink: #bfd398; }
@@ -452,15 +458,15 @@
 .assim-level {
   display: grid;
   place-items: center;
-  border: 1px solid #777b57;
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, #101e24);
   border-radius: var(--radius-badge, .35rem);
   min-height: 1.55rem;
   font-size: .75rem;
   font-weight: 600;
-  color: #e4ddc5;
-  background: #232a1f;
+  color: #eae4d7;
+  background: #122530;
 }
-.assim-level[data-owned="true"] { background: var(--ink); border-color: var(--ink); color: #302414; }
+.assim-level[data-owned="true"] { background: var(--ink); border-color: var(--ink); color: #111615; }
 .assim-ability { margin-top:.65rem; padding-top:.65rem; border-top:1px solid var(--ink); }
 .assim-ability small { display:block; color:var(--ink); }
 .assim-ability button { margin-top:.3rem; min-height:2.75rem; padding:.3rem .6rem; }
@@ -501,7 +507,7 @@
 }
 .arcana[data-system="assimilacao"] .arcana-cover { padding-inline:1.3rem; }
 .arcana[data-system="assimilacao"] .arcana-cover::before {
-  background:repeating-linear-gradient(22deg,transparent 0 3px,#ad93590a 4px);
+  background:repeating-linear-gradient(22deg,transparent 0 3px,#d8d2c50a 4px);
 }
 [data-fx="off"] .arcana,
 [data-fx="off"] .arcana * {
