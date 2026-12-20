@@ -1,3 +1,4 @@
+import { describeQualities } from "./beyondersDescriptions";
 import { assimTraits, assimWeaponArtifacts, v5Weapons } from "./bookWeapons";
 import { describeSupply, describeV20Armor, describeV20Melee, describeV5Weapon, nightKitDescriptions } from "./gearDescriptions";
 import * as bey from "../../../packages/beyonders-sheet/data/equipment";
@@ -65,6 +66,19 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
         const unarmed = g.id === "desarmado" || g.id === "soco_ingles";
         item.pagina = weaponPages[g.category];
         item.livro_fonte = "Beyonders 0.982S · Arsenal";
+        // O perfil específico da tabela prevalece sobre o glossário geral.
+        const qualities = g.qualidades.filter((tag) =>
+          !(tag === "Dupla" && g.id === "bastao_longo") &&
+          !(tag === "Defensiva" && g.descricao.includes("Defesa")) &&
+          !(tag === "Precisa" && !ranged)
+        );
+        item.descricao = [
+          g.descricao,
+          ...describeQualities(qualities, ranged),
+          g.id === "desarmado"
+            ? "O perfil básico usa Força 1–2 (1d3). Com Força 3 o dano passa a 1d4 letal. Com 4, passa a 1d6 e ganha Brutal. Com 5, use 1d8 e acrescente Esmagar. Com 6 ou mais, use 1d10 e acrescente Destruidora (pp. 271–272)."
+            : "",
+        ].filter(Boolean).join("\n\n");
         fields.Crítico = g.critico;
         item.arma!.formula = g.dano;
         item.arma!.tipoDano = g.tipo;
@@ -81,9 +95,14 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
         if (g.id === "escopeta_mao") fields.Capacidade = "1 ou 2";
         if (g.municao) fields.Pente = String(g.municao);
       } else if ("bonusArmadura" in g) {
+        item.livro_fonte = "Beyonders 0.982S · Equipamentos";
+        item.pagina = "278–280";
+        item.descricao = [g.descricao, ...describeQualities(g.qualidades)].join("\n\n");
         fields.Absorção = String(g.bonusArmadura);
         item.tags = [...item.tags, ...(g.penalidades ?? [])];
       } else {
+        item.livro_fonte = "Beyonders 0.982S · Equipamentos";
+        item.pagina = "272–274";
         fields.Quantidade = String(g.quantidade);
         item.descricao = [g.descricao, g.efeito, g.compatibilidade.join(", ")]
           .filter(Boolean)

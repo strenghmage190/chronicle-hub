@@ -1080,7 +1080,7 @@ export const ARMADURAS: Armor[] = [
     espacos: 2,
     bonusArmadura: 3,
     descricao: 'Malha de ferro entrelçada. Clássico medieval.',
-    qualidades: ['Furtividade -2'],
+    qualidades: ['Ruidosa'],
   },
   {
     id: 'couraca_aco',
@@ -1090,7 +1090,7 @@ export const ARMADURAS: Armor[] = [
     espacos: 2,
     bonusArmadura: 4,
     descricao: 'Placa de aço no peito. Profissional e confiável.',
-    qualidades: ['Destreza -1', 'Barulhenta'],
+    qualidades: ['Preparada'],
   },
   {
     id: 'armadura_cazador_monstros',
@@ -1100,7 +1100,7 @@ export const ARMADURAS: Armor[] = [
     espacos: 2,
     bonusArmadura: 3,
     descricao: 'Preparada para combate contra bestas. Bolsos inclusos.',
-    qualidades: ['Preparada'],
+    qualidades: ['Rígida', 'Ruidosa'],
   },
   {
     id: 'armadura_placas',
@@ -1110,7 +1110,7 @@ export const ARMADURAS: Armor[] = [
     espacos: 3,
     bonusArmadura: 6,
     descricao: 'Cobertura total de placas de aço. Fortaleza ambulante.',
-    qualidades: ['Incômoda'],
+    qualidades: ['Incômoda', 'Ruidosa'],
   },
   {
     id: 'escafandro_batalha',
@@ -1120,7 +1120,7 @@ export const ARMADURAS: Armor[] = [
     espacos: 3,
     bonusArmadura: 8,
     descricao: 'Traje steampunk hermético. Aventureiro experimental.',
-    qualidades: ['Selada', 'Barulhenta', 'Instável', 'Manutenção'],
+    qualidades: ['Selada', 'Ruidosa', 'Instável', 'Requer Manutenção', 'Incômoda'],
   },
 ];
 
@@ -1137,7 +1137,7 @@ export const ESCUDOS: Armor[] = [
     espacos: 0.5,
     bonusArmadura: 0,
     descricao: 'Pequeno escudo de mão. Para duelos e esgrima.',
-    qualidades: ['Defensivo'],
+    qualidades: ['Defensivo', 'Empunhado'],
   },
   {
     id: 'escudo_aco',
@@ -1157,7 +1157,7 @@ export const ESCUDOS: Armor[] = [
     espacos: 2,
     bonusArmadura: 4,
     descricao: 'Muralha retangular do ombro aos joelhos. Barricada móvel.',
-    qualidades: ['Muralha', 'Lento'],
+    qualidades: ['Muralha', 'Lento', 'Empunhado'],
   },
 ];
 
@@ -1186,7 +1186,7 @@ export const MUNICAO: Ammunition[] = [
     espacos: 0,
     quantidade: 10,
     compatibilidade: ['Espingardas'],
-    descricao: 'Sal contra sobrenaturais. Não-letal contra fantasmas.',
+    descricao: 'Dano não letal contra alvos comuns. Contra fantasmas incorpóreos, aplique o dano integral.',
     efeito: 'Não-letal / Dano total em fantasmas',
     qualidades: ['Não-Letal', 'Sagrado'],
   },
@@ -1210,7 +1210,7 @@ export const MUNICAO: Ammunition[] = [
     espacos: 0,
     quantidade: 10,
     compatibilidade: ['Rifles', 'Fuzis'],
-    descricao: 'Penetra armadura. Ignora redução de dano.',
+    descricao: 'Reduz o dano base em 1 para ignorar 2 pontos de armadura.',
     efeito: 'Penetrante / Ignora 2 de armadura (-1 dano)',
     qualidades: ['Penetrante'],
   },
@@ -1223,7 +1223,7 @@ export const MUNICAO: Ammunition[] = [
     quantidade: 10,
     compatibilidade: ['Espingardas'],
     descricao: 'Dispersão em cone. Bom para grupos.',
-    efeito: 'Dispersão contra armadura',
+    efeito: 'Dispersão em cone, pouco eficaz contra armadura',
     qualidades: ['Dispersão'],
   },
   {
@@ -1270,7 +1270,7 @@ export const MUNICAO: Ammunition[] = [
     espacos: 0,
     quantidade: 20,
     compatibilidade: ['Qualquer Bala'],
-    descricao: 'Transforma dano em fogo. Queimadura contínua.',
+    descricao: 'Converte o dano em fogo. Se atravessar a armadura, a queimadura causa 1d6 por turno.',
     efeito: 'Fogo / Queimadura',
     qualidades: ['Incendiária'],
   },
@@ -1306,7 +1306,7 @@ export const MUNICAO: Ammunition[] = [
     espacos: 0,
     quantidade: 1,
     compatibilidade: ['Todas'],
-    descricao: 'Prata pura. Impede regeneração de criaturas sobrenaturais.',
+    descricao: 'Causa dano agravado e impede a regeneração de criaturas das trevas, como vampiros e lobisomens.',
     efeito: 'Agravado / Vs Sobrenaturais',
     qualidades: ['Sagrado'],
   },
