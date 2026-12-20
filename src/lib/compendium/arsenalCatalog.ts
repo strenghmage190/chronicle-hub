@@ -1,4 +1,5 @@
 import { assimTraits, assimWeaponArtifacts, v5Weapons } from "./bookWeapons";
+import { describeSupply, describeV20Armor, describeV20Melee, describeV5Weapon, nightKitDescriptions } from "./gearDescriptions";
 import * as bey from "../../../packages/beyonders-sheet/data/equipment";
 import { equipment } from "@/lib/v5/nightEquipment";
 import { ASSIMILACAO_EQUIPMENT_PACKAGES } from "@/lib/systems/assimilacao";
@@ -114,6 +115,7 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
       const item = weapons.has(name) ? weapon(name, "90", name === "Arco")
         : entry(system, name, "Item", "Assimilação RPG · Livro Base");
       item.pagina = "90";
+      item.descricao = describeSupply(name);
       if (name === "Arco") item.equipamento!.campos.Munição = "Flechas";
       item.tags = ASSIMILACAO_EQUIPMENT_PACKAGES.filter((p) => p.items.includes(name)).map((p) => p.name);
       return item;
@@ -149,7 +151,7 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
       item.arma!.somaForca = true;
       item.arma!.danoBase = bonus;
       const blunt = name === "Porrete" || name === "Cassetete de couro";
-      if (name === "Estaca") item.descricao = "Para paralisar um vampiro, o ataque localizado exige dificuldade 9 e três sucessos de dano.";
+      item.descricao = describeV20Melee(name, bonus, conceal, blunt);
       item.arma!.tipoDano = blunt ? "Contundente" : "Letal";
       item.equipamento!.campos = {
         Classe: "Branca",
@@ -167,9 +169,12 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
     ].map((name, index) => {
       const item = entry(system, name, "Proteção", "V20 · Livro Básico");
       item.pagina = "280";
+      const rating = index + 1;
+      const penalty = [0, -1, -1, -2, -3][index];
+      item.descricao = describeV20Armor(rating, penalty);
       item.equipamento!.campos = {
-        Absorção: String(index + 1),
-        "Penalidade de Destreza": String([0, -1, -1, -2, -3][index]),
+        Absorção: String(rating),
+        "Penalidade de Destreza": String(penalty),
       };
       return item;
     });
@@ -232,7 +237,7 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
         item.arma!.formula = String(profile.rating);
         item.arma!.tipoDano = profile.damageType ?? "Conforme o alvo";
         item.equipamento!.campos = { Classe: profile.group, ...(profile.effect && { "Efeito no conflito": profile.effect }) };
-        item.descricao = profile.rule ?? "";
+        item.descricao = describeV5Weapon(name, profile);
         return item;
       })),
       ...Object.entries(equipment).flatMap(([group, names]) =>
@@ -250,6 +255,7 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
             "Chronicle Hub · Maleta de equipamento",
           );
           item.subcategoria = group;
+          item.descricao = nightKitDescriptions[name];
           if (item.arma) {
             item.arma.danoBase =
               group === "Armas de fogo" ? 3 : 2;

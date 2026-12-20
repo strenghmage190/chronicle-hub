@@ -19,6 +19,30 @@ import {
 import { resolveWeaponDamage } from "./weapons";
 
 describe("arsenal", () => {
+  it.each(["vtm_v5", "vtm_v20", "assimilacao"] as const)(
+    "mantém descrições legíveis em todo o catálogo oficial de %s",
+    (system) => {
+      const items = getOfficialCompendiumItems(system);
+      expect(items.length).toBeGreaterThan(0);
+      const missing = items.filter(({ descricao }) => !descricao?.trim() || /undefined|sem descrição/i.test(descricao));
+      expect(missing.map(item => item.nome)).toEqual([]);
+    },
+  );
+
+  it("usa o perfil da própria edição e preserva a procedência da maleta", () => {
+    const v5 = getOfficialCompendiumItems("vtm_v5");
+    const v20 = getOfficialCompendiumItems("vtm_v20");
+    const assim = getOfficialCompendiumItems("assimilacao");
+    expect(v5.find(i => i.nome === "Arma improvisada")?.descricao).toContain("+0");
+    expect(v5.find(i => i.nome === "Adaga de prata")).toMatchObject({
+      livro_fonte: "Chronicle Hub · Maleta de equipamento", pagina: "",
+    });
+    expect(v20.find(i => i.nome === "Machado" && i.arma)?.descricao).toContain("Força + 3");
+    expect(v20.find(i => i.nome === "Roupa reforçada" && i.equipamento)?.descricao).toContain("sem penalidade");
+    expect(assim.find(i => i.nome === "Machado" && i.arma)?.descricao).toContain("Escassez 2");
+    expect(assim.find(i => i.nome === "Arco" && i.arma)?.descricao).not.toContain("Escassez");
+  });
+
   it.each(CAMPAIGN_SYSTEMS)("reabre os equipamentos de $id", ({ id }) => {
     const official = getOfficialCompendiumItems(id).filter(gearKind);
     expect(new Set(official.map((i) => i.id)).size).toBe(official.length);
