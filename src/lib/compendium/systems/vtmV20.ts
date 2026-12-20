@@ -40,7 +40,7 @@ export function buildV20OfficialItems(): CompendiumItem[] {
         tags: ["Disciplina", power.discipline],
         descricao: power.summary,
         livro_fonte: "V20 Core Rulebook",
-        pagina: "V20",
+        pagina: power.page ?? "V20",
       })
     );
   }
@@ -71,7 +71,7 @@ export function buildV20OfficialItems(): CompendiumItem[] {
         tags: ["Qualidade"],
         descricao: merit.summary,
         livro_fonte: "V20 Core Rulebook",
-        pagina: "V20",
+        pagina: merit.page ?? "V20",
       })
     );
   }
@@ -88,7 +88,7 @@ export function buildV20OfficialItems(): CompendiumItem[] {
         tags: ["Defeito"],
         descricao: flaw.summary,
         livro_fonte: "V20 Core Rulebook",
-        pagina: "V20",
+        pagina: flaw.page ?? "V20",
       })
     );
   }
