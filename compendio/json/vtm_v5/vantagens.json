@@ -813,18 +813,18 @@
     "id": "annabelle",
     "nome": "Annabelle",
     "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 Chicago by Night",
-    "descricao": "*(p. 263)*, **Ballard Industries** *(p. 264)*, **Blacksite 24** *(p. 265)*, **The Blue Velvet** *(p. 267)*, **The Book of Nod** *(p. 268)*, **Capone Gang** *(p. 269)*, **The Cobweb** *(Malkavian, p. 271)*, **Cultivar** *(p. 272)*, **Cult of Shalim** *(p. 273)*, **Descendant of Lodin** *(Ventrue, p. 274)*, **Descendant of Montano** *(Lasombra, p. 275)*, **Fires and Floods and Devil's Night** *(p. 276)*, **Firstlight** *(p. 277)*, **Kevin Jackson** *(p. 278)*, **Kindred Iconography** *(p. 279)*, **The Painted Lady** *(p. 283)*, **Revenant Family: Ducheski** *(Tremere, p. 284)*, **The Society of St. Leopold** *(p. 285)*, **Talley** *(p. 287)*, **Wauneka** *(p. 288)*.",
-    "sistema": "*(p. 263)*, **Ballard Industries** *(p. 264)*, **Blacksite 24** *(p. 265)*, **The Blue Velvet** *(p. 267)*, **The Book of Nod** *(p. 268)*, **Capone Gang** *(p. 269)*, **The Cobweb** *(Malkavian, p. 271)*, **Cultivar** *(p. 272)*, **Cult of Shalim** *(p. 273)*, **Descendant of Lodin** *(Ventrue, p. 274)*, **Descendant of Montano** *(Lasombra, p. 275)*, **Fires and Floods and Devil's Night** *(p. 276)*, **Firstlight** *(p. 277)*, **Kevin Jackson** *(p. 278)*, **Kindred Iconography** *(p. 279)*, **The Painted Lady** *(p. 283)*, **Revenant Family: Ducheski** *(Tremere, p. 284)*, **The Society of St. Leopold** *(p. 285)*, **Talley** *(p. 287)*, **Wauneka** *(p. 288)*.",
-    "livro_fonte": "Malkavian",
-    "pagina": "271"
+    "descricao": "A Primogênita Toreador sobreviveu a quatro principados de Chicago. Trabalhar com Annabelle dá acesso progressivo aos eventos da elite, a doadores e a oportunidades de patrocínio. Entrar em seu círculo íntimo envolve a política do conselho.\n\n**Outras entradas do livro**\n\n**Ballard Industries** *(p. 263)*, **Blacksite 24** *(p. 264)*, **The Blue Velvet** *(p. 266)*, **The Book of Nod** *(p. 267)*, **Capone Gang** *(p. 268)*, **The Cobweb** *(Malkavian, p. 270)*, **Cultivar** *(p. 271)*, **Cult of Shalim** *(p. 272)*, **Descendant of Lodin** *(Ventrue, p. 273)*, **Descendant of Montano** *(Lasombra, p. 274)*, **Fires and Floods and Devil's Night** *(p. 275)*, **Firstlight** *(p. 276)*, **Kevin Jackson** *(p. 277)*, **Kindred Iconography** *(p. 278)*, **The Painted Lady** *(p. 282)*, **Revenant Family: Ducheski** *(Tremere, p. 283)*, **The Society of St. Leopold** *(p. 284)*, **Talley** *(p. 286)*, **Wauneka** *(p. 287)*.",
+    "sistema": "A Primogênita Toreador sobreviveu a quatro principados de Chicago. Trabalhar com Annabelle dá acesso progressivo aos eventos da elite, a doadores e a oportunidades de patrocínio. Entrar em seu círculo íntimo envolve a política do conselho.\n\n**Outras entradas do livro**\n\n**Ballard Industries** *(p. 263)*, **Blacksite 24** *(p. 264)*, **The Blue Velvet** *(p. 266)*, **The Book of Nod** *(p. 267)*, **Capone Gang** *(p. 268)*, **The Cobweb** *(Malkavian, p. 270)*, **Cultivar** *(p. 271)*, **Cult of Shalim** *(p. 272)*, **Descendant of Lodin** *(Ventrue, p. 273)*, **Descendant of Montano** *(Lasombra, p. 274)*, **Fires and Floods and Devil's Night** *(p. 275)*, **Firstlight** *(p. 276)*, **Kevin Jackson** *(p. 277)*, **Kindred Iconography** *(p. 278)*, **The Painted Lady** *(p. 282)*, **Revenant Family: Ducheski** *(Tremere, p. 283)*, **The Society of St. Leopold** *(p. 284)*, **Talley** *(p. 286)*, **Wauneka** *(p. 287)*.",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "262"
   },
   {
     "id": "calling-the-family-reunion",
     "nome": "Calling the Family Reunion",
     "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 Cults of the Blood Gods",
-    "descricao": "*(Hecata, p. 228)*, **Child of the Angel Michael** *(p. 229)*, **Servitor of Irad** *(p. 230)*, **The Promise of 1528** *(p. 231)*.",
-    "sistema": "*(Hecata, p. 228)*, **Child of the Angel Michael** *(p. 229)*, **Servitor of Irad** *(p. 230)*, **The Promise of 1528** *(p. 231)*.",
-    "livro_fonte": "Hecata",
+    "descricao": "Apenas Hecata. A Reunião de Família aproximou linhagens rivais do Clã da Morte. Seu papel nessa aliança pode render contatos entre os ramos da família, conhecimento de segredos da união e influência para negociar acordos.\n\n**Outras entradas do livro**\n\n**Child of the Angel Michael** *(p. 229)*, **Servitor of Irad** *(p. 230)*, **The Promise of 1528** *(p. 231)*.",
+    "sistema": "Apenas Hecata. A Reunião de Família aproximou linhagens rivais do Clã da Morte. Seu papel nessa aliança pode render contatos entre os ramos da família, conhecimento de segredos da união e influência para negociar acordos.\n\n**Outras entradas do livro**\n\n**Child of the Angel Michael** *(p. 229)*, **Servitor of Irad** *(p. 230)*, **The Promise of 1528** *(p. 231)*.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
     "pagina": "228"
   },
   {

@@ -29,6 +29,7 @@ def clean(value):
     value = re.sub(r"@UUID\[[^\]]+\]\{([^}]+)\}", r"\1", value)
     value = re.sub(r"@DisplayDice\[qtd:(\d+)\|sign:(plus|minus)\|dc:(\w+)\]",
                    lambda m: ("+" if m[2] == "plus" else "−") + m[1] + m[3], value)
+    value = re.sub(r"@DisplayDice\[dc:(d\d+)\|qtd:(\d+)\]", r"\2\1", value)
     return re.sub(r"\n\s*\n+", "\n\n", value).strip()
 
 

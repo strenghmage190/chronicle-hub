@@ -111,7 +111,7 @@ describe("referências dos livros nos compêndios", () => {
     for (const system of ["vtm_v5", "vtm_v20", "ordem_paranormal", "assimilacao", "etmos", "beyonders"] as const) {
       const incomplete = getOfficialCompendiumItems(system).filter(item => {
         const text = item.descricao.replace(/\*\(pp?\. [\d–-]+\)\*/g, "").trim();
-        return !text || text === item.nome || /Your text here|Você pode encontrar esse conteúdo/i.test(text);
+        return !text || text === item.nome || /Your text here|Você pode encontrar esse conteúdo|@DisplayDice|^VD [^\n]+$/i.test(text);
       });
       expect(incomplete.map(item => item.nome), system).toEqual([]);
     }
