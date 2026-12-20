@@ -267,7 +267,7 @@ export const SYSTEM_PRESETS: Record<CampaignSystem, SystemPreset> = {
     rarities: ["Comum", "Raro"],
   },
   etmos: {
-    defaultRollMode: "formula", categories: ["Função","Objeto","Característica","Complemento","Origem","Prática","Teórica","Equipamento","Criatura"],
+    defaultRollMode: "formula", categories: ["Função","Objeto","Característica","Complemento","Origem","Prática","Teórica","Atributo","Magia","Manuscrito","Encantamento","Familiar","Rudimento","Proeza","Criatura","Aptidão","Ataque","Orador","Equipamento"],
     attributes: ["Corpo","Mente","Alma"], skills: [], damageTypes: ["Ferimentos"],
     costResources: ["Estresse","Dados de Empenho"], rarities: ["Comum"],
   },
