@@ -20,13 +20,17 @@ export function mergeCompendiumItems(
   return [...homebrew, ...official];
 }
 
+function fold(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
 export function filterCompendiumItems(
   items: CompendiumItem[],
   opts: CompendiumFilterOptions
 ): CompendiumItem[] {
   const origin = opts.origin ?? "todos";
   const category = opts.category?.trim() ?? "";
-  const search = opts.search?.trim().toLowerCase() ?? "";
+  const search = fold(opts.search?.trim() ?? "");
   const tag = opts.tag?.trim().toLowerCase() ?? "";
 
   return items.filter((item) => {
@@ -34,7 +38,7 @@ export function filterCompendiumItems(
     if (category && category !== "Todas" && item.categoria !== category) return false;
     if (tag && !item.tags.some((t) => t.toLowerCase() === tag)) return false;
     if (search) {
-      const hay = `${item.nome} ${item.categoria} ${item.subcategoria} ${item.descricao} ${item.tags.join(" ")} ${item.livro_fonte}`.toLowerCase();
+      const hay = fold(`${item.nome} ${item.categoria} ${item.subcategoria} ${item.descricao} ${item.tags.join(" ")} ${item.livro_fonte}`);
       if (!hay.includes(search)) return false;
     }
     return true;

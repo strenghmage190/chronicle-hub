@@ -1,5 +1,6 @@
 "use client";
 
+import { EtmosFilters } from "./EtmosFilters";
 import { Mycelium } from "../character/AssimFieldTheme";
 import {
   ArrowLeft,
@@ -168,7 +169,7 @@ function CampaignCompendium() {
   const mergedItems = useMemo(() => campaignSystem === "ordem_paranormal" && collection !== "Todas as coleções"
     ? allItems.filter(item => ordemCollection(item) === collection) : allItems, [campaignSystem, allItems, collection]);
 
-  const selectedItem = selection?.origem === "homebrew"
+  const chosenItem = selection?.origem === "homebrew"
     ? homebrewItems.find(item => item.id === selection.id) ?? null : selection;
 
   const categories = useMemo(() => {
@@ -194,6 +195,10 @@ function CampaignCompendium() {
   };
   const filteredItems = categoryItems.filter(item =>
     (!detail || detailOf(item) === detail) && (!level || item.nivelOuCirculo === level));
+
+  const previewMatch = campaignSystem === "etmos" && query === search &&
+    (categoryFilter !== "Todas" || search.trim() !== "" || originFilter !== "todos");
+  const selectedItem = chosenItem ?? (previewMatch ? filteredItems[0] : null);
 
   function resetDetails() {
     setDetail("");
@@ -426,6 +431,12 @@ function CampaignCompendium() {
     }
   };
   const index = useRef<HTMLDivElement>(null);
+  function resetEtmosList() {
+    setVisibleCount(PAGE_SIZE);
+    setSelectedItem(null);
+    index.current?.scrollTo(0, 0);
+    reader.current?.scrollTo(0, 0);
+  }
   const readItem = useCallback((item: CompendiumItem) => {
     setSelectedItem(item);
     reader.current?.scrollTo(0, 0);
@@ -524,7 +535,18 @@ function CampaignCompendium() {
 
       <div className="grid min-h-0 gap-4 lg:min-h-96 lg:flex-1 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
         <RpgPanel as="aside" className="flex min-h-0 flex-col">
-          <div className="shrink-0 space-y-2 border-b border-[var(--border)] p-3">
+          {campaignSystem === "etmos" ? <EtmosFilters
+            query={query} category={categoryFilter} origin={originFilter} detail={detail} level={level}
+            counts={categoryCounts} items={categoryItems} total={filteredItems.length}
+            onSearch={value => { setSearch(value); resetEtmosList(); }}
+            onCategory={value => { resetDetails(); setCategoryFilter(value); resetEtmosList(); }}
+            onOrigin={value => { resetDetails(); setOriginFilter(value); resetEtmosList(); }}
+            onDetail={value => { setDetail(value); resetEtmosList(); }}
+            onLevel={value => { setLevel(value); resetEtmosList(); }}
+            onClear={() => {
+              resetDetails(); setSearch(""); setOriginFilter("todos"); setCategoryFilter("Todas"); resetEtmosList();
+            }}
+          /> : <div className="shrink-0 space-y-2 border-b border-[var(--border)] p-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl">Acervo</h2>
               {campaignSystem !== "beyonders" && <button type="button" className="codex-filter" aria-pressed={categoryFilter === "Arma"} onClick={() => {
@@ -555,8 +577,8 @@ function CampaignCompendium() {
                   onChange={value => { setLevel(value); setVisibleCount(PAGE_SIZE); }}/>
               </div>}
             </div>
-          </div>
-          <div ref={index} tabIndex={-1} className="max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1" aria-busy={waiting || query !== search}>
+          </div>}
+          <div ref={index} tabIndex={-1} className="chronicle-scroll max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1" aria-busy={waiting || query !== search}>
             {failed && originFilter !== "homebrew" && <button className="codex-filter" onClick={retry}>Tentar carregar o catálogo novamente</button>}
             {waiting && !filteredItems.length && <LoadingRows label="Buscando entradas…"/>}
             {filteredItems.slice(0, visibleCount).map(item =>
@@ -607,7 +629,7 @@ function CampaignCompendium() {
           </> : <>
             <BookOpen size={40} className="text-[var(--accent-muted)]"/>
             <h2 className="font-display text-3xl">{title}</h2><OrnamentDivider/>
-            <div className="grid gap-2 sm:grid-cols-2">{[...categoryCounts].slice(0,8).map(([cat,count]) =>
+            <div className="grid gap-2 sm:grid-cols-2">{[...categoryCounts].slice(0, campaignSystem === "etmos" ? categoryCounts.size : 8).map(([cat,count]) =>
               <button className="codex-entry" key={cat} onClick={() => {resetDetails(); setCategoryFilter(cat); const first = matches.find(i => i.categoria === cat); if(first) readItem(first);}}>
                 <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/><span>{cat}<small className="block">{count} entradas</small></span>
               </button>)}</div>

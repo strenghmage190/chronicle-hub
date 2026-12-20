@@ -55,3 +55,13 @@ it("distingue os mundos das origens, custos e grupos do bestiário", () => {
   expect(group("Rudimento")).toHaveLength(10);
   expect(group("Ataque")).toHaveLength(18);
 });
+
+it("encontra origens e magias mesmo sem acentos", () => {
+  const items = buildEtmosItems();
+  expect(
+    filterCompendiumItems(items, { category: "Origem", search: "memoria fotografica" }).map((item) => item.nome),
+  ).toEqual(["Memória fotográfica"]);
+  expect(
+    filterCompendiumItems(items, { category: "Magia", search: "aluna mul" }).map((item) => item.subcategoria),
+  ).toEqual(["Trivial", "Regular"]);
+});
