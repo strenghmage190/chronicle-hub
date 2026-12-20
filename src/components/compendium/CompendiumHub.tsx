@@ -1,17 +1,15 @@
 "use client";
 
-import { EtmosFilters } from "./EtmosFilters";
+import { CompendiumFilters } from "./CompendiumFilters";
 import { Mycelium } from "../character/AssimFieldTheme";
 import {
   ArrowLeft,
   BookOpen,
-  ChevronDown,
   Copy,
   Dices,
   Download,
   Edit3,
   Plus,
-  Search,
   LockKeyhole,
   Radio,
   Trash2,
@@ -41,16 +39,13 @@ import { gearKind } from "@/lib/compendium/arsenal";
 import { WeaponActions } from "./WeaponActions";
 import { WeaponEditor } from "./WeaponEditor";
 import { createWeapon, weaponModels } from "@/lib/compendium/weapons";
-import { ChoiceChips } from "@/components/ui/ChoiceChips";
-import { CatalogFilter } from "./CatalogFilter";
-import { ordemElement } from "@/lib/compendium/ordemElement";
-import { OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
+import { refineCatalog, type Refinements } from "@/lib/compendium/catalogFilters";
+import { ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
 import { filterCompendiumItems, mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
 import { executeCompendiumItemRoll, type CompendiumItemRollReport } from "@/lib/compendium/rollItem";
 import {
   CompendiumItemSchema,
   HomebrewPackageSchema,
-  SYSTEM_PRESETS,
   cloneItemAsHomebrew,
   createEmptyHomebrewItem,
   type CompendiumItem,
@@ -107,12 +102,10 @@ function CampaignCompendium() {
 
   const [homebrewStatus, setHomebrewStatus] = useState<"loading" | "ready" | "error">("loading");
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
-  const [collection, setCollection] = useState("Todas as coleções");
-  const [detail, setDetail] = useState("");
-  const [level, setLevel] = useState("");
+  const [collection, setCollection] = useState("");
+  const [refinements, setRefinements] = useState<Refinements>({});
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [query, setSearch] = useState("");
   const search = useDeferredValue(query);
@@ -166,17 +159,17 @@ function CampaignCompendium() {
     [officialItems, homebrewItems]
   );
 
-  const mergedItems = useMemo(() => campaignSystem === "ordem_paranormal" && collection !== "Todas as coleções"
+  const mergedItems = useMemo(() => campaignSystem === "ordem_paranormal" && collection
     ? allItems.filter(item => ordemCollection(item) === collection) : allItems, [campaignSystem, allItems, collection]);
 
   const chosenItem = selection?.origem === "homebrew"
     ? homebrewItems.find(item => item.id === selection.id) ?? null : selection;
 
-  const categories = useMemo(() => {
-    const presetCats = SYSTEM_PRESETS[campaignSystem]?.categories ?? [];
-    const dynamicCats = Array.from(new Set(mergedItems.map((i) => i.categoria)));
-    return ["Todas", ...Array.from(new Set([...presetCats, ...dynamicCats]))];
-  }, [campaignSystem, mergedItems]);
+  const categories = useMemo(() => [...new Set(allItems.map(i => i.categoria))], [allItems]);
+  const collections = useMemo(() => {
+    if (campaignSystem !== "ordem_paranormal") return [];
+    return [...new Set([...officialItems.map(ordemCollection), collection].filter(Boolean))].sort((a,b) => a.localeCompare(b, "pt-BR"));
+  }, [campaignSystem, officialItems, collection]);
 
   const matches = useMemo(
     () => filterCompendiumItems(mergedItems, { origin: originFilter, search }),
@@ -188,21 +181,16 @@ function CampaignCompendium() {
   );
 
   const ordem = campaignSystem === "ordem_paranormal";
-  const detailOf = (item: CompendiumItem) => {
-    if (!ordem) return item.subcategoria;
-    const element = ordemElement(item);
-    return element === "Nenhum" ? "" : element;
-  };
-  const filteredItems = categoryItems.filter(item =>
-    (!detail || detailOf(item) === detail) && (!level || item.nivelOuCirculo === level));
-
-  const previewMatch = campaignSystem === "etmos" && query === search &&
-    (categoryFilter !== "Todas" || search.trim() !== "" || originFilter !== "todos");
+  const { results: filteredItems, facets } = useMemo(
+    () => refineCatalog(campaignSystem, categoryFilter, categoryItems, refinements),
+    [campaignSystem, categoryFilter, categoryItems, refinements]
+  );
+  const previewMatch = query === search &&
+    (categoryFilter !== "Todas" || search.trim() !== "" || originFilter !== "todos" || collection);
   const selectedItem = chosenItem ?? (previewMatch ? filteredItems[0] : null);
 
   function resetDetails() {
-    setDetail("");
-    setLevel("");
+    setRefinements({});
     setVisibleCount(PAGE_SIZE);
   }
 
@@ -245,7 +233,7 @@ function CampaignCompendium() {
       resetDetails();
       setCategoryFilter("Arma");
       setSearch("");
-      setCollection("Todas as coleções");
+      setCollection("");
       setOriginFilter("todos");
     }
     pushToast({
@@ -403,8 +391,6 @@ function CampaignCompendium() {
     }
   };
 
-  const activeFilters = Number(Boolean(detail)) + Number(Boolean(level)) + Number(categoryFilter !== "Todas") +
-    Number(ordem ? collection !== "Todas as coleções" : originFilter !== "todos");
   const assim = campaignSystem === "assimilacao";
   const vampire = campaignSystem.startsWith("vtm_");
   const title = vampire ? "Códice da Noite" : ordem ? "Arquivo da Ordo Realitas" : assim ? "Manual Pós-Colapso" : "Compêndio da Campanha";
@@ -431,7 +417,7 @@ function CampaignCompendium() {
     }
   };
   const index = useRef<HTMLDivElement>(null);
-  function resetEtmosList() {
+  function resetList() {
     setVisibleCount(PAGE_SIZE);
     setSelectedItem(null);
     index.current?.scrollTo(0, 0);
@@ -535,60 +521,33 @@ function CampaignCompendium() {
 
       <div className="grid min-h-0 gap-4 lg:min-h-96 lg:flex-1 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
         <RpgPanel as="aside" className="flex min-h-0 flex-col">
-          {campaignSystem === "etmos" ? <EtmosFilters
-            query={query} category={categoryFilter} origin={originFilter} detail={detail} level={level}
-            counts={categoryCounts} items={categoryItems} total={filteredItems.length}
-            onSearch={value => { setSearch(value); resetEtmosList(); }}
-            onCategory={value => { resetDetails(); setCategoryFilter(value); resetEtmosList(); }}
-            onOrigin={value => { resetDetails(); setOriginFilter(value); resetEtmosList(); }}
-            onDetail={value => { setDetail(value); resetEtmosList(); }}
-            onLevel={value => { setLevel(value); resetEtmosList(); }}
-            onClear={() => {
-              resetDetails(); setSearch(""); setOriginFilter("todos"); setCategoryFilter("Todas"); resetEtmosList();
+          <CompendiumFilters
+            system={campaignSystem} categories={categories} query={query} category={categoryFilter}
+            origin={originFilter} collection={collection} collections={collections}
+            counts={categoryCounts} facets={facets} total={filteredItems.length}
+            onSearch={value => { setSearch(value); resetList(); }}
+            onCategory={value => { resetDetails(); setCategoryFilter(value); resetList(); }}
+            onOrigin={value => { resetDetails(); setOriginFilter(value); if (value !== "oficial") setCollection(""); resetList(); }}
+            onCollection={value => { resetDetails(); setCollection(value); if (value) setOriginFilter("oficial"); resetList(); }}
+            onFacet={(label, value) => {
+              setRefinements(current => ({...current, [label]: value}));
+              resetList();
             }}
-          /> : <div className="shrink-0 space-y-2 border-b border-[var(--border)] p-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-xl">Acervo</h2>
-              {campaignSystem !== "beyonders" && <button type="button" className="codex-filter" aria-pressed={categoryFilter === "Arma"} onClick={() => {
-                resetDetails(); setSearch(""); setOriginFilter("todos"); setCollection("Todas as coleções");
-                setCategoryFilter(categoryFilter === "Arma" ? "Todas" : "Arma"); setSelectedItem(null);
-              }}>Armas</button>}
-              <button type="button" className="codex-filter min-h-9" aria-expanded={filtersOpen}
-                aria-controls="acervo-filtros" onClick={() => setFiltersOpen(open => !open)}>
-                Filtros{activeFilters > 0 && ` (${activeFilters})`}
-                <ChevronDown aria-hidden="true" size={14} className={filtersOpen ? "rotate-180" : ""}/>
-              </button>
-            </div>
-            <label className="flex items-center gap-2 rounded border border-[var(--border)] bg-black/20 px-3">
-              <Search size={16}/><input aria-label="Buscar no acervo" value={query} onChange={e => { setSearch(e.target.value); setVisibleCount(PAGE_SIZE); }} placeholder="Buscar nome, tag ou regra" className="min-w-0 flex-1 bg-transparent py-2 text-sm"/>
-            </label>
-            <div id="acervo-filtros" hidden={!filtersOpen}>
-              {filtersOpen && <div className="compendium-filter-fields grid grid-cols-2 gap-2">
-                {ordem ? <OrdemCollectionFilter items={allItems} value={collection} onChange={value => {
-                  resetDetails(); setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null);
-                }}/> : <ChoiceChips label="Origem" value={originFilter} choices={[{value:"todos",label:"Todos"},{value:"oficial",label:"Oficial"},{value:"homebrew",label:"Homebrew"}]}
-                  onChange={value => {resetDetails();setOriginFilter(value as OriginFilter);}}/>}
-                <ChoiceChips label="Categoria" value={categoryFilter} scroll choices={categories.filter(cat => cat === "Todas" || categoryCounts.has(cat) || cat === categoryFilter).map(cat =>
-                  ({value:cat,label:cat + " (" + (cat === "Todas" ? [...categoryCounts.values()].reduce((a,b) => a+b,0) : categoryCounts.get(cat) ?? 0) + ")"}))}
-                  onChange={value => {resetDetails();setCategoryFilter(value);}}/>
-                <CatalogFilter label={ordem ? "Elemento" : "Subcategoria"} values={categoryItems.map(detailOf)} value={detail}
-                  onChange={value => { setDetail(value); setVisibleCount(PAGE_SIZE); }}/>
-                <CatalogFilter label={ordem ? "Círculo / nível" : assim ? "Custo / nível" : "Nível / pontos"} values={categoryItems.map(item => item.nivelOuCirculo)} value={level}
-                  onChange={value => { setLevel(value); setVisibleCount(PAGE_SIZE); }}/>
-              </div>}
-            </div>
-          </div>}
+            onClear={() => {
+              resetDetails(); setSearch(""); setOriginFilter("todos"); setCollection(""); setCategoryFilter("Todas"); resetList();
+            }}
+          />
           <div ref={index} tabIndex={-1} className="chronicle-scroll max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1" aria-busy={waiting || query !== search}>
             {failed && originFilter !== "homebrew" && <button className="codex-filter" onClick={retry}>Tentar carregar o catálogo novamente</button>}
             {waiting && !filteredItems.length && <LoadingRows label="Buscando entradas…"/>}
             {filteredItems.slice(0, visibleCount).map(item =>
               <CatalogEntry key={item.origem + item.id} item={item} onRead={readItem}
                 selected={selectedItem?.id === item.id && selectedItem.origem === item.origem} />)}
-            {filteredItems.length > visibleCount && <button type="button" className="codex-filter w-full justify-center" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>Mostrar mais ({visibleCount} de {filteredItems.length})</button>}
-            {categoryFilter === "Arma" && campaignSystem !== "beyonders" && <div className="mt-3 border-t border-[var(--border)] p-2"><h3 className="font-display">Modelos para criar arma</h3>
+            {filteredItems.length > visibleCount && <button type="button" className="codex-filter min-h-11 w-full justify-center" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>Mostrar mais ({visibleCount} de {filteredItems.length})</button>}
+            {categoryFilter === "Arma" && originFilter !== "oficial" && campaignSystem !== "beyonders" && <div className="mt-3 border-t border-[var(--border)] p-2"><h3 className="font-display">Modelos para criar arma</h3>
               {weaponModels.filter(name => name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))).map(name =>
-                <button key={name} className="codex-filter m-1" onClick={() => openWeapon(name)}><Plus size={14}/>{name}</button>)}</div>}
-            {!waiting && !unavailable && !filteredItems.length && categoryFilter !== "Arma" && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
+                <button key={name} className="codex-filter m-1 min-h-11" onClick={() => openWeapon(name)}><Plus size={14}/>{name}</button>)}</div>}
+            {!waiting && !unavailable && !filteredItems.length && (categoryFilter !== "Arma" || originFilter === "oficial" || campaignSystem === "beyonders") && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
           </div>
         </RpgPanel>
         <RpgPanel className="min-h-0">
@@ -629,7 +588,7 @@ function CampaignCompendium() {
           </> : <>
             <BookOpen size={40} className="text-[var(--accent-muted)]"/>
             <h2 className="font-display text-3xl">{title}</h2><OrnamentDivider/>
-            <div className="grid gap-2 sm:grid-cols-2">{[...categoryCounts].slice(0, campaignSystem === "etmos" ? categoryCounts.size : 8).map(([cat,count]) =>
+            <div className="grid gap-2 sm:grid-cols-2">{[...categoryCounts].map(([cat,count]) =>
               <button className="codex-entry" key={cat} onClick={() => {resetDetails(); setCategoryFilter(cat); const first = matches.find(i => i.categoria === cat); if(first) readItem(first);}}>
                 <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/><span>{cat}<small className="block">{count} entradas</small></span>
               </button>)}</div>
