@@ -23,7 +23,7 @@ export function buildAssimilacaoOfficialItems(): CompendiumItem[] {
         prerequisitos: t.requirement,
         descricao: t.description,
         livro_fonte: "Assimilação RPG — Livro Base",
-        pagina: String(t.page),
+        pagina: String(t.page ?? ""),
       })
     ),
     ...ASSIMILACAO_MUTATIONS_CATALOG.map((m) =>

@@ -5,7 +5,7 @@ export interface AssimilacaoTraitCatalogEntry {
   id: string;
   name: string;
   cost: number;
-  page: number;
+  page?: number;
   requirement: string;
   description: string;
 }
