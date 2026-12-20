@@ -110,8 +110,6 @@ describe("referências dos livros nos compêndios", () => {
   it("não aceita uma página ou o próprio título como descrição", () => {
     for (const system of ["vtm_v5", "vtm_v20", "ordem_paranormal", "assimilacao", "etmos", "beyonders"] as const) {
       const incomplete = getOfficialCompendiumItems(system).filter(item => {
-        // Esta coleção externa ainda não tem o suplemento disponível no projeto.
-        if (item.livro_fonte === "Arquivos Secretos") return false;
         const text = item.descricao.replace(/\*\(pp?\. [\d–-]+\)\*/g, "").trim();
         return !text || text === item.nome || /Your text here|Você pode encontrar esse conteúdo/i.test(text);
       });
