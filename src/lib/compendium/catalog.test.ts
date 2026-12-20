@@ -105,3 +105,38 @@ it("calcula o custo dos aprimoramentos com acréscimo ou total explícito", asyn
   ]);
   expect(ritualPeOptions(1, "Sem aprimoramentos")).toHaveLength(1);
 });
+
+describe("referências dos livros nos compêndios", () => {
+  it("não aceita uma página ou o próprio título como descrição", () => {
+    for (const system of ["vtm_v5", "vtm_v20", "ordem_paranormal", "assimilacao", "etmos", "beyonders"] as const) {
+      const incomplete = getOfficialCompendiumItems(system).filter(item => {
+        // Esta coleção externa ainda não tem o suplemento disponível no projeto.
+        if (item.livro_fonte === "Arquivos Secretos") return false;
+        const text = item.descricao.replace(/\*\(pp?\. [\d–-]+\)\*/g, "").trim();
+        return !text || text === item.nome || /Your text here|Você pode encontrar esse conteúdo/i.test(text);
+      });
+      expect(incomplete.map(item => item.nome), system).toEqual([]);
+    }
+  });
+
+  it("distingue os valores do Espectro dos do Marcado e não usa Fortitude como Defesa", () => {
+    const ordem = getOfficialCompendiumItems("ordem_paranormal");
+    expect(ordem.find(x => x.nome === "Espectro Inesquecido")).toMatchObject({
+      pagina: "133", descricao: expect.stringContaining("PV 340 · Defesa 27"),
+    });
+    expect(ordem.find(x => x.nome === "Anomalia" && x.categoria === "Ameaça")?.descricao).toContain("Defesa —");
+    expect(ordem.find(x => x.nome === "Utensílio" && x.livro_fonte === "Livro de Regras")).toMatchObject({
+      pagina: "63", descricao: expect.stringContaining("exceto Luta e Pontaria"),
+    });
+  });
+
+  it("expõe condições dos livros sem misturar edições", () => {
+    expect(getOfficialCompendiumItems("vtm_v20").find(x => x.nome === "Presa Exclusiva")).toMatchObject({
+      pagina: "485", nivelOuCirculo: "1 pt(s)", descricao: expect.stringContaining("se recusa a caçar"),
+    });
+    expect(getOfficialCompendiumItems("vtm_v5").find(x => x.nome === "London Under London")?.descricao).toContain("Nosferatu");
+    expect(getOfficialCompendiumItems("assimilacao").find(x => x.nome === "Compra de Cartas no Próximo Repouso")?.descricao).toContain("Inoportuna por Pressão");
+    expect(getOfficialCompendiumItems("beyonders").find(x => x.nome === "Broquel (Buckler)")?.descricao).toContain("Esquiva ou Aparo");
+    expect(getOfficialCompendiumItems("etmos").find(x => x.nome.startsWith("Anivi Phys Min ·"))?.descricao).toContain("Restaurar + Pessoa");
+  });
+});
