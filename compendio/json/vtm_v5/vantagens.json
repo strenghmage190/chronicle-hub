@@ -831,8 +831,8 @@
     "id": "agent-of-justicar-parr",
     "nome": "Agent of Justicar Parr",
     "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
-    "descricao": "*(p. 233)*",
-    "sistema": "*(p. 233)*",
+    "descricao": "Você trabalha para Juliet Parr, Justicar Malkaviana da Camarilla. Os graus dessa relação vão de informes sobre investigações e treinamento para resistir a coerção até apoio em campo, a confiança pessoal de Parr e o cargo de Arconte. A autoridade da seita também faz de você um alvo para os inimigos dela.",
+    "sistema": "Você trabalha para Juliet Parr, Justicar Malkaviana da Camarilla. Os graus dessa relação vão de informes sobre investigações e treinamento para resistir a coerção até apoio em campo, a confiança pessoal de Parr e o cargo de Arconte. A autoridade da seita também faz de você um alvo para os inimigos dela.",
     "livro_fonte": "V5 The Fall of London",
     "pagina": "233"
   },
@@ -840,8 +840,8 @@
     "id": "court-of-shadows",
     "nome": "Court of Shadows",
     "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
-    "descricao": "*(p. 234)*",
-    "sistema": "*(p. 234)*",
+    "descricao": "A rede do Rei das Sombras troca favores e informações em Londres. Conforme a vantagem escolhida, você pode obter uma fonte de sangue, trocar rumores, negociar contrabando, pedir abrigo ou obter a intervenção do próprio Rei. A Corte espera receber algo de valor em troca.",
+    "sistema": "A rede do Rei das Sombras troca favores e informações em Londres. Conforme a vantagem escolhida, você pode obter uma fonte de sangue, trocar rumores, negociar contrabando, pedir abrigo ou obter a intervenção do próprio Rei. A Corte espera receber algo de valor em troca.",
     "livro_fonte": "V5 The Fall of London",
     "pagina": "234"
   },
@@ -849,8 +849,8 @@
     "id": "hunt-club",
     "nome": "Hunt Club",
     "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
-    "descricao": "*(p. 235)*",
-    "sistema": "*(p. 235)*",
+    "descricao": "Este clube clandestino de Londres transforma a caça a vampiros em espetáculo. Seus vínculos podem render notícias sobre caçadas, experiência em diablerie, um dossiê sobre uma presa, transporte discreto ou influência para direcionar uma caçada. Indicar uma vítima não garante que ela sobreviva.",
+    "sistema": "Este clube clandestino de Londres transforma a caça a vampiros em espetáculo. Seus vínculos podem render notícias sobre caçadas, experiência em diablerie, um dossiê sobre uma presa, transporte discreto ou influência para direcionar uma caçada. Indicar uma vítima não garante que ela sobreviva.",
     "livro_fonte": "V5 The Fall of London",
     "pagina": "235"
   },
@@ -858,8 +858,8 @@
     "id": "london-under-london",
     "nome": "London Under London",
     "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
-    "descricao": "*(p. 236)*",
-    "sistema": "*(p. 236)*",
+    "descricao": "Exclusiva para Nosferatu. Conhecer o subterrâneo londrino permite evitar vigilância no metrô e procurar esconderijos. Outros graus dão acesso a uma rede de animais, a um refúgio secreto ou a passagens para entrar em edifícios por baixo. Essas rotas não anulam a segurança interna.",
+    "sistema": "Exclusiva para Nosferatu. Conhecer o subterrâneo londrino permite evitar vigilância no metrô e procurar esconderijos. Outros graus dão acesso a uma rede de animais, a um refúgio secreto ou a passagens para entrar em edifícios por baixo. Essas rotas não anulam a segurança interna.",
     "livro_fonte": "V5 The Fall of London",
     "pagina": "236"
   },
@@ -867,8 +867,8 @@
     "id": "operation-antigen",
     "nome": "Operation Antigen",
     "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
-    "descricao": "*(p. 237)*",
-    "sistema": "*(p. 237)*",
+    "descricao": "Você tem informações ou contatos na operação que perseguiu os vampiros de Londres. Os benefícios incluem um aviso antecipado de uso único, um dossiê tático, uma fonte infiltrada, ajuda para sair da detenção ou uma identidade de cobertura. A cobertura se perde depois de usada.",
+    "sistema": "Você tem informações ou contatos na operação que perseguiu os vampiros de Londres. Os benefícios incluem um aviso antecipado de uso único, um dossiê tático, uma fonte infiltrada, ajuda para sair da detenção ou uma identidade de cobertura. A cobertura se perde depois de usada.",
     "livro_fonte": "V5 The Fall of London",
     "pagina": "237"
   },
@@ -876,8 +876,8 @@
     "id": "oskar-anasov",
     "nome": "Oskar Anasov",
     "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
-    "descricao": "*(p. 238)*",
-    "sistema": "*(p. 238)*",
+    "descricao": "Uma ligação com Anasov abre portas na Londres após a queda. Você pode recorrer a mensageiros, conseguir apresentações ou negociar passagem segura. Em graus mais altos, Anasov pode atuar como Mawla de quatro pontos ou intermediar uma reunião com os Landlords. Abusar das apresentações põe a relação em risco.",
+    "sistema": "Uma ligação com Anasov abre portas na Londres após a queda. Você pode recorrer a mensageiros, conseguir apresentações ou negociar passagem segura. Em graus mais altos, Anasov pode atuar como Mawla de quatro pontos ou intermediar uma reunião com os Landlords. Abusar das apresentações põe a relação em risco.",
     "livro_fonte": "V5 The Fall of London",
     "pagina": "238"
   }

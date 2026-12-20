@@ -12,10 +12,10 @@
     "id": "compra-de-cartas-no-proximo-repouso",
     "nome": "Compra de Cartas no Próximo Repouso",
     "categoria": "1. Teste de Assimilação e Perda de Controle",
-    "descricao": "Compra de Cartas no Próximo Repouso",
-    "sistema": "Compra de Cartas no Próximo Repouso",
+    "descricao": "No primeiro repouso após iniciar uma mutação, use os símbolos mantidos no Teste de Assimilação. Compre uma carta Evolutiva por Sucesso, uma Adaptativa por Adaptação e uma Inoportuna por Pressão. O Assimilador pode oferecer uma ou mais cartas Singulares como alternativas. Comprar uma carta não obriga a gastar pontos nela.",
+    "sistema": "No primeiro repouso após iniciar uma mutação, use os símbolos mantidos no Teste de Assimilação. Compre uma carta Evolutiva por Sucesso, uma Adaptativa por Adaptação e uma Inoportuna por Pressão. O Assimilador pode oferecer uma ou mais cartas Singulares como alternativas. Comprar uma carta não obriga a gastar pontos nela.",
     "livro_fonte": "Assimilação RPG — Livro Base",
-    "pagina": "N/A"
+    "pagina": "124"
   },
   {
     "id": "assimilacoes-evolutivas",
