@@ -23,7 +23,7 @@ export function buildAssimilacaoOfficialItems(): CompendiumItem[] {
         prerequisitos: t.requirement,
         descricao: t.description,
         livro_fonte: "Assimilação RPG — Livro Base",
-        pagina: "N/A",
+        pagina: String(t.page),
       })
     ),
     ...ASSIMILACAO_MUTATIONS_CATALOG.map((m) =>
@@ -38,7 +38,7 @@ export function buildAssimilacaoOfficialItems(): CompendiumItem[] {
         efeitoNivelUm: m.levelOne,
         habilidadesAssimilacao: m.levels,
         livro_fonte: "Assimilação RPG — Livro Base",
-        pagina: "N/A",
+        pagina: String(m.page),
       })
     ),
   ];

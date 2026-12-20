@@ -40,7 +40,8 @@
         "minimum": 7,
         "effect": "O(a) Infectado(a) consegue prever Crises (pag. 106). No momento em que seria ativada, o(a) Assimilador(a) adia o seu efeito em até 24 horas, dando oportunidade para o(a) Infectado(a) adotar contramedidas efetivas que possam cancelá-la antes que aconteça."
       }
-    ]
+    ],
+    "page": 126
   },
   {
     "name": "Assimilação Reativa",
@@ -83,7 +84,8 @@
         "minimum": 7,
         "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Reação, substitua todos os d6 por d10 na pilha de dados."
       }
-    ]
+    ],
+    "page": 127
   },
   {
     "name": "Assimilação Sensorial",
@@ -126,7 +128,8 @@
         "minimum": 7,
         "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Percepção, substitua todos os d6 por d10 na pilha de dados."
       }
-    ]
+    ],
+    "page": 127
   },
   {
     "name": "Assimilação Vigorosa",
@@ -169,7 +172,8 @@
         "minimum": 7,
         "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Resolução, substitua todos os d6 por d10 na pilha de dados."
       }
-    ]
+    ],
+    "page": 128
   },
   {
     "name": "Assimilação Persuasiva",
@@ -212,7 +216,8 @@
         "minimum": 7,
         "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Influência, substitua todos os d6 por d10 na pilha de dados."
       }
-    ]
+    ],
+    "page": 128
   },
   {
     "name": "Assimilação Brutal",
@@ -255,7 +260,8 @@
         "minimum": 7,
         "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Potência, substitua todos os d6 por d10 na pilha de dados."
       }
-    ]
+    ],
+    "page": 128
   },
   {
     "name": "Assimilação Perspicaz",
@@ -298,7 +304,8 @@
         "minimum": 7,
         "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Sagacidade, substitua todos os d6 por d10 na pilha de dados."
       }
-    ]
+    ],
+    "page": 129
   },
   {
     "name": "Assimilação Regenerativa",
@@ -341,7 +348,8 @@
         "minimum": 7,
         "effect": "É capaz de se regenerar completamente em apenas um dia desde que não perca seu último ponto de Saúde, incluindo partes perdidas do corpo e sequelas ou cicatrizes."
       }
-    ]
+    ],
+    "page": 130
   },
   {
     "name": "Assimilação Silvestre",
@@ -384,7 +392,8 @@
         "minimum": 7,
         "effect": "Gaste todos seus ponto de Assimilação para fazer com que a flora e fauna locais cresçam violentamente em um raio de um quilômetro por ponto gasto. Enquanto durar a cena, as plantas e animais se movem e obedecem à vontade do(a) Infectado(a). Qualquer teste da flora ou fauna rola d12 para cada ponto de Assimilação gasto na ativação e mantém dois dados."
       }
-    ]
+    ],
+    "page": 130
   },
   {
     "name": "Assimilação Opressora",
@@ -427,7 +436,8 @@
         "minimum": 7,
         "effect": "Adiciona seus pontos de Expressão à Defesa de seu Refúgio."
       }
-    ]
+    ],
+    "page": 131
   },
   {
     "name": "Assimilação Esguia",
@@ -470,7 +480,8 @@
         "minimum": 7,
         "effect": "O(a) Infectado(a) adiciona [Sucesso] à face de todos os dados em testes que incluam Furtividade."
       }
-    ]
+    ],
+    "page": 131
   },
   {
     "name": "Assimilação Indomável",
@@ -513,7 +524,8 @@
         "minimum": 7,
         "effect": "O(a) Infectado(a) é imune a qualquer efeito que geraria penalid des externas ou o impediria de agir normalmente."
       }
-    ]
+    ],
+    "page": 132
   },
   {
     "name": "Assimilação Primordial",
@@ -556,7 +568,8 @@
         "minimum": 7,
         "effect": "Não gasta ponto de Assimilação para as próprias ativações."
       }
-    ]
+    ],
+    "page": 133
   },
   {
     "name": "Assimilação Anatômica",
@@ -599,7 +612,8 @@
         "minimum": 7,
         "effect": "Desenvolve asas de queratina orgânica capazes de voo pleno. Ações de Fuga recebem [Sucesso] [Sucesso] adicionais. A estrutura das asas impede o uso de coletes, mochilas ou vestimentas que cubram os ombros ou o tórax."
       }
-    ]
+    ],
+    "page": 134
   },
   {
     "name": "Assimilação Cutânea",
@@ -642,7 +656,8 @@
         "minimum": 7,
         "effect": "A pele se torna um sistema de absorção sensorial completo. O(a) Infectado(a) detecta sinais elétricos, variações de temperatura e vibrações em um raio de 3 quilômetros. Pode ignorar testes que incluam Percepção em situações em que a informação seja tátil, auditiva ou sísmica. A pele queima sob sol direto, levando à perda de três ponto de Saúde por hora exposta sem proteção."
       }
-    ]
+    ],
+    "page": 135
   },
   {
     "name": "Assimilação Camaleônica",
@@ -685,7 +700,8 @@
         "minimum": 7,
         "effect": "O(a) Infectado(a) consegue gastar um ponto de Assimilação para ficar completamente invisível pelo restante da cena. O(a) Infectado(a) não pode voltar a ficar visível antes disso mesmo que deseje."
       }
-    ]
+    ],
+    "page": 136
   },
   {
     "name": "Assimilação Escamosa",
@@ -728,7 +744,8 @@
         "minimum": 7,
         "effect": "As escamas se aprimoram e são capazes de absorver calor ou luminosidade. O(a) Infectado(a) é imune a qualquer dano térmico (fogo, calor, abrasão...), mas se torna reluzente sob iluminação artificial, sofre uma penalidade de [Sucesso] [Sucesso] em testes de Furtividade nesse contexto."
       }
-    ]
+    ],
+    "page": 136
   },
   {
     "name": "Assimilação Óssea",
@@ -771,7 +788,8 @@
         "minimum": 7,
         "effect": "Por quatro pontos de Assimilação ponto de Assimilação, o(a) Infectado(a) pode dobrar de tamanho, ganhando força e agilidade sobre-humanas até o fim da cena. Todas os testes físicos do(a) Infectado(a) mantém dois dados adicionais, mas adiciona [Pressão] a todos os testes com Furtividade e/ou Percepção durante o efeito."
       }
-    ]
+    ],
+    "page": 137
   },
   {
     "name": "Assimilação Gastrointestinal",
@@ -814,7 +832,8 @@
         "minimum": 7,
         "effect": "O(a) Infectado(a) pode se alimentar de qualquer coisa que consiga mastigar e engolir. Se ficar um dia inteiro sem comer sofre grave desconforto estomacal e perde um ponto de Determinação ponto de Determinação por hora."
       }
-    ]
+    ],
+    "page": 138
   },
   {
     "name": "Assimilação Respiratória",
@@ -857,7 +876,8 @@
         "minimum": 7,
         "effect": "Pulmões do(a) Infectado(a) evoluem. O(a) Infectado(a) sobrevive sem ar por tempo indefinido. Dobra qualquer efeito de veneno ou intoxicação por vias aéreas."
       }
-    ]
+    ],
+    "page": 138
   },
   {
     "name": "Assimilação Termorreguladora",
@@ -900,7 +920,8 @@
         "minimum": 7,
         "effect": "O controle e conversão de temperatura atingem seu ápice. Gastando todos os ponto de Assimilação, pode-se alterar a temperatura de toda uma região. Cada ponto de ponto de Assimilação investido dessa maneira altera a temperatura em 3 graus Celsius (3oC) para mais ou para menos."
       }
-    ]
+    ],
+    "page": 139
   },
   {
     "name": "Assimilação Neural",
@@ -943,7 +964,8 @@
         "minimum": 7,
         "effect": "O cérebro alcança hiperconectividade dando acesso a informações do ambiente e dos próprios instintos. Permite pedir uma informação oculta ao(à) Assimilador(a) por cena gastando ponto de Assimilação e não precisa de testes. Profundidade, precisão e relevância da informação da Aventura aumentam a cada ponto gasto."
       }
-    ]
+    ],
+    "page": 140
   },
   {
     "name": "Assimilação Cardiovascular",
@@ -986,7 +1008,8 @@
         "minimum": 7,
         "effect": "O sistema cardiovascular entra em estado de hiperfluxo. Gaste todos os ponto de Assimilação para manter um dado adicional por ponto gasto em Ações físicas pelo restante da cena."
       }
-    ]
+    ],
+    "page": 141
   },
   {
     "name": "Assimilação Fitomórfica",
@@ -1029,7 +1052,8 @@
         "minimum": 7,
         "effect": "O corpo assume propriedades vegetais. Gaste dois ponto de Assimilação para converter o terreno num raio de 20 metros em um ambiente regenerativo. Aliados que tocarem o solo Regeneram um ponto de Saúde por rodada durante a cena. Mortos nesse ambiente fazem suas raízes se espalharem criando nova vegetação local com o dobro da biodiversidade original — uma marca permanente de sua existência."
       }
-    ]
+    ],
+    "page": 142
   },
   {
     "name": "Assimilação Quimiorreceptora",
@@ -1072,7 +1096,8 @@
         "minimum": 7,
         "effect": "O sistema quimiorreceptor se integra completamente com sua função cognitiva. Gaste três ponto de Assimilação para “ler” o estado químico de qualquer área, estrutura, objeto ou cadáver, recebe uma revelação precisa do(a) Assimilador(a) sobre o passado do alvo — inclusive fatores biológicos ocultos, não revelados em testes convencionais. Essa conexão e a percepção que tudo se degrada gera penalidade de [Adaptação] [Adaptação] em testes que incluam Resolução."
       }
-    ]
+    ],
+    "page": 142
   },
   {
     "name": "Assimilação Metabólica",
@@ -1115,7 +1140,8 @@
         "minimum": 7,
         "effect": "Atinge domínio total sobre sua fisiologia. Gaste todos os ponto de Assimilação e distribua da maneira que preferir entre Potência, Reação e/ou Resolução. O nível desses Instintos não pode ultrapassar seu nível de Assimilação. Sofre dano de um ponto de Saúde por rodada até que desative o efeito."
       }
-    ]
+    ],
+    "page": 143
   },
   {
     "name": "Assimilação Atrofiante",
@@ -1158,7 +1184,8 @@
         "minimum": 0,
         "effect": "A falência atinge nível sistêmico que fragiliza todo o corpo do(a) Infectado(a). Todo dano físico e todas as penalidades de nível de Saúde são dobrados contra ele."
       }
-    ]
+    ],
+    "page": 144
   },
   {
     "name": "Assimilação Neuropática",
@@ -1201,7 +1228,8 @@
         "minimum": 0,
         "effect": "A falência nervosa atinge estágio crítico. Durante Conflitos, todas as Ações do(a) Infectado(a) sofrem penalidade de [Sucesso] e [Adaptação]."
       }
-    ]
+    ],
+    "page": 145
   },
   {
     "name": "Assimilação Devoradora",
@@ -1244,7 +1272,8 @@
         "minimum": 0,
         "effect": "O controle sobre o apetite enfraquece. Caso não tenha se alimentado por duas cenas inteiras, o(a) Infectado(a) perde o controle para a fome desde o início da terceira cena. Se isso acontecer, qualquer Ação que o(a) Infectado(a) tentar que não vise exclusivamente a ingestão de matéria orgânica será rolada com Resolução como o Instinto selecionado. O(a) Infectado(a) perde um ponto de Determinação para cada nível de Assimilação sempre que o fizer. Após saciar a fome o(a) Infectado(a) volta para o controle do(a) jogador(a) e precisa lidar com as consequências de seus atos."
       }
-    ]
+    ],
+    "page": 146
   },
   {
     "name": "Assimilação Secretora",
@@ -1287,7 +1316,8 @@
         "minimum": 0,
         "effect": "A secreção de seu corpo é tóxica. Qualquer toque causa um d10 de dano. Dormir no mesmo cômodo fechado que o(a) Infectado(a) exige de qualquer outra personagem um teste de Resolução com Medicina que tenha pelo menos [Sucesso] [Sucesso] ou perde um nível de Saúde completo."
       }
-    ]
+    ],
+    "page": 146
   },
   {
     "name": "Assimilação Calcificante",
@@ -1330,7 +1360,8 @@
         "minimum": 0,
         "effect": "A calcificação atinge grau tão severo que o(a) Infectado(a) sofre uma penalidade de [Pressão] [Pressão] [Pressão] adicionais em todos os testes físicos."
       }
-    ]
+    ],
+    "page": 147
   },
   {
     "name": "Assimilação Fotossensível",
@@ -1373,7 +1404,8 @@
         "minimum": 0,
         "effect": "O(a) Infectado(a) só é capaz de enxergar na ausência total de luz. Qualquer luz é capaz de ofuscá-lo, forçando-o a fazer qualquer teste com o Instinto de Percepção e impondo penalidade de [Sucesso] [Sucesso] ao resultado."
       }
-    ]
+    ],
+    "page": 148
   },
   {
     "name": "Assimilação Litodérmica",
@@ -1416,7 +1448,8 @@
         "minimum": 0,
         "effect": "A infecção mineral é Assimilada ao sangue, sobrecarregando o fígado. O(a) Infectado(a) precisa fazer tratamento semanal com sangria ou desenvolverá cirrose hepática. Caso desenvolva a doença o(a) Infectado(a) perde um nível de Saúde por semana até que faça um transplante de fígado que exige tratamento cirúrgico com o teste de Medicina de pelo menos [Sucesso] [Sucesso] [Sucesso] [Sucesso] [Sucesso]."
       }
-    ]
+    ],
+    "page": 148
   },
   {
     "name": "Assimilação Entorpecida",
@@ -1459,7 +1492,8 @@
         "minimum": 0,
         "effect": "O(a) Infectado(a) perde 85% de todos os sentidos, perdendo todos os níveis em Percepção na Ficha de Infectados, ficando com zero. Esses níveis não podem ser comprados novamente e só retornam se forem anuladas todas as [Pressão] dessa mutação através de Clareza de Propósito. Toda rolagem que inclua Percepção só será feita se houver outra Aptidão selecionada fornecendo dados para a rolagem, do contrário é falha automática."
       }
-    ]
+    ],
+    "page": 149
   },
   {
     "name": "Assimilação Aberrante",
@@ -1502,7 +1536,8 @@
         "minimum": 0,
         "effect": "O corpo do(a) Infectado(a) se torna completamente irreconhecível, mudando completamente a aparência e a voz do(a) Infectado(a) para um aspecto de aberração retorcida e mal formada, podendo afetar até mesmo o número de membros, à escolha do(a) Assimilador(a)."
       }
-    ]
+    ],
+    "page": 150
   },
   {
     "name": "Assimilação Hipersensível",
@@ -1545,7 +1580,8 @@
         "minimum": 0,
         "effect": "O sistema nervoso entra em colapso ao ser exposto a múltiplos estímulos simultâneos. Sempre que houver três ou mais fontes de estímulo (danos, ruídos, cheiros, calor...), o(a) Infectado(a) perde imediatamente um ponto de Saúde e um ponto de Determinação e não pode manter mais do que um dado em qualquer teste feito até o fim da cena."
       }
-    ]
+    ],
+    "page": 150
   },
   {
     "name": "Assimilação Mioclônica",
@@ -1588,7 +1624,8 @@
         "minimum": 0,
         "effect": "A compulsão se torna debilitante. Em qualquer teste físico, o(a) Infectado(a) sofre penalidade de [Sucesso], além de [Pressão] adicional. Além disso, deve descartar imediatamente a face de dado com maior número de [Sucesso] após cada rolagem."
       }
-    ]
+    ],
+    "page": 151
   },
   {
     "name": "Assimilação Disfásica",
@@ -1631,7 +1668,8 @@
         "minimum": 0,
         "effect": "O colapso da linguagem é completo. O(a) Infectado(a) perde a capacidade de produzir fala compreensível durante as cenas de Conflito ou mesmo em situação de narrativa fluida que envolvam grande tensão. Se limita a emitir sons desconexos, sílabas soltas ou palavras trocadas. Todas as ações que dependam de comunicação verbal devem ser substituídas por mímica, desenhos ou sofrer penalidade de [Pressão] [Pressão] adicionais. A fala normal retorna apenas fora de cena ou com ajuda externa, como outro(a) Infectado(a) de intérprete através de um teste bem-sucedido de Influência."
       }
-    ]
+    ],
+    "page": 152
   },
   {
     "name": "Assimilação Terminal",
@@ -1674,7 +1712,8 @@
         "minimum": 0,
         "effect": "O colapso corporal é inevitável. Todos os testes do(a) Infectado(a) sofrem penalidade de [Pressão] [Pressão] e ele perde permanentemente um ponto de uma Aptidão base (à escolha do(a) Assimilador(a)). Esta perda permanece até que esta mutação seja anulada. Uma Aptidão pode ser reduzida a 0 desta forma, impossibilitando qualquer teste associado a ela."
       }
-    ]
+    ],
+    "page": 152
   },
   {
     "name": "Assimilação do Bosque",
@@ -1699,7 +1738,8 @@
         "minimum": 0,
         "effect": "Se passar mais de 24 horas sem contato direto com vegetação viva ou solo fértil, o(a) Infectado(a) sofre uma penalidade de [Sucesso] em todo teste que inclua Sobrevivência até restabelecer esse contato por pelo menos 1 hora."
       }
-    ]
+    ],
+    "page": 154
   },
   {
     "name": "Assimilação da Campina",
@@ -1724,7 +1764,8 @@
         "minimum": 0,
         "effect": "A pele fotossintética do(a) Infectado(a) não tolera bem a ausência de luz natural. A cada dia passado sem exposição direta ao sol (ou fonte equivalente), sofre uma penalidade de [Sucesso] em testes de Resolução até que a exposição seja restabelecida por ao menos 1 hora."
       }
-    ]
+    ],
+    "page": 154
   },
   {
     "name": "Assimilação do Cerrado",
@@ -1749,7 +1790,8 @@
         "minimum": 0,
         "effect": "Sua anatomia reage mal à umidade. Sempre que entrar em contato prolongado com água (chuva intensa, submersão, clima encharcado), sofre uma penalidade de [Sucesso] em testes que incluam Potência ou Furtividade até se secar completamente."
       }
-    ]
+    ],
+    "page": 157
   },
   {
     "name": "Assimilação da Colina",
@@ -1774,7 +1816,8 @@
         "minimum": 0,
         "effect": "Em ambientes planos ou excessivamente nivelados (ambientes urbanos, corredores, pisos industriais), sofre menos [Sucesso] em testes que incluam Reação até deixar o local ou se adaptar por uma cena inteira."
       }
-    ]
+    ],
+    "page": 157
   },
   {
     "name": "Assimilação Desértica",
@@ -1799,7 +1842,8 @@
         "minimum": 0,
         "effect": "Passa a cavar buracos para dormir em segurança, perde um ponto de Determinação se não dormir em uma toca."
       }
-    ]
+    ],
+    "page": 157
   },
   {
     "name": "Assimilação Florestal",
@@ -1824,7 +1868,8 @@
         "minimum": 0,
         "effect": "Ao sair abruptamente de ambiente sombreado para um muito iluminado, sofre uma penalidade de [Sucesso] em testes que incluem Percepção por 1 cena, devido à saturação do nervo óptico."
       }
-    ]
+    ],
+    "page": 158
   },
   {
     "name": "Assimilação do Manguezal",
@@ -1849,7 +1894,8 @@
         "minimum": 0,
         "effect": "Ao passar mais de 6 horas em ambientes secos (ambiente urbano, cerrado, alta montanha), a pele começa a rachar. Sofre uma penalidade de [Sucesso] em testes que incluam Reação até ser reidratado por imersão ou umidade ambiental."
       }
-    ]
+    ],
+    "page": 158
   },
   {
     "name": "Assimilação Marinha",
@@ -1874,7 +1920,8 @@
         "minimum": 0,
         "effect": "Sempre que estiver correndo ou saltando em pisos rígidos (metal, concreto, pedra), sofre [Pressão] em testes que incluem Potência, devido ao formato instável das extremidades."
       }
-    ]
+    ],
+    "page": 158
   },
   {
     "name": "Assimilação da Montanha",
@@ -1899,7 +1946,8 @@
         "minimum": 0,
         "effect": "Ao passar mais de 1 hora em ambientes abafados ou com alta umidade, tem a Sagacidade reduzida em um (mínimo 0), como se estivesse em constante mal-estar leve."
       }
-    ]
+    ],
+    "page": 161
   },
   {
     "name": "Assimilação do Pântano",
@@ -1924,7 +1972,8 @@
         "minimum": 0,
         "effect": "Se for derrubado ou sofrer queda, deve fazer um teste de Potência ou irá sofrer um ponto de dano adicional de todos os ataques até o fim da cena, por instabilidade nas articulações."
       }
-    ]
+    ],
+    "page": 161
   },
   {
     "name": "Assimilação da Caatinga",
@@ -1949,7 +1998,8 @@
         "minimum": 0,
         "effect": "Em ambientes úmidos ou com pouca circulação de ar, acumula calor corporal, sofrendo uma penalidade de [Sucesso] em testes que incluem Reação após 2 horas."
       }
-    ]
+    ],
+    "page": 161
   },
   {
     "name": "Assimilação Subterrânea",
@@ -1974,7 +2024,8 @@
         "minimum": 0,
         "effect": "Ambientes com múltiplos sons sobrepostos (máquinas, motores, grandes multidões) te sobrecarregam. Tem a Sagacidade reduzida em um (mínimo 0) nesses locais até que se isole."
       }
-    ]
+    ],
+    "page": 162
   },
   {
     "name": "Assimilação da Tundra",
@@ -1999,6 +2050,7 @@
         "minimum": 0,
         "effect": "Os pelos de todo o corpo crescem muito formando uma proteção contra o frio. Em ambientes quentes sofre [Pressão] adicional em testes que incluam Atletismo."
       }
-    ]
+    ],
+    "page": 162
   }
 ]
