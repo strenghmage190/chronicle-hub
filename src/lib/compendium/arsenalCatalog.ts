@@ -301,8 +301,11 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
         const item = entry(system, name, "Proteção", "V5 · Livro Básico");
         item.pagina = "304";
         item.equipamento!.campos.Armadura = String(rating);
-        item.descricao =
-          "Converte dano agravado elegível em superficial para mortais e sangue-ralos.";
+        item.descricao = [
+          `Por rolagem de dano, converte até ${rating} pontos de dano agravado de armas perfurantes ou cortantes em superficial. Aplique a redução à metade depois da conversão. Em geral, isso beneficia mortais e sangue-ralos.`,
+          name === "Roupa reforçada" && "Contra balas, a proteção vale zero.",
+          name === "Armadura tática" && "Subtraia um dado nas rolagens de Destreza.",
+        ].filter(Boolean).join(" ");
         return item;
       }),
     ];
