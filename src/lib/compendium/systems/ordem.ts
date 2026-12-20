@@ -93,7 +93,7 @@ export function buildOrdemOfficialItems(): CompendiumItem[] {
           id: `of-ordem_paranormal-${entry.id}`,
           sistema: "ordem_paranormal",
           origem: "oficial",
-          pagina: "",
+          pagina: entry.pagina ?? "",
         })
       )
     ),
