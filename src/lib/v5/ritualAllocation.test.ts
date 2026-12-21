@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { suggestSpread } from "@/components/character/wizard/BloodAllocation";
+import { suggestSpread, v5AllocationPreview } from "../systems/wizardRules";
 import { createDefaultAttributes, createDefaultSkills } from "./rules";
 import { ATTRIBUTES, SKILLS } from "./constants";
 import {
@@ -11,6 +11,12 @@ import {
 import { getOfficialCompendiumItems } from "../compendium/officialCatalog";
 import { vampireSheetCatalog } from "../compendium/vampireSheetCatalog";
 describe("Ritual do Abraço", () => {
+  it.each([[0,0,0,3,0],[2,0,3,5,3],[4,2,3,7,5]])(
+    "prévia com Vigor %i, Autocontrole %i e Perseverança %i",
+    (stamina,composure,resolve,health,willpower) => {
+      expect(v5AllocationPreview({stamina,composure,resolve})).toEqual({health,willpower});
+    },
+  );
   it("aceita três atributos físicos em nível 3 e o melhor atributo nos mentais", () => {
     const attrs = { ...createDefaultAttributes(), strength: 3, dexterity: 3, stamina: 3, intelligence: 4, charisma: 1, manipulation: 2, composure: 2, wits: 2, resolve: 2 };
     expect(suggestSpread(ATTRIBUTES, V5_ATTRIBUTE_TARGETS, attrs)).toEqual(attrs);

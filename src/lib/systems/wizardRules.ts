@@ -44,6 +44,7 @@ import {
   type V20AttributeKey,
   type V20NamedTrait,
 } from "@/lib/systems/v20";
+import { calcDerivedHealthMax, calcDerivedWillpowerMax } from "@/lib/v5/rules";
 import { SKILLS } from "@/lib/v5/constants";
 import type {
   Advantage,
@@ -76,6 +77,24 @@ function addStepError(
 // VAMPIRO: A MÁSCARA V5
 // ============================================================================
 
+export function suggestSpread<K extends string>(traits: readonly { key: K }[], targets: Record<1 | 2 | 3 | 4, number>, values: Record<K, number>) {
+  const ratings = ([4, 3, 2, 1] as const).flatMap(level => Array<number>(targets[level]).fill(level));
+  const sorted = [...traits].sort((a, b) => values[b.key] - values[a.key]);
+  return Object.fromEntries(sorted.map((trait, index) => [trait.key, ratings[index] ?? 0])) as Record<K, number>;
+}
+
+export function v5AllocationPreview({ stamina, composure, resolve }: Pick<AttributesMap, "stamina" | "composure" | "resolve">) {
+  return {
+    health: calcDerivedHealthMax(stamina),
+    // The sheet minimum applies only after creation.
+    willpower: composure || resolve ? calcDerivedWillpowerMax(composure, resolve) : 0,
+  };
+}
+
+export function normalizeSpecKey(skill: SkillKey, label: string) {
+  return skill + ":" + label.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 type SpecialtyChoice = Pick<Specialty, "skill" | "label">;
 
 export function resolveV5PredatorSpecialty(skills: SkillsMap, choice?: SpecialtyChoice) {
@@ -87,9 +106,9 @@ export function resolveV5PredatorSpecialty(skills: SkillsMap, choice?: Specialty
 }
 
 export function matchesV5PredatorSpecialty(personal: SpecialtyChoice, predator: SpecialtyChoice) {
-  const normalized = (label: string) => label.trim().toLocaleLowerCase("pt-BR");
+  const normalized = (label: string) => normalizeSpecKey(personal.skill, label);
   if (personal.skill !== predator.skill) return false;
-  const shortLabel = predator.label.match(/\((.+)\)$/)?.[1] ?? predator.label;
+  const shortLabel = predator.label.trim().match(/\((.+)\)$/)?.[1] ?? predator.label;
   return [predator.label, shortLabel].some(label => normalized(personal.label) === normalized(label));
 }
 
@@ -202,7 +221,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   const distinctSpecialties = new Set<string>();
   const specialtyCounts = new Map<SkillKey, number>();
   for (const spec of input.specialties) {
-    const key = `${spec.skill}:${spec.label.trim().toLocaleLowerCase("pt-BR")}`;
+    const key = normalizeSpecKey(spec.skill, spec.label);
     if (distinctSpecialties.has(key)) {
       addStepError(stepErrors, errors, "pericias", `A especialidade "${spec.label}" está repetida.`);
     }
@@ -222,9 +241,12 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   }
 
   const predatorBenefit = resolveV5PredatorSpecialty(input.skills, isThinBlood ? undefined : input.predatorSpecialty);
-  if (predatorBenefit?.kind === "specialty" &&
-      !input.specialties.some(spec => matchesV5PredatorSpecialty(spec, predatorBenefit))) {
-    specialtyCounts.set(predatorBenefit.skill, (specialtyCounts.get(predatorBenefit.skill) ?? 0) + 1);
+  if (predatorBenefit?.kind === "specialty") {
+    if (input.specialties.some(spec => matchesV5PredatorSpecialty(spec, predatorBenefit))) {
+      addStepError(stepErrors, errors, "pericias", "Você já possui essa especialização (garantida pelo Predador).");
+    } else {
+      specialtyCounts.set(predatorBenefit.skill, (specialtyCounts.get(predatorBenefit.skill) ?? 0) + 1);
+    }
   }
   for (const [skill, count] of specialtyCounts) {
     const dots = input.skills[skill] ?? 0;

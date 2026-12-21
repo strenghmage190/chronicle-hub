@@ -5,6 +5,7 @@ import {
   getOrdemAttrRules,
   getOrdemRitualAllowance,
   getOrdemSkillRules,
+  normalizeSpecKey,
   resolveV5PredatorSpecialty,
   swapV20Priority,
   validateAssimilacaoCreation,
@@ -216,6 +217,16 @@ describe("wizardRules", () => {
       ]);
     });
 
+    it("compara perícia e texto sem acentos nem espaços redundantes", () => {
+      expect(normalizeSpecKey("brawl", "  LÚTA  de  Rua ")).toBe(normalizeSpecKey("brawl", "luta de rua"));
+      expect(normalizeSpecKey("brawl", "Boxe")).not.toBe(normalizeSpecKey("athletics", "Boxe"));
+      const input = makeValidV5Input();
+      for (const label of ["Bóxe", "Briga (BOXE)"]) {
+        expect(validateV5Creation({...input, predatorSpecialty: { skill:"brawl", label }}).stepErrors.pericias)
+          .toEqual([expect.stringContaining("Predador")]);
+      }
+    });
+
     it("counts the Predator specialty toward the skill rating cap", () => {
       const base = makeValidV5Input();
       const predatorSpecialty = { skill: "academics" as const, label: "Acadêmicos (Linguística)" };
@@ -223,7 +234,7 @@ describe("wizardRules", () => {
         .toEqual([expect.stringContaining("permite até 1 especialidade")]);
       expect(validateV5Creation({
         ...base, predatorSpecialty: { ...predatorSpecialty, label: "Acadêmicos (história)" },
-      }).stepErrors.pericias).toBeUndefined();
+      }).stepErrors.pericias).toEqual([expect.stringContaining("Predador")]);
 
       const skills = { ...base.skills, academics: 0, craft: 1 };
       const specialties = [{ ...base.specialties[0], skill: "craft" as const }, base.specialties[1]];

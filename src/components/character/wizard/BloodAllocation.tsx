@@ -9,12 +9,8 @@ type Trait<K> = { key: K; category: Category; label: string };
 type Targets = Record<1 | 2 | 3 | 4, number>;
 const levels = [4, 3, 2, 1] as const;
 
-export function suggestSpread<K extends string>(traits: readonly Trait<K>[], targets: Targets, values: Record<K, number>) {
-  const ratings = levels.flatMap(level => Array<number>(targets[level]).fill(level));
-  const sorted = [...traits].sort((a, b) => values[b.key] - values[a.key]);
-  return Object.fromEntries(sorted.map((trait, index) => [trait.key, ratings[index] ?? 0])) as Record<K, number>;
-}
-
+import { suggestSpread } from "@/lib/systems/wizardRules";
+export { suggestSpread };
 export function fitSkillSpread<K extends string>(traits: readonly Trait<K>[], targets: Targets, values: Record<K, number>) {
   const available = { ...targets };
   const next = { ...values };
