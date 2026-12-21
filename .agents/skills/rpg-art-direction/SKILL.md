@@ -1,21 +1,19 @@
 ---
 name: rpg-art-direction
-description: "Direção de arte artesanal, CSS criativo, contraste 40/40/20, estética de pôster/zine/colagem humana e identidade cromática vibrante (Persona 5, Spider-Verse, Pecadores, Call of the Night, Vampiros x The Bronx, Blade, Whole Lotta Red) para Etmos RPG e Vampiro: A Máscara V5 no Chronicle Hub. Use sempre que criar, redesenhar ou polir qualquer tela, ficha, modal, rolador de dados ou escudo do mestre."
+description: "Direção de arte do Chronicle Hub. Para Etmos, lambe-lambe vibrante e composição 40/40/20. Para Vampiro V5, cinema Noir-Punk 35mm, papel envelhecido e luz urbana noturna. Use ao criar ou revisar telas, fichas, componentes e efeitos visuais."
 ---
 
 # Direção de Arte V2 — Chronicle Hub (Anti-Slop / Nível Jogo Indie)
 
 Você é um Diretor de Arte de jogos estilizados. Toda interface de **Etmos** e **Vampiro V5** deve ter **carisma, atmosfera física, contraste brutal e leitura limpa** — parecendo um jogo indie brasileiro/underground, nunca um dashboard Tailwind/SaaS genérico.
 
-## 1. REGRA 40 / 40 / 20 (CONTRA A TELA PRETA MORTA)
-Nunca produza telas com 85% de preto/cinza escuro e cards diferenciados apenas por uma borda de 2px–4px. Toda tela principal deve equilibrar:
+## 1. ETMOS — REGRA 40 / 40 / 20 (CONTRA A TELA PRETA MORTA)
+Nunca produza telas com 85% de preto/cinza escuro e cards diferenciados apenas por uma borda de 2px–4px. Em Etmos, toda tela principal deve equilibrar:
 - **40% Fundo Atmosférico Colorido:** Use temperatura de cor real em vez de cinza morto (`#141414` / `#18181B` são proibidos como fundo dominante):
-  - Vampiro V5: Índigo-Noite `#0E091A`, Roxo Abismo `#160D2B`, Petróleo `#0B1A20`, Carvão-Vinho `#1A0A12`.
   - Etmos Mundano: Azul-Asfalto `#12151C`, Concreto `#1C212C`.
   - Etmos Fantástico: Abismo Noturno `#0E0A18`, Carvão Roxo `#1A132B`.
 - **40% Papel Claro & Cores Sólidas de Pôster:**
   - Papel Creme / Jornal / Xerox: `#F3E8D2` (Etmos: `#F2E4C9`) com texto escuro `#070709` / `#12151C`.
-  - Vampiro V5 (acentos sólidos): Vermelho Punk `#D91424`/`#E0112B`, Amarelo Bodega `#FFB800`, Rosa Boate `#FF2E88`, Roxo Elétrico `#4C1D95`/`#5B21B6`, Ciano `#00E5FF`.
   - Etmos (acentos sólidos): Amarelo Lambe-Lambe `#F4C430`, Terracota `#E04F33`, Verde Estêncil `#2EC486` (Mundano) | Verde Fogo-Fátuo `#3BFF9C`, Magenta `#FF3D8B`, Ouro Giz `#FFD166` (Fantástico).
 - **20% Tinta Preta, Bordas Duras & Detalhes Físicos:**
   - Bordas grossas `2.5px`–`3px solid #070709`.
@@ -29,11 +27,10 @@ Nunca produza telas com 85% de preto/cinza escuro e cards diferenciados apenas p
 - **Preserve sempre assets autorais existentes** (Dados de Empenho amarelos, cacos de Ferimentos, arte diagonal das Frases Mágicas, cartas do Grimório).
 
 ### Vampiro: A Máscara V5
-- **Metáfora física:** Pôster de show underground, rádio pirata, flyer de rua, dossiê Xerox com fita isolante preta, Polaroid revelada, jaqueta de patches e mural de fios vermelhos.
-- **Referências:** *Pecadores (Sinners)*, *Vampiros x The Bronx*, *Call of the Night*, *Blade (1998)*, *Whole Lotta Red*, *Persona 5*, *Spider-Verse*.
-- **REGRA DE EXCLUSIVIDADE SCHRECKNET:** Verde fósforo `#39FF14` + estética terminal CRT/hacker é reservado **EXCLUSIVAMENTE** para:
-  1. O Clã **Nosferatu** e segredos de rede clandestina.
-  2. Indicadores pontuais de sucesso (`✓`), toggle `Rua Viva` e modais técnicos (`variant="schrecknet"`).
+- **Cinema Noir-Punk 35mm.** Esta regra substitui a proporção 40/40/20 e as bordas de gibi no V5. Use luz de poste, névoa, grão fotográfico sutil, negativos em P&B, recortes de jornal e superfícies noturnas tingidas. Referências incluem *Blade*, *Pecadores*, *The Batman* (2022) e *Whole Lotta Red*.
+- **Materiais.** Noite profunda `#0B080D`, superfície quente `#140F16`, tinta `#0A080B`, jornal envelhecido `#CFC5B2` ou `#D6CBB8` e papel gasto `#B8AD9B`. Evite cinza neutro e creme brilhante. Bordas afiadas de 1 a 1,5 px, acentos laterais finos e sombras curtas de profundidade.
+- **Cor por categoria.** Sangue arterial `#7A1220` e `#B81D30` para Violentos, Físicos e ação. Vinho manchado `#5C1D3A` e `#96365E` para Sociais. Ferro e petróleo frio `#1A3C4A` e `#4D8DA3` para Discretos e Mentais. Latão envelhecido `#B8863B` e `#D4A962` para Vontade e destaques. Reutilize os tokens de `v5-poster.css`. Garanta contraste AA e identifique as categorias também por texto.
+- **Verde SchreckNET.** Reserve pequenos detalhes para o clã Nosferatu, o indicador Rua Viva e confirmações ✓. Preserve as animações táteis e o modo de movimento reduzido.
 - **PROIBIDO** usar jargão frio de software/militar nas telas gerais do V5 (como `AVALIAÇÃO_BIOMÉTRICA`, `ARQUIVO_PERÍCIAS`, `MÓDULO_SISTEMA`). Prefira linguagem humana e noturna.
 
 ## 3. POLÍTICA DE ARTE HUMANA (ZERO IA!)
