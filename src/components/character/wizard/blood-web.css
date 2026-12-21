@@ -552,3 +552,28 @@
   }
   .bw aside :is(input, textarea) { font-size: max(16px, 1rem); }
 }
+
+.bw [data-pillar] :is(.bw-thread-base,.bw-thread-draw) {stroke:var(--v5-red)}
+.bw [data-pillar][data-picked] .bw-thread-base {
+  stroke:#ff1e38;stroke-width:4;filter:drop-shadow(0 0 3px var(--v5-pink));
+}
+.bw [data-pillar][data-new-thread] .bw-thread-draw {
+  animation-delay:80ms;animation-timing-function:cubic-bezier(.22,1,.36,1);
+}
+.bw [data-pillar][data-new-thread] :is(.bw-shadow,.bw-pulse) {opacity:0}
+.bw [data-pillar][data-new-thread] .bw-thread-base {
+  animation:bw-thread-reveal 360ms step-end both,bw-pluck 250ms 360ms both;
+}
+.bw .bw-card[data-arriving] i,.bw .bw-card[data-arriving]::before {
+  animation:bw-drop 180ms cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes bw-drop {
+  from {translate:0 -16px;scale:1.3}
+  74% {translate:0 2px;scale:.96}
+}
+@keyframes bw-pluck {
+  12% {transform:translateY(-4px)}
+  25% {transform:translateY(3px)}
+  48% {transform:translateY(-2px)}
+  68% {transform:translateY(1px)}
+}

@@ -14,6 +14,7 @@ import {
 } from "@/lib/v5/bloodWeb";
 import { safeUuid } from "@/lib/utils";
 import { ClanSigil, clanStyle } from "./BloodRitual";
+import type { PlayV5Sfx } from "./V5Poster";
 import "./blood-web.css";
 
 const types = Object.keys(threads) as Thread[];
@@ -88,8 +89,11 @@ interface Props {
   initialSelection?: string;
   onChooseBackground?: () => void;
   expandable?: boolean;
+  newPillars?: string[];
+  playV5Sfx?: PlayV5Sfx;
 }
-export function BloodWebBoard({ web, change, name, clan, avatar, initialSelection = "", onChooseBackground, expandable = false }: Props) {
+export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, avatar, initialSelection = "", onChooseBackground, expandable = false }: Props) {
+  const [arrivals, setArrivals] = useState(() => newPillars ?? []);
   const [expandedModal, setExpandedModal] = useState(false);
   const [active, select] = useState(initialSelection),
     [hover, setHover] = useState(""),
@@ -142,8 +146,31 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
     return () => observer.disconnect();
   }, []);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  function motionOff() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !!stage.current?.closest('[data-street="off"],[data-fx="off"]');
+  }
+  useLayoutEffect(() => {
+    if (!playV5Sfx) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => {
+      if (!motionOff()) return;
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      springs.current.clear();
+      setArrivals([]);
+      setNewEdge("");
+    };
+    const observer = new MutationObserver(stop);
+    for (let el = stage.current?.parentElement; el; el = el.parentElement) {
+      observer.observe(el,{attributeFilter:["data-street","data-fx"]});
+    }
+    reduced.addEventListener("change",stop);
+    stop();
+    return () => { observer.disconnect(); reduced.removeEventListener("change",stop); };
+  },[playV5Sfx]);
   function impulse(id: string, dx: number, dy: number, vy = 0) {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (motionOff()) return;
     const pool = springs.current,
       s = pool.get(id) || { x: 0, y: 0, vx: 0, vy: 0 };
     s.x += dx;
@@ -197,7 +224,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
     if (link && !eligibleTargets.has(id)) return;
     if (change && link) {
       const edgeId = safeUuid();
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setNewEdge(edgeId);
+      if (!motionOff()) setNewEdge(edgeId);
       change({
         ...web,
         crossEdges: [
@@ -329,12 +356,16 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
         if (middle) break;
       }
     }
-    const isNew = cross && id === newEdge;
+    const pillar = !!playV5Sfx && !cross && id.startsWith("source:touchstone:");
+    const arriving = pillar && arrivals.includes(id);
+    const isNew = arriving || (cross && id === newEdge);
     const lit = !!focus && (focus === to || focus === from);
     return (
       <g
         key={id}
-        opacity={(filter && filter !== type) || (focus && !lit) ? 0.32 : 1}
+        opacity={(filter && filter !== type) || (focus && !lit) ? (playV5Sfx ? 0.35 : 0.32) : 1}
+        data-pillar={pillar || undefined}
+        data-picked={pillar && hover === id || undefined}
         data-new-thread={isNew || undefined}
         onPointerEnter={() => impulse(to, 0, 0, 2.2)}
       >
@@ -342,6 +373,9 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
         <path
           d={path}
           className="bw-thread-base"
+          onAnimationEnd={event=>{
+            if (event.animationName==="bw-pluck") setArrivals(old=>old.filter(key=>key!==id));
+          }}
           fill="none"
           stroke={threads[type][1]}
           strokeLinecap="round"
@@ -349,7 +383,10 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
           strokeDasharray={type === "enemy" ? "7 4" : type === "secret" ? "1 5" : undefined}
         />
         {isNew && <path d={path} className="bw-thread-draw" pathLength={1} stroke={threads[type][1]}
-          onAnimationEnd={() => setNewEdge(current => current === id ? "" : current)} />}
+          onAnimationEnd={() => {
+            if (arriving) playV5Sfx?.("thread-pluck");
+            else setNewEdge(current => current === id ? "" : current);
+          }} />}
         {lit && <path d={path} className="bw-pulse" />}
         {anchor && middle && (
           <line
@@ -501,6 +538,8 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
                 key={n.id}
                 type="button"
                 className="bw-card"
+                data-arriving={arrivals.includes(n.id) || undefined}
+                onAnimationStart={event=>{if(event.animationName==="bw-drop") playV5Sfx?.("pin-drop")}}
                 data-link-end={drawing?.fromId === n.id || drawing?.toId === n.id || undefined}
                 data-kind={n.kind}
                 data-status={n.status}
@@ -517,7 +556,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
                   {
                     left: p.x,
                     top: p.y,
-                    "--pin": threads[n.wireType][1],
+                    "--pin": playV5Sfx && n.sourceKey.startsWith("source:touchstone:") ? "var(--v5-red)" : threads[n.wireType][1],
                     "--tilt": (n.tilt ?? 0) + "deg",
                   } as CSSProperties
                 }

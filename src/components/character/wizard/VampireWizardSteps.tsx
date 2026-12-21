@@ -355,6 +355,11 @@ export function VampireWizardSteps({
   const [customAdvType, setCustomAdvType] = useState<"background" | "merit" | "flaw" | "loresheet">("merit");
   const [customAdvDots, setCustomAdvDots] = useState(1);
   const [customAdvDesc, setCustomAdvDesc] = useState("");
+  // Pillars are named in VIII, then seen on the board in VII. Never persist animation cues.
+  const [newPillars,setNewPillars] = useState<string[]>([]);
+  useEffect(() => {
+    if (!open || step === 6) setNewPillars([]);
+  }, [open,step]);
   const [v5Touchstones,setV5Touchstones] = useState<Touchstone[]>(()=>roman.slice(0,3).map(id=>({id,name:"",conviction:"",bond:"Família"})));
   const [age,setAge]=useState("Neófito");
   const [fledglingHumanityBonus, setFledglingHumanityBonus] = useState(false);
@@ -2089,7 +2094,7 @@ export function VampireWizardSteps({
           </div>
         ) : step===6 ? (
           <div className="space-y-4">
-            <BloodWebBoard web={bloodWeb} change={setSavedWeb} name={name} clan={clan} avatar={avatarUrl}
+            <BloodWebBoard web={bloodWeb} newPillars={newPillars} playV5Sfx={playV5Sfx} change={setSavedWeb} name={name} clan={clan} avatar={avatarUrl}
               initialSelection={webSelection} onChooseBackground={()=>{setPurchaseTab("compras");setStep(5);}}/>
           </div>
         ) : (
@@ -2100,7 +2105,11 @@ export function VampireWizardSteps({
                 Começar com Humanidade 8
               </button>
             )}
-            <HumanitySanctuary humanity={humanity} anchors={v5Touchstones} onChange={setV5Touchstones}/>
+            <HumanitySanctuary humanity={humanity} anchors={v5Touchstones} onChange={anchors=>{
+              const added = anchors.filter(a=>a.name.trim() && !v5Touchstones.some(old=>old.id===a.id && old.name.trim()));
+              if (added.length) setNewPillars(prev=>[...new Set([...prev,...added.map(a=>"source:touchstone:"+a.id)])]);
+              setV5Touchstones(anchors);
+            }}/>
             <section className="blood-ritual ritual-tenets"><h4>Princípios da crônica</h4><div className="blood-chips">{["Proteja os inocentes","Respeite o domínio alheio","Nunca traia a coterie"].map(v=><button key={v} type="button" disabled={tenets.includes(v)||tenets.every(t=>t.trim())} onClick={()=>setTenets(old=>old.map((t,i)=>i===old.findIndex(x=>!x.trim())?v:t))}>{v}</button>)}</div>{tenets.map((value,i)=><input key={i} placeholder={`Princípio ${i+1}`} aria-label={`Princípio ${i+1}`} maxLength={300} value={value} onChange={e=>setTenets(tenets.map((v,j)=>i===j?e.target.value:v))}/>)}</section>
           </div>
         )
