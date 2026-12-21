@@ -5,6 +5,7 @@ import { annexTitles, havenLayouts, placementTarget, type Space } from "@/lib/v5
 import { havenBases, havenPlans, havenTotals, resolveHavenPlan } from "@/lib/v5/havenPlans";
 import type { Advantage } from "@/lib/v5/types";
 import { havenBenefits, havenPeople, havenResidentPlaces, type HavenResidents } from "@/lib/v5/havenLedger";
+import { havenFamilies, havenFamily } from "@/lib/v5/havenFamilies";
 import { HavenDrawing } from "./HavenBlueprint";
 import styles from "./HavenStudio.module.css";
 
@@ -26,6 +27,7 @@ export function DomainPanel({ canBuy = () => true, haven, setHaven, purchases, s
   const [pending, setPending] = useState<number | null>(null);
   const [selected, select] = useState("");
   const [tool, setTool] = useState("");
+  const [previewTool, setPreviewTool] = useState("");
   const [dots, setDots] = useState(1);
   const [editingSite, setEditingSite] = useState(false);
   const [moving, move] = useState(false);
@@ -43,7 +45,10 @@ export function DomainPanel({ canBuy = () => true, haven, setHaven, purchases, s
   const installed = (s:Space) => purchases.filter(row=>plan && placementTarget(row,plan.id)===s.name);
   const owned = purchases.find(row=>row.id===havenId(tool));
   const option = havenOptions.find(o=>o.name===tool);
-  function reset() {select("");setTool("");move(false);}
+  const highlighted = previewTool || tool;
+  const previewRow = purchases.find(row => row.id === havenId(highlighted));
+  const installedAt = plan && previewRow && placementTarget(previewRow, plan.id);
+  function reset() {setPreviewTool("");select("");setTool("");move(false);}
   function compatible(s:Space, key:string) {
     return Boolean(s.side) === Boolean(annexTitles[key]) && (!s.side || installed(s).every(row=>row.id===havenId(key)));
   }
@@ -95,6 +100,7 @@ export function DomainPanel({ canBuy = () => true, haven, setHaven, purchases, s
     {!plan || !layout ? <p className={styles.empty}>Escolha um porte para abrir a planta.</p> : <>
     <div className={styles.workspace}><div className={styles.desk}>
       <HavenDrawing plan={plan} purchases={purchases} name={name} residents={residents} people={people} selected={selected} onSpace={chooseSpace}
+        highlight={highlighted ? s => installedAt ? s.name === installedAt : compatible(s, highlighted) : undefined}
         eligible={moving && tool ? s=>compatible(s,tool) : undefined}/>
       <details className={styles.roomList}><summary>Selecionar espaço pelo nome</summary><div className={styles.chips}>
         {[...layout.rooms,...layout.slots].filter(s=>!moving||compatible(s,tool)).map(s=><button key={s.name} type="button" className="btn-ghost-glass" aria-pressed={s.name===selected} onClick={()=>chooseSpace(s)}>{s.name}</button>)}
@@ -114,13 +120,15 @@ export function DomainPanel({ canBuy = () => true, haven, setHaven, purchases, s
           <button type="button" className="btn-ghost-glass" onClick={()=>{setModule(tool,0);reset();}}>Remover</button></>}
           {(moving || space) && <button type="button" className="btn-ghost-glass" onClick={reset}>Limpar seleção</button>}</div>
       </fieldset>}
-      {["Anexos","Melhorias","Defeitos"].map(group=>{
-        const options=havenOptions.filter(o=>(o.flaw?"Defeitos":annexTitles[o.name]?"Anexos":"Melhorias")===group && (!space || moving || Boolean(space.side)===Boolean(annexTitles[o.name])));
-        return options.length>0 && <details className={styles.fold} key={[group,selected,tool].join("/")} open={Boolean(space && !tool && group===(space.side?"Anexos":"Melhorias"))}><summary>{group}<ChevronDown size={16}/></summary><div className={styles.chips}>{options.map(o=>{
+      {havenFamilies.map(group=>{
+        const options=havenOptions.filter(o=>havenFamily(o)===group && (!space || moving || Boolean(space.side)===Boolean(annexTitles[o.name])));
+        return options.length>0 && <details className={styles.fold} key={group} data-family={group} open={group==="Segurança" || options.some(o=>o.name===tool)}><summary>{group==="Defeitos" ? "✂ Defeitos do refúgio" : group}<ChevronDown size={16}/></summary><div className={styles.chips}>{options.map(o=>{
           const requiresBase = haven < o.minHaven;
           const paid = purchases.find(a=>a.id===havenId(o.name));
           const affordable = requiresBase || canBuy(o.name,paid?.dots ?? havenLevels(o,haven)[0]);
           return <button type="button" className="btn-ghost-glass" key={o.name} disabled={requiresBase || !affordable} aria-pressed={tool===o.name}
+            onPointerEnter={()=>setPreviewTool(o.name)} onPointerLeave={()=>setPreviewTool("")}
+            onFocus={()=>setPreviewTool(o.name)} onBlur={()=>setPreviewTool("")}
             onClick={()=>chooseTool(o.name)}>{o.name}{paid?" ✓":requiresBase?" · Base "+o.minHaven:!affordable?" · Sem saldo":""}</button>;})}</div></details>;
       })}
       {space && !option && <button type="button" className="btn-ghost-glass" onClick={reset}>Ver todas as instalações</button>}

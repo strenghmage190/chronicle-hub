@@ -34,10 +34,10 @@ function Improvement({ name, room, dots }: {name:string; room:Space; dots:number
   }
 }
 
-export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,residents={},people=purchases}:{
+export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,highlight,residents={},people=purchases}:{
   plan:typeof havenPlans[number]; purchases:Advantage[]; name:string; selected?:string;
   residents?:HavenResidents; people?:Advantage[];
-  onSpace?:(space:Space)=>void; eligible?:(space:Space)=>boolean;
+  highlight?:(space:Space)=>boolean; onSpace?:(space:Space)=>void; eligible?:(space:Space)=>boolean;
 }) {
   const [zoom, setZoom] = useState(false);
   const [day,setDay]=useState(false);
@@ -53,7 +53,7 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,resi
   }
   function interaction(space:Space) {
     const enabled=onSpace && (!eligible || eligible(space));
-    return {role: onSpace ? "button" : undefined, tabIndex: enabled ? 0 : undefined, "aria-label":space.name,
+    return {"data-lit":highlight?.(space) || undefined, role: onSpace ? "button" : undefined, tabIndex: enabled ? 0 : undefined, "aria-label":space.name,
       "aria-disabled": onSpace && !enabled ? true : undefined, className:enabled ? styles.touch : undefined,
       onClick: enabled ? ()=>onSpace(space) : undefined, onKeyDown: enabled ? (e:KeyboardEvent)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSpace(space);}} : undefined};
   }

@@ -596,3 +596,8 @@
  .hunt-archive .hunt-file {rotate:0deg;--turn-from:translateX(3px)}
  .hunt-stamp strong {font-size:18px}
 }
+
+.hunt-sheet .vitae-slot { padding-bottom:16px; }
+.hunt-sheet .vitae-slot > p { margin-top:10px; line-height:1.55; }
+.hunt-banner .hunt-stamp { flex-wrap:wrap; row-gap:18px; padding-block:8px 14px; }
+.hunt-banner .hunt-stamp strong { margin-right:auto; rotate:-3deg; }

@@ -2,7 +2,7 @@
 
 import type { HavenResidents } from "@/lib/v5/havenLedger";
 import { setHavenPlacement } from "@/lib/v5/havenRooms";
-import { ArrowDown, Network, Scale, Focus, Diamond, Droplet, Check, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDown, Network, Scale, Focus, Diamond, Droplet, Check, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
 import { NightPortals, type Sect, type PortalPhase } from "./NightPortals";
@@ -337,18 +337,9 @@ export function VampireWizardSteps({
     });
     if (purchase.type === "background") {
       setWebSelection("source:merit:" + purchaseId);
-      setWebCatalog(false);
     }
   }
-  const [webCatalog, setWebCatalog] = useState(false);
   const [webSelection, setWebSelection] = useState("");
-  function openWebCatalog() {
-    setAdvCategory("background");
-    setAdvSearch("");
-    setCustomAdvType("background");
-    setCustomAdvOpen(false);
-    setWebCatalog(true);
-  }
   const [advSearch, setAdvSearch] = useState("");
   const [advCategory, setAdvCategory] = useState<"all" | "background" | "merit" | "flaw" | "loresheet">("background");
   const [customAdvOpen, setCustomAdvOpen] = useState(false);
@@ -377,9 +368,16 @@ export function VampireWizardSteps({
   const [havenResidents,setResidents]=useState<HavenResidents>({});
   const [relicName,setRelicName]=useState("");
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(3).fill(""));
-  const [purchaseTab, setPurchaseTab] = useState<"pacto" | "compras" | "refugio">("pacto");
+  const [purchaseTab, setPurchaseTab] = useState<"pacto" | "compras" | "refugio" | "status" | "defeitos">("pacto");
   const pactSealed = portalPhase === "sealed";
   const activePurchaseTab = pactSealed && purchaseTab === "pacto" ? "refugio" : purchaseTab;
+
+  function openPurchases(tab: typeof purchaseTab) {
+    setPurchaseTab(tab);
+    setAdvCategory(tab === "defeitos" ? "flaw" : tab === "status" ? "loresheet" : "all");
+    setAdvSearch("");
+    setCustomAdvOpen(false);
+  }
 
   function openCourt() {
     if (pactSealed) setPortalPhase("table");
@@ -1170,7 +1168,7 @@ export function VampireWizardSteps({
               skipAwakening.current = null;
               resolve();
             };
-            const timer = window.setTimeout(finish, 1200);
+            const timer = window.setTimeout(finish, 1300);
             reduced.addEventListener("change", finish);
             skipAwakening.current = finish;
             setAwakening(true);
@@ -1297,12 +1295,9 @@ export function VampireWizardSteps({
   const excessAdvantages = v5CreationValidation.advDots - (ancilla ? 9 : 7);
   const purchaseBudget = (
     <section className="domain-ledger" aria-label="Orçamento pessoal">
-              <h3>Orçamento do personagem</h3><div aria-live="polite"><strong>{v5CreationValidation.advDots} / {ancilla?9:7}</strong>
+              <h3>Cotas da noite {ancilla && <small>+2 Ancilla</small>}</h3><div aria-live="polite"><strong>{v5CreationValidation.advDots} / {ancilla?9:7}</strong>
               <span>Vantagens e Antecedentes</span>{excessAdvantages > 0 && <small className={havenStyles.overBudget}>{excessAdvantages} {excessAdvantages === 1 ? "ponto acima" : "pontos acima"} do limite</small>}</div>
-              <div aria-live="polite"><strong>{v5CreationValidation.flawDots} / {ancilla?4:2}</strong><span>Defeitos pessoais</span></div>
-              <details className={havenStyles.expenses}><summary>{excessAdvantages > 0 ? "Revisar gastos" : "Ver gastos"} ({v5Advantages.length + Number(status > 1)})</summary><div className="ritual-budget-chips">{status>1 && <button className="btn-ghost-glass" type="button" onClick={()=>setStatus(1)}>Status · {status-1} ×</button>}
-              {v5Advantages.map(a=><button className="btn-ghost-glass" type="button" key={a.id} aria-label={(a.name==="Refúgio"?"Ajustar ":"Remover ")+a.name+" · "+a.dots}
-                onClick={()=>adjustBudget(a)}>{a.name} · {a.dots} {a.name==="Refúgio"?"↗":"×"}</button>)}</div></details>
+              <div data-short={v5CreationValidation.flawDots < (ancilla?4:2)} aria-live="polite"><strong>{v5CreationValidation.flawDots} / {ancilla?4:2}</strong><span>Defeitos · mín.</span></div>
             </section>
   );
 
@@ -1518,71 +1513,12 @@ export function VampireWizardSteps({
     </dialog>
   );
 
-  const webPurchases = v5Advantages.filter(item => item.name !== "Refúgio" && !item.id.startsWith("haven:"));
-  const personalCatalog = step === 6 && webCatalog && <>
-            {/* Added advantages */}
-            {webPurchases.length > 0 ? (
-              <div className="space-y-2 rounded-xl border border-amber-500/25 bg-black/35 p-3">
-                <span className="text-xs font-semibold text-amber-200">
-                  Escolhas na teia ({webPurchases.length})
-                </span>
-                <div className="space-y-1.5">
-                  {webPurchases.map((adv) => (
-                    <div
-                      key={adv.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <span className="font-semibold text-amber-100">{adv.name}</span>{adv.type === "loresheet" && <p>{adv.description}</p>}
-                        <span className="ml-2 text-[10px] uppercase text-[var(--text-muted)]">
-                          {adv.type === "background"
-                            ? "Antecedente"
-                            : adv.type === "merit"
-                              ? "Qualidade"
-                              : adv.type === "flaw"
-                                ? "Defeito"
-                                : "Loresheet"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {adv.type === "loresheet" || adv.id.startsWith("mask:") || adv.name === "Refúgio" || adv.id.startsWith("haven:") ? (
-                          <span>{adv.dots} {adv.dots === 1 ? "ponto" : "pontos"}</span>
-                        ) : <>                        <button type="button" aria-label={"Reduzir "+adv.name} disabled={adv.dots<=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots-1}:a))}><Minus size={14} aria-hidden="true" /></button>
-                        <DotRating
-                          value={adv.dots}
-                          min={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1}
-                          max={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5}
-                          onChange={(dots) =>
-                            setV5Advantages((prev) =>
-                              prev.map((a) => (a.id === adv.id ? { ...a, dots } : a))
-                            )
-                          }
-                        />
-                        <button type="button" aria-label={"Aumentar "+adv.name} disabled={!canSpend(1, adv.type === "flaw") || adv.dots>=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots+1}:a))}><Plus size={14} aria-hidden="true" /></button>
-                        </>}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (adv.name === "Refúgio") { setPurchaseTab("refugio"); setStep(5); }
-                            else setV5Advantages(prev => prev.filter(a => a.id !== adv.id));
-                          }}
-                          className="p-1 text-zinc-400 hover:text-red-400"
-                          aria-label={adv.name === "Refúgio" ? "Editar base do refúgio" : `Remover ${adv.name}`}
-                        >
-                          {adv.name === "Refúgio" ? "Editar" : <Trash2 className="h-3.5 w-3.5" />}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
+  const personalCatalog = step === 5 && <>
             {/* Searchable catalog */}
             <div className="space-y-3 rounded-xl border border-white/10 bg-black/30 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-amber-200">
-                  Catálogo de Vantagens, Antecedentes, Defeitos & Loresheets
+                  {activePurchaseTab === "defeitos" ? "Defeitos pessoais" : activePurchaseTab === "status" ? "Loresheets" : "Antecedentes e qualidades"}
                 </span>
                 <button
                   type="button"
@@ -1665,18 +1601,16 @@ export function VampireWizardSteps({
                     style={{ paddingLeft: "2.5rem" }}
                     value={advSearch}
                     onChange={(e) => setAdvSearch(e.target.value)}
-                    placeholder="Buscar vantagem, antecedente, defeito..."
+                    placeholder="Buscar no catálogo…" aria-label="Buscar no catálogo"
                     className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
                   />
                 </div>
-                <div className="flex flex-wrap gap-1">
+                {activePurchaseTab === "compras" && <div className="flex flex-wrap gap-1">
                   {(
                     [
                       { id: "all", label: "Todos" },
                       { id: "background", label: "Antecedentes" },
                       { id: "merit", label: "Qualidades" },
-                      { id: "flaw", label: "Defeitos" },
-                      { id: "loresheet", label: "Loresheets" },
                     ] as const
                   ).map((cat) => (
                     <button
@@ -1693,7 +1627,7 @@ export function VampireWizardSteps({
                       {cat.label}
                     </button>
                   ))}
-                </div>
+                </div>}
               </div>
 
               <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -1721,7 +1655,7 @@ export function VampireWizardSteps({
                 ]
                   .filter((entry) => {
                     if (entry.type === "background" && ["Status", "Refúgio"].includes(entry.name)) return false;
-                    if (entry.type === "loresheet" && advCategory !== "loresheet") return false;
+                    if (advCategory === "all" && (entry.type === "flaw" || entry.type === "loresheet")) return false;
                     if (advCategory !== "all" && entry.type !== advCategory) return false;
                     if ("thinBloodOnly" in entry && entry.thinBloodOnly) return false;
                     const q = advSearch.trim().toLowerCase();
@@ -2033,14 +1967,17 @@ export function VampireWizardSteps({
                 }}/>}
           </section>
         ) : step === 5 ? (
-          <div className="space-y-4">
+          <div className={havenStyles.register}>
+            {purchaseBudget}
+            <div className={havenStyles.columns}>
+            <div className={havenStyles.choices}>
             <nav className={havenStyles.tabs} aria-label="Ato VI">
               <button type="button" className="btn-ghost-glass"
                 aria-pressed={pactSealed ? undefined : activePurchaseTab === "pacto"} onClick={openCourt}>
                 {pactSealed ? "Rever pacto" : "Pacto da Corte"}
               </button>
-              {([["refugio", "Refúgio"], ["compras", "Antecedentes & Pertences"]] as const).map(([key,label]) =>
-                <button key={key} type="button" className="btn-ghost-glass" aria-pressed={activePurchaseTab === key} onClick={() => setPurchaseTab(key)}>{label}</button>)}
+              {([["refugio", "Refúgio"], ["compras", "Rede & Contatos"], ["status", "Status & Relíquia"], ["defeitos", "Defeitos"]] as const).map(([key,label]) =>
+                <button key={key} type="button" className="btn-ghost-glass" aria-pressed={activePurchaseTab === key} onClick={() => openPurchases(key)}>{label}</button>)}
             </nav>
             {activePurchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
               setPhase={setPortalPhase} canSetStatus={rank => canSpend(rank - status)} setStatus={rank => { if (canSpend(rank - status)) setStatus(rank); }} setFaction={setFaction}
@@ -2053,14 +1990,13 @@ export function VampireWizardSteps({
                 setPortalPhase("open");
               }}
             /> : <>
-            {purchaseBudget}
             {activePurchaseTab === "refugio" ? <DomainPanel canBuy={canBuyHaven} purchases={v5Advantages} haven={havenDots}
               setHaven={level => { changeHaven("Refúgio", level); setHavenSite(resolveHavenPlan(level, "")?.id ?? ""); }}
               place={(name, dots, room, annex, offset) => setV5Advantages(rows => setHavenPlacement(setHavenPurchase(rows, name, dots), havenPlan!.id, name, room, annex, offset))}
               residents={havenResidents} people={[...inheritedAdvantages,...v5Advantages]}
               assign={(site,id,room)=>setResidents(old=>({...old,[site]:{...old[site],[id]:room}}))}
               setModule={changeHaven} site={havenSite} setSite={setHavenSite} name={havenName} setName={setHavenName}/> : <>
-            {isThinBloodV5 && <section className="predator-bequest"><h3>Traços de Sangue-Ralo</h3><p>Escolha de um a três pares. Cada par custa zero pontos do orçamento pessoal.</p>
+            {activePurchaseTab === "compras" && isThinBloodV5 && <section className="predator-bequest"><h3>Traços de Sangue-Ralo</h3><p>Escolha de um a três pares. Cada par custa zero pontos do orçamento pessoal.</p>
               {(["merit","flaw"] as const).map(type=><fieldset key={type}><legend>{type==="merit"?"Méritos":"Defeitos"} · {thinBloodTraits[type].length} de 3</legend>
                 <div className="ritual-picks">{(type==="merit"?
                   ["Afinidade com Disciplina","Alquimista de Sangue-Ralo","Aspecto Realista","Bebedor Diurno","Camaradas Anarquistas","Contato na Camarilla","Resiliência Vampírica","Sangue Catenante"]:
@@ -2088,7 +2024,29 @@ export function VampireWizardSteps({
                     value={discipline.powers[0]} onChange={power=>pick(discipline.name,power?[power]:[])}/>}
                 </fieldset>;
               })}</section>}
-            {canChoosePredator && <section className="predator-bequest"><header><Droplet/><h3>Herança da caça</h3><b>0 pontos pessoais</b></header>
+            {activePurchaseTab === "status" && <>
+            <button type="button" className="btn-ghost-glass" onClick={openCourt}>{sect} · Status {status} · Rever cargo ↗</button>
+            <section className="predator-bequest ritual-belongings"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}><strong>{item}</strong><small>{itemDetails[item]}</small></button>)}
+              {i===2 && inventorySlots[2] && <label>Nome da relíquia (opcional)<input className="input-dark" maxLength={100} value={relicName} onChange={e=>setRelicName(e.target.value)}/></label>}</fieldset>)}</section>
+
+            </>}
+            {personalCatalog}
+            </>}
+            </>}
+            </div>
+            <aside className={havenStyles.folder} aria-label="Sua pasta">
+              <h3>Sua pasta</h3>
+              <p>{sect} · Status {status}</p>
+              {status > 1 && <button type="button" onClick={()=>setStatus(1)}>Devolver {status-1} de Status ×</button>}
+              {v5Advantages.map(row => <div key={row.id}>
+                <button type="button" onClick={()=>adjustBudget(row)}
+                  aria-label={(row.name==="Refúgio"?"Ajustar ":"Remover ")+row.name+" · "+row.dots}>
+                  <span>{row.name} · {row.dots} {row.type==="flaw" ? "Def." : "Vant."}</span>
+                  {row.name==="Refúgio"?"↗":"×"}
+                </button>
+                {row.type==="loresheet" && <small>{row.description}</small>}
+              </div>)}
+            {canChoosePredator && <section><header><h3>🔒 Predador</h3><b>0 pontos pessoais</b></header>
               {predatorName ? <><h4>{v5Predator.name}</h4>
               <ul>{inheritedAdvantages.map(a => <li key={a.id}><strong>{a.name}</strong> · {a.dots} em {a.type==="flaw"?"Defeitos":"Vantagens"}</li>)}
               {chosenPredatorDiscipline && <li>{chosenPredatorDiscipline} +1{predatorPower && " · "+predatorPower.name}</li>}
@@ -2097,20 +2055,14 @@ export function VampireWizardSteps({
               {!!v5Predator.bloodPotencyDelta && <li>Potência do Sangue +{v5Predator.bloodPotencyDelta}</li>}</ul></> :
               <p>Confirme seu predador no Ato III para ver os benefícios herdados.</p>}
             </section>}
-            <section className="predator-bequest ritual-belongings"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}><strong>{item}</strong><small>{itemDetails[item]}</small></button>)}
-              {i===2 && inventorySlots[2] && <label>Nome da relíquia (opcional)<input className="input-dark" maxLength={100} value={relicName} onChange={e=>setRelicName(e.target.value)}/></label>}</fieldset>)}</section>
-
-            {personalCatalog}
-
-            <button className="blood-seal" type="button" onClick={()=>{setWebCatalog(false);setStep(6);}}><Check className="inline-block size-4" aria-hidden="true" /> Continuar para a Teia de Sangue</button>
-            </>}
-            </>}
+            </aside>
+            </div>
           </div>
         ) : step===6 ? (
           <div className="space-y-4">
             <BloodWebBoard web={bloodWeb}
               portraits={Object.fromEntries(v5Touchstones.map((anchor, i) => ["source:touchstone:" + anchor.id, pillarPortrait(anchor, i)]))} newPillars={newPillars} playV5Sfx={playV5Sfx} change={setSavedWeb} name={name} clan={clan} avatar={avatarUrl}
-              initialSelection={webSelection} onChooseBackground={()=>{setPurchaseTab("compras");setStep(5);}}/>
+              initialSelection={webSelection} onChooseBackground={()=>{openPurchases("compras");setStep(5);}}/>
           </div>
         ) : (
           <div className="space-y-4">

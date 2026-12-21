@@ -233,3 +233,20 @@
   .pact-treaty { flex-wrap: wrap; gap: .25rem .5rem; }
   .pact-treaty > div { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
 }
+
+.ritual-studio[data-street][data-act="vantagens"] {
+  & .pact-cover[data-paper] {
+    border:1px solid var(--v5-brass);
+    background:var(--v5-grain),var(--cover,var(--v5-night-elevated));
+    --ink:var(--v5-type);
+    --mark:var(--v5-paper);
+  }
+  & .pact-cover[data-paper=elisio] { --cover:var(--v5-paper); --ink:var(--v5-ink); --mark:var(--v5-blood); }
+  & .pact-cover[data-paper=manifesto] { --cover:var(--v5-blood); }
+  & .pact-cover[data-paper=arquivo] { --cover:var(--v5-slate); border-color:var(--v5-slate-bright); }
+  & .pact-cover[data-paper=pergaminho] { --cover:var(--v5-wine); }
+  & .pact-cover :is(strong,small) { color:var(--ink); font-family:var(--ritual-heading); }
+  & .pact-cover .pact-imprint { border-width:1px; }
+  & .pact-threshold strong, & .pact-letter h3 { font-family:var(--ritual-title); font-weight:400; }
+  & .ritual-belongings .pact-dots button[aria-pressed=true] { border-inline-start-width:1px; }
+}

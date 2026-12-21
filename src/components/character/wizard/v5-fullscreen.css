@@ -157,3 +157,12 @@
 @starting-style {
   .ritual-studio[data-edition="vtm_v5"][data-street] .v5-drawer[open] { transform: translateX(100%); }
 }
+
+.ritual-studio[data-street] .studio-next[data-seal] {
+  position:relative; isolation:isolate; overflow:hidden; touch-action:manipulation;
+  &::after {
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+    background:var(--v5-blood); transform-origin:left; transform:scaleX(0);
+  }
+  &:enabled:active::after { transition:transform 550ms linear; transform:scaleX(1); }
+}

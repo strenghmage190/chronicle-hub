@@ -664,8 +664,11 @@
 .ritual-studio[data-street][data-act="humanidade"] {
   & .sanctuary { background: transparent; border: 0; padding: 0; }
   & .sanctuary-wall {
+    &[data-pillars="1"] { --halo-strength:20%; }
+    &[data-pillars="2"] { --halo-strength:36%; }
+    &[data-pillars="3"] { --halo-strength:55%; }
     padding-block: clamp(20px,4dvh,50px);
-    background: radial-gradient(ellipse,#b8863b42,transparent 70%),linear-gradient(#190f10a8,#120c0ed9),url("/images/v5/factions/nocturnal-table.webp") center/cover;
+    background: radial-gradient(ellipse,color-mix(in srgb,var(--v5-brass) var(--halo-strength,0%),transparent),transparent 70%),linear-gradient(#190f10a8,#120c0ed9),url("/images/v5/factions/nocturnal-table.webp") center/cover;
     border: var(--v5-hairline);
   }
   & .sanctuary-photo::before {
@@ -708,3 +711,15 @@
   & button { min-height: 44px; color: var(--v5-type); }
 }
 @keyframes v5-strike { from { scale: 1.65; opacity: 0; } }
+
+.ritual-studio[data-street] .v5-finale {
+  &[data-clan="Toreador"], &[data-clan="Ventrue"], &[data-clan="Ministério"], &[data-clan="Lasombra"] { --stripe:var(--v5-wine); }
+  &[data-clan="Malkavian"], &[data-clan="Tremere"], &[data-clan="Salubri"], &[data-clan="Hecata"], &[data-clan="Banu Haqim"] { --stripe:var(--v5-slate); }
+  & .vitae-awakening::before { background:radial-gradient(#0005 1px,transparent 1px) 0 0/5px 5px,var(--stripe); }
+  & .vitae-awakening-caption { animation:seal-impact 170ms 310ms both; }
+  &[data-clan="Nosferatu"] .ritual-inscription { animation:seal-impact 140ms steps(3) both; }
+}
+@keyframes seal-impact {
+  30% { transform:translate(2px,-1px); }
+  65% { transform:translate(-1px,1px); }
+}

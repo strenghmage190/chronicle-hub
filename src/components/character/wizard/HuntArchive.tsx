@@ -320,7 +320,7 @@ export function HuntArchive({
             }}
           >
             <div className="hunt-stamp">
-              {sealed ? (
+              {sealed && (
                 <strong role="status">
                   {category === "Violentos"
                     ? "Presa marcada"
@@ -328,16 +328,13 @@ export function HuntArchive({
                       ? "Silêncio // OK"
                       : "Confirmado"}
                 </strong>
-              ) : (
-                <>
-                  <span>
-                    Zona #{zone(selected)}
-                    {" // "}
-                    {category === "Sociais" ? "Social" : category === "Todos" ? "Livre" : category.slice(0, -1)}
-                  </span>
-                  <PredatorEmblem name={selected.name} />
-                </>
               )}
+              <span>
+                Zona #{zone(selected)}
+                {" // "}
+                {category === "Sociais" ? "Social" : category === "Todos" ? "Livre" : category.slice(0, -1)}
+              </span>
+              <PredatorEmblem name={selected.name} />
             </div>
             <h3>{title(selected.name)}</h3>
             {en && <em lang="en">{en}</em>}

@@ -499,8 +499,8 @@
   }
 }
 @keyframes bw-link-pin {
-  from { filter: brightness(2); box-shadow: 0 0 0 3px #dc143c99, 0 0 12px #dc143c; }
-  to { filter: brightness(1); }
+  from { translate:0 -10px; opacity:.4; }
+  65% { translate:0 2px; }
 }
 
 .bw-connection { display: grid; gap: .5rem; margin-block-end: .65rem; }
@@ -626,7 +626,16 @@
     & .bw-card:has(.bw-print) { padding-left: 0; }
   }
   & .bw [data-picked] .bw-thread-base { stroke: #eb6976; filter: drop-shadow(0 0 3px var(--v5-blood-bright)); }
-  & .bw [data-new-thread]:not([data-pillar]) .bw-thread-base { animation: bw-thread-reveal 280ms step-end both, bw-pluck 250ms 280ms both; }
+  & .bw [data-new-thread]:not([data-pillar]) .bw-thread-draw { animation-delay:80ms; }
+  & .bw [data-new-thread]:not([data-pillar]) .bw-thread-base { animation: bw-thread-reveal 360ms step-end both, bw-pluck 250ms 360ms both; }
+  @container (max-width:430px) {
+    & .bw .bw-card:has(.bw-print)::before { position:absolute; top:-4px; width:10px; height:10px; z-index:1; }
+    & .bw .bw-card .bw-print { display:block; position:static; width:33px; height:42px; }
+    & .bw .bw-card[data-placeholder="false"] strong {
+      display:block; position:absolute; top:90%; max-width:68px; white-space:nowrap; overflow:hidden;
+      text-overflow:ellipsis; background:var(--v5-night-surface); padding:2px 5px; font:12px var(--ritual-heading);
+    }
+  }
   @media(max-width: 767px) {
     & .bw header { margin: 4px; padding: 4px; gap: 4px; }
     & .bw header > div { gap: 3px; }

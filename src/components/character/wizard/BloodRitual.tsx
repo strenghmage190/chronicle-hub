@@ -237,7 +237,9 @@ export function HumanitySanctuary({
         <span>A Besta Interior · {10 - humanity}</span>
       </div>
       <meter min={0} max={10} value={humanity} aria-label="Humanidade" />
-      <div className="sanctuary-wall" role="group" aria-label="Escolher pilar da humanidade">
+      <div className="sanctuary-wall"
+        data-pillars={anchors.filter(a => a.name.trim() && a.conviction.trim()).length}
+        role="group" aria-label="Escolher pilar da humanidade">
         {anchors.map((anchor, i) => {
           const hasName = !!anchor.name.trim();
           const hasConviction = !!anchor.conviction.trim();

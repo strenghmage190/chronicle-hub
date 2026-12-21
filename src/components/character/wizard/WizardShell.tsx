@@ -217,6 +217,12 @@ export function WizardShell({
   useEffect(() => {
     setExit("");
   }, [act, open, mode, street?.active]);
+  const sealTimer = useRef<number | undefined>(undefined);
+  const sealedByHold = useRef(false);
+  function cancelSeal() {
+    window.clearTimeout(sealTimer.current);
+  }
+  useEffect(() => cancelSeal, [open, mode, stepIndex, submitting]);
   const cut = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = cut.current;
@@ -498,7 +504,28 @@ export function WizardShell({
                 (guided && !last && currentStepErrors.length > 0 && !(street && nextAction)) ||
                 ((!guided || last) && !canSubmit)
               }
-              onClick={next}
+              {...(street && guided && last ? {
+                "data-seal": true,
+                onPointerDown: (event) => {
+                  if (!event.isPrimary || event.button !== 0) return;
+                  cancelSeal();
+                  sealedByHold.current = false;
+                  const button = event.currentTarget;
+                  sealTimer.current = window.setTimeout(() => {
+                    if (button.disabled || !button.isConnected) return;
+                    sealedByHold.current = true;
+                    button.click();
+                  }, 550);
+                },
+                onPointerUp: cancelSeal,
+                onPointerCancel: cancelSeal,
+                onPointerLeave: cancelSeal,
+                onBlur: cancelSeal,
+              } : {})}
+              onClick={event => {
+                if (event.detail && sealedByHold.current) return;
+                next();
+              }}
             >
               {submitting
                 ? "Criando…"

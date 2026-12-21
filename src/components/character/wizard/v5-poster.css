@@ -1,6 +1,8 @@
 .ritual-studio[data-street] {
   --v5-night-bg: #0b080d;
   --v5-night-surface: #140f16;
+  --v5-night-elevated: #1b141e;
+  --v5-paper-ruled: #ddd4c2;
   --v5-night-alt: #0e232c;
   --v5-night-blood: #3a0b14;
   --v5-night-wine: #2e1022;

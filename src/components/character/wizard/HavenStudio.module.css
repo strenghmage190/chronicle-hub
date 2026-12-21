@@ -87,3 +87,61 @@
   .sheet figcaption>div:first-child {width:100%;}
   .sheet .controls {gap:.5rem;}
 }
+
+.register { display:grid; gap:16px; font-family:var(--ritual-control); }
+.columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(230px,22%); gap:20px; align-items:start; }
+.choices,.choices fieldset { min-width:0; }
+.choices > * + * { margin-top:14px; }
+.register .tabs { padding:0; background:none; border:0; gap:4px; }
+.register .tabs button { flex:auto; color:var(--v5-paper); font-size:15px; }
+.register .tabs button[aria-pressed=true] { background:var(--v5-blood); color:white; border-bottom:1px solid var(--v5-brass-soft); }
+.register .studio { background:var(--v5-night-surface); --gold:var(--v5-brass-soft); --ink:var(--v5-type); padding:16px; }
+.register .sheet { background:#0b1820; }
+.register :is(button,input,select,summary) { min-height:44px; border-radius:0; }
+.register summary { display:flex; align-items:center; }
+.register button:enabled:hover { text-decoration:underline; text-underline-offset:4px; }
+.register button:enabled:active { transform:translateY(2px); }
+.register :global(.domain-ledger) {
+  background:var(--v5-night-elevated); border:var(--v5-hairline); padding:10px 18px; gap:12px 40px;
+}
+.register :global(.domain-ledger) h3 { font:24px var(--ritual-title); text-transform:uppercase; margin-right:auto; }
+.register :global(.domain-ledger) small { color:var(--v5-brass-soft); font:16px var(--ritual-control); }
+.register :global(.domain-ledger) strong { font:600 18px var(--font-jetbrains),monospace; font-variant-numeric:tabular-nums; }
+.register [data-short=true] { padding-left:12px; border-left:1px solid var(--v5-blood-bright); }
+.register [data-short=true] strong { color:#ffabb2; animation:quota 2s ease-in-out infinite alternate; }
+@keyframes quota { to { opacity:.85; transform:translateX(2px); } }
+.folder {
+  position:sticky; top:0; padding:18px; background:var(--v5-grain),var(--v5-paper);
+  color:var(--v5-ink); box-shadow:var(--v5-shadow-ink); overflow-wrap:anywhere;
+}
+.folder h3 { font:26px var(--ritual-title); text-transform:uppercase; }
+.folder p { font:14px/1.5 var(--ritual-prose); padding-block:8px; }
+.folder button { width:100%; display:flex; justify-content:space-between; gap:8px; align-items:center; text-align:left; color:var(--v5-blood); border-top:1px dashed #584736; }
+.folder section { margin-top:16px; border-top:1px solid; padding-top:12px; }
+.folder header { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.folder header h3 { font-size:18px; }
+.folder header b { font-size:13px; color:var(--v5-blood); }
+.folder h4 { margin:8px 0; font-size:19px; }
+.folder li { font:14px/1.55 var(--ritual-prose); }
+.register .fold[data-family] summary { color:var(--v5-brass-soft); }
+.register .fold[data-family="Oculto & Conforto"] summary { color:var(--v5-cyan); }
+.register .fold[data-family="Fuga & Acesso"] summary { color:var(--v5-pink); }
+.register .fold[data-family="Defeitos"] { border-block:1px dashed var(--v5-paper); background:var(--v5-blood); padding-inline:10px; }
+.register .fold[data-family="Defeitos"] summary { color:white; }
+.viewport [data-lit] > rect:first-of-type { fill:#50391d; stroke:var(--v5-brass-soft); stroke-width:3; }
+@media(max-width:1100px) {
+  .columns { grid-template-columns:minmax(0,1fr); }
+  .folder { position:static; }
+}
+@media(max-width:600px) {
+  .register .tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .register .tabs button:first-child { grid-column:1/-1; }
+  .register .tabs button { font-size:14px; padding:4px; }
+  .register :global(.domain-ledger) { gap:6px; padding:10px; }
+}
+.register .folder h4 { color:var(--v5-ink); }
+.register .choices :global(.pact-dots) button { min-width:44px; }
+@media(min-width:1101px) {
+  .register .studio .heading { padding-right:0; }
+  .register .studio .propertyToggle { margin-top:0; }
+}
