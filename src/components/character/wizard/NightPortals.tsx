@@ -110,7 +110,8 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
   }, [phase, opening]);
   useEffect(() => {
     if (!opening && !signing) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      focus.current?.closest('[data-street="off"],[data-fx="off"]');
     const timer = window.setTimeout(() => {
       if (opening) {
         setOpening(false);

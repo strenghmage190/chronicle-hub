@@ -145,3 +145,31 @@
   .register .studio .heading { padding-right:0; }
   .register .studio .propertyToggle { margin-top:0; }
 }
+
+.purchases,.custom {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  padding:clamp(10px,1.2vw,18px);
+  background:var(--v5-night-surface);
+  border:var(--v5-hairline);
+}
+.purchases > div:first-child > span { color:var(--v5-brass-soft); font:18px var(--ritual-heading); }
+.purchases :global(.chronicle-scroll) > div { border-radius:0; background:var(--v5-night-elevated); }
+.purchases :global(.chronicle-scroll) p { color:var(--v5-paper); font-size:14px; }
+.purchases :global(.pact-dots) button[aria-pressed=true] {
+  color:white;
+  background:var(--v5-blood);
+  border-color:var(--v5-brass-soft);
+}
+.purchases input { font:16px var(--ritual-control); }
+.custom { border-color:var(--v5-brass); background:var(--v5-night-elevated); }
+.customRow { display:grid; grid-template-columns:minmax(0,1fr) 80px; align-items:end; gap:10px; }
+.customRow :global(.pact-dots) { grid-column:1/-1; grid-row:2; }
+.custom label { display:grid; flex:1; min-width:0; gap:5px; font-size:14px; color:var(--v5-paper); }
+.custom input { width:100%; min-width:0; padding:6px 10px; }
+.custom p { color:#ffabb2; }
+@media(max-width:600px) {
+  .customRow :global(.pact-dots) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .purchases > div:first-child > span { font-size:16px; }
+}

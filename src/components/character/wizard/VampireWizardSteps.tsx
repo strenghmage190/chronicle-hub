@@ -368,9 +368,12 @@ export function VampireWizardSteps({
   const [havenResidents,setResidents]=useState<HavenResidents>({});
   const [relicName,setRelicName]=useState("");
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(3).fill(""));
-  const [purchaseTab, setPurchaseTab] = useState<"pacto" | "compras" | "refugio" | "status" | "defeitos">("pacto");
+  const [purchaseTab, setPurchaseTab] = useState<"pacto" | "convites" | "cargo" | "compras" | "refugio" | "status" | "defeitos">("pacto");
   const pactSealed = portalPhase === "sealed";
-  const activePurchaseTab = pactSealed && purchaseTab === "pacto" ? "refugio" : purchaseTab;
+  // Consultar um convite não altera o pacto persistido no rascunho.
+  const reviewing = purchaseTab === "convites" || purchaseTab === "cargo";
+  const activePurchaseTab = reviewing ? "pacto" : pactSealed && purchaseTab === "pacto" ? "refugio" : purchaseTab;
+  const courtPhase = purchaseTab === "convites" ? "table" : purchaseTab === "cargo" ? "open" : portalPhase;
 
   function openPurchases(tab: typeof purchaseTab) {
     setPurchaseTab(tab);
@@ -379,9 +382,9 @@ export function VampireWizardSteps({
     setCustomAdvOpen(false);
   }
 
-  function openCourt() {
-    if (pactSealed) setPortalPhase("table");
+  function editPact() {
     setPurchaseTab("pacto");
+    setPortalPhase("open");
   }
 
   const [havenName, setHavenName] = useState("");
@@ -1292,6 +1295,10 @@ export function VampireWizardSteps({
     customAdvDots - (customAdvType === "background" && customName === "Status" ? status : customPaid),
     customAdvType === "flaw"
   );
+  const customError = !customAllowed ? "Saldo insuficiente para esta compra."
+    : customAdvType === "loresheet" && customName
+      ? loreRestriction(customName) || (v5Advantages.some(a => a.id === loreId(customName, customAdvDots)) ? "Benefício já adquirido." : "")
+      : "";
   const excessAdvantages = v5CreationValidation.advDots - (ancilla ? 9 : 7);
   const purchaseBudget = (
     <section className="domain-ledger" aria-label="Orçamento pessoal">
@@ -1513,66 +1520,102 @@ export function VampireWizardSteps({
     </dialog>
   );
 
+  const catalogEntries = step === 5 && !isV20 && mode === "guided" && activePurchaseTab !== "refugio" && activePurchaseTab !== "pacto" ? [
+    ...homebrewAdvantages.map((item) => ({
+      id: `hb:${item.id}`,
+      name: item.nome,
+      type: (/defeito/i.test(item.categoria)
+        ? "flaw"
+        : /loresheet/i.test(item.categoria)
+          ? "loresheet"
+          : /antecedente/i.test(item.categoria)
+            ? "background"
+            : "merit") as Advantage["type"],
+      minDots: 1,
+      maxDots: 5,
+      summary: item.descricao || "Item homebrew da campanha.",
+      origem: "homebrew" as const,
+    })),
+    ...["Sobrevivente da Convenção de Praga","Rede SchreckNET"].map(name=>({id:name,name,type:"loresheet" as const,minDots:1,maxDots:5,summary:"Folha da crônica · "+chronicleLore[name][0],origem:"homebrew" as const})),
+    ...V5_ADVANTAGES_CATALOG.map((adv) => ({
+      ...adv,
+      origem: "oficial" as const,
+    })),
+  ]
+    .filter((entry) => {
+      if (entry.type === "background" && ["Status", "Refúgio"].includes(entry.name)) return false;
+      if (advCategory === "all" && (entry.type === "flaw" || entry.type === "loresheet")) return false;
+      if (advCategory !== "all" && entry.type !== advCategory) return false;
+      if ("thinBloodOnly" in entry && entry.thinBloodOnly) return false;
+      const q = advSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        entry.name.toLowerCase().includes(q) ||
+        entry.summary.toLowerCase().includes(q)
+      );
+    }) : [];
   const personalCatalog = step === 5 && <>
             {/* Searchable catalog */}
-            <div className="space-y-3 rounded-xl border border-white/10 bg-black/30 p-3.5">
+            <div className={havenStyles.purchases}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-amber-200">
                   {activePurchaseTab === "defeitos" ? "Defeitos pessoais" : activePurchaseTab === "status" ? "Loresheets" : "Antecedentes e qualidades"}
                 </span>
                 <button
                   type="button"
+                  aria-expanded={customAdvOpen}
                   onClick={() => {setCustomAdvType(advCategory === "all" ? "background" : advCategory); setCustomAdvOpen(v => !v);}}
                   className="btn-ghost-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px]"
                 >
-                  <Plus className="h-3 w-3" /> {advCategory === "background" ? "Criar antecedente" : "Criar personalizado"}
+                  {customAdvOpen ? "Cancelar" : <><Plus className="h-3 w-3" /> {advCategory === "background" ? "Criar antecedente" : "Criar personalizado"}</>}
                 </button>
               </div>
 
               {customAdvOpen ? (
-                <div className="space-y-2 rounded-xl border border-amber-500/30 bg-black/45 p-3">
-                  <div className="grid gap-2 sm:grid-cols-3">
+                <div className={havenStyles.custom}>
+                  <div className={havenStyles.customRow}>
+                    <label>Nome
                     <input
                       type="text"
+                      autoFocus
                       value={customAdvName}
                       onChange={(e) => setCustomAdvName(e.target.value)}
-                      placeholder="Nome..."
-                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
-                    />
+                      className="input-dark"
+                    /></label>
                     <div className="pact-dots" role="group" aria-label="Tipo da compra">
                       {([["background","Antecedente"],["merit","Qualidade"],["flaw","Defeito"],["loresheet","Loresheet"]] as const).map(([type,label]) =>
                         <button type="button" key={type} aria-pressed={customAdvType === type} onClick={() => setCustomAdvType(type)}>{label}</button>)}
                     </div>
+                    <label>Pontos
                     <input
                       type="number"
                       min={1}
                       max={5}
                       value={customAdvDots}
                       onChange={(e) => setCustomAdvDots(clamp(Number(e.target.value) || 1, 1, 5))}
-                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
-                    />
+                      className="input-dark"
+                    /></label>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 items-end">
+                    <label>Descrição opcional
                     <input
                       type="text"
                       value={customAdvDesc}
                       onChange={(e) => setCustomAdvDesc(e.target.value)}
-                      placeholder="Descrição..."
-                      className="input-dark flex-1 rounded-lg px-2.5 py-1.5 text-xs"
-                    />
+                      className="input-dark"
+                    /></label>
                     <button
-                      type="button" disabled={!customAllowed} title={!customAllowed ? "Saldo insuficiente" : undefined}
+                      type="button" disabled={!customName || Boolean(customError)}
                       onClick={() => {
-                        if (!customName || !customAllowed) return;
+                        if (!customName || customError) return;
                         if (customAdvType === "loresheet") {
                           const name = customAdvName.trim();
-                          if (loreRestriction(name) || v5Advantages.some(a => a.id === loreId(name, customAdvDots))) return;
                           setV5Advantages(old => toggleLore(old, name, customAdvDots, customAdvDesc.trim() || "Benefício da crônica"));
                           setCustomAdvOpen(false);
                           return;
                         }
                         if (customAdvType==="background" && customAdvName.trim()==="Status") {
-                          setStatus(customAdvDots); openCourt(); setStep(5); setCustomAdvOpen(false); return;
+                          setStatus(customAdvDots); editPact(); setStep(5); setCustomAdvOpen(false); return;
                         }
                         if (customAdvName.trim() === "Refúgio") {
                           setPurchaseTab("refugio");
@@ -1590,6 +1633,7 @@ export function VampireWizardSteps({
                       Salvar
                     </button>
                   </div>
+                  {customError && <p role="status">{customError}</p>}
                 </div>
               ) : null}
 
@@ -1630,42 +1674,11 @@ export function VampireWizardSteps({
                 </div>}
               </div>
 
-              <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                {[
-                  ...homebrewAdvantages.map((item) => ({
-                    id: `hb:${item.id}`,
-                    name: item.nome,
-                    type: (/defeito/i.test(item.categoria)
-                      ? "flaw"
-                      : /loresheet/i.test(item.categoria)
-                        ? "loresheet"
-                        : /antecedente/i.test(item.categoria)
-                          ? "background"
-                          : "merit") as Advantage["type"],
-                    minDots: 1,
-                    maxDots: 5,
-                    summary: item.descricao || "Item homebrew da campanha.",
-                    origem: "homebrew" as const,
-                  })),
-                  ...["Sobrevivente da Convenção de Praga","Rede SchreckNET"].map(name=>({id:name,name,type:"loresheet" as const,minDots:1,maxDots:5,summary:"Folha da crônica · "+chronicleLore[name][0],origem:"homebrew" as const})),
-                  ...V5_ADVANTAGES_CATALOG.map((adv) => ({
-                    ...adv,
-                    origem: "oficial" as const,
-                  })),
-                ]
-                  .filter((entry) => {
-                    if (entry.type === "background" && ["Status", "Refúgio"].includes(entry.name)) return false;
-                    if (advCategory === "all" && (entry.type === "flaw" || entry.type === "loresheet")) return false;
-                    if (advCategory !== "all" && entry.type !== advCategory) return false;
-                    if ("thinBloodOnly" in entry && entry.thinBloodOnly) return false;
-                    const q = advSearch.trim().toLowerCase();
-                    if (!q) return true;
-                    return (
-                      entry.name.toLowerCase().includes(q) ||
-                      entry.summary.toLowerCase().includes(q)
-                    );
-                  })
-                  .map((entry) => (
+              <div className="chronicle-scroll grid max-h-[52dvh] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                {catalogEntries.length === 0 && <p role="status" className="col-span-full">
+                  Nenhum item encontrado. {advSearch && <button type="button" className="underline" onClick={()=>setAdvSearch("")}>Limpar busca</button>}
+                </p>}
+                {catalogEntries.map((entry) => (
                     <div
                       key={entry.id}
                       className="flex flex-col justify-between gap-2 rounded-xl border border-white/10 bg-black/35 p-3 text-xs"
@@ -1973,21 +1986,43 @@ export function VampireWizardSteps({
             <div className={havenStyles.choices}>
             <nav className={havenStyles.tabs} aria-label="Ato VI">
               <button type="button" className="btn-ghost-glass"
-                aria-pressed={pactSealed ? undefined : activePurchaseTab === "pacto"} onClick={openCourt}>
+                aria-pressed={activePurchaseTab === "pacto"} onClick={() => setPurchaseTab(pactSealed ? "convites" : "pacto")}>
                 {pactSealed ? "Rever pacto" : "Pacto da Corte"}
               </button>
               {([["refugio", "Refúgio"], ["compras", "Rede & Contatos"], ["status", "Status & Relíquia"], ["defeitos", "Defeitos"]] as const).map(([key,label]) =>
                 <button key={key} type="button" className="btn-ghost-glass" aria-pressed={activePurchaseTab === key} onClick={() => openPurchases(key)}>{label}</button>)}
             </nav>
-            {activePurchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
-              setPhase={setPortalPhase} canSetStatus={rank => canSpend(rank - status)} setStatus={rank => { if (canSpend(rank - status)) setStatus(rank); }} setFaction={setFaction}
+            {activePurchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={courtPhase}
+              setPhase={next => {
+                if (reviewing && next === "table") {
+                  setPurchaseTab("convites");
+                  return;
+                }
+                setPurchaseTab("pacto");
+                setPortalPhase(next);
+              }}
+              canSetStatus={rank => canSpend(rank - status)}
+              setStatus={rank => {
+                if (rank === status || !canSpend(rank - status)) return;
+                editPact();
+                setStatus(rank);
+              }}
+              setFaction={next => {
+                if (next === faction) return;
+                editPact();
+                setFaction(next);
+              }}
               choose={next => {
+                if (pactSealed && next === sect) {
+                  setPurchaseTab("cargo");
+                  return;
+                }
                 if (next !== sect) {
                   setSect(next);
                   setFaction("");
                   setStatus(1);
                 }
-                setPortalPhase("open");
+                editPact();
               }}
             /> : <>
             {activePurchaseTab === "refugio" ? <DomainPanel canBuy={canBuyHaven} purchases={v5Advantages} haven={havenDots}
@@ -2025,7 +2060,7 @@ export function VampireWizardSteps({
                 </fieldset>;
               })}</section>}
             {activePurchaseTab === "status" && <>
-            <button type="button" className="btn-ghost-glass" onClick={openCourt}>{sect} · Status {status} · Rever cargo ↗</button>
+            <button type="button" className="btn-ghost-glass" onClick={()=>pactSealed ? setPurchaseTab("cargo") : editPact()}>{sect} · Status {status} · Rever cargo ↗</button>
             <section className="predator-bequest ritual-belongings"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}><strong>{item}</strong><small>{itemDetails[item]}</small></button>)}
               {i===2 && inventorySlots[2] && <label>Nome da relíquia (opcional)<input className="input-dark" maxLength={100} value={relicName} onChange={e=>setRelicName(e.target.value)}/></label>}</fieldset>)}</section>
 
