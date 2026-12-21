@@ -121,7 +121,8 @@ export function WizardShell({
   const [visited,setVisited] = useState<number[]>([0]);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
   const act = steps[stepIndex]?.id;
-  const poster = system === "vtm_v5" && mode === "guided" && ["identidade", "abraco", "retrato", "predador"].includes(act);
+  const allocation = system === "vtm_v5" && mode === "guided" && (act === "atributos" || act === "pericias");
+  const poster = allocation || system === "vtm_v5" && mode === "guided" && ["identidade", "abraco", "retrato", "predador"].includes(act);
   const supportsScene = system === "vtm_v5" && mode === "guided" && (act === "cla" || act === "vantagens");
   const [showFrame, setShowFrame] = useState(false);
   const immersive = supportsScene && !showFrame;
@@ -251,9 +252,9 @@ export function WizardShell({
     else onSubmit();
   }
   function next() {
-    if (street?.active && guided && stepIndex < 3 && !main.current?.closest('[data-fx="off"],[data-street="off"]')
+    if (street?.active && guided && (stepIndex < 3 || allocation) && !main.current?.closest('[data-fx="off"],[data-street="off"]')
         && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setExit(["flatline", "camera", "wipe"][stepIndex]);
+      setExit(allocation ? "wipe" : ["flatline", "camera", "wipe"][stepIndex]);
     } else advance();
   }
   return (
@@ -449,7 +450,7 @@ export function WizardShell({
                 previousAction ? switchScene(previousAction) : guided && stepIndex > 0 ? navigate(stepIndex - 1) : onClose()
               }
             >
-              {previousAction || (guided && stepIndex > 0) ? "Voltar" : "Cancelar"}
+              {allocation ? "<<< Voltar" : previousAction || (guided && stepIndex > 0) ? "Voltar" : "Cancelar"}
             </button>
             <button
               className="studio-next"

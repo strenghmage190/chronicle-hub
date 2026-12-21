@@ -9,8 +9,20 @@ function asset(...names: string[]) {
   return file ? "/assets/v5/" + file : undefined;
 }
 
+function loop(name: string) {
+  const webm = asset(name + ".webm");
+  const mp4 = asset(name + ".mp4");
+  const poster = asset(name + ".webp");
+  return webm && mp4 && poster ? { webm, mp4, poster } : null;
+}
+
 // Registration alone never starts a download, video or sound.
 export const posterMedia = {
+  loops: { actIV: loop("ato-iv"), actV: loop("ato-v") },
+  hand: asset("gravura-mao.webp", "gravura-mao.png"),
+  raven: asset("gravura-corvo.webp", "gravura-corvo.png"),
+  brick: asset("tijolo-noite.webp"),
+  desk: asset("mesa-zine.webp"),
   bat: asset("gravura-morcego.webp", "gravura-morcego.png"),
   moth: asset("gravura-mariposa.webp", "gravura-mariposa.png"),
   tape: asset("fita-isolante.webp", "fita-isolante.png"),
@@ -25,6 +37,8 @@ function layer(url?: string) {
   return url ? 'url("' + url + '")' : "none";
 }
 export const posterStyle = {
+  "--v5-brick": layer(posterMedia.brick),
+  "--v5-desk": layer(posterMedia.desk),
   "--v5-tape": layer(posterMedia.tape),
   "--v5-stock": layer(posterMedia.paper),
   "--v5-bat": layer(posterMedia.bat),
@@ -234,4 +248,51 @@ export function StreetSky({ street, name }: { street: boolean; name?: string }) 
       )}
     </div>
   );
+}
+
+const sounds = {
+  stamp: posterMedia.stamp, patch: asset("patch.mp3"), tape: asset("fita.mp3"),
+  error: asset("erro.mp3"), wipe: asset("wipe.mp3"),
+};
+export type PlayV5Sfx = (name: keyof typeof sounds) => void;
+
+export function usePosterSound() {
+  const [muted, setMuted] = useState(true);
+  const player = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => player.current?.pause(), [muted]);
+  const playV5Sfx: PlayV5Sfx = name => {
+    const src = sounds[name];
+    if (muted || !src || typeof Audio === "undefined") return;
+    player.current?.pause();
+    player.current = new Audio(src);
+    void player.current.play().catch(() => {});
+  };
+  const muteButton = Object.values(sounds).some(Boolean) &&
+    <button type="button" className="street-toggle" aria-pressed={muted} onClick={() => setMuted(!muted)}>Mute</button>;
+  return { playV5Sfx, muteButton };
+}
+
+export function AllocationLoop({ skill }: { skill: boolean }) {
+  const clip = skill ? posterMedia.loops.actV : posterMedia.loops.actIV;
+  const host = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const node = host.current;
+    if (!clip || !node) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setPlaying(!reduced.matches && !node.closest('[data-street="off"],[data-fx="off"]'));
+    const observer = new MutationObserver(sync);
+    for (let el = node.parentElement; el; el = el.parentElement) {
+      observer.observe(el, { attributeFilter: ["data-street","data-fx"] });
+    }
+    sync();
+    reduced.addEventListener("change", sync);
+    return () => { observer.disconnect(); reduced.removeEventListener("change", sync); };
+  }, [clip]);
+  if (!clip) return null;
+  return <div ref={host} aria-hidden="true" className="press-loop pointer-events-none" style={{backgroundImage:layer(clip.poster)}}>
+    {playing && <video autoPlay loop muted playsInline preload="metadata" poster={clip.poster} className="pointer-events-none">
+      <source src={clip.webm} type="video/webm"/><source src={clip.mp4} type="video/mp4"/>
+    </video>}
+  </div>;
 }

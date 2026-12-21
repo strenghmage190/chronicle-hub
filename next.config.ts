@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_V5_POSTERS: [
       "gravura-morcego.webp", "gravura-mariposa.webp", "fita-isolante.webp", "papel-xerox.webp",
       "gravura-morcego.png", "gravura-mariposa.png", "fita-isolante.png",
+      "tijolo-noite.webp", "mesa-zine.webp", "gravura-mao.png", "gravura-mao.webp",
+      "gravura-corvo.png", "gravura-corvo.webp", "patch.mp3", "fita.mp3", "erro.mp3", "wipe.mp3",
+      "ato-iv.webm", "ato-iv.mp4", "ato-iv.webp", "ato-v.webm", "ato-v.mp4", "ato-v.webp",
       "estacao.webp", "estacao.webm", "estacao.mp4", "carimbo.mp3",
     ]
       .filter(file => existsSync("public/assets/v5/" + file)).join(","),

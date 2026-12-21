@@ -10,7 +10,7 @@ import { resolveHavenPlan } from "@/lib/v5/havenPlans";
 import havenStyles from "./HavenStudio.module.css";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
-import { PosterArt, posterStyle } from "./V5Poster";
+import { PosterArt, posterStyle, usePosterSound } from "./V5Poster";
 import { LastMortalNight, bloodAges, EmbraceEchoes } from "./LastMortalNight";
 import { creationDraftKey, draftStep, draftField, useRitualDraft } from "./useRitualDraft";
 import { HuntArchive, type HuntChoice } from "./HuntArchive";
@@ -55,6 +55,7 @@ import {
 } from "@/lib/systems/v20";
 import {
   matchesV5PredatorSpecialty,
+  v5AllocationPreview,
   resolveV5PredatorSpecialty,
   swapV20Priority,
   validateV20Creation,
@@ -86,7 +87,7 @@ import type {
 } from "@/lib/v5/types";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { SpecialtyBench, hasRequiredSpecialty, specialtySkillLabel } from "./SpecialtyBench";
-import { BloodAllocation, fitSkillSpread } from "./BloodAllocation";
+import { BloodAllocation, fitSkillSpread, DerivedSheet } from "./BloodAllocation";
 import { purchaseTotals, withinPurchaseBudget, havenId, havenOptions, loreClans, loreId, setHavenPurchase, toggleLore } from "@/lib/v5/domainPurchases";
 import { chronicleLore } from "@/lib/v5/chronicleLore";
 import { BloodWebBoard } from "./BloodWebBoard";
@@ -230,6 +231,7 @@ export function VampireWizardSteps({
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [step, setStep] = useState(0);
   const [scene, setScene] = useState(0);
+  const { playV5Sfx, muteButton } = usePosterSound();
   const [street, setStreet] = useState(true);
   const [xerox, setXerox] = useState(false);
   const [consecrating, setConsecrating] = useState(false);
@@ -299,7 +301,6 @@ export function VampireWizardSteps({
   const [ambition, setAmbition] = useState("");
   const [desire, setDesire] = useState("");
   const specialtyBenchId = useId();
-  const skillProfileTitleId = useId();
   const [statPulse, setStatPulse] = useState({ health: 0, willpower: 0 });
   const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() =>
     Object.fromEntries(ATTRIBUTES.map(attr => [attr.key, 0])) as AttributesMap
@@ -310,12 +311,7 @@ export function VampireWizardSteps({
   const [profileToConfirm, setProfileToConfirm] = useState<V5SkillSpreadId>();
   const [profileToRestore, setProfileToRestore] = useState<SkillProfileSnapshot>();
   const profileDialog = useRef<HTMLDialogElement>(null);
-  const skillProfileDialog = useRef<HTMLDialogElement>(null);
-  const profileCards = useRef<HTMLDivElement>(null);
-  const changeProfileButton = useRef<HTMLButtonElement>(null);
-  const profileOptionsId = useId();
   const profileDialogTitleId = useId();
-  const skillProfileDialogTitleId = useId();
 
   const firstDiscipline = useRef<HTMLButtonElement>(null);
   const [clanCandidate, setClanCandidate] = useState(clan || "Brujah");
@@ -1298,6 +1294,9 @@ export function VampireWizardSteps({
   );
 
   const potency = clamp(bloodPotency + (canChoosePredator ? (v5Predator.bloodPotencyDelta ?? 0) : 0),0,10);
+  const allocating = !isV20 && mode === "guided" && (step === 3 || step === 4);
+  const preview = v5AllocationPreview(v5Attrs);
+  const previewWill = allocating ? preview.willpower : calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve);
   const vampireLivePreview = (
     <div className="space-y-3 text-xs">
       {!isV20 && <div className="ticket-id">
@@ -1307,6 +1306,12 @@ export function VampireWizardSteps({
         {clan && <b key={clan} data-clan={clan} className="ticket-clan v5-change">{clan}</b>}
         <div><span key={generation} className="v5-change">{generation}ª</span> • <span key={age} className="v5-change">{age}</span> • <span key={"pb"+potency} className="v5-change">PB {potency}</span></div>
         <div>Fome 1/5 • 0 Manchas</div>
+        {allocating && (step === 3
+          ? <span className="v5-change" key={JSON.stringify(v5Attrs)}>{Object.values(v5Attrs).filter(Boolean).length}/9 atributos</span>
+          : <div>
+            <span className="v5-change" key={JSON.stringify(v5Skills)}>{Object.values(v5Skills).filter(Boolean).length} treinadas</span> • {" "}
+            <span className="v5-change" key={JSON.stringify(v5Specialties)}>{v5Specialties.filter(s => s.label.trim()).length + Number(predatorSkillBenefit?.kind === "specialty")} especializações</span>
+          </div>)}
         {(sire || sireClan || embrace || deathMark || (step===6 && unnamedLinks>0)) && <details>
           <summary>Noite do Abraço</summary>
           {step===6 && unnamedLinks>0 && <p>{unnamedLinks} vínculos sem nome na teia</p>}
@@ -1342,16 +1347,16 @@ export function VampireWizardSteps({
       <div className="ticket-stats grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/35 p-2 text-center">
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Vitalidade</p>
-          <p key={isV20 ? statPulse.health : calcDerivedHealthMax(v5Attrs.stamina)} className={cn("font-mono font-bold text-red-300", statPulse.health > 0 && "effigy-stat-pulse")}>
-            {isV20 ? 7 : calcDerivedHealthMax(v5Attrs.stamina)}
+          <p key={isV20 ? statPulse.health : preview.health} className={cn("font-mono font-bold text-red-300", statPulse.health > 0 && "effigy-stat-pulse")}>
+            {isV20 ? 7 : preview.health}
           </p>
         </div>
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">{isV20 ? "Força de Vont." : "Vontade"}</p>
-          <p key={isV20 ? statPulse.willpower : calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve)} className={cn("font-mono font-bold text-amber-200", statPulse.willpower > 0 && "effigy-stat-pulse")}>
+          <p key={isV20 ? statPulse.willpower : previewWill} className={cn("font-mono font-bold text-amber-200", statPulse.willpower > 0 && "effigy-stat-pulse")}>
             {isV20
               ? v20StartingWillpower
-              : calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve)}
+              : previewWill}
           </p>
         </div>
         <div>
@@ -1410,34 +1415,12 @@ export function VampireWizardSteps({
 
   function showSpecialtyTarget(id: string) {
     const target = document.getElementById(id);
-    const stage = target?.closest<HTMLElement>(".studio-main");
-    if (!target || !stage) return;
-    const tray = stage.querySelector<HTMLElement>(".vitae-tray");
-    const offset = tray && getComputedStyle(tray).position === "sticky" ? tray.offsetHeight : 0;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    stage.scrollTo({
-      top: stage.scrollTop + target.getBoundingClientRect().top - stage.getBoundingClientRect().top - offset - 12,
-      behavior: reduceMotion ? "instant" : "smooth",
-    });
-    target.focus({ preventScroll: true });
-    if (!reduceMotion && id === specialtyBenchId) {
-      target.animate([{ borderColor: "#f4cb88", boxShadow: "0 0 16px #d6a75c66" }, {}], {
-        duration: 760,
-        easing: "ease-out",
-      });
-    }
-  }
-
-  const CurrentProfileIcon = skillSpreadIcons[currentProfile.id];
-
-  function closeSkillProfilePicker() {
-    skillProfileDialog.current?.close();
-    requestAnimationFrame(() => changeProfileButton.current?.focus({ preventScroll: true }));
+    target?.scrollIntoView({block:"center",behavior:"instant"});
+    target?.focus({preventScroll:true});
   }
 
   function selectSkillProfile(profile: (typeof V5_SKILL_SPREADS)[number]) {
     if (profile.id === skillSpread) {
-      closeSkillProfilePicker();
       return;
     }
     const fitted = allowHouseRules ? v5Skills : fitSkillSpread(SKILLS, profile.targets, v5Skills);
@@ -1448,7 +1431,6 @@ export function VampireWizardSteps({
     }
     setProfileToRestore(undefined);
     setSkillSpread(profile.id);
-    closeSkillProfilePicker();
   }
 
   function confirmSkillProfile() {
@@ -1458,7 +1440,6 @@ export function VampireWizardSteps({
     setV5Skills(pendingSkills);
     setV5Specialties(v5Specialties.filter(specialty => pendingSkills[specialty.skill] > 0));
     profileDialog.current?.close();
-    closeSkillProfilePicker();
   }
 
   function undoSkillProfile() {
@@ -1467,52 +1448,30 @@ export function VampireWizardSteps({
     setV5Skills(profileToRestore.skills);
     setV5Specialties(profileToRestore.specialties);
     setProfileToRestore(undefined);
-    closeSkillProfilePicker();
   }
 
+  const profileNotes = {
+    jack_of_all_trades: "Sabe um pouco de tudo — nunca fica de mão abanando num perrengue.",
+    balanced: "Pé no chão na rua, firme onde importa.",
+    specialist: "Poucos truques, mas ninguém te vence no seu terreno.",
+  };
   const skillProfileSummary = (
-    <section className="skill-profile-picker" aria-labelledby={skillProfileTitleId}>
-      <div className="skill-profile-summary">
-        <div className="skill-profile-current">
-          <CurrentProfileIcon aria-hidden="true"/>
-          <div>
-            <h3 id={skillProfileTitleId}>Perfil de Perícias</h3>
-            <>
-              <strong>{currentProfile.label}</strong>
-              <small>{formatSkillSpread(currentProfile.targets)}</small>
-            </>
-          </div>
-        </div>
-        <div className="skill-profile-actions">
-          <span className="skill-profile-notice" aria-live="polite">
-            {profileToRestore && <button className="btn-ghost-glass" type="button" onClick={undoSkillProfile}>Desfazer troca</button>}
-          </span>
-          <button className="btn-ghost-glass" type="button" ref={changeProfileButton}
-            aria-controls={profileOptionsId} aria-haspopup="dialog"
-            onClick={() => {
-              skillProfileDialog.current?.showModal();
-              profileCards.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
-            }}>Trocar perfil
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-
-  const skillProfileOptions = (
-    <div ref={profileCards} className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
-      {V5_SKILL_SPREADS.map(spread => {
-        const Icon = skillSpreadIcons[spread.id];
-        return (
-          <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
+    <section className="press-profiles">
+      <div role="group" aria-label="Perfil de distribuição das perícias">
+        {V5_SKILL_SPREADS.map(spread => {
+          const Icon = skillSpreadIcons[spread.id];
+          return <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
             onClick={() => selectSkillProfile(spread)}>
             <Icon aria-hidden="true"/>
-            <strong>{spread.label}</strong>
+            <strong>{spread.id === "jack_of_all_trades" ? "Pau pra Toda Obra" : spread.label}</strong>
             <small>{formatSkillSpread(spread.targets)}</small>
-          </button>
-        );
-      })}
-    </div>
+            {skillSpread === spread.id && <b>✓ Ativa</b>}
+          </button>;
+        })}
+      </div>
+      <p className="press-note" key={skillSpread}>{profileNotes[currentProfile.id]}</p>
+      {profileToRestore && <button type="button" onClick={undoSkillProfile}>Desfazer troca</button>}
+    </section>
   );
 
   const skillProfileWarning = (
@@ -1836,7 +1795,8 @@ export function VampireWizardSteps({
       mode={mode}
       onModeChange={next=>{if(next==="quick" && !clan) {handleSelectV5Clan("Brujah");setClanCandidate("Brujah");} setMode(next);}}
       street={isV20 ? undefined : {active:street, toggle:()=>setStreet(!street)}}
-      nextLabel={!isV20 && step===0 ? ["Entrar na noite >>>","Retrato e impulsos >>>","Altar dos clãs >>>"][scene] : undefined}
+      headerAction={allocating && muteButton}
+      nextLabel={allocating ? (step === 3 ? "Perícias >>>" : "Seita, status e refúgio >>>") : !isV20 && step===0 ? ["Entrar na noite >>>","Retrato e impulsos >>>","Altar dos clãs >>>"][scene] : undefined}
       nextAction={!isV20 && mode==="guided" ? step===1 && (browseClan || !clan || clanCandidate!==clan) ?
         {label:"Consagrar este sangue", disabled:!clanCandidate, run:confirmClan} :
         step===1 && !isThinBloodV5 && remainingPowers>0 && strict ?
@@ -1846,6 +1806,7 @@ export function VampireWizardSteps({
       steps={steps}
       stepIndex={isV20 ? step : step ? step + 2 : scene}
       onStepChange={isV20 ? setStep : index => {
+        if (allocating && index === step + 3) playV5Sfx("wipe");
         if (index < 3) setScene(index);
         setStep(Math.max(0, index - 2));
       }}
@@ -2014,10 +1975,12 @@ export function VampireWizardSteps({
           </div>
         ) : step === 3 ? (
           <BloodAllocation key="atributos" house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS}
-            values={v5Attrs} change={changeAttributes}/>
+            values={v5Attrs} change={changeAttributes} nosferatu={clan==="Nosferatu"} playV5Sfx={playV5Sfx}>
+            <DerivedSheet attributes={v5Attrs} {...preview}/>
+          </BloodAllocation>
         ) : step === 4 ? (
           <div className="space-y-4">
-            <BloodAllocation key="pericias" house={allowHouseRules} traits={SKILLS} skill
+            <BloodAllocation key="pericias" playV5Sfx={playV5Sfx} house={allowHouseRules} traits={SKILLS} skill
               trayHeader={skillProfileSummary}
               trayShortcut={<button type="button" className="specialty-shortcut" aria-controls={specialtyBenchId}
                 onClick={() => showSpecialtyTarget(specialtyBenchId)}>
@@ -2027,24 +1990,21 @@ export function VampireWizardSteps({
                   : "Especialidades preenchidas"}</span>
               </button>}
               targets={currentProfile.targets} values={v5Skills} change={changeSkills}
-              extra={key => v5Skills[key] > 0 && V5_FREE_SPECIALTY_SKILLS.includes(key) && !hasRequiredSpecialty(v5Specialties, key)
-                ? <button className="specialty-pending" type="button" aria-controls={specialtyBenchId + "-" + key}
+              extra={key => <>
+                {predatorSpecialty?.skill === key && <span title="Predador">🔒</span>}
+                {v5Skills[key] > 0 && (v5Specialties.some(s => s.skill === key && s.label.trim()) || predatorSpecialty?.skill === key) && <span title="Especializada">★</span>}
+                {v5Skills[key] > 0 && V5_FREE_SPECIALTY_SKILLS.includes(key) && !hasRequiredSpecialty(v5Specialties, key) &&
+                  <button className="specialty-pending" type="button" aria-controls={specialtyBenchId + "-" + key}
                     aria-label={"Definir especialidade de " + specialtySkillLabel(key)}
-                    onClick={() => showSpecialtyTarget(specialtyBenchId + "-" + key)}>✦ Definir</button>
-                : null} />
-            <SpecialtyBench id={specialtyBenchId} skills={v5Skills} specialties={v5Specialties} onChange={next => {
-                setProfileToRestore(undefined);
-                setV5Specialties(next);
-              }}
-              inherited={predatorSkillBenefitLabel} />
-            <dialog id={profileOptionsId} className="cathedral-power-dialog skill-profile-select-dialog" ref={skillProfileDialog}
-              aria-labelledby={skillProfileDialogTitleId}>
-              <header>
-                <h4 id={skillProfileDialogTitleId}>Escolha o Perfil de Perícias</h4>
-                <button type="button" className="btn-ghost-glass" onClick={() => skillProfileDialog.current?.close()}>Fechar</button>
-              </header>
-              {skillProfileOptions}
-            </dialog>
+                    onClick={() => showSpecialtyTarget(specialtyBenchId + "-" + key)}>! ESP. GRÁTIS</button>}
+              </>}>
+              <SpecialtyBench id={specialtyBenchId} skills={v5Skills} specialties={v5Specialties}
+                predator={predatorSpecialty} playV5Sfx={playV5Sfx} focus={showSpecialtyTarget}
+                onChange={next => {
+                  setProfileToRestore(undefined);
+                  setV5Specialties(next);
+                }}/>
+            </BloodAllocation>
             {skillProfileWarning}
           </div>
         ) : step === 2 ? (

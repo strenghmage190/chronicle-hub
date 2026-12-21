@@ -1,17 +1,23 @@
-import { Check } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ATTRIBUTE_CATEGORY_LABELS } from "@/lib/v5/constants";
-import { categories, type Category } from "./BloodRitual";
-import { V5PillarEmblem } from "./V5PillarEmblem";
+import { Disc3, Radio, Zap } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ATTRIBUTE_CATEGORY_LABELS, ATTRIBUTES } from "@/lib/v5/constants";
+import type { AttributesMap } from "@/lib/v5/types";
+import { suggestSpread } from "@/lib/systems/wizardRules";
+import { AllocationLoop, posterMedia, type PlayV5Sfx } from "./V5Poster";
 import "./blood-allocation.css";
 
+export { suggestSpread };
+const categories = ["physical", "social", "mental"] as const;
+type Category = (typeof categories)[number];
 type Trait<K> = { key: K; category: Category; label: string };
 type Targets = Record<1 | 2 | 3 | 4, number>;
 const levels = [4, 3, 2, 1] as const;
 
-import { suggestSpread } from "@/lib/systems/wizardRules";
-export { suggestSpread };
-export function fitSkillSpread<K extends string>(traits: readonly Trait<K>[], targets: Targets, values: Record<K, number>) {
+export function fitSkillSpread<K extends string>(
+  traits: readonly Trait<K>[],
+  targets: Targets,
+  values: Record<K, number>,
+) {
   const available = { ...targets };
   const next = { ...values };
   for (const { key } of traits) {
@@ -23,29 +29,95 @@ export function fitSkillSpread<K extends string>(traits: readonly Trait<K>[], ta
 }
 
 const skillGroups = { physical: "Físicas", social: "Sociais", mental: "Mentais" };
-const vialNames = ["", "Fraco", "Médio", "Bom", "Ápice"];
-const skillRanks = ["Destreinado", "Iniciado", "Proficiente", "Veterano", "Mestre", "Excepcional"];
-const ritualLabels: Partial<Record<string, string>> = {
-  academics: "Acadêmicos", science: "Ciências", resolve: "Perseverança", larceny: "Furto",
+
+const covers = {
+  physical: { title: "A Carne", art: posterMedia.hand, Icon: Zap },
+  social: { title: "A Lábia", art: posterMedia.moth, Icon: Disc3 },
+  mental: { title: "A Mente", art: posterMedia.raven, Icon: Radio },
+};
+const notes: Record<string, string> = {
+  strength: "Mão pesada. Quando a conversa acaba, você resolve no primeiro soco.",
+  dexterity: "Você desvia antes mesmo do cara terminar de puxar a arma.",
+  stamina: "Bateu, levou, levantou. Nem a madrugada te derruba.",
+  charisma: "Entrou no rolê, todo mundo virou o pescoço.",
+  manipulation: "Você vende o próprio segredo e ainda faz o cara agradecer.",
+  composure: "Olho gelado. A Besta grita lá dentro, mas você não pisca.",
+  intelligence: "Cérebro afiado. Só cuidado pra não pensar demais quando o sangue ferver.",
+  wits: "Você lê a esquina inteira em meio segundo.",
+  resolve: "Teimoso feito asfalto rachado. Não desiste nunca.",
+  empty: "Carimba o teu 4 onde o passado deixou a marca mais funda.",
 };
 
-function Vial({ filledRatio }: { filledRatio: number }) {
-  return <svg viewBox="0 0 28 46" className="vitae-vial" aria-hidden="true">
-    <path d="M10 4h8v9l5 5v18a9 9 0 0 1-18 0V18l5-5Z" fill="#261e26" stroke="#bd9c88"/>
-    <path className="vitae-vial-liquid" d="M7 20q3-2 7 0t7 0v16a7 7 0 0 1-14 0Z" fill="#bc3e55"
-      style={{ transform: `scaleY(${filledRatio})` }}/>
-    <path d="M9 19v14" stroke="#f4ded3" strokeLinecap="round" opacity=".72"/>
-    <rect x="9" y="3" width="10" height="5" rx="1" fill="#a27a53" stroke="#e4bd83"/>
-    <path d="M9 10h10" stroke="#e4bd83"/>
-  </svg>;
+export function DerivedSheet({
+  attributes,
+  health,
+  willpower,
+}: {
+  attributes: AttributesMap;
+  health: number;
+  willpower: number;
+}) {
+  const highest = ATTRIBUTES.find(({ key }) => attributes[key] === 4)?.key ?? "empty";
+  return (
+    <section className="press-sheet taped" aria-live="polite">
+      <h3>Derivados ao vivo</h3>
+      <div className="press-tracks">
+        {(
+          [
+            ["Vitalidade", "Vigor + 3", health],
+            ["Força de vontade", "Autocontrole + Perseverança", willpower],
+          ] as const
+        ).map(([label, formula, value]) => (
+          <div key={label}>
+            <b key={value}>{value}</b>
+            <strong>{label}</strong>
+            <small>{formula}</small>
+            <div aria-hidden="true">
+              {Array.from({ length: value }, (_, i) => (
+                <i key={i} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="press-note" key={highest}>
+        {notes[highest]}
+      </p>
+    </section>
+  );
 }
 
-export function BloodAllocation<K extends string>({ traits, targets, values, change, skill = false, house, extra, trayHeader, trayShortcut, children }: {
+function folded(text: string) {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+}
+const ritualLabels: Partial<Record<string, string>> = {
+  academics: "Acadêmicos",
+  science: "Ciência",
+  resolve: "Perseverança",
+  larceny: "Furto",
+};
+
+export function BloodAllocation<K extends string>({
+  traits,
+  targets,
+  values,
+  change,
+  skill = false,
+  house,
+  extra,
+  trayHeader,
+  trayShortcut,
+  nosferatu,
+  playV5Sfx,
+  children,
+}: {
   traits: readonly Trait<K>[];
   targets: Targets;
   values: Record<K, number>;
   change: (values: Record<K, number>) => void;
   skill?: boolean;
+  nosferatu?: boolean;
+  playV5Sfx: PlayV5Sfx;
   house: boolean;
   extra?: (key: K) => ReactNode;
   trayHeader?: ReactNode;
@@ -53,8 +125,11 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   children?: ReactNode;
 }) {
   const [preferredLevel, setPreferredLevel] = useState<keyof Targets>();
-  const [skillCategory, setSkillCategory] = useState<Category>(categories[0]);
-  const windowId = useId();
+
+  const [search, setSearch] = useState("");
+  const [warning, warn] = useState<{ key: K; level: number }>();
+  const query = folded(search);
+  const matches = ({ key, label }: Trait<K>) => folded(label + " " + (ritualLabels[key] ?? "")).includes(query);
   const remaining = { ...targets };
   let marked = 0;
   for (const { key } of traits) {
@@ -62,158 +137,217 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
     if (level > 0) marked++;
     if (level >= 1 && level <= 4) remaining[level as keyof Targets]--;
   }
-  const nextLevel = preferredLevel && remaining[preferredLevel] > 0
-    ? preferredLevel : levels.find(level => remaining[level] > 0);
-  const tray = useRef<HTMLElement>(null);
-  const rack = useRef<HTMLDivElement>(null);
-  const previousStock = useRef<{ counts: Targets; active: typeof nextLevel } | undefined>(undefined);
-  const { 4: apexStock, 3: goodStock, 2: mediumStock, 1: weakStock } = remaining;
 
-  useEffect(() => {
-    const counts = { 4: apexStock, 3: goodStock, 2: mediumStock, 1: weakStock };
-    const previous = previousStock.current;
-    previousStock.current = { counts, active: nextLevel };
-    if (!previous || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    for (const level of levels) {
-      const vial = rack.current?.querySelector(`[data-level="${level}"]`);
-      if (counts[level] !== previous.counts[level]) {
-        vial?.querySelector("small")?.animate(
-          [{ transform: "scale(1.15)", color: "#fff1d6" }, { transform: "scale(1)" }],
-          { duration: 240, easing: "ease-out" },
-        );
-      }
-      if (level === nextLevel && level !== previous.active) {
-        vial?.animate(
-          [{ boxShadow: "inset 0 0 12px #e6bc84" }, {}],
-          { duration: 260, easing: "ease-out" },
-        );
-      }
-    }
-  }, [apexStock, goodStock, mediumStock, weakStock, nextLevel]);
-
-  const groups = categories.map(group => {
-    const members = traits.filter(trait => trait.category === group);
-    return { group, members, count: members.filter(trait => values[trait.key] > 0).length };
+  const nextLevel = preferredLevel && targets[preferredLevel] ? preferredLevel : levels.find((level) => remaining[level] > 0);
+  const groups = categories.map((group) => {
+    const members = traits.filter((trait) => trait.category === group);
+    return { group, members, count: members.filter((trait) => values[trait.key] > 0).length };
   });
   const total = levels.reduce((sum, level) => sum + targets[level], 0);
-  const complete = marked === total && levels.every(level => remaining[level] === 0);
+  const complete = marked === total && levels.every((level) => remaining[level] === 0);
 
   function clear() {
     const next = { ...values };
     for (const { key } of traits) next[key] = 0;
     setPreferredLevel(undefined);
+    warn(undefined);
     change(next);
   }
 
   function assign(key: K, level: number) {
-    if (level && !house && !(remaining[level as keyof Targets] > 0)) return;
+    if (level && !house && !(remaining[level as keyof Targets] > 0)) {
+      warn({ key, level });
+      playV5Sfx("error");
+      return;
+    }
+    warn(undefined);
     if (level === preferredLevel && remaining[preferredLevel] === 1) setPreferredLevel(undefined);
+    if (level) playV5Sfx(skill ? "patch" : "stamp");
     change({ ...values, [key]: level });
   }
-
-  return <section className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
-    {skill && <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
-      <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
-    </div>}
-    <section ref={tray} className="vitae-tray" aria-label="Bandeja de frascos de vitae">
+  const hits = traits.filter(matches).length;
+  return (
+    <section
+      className="press-board"
+      data-skills={skill}
+      aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}
+    >
+      <AllocationLoop skill={skill} />
+      <header className="press-head">
+        <small>MADRUGADA {skill ? "03:48 • O QUE VOCÊ SABE FAZER NA RUA" : "03:40 • CORPO, LÁBIA E MENTE"}</small>{" "}
+        <b>PASSO {skill ? "V" : "IV"}</b>
+        <h2>{skill ? "Como você sobrevive na rua?" : "Carne, lábia e mente"}</h2>
+        {!skill && <p>Distribua as marcas que o passado deixou antes de virar a noite.</p>}
+      </header>
       {trayHeader}
-      <div className="vitae-tray-head">
-        <h4>{skill ? "Frascos de vitae" : "Frascos de atributos"}</h4>
-        <output aria-live="polite">{complete
-          ? <><Check size={14} aria-hidden="true"/> {skill ? "Todas as perícias distribuídas" : `${total}/${total} consagrados`}</>
-          : `${marked}/${total} ${skill ? "marcadas" : "consagrados"}`}</output>
-      </div>
-      <div ref={rack} className="vitae-rack" role="group" aria-label="Escolher frasco">
-        {levels.filter(level => targets[level] > 0).map(level => {
-          const stock = Math.max(0, remaining[level]);
-          return <button type="button" key={level} data-level={level} disabled={!stock} aria-pressed={nextLevel === level}
-            aria-label={`Nível ${level} · ${vialNames[level]} · ${stock} ${stock === 1 ? "frasco restante" : "frascos restantes"}`}
-            onClick={() => setPreferredLevel(level)}>
-            <Vial filledRatio={stock / targets[level]}/>
-            <span>
-              <strong>{level} <i>·</i> {vialNames[level]}</strong>
-              <small><span><b>{stock}</b> de {targets[level]}</span></small>
-            </span>
-          </button>;
+      <section className="press-bank" aria-label="Banco de carimbos">
+        <div className="press-stamps">
+          {levels
+            .filter((level) => targets[level] > 0)
+            .map((level, i) => {
+              const left = remaining[level],
+                used = targets[level] - left;
+              const error = left < 0 || warning?.level === level;
+              return (
+                <button
+                  key={level}
+                  type="button"
+                  style={{ animationDelay: 25 * i + "ms" }}
+                  aria-pressed={nextLevel === level}
+                  data-full={left === 0}
+                  data-error={error}
+                  onClick={() => {
+                    warn(undefined);
+                    setPreferredLevel(level);
+                    playV5Sfx("stamp");
+                  }}
+                >
+                  <strong>{level}</strong>
+                  <span>Aplicar {level}</span>
+                  <small>
+                    {used}/{targets[level]}
+                  </small>
+                  <i aria-hidden="true">
+                    {Array.from({ length: targets[level] }, (_, j) => (
+                      <i key={j} data-used={j < used} />
+                    ))}
+                  </i>
+                  <b>
+                    {error ? (
+                      "Devolva " + Math.max(1, -left)
+                    ) : !left ? (
+                      <>
+                        <em>✓</em> {level === nextLevel ? "Devolver" : "Completa"}
+                      </>
+                    ) : nextLevel === level ? (
+                      "Selecionado"
+                    ) : (
+                      "Disponível"
+                    )}
+                  </b>
+                </button>
+              );
+            })}
+        </div>
+        <div className="press-tools">
+          {!skill && (
+            <button
+              type="button"
+              onClick={() => {
+                warn(undefined);
+                setPreferredLevel(undefined);
+                change(suggestSpread(traits, targets, values));
+                playV5Sfx("stamp");
+              }}
+            >
+              ✦ Sugerir distribuição
+            </button>
+          )}
+          <button type="button" className="press-clear" disabled={!marked} onClick={clear}>
+            Limpar
+          </button>
+          <output>
+            {complete ? "✓ " : ""}
+            {marked}/{total} {skill ? "marcadas" : "marcados"}
+          </output>
+          {trayShortcut}
+        </div>
+        {skill && (
+          <div className="press-search">
+            <input
+              aria-label="Buscar perícia"
+              placeholder="Buscar perícia... (ex: furt, briga)"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button type="button" aria-label="Limpar busca" onClick={() => setSearch("")}>
+              ×
+            </button>
+            <output>{hits ? hits + " de " + traits.length : "Nenhuma perícia com esse nome na rua."}</output>
+          </div>
+        )}
+        <p>Toque no nome para aplicar o carimbo ou na marca atual para devolver.</p>
+      </section>
+      <div className="press-columns">
+        {groups.map(({ group, members, count }, index) => {
+          const { title, Icon, art } = covers[group];
+          return (
+            <section
+              className="press-cover"
+              data-group={group}
+              key={group}
+              style={{ animationDelay: (skill ? 100 + index * 40 : 70 + index * 45) + "ms" }}
+            >
+              <header>
+                <h3>{skill ? skillGroups[group] : title}</h3>
+                <small>{skill ? title : ATTRIBUTE_CATEGORY_LABELS[group]}</small>
+                <b>
+                  {count}/{members.length}
+                </b>
+              </header>
+              <div
+                className="press-art"
+                aria-hidden="true"
+                style={art ? { backgroundImage: 'url("' + art + '")' } : undefined}
+              >
+                {!art && <Icon />}
+              </div>
+              {members.map((trait) => {
+                const { key, label } = trait;
+                const name = ritualLabels[key] ?? label;
+                const value = values[key] || 0;
+                const locked = !value && !nextLevel;
+                return (
+                  <div className="press-row" key={key} data-lit={!!value} data-dim={!matches(trait)}>
+                    <button
+                      type="button"
+                      className="press-name"
+                      id={"v5-skill-" + key}
+                      aria-disabled={locked}
+                      aria-label={name + ", valor atual " + value + " de 5"}
+                      onClick={() => {
+                        if (!locked) assign(key, value === nextLevel ? 0 : (nextLevel ?? 0));
+                      }}
+                    >
+                      {name}
+                      {key === "stamina" ? (
+                        <small>+Vital.</small>
+                      ) : key === "composure" || key === "resolve" ? (
+                        <small>+Vontade</small>
+                      ) : null}
+                    </button>
+                    <div className="press-rating" role="group" aria-label={name}>
+                      {[1, 2, 3, 4, 5].map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          disabled={level === 5 && !house && value !== 5}
+                          title={level === 5 && !house ? "Evolução em jogo" : undefined}
+                          aria-pressed={level === value}
+                          aria-label={level === value ? "Devolver " + name : "Atribuir " + level + " a " + name}
+                          onClick={() => assign(key, level === value ? 0 : level)}
+                        >
+                          <i data-filled={level <= value} />
+                        </button>
+                      ))}
+                      <strong>{value || "—"}</strong>
+                    </div>
+                    {!skill && value === 4 && <b className="press-best">★ Maior 4</b>}
+                    {extra?.(key)}
+                    {warning?.key === key && (
+                      <div role="alert" className="press-error">
+                        {targets[warning.level as keyof Targets] ? "Cota cheia. Devolva 1 de nível " + warning.level + "." : "Nível indisponível neste perfil."}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {nosferatu && group === "social" && <p>Perdição Repulsivo ativa: disfarce social dói (-2 dados).</p>}
+            </section>
+          );
         })}
       </div>
-      {!skill && <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
-        <button type="button" onClick={() => {
-          setPreferredLevel(undefined);
-          change(suggestSpread(traits, targets, values));
-        }}>Sugerir distribuição</button>
-        <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
-      </div>}
-      {skill && <div className="skill-category-switcher" role="group" aria-label="Categorias de perícias">
-        {groups.map(({ group, count, members }) => (
-          <button type="button" key={group} aria-pressed={skillCategory === group}
-            aria-controls={windowId + "-" + group}
-            onClick={() => {
-              if (skillCategory === group) return;
-              setSkillCategory(group);
-              const rail = tray.current;
-              const stage = rail?.closest<HTMLElement>(".studio-main");
-              if (rail && stage && getComputedStyle(rail).position === "sticky") {
-                const list = rail.parentElement?.querySelector(".vitae-windows");
-                if (list) stage.scrollBy({
-                  top: list.getBoundingClientRect().top - rail.getBoundingClientRect().bottom - 8,
-                  behavior: "instant",
-                });
-              }
-            }}>
-            {skillGroups[group]} <small>{count}/{members.length}</small>
-          </button>
-        ))}
-      </div>}
-      {trayShortcut}
+      {children}
     </section>
-    <p className="vitae-hint">Toque ou clique no nome para aplicar ou devolver o frasco.</p>
-    {children && <div className="vitae-before-groups">{children}</div>}
-    <div className="vitae-windows" onFocus={event => {
-      const rail = tray.current;
-      const target = event.target;
-      if (!rail || !target.matches(":focus-visible") || getComputedStyle(rail).position !== "sticky") return;
-      const hiddenByTray = rail.getBoundingClientRect().bottom - target.getBoundingClientRect().top;
-      if (hiddenByTray > 0) rail.closest(".studio-main")?.scrollBy({ top: -hiddenByTray - 8, behavior: "instant" });
-    }}>
-      {groups.map(({ group, members, count }) => {
-        return <section className="vitae-window" key={group} id={windowId + "-" + group}
-          data-inactive={skill && group !== skillCategory || undefined}
-          aria-label={(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}>
-          <header>
-            <V5PillarEmblem category={group} skill={skill}/>
-            <div><h4>{(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}</h4>
-              <small>{skill ? `${count} ${count === 1 ? "marcada" : "marcadas"}` : `${count} / ${members.length}`}</small>
-            </div>
-          </header>
-          {members.map(({ key, label }) => {
-            const name = ritualLabels[key] ?? label;
-            const value = values[key] || 0;
-            return <div className="vitae-trait" key={key} data-level={value}>
-              <button type="button" className="vitae-name" disabled={!value && !nextLevel}
-                aria-label={value ? `Devolver nível ${value} de ${name}` : `Atribuir nível ${nextLevel ?? 0} a ${name}`}
-                onClick={() => assign(key, value ? 0 : nextLevel ?? 0)}>
-                <strong>{name}</strong>
-                {skill ? <small>{skillRanks[value]}</small> : value === 4 ? <small>Excepcional</small> : null}
-              </button>
-              <div className="vitae-rating" role="group" aria-label={`${name}, nível ${value}`}>
-                {[1, 2, 3, 4, 5].map(level => {
-                  const next = level === value ? 0 : level;
-                  return <button type="button" className="vitae-dot" key={level} data-filled={level <= value}
-                    data-preview={!value && nextLevel !== undefined && level <= nextLevel || undefined}
-                    disabled={!house && !!next && !(remaining[next as keyof Targets] > 0)}
-                    aria-label={next ? `Atribuir ${next} a ${name}` : `Drenar ${name}`}
-                    aria-pressed={level === value} onClick={() => assign(key, next)}>
-                    <svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 2C8 8 2 13 2 17a8 8 0 0 0 16 0C18 13 12 7 10 2Z"/>
-                      <path className="vitae-glint" d="M5.5 16.5q-.7 3.5 2.8 4.7"/></svg>
-                  </button>;
-                })}
-              </div>
-              {extra?.(key)}
-            </div>;
-          })}
-        </section>;
-      })}
-    </div>
-  </section>;
+  );
 }
