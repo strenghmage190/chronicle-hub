@@ -1,6 +1,6 @@
 "use client";
 
-import { Minimize2, Maximize2, ListChecks, Check, X } from "lucide-react";
+import { ListChecks, Check, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SheetPrivacy } from "../SheetPrivacy";
 import { CreationDraftStatus } from "./CreationDraftStatus";
@@ -8,6 +8,7 @@ import type { useRitualDraft } from "./useRitualDraft";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
 import "./ritual-studio.css";
+import "./v5-fullscreen.css";
 
 export type WizardMode = "guided" | "quick";
 
@@ -59,7 +60,7 @@ interface WizardShellProps {
 }
 
 const profiles = {
-  vtm_v5: ["Vampiro: A Máscara · V5", "Cartaz da Noite", "crimson-gothic"],
+  vtm_v5: ["Vampiro: A Máscara · V5", "Dossiê da Noite", "crimson-gothic"],
   vtm_v20: [
     "Vampiro: A Máscara · V20",
     "Registro de linhagem",
@@ -119,17 +120,18 @@ export function WizardShell({
 }: WizardShellProps) {
   const [issuesOpen,setIssuesOpen]=useState(false);
   const [visited,setVisited] = useState<number[]>([0]);
-  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const act = steps[stepIndex]?.id;
   const allocation = system === "vtm_v5" && mode === "guided" && (act === "atributos" || act === "pericias");
   const poster = allocation || system === "vtm_v5" && mode === "guided" && ["identidade", "abraco", "retrato", "predador"].includes(act);
-  const supportsScene = system === "vtm_v5" && mode === "guided" && (act === "cla" || act === "vantagens");
-  const [showFrame, setShowFrame] = useState(false);
-  const immersive = supportsScene && !showFrame;
-  const sceneToggle = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const dossierButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    setShowFrame(false);
-  }, [act, open]);
+    const panel = drawer.current;
+    if (!panel) return;
+    if (previewOpen && !submitting && !panel.open) panel.showModal();
+    else if (!previewOpen || submitting) panel.close();
+  }, [previewOpen, submitting, open]);
   const main = useRef<HTMLElement>(null);
   const previousAct = useRef<{ id: string; index: number } | undefined>(undefined);
   useLayoutEffect(() => {
@@ -138,7 +140,7 @@ export function WizardShell({
     previousAct.current = current ? { id: current, index: stepIndex } : undefined;
     const stage = main.current;
     if (!stage || !previous || !current || previous.id === current) return;
-    setMobilePreviewOpen(false);
+    setPreviewOpen(false);
     stage.scrollTo({ top: 0, behavior: "instant" });
     stage.focus({ preventScroll: true });
     if (poster || stage.closest('[data-fx="off"],[data-street="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -156,23 +158,26 @@ export function WizardShell({
   const previousValues = useRef<Set<Element> | null>(null);
   useLayoutEffect(() => {
     const card = previewCard.current;
-    if (!poster || !card) {
+    if (system !== "vtm_v5" || !card) {
       previousValues.current = null;
       return;
     }
     const values = new Set(card.querySelectorAll(".v5-change, .ticket-stats p + p"));
     if (previousValues.current && street?.active && !card.closest('[data-fx="off"]') &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let changed = false;
       for (const value of values) {
         if (previousValues.current.has(value)) continue;
+        changed = true;
         value.setAttribute("data-flash", "");
         const clear = () => value.removeAttribute("data-flash");
         value.addEventListener("animationend", clear, {once:true});
         value.addEventListener("animationcancel", clear, {once:true});
       }
+      if (changed && !drawer.current?.open) dossierButton.current?.setAttribute("data-flash", "");
     }
     previousValues.current = values;
-  }, [poster, livePreview, street?.active, open]);
+  }, [system, livePreview, street?.active, open]);
   const previewButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!previewPulse || main.current?.closest("[data-poster]") || main.current?.closest('[data-fx="off"],[data-street="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -185,21 +190,29 @@ export function WizardShell({
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]") && !submitting) {
-        if (immersive) {
-          setShowFrame(true);
-          requestAnimationFrame(() => sceneToggle.current?.focus());
-        } else if (presentation === "dialog") onClose();
+      if (event.defaultPrevented || submitting) return;
+      if (drawer.current?.open && event.key === "Escape") {
+        event.preventDefault();
+        setPreviewOpen(false);
+        return;
       }
+      if (document.querySelector("dialog[open]:not(.v5-drawer)") ||
+          main.current?.closest(".ritual-studio")?.querySelector(".hunt-cut, .v5-cut")) return;
+      if (system === "vtm_v5" && event.key.toLowerCase() === "i" && !event.repeat &&
+          !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing &&
+          !(event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable=true]"))) {
+        event.preventDefault();
+        setPreviewOpen(value => !value);
+      } else if (event.key === "Escape" && presentation === "dialog") onClose();
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [open, onClose, submitting, immersive, presentation]);
+  }, [open, onClose, submitting, system, presentation]);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
     if (system==="vtm_v5") setVisited(v=>v.includes(stepIndex)?v:[...v,stepIndex]);
   }, [stepIndex, mode, system]);
-  useEffect(()=>{if(!open) setVisited([0]);},[open]);
+  useEffect(()=>{if(!open) { setVisited([0]); setPreviewOpen(false); }},[open]);
   const [exit, setExit] = useState("");
   useEffect(() => {
     setExit("");
@@ -232,7 +245,7 @@ export function WizardShell({
     : -1;
   const issues = ruleErrors.length ? ruleErrors : warnings;
   function switchScene(run: () => void) {
-    setMobilePreviewOpen(false);
+    setPreviewOpen(false);
     run();
     requestAnimationFrame(() => {
       main.current?.scrollTo(0, 0);
@@ -240,7 +253,7 @@ export function WizardShell({
     });
   }
   function navigate(index: number) {
-    setMobilePreviewOpen(false);
+    setPreviewOpen(false);
     onStepChange(index);
     requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
   }
@@ -252,11 +265,83 @@ export function WizardShell({
     else onSubmit();
   }
   function next() {
-    if (street?.active && guided && (stepIndex < 3 || allocation) && !main.current?.closest('[data-fx="off"],[data-street="off"]')
+    if (street?.active && guided && !last && !nextAction && !main.current?.closest('[data-fx="off"],[data-street="off"]')
         && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setExit(allocation ? "wipe" : ["flatline", "camera", "wipe"][stepIndex]);
+      setExit(["flatline", "camera"][stepIndex] ?? "wipe");
     } else advance();
   }
+  const stepDisabled = (index: number) => submitting || (firstBlockingIndex !== -1 && index > firstBlockingIndex);
+  const card = (
+    <aside ref={previewCard} id={street ? undefined : cardId} className="studio-card" aria-label={cardTitle}>
+      <div className="studio-card-content">
+        <p className="ritual-inscription">{cardTitle}</p>
+        {street && <button type="button" className="v5-dismiss" aria-label="Fechar dossiê"
+          onClick={() => setPreviewOpen(false)}><X size={20}/></button>}
+        {street && presentation === "page" && <span className="studio-draft" role="status">
+          {draftStatus === "saved" ? "Rascunho salvo" : draftStatus === "unavailable" ? "Rascunho indisponível" : ""}
+        </span>}
+        {watermarkSrc && !watermarkIsMask && (
+          <img className="studio-insignia" alt="" src={watermarkSrc} />
+        )}
+        {livePreview}
+        {guided && issues.length > 0 && (
+          <div className="studio-issues">
+            <button type="button" className="ritual-disclose" aria-expanded={issuesOpen} onClick={()=>setIssuesOpen(!issuesOpen)}><ListChecks size={16}/>
+              {issues.length}{" "}
+              {issues.length === 1 ? "pendência" : "pendências"} de criação
+            </button>
+            {issuesOpen && <ul>
+              {issues.map((message, i) => (
+                <li key={i}>{message}</li>
+              ))}
+            </ul>}
+          </div>
+        )}
+        {guided && isStoryteller && onToggleHouseRules && (
+          <label className="studio-house">
+            <input
+              type="checkbox"
+              checked={allowHouseRules}
+              onChange={(e) => onToggleHouseRules(e.target.checked)}
+            />{" "}
+            Regras da Casa
+          </label>
+        )}
+      </div>
+      {guided && (
+        <nav
+          className="studio-checklist"
+          aria-label={
+            system === "vtm_v5" ? "Atos do Abraço" : "Etapas de criação"
+          }
+        >
+          <ol>
+            {steps.map((step, i) => (
+              <li key={step.id} data-visited={system==="vtm_v5" && visited.includes(i) || undefined}
+                data-complete={system==="vtm_v5" && visited.includes(i) && !stepErrors?.[step.id]?.length || undefined}>
+                <button
+                  type="button"
+                  disabled={stepDisabled(i)}
+                  aria-current={stepIndex === i ? "step" : undefined}
+                  aria-label={system === "vtm_v5" && visited.includes(i) ? step.label + (stepErrors?.[step.id]?.length ? ", pendente" : ", concluído") : undefined}
+                  title={stepErrors?.[step.id]?.[0] ?? step.label}
+                  onClick={() => navigate(i)}
+                >
+                  <span>
+                    {street ? scenes[i] : i < stepIndex && !stepErrors?.[step.id]?.length
+                      ? <Check size={14} aria-label="Concluído" />
+                       : (numerals[i] ?? i + 1)}
+                  </span>
+                  {step.label}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      {street && <div className="ticket-barcode">Noite de SP // V5</div>}
+    </aside>
+  );
   return (
     <div
       role={presentation === "dialog" ? "dialog" : undefined}
@@ -269,9 +354,8 @@ export function WizardShell({
       data-leaving={exit || undefined}
       data-presentation={presentation}
       data-act={guided ? act : undefined}
-      data-scene={immersive ? act : undefined}
       className="ritual-studio beyonders-ritual system-surface"
-      data-preview-open={mobilePreviewOpen}
+      data-preview-open={!street && previewOpen}
     >
       {exit && <div ref={cut} aria-hidden="true" className="v5-cut" />}
       {!street && <img
@@ -279,28 +363,29 @@ export function WizardShell({
         alt=""
         src={backdropUrl || "/images/themes/" + background + ".jpg"}
       />}
-      {immersive && <button className="studio-scene-menu" type="button" onClick={() => {
-        setShowFrame(true);
-        requestAnimationFrame(() => sceneToggle.current?.focus());
-      }}><Minimize2 size={16} aria-hidden="true"/> Menu do ato</button>}
-      {immersive && act === "cla" && <button className="studio-scene-action studio-next" type="button"
-        disabled={submitting || nextAction?.disabled}
-        onClick={() => nextAction ? nextAction.run() : navigate(stepIndex + 1)}>
-        {nextAction?.label ?? nextLabel ?? "Próximo ato"}
-      </button>}
       <header className="studio-bar">
         <div className="studio-bar-inner">
           <div>
-            <p className="ritual-inscription">{systemName}</p>
-            <h1>{title}</h1>
+            <p className="ritual-inscription">{street ? "V5 • Ritual" : systemName}</p>
+            <h1>{street ? guided ? steps[stepIndex]?.label : "Criação rápida" : title}</h1>
           </div>
+          {street && guided && <nav className="v5-trail" aria-label="Cenas do Ritual">
+            {steps.map((step, i) => (
+              <button key={step.id} type="button" title={stepErrors?.[step.id]?.[0] ?? step.label}
+                aria-label={scenes[i] + " • " + step.label} aria-current={stepIndex === i ? "step" : undefined}
+                disabled={stepDisabled(i)}
+                onClick={() => navigate(i)}>
+                {scenes[i]}{visited.includes(i) && !stepErrors?.[step.id]?.length && <small>✓</small>}
+              </button>
+            ))}
+          </nav>}
           <div className="studio-controls">
-            {headerAction}
-            {street && <button type="button" className="street-toggle" aria-pressed={street.active} onClick={street.toggle}>Rua Viva</button>}
-            {supportsScene && !immersive && <button ref={sceneToggle} className="studio-exit" type="button" aria-label="Mostrar ato em tela inteira"
-              onClick={() => { setMobilePreviewOpen(false); setShowFrame(false); requestAnimationFrame(() => main.current?.focus()); }}>
-              <Maximize2 size={18} aria-hidden="true"/>
+            {street && guided && <button type="button" className="v5-counter" aria-controls={cardId}
+              aria-expanded={previewOpen} disabled={submitting} onClick={() => setPreviewOpen(true)}>
+              Cena {scenes[stepIndex]} • {stepIndex + 1}/{steps.length}
             </button>}
+            {headerAction}
+            {street && <button type="button" className="street-toggle" data-live aria-pressed={street.active} onClick={street.toggle}>Rua Viva</button>}
             <div className="studio-segments" aria-label="Modo de criação">
               {(["guided", "quick"] as const).map((m) => (
                 <button
@@ -309,7 +394,7 @@ export function WizardShell({
                   aria-pressed={mode === m}
                   disabled={submitting}
                   onClick={() => {
-                    setMobilePreviewOpen(false);
+                    setPreviewOpen(false);
                     onModeChange(m);
                   }}
                 >
@@ -318,12 +403,18 @@ export function WizardShell({
               ))}
             </div>
             {draft && <CreationDraftStatus draft={draft} busy={submitting} />}
-            {presentation === "page" && <span className="studio-draft" role="status">
+            {!street && presentation === "page" && <span className="studio-draft" role="status">
               {draftStatus === "saved" ? "Rascunho salvo" : draftStatus === "unavailable" ? "Rascunho indisponível" : ""}
             </span>}
-            {guided && (
+            {street && <button ref={dossierButton} type="button" className="v5-dossier" aria-keyshortcuts="I"
+              onAnimationEnd={event => event.currentTarget.removeAttribute("data-flash")}
+              aria-controls={cardId} aria-expanded={previewOpen} disabled={submitting}
+              onClick={() => setPreviewOpen(true)}>
+              Dossiê {issues.length > 0 && <b>• {issues.length}</b>} ▸
+            </button>}
+            {!street && guided && (
               <span className="studio-count">
-                {street && "CENA " + scenes[stepIndex] + " • "}{stepIndex + 1} / {steps.length}
+                {stepIndex + 1} / {steps.length}
               </span>
             )}
             <button
@@ -354,70 +445,13 @@ export function WizardShell({
           {privacy && <SheetPrivacy {...privacy} disabled={submitting} />}
           {children}
         </main>
-        <aside ref={previewCard} id={cardId} className="studio-card" aria-label={cardTitle}>
-          <div className="studio-card-content">
-            <p className="ritual-inscription">{cardTitle}</p>
-            {watermarkSrc && !watermarkIsMask && (
-              <img className="studio-insignia" alt="" src={watermarkSrc} />
-            )}
-            {livePreview}
-            {guided && issues.length > 0 && (
-              <div className="studio-issues">
-                <button type="button" className="ritual-disclose" aria-expanded={issuesOpen} onClick={()=>setIssuesOpen(!issuesOpen)}><ListChecks size={16}/>
-                  {issues.length}{" "}
-                  {issues.length === 1 ? "pendência" : "pendências"} de criação
-                </button>
-                {issuesOpen && <ul>
-                  {issues.map((message, i) => (
-                    <li key={i}>{message}</li>
-                  ))}
-                </ul>}
-              </div>
-            )}
-            {guided && isStoryteller && onToggleHouseRules && (
-              <label className="studio-house">
-                <input
-                  type="checkbox"
-                  checked={allowHouseRules}
-                  onChange={(e) => onToggleHouseRules(e.target.checked)}
-                />{" "}
-                Regras da Casa
-              </label>
-            )}
-          </div>
-          {guided && (
-            <nav
-              className="studio-checklist"
-              aria-label={
-                system === "vtm_v5" ? "Atos do Abraço" : "Etapas de criação"
-              }
-            >
-              <ol>
-                {steps.map((step, i) => (
-                  <li key={step.id} data-visited={system==="vtm_v5" && visited.includes(i) || undefined}
-                    data-complete={system==="vtm_v5" && visited.includes(i) && !stepErrors?.[step.id]?.length || undefined}>
-                    <button
-                      type="button"
-                      disabled={submitting || (firstBlockingIndex !== -1 && i > firstBlockingIndex)}
-                      aria-current={stepIndex === i ? "step" : undefined}
-                      aria-label={system === "vtm_v5" && visited.includes(i) ? step.label + (stepErrors?.[step.id]?.length ? ", pendente" : ", concluído") : undefined}
-                      title={stepErrors?.[step.id]?.[0] ?? step.label}
-                      onClick={() => navigate(i)}
-                    >
-                      <span>
-                        {street ? scenes[i] : i < stepIndex && !stepErrors?.[step.id]?.length
-                          ? <Check size={14} aria-label="Concluído" />
-                           : (numerals[i] ?? i + 1)}
-                      </span>
-                      {step.label}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
-          {street && <div className="ticket-barcode">Noite de SP // V5</div>}
-        </aside>
+        {street ? (
+          <dialog ref={drawer} id={cardId} className="v5-drawer" aria-label={cardTitle}
+            onCancel={() => setPreviewOpen(false)}
+            onClick={event => { if (event.target === event.currentTarget) setPreviewOpen(false); }}>
+            {card}
+          </dialog>
+        ) : card}
       </div>
       <footer className="studio-footer" data-dev-indicator={process.env.NODE_ENV === "development" || undefined}>
         {footerStatus}
@@ -426,13 +460,16 @@ export function WizardShell({
             ref={previewButton}
             className="studio-mobile-card"
             type="button"
-            aria-expanded={mobilePreviewOpen}
+            aria-expanded={previewOpen}
             aria-controls={cardId}
-            onClick={() => setMobilePreviewOpen(!mobilePreviewOpen)}
+            onClick={() => setPreviewOpen(!previewOpen)}
           >
-            {mobilePreviewOpen ? "Voltar ao ato" : cardTitle}
+            {previewOpen ? "Voltar ao ato" : cardTitle}
           </button>
           <div className="studio-actions">
+            {street && !currentStepErrors.length && <p className="v5-hint">
+              {guided ? steps[stepIndex]?.label : "Criação rápida"}
+            </p>}
             {currentStepErrors.length > 0 && !(street && nextAction && !nextAction.disabled) && (
               <p
                 role="status"
@@ -450,7 +487,7 @@ export function WizardShell({
                 previousAction ? switchScene(previousAction) : guided && stepIndex > 0 ? navigate(stepIndex - 1) : onClose()
               }
             >
-              {allocation ? "<<< Voltar" : previousAction || (guided && stepIndex > 0) ? "Voltar" : "Cancelar"}
+              {street && guided && stepIndex > 0 ? "◂ Voltar" : previousAction || (guided && stepIndex > 0) ? "Voltar" : "Cancelar"}
             </button>
             <button
               className="studio-next"
@@ -466,8 +503,8 @@ export function WizardShell({
               {submitting
                 ? "Criando…"
                 : guided && !last
-                  ? nextAction?.label ?? nextLabel ?? "Próximo ato"
-                  : submitLabel}
+                  ? nextAction?.label ?? nextLabel ?? (street ? "Próximo ato ▸▸▸" : "Próximo ato")
+                  : street ? submitLabel + " ▸▸▸" : submitLabel}
             </button>
           </div>
         </div>

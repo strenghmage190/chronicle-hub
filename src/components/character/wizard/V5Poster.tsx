@@ -289,7 +289,7 @@ export function usePosterSound() {
     void player.current.play().catch(() => {});
   }, [muted]);
   const muteButton = Object.values(sounds).some(Boolean) &&
-    <button type="button" className="street-toggle" aria-pressed={muted} onClick={() => setMuted(!muted)}>Mute</button>;
+    <button type="button" className="street-toggle v5-mute" aria-pressed={muted} onClick={() => setMuted(!muted)}>Mute</button>;
   return { playV5Sfx, muteButton };
 }
 

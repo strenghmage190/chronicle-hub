@@ -577,3 +577,62 @@
   48% {transform:translateY(-2px)}
   68% {transform:translateY(1px)}
 }
+
+/* Keep the board geometry independent of the playable sheet and expanded modal. */
+.ritual-studio[data-street][data-act="teia"] .studio-main {
+  & > div:has(> .bw) { height: 100%; }
+  & .bw {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 0;
+    background: radial-gradient(ellipse, #130f1633, #0b080dcc), url("/images/v5/scenes/blood-web-map.webp") center/cover;
+  }
+  & .bw header {
+    align-self: center;
+    margin: 10px;
+    padding: 8px;
+    gap: 8px;
+    background: #100b12de;
+    border: var(--v5-hairline);
+    box-shadow: var(--v5-shadow-ink);
+  }
+  & .bw-layout { flex: 1; min-height: 340px; grid-template-columns: minmax(0,1fr) clamp(246px,22vw,330px); }
+  & .bw-map {
+    height: 100%;
+    border: 0;
+    box-shadow: none;
+    background: radial-gradient(ellipse at 50% 48%, #b8863b50, transparent var(--halo)), radial-gradient(ellipse, #0b080d30, #100b12a8);
+  }
+  & .bw-center { border: 1px solid var(--v5-brass); }
+  & .bw-center img { filter: grayscale(1) contrast(1.15); }
+  & .bw aside {
+    max-height: 100%;
+    background: #100b12e0;
+    backdrop-filter: blur(12px);
+    border: var(--v5-hairline);
+    padding: 14px;
+    scrollbar-width: thin;
+  }
+  & .bw-fold { display: none; }
+  & .bw-print {
+    position: absolute; right: 88%; top: 0; width: 34px; height: 42px;
+    object-fit: cover; filter: grayscale(1) contrast(1.15); rotate: -8deg;
+    border: 2px solid var(--v5-paper); border-bottom-width: 6px; pointer-events: none;
+  }
+  & .bw-card:has(.bw-print) { padding-left: 20px; }
+  @media (max-width: 900px) {
+    & .bw-print { display: none; }
+    & .bw-card:has(.bw-print) { padding-left: 0; }
+  }
+  & .bw [data-picked] .bw-thread-base { stroke: #eb6976; filter: drop-shadow(0 0 3px var(--v5-blood-bright)); }
+  & .bw [data-new-thread]:not([data-pillar]) .bw-thread-base { animation: bw-thread-reveal 280ms step-end both, bw-pluck 250ms 280ms both; }
+  @media(max-width: 767px) {
+    & .bw header { margin: 4px; padding: 4px; gap: 4px; }
+    & .bw header > div { gap: 3px; }
+    & .bw-layout { grid-template-columns: 100%; grid-template-rows: minmax(330px,1fr) auto auto; }
+    & .bw-fold { display: block; width: 100%; min-height: 44px; overflow-wrap: anywhere; }
+    & .bw aside { max-height: 48dvh; }
+    & .bw aside[data-folded] { display: none; }
+  }
+}

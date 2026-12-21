@@ -89,11 +89,19 @@ interface Props {
   initialSelection?: string;
   onChooseBackground?: () => void;
   expandable?: boolean;
+  portraits?: Record<string, string>;
   newPillars?: string[];
   playV5Sfx?: PlayV5Sfx;
 }
-export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, avatar, initialSelection = "", onChooseBackground, expandable = false }: Props) {
+export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, name, clan, avatar, initialSelection = "", onChooseBackground, expandable = false }: Props) {
   const [arrivals, setArrivals] = useState(() => newPillars ?? []);
+  const [collapsed, setCollapsed] = useState(!initialSelection);
+  const panelId = useId();
+  function showNode(id: string) {
+    select(id);
+    setCollapsed(false);
+    if (playV5Sfx && !motionOff()) setArrivals(previous => previous.includes(id) ? previous : [...previous, id]);
+  }
   const [expandedModal, setExpandedModal] = useState(false);
   const [active, select] = useState(initialSelection),
     [hover, setHover] = useState(""),
@@ -240,7 +248,7 @@ export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, 
       });
     }
     setLink("");
-    select(id);
+    showNode(id);
     setPage(Math.floor(web.nodes.findIndex((n) => n.id === id) / 8));
   }
   function bounded(x: number, y: number): Point {
@@ -357,7 +365,7 @@ export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, 
       }
     }
     const pillar = !!playV5Sfx && !cross && id.startsWith("source:touchstone:");
-    const arriving = pillar && arrivals.includes(id);
+    const arriving = !cross && arrivals.includes(id);
     const isNew = arriving || (cross && id === newEdge);
     const lit = !!focus && (focus === to || focus === from);
     return (
@@ -365,7 +373,7 @@ export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, 
         key={id}
         opacity={(filter && filter !== type) || (focus && !lit) ? (playV5Sfx ? 0.35 : 0.32) : 1}
         data-pillar={pillar || undefined}
-        data-picked={pillar && hover === id || undefined}
+        data-picked={playV5Sfx && lit || undefined}
         data-new-thread={isNew || undefined}
         onPointerEnter={() => impulse(to, 0, 0, 2.2)}
       >
@@ -469,6 +477,11 @@ export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, 
                 <Maximize2 /> Expandir Mapa
               </button>
             )}
+            {playV5Sfx && change && <button type="button" disabled={!node || !!link || !eligibleTargets.size}
+              title={!node ? "Selecione um vínculo na teia" : "Conectar a outro vínculo"}
+              onClick={() => { if (node) { setCollapsed(false); setLink(node.id); setHover(""); } }}>
+              <Link2/> Criar conexão
+            </button>}
             {change && onChooseBackground && <button type="button" className="btn-ghost-glass" onClick={onChooseBackground}><Plus/> Escolher antecedente</button>}
             {change && (
               <>
@@ -482,11 +495,11 @@ export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, 
                       web.nodes.length + 1,
                     );
                     change({ ...web, nodes: [...web.nodes, n] });
-                    select(n.id);
+                    showNode(n.id);
                     setLink("");
                   }}
                 >
-                  <Plus /> Vínculo livre {web.nodes.length >= 8 && <span className="bw-capacity">8/8</span>}
+                  <Plus /> {playV5Sfx ? "Novo vínculo" : "Vínculo livre"} {web.nodes.length >= 8 && <span className="bw-capacity">8/8</span>}
                 </button>
                 <button
                   type="button"
@@ -508,7 +521,8 @@ export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, 
         )}
       </header>
       <div className="bw-layout">
-        <div className="bw-map" ref={stage}>
+        <div className="bw-map" ref={stage}
+          style={playV5Sfx ? { "--halo": Math.min(48, 12 + 4 * (web.nodes.length + web.crossEdges.length)) + "%" } as CSSProperties : undefined}>
           {["ELÍSIO · CENTRO", "DISTRITO FINANCEIRO", "SUBSOLO & TÚNEIS", "ZONA PORTUÁRIA"].map((d, i) => (
             <small className={"bw-district d" + i} key={d}>
               {d}
@@ -618,6 +632,7 @@ export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, 
                 }}
               >
                 <i />
+                {portraits?.[n.id] && <img className="bw-print" src={portraits[n.id]} alt="" draggable={false}/>}
                 <small>
                   {n.originLabel} · {{ kindred: "Membro", mortal: "Mortal", threat: "Ameaça" }[n.kind]}
                 </small>
@@ -627,7 +642,11 @@ export function BloodWebBoard({ newPillars, playV5Sfx, web, change, name, clan, 
             );
           })}
         </div>
-        <aside className={node ? "is-editing" : undefined}>
+        {playV5Sfx && <button type="button" className="bw-fold" aria-controls={panelId}
+          aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)}>
+          {node ? node.name || "Editar vínculo" : "Vínculos da noite"} {collapsed ? "▸" : "▾"}
+        </button>}
+        <aside id={panelId} data-folded={playV5Sfx && collapsed || undefined} className={node ? "is-editing" : undefined}>
           {web.nodes.length > 8 && (
             <div className="bw-choices">
               {Array.from({ length: Math.ceil(web.nodes.length / 8) }, (_, i) => (

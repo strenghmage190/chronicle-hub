@@ -660,3 +660,51 @@
 .ritual-belongings .pact-dots button { display:flex; align-items:center; justify-content:space-between; gap:.65rem; min-height:44px; text-align:start; }
 .ritual-belongings .pact-dots small { text-align:end; }
 .ritual-belongings .pact-dots button[aria-pressed=true] { background:var(--bg-surface); border-inline-start:4px solid currentColor; }
+
+.ritual-studio[data-street][data-act="humanidade"] {
+  & .sanctuary { background: transparent; border: 0; padding: 0; }
+  & .sanctuary-wall {
+    padding-block: clamp(20px,4dvh,50px);
+    background: radial-gradient(ellipse,#b8863b42,transparent 70%),linear-gradient(#190f10a8,#120c0ed9),url("/images/v5/factions/nocturnal-table.webp") center/cover;
+    border: var(--v5-hairline);
+  }
+  & .sanctuary-photo::before {
+    width: 38%; left: 31%; height: 15px; top: -7px; border-radius: 0;
+    rotate: -4deg; background: var(--v5-grain),#191419ec;
+  }
+  & .sanctuary-photo img { background: var(--v5-grain), #211920; max-height: clamp(150px,28dvh,340px); filter: grayscale(1) contrast(1.12); }
+  & .sanctuary-photo { background: var(--v5-grain), var(--v5-paper); }
+  & .sanctuary-editor {
+    position: relative; padding: clamp(12px,2vw,28px); gap: 16px;
+    margin-top: 20px; border-top: 1px solid var(--v5-brass);
+  }
+  & .sanctuary-editor::before {
+    content: ""; position: absolute; left: 50%; bottom: 100%; height: 32px; width: 1px; background: var(--v5-blood-bright);
+  }
+  & .sanctuary-editor :is(input:not([type="radio"]),textarea) {
+    min-height: 44px; background: var(--v5-night-bg); color: var(--v5-type); border: 1px solid #987844;
+  }
+}
+.ritual-studio[data-street] .v5-finale {
+  width: 100%; height: 100dvh; max-width: none; max-height: none;
+  padding: 0; border: 0; background: transparent; cursor: pointer;
+  --stripe: var(--v5-blood);
+  &[data-clan="Nosferatu"] { --stripe: #07110a; --v5-brass-soft: var(--v5-schreck); }
+  & .vitae-awakening { overflow: auto; background: var(--v5-grain), #0b080df5; }
+  & .vitae-awakening::before {
+    content: ""; position: absolute; inset: 26% -20%;
+    transform: rotate(-9deg); background: var(--v5-grain), var(--stripe);
+    border-block: 1px solid var(--v5-brass-soft); animation: v5-strike 220ms cubic-bezier(.22,1,.36,1) both;
+  }
+  & .vitae-awakening-caption { width: 94vw; max-width: 94vw; color: var(--v5-type); }
+  & .ticket-id .poster-art { width: min(60vw,28dvh); height: min(55vw,26dvh); rotate: -5deg; border: 6px solid var(--v5-paper); }
+  & .ritual-inscription { font: 400 clamp(20px,4vw,52px) var(--ritual-title); color: var(--v5-type); text-transform: uppercase; }
+  & strong { font: 400 clamp(30px,min(8vw,10dvh),100px)/1.1 var(--ritual-title); text-transform: uppercase; text-wrap: balance; }
+  &[data-clan="Nosferatu"] .ritual-inscription { color: var(--v5-schreck); }
+  & span {
+    text-transform: uppercase; padding: 6px 12px; border: 1px solid; background: var(--v5-night-bg);
+    color: var(--v5-brass-soft); rotate: -4deg; animation: v5-strike 160ms 300ms cubic-bezier(.34,1.56,.64,1) both;
+  }
+  & button { min-height: 44px; color: var(--v5-type); }
+}
+@keyframes v5-strike { from { scale: 1.65; opacity: 0; } }

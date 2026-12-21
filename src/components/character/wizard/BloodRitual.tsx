@@ -5,6 +5,7 @@ import { Fingerprint, Grid2X2, X } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import type { Touchstone } from "@/lib/v5/types";
+import { PosterArt } from "./V5Poster";
 import "./blood-ritual.css";
 import "./clan-altar.css";
 
@@ -65,7 +66,15 @@ const fragments = [
   "44% 42%,68% 100%,31% 100%", "100% 65%,100% 100%,68% 100%",
 ];
 
-export function AwakeningVeil({ clan, name }: { clan: string; name: string }) {
+export function AwakeningVeil({ clan, name, avatar, onSkip }: {
+  clan: string; name: string; avatar: string | null; onSkip: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
   const overlay = useRef<HTMLDivElement>(null);
   const crest = useRef<HTMLDivElement>(null);
   const [threads, setThreads] = useState<string[]>([]);
@@ -86,17 +95,21 @@ export function AwakeningVeil({ clan, name }: { clan: string; name: string }) {
     }));
   }, []);
   return (
+    <dialog ref={dialog} className="v5-finale" data-clan={clan} aria-label="O sangue despertou"
+      onCancel={onSkip} onClick={onSkip}>
     <div ref={overlay} className="vitae-awakening" role="status">
       <svg className="vitae-awakening-threads" aria-hidden="true">
         {threads.map((path, i) => <path key={i} d={path} pathLength="1"/>)}
       </svg>
       <div className="vitae-awakening-caption">
-        <div ref={crest}><ClanSigil name={clan}/></div>
-        <p className="ritual-inscription">O Despertar</p>
+        <div ref={crest} className="ticket-id"><PosterArt avatar={avatar} xerox name={name}/></div>
+        <p className="ritual-inscription">O sangue despertou</p>
         <strong>{name}</strong>
-        <span>Abrindo a ficha…</span>
+        <span>{clan} · Abraço confirmado</span>
+        <button type="button">Abrir ficha ▸</button>
       </div>
     </div>
+    </dialog>
   );
 }
 
@@ -197,6 +210,11 @@ const bondVows:Record<string,string[]> = {
   Mentoria:["Ensinar sem exigir obediência","Reconhecer meus erros diante de quem aprende","Guardar o conhecimento para a próxima geração"],
   Amor:["Respeitar a liberdade de quem amo","Nunca usar o sangue para prender alguém","Dizer a verdade mesmo diante da perda"],
 };
+export function pillarPortrait(anchor: Touchstone, index: number) {
+  const row = Math.max(0, Object.keys(bondVows).indexOf(anchor.bond ?? "Família"));
+  return `/images/v5/mortals/pilar-${row * 3 + index % 3 + 1}.webp`;
+}
+
 export function HumanitySanctuary({
   anchors,
   onChange,
@@ -239,7 +257,7 @@ export function HumanitySanctuary({
                 select(anchor.id);
               }}
             >
-              <img alt="" src={`/images/v5/mortals/pilar-${Math.max(0,Object.keys(bondVows).indexOf(anchor.bond ?? "Família"))*3+i%3+1}.webp`} />
+              <img alt="" src={pillarPortrait(anchor, i)} fetchPriority="high" />
               <small>Pilar {roman[i]}</small>
               <strong>{anchor.name.trim() || "Sem nome"}</strong>
               <span className="sanctuary-photo-status" data-state={complete ? "complete" : pending ? "pending" : "optional"}>

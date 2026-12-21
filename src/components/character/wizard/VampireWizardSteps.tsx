@@ -103,7 +103,7 @@ const essentials = [
   ["Comunicação & Máscara", "Celular descartável", "Documentos falsos", "Rádio de bolso"],
   ["Relíquia da Vida Mortal", "Fotografia antiga", "Aliança", "Carta dobrada"],
 ];
-import { AwakeningVeil, ClanAltar, clanStyle, HumanitySanctuary, roman } from "./BloodRitual";
+import { AwakeningVeil, ClanAltar, clanStyle, HumanitySanctuary, pillarPortrait, roman } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -239,6 +239,7 @@ export function VampireWizardSteps({
   const [humanityChange, setHumanityChange] = useState(0);
   const [effigyPulse, setEffigyPulse] = useState(0);
   const [awakening, setAwakening] = useState(false);
+  const skipAwakening = useRef<(() => void) | null>(null);
   const submitLock = useRef(false);
   useEffect(() => {
     if (!consecrating) return;
@@ -1159,9 +1160,21 @@ export function VampireWizardSteps({
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
           },
         });
-        setAwakening(true);
-        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          await new Promise<void>(resolve => window.setTimeout(resolve, 640));
+        // Only the presentation is skippable. The write has already succeeded.
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+        if (street && !reduced.matches && document.querySelector('.ritual-studio[data-street="on"]:not([data-fx="off"] *)')) {
+          await new Promise<void>(resolve => {
+            const finish = () => {
+              window.clearTimeout(timer);
+              reduced.removeEventListener("change", finish);
+              skipAwakening.current = null;
+              resolve();
+            };
+            const timer = window.setTimeout(finish, 1200);
+            reduced.addEventListener("change", finish);
+            skipAwakening.current = finish;
+            setAwakening(true);
+          });
         }
         finishCreation(id, true);
       } else {
@@ -1824,7 +1837,8 @@ export function VampireWizardSteps({
       livePreview={vampireLivePreview}
       previewPulse={effigyPulse}
     >
-      {awakening && <AwakeningVeil clan={clan} name={name.trim()}/>}
+      {awakening && <AwakeningVeil clan={clan} name={name.trim()} avatar={avatarUrl}
+        onSkip={() => skipAwakening.current?.()}/>}
       {mode === "quick" ? (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -2094,7 +2108,8 @@ export function VampireWizardSteps({
           </div>
         ) : step===6 ? (
           <div className="space-y-4">
-            <BloodWebBoard web={bloodWeb} newPillars={newPillars} playV5Sfx={playV5Sfx} change={setSavedWeb} name={name} clan={clan} avatar={avatarUrl}
+            <BloodWebBoard web={bloodWeb}
+              portraits={Object.fromEntries(v5Touchstones.map((anchor, i) => ["source:touchstone:" + anchor.id, pillarPortrait(anchor, i)]))} newPillars={newPillars} playV5Sfx={playV5Sfx} change={setSavedWeb} name={name} clan={clan} avatar={avatarUrl}
               initialSelection={webSelection} onChooseBackground={()=>{setPurchaseTab("compras");setStep(5);}}/>
           </div>
         ) : (

@@ -26,29 +26,29 @@
   min-height: 44px;
   padding: 10px 9px 6px;
   margin: 5px 0 9px;
-  border: 2px solid var(--v5-ink);
+  border: 1px solid var(--v5-ink);
   border-radius: 0;
-  box-shadow: 3px 3px var(--v5-ink);
+  box-shadow: var(--v5-shadow-ink);
   font:
     16px/1.5 var(--font-typewriter),
     monospace;
   background:
     linear-gradient(transparent 22px, #35223e32 23px) 0 6px/100% 24px,
-    #fffaed;
+    #eae2d3;
   color: #070709;
 }
 .ritual-studio[data-street]
   .studio-main
   :is(.mortal-dossier, .echo-paper, .mortal-lineage)
   .input-dark::placeholder {
-  color: #5c515b;
+  color: #483842;
 }
 [data-street] :is(.mortal-dossier, .echo-paper, .mortal-lineage) button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 2px solid var(--v5-ink);
+  border: 1px solid var(--v5-ink);
   padding: 7px 10px;
   background: var(--v5-paper);
   color: var(--v5-ink);
@@ -65,7 +65,7 @@
   button:is(:hover:not(:disabled), [aria-pressed="true"], [aria-selected="true"]) {
   background: var(--v5-ink);
   color: var(--v5-amber);
-  box-shadow: 3px 3px var(--v5-red);
+  box-shadow: var(--v5-shadow-ink);
   translate: -1px -1px;
 }
 [data-street] :is(.mortal-dossier, .echo-paper, .mortal-lineage, .hunt-archive, .studio-card) :focus-visible {
@@ -86,17 +86,17 @@
 [data-street] :is(.station-paper, .echo-paper, .photo-desk figure, .mortal-motivation) {
   background: var(--stock);
   color: var(--v5-ink);
-  border: 3px solid;
+  border: 1px solid;
   box-shadow: var(--v5-shadow-ink);
   padding: 22px;
   rotate: -0.5deg;
 }
 [data-street] .station {
-  min-height: calc(100dvh - 250px);
+  min-height: 100%;
   align-content: center;
   padding: clamp(90px, 15vh, 175px) 12% 55px;
   overflow: hidden;
-  background: linear-gradient(#190a3180, #57155f75 60%, #100820);
+  background: linear-gradient(#140f1680, #5c1d3a50 60%, #0b080d);
 }
 .street-sky,
 .street-sky::before,
@@ -113,8 +113,8 @@
   z-index: -1;
   background:
     var(--v5-station) center/cover no-repeat,
-    radial-gradient(circle at 72% 29%, #ffb800 0 11%, transparent 11.2%),
-    linear-gradient(160deg, #150929, #6522ad 48%, #ff2e88 81%, #ffb800);
+    var(--v5-grain), radial-gradient(ellipse at 72% 29%, #b8863b65, transparent 39%),
+    linear-gradient(160deg, #0b080d, #1a3c4a 48%, #5c1d3a 81%, #7a1220);
 }
 .street-sky::before {
   content: "";
@@ -132,7 +132,7 @@
     linear-gradient(90deg, transparent 70%, #0e091a 70%) 0 0/14px 100%,
     linear-gradient(#100720 74%, transparent 74%) 0 0/100% 23px,
     #341635;
-  box-shadow: inset 4px 0 #ff2e8880;
+  box-shadow: inset 4px 0 #b8863b80;
   position: relative;
 }
 .buildings i:nth-child(odd) {
@@ -150,7 +150,7 @@
   box-shadow:
     14px 0 var(--v5-amber),
     0 46px var(--v5-amber),
-    28px 69px #ff2e88;
+    28px 69px #b8863b;
   animation: v5-window 4.4s infinite alternate;
 }
 .buildings i:nth-child(4n)::after {
@@ -180,7 +180,7 @@
   writing-mode: vertical-rl;
   text-orientation: upright;
   color: var(--v5-pink);
-  border: 3px solid currentColor;
+  border: 1px solid currentColor;
   box-shadow: 0 0 15px currentColor;
   background: var(--v5-night-bg);
   animation: v5-neon 4.7s steps(1) infinite;
@@ -256,7 +256,7 @@
 [data-street] .station-paper h2 {
   font-size: clamp(29px, 3.6vw, 49px);
   letter-spacing: -0.02em;
-  text-shadow: 2px 2px var(--v5-amber);
+  text-shadow: none;
 }
 [data-street] .station-paper legend {
   font:
@@ -279,7 +279,7 @@
   fill: none;
 }
 .station-paper footer strong {
-  border: 3px double;
+  border: 1px solid;
   padding: 6px;
   color: var(--v5-red-deep);
   text-transform: uppercase;
@@ -330,13 +330,13 @@
 }
 .embrace-scene .street-sky {
   background:
-    radial-gradient(circle at 74% 54%, #ffb800 0 7%, transparent 7.2%),
-    linear-gradient(130deg, #1a0a12, #e0112b 68%, #ffb800);
+    var(--v5-grain), radial-gradient(ellipse at 74% 54%, #d4a96240, transparent 45%),
+    linear-gradient(130deg, #1a0a12, var(--v5-blood) 68%, #2e1022);
   animation: v5-glow 4.5s infinite alternate;
 }
 [data-street] .embrace-scene h2 {
   font-size: clamp(35px, 4vw, 60px);
-  text-shadow: 4px 4px black;
+  text-shadow: 0 2px 9px #0009;
   margin: 0;
 }
 .echo-paper {
@@ -384,7 +384,7 @@
 [data-street] :is(.mortal-lineage, .mortal-age, .impulses > div:first-child) {
   padding: 15px;
   background: var(--v5-night-surface);
-  border: 3px solid black;
+  border: 1px solid black;
   box-shadow: var(--v5-shadow-ink);
   color: var(--v5-paper);
   animation: v5-slide 0.18s 90ms both;
@@ -404,7 +404,7 @@
   margin-top: 12px;
 }
 [data-street] .mortal-feelings button:first-child {
-  background: var(--v5-schreck);
+  background: var(--v5-brass-soft);
   color: black;
 }
 [data-street] .mortal-feelings button:nth-child(2) {
@@ -450,7 +450,7 @@
 }
 [data-street] .mortal-shields button[aria-pressed="true"] {
   outline: 3px solid var(--v5-cyan);
-  box-shadow: 4px 4px var(--v5-ink);
+  box-shadow: var(--v5-shadow-ink);
 }
 .mortal-shields b {
   grid-area: 1/2;
@@ -483,7 +483,7 @@
   max-height: 88dvh;
   overflow: auto;
   background: var(--stock);
-  border: 3px solid black;
+  border: 1px solid black;
   color: black;
   box-shadow: var(--v5-shadow-red);
   padding: 0;
@@ -499,7 +499,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  border-bottom: 3px solid;
+  border-bottom: 1px solid;
   font:
     400 26px Anton,
     sans-serif;
@@ -524,8 +524,8 @@
 }
 .v5-modal[data-variant="schrecknet"] {
   background: #090c10;
-  color: var(--v5-schreck);
-  box-shadow: 6px 6px var(--v5-schreck);
+  color: var(--v5-brass-soft);
+  box-shadow: var(--v5-shadow-ink);
 }
 .mortal-sire-suggestions {
   padding: 0;
@@ -539,23 +539,25 @@
 }
 .mortal-sire-suggestions small {
   background: black;
-  color: var(--v5-schreck);
+  color: var(--v5-brass-soft);
   padding: 5px;
   text-transform: uppercase;
 }
 [data-street] .v5-modal .mortal-sire-suggestions button:hover {
   translate: -2px -2px;
-  box-shadow: 4px 4px var(--v5-schreck);
+  box-shadow: var(--v5-shadow-ink);
 }
 [data-street] .darkroom {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  background: linear-gradient(145deg, #1a0a12, #160d2b);
+  padding-inline: max(24px, (100% - 1440px)/2);
+  min-height: 100%;
+  background: linear-gradient(145deg, #1a0a12, #0e232c);
 }
 .darkroom::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at top, red, transparent 75%);
+  background: radial-gradient(ellipse at top, var(--v5-blood), transparent 75%);
   opacity: 0.2;
   animation: v5-lamp-red 3s alternate infinite;
   pointer-events: none;
@@ -649,7 +651,7 @@
 [data-street] .mortal-library button {
   display: grid;
   rotate: -2deg;
-  box-shadow: 4px 4px black;
+  box-shadow: var(--v5-shadow-ink);
 }
 .mortal-library img {
   width: 100%;
@@ -705,13 +707,13 @@
 @keyframes v5-glitch {
   96% {
     text-shadow:
-      5px 0 red,
-      -5px 0 cyan;
+      5px 0 var(--v5-blood-bright),
+      -5px 0 var(--v5-slate-bright);
   }
   97% {
     text-shadow:
-      -3px 0 red,
-      3px 0 cyan;
+      -3px 0 var(--v5-blood-bright),
+      3px 0 var(--v5-slate-bright);
   }
   98% {
     text-shadow: none;
@@ -828,7 +830,7 @@
   inset: 0;
   pointer-events: none;
   clip-path: polygon(42% 0, 50% 0, 82% 100%, 15% 100%);
-  background: linear-gradient(#ffcb6525, #ffb80000);
+  background: linear-gradient(#ffcb6525, #b8863b00);
   animation: v5-lamp 7s steps(1) infinite;
 }
 @keyframes v5-lamp {
@@ -842,7 +844,7 @@
 @media (max-width: 600px) {
   [data-street] .embrace-scene,
   .ritual-studio[data-street] .mortal-dossier.darkroom {
-    padding-inline: 6px;
+    padding-inline: 18px;
   }
   [data-street] .echo-paper {
     padding: 15px;

@@ -27,7 +27,7 @@
   --v5-pink: #ce8ba7;
   --v5-violet: var(--v5-wine);
   --v5-cyan: #98becc;
-  --v5-schreck: #94be95;
+  --v5-schreck: #39ff14;
   --v5-shadow-red: 0 3px 9px #40071070;
   --v5-shadow-amber: 0 3px 9px #50330d60;
   --v5-shadow-pink: 0 3px 9px #40092170;
@@ -107,20 +107,20 @@
   display: none;
 }
 .ritual-studio[data-street][data-edition="vtm_v5"] .studio-card {
-  background: var(--v5-grain), linear-gradient(105deg, #c3b59e, var(--v5-paper-warm) 36%, #c8baa4);
+  background: var(--v5-grain), #120d14;
   border: var(--v5-hairline);
   border-left: 2px solid var(--v5-blood-bright);
   border-radius: 2px;
   box-shadow: var(--v5-shadow-ink);
   overflow: auto;
   scrollbar-width: thin;
-  color: var(--v5-ink);
+  color: var(--v5-paper);
   font:
     500 13px "Oswald Variable",
     sans-serif;
-  --text-muted: #4a423c;
-  --text-secondary: #2b2630;
-  --text-primary: #070709;
+  --text-muted: var(--v5-paper-muted);
+  --text-secondary: var(--v5-paper);
+  --text-primary: var(--v5-type);
 }
 [data-street] .studio-card :is(.studio-card-content, .studio-checklist) {
   overflow: visible;
@@ -178,7 +178,7 @@
   font:
     16px var(--font-typewriter),
     monospace;
-  color: #2b2630;
+  color: var(--v5-paper-muted);
 }
 .ticket-clan {
   padding: 1px 9px;
@@ -188,7 +188,7 @@
 .poster-art {
   height: 140px;
   overflow: hidden;
-  background: #120b10;
+  background: #120c12;
   border: var(--v5-hairline);
 }
 .ticket-id .poster-art {
@@ -211,7 +211,7 @@
   place-items: center;
   isolation: isolate;
   background: radial-gradient(ellipse at 68% 74%, #6d39483d, transparent 58%),
-    radial-gradient(ellipse at 17% 46%, #60404840, transparent 42%), #120b10;
+    radial-gradient(ellipse at 17% 46%, #60404840, transparent 42%), #120c12;
   font: 400 36px/1 var(--ritual-title);
   color: var(--v5-paper);
   letter-spacing: .06em;
@@ -278,8 +278,8 @@
     .text-amber-100
   ) {
   background: transparent;
-  color: var(--v5-ink);
-  border-color: #4a423c;
+  color: var(--v5-paper);
+  border-color: #59424a;
 }
 [data-street] .studio-card .studio-checklist li {
   border: 0;
@@ -289,7 +289,7 @@
   display: none;
 }
 [data-street] .studio-checklist button {
-  color: #4a423c;
+  color: var(--v5-paper);
   font:
     500 14px "Oswald Variable",
     sans-serif;
@@ -383,9 +383,8 @@
   background: white;
   animation: v5-camera 0.16s;
 }
-[data-street="on"]:not([data-poster]) :is(.v5-change, .ticket-stats p + p) {
-  animation: v5-pop 0.42s ease-out;
-}
+[data-street="on"] .v5-dossier[data-flash] { animation: v5-notice 400ms ease-out; }
+@keyframes v5-notice { from { color: white; background-color: var(--v5-blood-bright); } }
 [data-street="off"] *,
 [data-street="off"] *::before,
 [data-street="off"] *::after,
@@ -586,7 +585,7 @@
 }
 
 /* Motion specific to the four poster scenes. */
-[data-poster] [data-flash] {
+[data-street] .studio-card [data-flash] {
   animation: v5-ticket 400ms ease-out;
 }
 @keyframes v5-ticket {
