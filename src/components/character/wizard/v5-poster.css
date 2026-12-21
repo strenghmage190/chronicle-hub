@@ -1,33 +1,47 @@
 .ritual-studio[data-street] {
-  --v5-night-bg: #0e091a;
-  --v5-night-surface: #160d2b;
-  --v5-night-alt: #0b1a20;
-  --v5-night-blood: #1a0a12;
-  --v5-paper: #f3e8d2;
-  --v5-paper-warm: #ede0c4;
-  --v5-ink: #070709;
-  --v5-red: #e0112b;
-  --v5-red-deep: #a60d20;
-  --v5-amber: #ffb800;
-  --v5-pink: #ff2e88;
-  --v5-violet: #5b21b6;
-  --v5-cyan: #00e5ff;
-  --v5-schreck: #39ff14;
-  --v5-shadow-ink: 6px 6px 0 #070709;
-  --v5-shadow-red: 7px 7px 0 #e0112b;
-  --v5-shadow-amber: 6px 6px 0 #ffb800;
-  --v5-shadow-pink: 6px 6px 0 #ff2e88;
-  --v5-shadow-cyan: 6px 6px 0 #00e5ff;
+  --v5-night-bg: #0b080d;
+  --v5-night-surface: #140f16;
+  --v5-night-alt: #0e232c;
+  --v5-night-blood: #3a0b14;
+  --v5-night-wine: #2e1022;
+  --v5-paper: #d6cbb8;
+  --v5-paper-muted: #b8ad9b;
+  --v5-paper-warm: #cfc5b2;
+  --v5-type: #eae2d3;
+  --v5-ink: #0a080b;
+  --v5-blood: #7a1220;
+  --v5-blood-bright: #b81d30;
+  --v5-wine: #5c1d3a;
+  --v5-wine-bright: #96365e;
+  --v5-slate: #1a3c4a;
+  --v5-slate-bright: #4d8da3;
+  --v5-brass: #b8863b;
+  --v5-brass-soft: #d4a962;
+  --v5-hairline: 1px solid rgb(214 203 184 / 18%);
+  --v5-shadow-ink: 0 4px 12px #06030770;
+  --v5-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='148' height='148'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.19' filter='url(%23n)' d='M0 0h148v148H0z'/%3E%3C/svg%3E");
+  /* Names still used on the earlier scenes and in the transition layers. */
+  --v5-red: var(--v5-blood-bright);
+  --v5-red-deep: var(--v5-blood);
+  --v5-amber: var(--v5-brass-soft);
+  --v5-pink: #ce8ba7;
+  --v5-violet: var(--v5-wine);
+  --v5-cyan: #98becc;
+  --v5-schreck: #94be95;
+  --v5-shadow-red: 0 3px 9px #40071070;
+  --v5-shadow-amber: 0 3px 9px #50330d60;
+  --v5-shadow-pink: 0 3px 9px #40092170;
+  --v5-shadow-cyan: 0 3px 9px #09253070;
   --ritual-title: Anton, sans-serif;
   --ritual-heading: "Oswald Variable", sans-serif;
   --ritual-control: "Oswald Variable", sans-serif;
   --ritual-prose: var(--font-typewriter), monospace;
   --dots: radial-gradient(#07070915 1px, transparent 1px) 0 0/6px 6px;
-  --stock: var(--v5-stock) center/cover, var(--dots), var(--v5-paper);
+  --stock: var(--v5-stock) center/cover, var(--v5-grain), var(--v5-paper);
   background:
-    radial-gradient(ellipse at top left, #ff2e8824, transparent 55%),
-    radial-gradient(ellipse at bottom right, #703aff38, transparent 55%),
-    radial-gradient(#ffffff09 1px, transparent 1px) 0 0/6px 6px,
+    radial-gradient(ellipse at top left, #7a122045, transparent 55%),
+    radial-gradient(ellipse at bottom right, #1a3c4a38, transparent 55%),
+    var(--v5-grain),
     var(--v5-night-bg);
 }
 .ritual-studio[data-street]::before,
@@ -38,7 +52,7 @@
   background: none;
 }
 .ritual-studio[data-street] :is(.studio-bar, .studio-footer) {
-  background: #0e091af5;
+  background: #0b080df5;
   color: var(--v5-paper);
   font:
     600 15px "Oswald Variable",
@@ -61,7 +75,7 @@
 }
 [data-street] .street-toggle {
   padding: 0.4rem 0.65rem;
-  border: 2px solid currentColor;
+  border: 1px solid currentColor;
 }
 [data-street] .street-toggle[aria-pressed="true"] {
   color: var(--v5-schreck);
@@ -92,11 +106,12 @@
 [data-street] .studio-main:has(.mortal-dossier, .hunt-archive) .studio-heading {
   display: none;
 }
-.ritual-studio[data-street] .studio-card {
-  background: var(--stock);
-  border: 3px solid var(--v5-ink);
-  border-radius: 0;
-  box-shadow: 7px 7px 0 var(--clan-accent, var(--v5-red));
+.ritual-studio[data-street][data-edition="vtm_v5"] .studio-card {
+  background: var(--v5-grain), linear-gradient(105deg, #c3b59e, var(--v5-paper-warm) 36%, #c8baa4);
+  border: var(--v5-hairline);
+  border-left: 2px solid var(--v5-blood-bright);
+  border-radius: 2px;
+  box-shadow: var(--v5-shadow-ink);
   overflow: auto;
   scrollbar-width: thin;
   color: var(--v5-ink);
@@ -115,7 +130,7 @@
 [data-street] .studio-card-content > .ritual-inscription {
   position: relative;
   margin: 0 -10px;
-  background: var(--v5-red);
+  background: #130e14;
   color: var(--v5-paper);
   font:
     400 23px Anton,
@@ -123,8 +138,8 @@
   padding: 7px 22px;
   text-transform: uppercase;
 }
-[data-street] :is(.taped, .studio-card-content > .ritual-inscription)::before,
-[data-street] :is(.taped, .studio-card-content > .ritual-inscription)::after {
+[data-street] .taped::before,
+[data-street] .taped::after {
   content: "";
   position: absolute;
   top: -6px;
@@ -140,14 +155,10 @@
   pointer-events: none;
   z-index: 1;
 }
-[data-street] :is(.taped, .studio-card-content > .ritual-inscription)::after {
+[data-street] .taped::after {
   left: auto;
   right: -10px;
   rotate: 23deg;
-}
-[data-street] .studio-card-content > .ritual-inscription::before,
-[data-street] .studio-card-content > .ritual-inscription::after {
-  top: 4px;
 }
 .ticket-id {
   font:
@@ -177,12 +188,43 @@
 .poster-art {
   height: 140px;
   overflow: hidden;
-  background: var(--v5-amber);
-  border: 3px solid var(--v5-ink);
+  background: #120b10;
+  border: var(--v5-hairline);
 }
 .ticket-id .poster-art {
   margin: 0 -10px;
-  border-inline: none;
+  position: relative;
+  border: 6px solid #130e14;
+  border-top: 0;
+  box-shadow: 0 2px 5px #120b1040;
+}
+.ticket-id .poster-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--v5-grain), radial-gradient(ellipse, transparent 40%, #08050999);
+}
+.ticket-eclipse {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 68% 74%, #6d39483d, transparent 58%),
+    radial-gradient(ellipse at 17% 46%, #60404840, transparent 42%), #120b10;
+  font: 400 36px/1 var(--ritual-title);
+  color: var(--v5-paper);
+  letter-spacing: .06em;
+}
+.ticket-eclipse::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 100px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 55% 42%, #100a0e 47%, #1e1318 65%, var(--v5-blood) 69%, #321019);
+  box-shadow: -4px 5px 22px #7a122075;
 }
 .poster-art :is(img, svg, .negative, .radio-moon) {
   width: 100%;
@@ -192,16 +234,7 @@
 }
 .radio-moon {
   color: var(--v5-ink);
-  background:
-    var(--v5-bat) center/contain no-repeat,
-    radial-gradient(#07070945 1px, transparent 1px) 0 0/4px 4px,
-    linear-gradient(-18deg, #e0112b 21%, transparent 21% 75%, #e0112b 75%);
-}
-.radio-moon[data-moth="true"] {
-  background:
-    var(--v5-moth) center/contain no-repeat,
-    radial-gradient(#07070945 1px, transparent 1px) 0 0/5px 5px,
-    conic-gradient(from 20deg, #ffb800, #f3e8d2, #ffb800);
+  background: var(--v5-moth) center/contain no-repeat, var(--v5-grain), var(--v5-paper-warm);
 }
 .poster-art[data-xerox="true"] img {
   filter: grayscale(1) contrast(1.35);
@@ -222,7 +255,7 @@
     sans-serif;
 }
 [data-street] .ticket-stats p + p {
-  color: #ff5264;
+  color: #e38888;
   font:
     800 20px var(--font-jetbrains),
     monospace;
@@ -340,7 +373,7 @@
   position: absolute;
   inset: 0 -30%;
   z-index: var(--z-modal);
-  background: linear-gradient(90deg, #070709 78%, #e0112b 78%);
+  background: linear-gradient(90deg, var(--v5-ink) 78%, var(--v5-blood-bright) 78%);
   animation: v5-cut 0.24s both;
 }
 [data-leaving="flatline"] .v5-cut {
@@ -427,8 +460,8 @@
   color: var(--v5-schreck);
 }
 [data-street] .studio-card-content .ticket-clan[data-clan="Toreador"] {
-  background: var(--v5-pink);
-  color: black;
+  background: var(--v5-wine);
+  color: var(--v5-type);
 }
 [data-street] .studio-card-content .ticket-id details {
   cursor: pointer;
@@ -490,7 +523,7 @@
   rotate: none;
 }
 [data-street] .studio-card .studio-checklist button[aria-current] {
-  box-shadow: -4px 0 0 black;
+  box-shadow: inset 2px 0 var(--v5-brass-soft);
 }
 [data-street] .studio-controls .street-toggle {
   min-height: 44px;
@@ -527,8 +560,8 @@
   .studio-card
   .ticket-id
   .ticket-clan:not([data-clan="Nosferatu"], [data-clan="Brujah"], [data-clan="Toreador"]) {
-  background: color-mix(in srgb, var(--clan-accent) 68%, white);
-  color: black;
+  background: var(--v5-night-surface);
+  color: var(--v5-type);
 }
 [data-street="off"] .street-sky > i,
 [data-fx="off"] .street-sky > i {
@@ -598,7 +631,7 @@
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   [data-poster][data-street="on"] .studio-next:enabled:hover {
     translate: -3px -3px;
-    filter: drop-shadow(4px 4px 0 var(--v5-ink));
+    filter: drop-shadow(0 2px 4px #0007);
   }
   [data-poster][data-street="on"] .studio-next:enabled:active {
     translate: 3px 3px;
@@ -646,4 +679,18 @@
     }
     & .photo-desk .poster-art::after { display: none; }
   }
+}
+
+/* The map, pins and photos keep their layout and their own motion. */
+.ritual-studio[data-street]:is([data-act="teia"],[data-act="humanidade"]) {
+  & .studio-heading h2 {color:var(--v5-type);font-family:var(--ritual-title)}
+  & :is(.bw,.blood-tension,.sanctuary-editor) {color:var(--v5-paper);font-family:var(--ritual-heading)}
+  & :is(.bw,.sanctuary-editor) {background:var(--v5-night-surface);border:var(--v5-hairline)}
+  & .bw button:is(:hover,[aria-pressed=true]) {border-color:var(--v5-brass)}
+  & .bw [data-pillar][data-picked] .bw-thread-base {stroke:#df6070;filter:drop-shadow(0 0 3px var(--v5-blood-bright))}
+  & .sanctuary-photo {background:var(--v5-paper);color:var(--v5-ink)}
+  & .sanctuary-photo strong {font-family:var(--ritual-prose)}
+  & .sanctuary-photo[aria-pressed=true] {outline-color:var(--v5-brass-soft)}
+  & .sanctuary-photo::after {border-color:var(--v5-blood-bright)}
+  & .sanctuary-bonds input {accent-color:var(--v5-brass)}
 }

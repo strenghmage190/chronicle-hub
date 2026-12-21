@@ -15,17 +15,17 @@
 .spec-sheet {animation-delay:210ms}
 .spec-sheet h4 {margin-top:22px}
 .spec-tapes,.spec-field>div {display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
-.spec-tapes>* {display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;background:#4c1d95;color:var(--v5-paper);border:2px solid var(--v5-ink);border-left:7px solid var(--v5-cyan);box-shadow:var(--lift);font:16px/1.5 var(--ritual-prose);padding:6px 10px;rotate:-.6deg;animation:spec-tape 220ms var(--spring)}
+.spec-tapes>* {display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;background:var(--v5-wine);color:var(--v5-paper);border:1px solid var(--v5-ink);border-left:3px solid var(--v5-wine-bright);box-shadow:var(--lift);font:16px/1.5 var(--ritual-prose);padding:6px 10px;rotate:-.6deg;animation:spec-tape 220ms var(--spring)}
 .spec-tapes>*:nth-child(even){rotate:.6deg}
 .spec-tapes .spec-lock {background:var(--v5-ink);border-left-color:var(--v5-red)}
-.spec-tapes>[data-free=true],.spec-tapes>button {background:var(--v5-amber);color:var(--v5-ink);border-left-color:var(--v5-red)}
+.spec-tapes>[data-free=true],.spec-tapes>button {background:var(--v5-brass);color:var(--v5-ink);border-left-color:var(--v5-red)}
 .spec-tapes small {width:100%;font-size:15px}
 .spec-tapes div button {border:1px solid;padding:3px 8px;min-height:36px}
 .spec-field,.spec-sheet select {margin-top:12px}
-.spec-sheet :is(select,input),.spec-field button {border:2px solid var(--v5-ink);box-shadow:var(--lift);min-height:40px}
+.spec-sheet :is(select,input),.spec-field button {border:1px solid var(--v5-ink);box-shadow:var(--lift);min-height:40px}
 .spec-field button,.press-row .specialty-pending {font-size:15px;padding:5px 10px}
-.spec-field button {background:#fff8ee}
-.spec-field button[aria-pressed=true] {background:var(--v5-cyan)}
+.spec-field button {background:var(--v5-paper)}
+.spec-field button[aria-pressed=true] {background:var(--v5-slate);color:var(--v5-type)}
 .spec-field button:disabled {background:var(--v5-ink);color:var(--v5-paper)}
 .spec-field button b {color:var(--v5-amber)}
 .ritual-studio[data-poster] .spec-field label {color:var(--v5-ink);font:600 16px var(--ritual-heading);display:block;margin-bottom:6px}

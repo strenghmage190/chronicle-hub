@@ -38,7 +38,6 @@ export const posterMedia = {
   raven: asset("gravura-corvo.webp", "gravura-corvo.png"),
   brick: asset("tijolo-noite.webp"),
   desk: asset("mesa-zine.webp"),
-  bat: asset("gravura-morcego.webp", "gravura-morcego.png"),
   moth: asset("gravura-mariposa.webp", "gravura-mariposa.png"),
   tape: asset("fita-isolante.webp", "fita-isolante.png"),
   paper: asset("papel-xerox.webp"),
@@ -56,7 +55,6 @@ export const posterStyle = {
   "--v5-desk": layer(posterMedia.desk),
   "--v5-tape": layer(posterMedia.tape),
   "--v5-stock": layer(posterMedia.paper),
-  "--v5-bat": layer(posterMedia.bat),
   "--v5-moth": layer(posterMedia.moth),
   "--v5-station": layer(posterMedia.poster),
 } as CSSProperties;
@@ -65,12 +63,17 @@ export function PosterArt({
   avatar,
   xerox,
   moth = false,
+  name = "",
 }: {
   avatar: string | null;
   xerox: boolean;
   moth?: boolean;
+  name?: string;
 }) {
   const [failed, setFailed] = useState("");
+  const words = name.trim().split(/\s+/);
+  const initials = [words[0], ...(words.length > 1 ? words.slice(-1) : [])]
+    .map(word => Array.from(word)[0]).join("").toLocaleUpperCase("pt-BR");
   const ready = avatar && avatar !== failed && /^(https?:\/\/[^/\s]+|\/[^/])/i.test(avatar);
   return (
     <div className="poster-art" data-xerox={xerox}>
@@ -79,25 +82,17 @@ export function PosterArt({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={avatar} alt="Retrato do vampiro" onLoad={event => event.currentTarget.parentElement?.setAttribute("data-loaded", "true")} onError={() => setFailed(avatar)} />
         </div>
-      ) : (
-        <div className="radio-moon" data-moth={moth} aria-hidden="true">
-          {!(moth ? posterMedia.moth : posterMedia.bat) && (
+      ) : moth ? (
+        <div className="radio-moon" data-moth aria-hidden="true">
+          {!posterMedia.moth && (
             <svg viewBox="0 0 300 140" fill="currentColor">
-              <circle cx="150" cy="70" r="63" fill="#E0112B" />
-              <g stroke="currentColor" strokeWidth="4" fill="none">
-                {[0, 1, 2].map((i) => (
-                  <path key={i} d={`M${42 - i * 12} 48 q-16 21 0 43 M${258 + i * 12} 48 q16 21 0 43`} />
-                ))}
-              </g>
-              {moth ? (
-                <path d="M150 19 161 58 207 31 180 70 209 105 161 84 150 125 139 84 91 105 120 70 93 31 139 58Z" />
-              ) : (
-                <path d="M42 18 112 35 105 49 138 66 141 49 151 58 162 49 163 66 195 49 188 35 258 18 214 89 194 79 150 123 106 79 86 89Z" />
-              )}
-              <path fill="#FFB800" d="M132 72 146 76 145 81ZM168 72 154 76 155 81Z" />
+              <circle cx="150" cy="70" r="63" fill="var(--v5-blood)" />
+              <path d="M150 19 161 58 207 31 180 70 209 105 161 84 150 125 139 84 91 105 120 70 93 31 139 58Z" />
             </svg>
           )}
         </div>
+      ) : (
+        <div className="ticket-eclipse" aria-hidden="true">{initials}</div>
       )}
     </div>
   );

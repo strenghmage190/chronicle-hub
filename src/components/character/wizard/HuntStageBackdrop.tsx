@@ -16,12 +16,14 @@ export function HuntStageBackdrop({ group, live }: { group: Atmosphere; live: bo
     if (!live || !canvas || !ctx || !node || !archive || (group !== "Sociais" && group !== "Discretos")) return;
     const social = group === "Sociais";
     const fine = matchMedia("(pointer: fine) and (min-width:768px)");
+    const palette = getComputedStyle(node);
+    const colors = ["--v5-wine-bright","--v5-brass-soft","--v5-paper"].map(key => palette.getPropertyValue(key).trim());
     const points = Array.from({ length: 14 }, (_, i) => ({
       x: Math.random(),
       y: Math.random(),
       speed: 0.016 + 0.003 * (i % 6),
       size: social ? 8 + Math.random() * 20 : 1 + Math.random() * 1.6,
-      color: social ? ["#ff2e88", "#ffb800", "#f3e8d2"][i % 3] : "#f3e8d2",
+      color: social ? colors[i % 3] : colors[2],
     }));
     const observer = new ResizeObserver(() => {
       canvas.width = node.clientWidth;

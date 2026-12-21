@@ -19,19 +19,19 @@
   grid-template-columns: minmax(0, 1fr);
 }
 :is(.hunt-archive, .hunt-entry)[data-group="Violentos"] {
-  --zone: var(--v5-red);
-  --flyer: #d91424;
-  --detail: var(--v5-amber);
+  --zone: var(--v5-blood-bright);
+  --flyer: var(--v5-night-blood);
+  --detail: #e7a199;
 }
 :is(.hunt-archive, .hunt-entry)[data-group="Sociais"] {
-  --zone: var(--v5-pink);
-  --flyer: var(--v5-paper);
-  --detail: var(--v5-pink);
+  --zone: var(--v5-wine-bright);
+  --flyer: var(--v5-night-wine);
+  --detail: #dea2ba;
 }
 :is(.hunt-archive, .hunt-entry)[data-group="Discretos"] {
-  --zone: var(--v5-cyan);
-  --flyer: #4c1d95;
-  --detail: var(--v5-cyan);
+  --zone: var(--v5-slate-bright);
+  --flyer: var(--v5-night-alt);
+  --detail: #9dc8d6;
 }
 .hunt-night {
   position: relative;
@@ -43,33 +43,39 @@
   gap: 8px;
   grid-column: 1/-1;
   padding: 10px 15px;
-  border-bottom: 3px solid var(--zone);
-  text-shadow: 2px 2px black;
+  border-bottom: 1px solid var(--zone);
+  background: var(--v5-grain), linear-gradient(90deg, #0b080deb, transparent 85%),
+    radial-gradient(ellipse at 73% 88%, color-mix(in srgb, var(--zone) 69%, transparent), transparent 64%);
+  text-shadow: 0 2px 4px #000b;
   font:
     700 13px var(--font-jetbrains),
     monospace;
   text-transform: uppercase;
 }
-.hunt-night::after {
+/* Two layers of rooftops in sodium haze. */
+.hunt-night::before, .hunt-night::after {
   content: "";
-  position: absolute;
-  right: 12%;
-  top: 0;
-  border-radius: 50%;
-  height: 154px;
-  aspect-ratio: 1;
-  z-index: -1;
+  position:absolute;
+  z-index:-1;
+  inset:12% 0 0 18%;
+  clip-path:polygon(0 100%,0 80%,6% 80%,6% 64%,11% 64%,11% 69%,16% 69%,16% 40%,19% 40%,19% 33%,21% 33%,21% 40%,23% 40%,23% 78%,31% 78%,31% 57%,37% 57%,37% 70%,41% 70%,41% 47%,46% 47%,46% 61%,51% 61%,51% 25%,54% 25%,54% 20%,55% 20%,55% 3%,55.3% 3%,55.3% 25%,57% 25%,57% 72%,62% 72%,62% 51%,67% 51%,67% 76%,76% 76%,76% 44%,80% 44%,80% 61%,84% 61%,84% 29%,90% 29%,90% 70%,96% 70%,96% 53%,100% 53%,100% 100%);
+  background:#100b13;
+  opacity:.48;
+}
+.hunt-night::after {
+  inset:30% -12% 0 29%;
+  transform:scaleX(-1);
+  opacity:.92;
   background:
-    radial-gradient(#07070977 1px, transparent 1.5px) 0 0/5px 5px,
-    linear-gradient(155deg, var(--zone) 45%, #d91424 45%);
+    linear-gradient(90deg,#09080be0,transparent 36%,#09080b55 65%,#09080bef),
+    radial-gradient(ellipse at 30% 70%,#d4a96285 1px,transparent 1.6px) 0 0/33px 17px,
+    radial-gradient(#cfc5b24d 1px,transparent 1.4px) 0 0/21px 13px,#0b080d;
 }
 .hunt-night h2 {
   font:
     400 clamp(40px, 5vw, 66px)/1.14 Anton,
     sans-serif;
-  text-shadow:
-    4px 3px var(--v5-red-deep),
-    6px 5px black;
+  text-shadow: 0 3px 6px #0009;
 }
 .hunt-night button,
 .hunt-filters button {
@@ -80,8 +86,8 @@
   padding: 6px 16px;
   background: var(--v5-paper);
   color: black;
-  border: 2px solid black;
-  box-shadow: 3px 3px black;
+  border: 1px solid #332329;
+  box-shadow: 0 2px 5px #0005;
   text-transform: uppercase;
 }
 .hunt-filters {
@@ -92,10 +98,12 @@
 .hunt-filters button:is(:hover, [aria-pressed="true"]) {
   background: var(--zone);
   color: black;
-  box-shadow: 3px 3px var(--v5-paper);
+  box-shadow: 0 2px 5px #0005;
 }
-[data-group="Violentos"] .hunt-filters button:is(:hover, [aria-pressed="true"]) {
-  color: white;
+.hunt-archive:not([data-group="Todos"]) .hunt-filters button:is(:hover,[aria-pressed="true"]) {
+  background:var(--flyer);
+  border-color:var(--zone);
+  color:var(--v5-type);
 }
 .hunt-index > p {
   margin: 10px 0 17px;
@@ -123,7 +131,8 @@
   color: var(--v5-ink);
   min-height: 44px;
   overflow-wrap: anywhere;
-  border-left: 8px solid var(--zone);
+  border: var(--v5-hairline);
+  border-left: 3px solid var(--zone);
   transition: transform 170ms cubic-bezier(.22,1,.36,1);
 }
 .hunt-entry > b {
@@ -138,38 +147,26 @@
   transform: translateX(5px);
 }
 [data-grid="false"] .hunt-entry[aria-pressed="true"] {
-  background: var(--zone);
-  box-shadow: 3px 3px var(--v5-paper);
-}
-[data-grid="false"] .hunt-entry[data-group="Violentos"][aria-pressed="true"] {
-  color: white;
+  background:var(--flyer,var(--v5-night-surface));
+  color:var(--v5-type);
+  box-shadow:inset 0 0 0 1px var(--zone);
 }
 [data-grid="true"] .hunt-entry {
   display: grid;
   align-content: space-between;
   overflow: hidden;
   min-height: 178px;
-  border: 3px solid black;
+  border-top-color:var(--zone);
   padding: 13px;
-  box-shadow: 5px 5px black;
-  background: var(--flyer, #4c1d95);
-  color: var(--v5-paper);
+  box-shadow: var(--v5-shadow-ink);
+  background: var(--v5-grain), linear-gradient(150deg, color-mix(in srgb, var(--zone) 20%, transparent),transparent 58%),var(--flyer,var(--v5-night-surface));
+  color: var(--v5-type);
   --rest-angle: rotate(-1deg);
   transform: var(--rest-angle);
   animation: v5-flyer 130ms var(--delay) backwards;
 }
 [data-grid="true"] .hunt-entry:nth-child(even) {
   --rest-angle: rotate(0.8deg);
-}
-[data-grid="true"] .hunt-entry[data-group="Sociais"] {
-  color: black;
-  border-top: 3px solid black;
-  box-shadow:
-    inset 0 9px var(--v5-pink),
-    5px 5px black;
-}
-[data-grid="true"] .hunt-entry[data-group="Sociais"]:nth-child(even) {
-  --detail: var(--v5-amber);
 }
 [data-grid="true"] .hunt-entry > b {
   font:
@@ -200,10 +197,6 @@
     700 12px var(--font-jetbrains),
     monospace;
 }
-[data-grid="true"] .hunt-entry[data-group="Sociais"] small {
-  background: var(--detail);
-  color: black;
-}
 .hunt-entry .watermark {
   position: absolute;
   z-index: -1;
@@ -215,7 +208,7 @@
   color: currentColor;
   border: 0;
   box-shadow: none;
-  opacity: 0.17;
+  opacity: 0.11;
   pointer-events: none;
   rotate: 12deg;
 }
@@ -225,15 +218,16 @@
 }
 [data-grid="true"] .hunt-entry:is(:hover, :focus-visible) {
   transform: translate(-4px, -4px);
-  box-shadow: 8px 8px var(--v5-amber);
+  border-color:var(--zone);
+  box-shadow:inset 0 2px 0 var(--zone), inset 0 18px 32px -21px var(--zone), var(--v5-shadow-ink);
   z-index: 1;
 }
 .hunt-file {
   min-width: 0;
   background: var(--stock);
-  color: black;
-  border: 3px solid black;
-  box-shadow: 7px 7px var(--zone);
+  color: #141013;
+  border: var(--v5-hairline);
+  box-shadow: var(--v5-shadow-ink);
   rotate: -0.5deg;
   animation: v5-receipt 0.22s cubic-bezier(0.2, 1.55, 0.4, 1);
 }
@@ -279,7 +273,7 @@
 }
 .hunt-stamp strong {
   color: var(--v5-red-deep);
-  border: 4px double;
+  border: 1.5px solid;
   rotate: -4deg;
   font:
     400 22px Anton,
@@ -317,8 +311,8 @@
 .hunt-picks button {
   display: grid;
   gap: 3px;
-  border: 2px solid black;
-  background: #fffbef;
+  border: 1px solid #332329;
+  background: var(--v5-paper-warm);
   flex: 1 1 100px;
   padding: 7px;
   min-height: 44px;
@@ -335,7 +329,7 @@
   width: 17px;
 }
 .hunt-picks button:hover {
-  box-shadow: 3px 3px black;
+  box-shadow: 0 2px 5px #0005;
 }
 .hunt-picks button[aria-pressed="true"] {
   background: var(--v5-ink);
@@ -355,7 +349,7 @@
   rotate: 1deg;
   background:
     linear-gradient(transparent 23px, #78583c44 23px) 0 10px/100% 24px,
-    #ffe08a;
+    var(--v5-paper-muted);
   color: #231333;
   font:
     16px/24px var(--font-typewriter),
@@ -371,7 +365,7 @@
 .hunt-sheet .power-socket {
   background: var(--v5-night-surface);
   color: white;
-  border: 2px solid black;
+  border: 1px solid #332329;
 }
 .hunt-sheet .vitae-slot > p {
   color: #331523;
@@ -379,8 +373,8 @@
 .hunt-archive .cathedral-power-dialog {
   background: var(--v5-night-bg);
   color: var(--v5-paper);
-  border: 3px solid black;
-  box-shadow: 7px 7px var(--zone);
+  border: var(--v5-hairline);
+  box-shadow: var(--v5-shadow-ink);
   rotate: -0.5deg;
   max-width: 92vw;
   padding: 20px;
@@ -411,7 +405,7 @@
 }
 .hunt-archive .power-candidates button:hover {
   translate: -3px -2px;
-  box-shadow: 4px 4px var(--zone);
+  box-shadow: inset 2px 0 var(--zone);
 }
 .hunt-archive .power-candidates button:hover b {
   color: var(--v5-amber);
@@ -498,33 +492,20 @@
 .hunt-archive .hunt-banner p {
   font-family: "Oswald Variable", sans-serif;
 }
-[data-grid="true"] .hunt-entry[data-group="Violentos"] span span {
-  color: #fff;
-}
-[data-grid="true"] .hunt-entry[data-group="Violentos"] strong {
-  text-shadow: 2px 2px 0 #790014;
-}
-.hunt-archive[data-group="Discretos"] .hunt-night::after {
-  background: linear-gradient(155deg, var(--v5-cyan) 45%, var(--v5-violet) 45%);
-}
-.hunt-archive[data-group="Sociais"] .hunt-night::after {
-  background: linear-gradient(155deg, var(--v5-pink) 45%, var(--v5-amber) 45%);
-}
-
 /* Keep the three sets in place so changing a flyer only crossfades opacity. */
 .hunt-archive > :is(header,aside,article) {z-index:1;min-width:0}
-.hunt-night small {display:inline-block;margin-top:8px;padding:5px 8px;color:var(--v5-paper);background:var(--v5-ink);border-left:5px solid var(--zone);font-size:12px}
+.hunt-night small {display:inline-block;margin-top:8px;padding:5px 8px;color:var(--v5-paper);background:var(--v5-ink);border-left:2px solid var(--zone);font-size:12px}
 .hunt-stage,.hunt-stage>* {position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hunt-stage {
  z-index:0;
- background:radial-gradient(ellipse at 75% 6%,#ffb80033,transparent 32%),radial-gradient(ellipse at 12% 10%,#e0112b47,transparent 50%);
+ background:radial-gradient(ellipse at 75% 6%,#b8863b33,transparent 32%),radial-gradient(ellipse at 12% 10%,#7a122047,transparent 50%);
 }
 .hunt-stage :is(canvas,video,.hunt-print) {width:100%;height:100%;object-fit:cover;background:center/cover}
 .hunt-stage :is(video,.hunt-print){opacity:.18}
 .hunt-stage :is(.hunt-alley,.hunt-dance,.hunt-blinds) {opacity:0;transition:opacity 260ms}
 .hunt-stage i,.hunt-stage b,.hunt-stage .hunt-alley::after {position:absolute;display:block}
 [data-group=Violentos] .hunt-alley,[data-group=Sociais] .hunt-dance,[data-group=Discretos] .hunt-blinds {opacity:1}
-.hunt-alley {background:radial-gradient(ellipse at 46% 5%,#e0112b99,transparent 52%),#1e070d}
+.hunt-alley {background:radial-gradient(ellipse at 46% 5%,#7a122099,transparent 52%),#1e070d}
 .hunt-alley i {
  top:0;bottom:0;width:28%;left:-18px;
  clip-path:polygon(0 0,42% 0,42% 7%,73% 7%,73% 17%,100% 19%,100% 100%,0 100%);
@@ -533,22 +514,22 @@
 }
 .hunt-alley i+i {left:auto;right:-18px;scale:-1 1}
 [data-group=Violentos] .hunt-alley i {transform:translateX(18px)}
-.hunt-alley b {inset:0;background:radial-gradient(ellipse at 50% 0%,#ffb800bd,transparent 48%);clip-path:polygon(45% 0,55% 0,100% 70%,0 70%)}
+.hunt-alley b {inset:0;background:radial-gradient(ellipse at 50% 0%,#b8863bbd,transparent 48%);mask-image:radial-gradient(ellipse at 50% 0%,black,transparent 62%)}
 .hunt-alley::after {content:"";inset:0;background:radial-gradient(transparent 50%,var(--v5-red));opacity:.2}
 [data-group=Violentos] .hunt-alley b {animation:hunt-lamp 5.1s infinite}
 [data-group=Violentos] .hunt-alley::after {animation:hunt-heart 1.8s ease-in-out infinite}
-.hunt-dance {background:radial-gradient(ellipse at 25% 8%,#ff2e8840,transparent 50%),#190a30}
-.hunt-dance i {top:-2%;height:120%;width:65%;left:-10%;transform-origin:50% 0;clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);background:linear-gradient(var(--v5-pink),transparent);opacity:.18;transform:rotate(-22deg)}
+.hunt-dance {background:radial-gradient(ellipse at 25% 8%,#96365e40,transparent 50%),#210e1c}
+.hunt-dance i {top:-2%;height:120%;width:65%;left:-10%;transform-origin:50% 0;clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);background:linear-gradient(var(--v5-wine-bright),transparent);opacity:.18;transform:rotate(-22deg)}
 .hunt-dance i+i {left:auto;right:-10%;background:linear-gradient(var(--v5-amber),transparent);opacity:.15;transform:rotate(22deg)}
 [data-group=Sociais] .hunt-dance i {animation:hunt-pink 7.2s ease-in-out infinite alternate}
 [data-group=Sociais] .hunt-dance i+i {animation:hunt-gold 9.6s ease-in-out infinite alternate}
-.hunt-blinds {background:radial-gradient(ellipse at 65% 15%,#00e5ff44,transparent 56%),linear-gradient(140deg,#081920 35%,#281052)}
+.hunt-blinds {background:radial-gradient(ellipse at 65% 15%,#4d8da344,transparent 56%),linear-gradient(140deg,#081920 35%,#142331)}
 .hunt-blinds i {inset:4% -12% auto;height:8%;background:#020206;opacity:.22;rotate:-6deg}
 .hunt-blinds i:nth-child(2){top:21%;height:11%}
 .hunt-blinds i:nth-child(3){top:41%}
 .hunt-blinds i:nth-child(4){top:59%;height:12%}
 .hunt-blinds i:nth-child(5){top:82%}
-.hunt-blinds b {inset:0 auto auto 0;width:580px;height:580px;transform:translate(calc(var(--hunt-mx,50cqw) - 50%),calc(var(--hunt-my,40cqh) - 50%));background:radial-gradient(#00e5ff26,#ffb80010 46%,transparent 70%);transition:transform 190ms ease-out}
+.hunt-blinds b {inset:0 auto auto 0;width:580px;height:580px;transform:translate(calc(var(--hunt-mx,50cqw) - 50%),calc(var(--hunt-my,40cqh) - 50%));background:radial-gradient(#4d8da326,#b8863b10 46%,transparent 70%);transition:transform 190ms ease-out}
 .hunt-stage {container-type:size}
 [data-fx=off] .hunt-stage i,[data-fx=off] .hunt-entry .watermark {transform:none}
 .hunt-entry .watermark {transition:transform 180ms cubic-bezier(.22,1,.36,1)}
@@ -570,29 +551,29 @@
 .hunt-cut b {inset:0;animation:hunt-flash 110ms both;background:linear-gradient(115deg,#070709 45%,var(--v5-red))}
 .hunt-cut[data-scene=Violentos] i {
  top:-40%;height:180%;width:6%;left:35%;rotate:-24deg;
- background:var(--v5-red);border-left:5px solid var(--v5-paper);
+ background:var(--v5-red);border-left:2px solid var(--v5-paper);
  animation:hunt-slash 245ms steps(3) 90ms both;
 }
 .hunt-cut[data-scene=Violentos] i+i {left:48%;animation-delay:108ms}
 .hunt-cut[data-scene=Violentos] i+i+i {left:61%;animation-delay:126ms}
 .hunt-archive[data-cut=Violentos] {animation:v5-shake 70ms 210ms 2}
 .hunt-archive[data-cut] .hunt-file {animation:none}
-.hunt-cut[data-scene=Sociais] i {inset:-20% auto -20% 29%;width:42%;clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);background:var(--v5-pink);animation:hunt-converge 260ms var(--dry) both}
+.hunt-cut[data-scene=Sociais] i {inset:-20% auto -20% 29%;width:42%;clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);background:var(--v5-wine-bright);animation:hunt-converge 260ms var(--dry) both}
 .hunt-cut[data-scene=Sociais] i+i {scale:-1 1;background:var(--v5-amber)}
 .hunt-cut[data-scene=Sociais] b {background:#fff8ee;opacity:0;animation:hunt-camera 140ms 180ms forwards}
 .hunt-cut[data-scene=Sociais] em {inset:0 auto 0 0;width:42%;background:linear-gradient(90deg,transparent,#fff8ee77,transparent);animation:hunt-glint 280ms 260ms both}
 .hunt-cut[data-scene=Sociais][data-full=false] em {animation-duration:120ms}
 .hunt-cut[data-scene=Discretos] i {
- left:0;right:0;top:calc(var(--slat)*20%);height:20%;background:#040b0e;border-bottom:2px solid var(--v5-cyan);
+ left:0;right:0;top:calc(var(--slat)*20%);height:20%;background:#040b0e;border-bottom:2px solid var(--v5-slate-bright);
  animation:hunt-close 94ms var(--dry) calc(var(--slat)*18ms) backwards,
  hunt-open 220ms var(--dry) calc(210ms + (4 - var(--slat))*18ms) forwards;
 }
 .hunt-cut[data-scene=Discretos][data-full=false] i {animation-duration:94ms,115ms;animation-delay:calc(var(--slat)*18ms),calc(192ms + (4 - var(--slat))*18ms)}
 [data-street] .hunt-cut .v5-cut {animation:v5-cut 220ms cubic-bezier(.22,1,.36,1) 540ms both;background:linear-gradient(90deg,var(--cut-base,#070709) 78%,var(--cut-color,var(--v5-red)) 78%)}
-.hunt-cut[data-scene=Sociais] {--cut-base:#190a30;--cut-color:var(--v5-pink)}
-.hunt-cut[data-scene=Discretos] {--cut-base:#081920;--cut-color:var(--v5-cyan)}
-.hunt-archive[data-group=Sociais] .hunt-stamp strong {background:var(--dots),var(--v5-pink);color:var(--v5-ink);animation-delay:320ms;--punch:1.5}
-.hunt-archive[data-group=Discretos] .hunt-stamp strong {background:var(--v5-cyan);color:var(--v5-ink);animation-delay:360ms;--punch:1.25}
+.hunt-cut[data-scene=Sociais] {--cut-base:#210e1c;--cut-color:var(--v5-wine-bright)}
+.hunt-cut[data-scene=Discretos] {--cut-base:#081920;--cut-color:var(--v5-slate-bright)}
+.hunt-archive[data-group=Sociais] .hunt-stamp strong {background:var(--v5-wine);color:var(--v5-type);animation-delay:320ms;--punch:1.5}
+.hunt-archive[data-group=Discretos] .hunt-stamp strong {background:var(--v5-slate);color:var(--v5-type);animation-delay:360ms;--punch:1.25}
 .hunt-stamp strong {white-space:nowrap;rotate:-6deg}
 @keyframes hunt-seal {from {transform:scale(var(--punch,1.75)) rotate(-8deg);opacity:0}}
 @keyframes hunt-slash {from{clip-path:polygon(0 0,100% 0,0 0)}55%{clip-path:polygon(0 0,100% 0,0 100%)}to{clip-path:polygon(0 100%,100% 100%,0 100%)}}
@@ -606,8 +587,8 @@
 .ritual-studio[data-act=predador]:has(.hunt-archive) .studio-next {
  position:relative;overflow:hidden;background:var(--v5-red);color:white;transition:translate 160ms;
 }
-.ritual-studio[data-act=predador]:has(.hunt-archive[data-group=Sociais]) .studio-next {background:var(--v5-pink);color:var(--v5-ink)}
-.ritual-studio[data-act=predador]:has(.hunt-archive[data-group=Discretos]) .studio-next {background:var(--v5-cyan);color:var(--v5-ink)}
+.ritual-studio[data-act=predador]:has(.hunt-archive[data-group=Sociais]) .studio-next {background:var(--v5-wine);color:var(--v5-type)}
+.ritual-studio[data-act=predador]:has(.hunt-archive[data-group=Discretos]) .studio-next {background:var(--v5-slate);color:var(--v5-type)}
 .ritual-studio:has(.hunt-archive) .studio-next:enabled:hover::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff6,transparent);animation:hunt-button 180ms both}
 @keyframes hunt-button {from{transform:translateX(-130%) skewX(-18deg)}to{transform:translateX(130%) skewX(-18deg)}}
 @media(max-width:767px){

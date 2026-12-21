@@ -1300,7 +1300,7 @@ export function VampireWizardSteps({
   const vampireLivePreview = (
     <div className="space-y-3 text-xs">
       {!isV20 && <div className="ticket-id">
-        <PosterArt avatar={avatarUrl} xerox={xerox}/>
+        <PosterArt avatar={avatarUrl} xerox name={name}/>
         <strong>{name || "Sem nome"}</strong>
         {concept && <p>{concept}</p>}
         {clan && <b key={clan} data-clan={clan} className="ticket-clan v5-change">{clan}</b>}
