@@ -1,9 +1,9 @@
 import { Disc3, Radio, Zap } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ATTRIBUTE_CATEGORY_LABELS, ATTRIBUTES } from "@/lib/v5/constants";
 import type { AttributesMap } from "@/lib/v5/types";
 import { suggestSpread } from "@/lib/systems/wizardRules";
-import { AllocationLoop, posterMedia, type PlayV5Sfx } from "./V5Poster";
+import { AllocationLoop, usePosterMotion, posterMedia, type PlayV5Sfx } from "./V5Poster";
 import "./blood-allocation.css";
 
 export { suggestSpread };
@@ -97,6 +97,17 @@ const ritualLabels: Partial<Record<string, string>> = {
   larceny: "Furto",
 };
 
+function Stitch() {
+  const mask = useId();
+  return <svg className="press-stitch" aria-hidden="true">
+    <mask id={mask}>
+      <rect width="100%" height="100%" fill="none" stroke="white" strokeWidth="6" pathLength="100" strokeDasharray="100"/>
+    </mask>
+    <rect width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="3"
+      strokeDasharray="5 4" mask={"url(#"+mask+")"}/>
+  </svg>;
+}
+
 export function BloodAllocation<K extends string>({
   traits,
   targets,
@@ -146,6 +157,34 @@ export function BloodAllocation<K extends string>({
   const total = levels.reduce((sum, level) => sum + targets[level], 0);
   const complete = marked === total && levels.every((level) => remaining[level] === 0);
 
+  const board = useRef<HTMLElement>(null);
+  const live = usePosterMotion(board);
+  const previous = useRef({values,complete});
+  const [wave, setWave] = useState(false);
+  const [effects, setEffects] = useState<K[]>([]);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = {values,complete};
+    if (!live) {
+      setWave(false);
+      setEffects(old => old.length ? [] : old);
+      return;
+    }
+    if (before.values === values) return;
+    const added = traits.filter(({key}) => skill
+      ? !before.values[key] && values[key] > 0
+      : before.values[key] !== 4 && values[key] === 4);
+    if (added.length) {
+      setEffects(old=>[...new Set([...old,...added.map(t=>t.key)])]);
+      playV5Sfx(skill ? "patch-sew" : "attr-burst");
+    }
+    if (!skill && !before.complete && complete) {
+      setWave(true);
+      playV5Sfx("attr-wave");
+    }
+    if (!complete) setWave(false);
+  },[live,values,complete,traits,skill,playV5Sfx]);
+
   function clear() {
     const next = { ...values };
     for (const { key } of traits) next[key] = 0;
@@ -161,13 +200,17 @@ export function BloodAllocation<K extends string>({
       return;
     }
     warn(undefined);
+    if (!level || (!skill && level !== 4)) setEffects(old=>old.filter(k=>k!==key));
     if (level === preferredLevel && remaining[preferredLevel] === 1) setPreferredLevel(undefined);
-    if (level) playV5Sfx(skill ? "patch" : "stamp");
+    if (level && (skill ? values[key] > 0 : level !== 4)) playV5Sfx(skill ? "patch" : "stamp");
     change({ ...values, [key]: level });
   }
   const hits = traits.filter(matches).length;
   return (
     <section
+      ref={board}
+      data-wave={wave || undefined}
+      onAnimationEnd={e=>{ if(e.animationName==="press-wave") setWave(false); }}
       className="press-board"
       data-skills={skill}
       aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}
@@ -298,7 +341,15 @@ export function BloodAllocation<K extends string>({
                 const value = values[key] || 0;
                 const locked = !value && !nextLevel;
                 return (
-                  <div className="press-row" key={key} data-lit={!!value} data-dim={!matches(trait)}>
+                  <div className="press-row" key={key} data-lit={!!value} data-dim={!matches(trait)}
+                    data-impact={effects.includes(key) || undefined}
+                    onAnimationEnd={e=>{
+                      if(["press-sew","press-burst"].includes(e.animationName)) setEffects(old=>old.filter(k=>k!==key));
+                    }}>
+                    {effects.includes(key) && (skill ? <Stitch/> :
+                      <span className="press-burst" aria-hidden="true">
+                        {Array.from({length:8},(_,i)=><i key={i} style={{rotate:i*45+"deg"}}/>)}
+                      </span>)}
                     <button
                       type="button"
                       className="press-name"

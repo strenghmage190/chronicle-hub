@@ -119,7 +119,7 @@
  & .press-art {color:var(--v5-paper)}
  & .press-row {border:0;border-left:5px solid var(--accent);outline:1.5px dashed var(--v5-ink);outline-offset:-4px;rotate:-.35deg}
  & .press-row:nth-child(even) {rotate:.35deg}
- & .press-row[data-lit=true] {animation:press-patch 160ms var(--spring)}
+ & .press-row[data-impact] {outline:none;animation:press-patch 160ms var(--spring)}
  & .press-row[data-lit=false] {opacity:.67;background:#07070999;color:#e5dccb;outline:none;box-shadow:none;border-color:transparent;rotate:0deg}
  & .press-row[data-dim=true] {opacity:.25}
  & .press-row:has(.press-error) {opacity:1}
@@ -163,3 +163,28 @@
  .ritual-studio[data-poster]:is([data-act=atributos],[data-act=pericias]) .studio-actions {display:grid;grid-template-columns:auto 1fr}
  .ritual-studio[data-poster]:is([data-act=atributos],[data-act=pericias]) .studio-actions p {grid-column:1/-1}
 }
+
+.press-stitch {
+  position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);
+  overflow:visible;pointer-events:none;
+}
+.press-stitch mask rect {animation:press-sew 260ms var(--dry) both}
+@keyframes press-sew {from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.press-burst {
+  position:absolute;pointer-events:none;inset:-6px;z-index:-1;
+  background:radial-gradient(var(--v5-amber) 1.6px,transparent 2px) 0 0/6px 6px;
+  border-radius:50%;animation:press-burst 420ms var(--dry) both;
+}
+.press-burst i {position:absolute;inset:-6% 48% 50%;transform-origin:50% 100%;background:var(--v5-amber);clip-path:polygon(50% 0,100% 65%,0 100%)}
+.press-board[data-skills=false] .press-row[data-impact] {transform:none}
+.press-row[data-impact] .press-best {animation:press-major 160ms var(--spring)}
+@keyframes press-major {from{transform:scale(1.75) rotate(-7deg)}}
+@keyframes press-burst {from{transform:scale(.5);opacity:1}65%{opacity:.75}to{transform:scale(1.35);opacity:0}}
+.press-board[data-wave] .press-tracks {position:relative;overflow:clip}
+.press-board[data-wave] .press-tracks::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent 28%,#ffb80077,#fff8ee99,transparent 72%);
+  animation:press-wave 480ms var(--dry) both;
+}
+.press-board[data-wave] .press-stamps em {animation:press-pop 260ms var(--spring)}
+@keyframes press-wave {from{transform:translateX(-100%) skewX(-18deg)}to{transform:translateX(100%) skewX(-18deg)}}

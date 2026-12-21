@@ -91,7 +91,7 @@ export function SpecialtyBench({
     const duplicate = label.trim() && conflict(choice);
     setInvalid(duplicate ? choice : undefined);
     if (duplicate) playV5Sfx("error");
-    else if (label.trim() && !specialties.some((s) => s.id === slot)) playV5Sfx("tape");
+    else if (label.trim() && !specialties.some((s) => s.id === slot)) playV5Sfx("tape-slap");
     onChange(label && !duplicate ? [...rest, choice] : rest);
   }
   function field(slot: string, skill: SkillKey) {
@@ -166,7 +166,7 @@ export function SpecialtyBench({
         {specialties
           .filter((s) => s.label.trim() && skills[s.skill] > 0 && !conflict(s))
           .map((s) => (
-            <div key={s.id + s.label} data-free={s.id === "livre"}>
+            <div key={s.id} data-free={s.id === "livre"}>
               {specialtySkillLabel(s.skill)}: {s.label}
               <button type="button" onClick={() => focus(id + "-" + (s.id === "livre" ? "free" : s.skill))}>
                 Editar
