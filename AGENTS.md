@@ -60,3 +60,9 @@ Avalie os quatro cenários no fluxo afetado. Registre o que foi exercitado, o qu
 - Compartilhe autenticação, permissões, sincronização, histórico e shells. Mantenha validação de ficha, resolução de dados, recursos e ferramentas do Mestre junto ao módulo do RPG. Confira as regras da edição nos materiais adotados pelo projeto antes de automatizar custos ou progressão.
 - Ao ampliar um sistema ou planejar uma extensão, consulte [Sistemas e extensões](docs/sistemas-e-extensoes.md). Use a infraestrutura Firebase existente e carregue recursos opcionais pesados sob demanda.
 - Delimite o público na leitura dos dados. Rolagens secretas, nós ocultos e mensagens individuais exigem autorização também em projeções, exportações e integrações externas.
+
+## Skills de UI, Animação e Mídia (Etmos & Vampiro V5)
+Sempre que criar, redesenhar ou polir telas, fichas, modais, roladores de dados, escudos do mestre ou mídia visual para **Etmos** e **Vampiro: A Máscara V5**, leia e siga estas 3 skills do repositório:
+- `.agents/skills/rpg-art-direction/SKILL.md` (direção de arte V2, Regra 40/40/20, arte humana/zero IA, tipografia e checklist anti-slop)
+- `.agents/skills/rpg-motion-juice/SKILL.md` (animações táteis, 12fps, modais CRT, wipes, paralaxe, `[Rua Viva]` / `[Muro Vivo]` e `prefers-reduced-motion`)
+- `.agents/skills/rpg-media-pipeline/SKILL.md` (WebM/MP4 via FFmpeg, WebP, Rive `.riv`, GLB 3D, SFX leves e fallbacks sem 404)
