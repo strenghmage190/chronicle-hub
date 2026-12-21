@@ -1779,7 +1779,7 @@ export function VampireWizardSteps({
 
   return (
     <WizardShell
-      privacy={{ checked: isPrivate, onChange: setPrivate }}
+      privacy={isV20 ? { checked: isPrivate, onChange: setPrivate } : undefined}
       open={open}
       onClose={onClose}
       presentation={presentation}
