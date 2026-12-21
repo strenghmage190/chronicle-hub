@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useCallback, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { HuntGroup } from "./HuntStageBackdrop";
 import type { PlayV5Sfx } from "./V5Poster";
@@ -33,17 +33,17 @@ export function HuntTransitionOverlay({
   const flash = useRef<HTMLElement>(null);
   const revealed = useRef(false);
   const done = useRef(false);
-  function show() {
+  const show = useCallback(() => {
     if (revealed.current) return;
     revealed.current = true;
     actions.current.reveal();
-  }
-  function skip() {
+  }, []);
+  const skip = useCallback(() => {
     if (done.current) return;
     done.current = true;
     show();
     actions.current.finish();
-  }
+  }, [show]);
   useLayoutEffect(() => {
     if (!live) {
       skip();
@@ -73,7 +73,7 @@ export function HuntTransitionOverlay({
       window.removeEventListener("keydown", keydown, true);
       for (const timer of [cue, change, stamp, end]) window.clearTimeout(timer);
     };
-  }, [live, group, full, lastFlash]);
+  }, [live, group, full, lastFlash, show, skip]);
   if (!live) return null;
   return createPortal(
     <button
