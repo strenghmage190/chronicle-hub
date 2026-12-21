@@ -264,11 +264,6 @@ export function VampireWizardSteps({
       setHuntConfirmed(false);
       return;
     }
-    const timer = window.setTimeout(() => {
-      setHuntConfirmed(false);
-      setStep(3);
-    }, 550);
-    return () => window.clearTimeout(timer);
   }, [huntConfirmed, open, step, mode]);
   const [saving, setSaving] = useState(false);
   const [allowHouseRules, setAllowHouseRules] = useState(false);
@@ -713,7 +708,7 @@ export function VampireWizardSteps({
     hunt.disc!==predatorDiscIdx || hunt.contacts!==contacts || hunt.power?.name!==predatorPower?.name;
   const remainingPowers = Math.max(0,3-v5Disciplines.reduce((total,d)=>total+d.powers.length,0));
   function confirmHunt() {
-    if (!huntReady || !inspectedHunt) return;
+    if (huntConfirmed || !huntReady || !inspectedHunt) return;
     setHumanityChange(clamp(baseHumanity + inspectedHunt.humanityDelta, 0, 10) - humanity);
     setPredatorName(hunt.name); setPredatorDiscIdx(hunt.disc); setPredatorSpecIdx(hunt.spec);
     setContacts(hunt.contacts); setPredatorPower(hunt.power);
@@ -1795,7 +1790,7 @@ export function VampireWizardSteps({
       mode={mode}
       onModeChange={next=>{if(next==="quick" && !clan) {handleSelectV5Clan("Brujah");setClanCandidate("Brujah");} setMode(next);}}
       street={isV20 ? undefined : {active:street, toggle:()=>setStreet(!street)}}
-      headerAction={allocating && muteButton}
+      headerAction={!isV20 && mode==="guided" && (allocating || step===2 || step===6) && muteButton}
       nextLabel={allocating ? (step === 3 ? "Perícias >>>" : "Seita, status e refúgio >>>") : !isV20 && step===0 ? ["Entrar na noite >>>","Retrato e impulsos >>>","Altar dos clãs >>>"][scene] : undefined}
       nextAction={!isV20 && mode==="guided" ? step===1 && (browseClan || !clan || clanCandidate!==clan) ?
         {label:"Consagrar este sangue", disabled:!clanCandidate, run:confirmClan} :
@@ -2011,7 +2006,7 @@ export function VampireWizardSteps({
           <section className="vitae-page">
             {!canChoosePredator ? <p>{isThinBloodV5 ? "Sangue-Ralo" : "Recém-abraçado"} começa sem Tipo de Predador.</p> :
               <HuntArchive entries={v5PredatorOptions} selected={inspectedHunt ?? v5PredatorOptions[0]} hunt={hunt}
-                disciplines={v5Disciplines} powers={huntPowers} confirmedName={predatorName} sealed={huntConfirmed}
+                disciplines={v5Disciplines} powers={huntPowers} confirmedName={predatorName} sealed={huntConfirmed} playV5Sfx={playV5Sfx} advance={()=>{setHuntConfirmed(false);setStep(3)}}
                 ready={huntReady} change={setHunt} inspect={name=>{
                   if(name!==hunt.name) setHunt(name===predatorName
                     ? {name,disc:predatorDiscIdx,spec:predatorSpecIdx,contacts,power:predatorPower}

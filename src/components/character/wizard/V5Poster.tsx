@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type CSSProperties, type ReactNode } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type CSSProperties, type ReactNode } from "react";
 import "@fontsource/anton/latin-400.css";
 import "@fontsource-variable/oswald";
 import "./v5-poster.css";
@@ -15,6 +15,21 @@ function loop(name: string) {
   const poster = asset(name + ".webp");
   return webm && mp4 && poster ? { webm, mp4, poster } : null;
 }
+
+export const V5_OPTIONAL_LOOPS = {
+  huntViolentLoop: loop("hunt-violent"),
+  huntSocialLoop: loop("hunt-social"),
+  huntDiscreetLoop: loop("hunt-discreet"),
+};
+
+function huntArt(name: string) {
+  return { image: asset(name+".webp", name+".png"), rive: asset(name+".riv") };
+}
+export const huntMedia = {
+  Violentos: { ...huntArt("hunt-violent"), clip: V5_OPTIONAL_LOOPS.huntViolentLoop },
+  Sociais: { ...huntArt("hunt-social"), clip: V5_OPTIONAL_LOOPS.huntSocialLoop },
+  Discretos: { ...huntArt("hunt-discreet"), clip: V5_OPTIONAL_LOOPS.huntDiscreetLoop },
+};
 
 // Registration alone never starts a download, video or sound.
 export const posterMedia = {
@@ -251,6 +266,17 @@ export function StreetSky({ street, name }: { street: boolean; name?: string }) 
 }
 
 const sounds = {
+  "hunt-hover": asset("hunt-hover.mp3"),
+  "hunt-slash": asset("hunt-slash.mp3"),
+  "hunt-flash": asset("hunt-flash.mp3"),
+  "hunt-shutter": asset("hunt-shutter.mp3"),
+  "hunt-stamp": asset("hunt-stamp.mp3"),
+  "attr-burst": asset("attr-burst.mp3"),
+  "attr-wave": asset("attr-wave.mp3"),
+  "patch-sew": asset("patch-sew.mp3"),
+  "tape-slap": asset("tape-slap.mp3"),
+  "pin-drop": asset("pin-drop.mp3"),
+  "thread-pluck": asset("thread-pluck.mp3"),
   stamp: posterMedia.stamp, patch: asset("patch.mp3"), tape: asset("fita.mp3"),
   error: asset("erro.mp3"), wipe: asset("wipe.mp3"),
 };
@@ -260,38 +286,43 @@ export function usePosterSound() {
   const [muted, setMuted] = useState(true);
   const player = useRef<HTMLAudioElement | null>(null);
   useEffect(() => () => player.current?.pause(), [muted]);
-  const playV5Sfx: PlayV5Sfx = name => {
-    const src = sounds[name];
+  const playV5Sfx = useCallback<PlayV5Sfx>(name => {
+    const src = sounds[name] ?? (name === "patch-sew" ? sounds.patch : name === "tape-slap" ? sounds.tape : undefined);
     if (muted || !src || typeof Audio === "undefined") return;
     player.current?.pause();
     player.current = new Audio(src);
     void player.current.play().catch(() => {});
-  };
+  }, [muted]);
   const muteButton = Object.values(sounds).some(Boolean) &&
     <button type="button" className="street-toggle" aria-pressed={muted} onClick={() => setMuted(!muted)}>Mute</button>;
   return { playV5Sfx, muteButton };
 }
 
-export function AllocationLoop({ skill }: { skill: boolean }) {
-  const clip = skill ? posterMedia.loops.actV : posterMedia.loops.actIV;
-  const host = useRef<HTMLDivElement>(null);
+export function usePosterMotion(host: RefObject<HTMLElement | null>) {
   const [playing, setPlaying] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = host.current;
-    if (!clip || !node) return;
+    if (!node) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setPlaying(!reduced.matches && !node.closest('[data-street="off"],[data-fx="off"]'));
+    const sync = () => setPlaying(!document.hidden && !reduced.matches && !node.closest('[data-street="off"],[data-fx="off"]'));
     const observer = new MutationObserver(sync);
     for (let el = node.parentElement; el; el = el.parentElement) {
       observer.observe(el, { attributeFilter: ["data-street","data-fx"] });
     }
     sync();
+    document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
-    return () => { observer.disconnect(); reduced.removeEventListener("change", sync); };
-  }, [clip]);
-  if (!clip) return null;
-  return <div ref={host} aria-hidden="true" className="press-loop pointer-events-none" style={{backgroundImage:layer(clip.poster)}}>
-    {playing && <video autoPlay loop muted playsInline preload="metadata" poster={clip.poster} className="pointer-events-none">
+    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", sync); reduced.removeEventListener("change", sync); };
+  }, [host]);
+  return playing;
+}
+
+export function AllocationLoop({ skill }: { skill: boolean }) {
+  const clip = skill ? posterMedia.loops.actV : posterMedia.loops.actIV;
+  const host = useRef<HTMLDivElement>(null);
+  const playing = usePosterMotion(host);
+  return <div ref={host} hidden={!clip} aria-hidden="true" className="press-loop pointer-events-none" style={{backgroundImage:layer(clip?.poster)}}>
+    {clip && playing && <video autoPlay loop muted playsInline preload="metadata" poster={clip.poster} className="pointer-events-none">
       <source src={clip.webm} type="video/webm"/><source src={clip.mp4} type="video/mp4"/>
     </video>}
   </div>;

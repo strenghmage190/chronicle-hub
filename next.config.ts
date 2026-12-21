@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
       "tijolo-noite.webp", "mesa-zine.webp", "gravura-mao.png", "gravura-mao.webp",
       "gravura-corvo.png", "gravura-corvo.webp", "patch.mp3", "fita.mp3", "erro.mp3", "wipe.mp3",
       "ato-iv.webm", "ato-iv.mp4", "ato-iv.webp", "ato-v.webm", "ato-v.mp4", "ato-v.webp",
+      ...["hunt-violent", "hunt-social", "hunt-discreet"].flatMap(name =>
+        ["webp", "webm", "mp4", "png", "riv"].map(ext => name + "." + ext)),
+      "hunt-hover.mp3", "hunt-slash.mp3", "hunt-flash.mp3", "hunt-shutter.mp3", "hunt-stamp.mp3",
+      "attr-burst.mp3", "attr-wave.mp3", "patch-sew.mp3", "tape-slap.mp3", "pin-drop.mp3", "thread-pluck.mp3",
       "estacao.webp", "estacao.webm", "estacao.mp4", "carimbo.mp3",
     ]
       .filter(file => existsSync("public/assets/v5/" + file)).join(","),

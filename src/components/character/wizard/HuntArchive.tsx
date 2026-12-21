@@ -5,10 +5,14 @@ import type { V5PredatorEntry } from "@/lib/compendium/vtm-v5";
 import { SKILLS } from "@/lib/v5/constants";
 import type { Discipline } from "@/lib/v5/types";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
+import { HuntStageBackdrop, type HuntGroup } from "./HuntStageBackdrop";
+import { HuntTransitionOverlay } from "./HuntTransitionOverlay";
+import { usePosterMotion, type PlayV5Sfx } from "./V5Poster";
 import "./hunt-archive.css";
 
 type Entry = Omit<V5PredatorEntry, "name"> & { name: string };
-type Style = "Violentos" | "Sociais" | "Discretos";
+type Style = HuntGroup;
+const tags = {Todos:"Madrugada", Violentos:"Emboscada", Sociais:"Pista neon", Discretos:"Silêncio"};
 type Scene = { group: Style; color: string; art: string; method: string; scene: string };
 const atmosphere: Record<Style, string> = { Violentos: "#871e335e", Sociais: "#88604452", Discretos: "#2d557958" };
 const scenes: Partial<Record<string, Scene>> = {
@@ -120,6 +124,8 @@ interface Props {
   powers: SlotPower[];
   confirmedName: string;
   sealed: boolean;
+  advance: () => void;
+  playV5Sfx: PlayV5Sfx;
   ready: boolean;
   inspect: (name: string) => void;
   change: (choice: HuntChoice) => void;
@@ -132,6 +138,8 @@ export function HuntArchive({
   powers,
   confirmedName,
   sealed,
+  advance,
+  playV5Sfx,
   ready,
   inspect,
   change,
@@ -140,6 +148,9 @@ export function HuntArchive({
   const [pickerOpen, setPickerOpen] = useState(!hunt.name);
   const [turning, setTurning] = useState(false);
   const archive = useRef<HTMLElement>(null);
+  const live = usePosterMotion(archive);
+  const [hover, setHover] = useState<Style>();
+  const [opening, setOpening] = useState<{name:string;group:Style}>();
   useEffect(() => {
     if (sealed) archive.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [sealed]);
@@ -148,8 +159,16 @@ export function HuntArchive({
   const panel = useRef<HTMLElement>(null);
 
   const shown = entries.filter((entry) => filter === "Todos" || sceneFor(entry)?.group === filter);
-  function choose(name: string) {
-    setTurning(!pickerOpen);
+  function choose(entry:Entry) {
+    if (sealed || opening) return;
+    const group = sceneFor(entry)?.group;
+    setHover(undefined);
+    const cut = live && group && (pickerOpen || group !== scene?.group);
+    setTurning(!cut && !pickerOpen);
+    if(cut) setOpening({name:entry.name,group});
+    else show(entry.name);
+  }
+  function show(name:string) {
     inspect(name);
     setFilter("Todos");
     archive.current?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -162,10 +181,16 @@ export function HuntArchive({
       });
     }
   }
+  useEffect(()=>{
+    if(!opening && !pickerOpen && !sealed)choices.current?.focus({preventScroll:true});
+  },[opening,pickerOpen,sealed]);
   const scene = sceneFor(selected);
   const zone = (entry: Entry) =>
     String(entries.findIndex((item) => item.name === entry.name) + 1).padStart(2, "0");
   const category = scene?.group ?? "Todos";
+  const active = opening?.group ?? hover ?? (hunt.name && (!pickerOpen || filter === "Todos") ? category : filter);
+  const transition = sealed ? scene?.group ?? "Discretos" : opening?.group;
+  const host = archive.current?.closest(".ritual-studio");
   const tint = scene ? atmosphere[scene.group] : "#17101855";
   const en =
     selected.name.match(/\((.+)\)$/)?.[1] ??
@@ -181,13 +206,19 @@ export function HuntArchive({
       ref={archive}
       className="hunt-archive"
       data-grid={pickerOpen}
-      data-group={pickerOpen ? filter : category}
-      inert={sealed}
+      data-group={active}
+      data-cut={transition}
+      inert={!!transition}
       aria-label="Os arquivos da caçada"
     >
+      <HuntStageBackdrop group={active} live={live}/>
+      {transition && host && <HuntTransitionOverlay host={host} group={transition} live={live} full={sealed}
+        reveal={()=>{if(opening)show(opening.name)}}
+        finish={()=>{setOpening(undefined);if(sealed)advance()}} playV5Sfx={playV5Sfx}/>}
       <header className="hunt-night">
         <div>
           Madrugada 03:30 • Territórios de caça<h2>A caçada</h2>
+          <small>Atmosfera // {tags[active]}</small>
         </div>
         {hunt.name && (
           <button
@@ -214,6 +245,7 @@ export function HuntArchive({
                   key={f}
                   aria-pressed={filter === f}
                   onClick={() => {
+                    setHover(undefined);
                     setFilter(f);
                   }}
                 >
@@ -230,10 +262,16 @@ export function HuntArchive({
               type="button"
               key={entry.name}
               data-group={sceneFor(entry)?.group}
-              style={{ "--delay": Math.min(index * 25, 200) + "ms" } as CSSProperties}
+              style={{ "--delay": Math.min(index * 22, 220) + "ms" } as CSSProperties}
               className="hunt-entry"
               aria-pressed={hunt.name === entry.name}
-              onClick={() => choose(entry.name)}
+              onPointerEnter={event=>{
+                if(!pickerOpen || event.pointerType !== "mouse" || !matchMedia("(pointer:fine)").matches) return;
+                setHover(sceneFor(entry)?.group);
+                if(live)playV5Sfx("hunt-hover");
+              }}
+              onPointerLeave={()=>setHover(undefined)}
+              onClick={() => choose(entry)}
             >
               <b>{zone(entry)}</b>
               {pickerOpen && <PredatorEmblem name={entry.name} className="watermark" />}
@@ -264,7 +302,7 @@ export function HuntArchive({
           >
             <div className="hunt-stamp">
               {sealed ? (
-                <strong role="status">Confirmado</strong>
+                <strong role="status">{category==="Violentos"?"Presa marcada":category==="Discretos"?"Silêncio // OK":"Confirmado"}</strong>
               ) : (
                 <>
                   <span>
