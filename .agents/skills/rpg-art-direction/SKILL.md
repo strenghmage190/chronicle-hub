@@ -27,6 +27,7 @@ Nunca produza telas com 85% de preto/cinza escuro e cards diferenciados apenas p
 - **Preserve sempre assets autorais existentes** (Dados de Empenho amarelos, cacos de Ferimentos, arte diagonal das Frases Mágicas, cartas do Grimório).
 
 ### Vampiro: A Máscara V5
+- **Ritual em tela cheia.** Use 100dvh, barras compactas e Dossiê da Noite em gaveta. Reserve até 1440px para leitura, mantendo a atmosfera, a Teia de Sangue e os cortes de cena de ponta a ponta. Use Polaroids P&B com grão no Santuário e no retrato. Sem foto, mostre o eclipse de sangue e as iniciais.
 - **Cinema Noir-Punk 35mm.** Esta regra substitui a proporção 40/40/20 e as bordas de gibi no V5. Use luz de poste, névoa, grão fotográfico sutil, negativos em P&B, recortes de jornal e superfícies noturnas tingidas. Referências incluem *Blade*, *Pecadores*, *The Batman* (2022) e *Whole Lotta Red*.
 - **Materiais.** Noite profunda `#0B080D`, superfície quente `#140F16`, tinta `#0A080B`, jornal envelhecido `#CFC5B2` ou `#D6CBB8` e papel gasto `#B8AD9B`. Evite cinza neutro e creme brilhante. Bordas afiadas de 1 a 1,5 px, acentos laterais finos e sombras curtas de profundidade.
 - **Cor por categoria.** Sangue arterial `#7A1220` e `#B81D30` para Violentos, Físicos e ação. Vinho manchado `#5C1D3A` e `#96365E` para Sociais. Ferro e petróleo frio `#1A3C4A` e `#4D8DA3` para Discretos e Mentais. Latão envelhecido `#B8863B` e `#D4A962` para Vontade e destaques. Reutilize os tokens de `v5-poster.css`. Garanta contraste AA e identifique as categorias também por texto.
