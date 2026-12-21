@@ -4,6 +4,7 @@
 
 - Novo RPG ou revisão da integração inteira → [chronicle-new-system](.agents/skills/chronicle-new-system/SKILL.md) coordena as fases abaixo.
 - UI, arte, TSX ou CSS → leia [DESIGN.md](DESIGN.md), [chronicle-craft](.agents/skills/chronicle-craft/SKILL.md) para composição e [chronicle-ui](.agents/skills/chronicle-ui/SKILL.md) para implementação antes de editar.
+  - Para a direção de arte de Etmos e Vampiro V5, leia também [rpg-art-direction](.agents/skills/rpg-art-direction/SKILL.md).
 - Para refinar interações na web, escolha só a skill de Emil Kowalski pertinente em `.agents/skills/<nome>/SKILL.md`. Preserve a identidade do RPG, o modo foco e o movimento reduzido definidos em DESIGN.md.
   - Use `emil-design-eng` para acabamento geral, `animate` para uma transição, `choreograph` para sequências e `gestures` para arraste ou deslize.
   - Use `animation-performance` para quedas de quadros e `interrupt-ui` para cliques ou gestos durante uma animação.
