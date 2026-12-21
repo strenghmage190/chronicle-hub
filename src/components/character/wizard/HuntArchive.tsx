@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import type { V5PredatorEntry } from "@/lib/compendium/vtm-v5";
@@ -11,7 +11,7 @@ type Entry = Omit<V5PredatorEntry, "name"> & { name: string };
 type Style = "Violentos" | "Sociais" | "Discretos";
 type Scene = { group: Style; color: string; art: string; method: string; scene: string };
 const atmosphere: Record<Style, string> = { Violentos: "#871e335e", Sociais: "#88604452", Discretos: "#2d557958" };
-const scenes: Record<string, Scene> = {
+const scenes: Partial<Record<string, Scene>> = {
   Beco: {
     group: "Violentos",
     color: "#ed7983",
@@ -138,16 +138,24 @@ export function HuntArchive({
 }: Props) {
   const [filter, setFilter] = useState<(typeof filters)[number]>("Todos");
   const [pickerOpen, setPickerOpen] = useState(!hunt.name);
+  const [turning, setTurning] = useState(false);
+  const archive = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (sealed) archive.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [sealed]);
   const catalogId = useId();
   const choices = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const list = useRef<HTMLDivElement>(null);
+
   const shown = entries.filter((entry) => filter === "Todos" || sceneFor(entry)?.group === filter);
   function choose(name: string) {
+    setTurning(!pickerOpen);
     inspect(name);
+    setFilter("Todos");
+    archive.current?.scrollIntoView({ block: "start", behavior: "instant" });
     panel.current?.scrollTo({ top: 0 });
     setPickerOpen(false);
-    if (window.matchMedia("(max-width: 767px)").matches) {
+    if (pickerOpen || window.matchMedia("(max-width: 767px)").matches) {
       requestAnimationFrame(() => {
         choices.current?.focus({ preventScroll: true });
         choices.current?.closest(".studio-main")?.scrollTo({ top: 0 });
@@ -155,6 +163,9 @@ export function HuntArchive({
     }
   }
   const scene = sceneFor(selected);
+  const zone = (entry: Entry) =>
+    String(entries.findIndex((item) => item.name === entry.name) + 1).padStart(2, "0");
+  const category = scene?.group ?? "Todos";
   const tint = scene ? atmosphere[scene.group] : "#17101855";
   const en =
     selected.name.match(/\((.+)\)$/)?.[1] ??
@@ -166,47 +177,66 @@ export function HuntArchive({
     discipline && !ready && !powers.some((p) => p.name === hunt.power?.name) && "poder de " + discipline,
   ].filter(Boolean);
   return (
-    <section className="hunt-archive" inert={sealed} aria-label="Os arquivos da caçada">
-      {hunt.name && <div className="hunt-mobile-current">
+    <section
+      ref={archive}
+      className="hunt-archive"
+      data-grid={pickerOpen}
+      data-group={pickerOpen ? filter : category}
+      inert={sealed}
+      aria-label="Os arquivos da caçada"
+    >
+      <header className="hunt-night">
         <div>
-          <PredatorEmblem name={selected.name} />
-          <span><small>Predador selecionado</small><strong>{title(selected.name)}</strong></span>
+          Madrugada 03:30 • Territórios de caça<h2>A caçada</h2>
         </div>
-        <button type="button" aria-expanded={pickerOpen} aria-controls={catalogId} onClick={() => {
-          setPickerOpen(!pickerOpen);
-          if (!pickerOpen) {
-            setFilter("Todos");
-            requestAnimationFrame(() => list.current
-              ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus());
-          }
-        }}>{pickerOpen ? "Recolher lista" : "Trocar"}</button>
-      </div>}
-      <aside id={catalogId} className="hunt-index" data-collapsed={!!hunt.name && !pickerOpen}>
-        <div className="hunt-filters" role="group" aria-label="Estilo de caça">
-          {filters.map((f) => (
-            <button
-              type="button"
-              key={f}
-              aria-pressed={filter === f}
-              onClick={() => {
-                setFilter(f);
-                list.current?.scrollTo({ left: 0, top: 0 });
-              }}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-        <div ref={list} className="hunt-catalog" aria-label="Predadores">
-          {shown.map((entry) => (
+        {hunt.name && (
+          <button
+            type="button"
+            aria-expanded={pickerOpen}
+            aria-controls={catalogId}
+            onClick={() => {
+              setTurning(false);
+              setPickerOpen(!pickerOpen);
+              setFilter("Todos");
+            }}
+          >
+            {pickerOpen ? "Voltar ao recibo" : "Ver mural"}
+          </button>
+        )}
+      </header>
+      <aside id={catalogId} className="hunt-index">
+        {pickerOpen && (
+          <>
+            <div className="hunt-filters" role="group" aria-label="Estilo de caça">
+              {filters.map((f) => (
+                <button
+                  type="button"
+                  key={f}
+                  aria-pressed={filter === f}
+                  onClick={() => {
+                    setFilter(f);
+                  }}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+            <p>{shown.length} territórios • escolha como você se alimenta</p>
+          </>
+        )}
+        <div key={filter} className="hunt-catalog" aria-label="Predadores">
+          {shown.map((entry, index) => (
             <button
               type="button"
               key={entry.name}
+              data-group={sceneFor(entry)?.group}
+              style={{ "--delay": index * 25 + "ms" } as CSSProperties}
               className="hunt-entry"
               aria-pressed={hunt.name === entry.name}
               onClick={() => choose(entry.name)}
             >
-              <PredatorEmblem name={entry.name} />
+              <b>{zone(entry)}</b>
+              {pickerOpen && <PredatorEmblem name={entry.name} className="watermark" />}
               <span>
                 <strong>{title(entry.name)}</strong>
                 <span>{sceneFor(entry)?.method ?? entry.summary}</span>
@@ -217,17 +247,11 @@ export function HuntArchive({
           ))}
         </div>
       </aside>
-      {!hunt.name ? (
-        <article className="hunt-intro">
-          <div>
-            <small>Predação · A definir</small>
-            <h3>O método da caçada</h3>
-            <p>Escolha um predador para conhecer sua noite de caça e o que ela deixa na ficha.</p>
-          </div>
-        </article>
-      ) : (
+      {!pickerOpen && hunt.name && (
         <article
-          className="hunt-file"
+          key={hunt.name}
+          className="hunt-file taped"
+          data-turning={turning}
           ref={panel}
           style={{ "--hunt-light": scene?.color ?? "#d9bd93" } as CSSProperties}
         >
@@ -238,14 +262,28 @@ export function HuntArchive({
               backgroundImage: `linear-gradient(90deg,#100b10ef 0%,#100b10a8 48%,#100b1020),linear-gradient(${tint},${tint}),url("/images/v5/hunt/${scene?.art ?? "alley"}.webp")`,
             }}
           >
-            <small>O método da caçada</small>
+            <div className="hunt-stamp">
+              {sealed ? (
+                <strong role="status">Confirmado</strong>
+              ) : (
+                <>
+                  <span>
+                    Zona #{zone(selected)}{" // "}
+                    {category === "Sociais" ? "Social" : category === "Todos" ? "Livre" : category.slice(0, -1)}
+                  </span>
+                  <PredatorEmblem name={selected.name} />
+                </>
+              )}
+            </div>
             <h3>{title(selected.name)}</h3>
             {en && <em lang="en">{en}</em>}
-            <p>{scene?.scene ?? selected.summary}</p>
+            <p>{scene?.method ?? selected.summary}</p>
           </header>
           <div className="hunt-sheet">
             <section>
-              <h4 ref={choices} tabIndex={-1}>Você escolhe</h4>
+              <h4 ref={choices} tabIndex={-1}>
+                Você escolhe
+              </h4>
               {selected.name === "Extorsionário" && (
                 <fieldset>
                   <legend>Contatos e Recursos · 3/3•</legend>
@@ -296,9 +334,7 @@ export function HuntArchive({
                         <span>
                           <DisciplineFace compact name={d} />
                         </span>
-                        <small>
-                          {level ? `Sobe de ${level}• para ${level + 1}•` : "Nova Disciplina · 1•"}
-                        </small>
+                        <small>{level ? `Sobe de ${level}• para ${level + 1}•` : "Nova Disciplina · 1•"}</small>
                       </button>
                     );
                   })}
@@ -308,6 +344,7 @@ export function HuntArchive({
                 <PowerSlot
                   key={discipline}
                   label={"Poder da caça · " + discipline}
+                  huntDiscipline={discipline}
                   modalTitle={"Poder de " + discipline}
                   options={powers}
                   value={hunt.power}
@@ -334,22 +371,22 @@ export function HuntArchive({
                     Humanidade {delta(selected.humanityDelta)}
                   </li>
                 )}
-                {!!selected.bloodPotencyDelta && (
-                  <li>Potência do Sangue {delta(selected.bloodPotencyDelta)}</li>
+                {!!selected.bloodPotencyDelta && <li>Potência do Sangue {delta(selected.bloodPotencyDelta)}</li>}
+                {!selected.grantsAdvantages.length && !selected.humanityDelta && !selected.bloodPotencyDelta && (
+                  <li>Disciplina +1•</li>
                 )}
-                {!selected.grantsAdvantages.length &&
-                  !selected.humanityDelta &&
-                  !selected.bloodPotencyDelta && <li>Disciplina +1•</li>}
               </ul>
+              <p className="hunt-note">
+                <b>Notas da madrugada</b>
+                {scene?.scene ?? selected.summary}
+              </p>
             </section>
           </div>
-          <p className="hunt-status" role="status">
-            {pending.length
-              ? "Falta escolher: " + pending.join(" e ")
-              : ready
-                ? "Predação pronta para assumir."
-                : ""}
-          </p>
+          {!!pending.length && (
+            <p className="hunt-status" role="status">
+              Falta escolher {pending.join(" e ")}.
+            </p>
+          )}
         </article>
       )}
     </section>

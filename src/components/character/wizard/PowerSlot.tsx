@@ -21,9 +21,9 @@ export function DisciplineFace({name, compact=false}: {name:string;compact?:bool
   const [Icon,phrase]=emblems[name as keyof typeof emblems] ?? [Sparkles,"Disciplina da crônica."];
   return <><Icon aria-hidden="true"/><strong>{name}</strong>{!compact && <small>{phrase}</small>}</>;
 }
-export function PowerSlot({ label, options, value, onChange, disabled, modalTitle, clanPower }: {
+export function PowerSlot({ label, options, value, onChange, disabled, modalTitle, huntDiscipline, clanPower }: {
   label: string; options: SlotPower[]; value?: SlotPower;
-  onChange: (power?: SlotPower) => void; disabled?: boolean; modalTitle?: string; clanPower?: boolean;
+  onChange: (power?: SlotPower) => void; disabled?: boolean; modalTitle?: string; huntDiscipline?:string; clanPower?: boolean;
 }) {
   const [open,setOpen]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -33,16 +33,20 @@ export function PowerSlot({ label, options, value, onChange, disabled, modalTitl
     onChange(power);
     dialog.current?.close();
     setOpen(false);
-    if (clanPower && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (clanPower && !socket.current?.closest('[data-street="off"], [data-fx="off"]') && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       socket.current?.animate(
         [{ boxShadow: "0 0 12px var(--clan-accent), inset 0 0 0 2px #f3ce91" }, {}],
         { duration: 260, easing: "ease-out" },
       );
     }
   }
-  const choices = <div className="power-candidates">{options.map(p=><button type="button" key={p.id}
+  const choices = <div className="power-candidates">{options.map((p,i)=><button type="button" key={p.id}
       aria-pressed={value?.name===p.name} onClick={()=>choose(p)}>
-      <strong>{p.name}</strong><small>Nível {p.level} · {p.cost || "Custo não informado"} · {p.dicePool || "Sem parada indicada"}</small>
+      {huntDiscipline && <b>{String(i+1).padStart(2,"0")}</b>}
+      <strong>{p.name}</strong>
+      <small>Nível {p.level} · {huntDiscipline && p.cost ?
+        <em data-free={/^gratuito/i.test(p.cost)}>{p.cost.replace(/^1 Checagem de Sangue/i,"🩸 1 Rouse")}</em>
+        : p.cost || "Custo não informado"} · {p.dicePool || "Sem parada indicada"}</small>
       <span>{p.description}</span></button>)}
       {!options.length && <p>Nenhum poder elegível no catálogo para este espaço.</p>}
     </div>;
@@ -52,6 +56,7 @@ export function PowerSlot({ label, options, value, onChange, disabled, modalTitl
     </button>
     {value && <p>{value.cost || "Custo não informado"} · {value.dicePool || "Sem parada indicada"}</p>}
     {modalTitle ? <dialog ref={dialog} className="cathedral-power-dialog" aria-label={modalTitle} onClose={()=>setOpen(false)}>
+      {huntDiscipline && <div className="power-tag">Disciplina // {huntDiscipline} — Nível {Math.max(1,...options.map(p=>p.level))}</div>}
       <header><h4>{modalTitle}</h4><button type="button" onClick={()=>dialog.current?.close()}>Fechar</button></header>
       {open && choices}
     </dialog> : open && !disabled && choices}

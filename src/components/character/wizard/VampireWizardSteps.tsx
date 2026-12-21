@@ -10,6 +10,7 @@ import { resolveHavenPlan } from "@/lib/v5/havenPlans";
 import havenStyles from "./HavenStudio.module.css";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
+import { PosterArt, posterStyle } from "./V5Poster";
 import { LastMortalNight, bloodAges, EmbraceEchoes } from "./LastMortalNight";
 import { creationDraftKey, draftStep, draftField, useRitualDraft } from "./useRitualDraft";
 import { HuntArchive, type HuntChoice } from "./HuntArchive";
@@ -101,7 +102,7 @@ const essentials = [
   ["Comunicação & Máscara", "Celular descartável", "Documentos falsos", "Rádio de bolso"],
   ["Relíquia da Vida Mortal", "Fotografia antiga", "Aliança", "Carta dobrada"],
 ];
-import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman } from "./BloodRitual";
+import { AwakeningVeil, ClanAltar, clanStyle, HumanitySanctuary, roman } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -148,6 +149,14 @@ const V5_STEPS: readonly WizardStepDef[] = [
   { id: "vantagens", label: "Seita, status e refúgio" },
   { id: "teia", label: "A teia de sangue" },
   { id: "humanidade", label: "O santuário da humanidade" },
+];
+
+// Only the navigation expands. Saved act indices and rule keys stay unchanged.
+const V5_SCENES: readonly WizardStepDef[] = [
+  V5_STEPS[0],
+  { id: "abraco", label: "A noite do Abraço" },
+  { id: "retrato", label: "Retrato e impulsos" },
+  ...V5_STEPS.slice(1),
 ];
 
 const V20_STEPS: readonly WizardStepDef[] = [
@@ -215,11 +224,14 @@ export function VampireWizardSteps({
 }: VampireWizardStepsProps) {
   const { pushToast } = useToast();
   const isV20 = system === "vtm_v20";
-  const steps = isV20 ? V20_STEPS : V5_STEPS;
+  const steps = isV20 ? V20_STEPS : V5_SCENES;
 
   const [isPrivate, setPrivate] = useState(false);
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [step, setStep] = useState(0);
+  const [scene, setScene] = useState(0);
+  const [street, setStreet] = useState(true);
+  const [xerox, setXerox] = useState(false);
   const [consecrating, setConsecrating] = useState(false);
   const [huntConfirmed, setHuntConfirmed] = useState(false);
   const [humanityChange, setHumanityChange] = useState(0);
@@ -491,6 +503,9 @@ export function VampireWizardSteps({
     : null, {
     isPrivate: draftField(isPrivate, setPrivate),
     mode: draftField(mode, setMode),
+    scene: draftField(scene, value => { if ([0, 1, 2].includes(value)) setScene(value); }),
+    xerox: draftField(xerox, setXerox),
+    street: draftField(street, setStreet),
     step: draftField(step, value => setStep(clamp(Math.trunc(value), 0, V5_STEPS.length - 1))),
     name: draftField(name, setName),
     playerName: draftField(playerName, setPlayerName),
@@ -552,7 +567,7 @@ export function VampireWizardSteps({
     setAwakening(false);
     submitLock.current = false;
     setMode(initialMode);
-    setStep(0);
+    setStep(0); setScene(0); setXerox(false); setStreet(true);
     setPlayerName(defaultPlayerName);
     setGeneration(13); setAge("Neófito");
     setFledglingHumanityBonus(false);
@@ -706,7 +721,7 @@ export function VampireWizardSteps({
     setHumanityChange(clamp(baseHumanity + inspectedHunt.humanityDelta, 0, 10) - humanity);
     setPredatorName(hunt.name); setPredatorDiscIdx(hunt.disc); setPredatorSpecIdx(hunt.spec);
     setContacts(hunt.contacts); setPredatorPower(hunt.power);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStep(3);
+    if (!street || document.querySelector('[data-fx="off"] .ritual-studio') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStep(3);
     else setHuntConfirmed(true);
   }
   const predatorSpecialty = canChoosePredator && predatorName
@@ -858,6 +873,11 @@ export function VampireWizardSteps({
   );
 
   const stepErrors = {...v5CreationValidation.stepErrors};
+  if (!isV20 && stepErrors.identidade) {
+    // The clan confirmation resolves generation mismatches (including thin blood).
+    stepErrors.cla = [...stepErrors.identidade, ...(stepErrors.cla ?? [])];
+    delete stepErrors.identidade;
+  }
   if(!name.trim()) stepErrors.identidade=["Dê um nome ao personagem.",...(stepErrors.identidade??[])];
   if(!clan) stepErrors.cla=["Consagre seu clã.",...(stepErrors.cla??[])];
   if(canChoosePredator && (!predatorName || !predatorPower || huntPending))
@@ -1277,16 +1297,23 @@ export function VampireWizardSteps({
             </section>
   );
 
+  const potency = clamp(bloodPotency + (canChoosePredator ? (v5Predator.bloodPotencyDelta ?? 0) : 0),0,10);
   const vampireLivePreview = (
     <div className="space-y-3 text-xs">
-      {!isV20 && <div className="blood-ritual">
-        <div className="blood-portrait" data-clan={clan} style={clanStyle(clan)}>{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<span key={clan} data-impact={consecrating || undefined} className={clan ? "vitae-wax" : "vitae-empty"} style={clanStyle(clan)}><ClanSigil name={clan}/></span><strong>{name || clan || "Sem nome"}</strong>{concept && <small>{concept}</small>}</div>
-        <p>{generation}ª · {age} · Potência {clamp(bloodPotency + (canChoosePredator ? (v5Predator.bloodPotencyDelta ?? 0) : 0),0,10)}</p>
-        {step===6 && unnamedLinks>0 && <p>{unnamedLinks} {unnamedLinks===1?"vínculo":"vínculos"} sem nome na teia</p>}
-        {(sire || sireClan) && <p>Senhor · {sire || "Desconhecido"}{sireClan && " · " + sireClan}</p>}
-        {embrace && <p>Abraço · {embrace}</p>}
-        {deathMark.trim() && <p className="break-words">Marca da Morte · {deathMark.trim()}</p>}
-        <p>Fome 1/5 · 0 Manchas</p>
+      {!isV20 && <div className="ticket-id">
+        <PosterArt avatar={avatarUrl} xerox={xerox}/>
+        <strong>{name || "Sem nome"}</strong>
+        {concept && <p>{concept}</p>}
+        {clan && <b key={clan} data-clan={clan} className="ticket-clan v5-change">{clan}</b>}
+        <div><span key={generation} className="v5-change">{generation}ª</span> • {age} • <span key={"pb"+potency} className="v5-change">PB {potency}</span></div>
+        <div>Fome 1/5 • 0 Manchas</div>
+        {(sire || sireClan || embrace || deathMark || (step===6 && unnamedLinks>0)) && <details>
+          <summary>Noite do Abraço</summary>
+          {step===6 && unnamedLinks>0 && <p>{unnamedLinks} vínculos sem nome na teia</p>}
+          {(sire || sireClan) && <p>Senhor · {sire || "Desconhecido"}{sireClan && " · " + sireClan}</p>}
+          {embrace && <p>Abraço · {embrace}</p>}
+          {deathMark.trim() && <p>Marca da Morte · {deathMark.trim()}</p>}
+        </details>}
       </div>}
       {isV20 && <div className="studio-identity flex items-center gap-3">
         {avatarUrl ? (
@@ -1312,16 +1339,16 @@ export function VampireWizardSteps({
         </div>
       </div>}
 
-      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/35 p-2 text-center">
+      <div className="ticket-stats grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/35 p-2 text-center">
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Vitalidade</p>
-          <p key={statPulse.health} className={cn("font-mono font-bold text-red-300", statPulse.health > 0 && "effigy-stat-pulse")}>
+          <p key={isV20 ? statPulse.health : calcDerivedHealthMax(v5Attrs.stamina)} className={cn("font-mono font-bold text-red-300", statPulse.health > 0 && "effigy-stat-pulse")}>
             {isV20 ? 7 : calcDerivedHealthMax(v5Attrs.stamina)}
           </p>
         </div>
         <div>
-          <p className="text-[10px] text-[var(--text-muted)]">Força de Vont.</p>
-          <p key={statPulse.willpower} className={cn("font-mono font-bold text-amber-200", statPulse.willpower > 0 && "effigy-stat-pulse")}>
+          <p className="text-[10px] text-[var(--text-muted)]">{isV20 ? "Força de Vont." : "Vontade"}</p>
+          <p key={isV20 ? statPulse.willpower : calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve)} className={cn("font-mono font-bold text-amber-200", statPulse.willpower > 0 && "effigy-stat-pulse")}>
             {isV20
               ? v20StartingWillpower
               : calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve)}
@@ -1329,7 +1356,7 @@ export function VampireWizardSteps({
         </div>
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Humanidade</p>
-          <p className="font-mono font-bold text-sky-200" data-humanity-change={humanityChange ? (humanityChange > 0 ? "gain" : "loss") : undefined}>
+          <p key={humanity} className="font-mono font-bold text-sky-200" data-humanity-change={humanityChange ? (humanityChange > 0 ? "gain" : "loss") : undefined}>
             {isV20
               ? v20StartingHumanity
               : humanity}
@@ -1341,7 +1368,7 @@ export function VampireWizardSteps({
       {canChoosePredator && predatorName ? (
         <div className="rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[11px]">
           <span className="text-[var(--text-muted)]">Predador: </span>
-          <span className="font-semibold text-amber-200">{v5Predator.name}</span>
+          <span key={predatorName} className="v5-change font-semibold text-amber-200">{v5Predator.name}</span>
         </div>
       ) : null}
 
@@ -1804,19 +1831,24 @@ export function VampireWizardSteps({
       subtitle={
         isV20
           ? "Vampiro: A Máscara 20ª Edição — Códice de Criação."
-          : `CRÔNICA DA NOITE • O RITUAL DO ABRAÇO · ${step+1}/${steps.length}`
+          : "Crônica da Noite • O Ritual do Abraço"
       }
       mode={mode}
       onModeChange={next=>{if(next==="quick" && !clan) {handleSelectV5Clan("Brujah");setClanCandidate("Brujah");} setMode(next);}}
+      street={isV20 ? undefined : {active:street, toggle:()=>setStreet(!street)}}
+      nextLabel={!isV20 && step===0 ? ["Entrar na noite >>>","Retrato e impulsos >>>","Altar dos clãs >>>"][scene] : undefined}
       nextAction={!isV20 && mode==="guided" ? step===1 && (browseClan || !clan || clanCandidate!==clan) ?
         {label:"Consagrar este sangue", disabled:!clanCandidate, run:confirmClan} :
         step===1 && !isThinBloodV5 && remainingPowers>0 && strict ?
         {label:"Falta"+(remainingPowers===1?" 1 poder":"m "+remainingPowers+" poderes"),disabled:true,run:()=>{}} :
-        step===2 && canChoosePredator && (huntPending || huntConfirmed) ? {label:"Assumir esta predação",disabled:!huntReady || huntConfirmed,run:confirmHunt} : undefined : undefined}
-      atmosphere={!isV20 && mode==="guided" ? clanStyle(step===1 ? clanCandidate : clan) : undefined}
+        step===2 && canChoosePredator && (huntPending || huntConfirmed) ? {label:"Confirmar caça >>>",disabled:!huntReady || huntConfirmed,run:confirmHunt} : undefined : undefined}
+      atmosphere={isV20 ? undefined : {...posterStyle, ...(mode==="guided" && (clan || step===1) && clanStyle(step===1 ? clanCandidate : clan))}}
       steps={steps}
-      stepIndex={step}
-      onStepChange={setStep}
+      stepIndex={isV20 ? step : step ? step + 2 : scene}
+      onStepChange={isV20 ? setStep : index => {
+        if (index < 3) setScene(index);
+        setStep(Math.max(0, index - 2));
+      }}
       ruleErrors={mode === "guided" ? activeValidation.errors : []}
       stepErrors={mode === "guided" ? activeValidation.stepErrors : undefined}
       isStoryteller={isStoryteller}
@@ -1927,7 +1959,7 @@ export function VampireWizardSteps({
       ) : !isV20 ? (
         // ================= V5 GUIDED STEPS =================
         step === 0 ? (
-          <LastMortalNight
+          <LastMortalNight scene={scene} street={street} xerox={xerox} toggleXerox={()=>setXerox(!xerox)}
             name={{ value: name, change: setName }}
             player={{ value: playerName, change: setPlayerName }}
             ambition={{ value: ambition, change: setAmbition }}
@@ -1941,9 +1973,6 @@ export function VampireWizardSteps({
             generation={generation}
             onGeneration={changeGeneration}
             onInspiration={() => setEffigyPulse(count => count + 1)}
-            embraceSummary={[
-              sire && "Senhor · " + sire, embrace, ambition && "Ambição definida", desire && "Desejo definido",
-            ].filter(Boolean).join(" · ") || "Senhor, Ambição e Desejo"}
           >
             {embracePicker}
           </LastMortalNight>

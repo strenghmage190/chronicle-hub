@@ -1,317 +1,518 @@
-@font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/v5/cormorant-garamond-italic.woff2") format("woff2");
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-}
 .hunt-archive {
+  --zone: var(--v5-amber);
+  --sky: var(--v5-night-bg);
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  height: clamp(355px, calc(100dvh - 255px), 690px);
-  color: #eee3d6;
-  background: #151014;
-  border: 1px solid #685340;
-  font-family: "V5 Source Sans", system-ui, sans-serif;
+  grid-template-columns: minmax(175px, 24%) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  padding: 12px 14px 25px;
+  color: var(--v5-paper);
+  background:
+    radial-gradient(ellipse at 85% 0%, color-mix(in srgb, var(--zone) 18%, transparent), transparent 62%),
+    var(--sky);
+  font:
+    500 15px "Oswald Variable",
+    sans-serif;
 }
-.hunt-index,
-.hunt-file {
-  min-height: 0;
-  min-width: 0;
+.hunt-archive[data-grid="true"] {
+  grid-template-columns: minmax(0, 1fr);
 }
-.hunt-index {
+:is(.hunt-archive, .hunt-entry)[data-group="Violentos"] {
+  --zone: var(--v5-red);
+  --sky: #1f0a12;
+  --flyer: #d91424;
+  --detail: var(--v5-amber);
+}
+:is(.hunt-archive, .hunt-entry)[data-group="Sociais"] {
+  --zone: var(--v5-pink);
+  --sky: #1b0d33;
+  --flyer: var(--v5-paper);
+  --detail: var(--v5-pink);
+}
+:is(.hunt-archive, .hunt-entry)[data-group="Discretos"] {
+  --zone: var(--v5-cyan);
+  --sky: #091b22;
+  --flyer: #4c1d95;
+  --detail: var(--v5-cyan);
+}
+.hunt-night {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
-  flex-direction: column;
-  border-inline-end: 1px solid #685340;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  grid-column: 1/-1;
+  padding: 10px 15px;
+  border-bottom: 3px solid var(--zone);
+  text-shadow: 2px 2px black;
+  font:
+    700 13px var(--font-jetbrains),
+    monospace;
+  text-transform: uppercase;
+}
+.hunt-night::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  top: 0;
+  border-radius: 50%;
+  height: 154px;
+  aspect-ratio: 1;
+  z-index: -1;
+  background:
+    radial-gradient(#07070977 1px, transparent 1.5px) 0 0/5px 5px,
+    linear-gradient(155deg, var(--zone) 45%, #d91424 45%);
+}
+.hunt-night h2 {
+  font:
+    400 clamp(40px, 5vw, 66px)/1.14 Anton,
+    sans-serif;
+  text-shadow:
+    4px 3px var(--v5-red-deep),
+    6px 5px black;
+}
+.hunt-night button,
+.hunt-filters button {
+  font:
+    600 15px "Oswald Variable",
+    sans-serif;
+  min-height: 44px;
+  padding: 6px 16px;
+  background: var(--v5-paper);
+  color: black;
+  border: 2px solid black;
+  box-shadow: 3px 3px black;
+  text-transform: uppercase;
 }
 .hunt-filters {
   display: flex;
   flex-wrap: wrap;
-  padding: 8px;
-  gap: 4px;
-  background: #21191b;
+  gap: 6px;
 }
-.hunt-filters button {
-  font-size: 12px;
-  padding: 5px 7px;
-  border: 1px solid #5a4a43;
-  border-radius: 3px;
+.hunt-filters button:is(:hover, [aria-pressed="true"]) {
+  background: var(--zone);
+  color: black;
+  box-shadow: 3px 3px var(--v5-paper);
 }
-.hunt-filters [aria-pressed="true"] {
-  background: #e1c49c;
-  color: #21191b;
+[data-group="Violentos"] .hunt-filters button:is(:hover, [aria-pressed="true"]) {
+  color: white;
 }
-.hunt-catalog,
-.hunt-file {
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #806459 #191216;
+.hunt-index > p {
+  margin: 10px 0 17px;
+  font:
+    13px var(--font-jetbrains),
+    monospace;
+}
+.hunt-catalog {
+  display: grid;
+  gap: 7px;
+}
+[data-grid="true"] .hunt-catalog {
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 16px;
 }
 .hunt-entry {
+  position: relative;
+  isolation: isolate;
   display: flex;
+  gap: 7px;
   align-items: center;
-  gap: 9px;
-  padding: 10px;
-  width: 100%;
   text-align: left;
-  border-top: 1px solid #403235;
-  border-inline-start: 3px solid transparent;
+  padding: 8px;
+  background: var(--v5-paper);
+  color: var(--v5-ink);
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  border-left: 8px solid var(--zone);
+  transition:
+    transform 0.17s,
+    box-shadow 0.17s;
 }
-.hunt-entry[aria-pressed="true"] {
-  background: linear-gradient(100deg, #472732, #23181e);
-  border-inline-start-color: #d8ad7c;
-}
-.hunt-entry:hover,
-.hunt-picks button:hover {
-  background-color: #33252c;
-}
-.hunt-entry > svg {
-  width: 31px;
-  height: 31px;
-  flex: none;
-  color: #dec39b;
-}
-.hunt-entry > span {
-  display: grid;
-  gap: 2px;
-}
-.hunt-entry strong {
+.hunt-entry > b {
   font:
-    17px Georgia,
-    serif;
-  color: #f4e0c6;
+    700 13px var(--font-jetbrains),
+    monospace;
 }
-.hunt-entry span span,
-.hunt-banner p {
-  font-size: 13px;
-  line-height: 1.35;
+[data-grid="false"] .hunt-entry span > :is(span, small) {
+  display: none;
 }
-.hunt-entry small {
+[data-grid="false"] .hunt-entry:hover {
+  transform: translateX(5px);
+}
+[data-grid="false"] .hunt-entry[aria-pressed="true"] {
+  background: var(--zone);
+  box-shadow: 3px 3px var(--v5-paper);
+}
+[data-grid="false"] .hunt-entry[data-group="Violentos"][aria-pressed="true"] {
+  color: white;
+}
+[data-grid="true"] .hunt-entry {
+  display: grid;
+  align-content: space-between;
+  overflow: hidden;
+  min-height: 178px;
+  border: 3px solid black;
+  padding: 13px;
+  box-shadow: 5px 5px black;
+  background: var(--flyer, #4c1d95);
+  color: var(--v5-paper);
+  transform: rotate(-1deg);
+  animation: v5-flyer 0.2s var(--delay) backwards;
+}
+[data-grid="true"] .hunt-entry:nth-child(even) {
+  transform: rotate(0.8deg);
+}
+[data-grid="true"] .hunt-entry[data-group="Sociais"] {
+  color: black;
+  border-top: 3px solid black;
+  box-shadow:
+    inset 0 9px var(--v5-pink),
+    5px 5px black;
+}
+[data-grid="true"] .hunt-entry[data-group="Sociais"]:nth-child(even) {
+  --detail: var(--v5-amber);
+}
+[data-grid="true"] .hunt-entry > b {
+  font:
+    400 19px Anton,
+    sans-serif;
+}
+[data-grid="true"] .hunt-entry > span {
+  display: grid;
+  gap: 7px;
+}
+[data-grid="true"] .hunt-entry strong {
+  font:
+    400 clamp(23px, 2vw, 30px)/1.15 Anton,
+    sans-serif;
+  text-transform: uppercase;
+}
+[data-grid="true"] .hunt-entry span span {
+  font:
+    500 14px/1.3 var(--font-inter),
+    sans-serif;
+}
+[data-grid="true"] .hunt-entry small {
+  background: black;
+  color: var(--detail, var(--v5-amber));
+  padding: 4px 7px;
   justify-self: start;
-  font-size: 11px;
-  color: #dbbc8b;
+  font:
+    700 12px var(--font-jetbrains),
+    monospace;
 }
-.hunt-entry [data-delta="-1"] {
-  color: #f4a1ad;
+[data-grid="true"] .hunt-entry[data-group="Sociais"] small {
+  background: var(--detail);
+  color: black;
 }
-.hunt-entry [data-delta="1"] {
-  color: #9ed1ad;
+.hunt-entry .watermark {
+  position: absolute;
+  z-index: -1;
+  right: -18px;
+  top: -12px;
+  width: 130px;
+  height: 130px;
+  background: none;
+  color: currentColor;
+  border: 0;
+  box-shadow: none;
+  opacity: 0.17;
+  pointer-events: none;
+  rotate: 12deg;
+}
+.hunt-entry .watermark svg {
+  width: 100%;
+  height: 100%;
+}
+[data-grid="true"] .hunt-entry:is(:hover, :focus-visible) {
+  transform: translate(-4px, -4px) scale(1.02);
+  box-shadow: 8px 8px var(--v5-amber);
+  z-index: 1;
+}
+.hunt-file {
+  min-width: 0;
+  background: var(--stock);
+  color: black;
+  border: 3px solid black;
+  box-shadow: 7px 7px var(--zone);
+  rotate: -0.5deg;
+  animation: v5-receipt 0.22s cubic-bezier(0.2, 1.55, 0.4, 1);
+}
+.hunt-file[data-turning="true"] {
+  animation: v5-turn 0.18s ease-out;
 }
 .hunt-banner {
   background-position: center;
   background-size: cover;
-  padding: 14px 18px;
-  border-bottom: 2px solid var(--hunt-light);
+  color: white;
+  padding: 18px;
 }
-.hunt-banner > small {
-  font: 10px monospace;
+.hunt-banner h3 {
   text-transform: uppercase;
-  letter-spacing: 0.13em;
-  color: var(--hunt-light);
-}
-.hunt-file .hunt-banner h3 {
-  font-size: clamp(26px, 2.6vw, 42px);
-  line-height: 1.15;
-  margin: 2px 0 0;
-  color: #ffedda;
-}
-.hunt-banner em {
-  color: var(--hunt-light);
   font:
-    italic 500 21px/1 "Cormorant Garamond",
-    Georgia,
-    serif;
+    400 38px/1.2 Anton,
+    sans-serif;
 }
 .hunt-banner p {
-  max-width: 42ch;
-  margin: 8px 0 0;
-  color: #fff5ee;
+  font:
+    16px "Oswald Variable",
+    sans-serif;
 }
-.hunt-file {
+.hunt-stamp {
   display: flex;
-  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7px;
+  min-height: 48px;
+  text-transform: uppercase;
+  font:
+    700 14px var(--font-jetbrains),
+    monospace;
+}
+.hunt-stamp span,
+.hunt-stamp strong {
+  padding: 6px;
+  background: var(--v5-paper);
+  color: black;
+}
+.hunt-stamp > div {
+  rotate: 8deg;
+}
+.hunt-stamp strong {
+  color: var(--v5-red-deep);
+  border: 4px double;
+  rotate: 5deg;
+  font:
+    400 22px Anton,
+    sans-serif;
+  animation: v5-hit 0.25s both;
+}
+.hunt-file:has(.hunt-stamp strong) {
+  animation: v5-shake 0.22s steps(4);
 }
 .hunt-sheet {
+  padding: 17px;
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 18px;
 }
 .hunt-sheet h4 {
-  color: #ead3ae;
   font:
-    19px Georgia,
-    serif;
-  margin-bottom: 5px;
+    400 22px Anton,
+    sans-serif;
+  text-transform: uppercase;
 }
-.hunt-yields,
+.hunt-sheet fieldset {
+  min-width: 0;
+  margin: 10px 0;
+}
+.hunt-sheet legend {
+  font:
+    600 16px "Oswald Variable",
+    sans-serif;
+  margin-bottom: 6px;
+}
 .hunt-picks {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  padding: 0;
-}
-.hunt-yields li {
-  list-style: none;
-  border: 1px solid #756051;
-  color: #dfcbb1;
-  border-radius: 3px;
-  padding: 2px 6px;
-  font-size: 12px;
-}
-.hunt-yields [data-kind="loss"] {
-  color: #f3a8ae;
-  border-color: #744452;
-}
-.hunt-yields [data-kind="gain"] {
-  color: #c4d6bd;
-  border-color: #526253;
-}
-.hunt-sheet fieldset {
-  margin-top: 6px;
-  min-width: 0;
-}
-.hunt-sheet legend {
-  font-size: 13px;
-  color: #cdbdb4;
-  margin-bottom: 3px;
+  gap: 7px;
 }
 .hunt-picks button {
   display: grid;
-  align-content: center;
-  gap: 2px;
+  gap: 3px;
+  border: 2px solid black;
+  background: #fffbef;
   flex: 1 1 100px;
   padding: 7px;
-  text-align: left;
-  border: 1px solid #594849;
-  border-radius: 3px;
-  background: #221b20;
-  font-size: 13px;
-}
-.hunt-picks button[aria-pressed="true"] {
-  border-color: var(--hunt-light);
-  background: #32252b;
-}
-.hunt-picks button small {
-  font-size: 12px;
-  color: #d3beb0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
 }
 .hunt-picks button span {
   display: flex;
-  gap: 6px;
   align-items: center;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 .hunt-picks button svg {
-  width: 15px;
-  height: 15px;
-  color: var(--hunt-light);
+  width: 17px;
 }
-.hunt-sheet .vitae-slot {
-  margin-top: 8px;
+.hunt-picks button:hover {
+  box-shadow: 3px 3px black;
+}
+.hunt-picks button[aria-pressed="true"] {
+  background: var(--v5-ink);
+  color: var(--v5-amber);
+  animation: v5-pick 0.23s;
+}
+.hunt-yields li {
+  padding: 8px;
+  border-bottom: 1px dashed black;
+}
+.hunt-yields [data-kind="loss"] {
+  color: var(--v5-red-deep);
+}
+.hunt-sheet .hunt-note {
+  margin: 18px 0;
+  padding: 11px;
+  rotate: 1deg;
+  background:
+    linear-gradient(transparent 23px, #78583c44 23px) 0 10px/100% 24px,
+    #ffe08a;
+  color: #231333;
+  font:
+    16px/24px var(--font-typewriter),
+    monospace;
+}
+.hunt-note b {
+  display: block;
 }
 .hunt-status {
-  margin: auto 0 0;
-  padding: 7px 12px;
-  font-size: 13px;
-  background: #261c20;
-  color: #efc699;
-  border-top: 1px solid #594849;
+  padding: 8px 16px;
+  color: var(--v5-red-deep);
 }
-.hunt-archive button:focus-visible {
-  outline: 2px solid #fff2c4;
-  outline-offset: -2px;
+.hunt-sheet .power-socket {
+  background: var(--v5-night-surface);
+  color: white;
+  border: 2px solid black;
+}
+.hunt-sheet .vitae-slot > p {
+  color: #331523;
+}
+.hunt-archive .cathedral-power-dialog {
+  background: var(--v5-night-bg);
+  color: var(--v5-paper);
+  border: 3px solid black;
+  box-shadow: 7px 7px var(--zone);
+  rotate: -0.5deg;
+  max-width: 92vw;
+  padding: 20px;
+}
+.hunt-archive .power-tag {
+  display: inline-block;
+  background: var(--v5-paper);
+  color: black;
+  padding: 5px 10px;
+  text-transform: uppercase;
+  font:
+    700 14px var(--font-jetbrains),
+    monospace;
+}
+.hunt-archive .power-candidates button {
+  background: var(--v5-night-surface);
+  color: white;
+  transition: translate 0.16s;
+  padding: 14px;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+}
+.hunt-archive .power-candidates button > b {
+  grid-row: 1/4;
+  font:
+    400 25px Anton,
+    sans-serif;
+}
+.hunt-archive .power-candidates button:hover {
+  translate: -3px -2px;
+  box-shadow: 4px 4px var(--zone);
+}
+.hunt-archive .power-candidates button:hover b {
+  color: var(--v5-amber);
+}
+.hunt-archive .power-candidates em {
+  display: inline-block;
+  background: var(--v5-red-deep);
+  color: white;
+  font:
+    600 13px "Oswald Variable",
+    sans-serif;
+  padding: 3px 6px;
+  text-transform: uppercase;
+}
+.hunt-archive .power-candidates em[data-free="true"] {
+  background: var(--v5-schreck);
+  color: black;
+}
+@keyframes v5-flyer {
+  from {
+    translate: 0 12px;
+    opacity: 0.25;
+  }
+}
+@keyframes v5-receipt {
+  from {
+    scale: 0.92;
+  }
+}
+@keyframes v5-turn {
+  from {
+    translate: 12px;
+    rotate: 0.8deg;
+  }
+}
+@keyframes v5-pick {
+  from {
+    scale: 0.94;
+  }
+  65% {
+    scale: 1.04;
+  }
+}
+@keyframes v5-shake {
+  25%,
+  75% {
+    translate: 2px;
+  }
+  50% {
+    translate: -2px;
+  }
+}
+@media (max-width: 1100px) {
+  .hunt-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 767px) {
   .hunt-archive {
-    height: auto;
     grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+    gap: 13px;
   }
-  .hunt-index {
-    border: 0;
+  .hunt-night {
+    padding: 8px 0;
+    flex-wrap: wrap;
   }
-  .hunt-filters {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .hunt-filters button {
+    padding: 5px 9px;
   }
-  .hunt-catalog { max-height: min(40dvh, 14rem); }
-  .hunt-entry { min-height: 3.6rem; }
-  .hunt-file {
-    overflow: visible;
-  }
-  .hunt-banner {
-    padding: 16px;
-  }
-}
-
-.hunt-sheet .power-socket {
-  justify-content: center;
-  border: 1px solid #8b7060;
-  border-radius: 50% 50% 3px 3px / 13px 13px 3px 3px;
-  background: linear-gradient(150deg, #372731, #171017);
-  box-shadow: inset 0 0 0 3px #1c141a;
-}
-.hunt-intro {
-  min-height: 240px;
-  display: flex;
-  align-items: flex-end;
-  padding: clamp(18px, 3vw, 36px);
-  background:
-    linear-gradient(0deg, #110c12 0%, #120d12aa 45%, #16101815 82%),
-    url("/images/v5/hunt/river.webp") 53% center/cover;
-}
-.hunt-intro small {
-  color: #ddc398;
-  letter-spacing: 0.1em;
-  font: 12px monospace;
-}
-.hunt-intro h3 {
-  margin: 4px 0;
-  font-size: clamp(23px, 3vw, 38px);
-}
-.hunt-intro p {
-  max-width: 34ch;
-  color: #ebdfd1;
-}
-
-.hunt-mobile-current { display: none; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .hunt-banner { animation: hunt-light-in 260ms ease-out; }
-  @keyframes hunt-light-in {
-    from { filter: brightness(.7) saturate(.7); }
-  }
-}
-
-@media (max-width: 767px) {
-  .hunt-index[data-collapsed="true"] { display: none; }
-  .hunt-mobile-current,
-  .hunt-mobile-current > div {
+  [data-grid="false"] .hunt-catalog {
     display: flex;
-    align-items: center;
-    gap: .5rem;
-    min-width: 0;
+    overflow: auto;
+    padding-bottom: 9px;
   }
-  .hunt-mobile-current {
-    justify-content: space-between;
-    padding: .35rem .65rem;
-    background: #21191b;
-    border-bottom: 1px solid #594849;
-  }
-  .hunt-mobile-current div > svg { flex: none; width: 1.65rem; height: 1.65rem; color: #dec39b; }
-  .hunt-mobile-current small,
-  .hunt-mobile-current strong { display: block; }
-  .hunt-mobile-current small { font-size: .76rem; color: #d3beb0; }
-  .hunt-mobile-current strong { color: #f4e0c6; line-height: 1.15; }
-  .hunt-mobile-current button {
+  [data-grid="false"] .hunt-entry {
     flex: none;
-    padding: .35rem .65rem;
-    border: 1px solid #8b7060;
-    border-radius: .2rem;
-    color: #f1d2a5;
+    max-width: 180px;
   }
-  .hunt-archive :is(.hunt-mobile-current button, .hunt-filters button, .hunt-picks button, .power-socket) {
-    min-height: 2.75rem;
-  }
-  .hunt-intro { min-height: 10rem; }
-  .hunt-banner { padding: .7rem .8rem; }
-  .hunt-banner p { margin-top: .35rem; }
+}
+.hunt-archive .hunt-sheet > section > h4 {
+  color: var(--v5-ink);
+  margin: 0 0 10px;
+}
+.hunt-archive .hunt-banner p {
+  font-family: "Oswald Variable", sans-serif;
+}
+[data-grid="true"] .hunt-entry[data-group="Violentos"] span span {
+  color: #fff;
+}
+[data-grid="true"] .hunt-entry[data-group="Violentos"] strong {
+  text-shadow: 2px 2px 0 #790014;
+}
+.hunt-archive[data-group="Discretos"] .hunt-night::after {
+  background: linear-gradient(155deg, var(--v5-cyan) 45%, var(--v5-violet) 45%);
+}
+.hunt-archive[data-group="Sociais"] .hunt-night::after {
+  background: linear-gradient(155deg, var(--v5-pink) 45%, var(--v5-amber) 45%);
 }

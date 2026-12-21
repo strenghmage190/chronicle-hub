@@ -18,6 +18,7 @@ export interface WizardStepDef {
 }
 
 interface WizardShellProps {
+  street?: { active: boolean; toggle: () => void };
   privacy?: { checked: boolean; onChange: (value: boolean) => void };
   open: boolean;
   onClose: () => void;
@@ -58,7 +59,7 @@ interface WizardShellProps {
 }
 
 const profiles = {
-  vtm_v5: ["Vampiro: A Máscara · V5", "Efígie do Sangue", "crimson-gothic"],
+  vtm_v5: ["Vampiro: A Máscara · V5", "Cartaz da Noite", "crimson-gothic"],
   vtm_v20: [
     "Vampiro: A Máscara · V20",
     "Registro de linhagem",
@@ -73,6 +74,7 @@ const profiles = {
   etmos: ["Etmos", "Grimório", "etmos"],
   generic: ["Sistema livre", "Ficha viva", "chronicle-obsidian"],
 } as const;
+const scenes = ["0", "1A", "1B", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 const numerals = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
 export function WizardShell({
@@ -92,6 +94,7 @@ export function WizardShell({
   isStoryteller = false,
   allowHouseRules = false,
   onToggleHouseRules,
+  street,
   privacy,
   canSubmit = true,
   submitting = false,
@@ -136,7 +139,7 @@ export function WizardShell({
     setMobilePreviewOpen(false);
     stage.scrollTo({ top: 0, behavior: "instant" });
     stage.focus({ preventScroll: true });
-    if (stage.closest('[data-fx="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (stage.closest('[data-fx="off"],[data-street="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const distance = stepIndex > previous.index ? 6 : -6;
     const timing = { duration: 200, easing: "cubic-bezier(.2,.65,.3,1)" };
     const animation = stage.animate([{ opacity: .86 }, { opacity: 1 }], timing);
@@ -149,8 +152,8 @@ export function WizardShell({
   const previewCard = useRef<HTMLElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!previewPulse || main.current?.closest('[data-fx="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const animations = [previewCard.current?.querySelector(".blood-portrait"), previewButton.current].map(
+    if (!previewPulse || main.current?.closest('[data-fx="off"],[data-street="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animations = [previewCard.current?.querySelector(".ticket-id, .blood-portrait"), previewButton.current].map(
       target => target?.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }),
     );
     return () => animations.forEach(animation => animation?.cancel());
@@ -174,6 +177,18 @@ export function WizardShell({
     if (system==="vtm_v5") setVisited(v=>v.includes(stepIndex)?v:[...v,stepIndex]);
   }, [stepIndex, mode, system]);
   useEffect(()=>{if(!open) setVisited([0]);},[open]);
+  const [exit, setExit] = useState("");
+  useEffect(() => {
+    setExit("");
+  }, [act, open, mode, street?.active]);
+  const cut = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = cut.current;
+    if (!exit || !node) return;
+    const cancel = () => setExit("");
+    node.addEventListener("animationcancel", cancel);
+    return () => node.removeEventListener("animationcancel", cancel);
+  }, [exit]);
   if (!open) return null;
   const [systemName, cardTitle, background] =
     profiles[system === "beyonders" ? "generic" : system];
@@ -198,6 +213,19 @@ export function WizardShell({
     onStepChange(index);
     requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
   }
+  function advance() {
+    if (nextAction) {
+      if (system === "assimilacao") switchScene(nextAction.run);
+      else nextAction.run();
+    } else if (guided && !last) navigate(stepIndex + 1);
+    else onSubmit();
+  }
+  function next() {
+    if (street?.active && guided && stepIndex < 3 && !main.current?.closest('[data-fx="off"],[data-street="off"]')
+        && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setExit(["flatline", "camera", "wipe"][stepIndex]);
+    } else advance();
+  }
   return (
     <div
       role={presentation === "dialog" ? "dialog" : undefined}
@@ -205,17 +233,24 @@ export function WizardShell({
       aria-label={title}
       style={atmosphere}
       data-edition={system}
+      data-street={street && (street.active ? "on" : "off")}
+      data-leaving={exit || undefined}
       data-presentation={presentation}
       data-act={guided ? act : undefined}
       data-scene={immersive ? act : undefined}
       className="ritual-studio beyonders-ritual system-surface"
       data-preview-open={mobilePreviewOpen}
     >
-      <img
+      {exit && <div ref={cut} aria-hidden="true" className="v5-cut" onAnimationEnd={event=>{
+        if (event.target !== event.currentTarget) return;
+        setExit("");
+        if (!submitting && !currentStepErrors.length) advance();
+      }} />}
+      {!street && <img
         className="studio-landscape"
         alt=""
         src={backdropUrl || "/images/themes/" + background + ".jpg"}
-      />
+      />}
       {immersive && <button className="studio-scene-menu" type="button" onClick={() => {
         setShowFrame(true);
         requestAnimationFrame(() => sceneToggle.current?.focus());
@@ -233,6 +268,7 @@ export function WizardShell({
           </div>
           <div className="studio-controls">
             {headerAction}
+            {street && <button type="button" className="street-toggle" aria-pressed={street.active} onClick={street.toggle}>Rua Viva</button>}
             {supportsScene && !immersive && <button ref={sceneToggle} className="studio-exit" type="button" aria-label="Mostrar ato em tela inteira"
               onClick={() => { setMobilePreviewOpen(false); setShowFrame(false); requestAnimationFrame(() => main.current?.focus()); }}>
               <Maximize2 size={18} aria-hidden="true"/>
@@ -259,7 +295,7 @@ export function WizardShell({
             </span>}
             {guided && (
               <span className="studio-count">
-                {stepIndex + 1} / {steps.length}
+                {street && "CENA " + scenes[stepIndex] + " • "}{stepIndex + 1} / {steps.length}
               </span>
             )}
             <button
@@ -279,7 +315,7 @@ export function WizardShell({
           <div className="studio-heading">
             <p className="ritual-inscription">
               {guided
-                ? steps[stepIndex]?.caption ?? "Ato " + (numerals[stepIndex] ?? stepIndex + 1)
+                ? steps[stepIndex]?.caption ?? "Ato " + ((street ? scenes : numerals)[stepIndex] ?? stepIndex + 1)
                 : "Criação rápida"}
             </p>
             <h2 className="ritual-act-title">
@@ -341,7 +377,7 @@ export function WizardShell({
                       onClick={() => navigate(i)}
                     >
                       <span>
-                        {system === "vtm_v5" ? (numerals[i] ?? i + 1) : i < stepIndex && !stepErrors?.[step.id]?.length
+                        {street ? scenes[i] : i < stepIndex && !stepErrors?.[step.id]?.length
                           ? <Check size={14} aria-label="Concluído" />
                            : (numerals[i] ?? i + 1)}
                       </span>
@@ -352,6 +388,7 @@ export function WizardShell({
               </ol>
             </nav>
           )}
+          {street && <div className="ticket-barcode">Noite de SP // V5</div>}
         </aside>
       </div>
       <footer className="studio-footer" data-dev-indicator={process.env.NODE_ENV === "development" || undefined}>
@@ -368,7 +405,7 @@ export function WizardShell({
             {mobilePreviewOpen ? "Voltar ao ato" : cardTitle}
           </button>
           <div className="studio-actions">
-            {currentStepErrors.length > 0 && (
+            {currentStepErrors.length > 0 && !(street && nextAction && !nextAction.disabled) && (
               <p
                 role="status"
                 className="mr-auto max-w-md text-xs font-medium text-amber-200"
@@ -393,12 +430,10 @@ export function WizardShell({
               disabled={
                 submitting ||
                 nextAction?.disabled ||
-                (guided && !last && currentStepErrors.length > 0) ||
+                (guided && !last && currentStepErrors.length > 0 && !(street && nextAction)) ||
                 ((!guided || last) && !canSubmit)
               }
-              onClick={() =>
-                nextAction ? (system === "assimilacao" ? switchScene(nextAction.run) : nextAction.run()) : guided && !last ? navigate(stepIndex + 1) : onSubmit()
-              }
+              onClick={next}
             >
               {submitting
                 ? "Criando…"

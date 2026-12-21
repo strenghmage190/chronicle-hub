@@ -2,6 +2,7 @@
 
 import { BookMarked, Crown, Feather, Fingerprint, Flame, HeartHandshake, MapPinOff, Mic, Swords, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
+import { VampModal } from "./V5Poster";
 import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { sireFeelings, type SireFeeling } from "@/lib/v5/bloodWeb";
 import type { NpcComposite } from "@/lib/v5/types";
@@ -47,8 +48,8 @@ export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onCl
           <BookMarked size={15} aria-hidden="true" /> Sugestões de senhores
         </button>
       </div>
-      {sireClan && <p className="lineage-badge"><Fingerprint size={15} aria-hidden="true" />Clã sugerido · {sireClan}</p>}
-      {open && <div className="mortal-sire-suggestions" aria-label="Sugestões de senhores">
+      {sireClan && <p className="lineage-badge"><Fingerprint size={15} aria-hidden="true" />↳ Sugestão pro Ato II · {sireClan}</p>}
+      {open && <VampModal title="Sugestões de senhores" variant="schrecknet" close={()=>setOpen(false)}><div className="mortal-sire-suggestions" aria-label="Sugestões de senhores">
         {known.map(npc => {
           const clan = clans.find(option => option.name === npc.details?.affiliation)?.name;
           return <button key={npc.id} type="button" aria-pressed={sire === npc.name} onClick={() => {
@@ -62,7 +63,7 @@ export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onCl
             setOpen(false);
           }}><Icon size={16} aria-hidden="true" /><span>{name}<small>{clan}</small></span></button>
         ))}
-      </div>}
+      </div></VampModal>}
       <div className="mortal-chips mortal-feelings" aria-label="Sentimento inicial pelo Senhor" role="group">
         {sireFeelings.map((option, index) => {
           const Icon = [HeartHandshake, Swords, MapPinOff][index];

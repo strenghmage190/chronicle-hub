@@ -1,6 +1,11 @@
+import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_V5_POSTERS: ["gravura-morcego.png", "gravura-mariposa.png", "fita-isolante.png", "papel-xerox.webp"]
+      .filter(file => existsSync("public/assets/v5/" + file)).join(","),
+  },
   distDir: process.env.NEXT_DIST_DIR || ".next",
   devIndicators: { position: "bottom-left" },
   compress: true,

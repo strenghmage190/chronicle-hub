@@ -1,0 +1,553 @@
+.ritual-studio[data-street] {
+  --v5-night-bg: #0e091a;
+  --v5-night-surface: #160d2b;
+  --v5-night-alt: #0b1a20;
+  --v5-night-blood: #1a0a12;
+  --v5-paper: #f3e8d2;
+  --v5-paper-warm: #ede0c4;
+  --v5-ink: #070709;
+  --v5-red: #e0112b;
+  --v5-red-deep: #a60d20;
+  --v5-amber: #ffb800;
+  --v5-pink: #ff2e88;
+  --v5-violet: #5b21b6;
+  --v5-cyan: #00e5ff;
+  --v5-schreck: #39ff14;
+  --v5-shadow-ink: 6px 6px 0 #070709;
+  --v5-shadow-red: 7px 7px 0 #e0112b;
+  --v5-shadow-amber: 6px 6px 0 #ffb800;
+  --v5-shadow-pink: 6px 6px 0 #ff2e88;
+  --v5-shadow-cyan: 6px 6px 0 #00e5ff;
+  --ritual-title: Anton, sans-serif;
+  --ritual-heading: "Oswald Variable", sans-serif;
+  --ritual-control: "Oswald Variable", sans-serif;
+  --ritual-prose: var(--font-typewriter), monospace;
+  --dots: radial-gradient(#07070915 1px, transparent 1px) 0 0/6px 6px;
+  --stock: var(--v5-stock) center/cover, var(--dots), var(--v5-paper);
+  background:
+    radial-gradient(ellipse at top left, #ff2e8824, transparent 55%),
+    radial-gradient(ellipse at bottom right, #703aff38, transparent 55%),
+    radial-gradient(#ffffff09 1px, transparent 1px) 0 0/6px 6px,
+    var(--v5-night-bg);
+}
+.ritual-studio[data-street]::before,
+.ritual-studio[data-street] .studio-landscape {
+  display: none;
+}
+.ritual-studio[data-street] .studio-body {
+  background: none;
+}
+.ritual-studio[data-street] :is(.studio-bar, .studio-footer) {
+  background: #0e091af5;
+  color: var(--v5-paper);
+  font:
+    600 15px "Oswald Variable",
+    sans-serif;
+}
+.ritual-studio[data-street] .studio-bar h1 {
+  font:
+    400 22px Anton,
+    sans-serif;
+  text-transform: uppercase;
+}
+.ritual-studio[data-street] :is(.studio-count, .ritual-inscription, .studio-draft) {
+  font:
+    600 12px var(--font-jetbrains),
+    monospace;
+  color: var(--v5-amber);
+}
+[data-street] .studio-controls {
+  flex-wrap: wrap;
+}
+[data-street] .street-toggle {
+  padding: 0.4rem 0.65rem;
+  border: 2px solid currentColor;
+}
+[data-street] .street-toggle[aria-pressed="true"] {
+  color: var(--v5-schreck);
+}
+[data-street] .studio-exit svg {
+  transition: transform 0.22s steps(3);
+}
+[data-street] .studio-exit:hover svg {
+  transform: rotate(90deg);
+}
+.ritual-studio[data-street] .studio-next {
+  background:
+    linear-gradient(115deg, transparent 36%, #fff6 49%, transparent 61%) 120% 0/300% 100%,
+    var(--v5-red);
+  color: white;
+  font:
+    600 16px "Oswald Variable",
+    sans-serif;
+  text-transform: uppercase;
+  transition: background-position 0.28s;
+}
+.ritual-studio[data-street] .studio-next:hover {
+  background-position: -20% 0;
+}
+[data-street] .studio-next:active {
+  translate: 2px 3px;
+}
+[data-street] .studio-main:has(.mortal-dossier, .hunt-archive) .studio-heading {
+  display: none;
+}
+.ritual-studio[data-street] .studio-card {
+  background: var(--stock);
+  border: 3px solid var(--v5-ink);
+  border-radius: 0;
+  box-shadow: 7px 7px 0 var(--clan-accent, var(--v5-red));
+  overflow: auto;
+  scrollbar-width: thin;
+  color: var(--v5-ink);
+  font:
+    500 13px "Oswald Variable",
+    sans-serif;
+  --text-muted: #4a423c;
+  --text-secondary: #2b2630;
+  --text-primary: #070709;
+}
+[data-street] .studio-card :is(.studio-card-content, .studio-checklist) {
+  overflow: visible;
+  flex: none;
+  padding: 0 10px 5px;
+}
+[data-street] .studio-card-content > .ritual-inscription {
+  position: relative;
+  margin: 0 -10px;
+  background: var(--v5-red);
+  color: var(--v5-paper);
+  font:
+    400 23px Anton,
+    sans-serif;
+  padding: 7px 22px;
+  text-transform: uppercase;
+}
+[data-street] :is(.taped, .studio-card-content > .ritual-inscription)::before,
+[data-street] :is(.taped, .studio-card-content > .ritual-inscription)::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: -10px;
+  width: 54px;
+  height: 17px;
+  rotate: -23deg;
+  background:
+    var(--v5-tape) center/cover,
+    linear-gradient(#111116, #29292f, #111116);
+  opacity: 0.94;
+  clip-path: polygon(0 0, 100% 0, 95% 36%, 100% 57%, 96% 80%, 100% 100%, 0 100%, 4% 64%, 0 50%, 4% 24%);
+  pointer-events: none;
+  z-index: 1;
+}
+[data-street] :is(.taped, .studio-card-content > .ritual-inscription)::after {
+  left: auto;
+  right: -10px;
+  rotate: 23deg;
+}
+[data-street] .studio-card-content > .ritual-inscription::before,
+[data-street] .studio-card-content > .ritual-inscription::after {
+  top: 4px;
+}
+.ticket-id {
+  font:
+    600 12px/1.6 var(--font-jetbrains),
+    monospace;
+  overflow-wrap: anywhere;
+}
+.ticket-id > strong {
+  display: block;
+  font:
+    400 32px/1.15 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  margin: 8px 0 4px;
+}
+.ticket-id p {
+  font:
+    16px var(--font-typewriter),
+    monospace;
+  color: #2b2630;
+}
+.ticket-clan {
+  padding: 1px 9px;
+  text-transform: uppercase;
+  color: var(--v5-ink);
+}
+.poster-art {
+  height: 140px;
+  overflow: hidden;
+  background: var(--v5-amber);
+  border: 3px solid var(--v5-ink);
+}
+.ticket-id .poster-art {
+  margin: 0 -10px;
+  border-inline: none;
+}
+.poster-art :is(img, svg, .negative, .radio-moon) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.radio-moon {
+  color: var(--v5-ink);
+  background:
+    var(--v5-bat) center/contain no-repeat,
+    radial-gradient(#07070945 1px, transparent 1px) 0 0/4px 4px,
+    linear-gradient(-18deg, #e0112b 21%, transparent 21% 75%, #e0112b 75%);
+}
+.radio-moon[data-moth="true"] {
+  background:
+    var(--v5-moth) center/contain no-repeat,
+    radial-gradient(#07070945 1px, transparent 1px) 0 0/5px 5px,
+    conic-gradient(from 20deg, #ffb800, #f3e8d2, #ffb800);
+}
+.poster-art[data-xerox="true"] img {
+  filter: grayscale(1) contrast(1.35);
+}
+[data-street] .ticket-stats {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+[data-street] .ticket-stats > div {
+  background: var(--v5-night-bg);
+  padding: 6px 0;
+}
+[data-street] .ticket-stats p:first-child {
+  color: var(--v5-paper);
+  font:
+    500 12px "Oswald Variable",
+    sans-serif;
+}
+[data-street] .ticket-stats p + p {
+  color: #ff5264;
+  font:
+    800 20px var(--font-jetbrains),
+    monospace;
+}
+[data-street] .ticket-stats div:nth-child(2) p + p {
+  color: var(--v5-amber);
+}
+[data-street] .ticket-stats div:last-child p + p {
+  color: var(--v5-cyan);
+}
+[data-street]
+  .studio-card-content
+  :is(
+    .bg-black\/30,
+    .studio-issues,
+    .studio-house,
+    .ritual-disclose,
+    .studio-issues li,
+    .text-amber-200,
+    .text-amber-100
+  ) {
+  background: transparent;
+  color: var(--v5-ink);
+  border-color: #4a423c;
+}
+[data-street] .studio-card .studio-checklist li {
+  border: 0;
+}
+[data-street] .studio-checklist li::before,
+[data-street] .studio-checklist li::after {
+  display: none;
+}
+[data-street] .studio-checklist button {
+  color: #4a423c;
+  font:
+    500 14px "Oswald Variable",
+    sans-serif;
+  opacity: 1;
+  padding: 4px 7px;
+  width: 100%;
+  border-radius: 0;
+}
+[data-street] .studio-checklist button span {
+  font:
+    700 12px var(--font-jetbrains),
+    monospace;
+  color: inherit;
+  width: 26px;
+}
+[data-street] .studio-checklist button[aria-current] {
+  background: var(--v5-red);
+  color: white;
+  translate: 3px;
+}
+[data-street] .studio-checklist li[data-complete] button:not([aria-current])::after {
+  content: "✓";
+  background: black;
+  color: var(--v5-schreck);
+  margin-left: auto;
+  padding: 0 5px;
+}
+.ticket-barcode {
+  font:
+    700 12px var(--font-jetbrains),
+    monospace;
+  text-transform: uppercase;
+  padding: 8px;
+}
+.ticket-barcode::before {
+  content: "";
+  display: block;
+  height: 19px;
+  margin: 0 auto 3px;
+  width: 75%;
+  background: repeating-linear-gradient(
+    90deg,
+    black 0 2px,
+    transparent 2px 5px,
+    black 5px 10px,
+    transparent 10px 11px,
+    black 11px 12px,
+    transparent 12px 16px
+  );
+}
+.v5-change {
+  display: inline-block;
+}
+@keyframes v5-pop {
+  from {
+    scale: 1.2;
+    background: var(--v5-amber);
+    color: black;
+  }
+}
+@keyframes v5-cut {
+  0% {
+    transform: translateX(-110%) skew(-18deg);
+  }
+  100% {
+    transform: translateX(0) skew(-18deg);
+  }
+}
+@keyframes v5-camera {
+  0% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+[data-street] .v5-cut {
+  position: absolute;
+  inset: 0 -30%;
+  z-index: var(--z-modal);
+  background: linear-gradient(90deg, #070709 78%, #e0112b 78%);
+  animation: v5-cut 0.24s both;
+}
+[data-leaving="flatline"] .v5-cut {
+  animation-delay: 0.18s;
+}
+[data-leaving="camera"] .v5-cut {
+  background: white;
+  animation: v5-camera 0.16s;
+}
+[data-street="on"] :is(.v5-change, .ticket-stats p + p) {
+  animation: v5-pop 0.42s ease-out;
+}
+[data-street="off"] *,
+[data-street="off"] *::before,
+[data-street="off"] *::after,
+[data-fx="off"] [data-street] *,
+[data-fx="off"] [data-street] *::before,
+[data-fx="off"] [data-street] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-street] *,
+  [data-street] *::before,
+  [data-street] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 700px) {
+  [data-street] .studio-bar-inner > div:first-child {
+    display: none;
+  }
+  [data-street] .studio-controls {
+    gap: 4px;
+  }
+  [data-street] .studio-footer-inner {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  [data-street] .studio-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex: 1 0 100%;
+  }
+  [data-street] .studio-actions p {
+    width: 100%;
+  }
+  [data-street] .studio-controls button,
+  [data-street] .studio-card button,
+  [data-street] .studio-main button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+[data-street] .studio-card .studio-checklist {
+  max-height: none;
+}
+.ritual-studio[data-edition="vtm_v5"][data-street] {
+  --edition-title: Anton, sans-serif;
+  --edition-heading: "Oswald Variable", sans-serif;
+  --edition-control: "Oswald Variable", sans-serif;
+}
+.ritual-studio[data-street] .studio-card {
+  overflow-x: hidden;
+}
+@media (min-width: 1024px) {
+  .ritual-studio[data-street][data-act="identidade"][data-edition="vtm_v5"] .studio-body {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+[data-street] .studio-card-content > .ritual-inscription {
+  overflow: hidden;
+}
+[data-street] .studio-card-content .ticket-clan {
+  background: var(--v5-ink);
+  color: var(--clan-accent, var(--v5-paper));
+}
+[data-street] .studio-card-content .ticket-clan[data-clan="Brujah"] {
+  background: var(--v5-red);
+  color: white;
+}
+[data-street] .studio-card-content .ticket-clan[data-clan="Nosferatu"] {
+  color: var(--v5-schreck);
+}
+[data-street] .studio-card-content .ticket-clan[data-clan="Toreador"] {
+  background: var(--v5-pink);
+  color: black;
+}
+[data-street] .studio-card-content .ticket-id details {
+  cursor: pointer;
+}
+[data-street] .studio-card-content .ticket-id p {
+  font-family: var(--font-typewriter), monospace;
+}
+[data-street] .studio-card-content .ticket-id details p {
+  font-size: 14px;
+}
+[data-street] .studio-checklist button:hover {
+  outline: 2px solid black;
+}
+[data-street] .studio-checklist button:disabled {
+  cursor: not-allowed;
+}
+[data-street] .studio-checklist button:disabled::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: #4a423c;
+  margin-left: auto;
+  rotate: 45deg;
+}
+[data-street] .studio-next:disabled {
+  opacity: 0.78;
+}
+[data-street] .studio-card-content > .space-y-3 {
+  margin-bottom: 6px;
+}
+[data-street] .studio-card-content :is(.studio-house, .ritual-disclose) {
+  font-size: 14px;
+}
+[data-street] .studio-card-content :is(.ticket-stats, .ticket-id) {
+  margin-bottom: 8px;
+}
+[data-street] .studio-card-content .ritual-inscription {
+  letter-spacing: 2px;
+}
+[data-street] .studio-card .studio-checklist {
+  margin: 0;
+}
+[data-street] .studio-card-content .ticket-stats > div {
+  min-width: 0;
+}
+[data-street] .studio-bar .studio-segments button[aria-pressed="true"] {
+  background: var(--v5-amber);
+  color: black;
+}
+[data-street] .studio-controls .studio-exit {
+  margin-left: auto;
+}
+[data-street] .studio-card .studio-checklist button {
+  box-shadow: none;
+}
+[data-street] .studio-card .studio-checklist li[data-complete] button:disabled::after {
+  width: auto;
+  height: auto;
+  rotate: none;
+}
+[data-street] .studio-card .studio-checklist button[aria-current] {
+  box-shadow: -4px 0 0 black;
+}
+[data-street] .studio-controls .street-toggle {
+  min-height: 44px;
+}
+[data-street] .studio-card .studio-checklist li[data-complete] button:not([aria-current])::after {
+  font-weight: bold;
+}
+[data-street] .studio-card-content .studio-house {
+  display: flex;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  [data-street] .studio-count {
+    margin-left: 0;
+  }
+  [data-street] .studio-controls .studio-draft {
+    max-width: 105px;
+  }
+}
+[data-street] .studio-main > .echo-paper,
+[data-street] .studio-main .space-y-4 > .echo-paper {
+  padding: 20px;
+  background: var(--stock);
+  color: var(--v5-ink);
+}
+[data-street] .studio-main .input-dark {
+  font-family: var(--font-typewriter), monospace;
+}
+[data-street] .ticket-id .ticket-clan {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+[data-street]
+  .studio-card
+  .ticket-id
+  .ticket-clan:not([data-clan="Nosferatu"], [data-clan="Brujah"], [data-clan="Toreador"]) {
+  background: color-mix(in srgb, var(--clan-accent) 68%, white);
+  color: black;
+}
+[data-street="off"] .street-sky > i,
+[data-fx="off"] .street-sky > i {
+  display: none;
+}
+[data-street="off"] .photo-desk figure:hover,
+[data-fx="off"] .photo-desk figure:hover {
+  transform: none;
+}
+[data-street="off"] .station::after,
+[data-fx="off"] .station::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-street] .photo-desk figure:hover {
+    transform: none;
+  }
+  [data-street] .street-sky > i,
+  [data-street] .station::after {
+    display: none;
+  }
+}
