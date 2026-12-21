@@ -1,17 +1,35 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type CSSProperties, type ReactNode } from "react";
 import "@fontsource/anton/latin-400.css";
 import "@fontsource-variable/oswald";
 import "./v5-poster.css";
 
-const assets = process.env.NEXT_PUBLIC_V5_POSTERS?.split(",");
-function layer(file: string) {
-  return assets?.includes(file) ? 'url("/assets/v5/' + file + '")' : "none";
+const assets = new Set(process.env.NEXT_PUBLIC_V5_POSTERS?.split(","));
+function asset(...names: string[]) {
+  const file = names.find(name => assets.has(name));
+  return file ? "/assets/v5/" + file : undefined;
+}
+
+// Registration alone never starts a download, video or sound.
+export const posterMedia = {
+  bat: asset("gravura-morcego.webp", "gravura-morcego.png"),
+  moth: asset("gravura-mariposa.webp", "gravura-mariposa.png"),
+  tape: asset("fita-isolante.webp", "fita-isolante.png"),
+  paper: asset("papel-xerox.webp"),
+  poster: asset("estacao.webp"),
+  loop: asset("estacao.webm"),
+  fallback: asset("estacao.mp4"),
+  stamp: asset("carimbo.mp3"),
+};
+
+function layer(url?: string) {
+  return url ? 'url("' + url + '")' : "none";
 }
 export const posterStyle = {
-  "--v5-tape": layer("fita-isolante.png"),
-  "--v5-stock": layer("papel-xerox.webp"),
-  "--v5-bat": layer("gravura-morcego.png"),
-  "--v5-moth": layer("gravura-mariposa.png"),
+  "--v5-tape": layer(posterMedia.tape),
+  "--v5-stock": layer(posterMedia.paper),
+  "--v5-bat": layer(posterMedia.bat),
+  "--v5-moth": layer(posterMedia.moth),
+  "--v5-station": layer(posterMedia.poster),
 } as CSSProperties;
 
 export function PosterArt({
@@ -30,11 +48,11 @@ export function PosterArt({
       {ready ? (
         <div key={avatar} className="negative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={String(xerox)} src={avatar} alt="Retrato do vampiro" onError={() => setFailed(avatar)} />
+          <img src={avatar} alt="Retrato do vampiro" onLoad={event => event.currentTarget.parentElement?.setAttribute("data-loaded", "true")} onError={() => setFailed(avatar)} />
         </div>
       ) : (
         <div className="radio-moon" data-moth={moth} aria-hidden="true">
-          {!assets?.includes(moth ? "gravura-mariposa.png" : "gravura-morcego.png") && (
+          {!(moth ? posterMedia.moth : posterMedia.bat) && (
             <svg viewBox="0 0 300 140" fill="currentColor">
               <circle cx="150" cy="70" r="63" fill="#E0112B" />
               <g stroke="currentColor" strokeWidth="4" fill="none">
@@ -56,6 +74,26 @@ export function PosterArt({
   );
 }
 
+export function dismissPoster(dialog: HTMLDialogElement | null) {
+  if (!dialog?.open || dialog.hasAttribute("data-closing")) return;
+  dialog.setAttribute("data-closing", "");
+  const finish = () => {
+    dialog.removeAttribute("data-closing");
+    dialog.close();
+  };
+  const exit = dialog.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === "v5-crt");
+  if (exit) void exit.finished.then(finish, finish);
+  else finish();
+}
+
+export function dismissBackdrop(event: MouseEvent<HTMLDialogElement>) {
+  const dialog = event.currentTarget;
+  if (event.target !== dialog) return;
+  const {left, right, top, bottom} = dialog.getBoundingClientRect();
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
+    dismissPoster(dialog);
+}
+
 export function VampModal({
   title,
   children,
@@ -70,7 +108,7 @@ export function VampModal({
   size?: "lg";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     return () => dialog.close();
@@ -82,11 +120,13 @@ export function VampModal({
       className="v5-modal"
       data-variant={variant}
       data-size={size}
-      onCancel={close}
+      onClick={dismissBackdrop}
+      onCancel={event => {event.preventDefault(); dismissPoster(event.currentTarget)}}
+      onClose={event => { if (!event.currentTarget.open) close() }}
     >
       <header>
         {title}
-        <button type="button" aria-label="Fechar" onClick={close}>
+        <button type="button" aria-label="Fechar" onClick={()=>dismissPoster(ref.current)}>
           ×
         </button>
       </header>
@@ -142,7 +182,7 @@ export function StreetSky({ street, name }: { street: boolean; name?: string }) 
       }
     }
     function move(event: PointerEvent) {
-      if (event.pointerType !== "mouse") return;
+      if (event.pointerType !== "mouse" || window.matchMedia("(max-width: 767px), (hover: none)").matches) return;
       const rect = stage.getBoundingClientRect();
       stage.style.setProperty("--pan", ((event.clientX - rect.left) / rect.width - 0.5) * 14 + "px");
     }

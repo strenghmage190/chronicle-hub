@@ -112,6 +112,7 @@
   overflow: hidden;
   z-index: -1;
   background:
+    var(--v5-station) center/cover no-repeat,
     radial-gradient(circle at 72% 29%, #ffb800 0 11%, transparent 11.2%),
     linear-gradient(160deg, #150929, #6522ad 48%, #ff2e88 81%, #ffb800);
 }
@@ -283,7 +284,7 @@
   color: var(--v5-red-deep);
   text-transform: uppercase;
   rotate: -4deg;
-  animation: v5-hit 0.17s 0.28s both;
+  animation: v5-stamp 150ms 280ms both;
 }
 [data-street] .taped::before {
   animation: v5-stick 0.12s 0.13s both;
@@ -351,7 +352,7 @@
   padding: 0 0 10px;
 }
 [data-street] .mortal-legend-actions .ritual-disclose:hover {
-  color: var(--v5-red);
+  color: var(--v5-red-deep);
   box-shadow: none;
 }
 .mortal-echoes > .mortal-chips,
@@ -592,10 +593,12 @@
   overflow-wrap: anywhere;
 }
 .photo-desk .negative {
-  animation: v5-develop 0.58s both;
   position: relative;
 }
-.photo-desk .negative::after {
+.photo-desk .negative[data-loaded="true"] img {
+  animation: v5-develop 580ms 120ms both;
+}
+.photo-desk .negative[data-loaded="true"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -603,8 +606,8 @@
   background: white;
   animation: v5-camera 0.12s both;
 }
-.photo-desk img {
-  animation: v5-letter 0.06s steps(2);
+.photo-desk .poster-art[data-xerox="true"] .negative {
+  animation: v5-letter 60ms steps(2);
 }
 .photo-desk,
 .impulses,
@@ -765,10 +768,7 @@
 }
 @keyframes v5-develop {
   from {
-    filter: brightness(0.1) blur(6px);
-  }
-  to {
-    filter: none;
+    filter: brightness(.15) contrast(240%) blur(2px);
   }
 }
 @media (max-width: 1080px) {

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Eye, Flame, Ghost, HeartPulse, Moon, PawPrint, Shield, Sparkles, Swords, Wand, Wine, Zap } from "lucide-react";
+import { dismissBackdrop, dismissPoster } from "./V5Poster";
 import type { Discipline } from "@/lib/v5/types";
 
 export type SlotPower = Discipline["powers"][number];
@@ -55,9 +56,12 @@ export function PowerSlot({ label, options, value, onChange, disabled, modalTitl
       <Sparkles aria-hidden="true"/><span><small>{label}</small><strong>{value?.name ?? (next ? "Escolher próximo poder" : "Escolher poder")}</strong></span>
     </button>
     {value && <p>{value.cost || "Custo não informado"} · {value.dicePool || "Sem parada indicada"}</p>}
-    {modalTitle ? <dialog ref={dialog} className="cathedral-power-dialog" aria-label={modalTitle} onClose={()=>setOpen(false)}>
+    {modalTitle ? <dialog ref={dialog} className="cathedral-power-dialog" aria-label={modalTitle}
+      onClick={huntDiscipline ? dismissBackdrop : undefined}
+      onCancel={huntDiscipline ? event => { event.preventDefault(); dismissPoster(event.currentTarget); } : undefined}
+      onClose={()=>setOpen(false)}>
       {huntDiscipline && <div className="power-tag">Disciplina // {huntDiscipline} — Nível {Math.max(1,...options.map(p=>p.level))}</div>}
-      <header><h4>{modalTitle}</h4><button type="button" onClick={()=>dialog.current?.close()}>Fechar</button></header>
+      <header><h4>{modalTitle}</h4><button type="button" onClick={()=>huntDiscipline ? dismissPoster(dialog.current) : dialog.current?.close()}>Fechar</button></header>
       {open && choices}
     </dialog> : open && !disabled && choices}
   </div>;

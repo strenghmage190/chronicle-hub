@@ -1305,7 +1305,7 @@ export function VampireWizardSteps({
         <strong>{name || "Sem nome"}</strong>
         {concept && <p>{concept}</p>}
         {clan && <b key={clan} data-clan={clan} className="ticket-clan v5-change">{clan}</b>}
-        <div><span key={generation} className="v5-change">{generation}ª</span> • {age} • <span key={"pb"+potency} className="v5-change">PB {potency}</span></div>
+        <div><span key={generation} className="v5-change">{generation}ª</span> • <span key={age} className="v5-change">{age}</span> • <span key={"pb"+potency} className="v5-change">PB {potency}</span></div>
         <div>Fome 1/5 • 0 Manchas</div>
         {(sire || sireClan || embrace || deathMark || (step===6 && unnamedLinks>0)) && <details>
           <summary>Noite do Abraço</summary>

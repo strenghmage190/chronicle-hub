@@ -230,7 +230,7 @@ export function HuntArchive({
               type="button"
               key={entry.name}
               data-group={sceneFor(entry)?.group}
-              style={{ "--delay": index * 25 + "ms" } as CSSProperties}
+              style={{ "--delay": Math.min(index * 25, 200) + "ms" } as CSSProperties}
               className="hunt-entry"
               aria-pressed={hunt.name === entry.name}
               onClick={() => choose(entry.name)}

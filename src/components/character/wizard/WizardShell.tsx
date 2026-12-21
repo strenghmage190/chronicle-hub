@@ -121,6 +121,7 @@ export function WizardShell({
   const [visited,setVisited] = useState<number[]>([0]);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
   const act = steps[stepIndex]?.id;
+  const poster = system === "vtm_v5" && mode === "guided" && ["identidade", "abraco", "retrato", "predador"].includes(act);
   const supportsScene = system === "vtm_v5" && mode === "guided" && (act === "cla" || act === "vantagens");
   const [showFrame, setShowFrame] = useState(false);
   const immersive = supportsScene && !showFrame;
@@ -139,7 +140,7 @@ export function WizardShell({
     setMobilePreviewOpen(false);
     stage.scrollTo({ top: 0, behavior: "instant" });
     stage.focus({ preventScroll: true });
-    if (stage.closest('[data-fx="off"],[data-street="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (poster || stage.closest('[data-fx="off"],[data-street="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const distance = stepIndex > previous.index ? 6 : -6;
     const timing = { duration: 200, easing: "cubic-bezier(.2,.65,.3,1)" };
     const animation = stage.animate([{ opacity: .86 }, { opacity: 1 }], timing);
@@ -148,11 +149,32 @@ export function WizardShell({
       timing,
     );
     return () => { animation.cancel(); title?.cancel(); };
-  }, [act, mode, open, stepIndex, system]);
+  }, [act, mode, open, stepIndex, system, poster]);
   const previewCard = useRef<HTMLElement>(null);
+  // The ticket remounts only the keyed values that changed. Do not flash on a motion toggle.
+  const previousValues = useRef<Set<Element> | null>(null);
+  useLayoutEffect(() => {
+    const card = previewCard.current;
+    if (!poster || !card) {
+      previousValues.current = null;
+      return;
+    }
+    const values = new Set(card.querySelectorAll(".v5-change, .ticket-stats p + p"));
+    if (previousValues.current && street?.active && !card.closest('[data-fx="off"]') &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const value of values) {
+        if (previousValues.current.has(value)) continue;
+        value.setAttribute("data-flash", "");
+        const clear = () => value.removeAttribute("data-flash");
+        value.addEventListener("animationend", clear, {once:true});
+        value.addEventListener("animationcancel", clear, {once:true});
+      }
+    }
+    previousValues.current = values;
+  }, [poster, livePreview, street?.active, open]);
   const previewButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!previewPulse || main.current?.closest('[data-fx="off"],[data-street="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!previewPulse || main.current?.closest("[data-poster]") || main.current?.closest('[data-fx="off"],[data-street="off"]') || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animations = [previewCard.current?.querySelector(".ticket-id, .blood-portrait"), previewButton.current].map(
       target => target?.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }),
     );
@@ -185,10 +207,18 @@ export function WizardShell({
   useLayoutEffect(() => {
     const node = cut.current;
     if (!exit || !node) return;
-    const cancel = () => setExit("");
-    node.addEventListener("animationcancel", cancel);
-    return () => node.removeEventListener("animationcancel", cancel);
-  }, [exit]);
+    // The preference can change before the first frame or mid-wipe.
+    let current = true;
+    const finish = () => {
+      if (!current) return;
+      setExit("");
+      if (!submitting && (allowHouseRules || !stepErrors?.[act]?.length)) onStepChange(stepIndex + 1);
+    };
+    const animation = node.getAnimations()[0];
+    if (animation) void animation.finished.then(finish, finish);
+    else finish();
+    return () => { current = false; };
+  }, [exit, submitting, stepErrors, act, onStepChange, stepIndex, allowHouseRules]);
   if (!open) return null;
   const [systemName, cardTitle, background] =
     profiles[system === "beyonders" ? "generic" : system];
@@ -233,6 +263,7 @@ export function WizardShell({
       aria-label={title}
       style={atmosphere}
       data-edition={system}
+      data-poster={poster || undefined}
       data-street={street && (street.active ? "on" : "off")}
       data-leaving={exit || undefined}
       data-presentation={presentation}
@@ -241,11 +272,7 @@ export function WizardShell({
       className="ritual-studio beyonders-ritual system-surface"
       data-preview-open={mobilePreviewOpen}
     >
-      {exit && <div ref={cut} aria-hidden="true" className="v5-cut" onAnimationEnd={event=>{
-        if (event.target !== event.currentTarget) return;
-        setExit("");
-        if (!submitting && !currentStepErrors.length) advance();
-      }} />}
+      {exit && <div ref={cut} aria-hidden="true" className="v5-cut" />}
       {!street && <img
         className="studio-landscape"
         alt=""

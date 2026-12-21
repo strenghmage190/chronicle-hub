@@ -350,7 +350,7 @@
   background: white;
   animation: v5-camera 0.16s;
 }
-[data-street="on"] :is(.v5-change, .ticket-stats p + p) {
+[data-street="on"]:not([data-poster]) :is(.v5-change, .ticket-stats p + p) {
   animation: v5-pop 0.42s ease-out;
 }
 [data-street="off"] *,
@@ -549,5 +549,101 @@
   [data-street] .street-sky > i,
   [data-street] .station::after {
     display: none;
+  }
+}
+
+/* Motion specific to the four poster scenes. */
+[data-poster] [data-flash] {
+  animation: v5-ticket 400ms ease-out;
+}
+@keyframes v5-ticket {
+  from { scale: 1.18; color: black; background: var(--v5-amber); }
+}
+@keyframes v5-stamp {
+  from { scale: 1.65; rotate: -12deg; opacity: 0; }
+  76% { scale: .96; }
+}
+[data-poster] .radio-moon svg {
+  animation: v5-boil 1s steps(1) infinite;
+}
+@keyframes v5-boil {
+  8.33%, 50% { translate: 1px 0; }
+  16.67%, 66.67% { translate: 0 -1px; }
+  25%, 75% { translate: -1px 0; }
+  41.67%, 91.67% { translate: 0 0; }
+}
+[data-poster] :is(.v5-modal,.hunt-archive dialog)[open] {
+  animation: v5-drop 200ms cubic-bezier(.34,1.56,.64,1);
+}
+[data-poster] :is(.v5-modal,.hunt-archive dialog)[open]::backdrop {
+  background: radial-gradient(#07070955 1px,transparent 1px) 0 0/6px 6px, #070709ce;
+  animation: v5-dim 140ms ease-out;
+}
+[data-poster] :is(.v5-modal,.hunt-archive dialog)[open][data-closing] {
+  animation: v5-crt 140ms ease-in both;
+  pointer-events: none;
+}
+[data-poster] :is(.v5-modal[data-variant="schrecknet"],.hunt-archive dialog)[open] header {
+  animation: v5-rgb 70ms steps(2);
+}
+@keyframes v5-dim { from { opacity: 0; } }
+@keyframes v5-drop { from { transform: translateY(18px) rotate(-1.2deg); opacity: .5; } }
+@keyframes v5-crt { to { transform: scaleY(.04); opacity: 0; } }
+@keyframes v5-rgb { from { text-shadow: 2px 0 red,-2px 0 cyan; } }
+.ritual-studio[data-poster] .studio-next {
+  transition: background-position 180ms, translate 160ms cubic-bezier(.22,1,.36,1);
+}
+[data-poster] .studio-exit:hover { background: var(--v5-red-deep); color: white; }
+[data-poster] .v5-modal header button { flex: none; transition: transform 180ms steps(3); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  [data-poster][data-street="on"] .studio-next:enabled:hover {
+    translate: -3px -3px;
+    filter: drop-shadow(4px 4px 0 var(--v5-ink));
+  }
+  [data-poster][data-street="on"] .studio-next:enabled:active {
+    translate: 3px 3px;
+    filter: none;
+  }
+  [data-poster][data-street="on"] .v5-modal header button:hover { transform: rotate(90deg); }
+}
+[data-poster] .v5-modal header { gap: 10px; overflow-wrap: anywhere; }
+[data-poster] .v5-modal .chronicle-scroll { overflow-wrap: anywhere; }
+
+[data-poster] .station-paper footer strong { transform-origin: 80% 50%; }
+[data-poster] .hunt-stamp { min-height: 92px; margin-bottom: 32px; align-items: end; }
+[data-poster] .hunt-stamp strong { transform-origin: center bottom; margin-right: 50px; }
+@media(max-width: 480px) {
+  [data-poster] .hunt-stamp { justify-content: center; }
+  [data-poster] .hunt-stamp strong { margin-right: 0; }
+  [data-poster][data-act="predador"] .studio-actions > [role="status"] {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  [data-poster] .station-paper footer { flex-wrap: wrap; justify-content: center; }
+  [data-poster] .station-paper footer strong { transform-origin: center; font-size: 14px; margin: 14px 0 5px; }
+  [data-poster] .v5-modal .chronicle-scroll { padding: 12px; }
+  [data-poster] .v5-modal header { font-size: 22px; }
+}
+
+/* Static hover preserves color and outline without moving the target. */
+[data-poster][data-street="off"], [data-fx="off"] [data-poster] {
+  transition: none !important;
+  & :is(.v5-modal,.hunt-archive dialog)::backdrop { animation: none !important; }
+  & button:is(:hover,:active,:focus-visible,[aria-pressed],[aria-selected]), & .studio-exit svg, & .photo-desk figure:hover {
+    translate: none !important;
+    transform: var(--rest-angle, none) !important;
+  }
+  & .photo-desk .poster-art::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-poster] {
+    transition: none !important;
+    & :is(.v5-modal,.hunt-archive dialog)::backdrop { animation: none !important; }
+    & button:is(:hover,:active,:focus-visible,[aria-pressed],[aria-selected]), & .studio-exit svg, & .photo-desk figure:hover {
+      translate: none !important;
+      transform: var(--rest-angle, none) !important;
+    }
+    & .photo-desk .poster-art::after { display: none; }
   }
 }

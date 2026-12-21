@@ -3,7 +3,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   env: {
-    NEXT_PUBLIC_V5_POSTERS: ["gravura-morcego.png", "gravura-mariposa.png", "fita-isolante.png", "papel-xerox.webp"]
+    NEXT_PUBLIC_V5_POSTERS: [
+      "gravura-morcego.webp", "gravura-mariposa.webp", "fita-isolante.webp", "papel-xerox.webp",
+      "gravura-morcego.png", "gravura-mariposa.png", "fita-isolante.png",
+      "estacao.webp", "estacao.webm", "estacao.mp4", "carimbo.mp3",
+    ]
       .filter(file => existsSync("public/assets/v5/" + file)).join(","),
   },
   distDir: process.env.NEXT_DIST_DIR || ".next",

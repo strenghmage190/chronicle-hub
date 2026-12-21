@@ -158,11 +158,12 @@
   box-shadow: 5px 5px black;
   background: var(--flyer, #4c1d95);
   color: var(--v5-paper);
-  transform: rotate(-1deg);
-  animation: v5-flyer 0.2s var(--delay) backwards;
+  --rest-angle: rotate(-1deg);
+  transform: var(--rest-angle);
+  animation: v5-flyer 150ms var(--delay) backwards;
 }
 [data-grid="true"] .hunt-entry:nth-child(even) {
-  transform: rotate(0.8deg);
+  --rest-angle: rotate(0.8deg);
 }
 [data-grid="true"] .hunt-entry[data-group="Sociais"] {
   color: black;
@@ -283,11 +284,11 @@
 .hunt-stamp strong {
   color: var(--v5-red-deep);
   border: 4px double;
-  rotate: 5deg;
+  rotate: -4deg;
   font:
     400 22px Anton,
     sans-serif;
-  animation: v5-hit 0.25s both;
+  animation: v5-stamp 150ms both;
 }
 .hunt-file:has(.hunt-stamp strong) {
   animation: v5-shake 0.22s steps(4);
@@ -345,7 +346,7 @@
 .hunt-picks button[aria-pressed="true"] {
   background: var(--v5-ink);
   color: var(--v5-amber);
-  animation: v5-pick 0.23s;
+  animation: v5-pick 160ms;
 }
 .hunt-yields li {
   padding: 8px;
@@ -448,7 +449,7 @@
 }
 @keyframes v5-turn {
   from {
-    translate: 12px;
+    translate: 10px;
     rotate: 0.8deg;
   }
 }
