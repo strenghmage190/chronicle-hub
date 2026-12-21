@@ -317,12 +317,11 @@ export function usePosterMotion(host: RefObject<HTMLElement | null>) {
   return playing;
 }
 
-export function AllocationLoop({ skill }: { skill: boolean }) {
+export function AllocationLoop({ skill, live }: { skill: boolean; live: boolean }) {
   const clip = skill ? posterMedia.loops.actV : posterMedia.loops.actIV;
-  const host = useRef<HTMLDivElement>(null);
-  const playing = usePosterMotion(host);
-  return <div ref={host} hidden={!clip} aria-hidden="true" className="press-loop pointer-events-none" style={{backgroundImage:layer(clip?.poster)}}>
-    {clip && playing && <video autoPlay loop muted playsInline preload="metadata" poster={clip.poster} className="pointer-events-none">
+  if (!clip) return null;
+  return <div aria-hidden="true" className="press-loop pointer-events-none" style={{backgroundImage:layer(clip.poster)}}>
+    {live && <video autoPlay loop muted playsInline preload="metadata" poster={clip.poster} className="pointer-events-none">
       <source src={clip.webm} type="video/webm"/><source src={clip.mp4} type="video/mp4"/>
     </video>}
   </div>;

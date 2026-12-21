@@ -111,7 +111,7 @@
 .press-rating i[data-filled=true] {background:var(--accent);animation:press-pop 165ms}
 .press-rating button:disabled i {width:15px;height:15px;border-style:dashed}
 .press-rating strong {font:20px var(--ritual-title)}
-.press-best {display:inline-block;font-size:13px;text-transform:uppercase;border:2px solid;padding:2px 6px;rotate:-3deg;box-shadow:2px 2px;animation:press-stamp 160ms}
+.press-best {display:inline-block;font-size:13px;text-transform:uppercase;border:2px solid;padding:2px 6px;rotate:-3deg;box-shadow:2px 2px}
 .press-error {padding:5px;font-size:15px}
 [data-skills=true] {
  & .press-cover {background:var(--dots),var(--back);box-shadow:var(--v5-shadow-ink)}
@@ -175,7 +175,7 @@
   background:radial-gradient(var(--v5-amber) 1.6px,transparent 2px) 0 0/6px 6px;
   border-radius:50%;animation:press-burst 420ms var(--dry) both;
 }
-.press-burst i {position:absolute;inset:-6% 48% 50%;transform-origin:50% 100%;background:var(--v5-amber);clip-path:polygon(50% 0,100% 65%,0 100%)}
+.press-burst svg {width:100%;height:100%;overflow:visible;fill:var(--v5-amber)}
 .press-board[data-skills=false] .press-row[data-impact] {transform:none}
 .press-row[data-impact] .press-best {animation:press-major 160ms var(--spring)}
 @keyframes press-major {from{transform:scale(1.75) rotate(-7deg)}}
@@ -186,5 +186,5 @@
   background:linear-gradient(90deg,transparent 28%,#ffb80077,#fff8ee99,transparent 72%);
   animation:press-wave 480ms var(--dry) both;
 }
-.press-board[data-wave] .press-stamps em {animation:press-pop 260ms var(--spring)}
+.press-board[data-wave] .press-stamps b {animation:press-pop 260ms var(--spring)}
 @keyframes press-wave {from{transform:translateX(-100%) skewX(-18deg)}to{transform:translateX(100%) skewX(-18deg)}}

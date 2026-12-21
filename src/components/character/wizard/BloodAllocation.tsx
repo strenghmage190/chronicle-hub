@@ -215,7 +215,7 @@ export function BloodAllocation<K extends string>({
       data-skills={skill}
       aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}
     >
-      <AllocationLoop skill={skill} />
+      <AllocationLoop skill={skill} live={live} />
       <header className="press-head">
         <small>MADRUGADA {skill ? "03:48 • O QUE VOCÊ SABE FAZER NA RUA" : "03:40 • CORPO, LÁBIA E MENTE"}</small>{" "}
         <b>PASSO {skill ? "V" : "IV"}</b>
@@ -348,7 +348,9 @@ export function BloodAllocation<K extends string>({
                     }}>
                     {effects.includes(key) && (skill ? <Stitch/> :
                       <span className="press-burst" aria-hidden="true">
-                        {Array.from({length:8},(_,i)=><i key={i} style={{rotate:i*45+"deg"}}/>)}
+                        <svg viewBox="-50 -50 100 100" preserveAspectRatio="none">
+                          {Array.from({length:8},(_,i)=><path key={i} transform={"rotate("+(i*45+20)+")"} d="M-4 -37 L0 -64 L4 -37Z"/>)}
+                        </svg>
                       </span>)}
                     <button
                       type="button"

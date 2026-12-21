@@ -2,6 +2,8 @@
   --zone: var(--v5-amber);
   position:relative;
   isolation:isolate;
+  align-content:start;
+  min-height:calc(100dvh - 210px);
   display: grid;
   grid-template-columns: minmax(175px, 24%) minmax(0, 1fr);
   align-items: start;
@@ -236,7 +238,7 @@
   animation: v5-receipt 0.22s cubic-bezier(0.2, 1.55, 0.4, 1);
 }
 .hunt-file[data-turning="true"] {
-  animation: v5-turn 0.18s ease-out;
+  animation: v5-turn 180ms cubic-bezier(.22,1,.36,1);
 }
 .hunt-banner {
   background-position: center;
@@ -425,7 +427,7 @@
   text-transform: uppercase;
 }
 .hunt-archive .power-candidates em[data-free="true"] {
-  background: var(--v5-schreck);
+  background: var(--v5-amber);
   color: black;
 }
 @keyframes v5-flyer {
@@ -441,8 +443,7 @@
 }
 @keyframes v5-turn {
   from {
-    translate: 10px;
-    rotate: 0.8deg;
+    transform: var(--turn-from, translateX(10px) rotate(.8deg));
   }
 }
 @keyframes v5-pick {
@@ -520,35 +521,36 @@
 }
 .hunt-stage :is(canvas,video,.hunt-print) {width:100%;height:100%;object-fit:cover;background:center/cover}
 .hunt-stage :is(video,.hunt-print){opacity:.18}
-.hunt-stage :is(.alley,.dance,.blinds) {opacity:0;transition:opacity 260ms}
-.hunt-stage i,.hunt-stage b,.hunt-stage .alley::after {position:absolute;display:block}
-[data-group=Violentos] .alley,[data-group=Sociais] .dance,[data-group=Discretos] .blinds {opacity:1}
-.alley {background:radial-gradient(ellipse at 46% 5%,#e0112b99,transparent 52%),#1e070d}
-.alley i {
+.hunt-stage :is(.hunt-alley,.hunt-dance,.hunt-blinds) {opacity:0;transition:opacity 260ms}
+.hunt-stage i,.hunt-stage b,.hunt-stage .hunt-alley::after {position:absolute;display:block}
+[data-group=Violentos] .hunt-alley,[data-group=Sociais] .hunt-dance,[data-group=Discretos] .hunt-blinds {opacity:1}
+.hunt-alley {background:radial-gradient(ellipse at 46% 5%,#e0112b99,transparent 52%),#1e070d}
+.hunt-alley i {
  top:0;bottom:0;width:28%;left:-18px;
  clip-path:polygon(0 0,42% 0,42% 7%,73% 7%,73% 17%,100% 19%,100% 100%,0 100%);
  background:linear-gradient(110deg,#070709 35%,#3c0b17);
  transition:transform 320ms cubic-bezier(.22,1,.36,1);
 }
-.alley i+i {left:auto;right:-18px;scale:-1 1}
-[data-group=Violentos] .alley i {transform:translateX(18px)}
-.alley b {inset:0;background:radial-gradient(ellipse at 50% 0%,#ffb800bd,transparent 48%);clip-path:polygon(45% 0,55% 0,100% 70%,0 70%)}
-.alley::after {content:"";inset:0;background:radial-gradient(transparent 50%,var(--v5-red));opacity:.2}
-[data-group=Violentos] .alley b {animation:hunt-lamp 5.1s infinite}
-[data-group=Violentos] .alley::after {animation:hunt-heart 1.8s ease-in-out infinite}
-.dance {background:radial-gradient(ellipse at 25% 8%,#ff2e8840,transparent 50%),#190a30}
-.dance i {top:-2%;height:120%;width:65%;left:-10%;transform-origin:50% 0;clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);background:linear-gradient(var(--v5-pink),transparent);opacity:.18;transform:rotate(-22deg)}
-.dance i+i {left:auto;right:-10%;background:linear-gradient(var(--v5-amber),transparent);opacity:.15;transform:rotate(22deg)}
-[data-group=Sociais] .dance i {animation:hunt-pink 7.2s ease-in-out infinite alternate}
-[data-group=Sociais] .dance i+i {animation:hunt-gold 9.6s ease-in-out infinite alternate}
-.blinds {background:radial-gradient(ellipse at 65% 15%,#00e5ff44,transparent 56%),linear-gradient(140deg,#081920 35%,#281052)}
-.blinds i {inset:4% -12% auto;height:8%;background:#020206;opacity:.22;rotate:-6deg}
-.blinds i:nth-child(2){top:21%;height:11%}
-.blinds i:nth-child(3){top:41%}
-.blinds i:nth-child(4){top:59%;height:12%}
-.blinds i:nth-child(5){top:82%}
-.blinds b {inset:0 auto auto 0;width:580px;height:580px;transform:translate(calc(var(--hunt-mx,50cqw) - 50%),calc(var(--hunt-my,40cqh) - 50%));background:radial-gradient(#00e5ff26,#ffb80010 46%,transparent 70%);transition:transform 190ms ease-out}
+.hunt-alley i+i {left:auto;right:-18px;scale:-1 1}
+[data-group=Violentos] .hunt-alley i {transform:translateX(18px)}
+.hunt-alley b {inset:0;background:radial-gradient(ellipse at 50% 0%,#ffb800bd,transparent 48%);clip-path:polygon(45% 0,55% 0,100% 70%,0 70%)}
+.hunt-alley::after {content:"";inset:0;background:radial-gradient(transparent 50%,var(--v5-red));opacity:.2}
+[data-group=Violentos] .hunt-alley b {animation:hunt-lamp 5.1s infinite}
+[data-group=Violentos] .hunt-alley::after {animation:hunt-heart 1.8s ease-in-out infinite}
+.hunt-dance {background:radial-gradient(ellipse at 25% 8%,#ff2e8840,transparent 50%),#190a30}
+.hunt-dance i {top:-2%;height:120%;width:65%;left:-10%;transform-origin:50% 0;clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);background:linear-gradient(var(--v5-pink),transparent);opacity:.18;transform:rotate(-22deg)}
+.hunt-dance i+i {left:auto;right:-10%;background:linear-gradient(var(--v5-amber),transparent);opacity:.15;transform:rotate(22deg)}
+[data-group=Sociais] .hunt-dance i {animation:hunt-pink 7.2s ease-in-out infinite alternate}
+[data-group=Sociais] .hunt-dance i+i {animation:hunt-gold 9.6s ease-in-out infinite alternate}
+.hunt-blinds {background:radial-gradient(ellipse at 65% 15%,#00e5ff44,transparent 56%),linear-gradient(140deg,#081920 35%,#281052)}
+.hunt-blinds i {inset:4% -12% auto;height:8%;background:#020206;opacity:.22;rotate:-6deg}
+.hunt-blinds i:nth-child(2){top:21%;height:11%}
+.hunt-blinds i:nth-child(3){top:41%}
+.hunt-blinds i:nth-child(4){top:59%;height:12%}
+.hunt-blinds i:nth-child(5){top:82%}
+.hunt-blinds b {inset:0 auto auto 0;width:580px;height:580px;transform:translate(calc(var(--hunt-mx,50cqw) - 50%),calc(var(--hunt-my,40cqh) - 50%));background:radial-gradient(#00e5ff26,#ffb80010 46%,transparent 70%);transition:transform 190ms ease-out}
 .hunt-stage {container-type:size}
+[data-fx=off] .hunt-stage i,[data-fx=off] .hunt-entry .watermark {transform:none}
 .hunt-entry .watermark {transition:transform 180ms cubic-bezier(.22,1,.36,1)}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  [data-street=on] .hunt-entry:hover .watermark {transform:scale(1.12)}
@@ -574,6 +576,7 @@
 .hunt-cut[data-scene=Violentos] i+i {left:48%;animation-delay:108ms}
 .hunt-cut[data-scene=Violentos] i+i+i {left:61%;animation-delay:126ms}
 .hunt-archive[data-cut=Violentos] {animation:v5-shake 70ms 210ms 2}
+.hunt-archive[data-cut] .hunt-file {animation:none}
 .hunt-cut[data-scene=Sociais] i {inset:-20% auto -20% 29%;width:42%;clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);background:var(--v5-pink);animation:hunt-converge 260ms var(--dry) both}
 .hunt-cut[data-scene=Sociais] i+i {scale:-1 1;background:var(--v5-amber)}
 .hunt-cut[data-scene=Sociais] b {background:#fff8ee;opacity:0;animation:hunt-camera 140ms 180ms forwards}
@@ -608,7 +611,7 @@
 .ritual-studio:has(.hunt-archive) .studio-next:enabled:hover::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff6,transparent);animation:hunt-button 180ms both}
 @keyframes hunt-button {from{transform:translateX(-130%) skewX(-18deg)}to{transform:translateX(130%) skewX(-18deg)}}
 @media(max-width:767px){
- [data-group=Violentos] .alley i {transform:translateX(7px)}
- .hunt-archive .hunt-file {rotate:0deg}
+ [data-group=Violentos] .hunt-alley i {transform:translateX(7px)}
+ .hunt-archive .hunt-file {rotate:0deg;--turn-from:translateX(3px)}
  .hunt-stamp strong {font-size:18px}
 }
