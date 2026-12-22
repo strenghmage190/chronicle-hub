@@ -373,3 +373,192 @@
 [data-fx="off"] .vvd-calendar-cell {
   transition: none;
 }
+
+/* ==========================================================================
+   Fase 2 · Wiki 2.0: Bento Grid, Widgets, Variantes, Terminal & Efeitos
+   ========================================================================== */
+
+.vvd-bento-grid {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 768px) {
+  .vvd-bento-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.vvd-bento-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vvd-bento-card:hover {
+    border-color: var(--vvd-accent);
+    transform: translateY(-2px);
+  }
+}
+
+[data-system="etmos"] .vvd-bento-card {
+  border-color: #070709;
+  box-shadow: 5px 5px 0 #070709;
+}
+
+.vvd-widget-card {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: color-mix(in srgb, var(--vvd-surface) 92%, var(--vvd-bg));
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-widget-card {
+  border-color: #070709;
+  box-shadow: 4px 4px 0 #070709;
+}
+
+.vvd-dialogue-row {
+  border-left: 2px solid var(--vvd-accent);
+  background: color-mix(in srgb, var(--vvd-elevated) 75%, transparent);
+  border-radius: 0 var(--vvd-radius-sm) var(--vvd-radius-sm) 0;
+}
+
+.vvd-spoiler-gate {
+  border-radius: var(--vvd-radius);
+  border: 1px dashed var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 88%, var(--vvd-accent-soft));
+}
+
+.vvd-variant-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--vvd-border-subtle);
+  padding-bottom: 0.65rem;
+}
+
+.vvd-slash-menu {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+}
+
+/* Skin Terminal / Shell opcional por sistema */
+.vvd-terminal {
+  --term-bg: #080b0a;
+  --term-ink: #b9f5d0;
+  --term-accent: var(--vvd-accent);
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--term-bg);
+  color: var(--term-ink);
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="vampiro"] .vvd-terminal {
+  --term-bg: #070a08;
+  --term-ink: #86efac;
+  --term-accent: #4ade80;
+}
+
+[data-system="ordem"] .vvd-terminal {
+  --term-bg: #070c0f;
+  --term-ink: #cffafe;
+  --term-accent: #22d3ee;
+}
+
+[data-system="etmos"] .vvd-terminal {
+  --term-bg: #12151c;
+  --term-ink: #f4c430;
+  --term-accent: #2ec486;
+}
+
+[data-system="beyonders"] .vvd-terminal {
+  --term-bg: #070a12;
+  --term-ink: #ebd089;
+  --term-accent: #c89b3c;
+}
+
+[data-system="assimilacao"] .vvd-terminal {
+  --term-bg: #090e0b;
+  --term-ink: #d8d2c5;
+  --term-accent: #70cbd3;
+}
+
+[data-system="vampiro-v20"] .vvd-terminal {
+  --term-bg: #0c080a;
+  --term-ink: #dfd4be;
+  --term-accent: #d4af37;
+}
+
+/* Efeitos editoriais de texto ({{...}}) */
+.vvd-fx-whisper {
+  opacity: 0.82;
+  letter-spacing: 0.04em;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.vvd-fx-stamp {
+  display: inline-block;
+  border: 1.5px solid var(--vvd-accent);
+  padding: 0.05rem 0.45rem;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vvd-accent);
+  transform: rotate(-1.5deg);
+}
+
+.vvd-fx-corrupt {
+  background: var(--vvd-accent-soft);
+  padding: 0 0.25rem;
+  border-bottom: 1px dashed var(--vvd-accent);
+  color: var(--text-primary);
+}
+
+.vvd-fx-dropcap {
+  font-family: var(--font-display);
+  font-size: 1.45em;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--vvd-accent);
+}
+
+.vvd-fx-handwritten {
+  font-family: var(--font-caveat), var(--font-special-elite), cursive, sans-serif;
+  font-size: 1.12em;
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-bento-card {
+    transition: none;
+  }
+  .vvd-bento-card:hover {
+    transform: none;
+  }
+  .vvd-fx-stamp {
+    transform: none;
+  }
+}
+
+[data-fx="off"] .vvd-bento-card {
+  transition: none;
+}
+
+[data-fx="off"] .vvd-bento-card:hover,
+[data-fx="off"] .vvd-fx-stamp {
+  transform: none;
+}

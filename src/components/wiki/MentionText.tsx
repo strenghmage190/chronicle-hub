@@ -3,8 +3,19 @@
 import { Building2, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import Link from "next/link";
 import { memo, useState, type ReactNode } from "react";
+import { DialogueBlock } from "@/components/wiki/studio/blocks/DialogueBlock";
+import { MediaEmbedBlock } from "@/components/wiki/studio/blocks/MediaEmbedBlock";
+import { RadarChartBlock } from "@/components/wiki/studio/blocks/RadarChartBlock";
+import { RollableTableBlock } from "@/components/wiki/studio/blocks/RollableTableBlock";
+import { SpoilerGateBlock } from "@/components/wiki/studio/blocks/SpoilerGateBlock";
 import { parseMentionSegments, type WikiMentionTarget } from "@/lib/wiki/mentions";
+import {
+  parseEditorialBlocks,
+  type EditorialBlock,
+} from "@/lib/wiki/wikiBlocks";
 import { cn } from "@/lib/utils";
+
+export { parseEditorialBlocks, type EditorialBlock };
 
 const TYPE_STYLE: Record<
   WikiMentionTarget["type"],
@@ -27,110 +38,19 @@ const TYPE_STYLE: Record<
   },
 };
 
-const LIST_ITEM_RE = /^[-*]\s+/;
-const QUOTE_PREFIX_RE = /^>\s?/;
-const CALLOUT_PREFIX_RE = /^!>\s?/;
-const IMAGE_LINE_RE = /^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/;
-const INLINE_FORMAT_RE = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+const INLINE_FORMAT_RE =
+  /(\{\{(?:sussurro|carimbo|corrompido|capitular|manuscrito):[^}]+\}\}|\*\*[^*]+\*\*|\*[^*]+\*)/g;
 
-export type EditorialBlock =
-  | { kind: "heading"; level: 2 | 3; text: string }
-  | { kind: "quote"; lines: string[] }
-  | { kind: "callout"; lines: string[] }
-  | { kind: "image"; alt: string; url: string }
-  | { kind: "list"; items: string[] }
-  | { kind: "paragraph"; lines: string[] };
-
-export function parseEditorialBlocks(raw: string): EditorialBlock[] {
-  const lines = raw.replace(/\r\n/g, "\n").split("\n");
-  const blocks: EditorialBlock[] = [];
-  let i = 0;
-
-  while (i < lines.length) {
-    const line = lines[i] ?? "";
-    const trimmed = line.trim();
-
-    if (!trimmed) {
-      i++;
-      continue;
-    }
-
-    const imgMatch = trimmed.match(IMAGE_LINE_RE);
-    if (imgMatch) {
-      blocks.push({ kind: "image", alt: imgMatch[1].trim(), url: imgMatch[2].trim() });
-      i++;
-      continue;
-    }
-
-    if (trimmed.startsWith("### ")) {
-      blocks.push({ kind: "heading", level: 3, text: trimmed.slice(4).trim() });
-      i++;
-      continue;
-    }
-
-    if (trimmed.startsWith("## ")) {
-      blocks.push({ kind: "heading", level: 2, text: trimmed.slice(3).trim() });
-      i++;
-      continue;
-    }
-
-    if (trimmed.startsWith("!>")) {
-      const calloutLines: string[] = [];
-      while (i < lines.length && (lines[i] ?? "").trim().startsWith("!>")) {
-        calloutLines.push((lines[i] ?? "").trim().replace(CALLOUT_PREFIX_RE, ""));
-        i++;
-      }
-      blocks.push({ kind: "callout", lines: calloutLines });
-      continue;
-    }
-
-    if (trimmed.startsWith(">")) {
-      const quoteLines: string[] = [];
-      while (i < lines.length && (lines[i] ?? "").trim().startsWith(">")) {
-        quoteLines.push((lines[i] ?? "").trim().replace(QUOTE_PREFIX_RE, ""));
-        i++;
-      }
-      blocks.push({ kind: "quote", lines: quoteLines });
-      continue;
-    }
-
-    if (LIST_ITEM_RE.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && LIST_ITEM_RE.test((lines[i] ?? "").trim())) {
-        items.push((lines[i] ?? "").trim().replace(LIST_ITEM_RE, ""));
-        i++;
-      }
-      blocks.push({ kind: "list", items });
-      continue;
-    }
-
-    const paraLines: string[] = [];
-    while (i < lines.length) {
-      const cur = (lines[i] ?? "").trim();
-      if (
-        !cur ||
-        cur.startsWith("## ") ||
-        cur.startsWith("### ") ||
-        cur.startsWith("!>") ||
-        cur.startsWith(">") ||
-        IMAGE_LINE_RE.test(cur) ||
-        LIST_ITEM_RE.test(cur)
-      ) {
-        break;
-      }
-      paraLines.push(lines[i] ?? "");
-      i++;
-    }
-    if (paraLines.length > 0) {
-      blocks.push({ kind: "paragraph", lines: paraLines });
-    }
-  }
-
-  return blocks;
-}
+const FX_CLASS_MAP: Record<string, string> = {
+  sussurro: "vvd-fx-whisper",
+  carimbo: "vvd-fx-stamp",
+  corrompido: "vvd-fx-corrupt",
+  capitular: "vvd-fx-dropcap",
+  manuscrito: "vvd-fx-handwritten",
+};
 
 function renderInlineFormatting(text: string, keyPrefix: string): ReactNode[] {
-  if (!text.includes("*")) return [text];
+  if (!text.includes("*") && !text.includes("{{")) return [text];
 
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
@@ -142,7 +62,22 @@ function renderInlineFormatting(text: string, keyPrefix: string): ReactNode[] {
       nodes.push(text.slice(lastIndex, matchIndex));
     }
     const token = match[0];
-    if (token.startsWith("**") && token.endsWith("**")) {
+    if (token.startsWith("{{") && token.endsWith("}}")) {
+      const inner = token.slice(2, -2);
+      const colonIdx = inner.indexOf(":");
+      const fxName = colonIdx > 0 ? inner.slice(0, colonIdx).toLowerCase() : "";
+      const fxText = colonIdx > 0 ? inner.slice(colonIdx + 1) : inner;
+      const fxClass = FX_CLASS_MAP[fxName];
+      nodes.push(
+        fxClass ? (
+          <span key={`${keyPrefix}-fx-${idx}`} className={fxClass}>
+            {fxText}
+          </span>
+        ) : (
+          fxText
+        )
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
       nodes.push(
         <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-[var(--text-primary)]">
           {token.slice(2, -2)}
@@ -205,12 +140,18 @@ export const MentionText = memo(function MentionText({
   emptyFallback = "Sem descrição.",
   className,
   onSpotlightImage,
+  latestPublishedSession = 0,
+  isStoryteller = false,
+  screenShareMode = false,
 }: {
   text: string;
   targets: WikiMentionTarget[];
   emptyFallback?: string;
   className?: string;
   onSpotlightImage?: (url: string, caption: string) => void;
+  latestPublishedSession?: number;
+  isStoryteller?: boolean;
+  screenShareMode?: boolean;
 }) {
   const [lightbox, setLightbox] = useState<{ url: string; alt: string } | null>(null);
 
@@ -314,6 +255,51 @@ export const MentionText = memo(function MentionText({
                   <li key={iIdx}>{renderLineWithMentions(item, targets, `li-${bIdx}-${iIdx}`)}</li>
                 ))}
               </ul>
+            );
+          }
+
+          if (block.kind === "radar") {
+            return <RadarChartBlock key={bIdx} title={block.title} axes={block.axes} />;
+          }
+
+          if (block.kind === "dialogue") {
+            return (
+              <DialogueBlock
+                key={bIdx}
+                title={block.title}
+                lines={block.lines}
+                targets={targets}
+              />
+            );
+          }
+
+          if (block.kind === "table") {
+            return <RollableTableBlock key={bIdx} table={block.table} />;
+          }
+
+          if (block.kind === "media") {
+            return <MediaEmbedBlock key={bIdx} media={block.media} />;
+          }
+
+          if (block.kind === "spoiler") {
+            return (
+              <SpoilerGateBlock
+                key={bIdx}
+                minSession={block.minSession}
+                title={block.title}
+                latestPublishedSession={latestPublishedSession}
+                isStoryteller={isStoryteller}
+                screenShareMode={screenShareMode}
+              >
+                <MentionText
+                  text={block.content}
+                  targets={targets}
+                  onSpotlightImage={onSpotlightImage}
+                  latestPublishedSession={latestPublishedSession}
+                  isStoryteller={isStoryteller}
+                  screenShareMode={screenShareMode}
+                />
+              </SpoilerGateBlock>
             );
           }
 

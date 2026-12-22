@@ -3,9 +3,16 @@
 import dynamic from "next/dynamic";
 import { LoadingRows } from "@/components/layout/SectionLoading";
 import { useContext, useCallback, useEffect, useMemo, useState } from "react";
-import { Eye, EyeOff, Lock, Plus, ShieldAlert } from "lucide-react";
+import { Eye, EyeOff, Lock, Plus, ShieldAlert, Terminal } from "lucide-react";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
+import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
 import { preserveInternalStandingTag, stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
+import { WikiBentoHome } from "./WikiBentoHome";
+
+const WikiTerminalView = dynamic(
+  () => import("./WikiTerminalView").then((m) => m.WikiTerminalView),
+  { ssr: false }
+);
 
 import type { ForgeSeed } from "./EnemyForgeWizard";
 
@@ -63,6 +70,11 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const [forge,setForge]=useState<ForgeSeed | true | null>(null);
   const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate}|null>(null);
   const [screenShareMode, setScreenShareMode] = useState(false);
+  const [wikiSkin, setWikiSkin] = useState<"studio" | "terminal">("studio");
+  const latestPublishedSession = useMemo(
+    () => getLatestPublishedSessionNumber(world.sessions),
+    [world.sessions]
+  );
 
   useEffect(() => {
     if (!gm) {
@@ -191,13 +203,23 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     <div className="grid min-h-56 place-items-center text-[var(--text-muted)]">
       <Icon aria-hidden size={32}/>
       {selected && <p role="status">{status === "loading" ? "Abrindo registro…" : "Registro indisponível."}</p>}
-    </div> : !a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
+    </div> : !a && !selected ? (
+      <WikiBentoHome
+        campaignId={campaign.id}
+        activeKind={kind}
+        world={world}
+        gm={gm}
+        revealedCount={revealed}
+        totalCount={records.length}
+        shortcuts={shortcuts}
+        onSelectArticle={(id) => select(id)}
+        onCreateFromTemplate={(t) => start(undefined, t)}
+        onOpenTerminal={() => setWikiSkin("terminal")}
+      />
+    ) : !a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
     <Icon size={32} strokeWidth={1.25} className="text-[var(--text-secondary)]"/>
-    <h2 className="font-display text-2xl">{selected ? "Aguardando registro disponível" : records.length ? "Escolha um registro" : "O acervo está vazio"}</h2>
+    <h2 className="font-display text-2xl">Aguardando registro disponível</h2>
     <p className="text-sm text-[var(--text-secondary)]">{revealed} revelados · {records.length - revealed} na névoa</p>
-    {gm && !selected && <div className="mt-2 flex max-w-md flex-wrap justify-center gap-2">
-      {shortcuts.map(t => <button type="button" key={t.title} className="world-shortcut" onClick={()=>start(undefined,t)}><Plus size={14}/>{t.title}</button>)}
-    </div>}
   </div> :
     sealed ? <article className="mx-auto max-w-lg space-y-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/60 px-6 py-10 text-center">
       {a.avatarUrl ? (
@@ -237,7 +259,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
               ) : null}
             </div>
           ) : null}
-          <WorldNarrative key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight}/>
+          <WorldNarrative key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>
           {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
             {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
           {gm && (
@@ -298,6 +320,15 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
       </div>
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-pressed={wikiSkin === "terminal"}
+          onClick={() => setWikiSkin((s) => (s === "terminal" ? "studio" : "terminal"))}
+          className="btn-ghost-glass inline-flex min-h-[42px] items-center gap-2 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold"
+        >
+          <Terminal className="h-4 w-4 text-[var(--vvd-accent)]" />
+          {wikiSkin === "terminal" ? "Estúdio" : "Terminal"}
+        </button>
         {gm && (
           <button
             type="button"
@@ -318,6 +349,23 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     {gm && forge && <EnemyForgeWizard seed={forge===true?undefined:forge} campaign={campaign.id} system={system} onClose={()=>setForge(null)} onSaved={id=>{setForge(null);if(kind==="npc"){navigate(id);}else router.push(base+"/npcs?selected="+id);}}/>}
     {gm && creation && <WorldCreateModal initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}
       world={world} onForge={seed=>{setCreation(null);setForge(seed);}} onClose={()=>setCreation(null)} onCreate={create}/>}
-    <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
+    {wikiSkin === "terminal" ? (
+      <WikiTerminalView
+        system={system}
+        world={world}
+        gm={gm}
+        onOpenEntry={(targetKind, id) => {
+          setWikiSkin("studio");
+          if (targetKind === kind) {
+            navigate(id);
+          } else {
+            router.push(`${base}/${routes[targetKind]}?selected=${encodeURIComponent(id)}`);
+          }
+        }}
+        onExitTerminal={() => setWikiSkin("studio")}
+      />
+    ) : (
+      <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
+    )}
   </div>;
 }

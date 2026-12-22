@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseEditorialBlocks } from "@/components/wiki/MentionText";
+import { parseEditorialBlocks } from "@/lib/wiki/wikiBlocks";
 
 describe("Editorial Markdown Parser (parseEditorialBlocks)", () => {
   it("parses headings, read-aloud quotes, lists, and paragraphs cleanly", () => {
