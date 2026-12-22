@@ -571,8 +571,7 @@
   z-index: var(--z-sticky, 20);
   border-radius: var(--vvd-radius);
   border: var(--vvd-border-width) solid var(--vvd-border);
-  background: color-mix(in srgb, var(--vvd-surface) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--vvd-surface) 96%, transparent);
   box-shadow: var(--vvd-shadow);
 }
 
@@ -580,8 +579,7 @@
   z-index: var(--z-sticky, 20);
   border-radius: var(--vvd-radius);
   border: var(--vvd-border-width) solid var(--vvd-border);
-  background: color-mix(in srgb, var(--vvd-surface) 95%, transparent);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--vvd-surface) 98%, transparent);
   box-shadow: var(--vvd-shadow);
 }
 
@@ -591,7 +589,6 @@
   box-shadow: 5px 5px 0 #070709;
 }
 
-[data-fx="off"] .vvd-map-dock,
-[data-fx="off"] .vvd-map-drawer {
-  backdrop-filter: none;
+[data-fx="off"] .campaign-backdrop-img {
+  filter: none !important;
 }

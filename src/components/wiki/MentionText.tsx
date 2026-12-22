@@ -1,19 +1,31 @@
 "use client";
 
 import { Building2, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { memo, useState, type ReactNode } from "react";
-import { DialogueBlock } from "@/components/wiki/studio/blocks/DialogueBlock";
-import { MediaEmbedBlock } from "@/components/wiki/studio/blocks/MediaEmbedBlock";
-import { RadarChartBlock } from "@/components/wiki/studio/blocks/RadarChartBlock";
-import { RollableTableBlock } from "@/components/wiki/studio/blocks/RollableTableBlock";
-import { SpoilerGateBlock } from "@/components/wiki/studio/blocks/SpoilerGateBlock";
 import { parseMentionSegments, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import {
   parseEditorialBlocks,
   type EditorialBlock,
 } from "@/lib/wiki/wikiBlocks";
 import { cn } from "@/lib/utils";
+
+const DialogueBlock = dynamic(() =>
+  import("@/components/wiki/studio/blocks/DialogueBlock").then((m) => m.DialogueBlock)
+);
+const MediaEmbedBlock = dynamic(() =>
+  import("@/components/wiki/studio/blocks/MediaEmbedBlock").then((m) => m.MediaEmbedBlock)
+);
+const RadarChartBlock = dynamic(() =>
+  import("@/components/wiki/studio/blocks/RadarChartBlock").then((m) => m.RadarChartBlock)
+);
+const RollableTableBlock = dynamic(() =>
+  import("@/components/wiki/studio/blocks/RollableTableBlock").then((m) => m.RollableTableBlock)
+);
+const SpoilerGateBlock = dynamic(() =>
+  import("@/components/wiki/studio/blocks/SpoilerGateBlock").then((m) => m.SpoilerGateBlock)
+);
 
 export { parseEditorialBlocks, type EditorialBlock };
 
