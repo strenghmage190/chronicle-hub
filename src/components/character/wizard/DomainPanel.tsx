@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronDown, DraftingCompass } from "lucide-react";
 import { havenId, havenOptions, havenLevels, setHavenPurchase } from "@/lib/v5/domainPurchases";
 import { annexTitles, havenLayouts, placementTarget, type Space } from "@/lib/v5/havenRooms";
-import { havenBases, havenPlans, havenTotals, resolveHavenPlan } from "@/lib/v5/havenPlans";
+import { havenAtScale, havenScales, havenPlans, havenTotals, resolveHavenPlan } from "@/lib/v5/havenPlans";
 import type { Advantage } from "@/lib/v5/types";
 import { havenBenefits, havenPeople, havenResidentPlaces, type HavenResidents } from "@/lib/v5/havenLedger";
 import { havenFamilies, havenFamily } from "@/lib/v5/havenFamilies";
@@ -33,7 +33,17 @@ export function DomainPanel({ canBuy = () => true, haven, setHaven, purchases, s
   const [moving, move] = useState(false);
   const plan = resolveHavenPlan(haven,site);
   const budget = havenTotals(purchases);
-  const next = pending === null ? purchases : setHavenPurchase(purchases, "Refúgio", pending);
+  const pendingCost = pending === null ? haven : havenAtScale(pending, site)?.base ?? 0;
+  const next = pending === null ? purchases : setHavenPurchase(purchases, "Refúgio", pendingCost);
+
+  function applyScale(scale: number) {
+    const target = havenAtScale(scale, site);
+    reset();
+    setPending(null);
+    setEditingSite(true);
+    if (haven !== (target?.base ?? 0)) setHaven(target?.base ?? 0);
+    setSite(target?.id ?? "");
+  }
   const preview = havenTotals(next);
   const changes = purchases.filter(row => row.id.startsWith("haven:")).flatMap(row => {
     const dots = next.find(item => item.id === row.id)?.dots ?? 0;
@@ -80,24 +90,33 @@ export function DomainPanel({ canBuy = () => true, haven, setHaven, purchases, s
     {plan && <button className={styles.propertyToggle} type="button" aria-expanded={editingSite} onClick={()=>{
       setEditingSite(!editingSite); setPending(null);
     }}>{editingSite ? "Fechar edição do imóvel" : "Editar imóvel"} <ChevronDown size={16}/></button>}
-    {(!plan || editingSite) && <><div className={styles.bases} role="group" aria-label="Porte do refúgio">{havenBases.map((label,n)=>
-      <button key={label} type="button" className="btn-ghost-glass" title={!canBuy("Refúgio",n) ? "Saldo de Vantagens insuficiente" : undefined} disabled={!canBuy("Refúgio",n)} aria-pressed={haven===n} onClick={()=>{
-        setPending(null);if(n<haven) setPending(n);else if(n!==haven){reset();setEditingSite(true);setHaven(n);}
-      }}>{label} <small>{n} pt</small></button>)}</div>
+    {(!plan || editingSite) && <><fieldset className={styles.scales}>
+      <legend>Escala da planta · custo em Vantagens</legend>
+      <div className={styles.bases}>{havenScales.map((label, scale) => {
+        const cost = havenAtScale(scale, site)?.base ?? 0;
+        const affordable = canBuy("Refúgio", cost);
+        return <button key={label} type="button" className="btn-ghost-glass"
+          title={affordable ? undefined : "Saldo de Vantagens insuficiente"} disabled={!affordable}
+          aria-pressed={(plan?.scale ?? 0) === scale}
+          onClick={() => cost < haven ? setPending(scale) : applyScale(scale)}>
+          <b>{scale}</b> {label} <small>{cost} pt</small>
+        </button>;
+      })}</div>
+    </fieldset>
     {pending !== null && <section className={styles.confirm} aria-label="Confirmar redução">
-      <p role="status">Reduzir para {havenBases[pending]} devolve {budget.cost - preview.cost} em Vantagens e remove {budget.flaws - preview.flaws} pontos de Defeitos.
+      <p role="status">Reduzir para {havenScales[pending]} devolve {budget.cost - preview.cost} em Vantagens e remove {budget.flaws - preview.flaws} pontos de Defeitos.
         {changes.length > 0 && " Ajustes: " + changes.join(", ") + "."}</p>
-      <button type="button" className="btn-danger" onClick={() => {reset();setHaven(pending); setPending(null);}}>Confirmar redução</button>
+      <button type="button" className="btn-danger" onClick={() => applyScale(pending)}>Confirmar redução</button>
       <button type="button" className="btn-ghost-glass" onClick={() => setPending(null)}>Cancelar</button>
     </section>}
     {plan && <>
-    <div className={styles.properties} role="group" aria-label="Imóvel">{havenPlans.filter(p=>p.base===haven).map(p=>
+    <div className={styles.properties} role="group" aria-label="Imóvel">{havenPlans.filter(p=>p.scale===plan.scale).map(p=>
       <button type="button" className="btn-ghost-glass" key={p.id} aria-pressed={p.id===plan.id} onClick={()=>{reset();setSite(p.id);setEditingSite(false);}}>
         <svg viewBox="140 80 480 280" aria-hidden="true">{havenLayouts[p.id].rooms.map(r=>
           <rect key={r.name} x={r.x} y={r.y} width={r.w} height={r.h} fill={havenLayouts[p.id].floor} stroke={havenLayouts[p.id].accent} strokeWidth="9"/>)}</svg>{p.name}</button>)}</div>
       <label className={styles.name}>Nome do refúgio<input className="input-dark" placeholder={plan.name} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
     </>}</>}
-    {!plan || !layout ? <p className={styles.empty}>Escolha um porte para abrir a planta.</p> : <>
+    {!plan || !layout ? <p className={styles.empty}>Sem refúgio · escolha uma escala para abrir a planta.</p> : <>
     <div className={styles.workspace}><div className={styles.desk}>
       <HavenDrawing plan={plan} purchases={purchases} name={name} residents={residents} people={people} selected={selected} onSpace={chooseSpace}
         highlight={highlighted ? s => installedAt ? s.name === installedAt : compatible(s, highlighted) : undefined}

@@ -1,11 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {
-  doc,
-  onSnapshot,
-  runTransaction,
-  serverTimestamp,
-} from "firebase/firestore";
+import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
@@ -31,13 +26,7 @@ export function MasqueradeTension({
   useEffect(
     () =>
       onSnapshot(
-        doc(
-          requireFirebaseDb(),
-          "campaigns",
-          campaignId,
-          "liveState",
-          "masquerade",
-        ),
+        doc(requireFirebaseDb(), "campaigns", campaignId, "liveState", "masquerade"),
         (snap) => {
           const next = snap.data()?.points ?? 0;
           pointsRef.current = next;
@@ -71,28 +60,32 @@ export function MasqueradeTension({
       }
     });
   }
-  const stage = points >= 9 ? "Caçada Aberta" : points >= 6 ? "Rastreio FIRSTLIGHT"
-    : points >= 3 ? "Atenção Policial" : "Máscara Intacta";
-  const stageClass =
-    points >= 9
-      ? "border-red-500/70 bg-red-950/85 text-red-100"
-      : points >= 6
-        ? "border-orange-500/60 bg-orange-950/70 text-orange-100"
-        : points >= 3
-          ? "border-amber-500/60 bg-amber-950/70 text-amber-100"
-          : "border-emerald-500/40 bg-emerald-950/50 text-emerald-100";
+  const stage = [
+    "Sombras seguras",
+    "Rumores",
+    "Boatos na polícia",
+    "Caçadores na região",
+    "Cerco",
+    "Expurgo da SI!",
+  ][Math.ceil(points / 2)];
   return (
-    <section className="rounded-xl border border-rose-900/60 bg-[#170d12] p-4">
-      <h2 className="font-display text-xl text-amber-100">
-        Ameaça da Segunda Inquisição
-      </h2>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <strong className="font-mono-num">Tensão da Máscara · {points}/10</strong>
-        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${stageClass}`}>{stage}</span>
-        <span className="grid min-w-20 flex-1 grid-cols-10 gap-0.5" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, index) => <span key={index} data-filled={index < points}
-            className="h-1.5 rounded-sm bg-rose-200/20 data-[filled=true]:bg-rose-400" />)}
-        </span>
+    <section className="ns-alert">
+      <div className="nb-tools">
+        <strong>SI / Máscara · {points}/10</strong>
+        <div role="group" aria-label="Nível da Segunda Inquisição">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              disabled={busy}
+              aria-label={"Tensão " + n + " de 5"}
+              aria-pressed={points > 2 * (n - 1)}
+              onClick={() => adjust((n * 2 === points ? 0 : n * 2) - points)}
+            >
+              {points > 2 * (n - 1) ? "★" : "☆"}
+            </button>
+          ))}
+        </div>
+        <span>{stage}</span>
         <button
           className="codex-filter min-h-11 min-w-11"
           disabled={busy || points === 0}
@@ -125,8 +118,15 @@ export function MasqueradeTension({
           title="Quebra de Máscara"
           subtitle={points + " pontos de tensão"}
         >
-          <ChoiceChips label="Ficha afetada" value={target} onChange={setTarget} scroll
-            choices={[{ value: "", label: "Sem alvo" }, ...characters.map(character => ({ value: character.id, label: character.name }))]}
+          <ChoiceChips
+            label="Ficha afetada"
+            value={target}
+            onChange={setTarget}
+            scroll
+            choices={[
+              { value: "", label: "Sem alvo" },
+              ...characters.map((character) => ({ value: character.id, label: character.name })),
+            ]}
           />
           <div className="grid gap-2">
             {nightThreats.map((t, i) => (

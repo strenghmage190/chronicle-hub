@@ -1,5 +1,8 @@
 "use client";
 
+import { VampModal } from "@/components/character/wizard/V5Poster";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { examplePool } from "@/lib/dice/v5Table";
 import { CompendiumFilters } from "./CompendiumFilters";
 import { Mycelium } from "../character/AssimFieldTheme";
 import {
@@ -175,9 +178,12 @@ function CampaignCompendium() {
     () => filterCompendiumItems(mergedItems, { origin: originFilter, search }),
     [mergedItems, originFilter, search]
   );
+  const night = campaignSystem === "vtm_v5";
+  const [powers, setPowers] = useState(false);
   const categoryItems = useMemo(
-    () => categoryFilter === "Todas" ? matches : matches.filter(item => item.categoria === categoryFilter),
-    [matches, categoryFilter]
+    () => categoryFilter === "Todas" ? matches : matches.filter(item => item.categoria === categoryFilter &&
+      (!night || !powers || categoryFilter !== "Disciplina" || !!item.nivelOuCirculo)),
+    [matches, categoryFilter, powers, night]
   );
 
   const ordem = campaignSystem === "ordem_paranormal";
@@ -187,7 +193,8 @@ function CampaignCompendium() {
   );
   const previewMatch = query === search &&
     (categoryFilter !== "Todas" || search.trim() !== "" || originFilter !== "todos" || collection);
-  const selectedItem = chosenItem ?? (previewMatch ? filteredItems[0] : null);
+  const selectedItem = chosenItem ?? (!night && previewMatch ? filteredItems[0] : null);
+  const example = night && selectedItem ? examplePool(selectedItem.descricao) : undefined;
 
   function resetDetails() {
     setRefinements({});
@@ -425,6 +432,7 @@ function CampaignCompendium() {
   }
   const readItem = useCallback((item: CompendiumItem) => {
     setSelectedItem(item);
+    if (night) return;
     reader.current?.scrollTo(0, 0);
     if (window.matchMedia("(max-width: 1023px)").matches) {
       requestAnimationFrame(() => {
@@ -432,13 +440,48 @@ function CampaignCompendium() {
         reader.current?.scrollIntoView({ block: "start" });
       });
     }
-  }, []);
+  }, [night]);
 
   function returnToIndex() {
     const target = index.current?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? index.current;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center" });
   }
+  const details = selectedItem && <>
+            {!night && <button type="button" onClick={returnToIndex}
+              className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--accent-muted)] lg:hidden">
+              <ArrowLeft size={16}/> Voltar ao acervo
+            </button>}
+            {!night && <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>}
+            <div key={campaignSystem === "assimilacao" ? selectedItem.id : undefined} className="codex-reading-head relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
+              <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : ordem ? ordemCollection(selectedItem) : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
+                <h2 className="font-display text-3xl">{stripMarkdown(selectedItem.nome)}</h2>
+                <p className="text-sm text-[var(--text-secondary)]">{[selectedItem.subcategoria, selectedItem.nivelOuCirculo].filter(Boolean).map(stripMarkdown).join(" · ")}</p>
+              </div>
+            </div>
+            <p className="text-sm">{[selectedItem.livro_fonte, selectedItem.pagina && !["N/A","Custom"].includes(selectedItem.pagina) && "p. " + selectedItem.pagina].filter(Boolean).join(" · ")}</p>
+            {!!selectedItem.tags.length && <div className="flex flex-wrap gap-2">{selectedItem.tags.map((tag,i) => <span className="codex-tag" key={i}>{tag}</span>)}</div>}
+            {selectedItem.arma && <WeaponActions key={selectedItem.id} item={selectedItem} characterId={weaponCharacterId} onDamage={(result, critical) => publishRoll(selectedItem, {
+              itemNome: selectedItem.nome, testSummary: null, isCritical: critical,
+              instances: [{id: "arma", tipoInstancia: "dano", tipoDano: selectedItem.arma!.tipoDano, ignoraResistencia: false, result}],
+              resistanceSummary: null, costsSummary: null,
+            })}/>}
+            <div className="codex-actions">
+              {night && (example || selectedItem.rolagem.exigeTeste) && <button type="button" onClick={()=>{
+                setSelectedItem(null);
+                requestDiceRoll({label:[selectedItem.nome,example?.label].filter(Boolean).join(" · "),v5Pool:example?.v5Pool,v5Example:example?.label || selectedItem.rolagem.formulaDados,v5Hunger:0});
+              }}><Dices/>Rolar na Bandeja</button>}
+              {(!night || !!selectedItem.instanciasDanoCura.length) && !selectedItem.arma && (selectedItem.rolagem.exigeTeste || selectedItem.instanciasDanoCura.length > 0) && <button onClick={() => publishRoll(selectedItem, executeCompendiumItemRoll(selectedItem))}><Dices/>Rolar na mesa</button>}
+              {isStoryteller && <button disabled={projecting} onClick={() => project(selectedItem)}><Radio/>{projecting ? "Projetando…" : "Projetar no Spotlight"}</button>}
+              <button onClick={() => handleDuplicateAsHomebrew(selectedItem)}><Copy/>Duplicar para Homebrew</button>
+              <button onClick={() => handleExportSingle(selectedItem)}><Download/>Exportar</button>
+              {canModifyHomebrew(selectedItem) && <><button onClick={() => {setEditingItem(selectedItem); setEditorOpen(true);}}><Edit3/>Editar</button><button onClick={() => setDeleteTarget(selectedItem)}><Trash2/>Apagar</button></>}
+            </div>
+            <CompendiumMechanics item={selectedItem}/>
+            <OrnamentDivider/>
+            <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={assim ? text => <AssimilationRuleText text={text}/> : undefined}/>
+            {selectedItem.habilidadesAssimilacao ? <MutationAbilities levels={selectedItem.habilidadesAssimilacao}/> : selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
+  </>;
   return (
     <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:h-dvh lg:min-h-[40rem]">
       <header className={cn("compendium-hero rpg-panel", ordem && "ordem-dossier-surface")} style={{backgroundImage: `linear-gradient(90deg, #090b0eed, #090b0e70 65%, #090b0ed9), url("${backdrop}")`}}>
@@ -519,14 +562,20 @@ function CampaignCompendium() {
       )}
 
 
-      <div className="grid min-h-0 gap-4 lg:min-h-96 lg:flex-1 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
+      <div className="night-catalog grid min-h-0 gap-4 lg:min-h-96 lg:flex-1 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
         <RpgPanel as="aside" className="flex min-h-0 flex-col">
+          {night && <nav className="night-tabs" aria-label="Acervo da noite">
+            {[["Todas","Tudo"],["Clã","Clãs"],["Disciplina","Disciplinas"],["Disciplina","Poderes"],["Tipo de Predador","Predadores"],
+              ["Antecedente / Loresheet","Vantagens e defeitos"],["Regra Oficial","Regras rápidas"]].map(([category,label])=>
+              <button type="button" key={label} aria-pressed={categoryFilter===category && (category!=="Disciplina" || powers===(label==="Poderes"))}
+                onClick={()=>{resetDetails();setPowers(label==="Poderes");setCategoryFilter(category);resetList()}}>{label}</button>)}
+          </nav>}
           <CompendiumFilters
             system={campaignSystem} categories={categories} query={query} category={categoryFilter}
             origin={originFilter} collection={collection} collections={collections}
             counts={categoryCounts} facets={facets} total={filteredItems.length}
             onSearch={value => { setSearch(value); resetList(); }}
-            onCategory={value => { resetDetails(); setCategoryFilter(value); resetList(); }}
+            onCategory={value => { setPowers(false); resetDetails(); setCategoryFilter(value); resetList(); }}
             onOrigin={value => { resetDetails(); setOriginFilter(value); if (value !== "oficial") setCollection(""); resetList(); }}
             onCollection={value => { resetDetails(); setCollection(value); if (value) setOriginFilter("oficial"); resetList(); }}
             onFacet={(label, value) => {
@@ -550,39 +599,13 @@ function CampaignCompendium() {
             {!waiting && !unavailable && !filteredItems.length && (categoryFilter !== "Arma" || originFilter === "oficial" || campaignSystem === "beyonders") && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
           </div>
         </RpgPanel>
-        <RpgPanel className="min-h-0">
+        {night ? selectedItem && !editorOpen && !deleteTarget && <VampModal size="lg" title={selectedItem.categoria}
+          variant={/nosferatu/i.test(selectedItem.nome+" "+selectedItem.subcategoria) ? "schrecknet" : "dossie"}
+          close={()=>{setSelectedItem(null);returnToIndex()}}>
+          <article className="space-y-4">{details}</article>
+        </VampModal> : <RpgPanel className="min-h-0">
           <section tabIndex={-1} aria-label="Página de leitura" ref={reader} className="relative h-full scroll-mt-20 space-y-5 overflow-y-auto break-words p-5 sm:p-8">
-          {selectedItem ? <>
-            <button type="button" onClick={returnToIndex}
-              className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--accent-muted)] lg:hidden">
-              <ArrowLeft size={16}/> Voltar ao acervo
-            </button>
-            <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>
-            <div key={campaignSystem === "assimilacao" ? selectedItem.id : undefined} className="codex-reading-head relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
-              <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : ordem ? ordemCollection(selectedItem) : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
-                <h2 className="font-display text-3xl">{stripMarkdown(selectedItem.nome)}</h2>
-                <p className="text-sm text-[var(--text-secondary)]">{[selectedItem.subcategoria, selectedItem.nivelOuCirculo].filter(Boolean).map(stripMarkdown).join(" · ")}</p>
-              </div>
-            </div>
-            <p className="text-sm">{[selectedItem.livro_fonte, selectedItem.pagina && !["N/A","Custom"].includes(selectedItem.pagina) && "p. " + selectedItem.pagina].filter(Boolean).join(" · ")}</p>
-            {!!selectedItem.tags.length && <div className="flex flex-wrap gap-2">{selectedItem.tags.map((tag,i) => <span className="codex-tag" key={i}>{tag}</span>)}</div>}
-            {selectedItem.arma && <WeaponActions key={selectedItem.id} item={selectedItem} characterId={weaponCharacterId} onDamage={(result, critical) => publishRoll(selectedItem, {
-              itemNome: selectedItem.nome, testSummary: null, isCritical: critical,
-              instances: [{id: "arma", tipoInstancia: "dano", tipoDano: selectedItem.arma!.tipoDano, ignoraResistencia: false, result}],
-              resistanceSummary: null, costsSummary: null,
-            })}/>}
-            <div className="codex-actions">
-              {!selectedItem.arma && (selectedItem.rolagem.exigeTeste || selectedItem.instanciasDanoCura.length > 0) && <button onClick={() => publishRoll(selectedItem, executeCompendiumItemRoll(selectedItem))}><Dices/>Rolar na mesa</button>}
-              {isStoryteller && <button disabled={projecting} onClick={() => project(selectedItem)}><Radio/>{projecting ? "Projetando…" : "Projetar no Spotlight"}</button>}
-              <button onClick={() => handleDuplicateAsHomebrew(selectedItem)}><Copy/>Duplicar para Homebrew</button>
-              <button onClick={() => handleExportSingle(selectedItem)}><Download/>Exportar</button>
-              {canModifyHomebrew(selectedItem) && <><button onClick={() => {setEditingItem(selectedItem); setEditorOpen(true);}}><Edit3/>Editar</button><button onClick={() => setDeleteTarget(selectedItem)}><Trash2/>Apagar</button></>}
-            </div>
-            <CompendiumMechanics item={selectedItem}/>
-            <OrnamentDivider/>
-            <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={assim ? text => <AssimilationRuleText text={text}/> : undefined}/>
-            {selectedItem.habilidadesAssimilacao ? <MutationAbilities levels={selectedItem.habilidadesAssimilacao}/> : selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
-          </> : categoryFilter === "Arma" ? <>
+          {selectedItem ? details : categoryFilter === "Arma" ? <>
             <h2 className="font-display text-3xl">Armas da campanha</h2>
             <p>{categoryItems.length ? "Selecione uma arma para consultar o dano ou rolar o ataque." : "Escolha um modelo no acervo para cadastrar a primeira arma."}</p>
           </> : <>
@@ -595,7 +618,7 @@ function CampaignCompendium() {
             {!waiting && !unavailable && !categoryCounts.size && <button className="codex-filter" onClick={handleNewHomebrew}><Plus size={14}/>Novo Homebrew</button>}
           </>}
           </section>
-        </RpgPanel>
+        </RpgPanel>}
       </div>
       {/* Modal Editor 5 Abas */}
       {editingItem && gearKind(editingItem) && editorOpen ? <WeaponEditor initial={editingItem} isNew={!editingItem.clonedFromId && !homebrewItems.some(i => i.id === editingItem.id)}

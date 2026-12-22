@@ -1,5 +1,7 @@
 "use client";
 
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import {pairedDice} from "@/lib/v5/nightRituals";
 import { evaluateDiceFormula } from "@/lib/dice/formula";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { RollFeed } from "@/components/storyteller/SessionRollFeed";
@@ -11,6 +13,8 @@ import "./dice-tray-base.css";
 import "./assimilacao/assim-dice-tray.css";
 import { FieldDecision } from "../character/AssimFieldDialog";
 import "./v5/v5-dice-tray.css";
+import { GlobalVampDiceTray, type VampSource } from "./v5/GlobalVampDiceTray";
+import { exampleSettings, tableDestination, tableVerdict } from "@/lib/dice/v5Table";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { normalizeV20Data, V20_ABILITIES } from "@/lib/systems/v20";
@@ -127,7 +131,7 @@ const GENERAL_COMPULSIONS = [
 ];
 
 type TrayResult =
-  | { kind: "v5"; label: string; res: V5RollResult; rollId:string; mode:string; bloodSurge: boolean; rerolled: boolean; confirmed:boolean; secret:boolean; owner:string; sheetId?:string }
+  | { kind: "v5"; free?: boolean; label: string; res: V5RollResult; rollId:string; mode:string; bloodSurge: boolean; rerolled: boolean; confirmed:boolean; secret:boolean; owner:string; sheetId?:string }
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
@@ -150,6 +154,12 @@ function StandardRollAccess(props: DiceDrawerPanelProps) {
   const detail = rollRequest?.detail;
   const id = detail?.characterId ?? (detail?.npcRoll ? undefined : route?.characterId ??
     (active?.campaignId === campaign.id ? active.id : undefined));
+  if ((campaign.system ?? "vtm_v5") === "vtm_v5" && !(detail?.npcRoll && detail.formulaMode)) {
+    return <GlobalVampDiceTray key={props.rollRequest?.seq} panel={props} initialId={detail?.characterId ?? (detail?.npcRoll || route?.characterId==="new" ? undefined : route?.characterId)}>
+      {(sheet, source, original) => <StandardDiceDrawer {...props} key={source.id}
+        rollRequest={original || detail?.v5Example ? rollRequest : null} currentSheet={sheet} source={source}/>}
+    </GlobalVampDiceTray>;
+  }
   if (!id) return <StandardDiceDrawer {...props} currentSheet={null} />;
   return <LinkedRoll key={campaign.id + "/" + id} {...props} characterId={id} />;
 }
@@ -183,8 +193,8 @@ function StandardDiceDrawer({
   logs,
   rollRequest,
   onClose,
-  currentSheet,
-}: DiceDrawerPanelProps & { currentSheet: CharacterData | null }) {
+  currentSheet, source,
+}: DiceDrawerPanelProps & { source?: VampSource; currentSheet: CharacterData | null }) {
   const { user } = useAuth();
   const { pushToast } = useToast();
   const activeCharacter = useActiveCharacter();
@@ -200,6 +210,10 @@ function StandardDiceDrawer({
   const [willpowerAvailable, setWillpowerAvailable] = useState<number>(0);
 
   // V5 controls
+  const [folded,fold]=useState(false);
+  const [live,street]=useState(true);
+  const [ignore,ignoreHunger]=useState(false);
+  const [sticker,pin]=useState(false);
   const [v5Label, setV5Label] = useState("Teste de Atributo + Perícia");
   const [v5Pool, setV5Pool] = useState(5);
   const [v5Mode,setV5Mode]=useState("Padrão");
@@ -238,7 +252,7 @@ function StandardDiceDrawer({
   const currentRoute = useParams<{ characterId?: string }>();
   const dock = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (campaign.system === "assimilacao") dock.current?.focus({preventScroll:true});
+    if (campaign.system === "assimilacao" || (campaign.system ?? "vtm_v5")==="vtm_v5") dock.current?.focus({preventScroll:true});
   }, [campaign.system, rollRequest?.seq]);
   const sheet = useMemo(() => currentSheet && campaign.system === "assimilacao"
     ? { id: currentSheet.id, name: currentSheet.name, data: normalizeAssimilacaoData(currentSheet.systemData) }
@@ -249,7 +263,11 @@ function StandardDiceDrawer({
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const pending = usePendingAssimilation(campaign.system === "assimilacao" && !rollRequest?.detail.formulaMode,
     campaign.id, member.uid, sheetId, isStoryteller);
-  const [secretRoll, setSecretRoll] = useState(pending.initial?.roll.secret ?? false);
+  const [otherSecret, setSecretRoll] = useState(pending.initial?.roll.secret ?? false);
+  const secretRoll = source ? source.destination === "Secreta" : otherSecret;
+  const local = source?.destination === "Local";
+  const [tableDie, setTableDie] = useState("");
+  const [remorseDice, setRemorseDice] = useState(1);
   const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>(pending.initial?.kept ?? []);
 
   // Generic / Damage controls
@@ -331,14 +349,20 @@ function StandardDiceDrawer({
 
   const v5NeedsAttribute = system === "vtm_v5" && Boolean(skillKey && !attributeKey);
 
-  useEffect(()=>{
-    if(system!=="vtm_v5" || !currentSheet)return;
-    setV5Hunger(currentSheet.hunger);
-    setBloodPotency(currentSheet.bloodPotency);
-    setWillpowerAvailable(Math.max(0,currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated));
-  },[system,currentSheet?.id,currentSheet?.hunger,currentSheet?.bloodPotency,currentSheet?.willpowerMax,currentSheet?.willpowerSuperficial,currentSheet?.willpowerAggravated]);
+  const sheetHunger = currentSheet?.hunger;
+  const sheetPotency = currentSheet?.bloodPotency;
+  const sheetWillpower = currentSheet
+    ? Math.max(0, currentSheet.willpowerMax - currentSheet.willpowerSuperficial - currentSheet.willpowerAggravated)
+    : undefined;
+  useEffect(() => {
+    if (system !== "vtm_v5") return;
+    if (sheetHunger !== undefined) setV5Hunger(sheetHunger);
+    if (sheetPotency !== undefined) setBloodPotency(sheetPotency);
+    if (sheetWillpower !== undefined) setWillpowerAvailable(sheetWillpower);
+  }, [system, sheetId, sheetHunger, sheetPotency, sheetWillpower]);
   function chooseTraits(attribute: string, skill: string) {
     if (!options) return;
+    ignoreHunger(false);
     setAttributeKey(attribute);
     setSkillKey(skill);
     const a = options.attrs.find(item => item.key === attribute);
@@ -374,16 +398,19 @@ function StandardDiceDrawer({
       setSecretLogs([]);
       return;
     }
-    return subscribeSecretDiceLogs(campaign.id, setSecretLogs, () => {});
-  }, [campaign.id, isStoryteller]);
+    return subscribeSecretDiceLogs(campaign.id, setSecretLogs, error=>{
+      setSecretLogs([]);
+      if (system==="vtm_v5") pushToast({title:"Histórico secreto indisponível",description:formatFirebaseError(error),variant:"error"});
+    },system==="vtm_v5");
+  }, [campaign.id, isStoryteller,system,pushToast]);
 
-  const rollerName = currentSheet?.name || characterName || member.displayName || user?.displayName || "Mesa";
+  const rollerName = currentSheet?.name || source?.npc || characterName || member.displayName || user?.displayName || "Mesa";
   const saveRoll = useCallback(
     (input: Parameters<typeof logDiceRoll>[1]) =>
-      isStoryteller && secretRoll
+      local ? Promise.resolve("") : isStoryteller && secretRoll
         ? logSecretDiceRoll(campaign.id, input)
         : logDiceRoll(campaign.id, input),
-    [campaign.id, isStoryteller, secretRoll]
+    [campaign.id, isStoryteller, secretRoll, local]
   );
 
   const ordemWeapon = rollRequest?.detail.ordemWeapon;
@@ -424,20 +451,22 @@ function StandardDiceDrawer({
     }
   }, [user, saveRoll, sheetId, pushToast, ordemWeapon, rollRequest?.detail.ordemElement]);
 
-  const resistancePool=v5Mode==="Remorso"?getV5RemorsePool(currentSheet?.humanity ?? 7, currentSheet?.stains ?? 0):Math.max(1,(currentSheet?currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated:willpowerAvailable)+Math.floor((currentSheet?.humanity??7)/3));
+  const resonanceData=currentSheet?.systemData?.activeResonance as {bonus?:string}|undefined;
+  const resonanceBonus=!!resonanceData?.bonus?.startsWith("+1") && sticker;
+  const resistancePool=v5Mode==="Remorso" ? (currentSheet ? getV5RemorsePool(currentSheet.humanity, currentSheet.stains) : remorseDice) :Math.max(1,(currentSheet?currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated:willpowerAvailable)+Math.floor((currentSheet?.humanity??7)/3));
   const executeV5Roll = useCallback(
     async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean; owner?:string; mode?: "Remorso"; impaired?: boolean }) => {
       if (!user) return;
       const mode = opts ? opts.mode ?? "Padrão" : v5Mode;
       const resistance=mode==="Frenesi"||mode==="Remorso";
       const basePool = opts?.pool ?? (resistance ? resistancePool : v5Pool);
-      let hunger = resistance?0:opts?.hunger ?? v5Hunger;
+      let hunger = resistance || ignore?0:opts?.hunger ?? v5Hunger;
       const diff = mode==="Remorso"?1:opts?.diff ?? v5Diff;
       const labelText = resistance?mode:(opts?.label ?? v5Label).trim() || `Parada ${basePool}d10`;
-      const surge = !resistance && (opts?.surge ?? v5BloodSurge);
+      const surge = !local && !!sheetId && !resistance && (opts?.surge ?? v5BloodSurge);
       const impaired = opts?.impaired ?? currentSheet?.humanityImpaired ?? false;
       const penalty = mode !== "Remorso" && impaired ? 2 : 0;
-      const effectivePool = basePool + (surge ? bloodSurgeBonus : 0) + Number(!opts && !resistance && specialty) - penalty;
+      const effectivePool = basePool + (surge ? bloodSurgeBonus : 0) + (!opts && !resistance ? Number(specialty)+Number(resonanceBonus) : 0) - penalty;
 
       setRolling(true);
       setWillpowerMode(false);
@@ -448,7 +477,7 @@ function StandardDiceDrawer({
         if(surge){
           const rouse=rollV5RouseCheck();
           await confirmV5Judgment(campaign.id,isStoryteller&&secretRoll,{rollerUid:user.uid,rollerName:opts?.owner??rollerName,system:"vtm_v5",rollType:"v5_rouse",label:"Despertar do Surto",summary:rouse.summary,details:{characterId:sheetId,die:rouse.die,passed:rouse.passed},outcome:rouse.passed?"success":"failure"},sheetId,rouse.passed?undefined:"hunger");
-          if(!rouse.passed){hunger=Math.min(5,hunger+1);setV5Hunger(hunger);}
+          if(!rouse.passed){const next=Math.min(5,v5Hunger+1);setV5Hunger(next);if(!ignore)hunger=next;}
         }
         const res = rollV5Pool(effectivePool, hunger, diff);
         setWillpowerMode(!opts && !resistance && planWillpower && willpowerAvailable > 0 && res.normalDice.length > 0);
@@ -456,7 +485,7 @@ function StandardDiceDrawer({
           kind: "v5",
           label: surge ? `${labelText} (+${bloodSurgeBonus} Surto)` : labelText,
           res,
-          rollId:safeUuid(), mode, bloodSurge: surge,
+          rollId:safeUuid(), free:diff===0, mode, bloodSurge: surge,
           rerolled: false, confirmed:false, secret:isStoryteller && secretRoll, owner:opts?.owner ?? rollerName, sheetId,
         });
         setRollAnimKey((k) => k + 1);
@@ -472,7 +501,7 @@ function StandardDiceDrawer({
         setRolling(false);
       }
     },
-    [v5Mode,resistancePool,currentSheet?.humanityImpaired,specialty,campaign.id,planWillpower,willpowerAvailable,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
+    [ignore,resonanceBonus,local,v5Mode,resistancePool,currentSheet?.humanityImpaired,specialty,campaign.id,planWillpower,willpowerAvailable,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
   );
 
   const presentAssimilacaoRoll = useCallback((result: Extract<TrayResult, { kind: "assimilacao" }>) => {
@@ -509,7 +538,7 @@ function StandardDiceDrawer({
       setWillpowerAvailable(Math.max(0, detail.v5WillpowerAvailable));
     }
     if (detail.v5Pool !== undefined) setV5Pool(Math.max(1, detail.v5Pool));
-    if (detail.v5Hunger !== undefined) setV5Hunger(Math.max(0, Math.min(5, detail.v5Hunger)));
+    if (detail.v5Hunger !== undefined && !(detail.v5Example && sheetId)) setV5Hunger(Math.max(0, Math.min(5, detail.v5Hunger)));
     if (detail.v20RollType === "v20_frenzy") setV20Specialty(false);
     if (detail.v20Pool !== undefined) setV20Pool(Math.max(1, detail.v20Pool));
     if (detail.v20Diff !== undefined) setV20Diff(Math.max(2, Math.min(10, detail.v20Diff)));
@@ -530,7 +559,17 @@ function StandardDiceDrawer({
     if (detail.genCount !== undefined) setGenCount(Math.max(1, detail.genCount));
     if (detail.genSides !== undefined) setGenSides(Math.max(2, detail.genSides));
     if (detail.genMod !== undefined) setGenMod(detail.genMod);
-    if (system === "vtm_v5") setV5Label(detail.label);
+    if (system === "vtm_v5") {
+      setV5Label(detail.label);
+      if(detail.v5Difficulty!==undefined)setV5Diff(detail.v5Difficulty);
+      ignoreHunger(["Humanidade","Vontade","Força de Vontade"].includes(detail.label));
+      setV5BloodSurge(!!detail.v5Surge);
+      if (detail.v5Example) {
+        const settings = exampleSettings(detail.v5Example, options ? [...options.attrs, ...options.skills] : []);
+        if (settings.pool !== undefined) setV5Pool(settings.pool);
+        if (settings.difficulty !== undefined) setV5Diff(settings.difficulty);
+      }
+    }
     else if (system === "vtm_v20") setV20Label(detail.label);
     else if (system === "ordem_paranormal") setOrdemLabel(detail.label);
 
@@ -605,10 +644,10 @@ function StandardDiceDrawer({
         surge: detail.v5Mode === "Remorso" || detail.npcRoll ? false : undefined,
       });
     }
-  }, [rollRequest, sheetId, currentSheet?.name, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll, pendingRoll]);
+  }, [rollRequest, options, sheetId, currentSheet?.name, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll, pendingRoll]);
 
   const combinedLogs = useMemo(() => {
-    if (secretLogs.length === 0) return logs;
+    if (!isStoryteller || secretLogs.length === 0) return logs;
     const stamp = (v: unknown) => {
       const ts = v as { toMillis?: () => number; seconds?: number } | null | undefined;
       if (ts && typeof ts.toMillis === "function") return ts.toMillis();
@@ -616,7 +655,7 @@ function StandardDiceDrawer({
       return 0;
     };
     return [...logs, ...secretLogs].sort((a, b) => stamp(b.createdAt) - stamp(a.createdAt));
-  }, [logs, secretLogs]);
+  }, [logs, secretLogs, isStoryteller]);
 
   // A ficha pode chegar depois que a bandeja já recebeu o pedido de ataque.
   const appliedWeapon = useRef<number | null>(null);
@@ -639,6 +678,19 @@ function StandardDiceDrawer({
     }
     if (system === "generic") setGenMod(sum);
   }, [rollRequest, options, system]);
+
+  async function rollTableDie(sides: number) {
+    if (!user || rolling) return;
+    setRolling(true);
+    const result = rollGenericDice(1,sides);
+    setTableDie(result.summary);
+    try {
+      await saveRoll({rollerUid:user.uid, rollerName, system:"vtm_v5", rollType:"v5_table",
+        label:"Tabela · 1d"+sides, summary:result.summary, outcome:"free", details:{sides,dice:result.dice}});
+    } catch (error) {
+      pushToast({title:"Rolagem não enviada",description:formatFirebaseError(error),variant:"error"});
+    } finally { setRolling(false); }
+  }
 
   const handleRouseCheck = async () => {
     if (!user) return;
@@ -721,15 +773,7 @@ function StandardDiceDrawer({
 
   const handleConfirmWillpowerReroll = async () => {
     if (!user || trayResult?.kind !== "v5" || selectedNormalIndices.length === 0 || trayResult.confirmed || trayResult.rerolled || bloodBusy.current) return;
-    if (!trayResult.sheetId) {
-      pushToast({
-        title: "Ficha não vinculada",
-        description: "Abra o rolador a partir da ficha para gastar Força de Vontade.",
-        variant: "error",
-      });
-      return;
-    }
-    if (willpowerAvailable <= 0) {
+    if (trayResult.sheetId && willpowerAvailable <= 0) {
       pushToast({
         title: "Sem Força de Vontade disponível",
         description: "Todas as caixas de Força de Vontade estão preenchidas.",
@@ -741,8 +785,7 @@ function StandardDiceDrawer({
     bloodBusy.current=true;
     setRolling(true);
     try {
-      await spendRerollWillpower(campaign.id, trayResult.sheetId);
-      setWillpowerAvailable((w) => Math.max(0, w - 1));
+      if (trayResult.sheetId) await spendRerollWillpower(campaign.id, trayResult.sheetId);
 
       setCompulsionModal(null);setTribute(undefined);
       const rerolled = rerollV5WithWillpower({
@@ -764,7 +807,7 @@ function StandardDiceDrawer({
       setSelectedNormalIndices([]);
 
       pushToast({
-        title: "1 Força de Vontade gasta",
+        title: trayResult.sheetId ? "1 Força de Vontade gasta" : "Dados rerrolados",
         description: "Dados selecionados re-rolados com sucesso.",
         variant: "success",
       });
@@ -785,10 +828,15 @@ function StandardDiceDrawer({
     bloodBusy.current=true; setRolling(true);
     try {
       const {res,label,rerolled,owner,secret}=trayResult;
-      await confirmV5Judgment(campaign.id,secret,{rollerUid:user.uid,rollerName:owner,system:"vtm_v5",rollType:"v5_pool",label,
-        summary:res.summary,details:{characterId:trayResult.sheetId,normalDice:res.normalDice,hungerDice:res.hungerDice,successes:res.successes,difficulty:res.difficulty,
-          rerolledWithWillpower:rerolled,bloodSurge:trayResult.bloodSurge,compulsion:compulsionModal?.title,tributo:tribute,modo:trayResult.mode},outcome:res.outcome},trayResult.sheetId,trayResult.mode==="Remorso"?(res.successes?"remorsePass":"remorseFail"):tribute,trayResult.rollId);
+      const verdict = tableVerdict(res, !!trayResult.free, rerolled && !!trayResult.sheetId);
+      if (!local) await confirmV5Judgment(campaign.id,secret,{rollerUid:user.uid,rollerName:owner,system:"vtm_v5",rollType:"v5_pool",label,
+        summary:verdict.summary,details:{characterId:trayResult.sheetId,normalDice:res.normalDice,hungerDice:res.hungerDice,successes:res.successes,difficulty:trayResult.free ? 0 : res.difficulty,
+          rerolledWithWillpower:rerolled && !!trayResult.sheetId,bloodSurge:trayResult.bloodSurge,compulsion:compulsionModal?.title,tributo:tribute,modo:trayResult.mode},outcome:verdict.outcome},trayResult.sheetId,trayResult.mode==="Remorso"?(res.successes?"remorsePass":"remorseFail"):tribute,trayResult.rollId);
       setTrayResult(current=>current===trayResult?{...trayResult,confirmed:true}:current);
+      if(!local && !trayResult.free && trayResult.mode==="Padrão" && res.successes>=res.difficulty && rollRequest?.detail.onHunt){
+        rollRequest.detail.onHunt();
+        onClose();
+      }
     }catch(error){pushToast({title:"Falha ao confirmar destino",description:formatFirebaseError(error),variant:"error"});}
     finally{bloodBusy.current=false;setRolling(false);}
   }
@@ -939,7 +987,15 @@ function StandardDiceDrawer({
     }
   };
 
-  const effectiveV5Pool = Math.max(1, Math.min(30, v5Pool + Number(specialty) + (v5BloodSurge ? bloodSurgeBonus : 0) - (currentSheet?.humanityImpaired ? 2 : 0)));
+  const hasVampSource = Boolean(source);
+  useEffect(()=>{
+    if (!hasVampSource) return;
+    try { street(localStorage.getItem("v5-beast-effects")!=="off"); } catch {}
+    const sync=(e:Event)=>street((e as CustomEvent<boolean>).detail);
+    window.addEventListener("v5-street",sync);
+    return ()=>window.removeEventListener("v5-street",sync);
+  },[hasVampSource]);
+  const effectiveV5Pool = Math.max(1, Math.min(30, v5Pool + Number(specialty) + Number(resonanceBonus) + (!local && sheetId && v5BloodSurge ? bloodSurgeBonus : 0) - (currentSheet?.humanityImpaired ? 2 : 0)));
 
   if (system === "etmos") return (
     <EtmosTray
@@ -994,8 +1050,7 @@ function StandardDiceDrawer({
                       characterName={currentSheet?.name ?? characterName}
                       onApplyResonance={currentSheet ? async (resonance) => {
                         await updateCharacter(campaign.id, currentSheet.id, {
-                          systemData: {
-                            ...(currentSheet.systemData ?? {}),
+                          systemDataPatch: {
                             activeResonance: resonance,
                           },
                         });
@@ -1044,7 +1099,7 @@ function StandardDiceDrawer({
                       <div className="relative z-10 space-y-4">
                         {trayResult.kind === "v5" ? (
                           <>
-                            <div
+                            <div key={"stamp"+rollAnimKey} data-stamp={trayResult.free?"free":trayResult.res.outcome}
                               className={cn(
                                 "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5",
                                 trayResult.res.outcome === "messy_critical" ||
@@ -1063,55 +1118,36 @@ function StandardDiceDrawer({
                                 </span>
                                 <div className="text-xs leading-tight">
                                   <p className="font-bold">
-                                    {trayResult.res.outcome === "messy_critical"
-                                      ? "Triunfo Brutal!"
-                                      : trayResult.res.outcome === "bestial_failure"
-                                        ? "Falha Bestial!"
-                                        : trayResult.res.outcome === "critical"
-                                          ? "Crítico!"
-                                          : trayResult.res.outcome === "success"
-                                            ? "Sucesso"
-                                            : "Falha"}
+                                    {tableVerdict(trayResult.res, !!trayResult.free, false).title}
                                   </p>
                                   <p className="text-[11px] opacity-80">
-                                    {trayResult.label} · Dif {trayResult.res.difficulty}
-                                    {trayResult.rerolled ? " · Re-rolado c/ 1 FdV" : ""}
+                                    {trayResult.label} · {trayResult.free ? "Livre" : "DT "+trayResult.res.difficulty}
+                                    {trayResult.rerolled ? (trayResult.sheetId ? " · 1 Vontade" : " · Rerrolado") : ""}
                                   </p>
                                 </div>
                               </div>
                             </div>
 
-                            <div className="edition-verdict">
+                            {!trayResult.free && <div className="edition-verdict">
                               <span><b>{trayResult.res.successes}</b> sucessos</span>
-                              <span>Besta · {trayResult.res.outcome === "messy_critical" ? "Triunfo brutal" : trayResult.res.outcome === "bestial_failure" ? "Falha bestial" : "Calma"}</span>
-                              <span>Margem <b>{trayResult.res.successes - trayResult.res.difficulty}</b></span>
-                            </div>
+                              <span>Besta · {trayResult.res.outcome === "messy_critical" ? "Crítico bestial" : trayResult.res.outcome === "bestial_failure" ? "Falha bestial" : "Calma"}</span>
+                              <span>Margem <b>{trayResult.res.successes>=trayResult.res.difficulty?"+":""}{trayResult.res.successes - trayResult.res.difficulty}</b></span>
+                            </div>}
 
-                            <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5 py-2">
-                              {trayResult.res.normalDice.map((val, idx) => (
-                                <DiceFace
-                                  key={`tray-n-${idx}`}
-                                  value={val}
-                                  kind="v5-normal"
-                                  animate
-                                  delayMs={idx * 45}
-                                  selectable={willpowerMode}
-                                  selected={selectedNormalIndices.includes(idx)}
-                                  onToggleSelect={() => toggleSelectNormalDie(idx)}
-                                />
-                              ))}
-                              {trayResult.res.hungerDice.map((val, idx) => (
-                                <DiceFace
-                                  key={`tray-h-${idx}`}
-                                  value={val}
-                                  kind="v5-hunger"
-                                  animate
-                                  delayMs={(trayResult.res.normalDice.length + idx) * 45}
-                                  selectable={willpowerMode}
-                                />
-                              ))}
+                            <div key={rollAnimKey} className="noir-dice">
+                              {pairedDice(trayResult.res.normalDice,trayResult.res.hungerDice).map((group,i)=>
+                                <span key={i} data-pair={group.length===2?(group[0].hunger?"blood":"brass"):undefined}>
+                                  {group.map(({face,index,hunger})=>
+                                    <button type="button" key={String(hunger)+index} data-blood={hunger}
+                                      style={{transform:"rotate("+((index*7+face)%20-9)+"deg)"}}
+                                      aria-label={(hunger?"Fome ":"Normal ")+(index+1)+" · "+face}
+                                      disabled={hunger||!willpowerMode}
+                                      aria-pressed={!hunger&&selectedNormalIndices.includes(index)}
+                                      onClick={()=>toggleSelectNormalDie(index)}>
+                                      <b>{face}</b><i aria-hidden>3<br/>8<br/>5<br/>2<br/>9</i>{hunger&&willpowerMode&&<small>🔒</small>}
+                                    </button>)}
+                                </span>)}
                             </div>
-
                             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
                               {!willpowerMode ? (
                                 <button
@@ -1119,8 +1155,7 @@ function StandardDiceDrawer({
                                   disabled={
                                     rolling || trayResult.mode !== "Padrão" ||
                                     trayResult.res.normalDice.length === 0 ||
-                                    trayResult.rerolled || trayResult.confirmed || !trayResult.sheetId ||
-                                    willpowerAvailable <= 0
+                                    trayResult.rerolled || trayResult.confirmed || (!!trayResult.sheetId && willpowerAvailable <= 0)
                                   }
                                   onClick={() => {
                                     setWillpowerMode(true);
@@ -1128,7 +1163,7 @@ function StandardDiceDrawer({
                                   }}
                                   title={
                                     !trayResult.sheetId
-                                      ? "Abra a rolagem a partir da ficha para gastar Força de Vontade"
+                                      ? "Rerrolar até três dados normais"
                                       : willpowerAvailable <= 0
                                         ? "Sem Força de Vontade disponível"
                                         : "Selecionar até 3 dados normais para re-rolar"
@@ -1136,7 +1171,7 @@ function StandardDiceDrawer({
                                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-950/40 px-3 text-xs font-semibold text-amber-200 transition hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                   <RotateCcw className="h-3.5 w-3.5" />
-                                  Gastar 1 Força de Vontade (Re-rolar até 3 dados)
+                                  {trayResult.sheetId ? "Gastar 1 Vontade (até 3 dados)" : "Rerrolar normais (até 3)"}
                                 </button>
                               ) : (
                                 <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -1161,17 +1196,17 @@ function StandardDiceDrawer({
                                       className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-amber-500 px-3 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-50"
                                     >
                                       <Check className="h-3.5 w-3.5" />
-                                      Confirmar (-1 FdV Superficial)
+                                      {trayResult.sheetId ? "Confirmar (+1 superficial)" : "Confirmar rerrolagem"}
                                     </button>
                                   </div>
                                 </div>
                               )}
 
-                              {(trayResult.res.outcome === "messy_critical" ||
+                              {!trayResult.free && (trayResult.res.outcome === "messy_critical" ||
                                 trayResult.res.outcome === "bestial_failure") && (
                                 <div className="space-y-1.5">
                                   <p className="text-xs text-red-200">A Besta exige seu tributo.</p>
-                                  {trayResult.sheetId && (
+                                  {!local && trayResult.sheetId && (
                                     <div className="blood-chips">
                                       {(["hunger", "stains"] as const).map((v) => (
                                         <button
@@ -1192,11 +1227,16 @@ function StandardDiceDrawer({
                                   <button
                                     type="button"
                                     disabled={trayResult.confirmed || !!compulsionModal}
-                                    onClick={handleDrawCompulsion}
+                                    onClick={async()=>{
+                                      try{
+                                        if(sheetId&&!local)await updateCharacter(campaign.id,sheetId,{systemDataPatch:{compulsion:"Clã"}});
+                                        handleDrawCompulsion();
+                                      }catch(error){pushToast({title:"Compulsão não aplicada",description:formatFirebaseError(error),variant:"error"})}
+                                    }}
                                     className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/60 bg-red-950/60 px-3 text-xs font-semibold text-red-200 hover:bg-red-900/70"
                                   >
                                     <ShieldAlert className="h-3.5 w-3.5" />
-                                    Aceitar compulsão
+                                    {sheetId&&!local?"Ativar compulsão do clã":"Sortear compulsão"}
                                   </button>
                                 </div>
                               )}
@@ -1208,7 +1248,7 @@ function StandardDiceDrawer({
                               className="btn-accent w-full rounded-lg p-3"
                               onClick={() => void confirmBloodRoll()}
                             >
-                              {trayResult.confirmed ? "Destino confirmado" : "Confirmar destino"}
+                              {trayResult.confirmed ? "Destino confirmado" : local ? "Concluir localmente" : "Confirmar destino · "+source?.destination}
                             </button>
 
                             {compulsionModal ? (
@@ -1231,7 +1271,7 @@ function StandardDiceDrawer({
                             >
                               {trayResult.summary}
                             </p>
-                            {!trayResult.passed && sheetId ? (
+                            {!local && !trayResult.passed && sheetId ? (
                               <button
                                 type="button"
                                 disabled={rolling || trayResult.hungerApplied}
@@ -1262,12 +1302,13 @@ function StandardDiceDrawer({
                               aria-pressed={v5Mode === m}
                               onClick={() => setV5Mode(m)}
                             >
-                              {m}
+                              {m === "Despertar o Sangue" ? "Rouse 1d10" : m}
                             </button>
                           ))}
                         </div>
                       </div>
 
+                      {rollRequest?.detail.v5Example && <p className="night-example">{rollRequest.detail.v5Example}</p>}
                       {v5Mode !== "Padrão" ? (
                         <div className="v5-special-mode">
                           <div className="v5-special-mode__card">
@@ -1282,6 +1323,7 @@ function StandardDiceDrawer({
                                   : `Teste de Remorso usando ${resistancePool}d10 normais ao fim da sessão.`}
                             </p>
 
+                            {v5Mode === "Remorso" && !currentSheet && <V5TrayStepper label="Dados de Remorso" tone="pool" min={1} max={10} value={remorseDice} onChange={setRemorseDice}/>}
                             {v5Mode === "Frenesi" && (
                               <div className="max-w-[180px]">
                                 <V5TrayStepper
@@ -1295,7 +1337,7 @@ function StandardDiceDrawer({
                               </div>
                             )}
 
-                            {v5Mode === "Remorso" && !currentSheet?.stains && !currentSheet?.humanityImpaired && (
+                            {v5Mode === "Remorso" && currentSheet && !currentSheet.stains && !currentSheet?.humanityImpaired && (
                               <p className="rounded-lg border border-red-900/50 bg-red-950/30 px-3 py-2 text-xs text-red-200">
                                 O teste exige uma ficha com Manchas.
                               </p>
@@ -1306,7 +1348,7 @@ function StandardDiceDrawer({
                               className="v5-cta-primary w-full sm:w-auto"
                               disabled={
                                 rolling ||
-                                (v5Mode === "Remorso" && (!currentSheet || (!currentSheet.stains && !currentSheet.humanityImpaired))) ||
+                                (v5Mode === "Remorso" && !!currentSheet && !currentSheet.stains && !currentSheet.humanityImpaired) ||
                                 (v5Mode === "Frenesi" && !currentSheet)
                               }
                               onClick={() => (v5Mode === "Despertar o Sangue" ? void handleRouseCheck() : void executeV5Roll())}
@@ -1321,7 +1363,12 @@ function StandardDiceDrawer({
                           </div>
                         </div>
                       ) : options ? (
-                        <V5PoolSelector
+                        <><div className="noir-traits">
+                          <select aria-label="Atributo" value={attributeKey} onChange={e=>chooseTraits(e.target.value,skillKey)}><option value="">Atributo</option>{options.attrs.map(a=><option key={a.key} value={a.key}>{a.label} · {a.value}</option>)}</select>
+                          <select aria-label="Perícia" value={skillKey} onChange={e=>chooseTraits(attributeKey,e.target.value)}><option value="">Perícia</option>{options.skills.map(a=><option key={a.key} value={a.key}>{a.label} · {a.value}</option>)}</select>
+                        </div><div className="night-pool" aria-hidden="true">
+                          {Array.from({length:effectiveV5Pool},(_,i)=><i key={i} data-hunger={!ignore&&i<v5Hunger || undefined}/>)}
+                        </div><V5PoolSelector
                           attrs={options.attrs}
                           skills={options.skills}
                           attributeKey={attributeKey}
@@ -1329,19 +1376,27 @@ function StandardDiceDrawer({
                           skillCategory={v5SkillCat}
                           onSkillCategory={setV5SkillCat}
                           onSelect={chooseTraits}
-                        />
+                        /></>
                       ) : (
-                        <div className="v5-empty-note">
-                          <Dices className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-                          <span>
-                            Rolagem livre sem ficha vinculada. Ajuste a parada, a Fome e a Dificuldade abaixo.
-                          </span>
+                        <div className="v5-table-tools">
+                          {source?.pools && (["physical","social","mental"] as const).map((key,i)=>{
+                            const n=source.pools![key];
+                            const label=["Física","Social","Mental"][i];
+                            return <button key={key} type="button" disabled={!n} onClick={()=>{setV5Label(label);setV5Pool(n)}}>{label} · {n}</button>;
+                          })}
+                          <button type="button" disabled={rolling} onClick={()=>void rollTableDie(10)}>1d10</button>
+                          <button type="button" disabled={rolling} onClick={()=>void rollTableDie(100)}>1d100</button>
+                          <output>{tableDie}</output>
+                          <div className="night-pool" aria-hidden="true">
+                            {Array.from({length:effectiveV5Pool},(_,i)=><i key={i} data-hunger={!ignore&&i<v5Hunger || undefined}/>)}
+                          </div>
                         </div>
                       )}
                     </div>
 
                     {v5Mode === "Padrão" && (
                       <footer className="v5-tray-footer shrink-0">
+                        {attributeKey&&skillKey&&<output className="nb-combo">{v5Label} · {effectiveV5Pool}d10</output>}
                         <div className="v5-label-and-mods">
                           <input
                             type="text"
@@ -1352,15 +1407,15 @@ function StandardDiceDrawer({
                             className="v5-formula-input"
                           />
                           <div className="v5-mod-pills" role="group" aria-label="Modificadores da parada">
-                            <button
+                            {sheetId && <button
                               type="button"
                               className="v5-mod-pill"
-                              aria-pressed={v5BloodSurge}
+                              disabled={local || !sheetId} aria-pressed={!local && v5BloodSurge}
                               onClick={() => setV5BloodSurge((v) => !v)}
                             >
                               Surto (+{bloodSurgeBonus}d)
-                            </button>
-                            <button
+                            </button>}
+                            {sheetId && <button
                               type="button"
                               className="v5-mod-pill"
                               aria-pressed={planWillpower}
@@ -1368,7 +1423,7 @@ function StandardDiceDrawer({
                               onClick={() => setPlanWillpower((v) => !v)}
                             >
                               Força de Vontade
-                            </button>
+                            </button>}
                             <button
                               type="button"
                               className="v5-mod-pill"
@@ -1380,29 +1435,37 @@ function StandardDiceDrawer({
                           </div>
                         </div>
 
+                        <div className="nb-mods">
+                          <button type="button" aria-pressed={ignore} onClick={()=>ignoreHunger(!ignore)}>Ignorar Fome</button>
+                          {resonanceData?.bonus?.startsWith("+1")&&<button type="button" aria-pressed={sticker} onClick={()=>pin(!sticker)}>Ressonância +1</button>}
+                        </div>
                         <div className="v5-steppers-grid">
                           <V5TrayStepper
-                            label="Parada (d10)"
+                            label={sheetId ? "Parada" : "Normais"}
                             tone="pool"
-                            min={1}
+                            min={sheetId || !v5Hunger ? 1 : 0}
                             max={25}
                             disabled={v5NeedsAttribute}
-                            value={v5Pool}
+                            value={sheetId ? v5Pool : Math.max(0,v5Pool-v5Hunger)}
                             emptyDisplay={v5NeedsAttribute ? "—" : undefined}
-                            onChange={setV5Pool}
+                            onChange={n=>setV5Pool(sheetId ? n : n+v5Hunger)}
                           />
                           <V5TrayStepper
-                            label="Fome (0–5)"
+                            label="Fome"
                             tone="hunger"
-                            min={0}
+                            min={!sheetId && v5Pool===v5Hunger ? 1 : 0}
                             max={5}
                             value={v5Hunger}
-                            onChange={setV5Hunger}
+                            onChange={n=>{
+                              if (!sheetId) setV5Pool(Math.max(1,Math.max(0,v5Pool-v5Hunger)+n));
+                              setV5Hunger(n);
+                            }}
                           />
                           <V5TrayStepper
-                            label="Dificuldade"
+                            label="DT"
                             tone="diff"
-                            min={1}
+                            min={0}
+                            emptyDisplay={v5Diff===0 ? "Livre" : undefined}
                             max={12}
                             value={v5Diff}
                             onChange={setV5Diff}
@@ -1420,7 +1483,7 @@ function StandardDiceDrawer({
                             <span>
                               {v5NeedsAttribute
                                 ? "Selecione o atributo do teste"
-                                : `Rolar ${Math.max(0, effectiveV5Pool - v5Hunger)} normais + ${Math.min(effectiveV5Pool, v5Hunger)} de Fome`}
+                                : `Rolar ${Math.max(0, effectiveV5Pool - (ignore?0:v5Hunger))} normais + ${Math.min(effectiveV5Pool, ignore?0:v5Hunger)} de Fome`}
                             </span>
                           </button>
                           <button
@@ -1430,7 +1493,7 @@ function StandardDiceDrawer({
                             className="v5-cta-secondary"
                           >
                             <Droplet className="h-4 w-4 shrink-0" />
-                            <span>Sangue</span>
+                            <span>Rouse 1d10</span>
                           </button>
                         </div>
                       </footer>
@@ -2230,7 +2293,7 @@ function StandardDiceDrawer({
             <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
               <span className="font-display tracking-wide inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                Histórico da Mesa
+                {source?"Histórico da Noite":"Histórico da Mesa"}
               </span>
               <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                 {combinedLogs.length} registros
@@ -2239,7 +2302,7 @@ function StandardDiceDrawer({
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 sm:p-4">
               {combinedLogs.length === 0 ? (
                 <p className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  Nenhuma rolagem registrada nesta sessão ainda.
+                  {source ? <>Nenhuma rolagem registrada nesta sessão.<button type="button" className="v5-new-roll-btn mx-auto mt-3" onClick={()=>{setOracle(false);setMobileTab("tray")}}>Abrir bandeja</button></> : "Nenhuma rolagem registrada nesta sessão ainda."}
                 </p>
               ) : (
                 combinedLogs.map((entry) => {
@@ -2262,6 +2325,7 @@ function StandardDiceDrawer({
                   return (
                     <div
                       key={String(!!entry.isSecret) + entry.id}
+                      data-v5-secret={system==="vtm_v5" && entry.isSecret || undefined}
                       data-field-roll={system === "assimilacao" ? entry.outcome ?? "normal" : undefined}
                       className={cn(
                         "space-y-1.5 rounded-xl border bg-[var(--bg-surface)] p-3",
@@ -2312,6 +2376,9 @@ function StandardDiceDrawer({
                           Adaptações gastas <span className="font-mono-num">{entry.adaptationsSpent ?? 0}/{adaptations}</span>
                         </p>
                       ))}
+                      {source&&normalDice&&hungerDice&&!trayResult&&entry.details?.modo!=="Remorso"&&<button type="button" className="nb-repeat" onClick={()=>{
+                        requestDiceRoll({label:entry.label,npcRoll:true,v5Pool:normalDice.length+hungerDice.length,v5Hunger:hungerDice.length,secret:!!entry.isSecret,v5Difficulty:Number(entry.details?.difficulty??2)});
+                      }}>↻ Rolar de novo</button>}
                       {normalDice || hungerDice ? (
                         <div className="flex flex-wrap gap-1 pt-0.5">
                           {(normalDice ?? []).map((d, i) => (
@@ -2339,8 +2406,11 @@ function StandardDiceDrawer({
   </>;
   return (
     <div
+      data-night-dock={!!source || undefined}
+      data-folded={source&&folded||undefined}
+      data-street={source?(live?"on":"off"):undefined}
       className={system === "assimilacao" ? "ar-dock fixed inset-0 z-50" : "fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm md:items-center md:p-4"}
-      onKeyDown={e=>{if(system==="assimilacao" && e.key==="Escape"){e.stopPropagation(); closeTray()}}}
+      onKeyDown={e=>{if((system==="assimilacao" || source) && e.key==="Escape" && !document.querySelector("dialog[open]")){e.stopPropagation(); closeTray()}}}
       onClick={(e) => {
         if (e.target === e.currentTarget) closeTray();
       }}
@@ -2360,8 +2430,8 @@ function StandardDiceDrawer({
       <section
         role="dialog"
         ref={dock}
-        tabIndex={system === "assimilacao" ? -1 : undefined}
-        aria-modal={system !== "assimilacao"}
+        tabIndex={system === "assimilacao" || source ? -1 : undefined}
+        aria-modal={!source && system !== "assimilacao"}
         aria-label="Rolador de Dados e Feed da Mesa"
         data-edition={system==="beyonders"?undefined:system}
         data-loom={system === "beyonders" || undefined}
@@ -2388,7 +2458,8 @@ function StandardDiceDrawer({
           </div>
 
           <div className="flex items-center gap-2">
-            {isStoryteller ? (
+            {source&&<button type="button" className="nb-fold" aria-expanded={!folded} aria-label={folded?"Abrir bandeja":"Recolher bandeja"} onClick={()=>fold(!folded)}>{folded?"+":"−"}</button>}
+            {isStoryteller && !source ? (
               <label
                 className={cn(
                   "flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs transition",
@@ -2420,6 +2491,16 @@ function StandardDiceDrawer({
           </div>
         </header>
 
+        {source && <div className="v5-origin">
+          <fieldset disabled={rolling || !!trayResult}>{source.picker}</fieldset>
+          <div role="group" aria-label="Destino da rolagem">
+            {(["Pública","Secreta","Local"] as const).map(destination =>
+              (destination !== "Secreta" || isStoryteller) && <button type="button" key={destination}
+                disabled={rolling || !!trayResult} aria-pressed={destination === tableDestination(isStoryteller,secretRoll,local)}
+                onClick={()=>source.change(destination)}>{destination === "Secreta" ? "Secreta · Narrador" : destination}</button>)}
+          </div>
+          {local && <small>Sem envio ao histórico.{sheetId && " Rerrolar ainda gasta Vontade na ficha."}</small>}
+        </div>}
         {panels}
       </section>
     </div>

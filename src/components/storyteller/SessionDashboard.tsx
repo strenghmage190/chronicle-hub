@@ -18,6 +18,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 
+const NightShield=dynamic(()=>import("../v5/NightShield"));
 const EtmosDesk = dynamic(()=>import("./EtmosDesk"));
 const SceneCount = dynamic(() => import("./EtmosConflict").then(m => m.SceneCount));
 const SceneCreatures = dynamic(() => import("./EtmosConflict").then(m => m.SceneCreatures));
@@ -102,7 +103,6 @@ const LiveTableControlsModal = dynamic(() => import("./LiveTableControlsModal").
 const QuickSceneGenerator = dynamic(() => import("./QuickSceneGenerator").then(m => m.QuickSceneGenerator));
 const PlayerWhispersPanel = dynamic(() => import("./PlayerWhispersPanel").then(m => m.PlayerWhispersPanel));
 const SecretNotesPanel = dynamic(() => import("@/components/character/SecretNotesPanel").then(m => m.SecretNotesPanel));
-const MasqueradeTension = dynamic(() => import("./MasqueradeTension").then(m => m.MasqueradeTension));
 const SessionTension = dynamic(() => import("./SessionTension").then(m => m.SessionTension));
 const InitiativeTracker = dynamic(() => import("@/components/live/InitiativeTracker").then(m => m.InitiativeTracker));
 const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => m.V5MiniSheet), { loading: LoadingSheet });
@@ -591,14 +591,28 @@ function SessionWorkspace() {
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
   );
+  const renderVampire = (char:CharacterData) => (
+<V5MiniSheet
+                        key={char.id}
+                        onProject={()=>setSceneSpotlightOpen(true)}
+                        onRouse={async()=>{try{await forceRouseCheck(campaign.id,char.id,member.uid);pushToast({title:"Teste de sangue registrado",variant:"success"});}catch(err){pushToast({title:"Falha ao testar o sangue",description:formatFirebaseError(err),variant:"error"});}}}
+                        char={char}
+                        campaignId={campaign.id}
+                        damageMode={getMode(char.id)}
+                        onSetMode={(tracker, kind) => setCharMode(char.id, tracker, kind)}
+                        onAdjustV5={(field, delta) => handleAdjustV5(char.id, field, delta)}
+                        onWhisper={()=>openWhisperModal(char.userId)}
+                        onSecret={()=>setSecretTarget(char)}
+                      />
+  );
   const openTrayAction = (
-    <button type="button" className="btn-ghost-glass min-h-11" aria-label={fieldDesk ? "Bandeja de Dados" : undefined} onClick={() => setRollerOpen(true)}>
+    <button type="button" className="btn-ghost-glass min-h-11" aria-label={fieldDesk ? "Bandeja de Dados" : undefined} onClick={() => campaignSystem==="vtm_v5" ? requestDiceRoll({label:"Teste de mesa"}) : setRollerOpen(true)}>
             <Dices size={16} /> {etmos || fieldDesk ? "Dados" : "Bandeja de Dados"}
           </button>
   );
   const masterActions = (
         <div data-shield-actions className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
-          {!fieldDesk && openTrayAction}
+          {!fieldDesk && campaignSystem!=="vtm_v5" && openTrayAction}
           {campaignSystem!=="etmos" && <button disabled={!characters.length} onClick={openBulkXpModal}>
             <ShieldSealIcon kind="points" />
             {occult ? `Conceder ${unit}` : "Dar XP"}
@@ -714,7 +728,11 @@ function SessionWorkspace() {
         </aside>);
   return (
     <div {...(fieldDesk ? fieldInput : {})} data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
-      {fieldDesk ? <header className="field-shield">
+      {campaignSystem==="vtm_v5"?<NightShield key={campaign.id} characters={characters} npcs={npcs} loading={loading}
+        cards={renderVampire} actions={<><button onClick={handleCopyInvite}>{copiedInvite?"Copiado":"Copiar convite"}</button>{masterActions}</>}
+        messages={<><PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers}/><QuickSceneGenerator campaignId={campaign.id} system={campaignSystem} userId={member.uid}/></>}
+        combat={<InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs} renderSheet={renderCombatResources}/>}/>
+      :fieldDesk ? <header className="field-shield">
         <div className="field-title" style={{backgroundImage: `linear-gradient(90deg,#09151bf2,#0b1a20a6),url(${JSON.stringify(backdrop)})`}}>
           <div>
             <h1 className="font-display">Escudo do Assimilador</h1>
@@ -785,7 +803,6 @@ function SessionWorkspace() {
         {masterActions}
       </header>}
       {etmos && <EtmosDesk panel="veil" {...desk} />}
-      {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
       {isStoryteller && (fieldDesk || (!combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "vtm_v20"))) &&
         <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} />}
       {rollerOpen && <Modal open title="Bandeja de Dados" onClose={() => setRollerOpen(false)}>
@@ -844,7 +861,7 @@ function SessionWorkspace() {
             return { ...char.systemData, ...Object.fromEntries(changed) };
           })} />
       </div>}
-      <div data-pane={combatPane} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+      {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section hidden={fieldDesk && tableTab === "Apoio"} className="min-w-0 space-y-3">
           {!fieldDesk && (!combatOpen || etmos) && tableTabs}
           {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>
@@ -992,22 +1009,7 @@ function SessionWorkspace() {
                   const onSecret = () => setSecretTarget(char);
                   const onAdjustXp = (d: number) => handleAdjustV5(char.id, "xp", d);
 
-                  if (charSystem === "vtm_v5") {
-                    return (
-                      <V5MiniSheet
-                        key={char.id}
-                        onProject={()=>setSceneSpotlightOpen(true)}
-                        onRouse={async()=>{try{await forceRouseCheck(campaign.id,char.id,member.uid);pushToast({title:"Teste de sangue registrado",variant:"success"});}catch(err){pushToast({title:"Falha ao testar o sangue",description:formatFirebaseError(err),variant:"error"});}}}
-                        char={char}
-                        campaignId={campaign.id}
-                        damageMode={getMode(char.id)}
-                        onSetMode={(tracker, kind) => setCharMode(char.id, tracker, kind)}
-                        onAdjustV5={(field, delta) => handleAdjustV5(char.id, field, delta)}
-                        onWhisper={onWhisper}
-                        onSecret={onSecret}
-                      />
-                    );
-                  }
+                  if (charSystem === "vtm_v5") return renderVampire(char);
 
                   if (charSystem === "vtm_v20") {
                     return (
@@ -1102,7 +1104,7 @@ function SessionWorkspace() {
         {fieldDesk ? <div hidden={tableTab !== "Apoio"}>
           <VisitedPanel active={tableTab === "Apoio"}>{echoPanel}</VisitedPanel>
         </div> : !(occult && tableTab === "Combate & iniciativa") && echoPanel}
-      </div>
+      </div>}
       {/* Character Creation Wizard */}
       {createCharOpen && user ? (
         <CharacterCreationWizard

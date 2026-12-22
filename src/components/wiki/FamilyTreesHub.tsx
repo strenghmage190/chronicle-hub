@@ -28,6 +28,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 import { DetailDrawer, InfoboxRow } from "@/components/ui/DetailDrawer";
+import dynamic from "next/dynamic";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -77,6 +78,7 @@ const MODE_LABELS: Record<FamilyTreeMode, string> = {
   hierarchy: "Hierarquia",
 };
 
+const NightMap=dynamic(()=>import("../v5/NightMap").then(m=>m.NightMap));
 function makeLocalId(prefix: string): string {
   return prefix + "_" + safeUuid();
 }
@@ -90,6 +92,7 @@ export function FamilyTreesHub() {
 function TreesView() {
   const { campaign, member } = useCampaign();
   const { user } = useAuth();
+  const night=(campaign.system??"vtm_v5")==="vtm_v5";
   const etmos = campaign.system === "etmos";
   const Header = etmos ? EtmosRootsHeader : PageHeroHeader;
   const { pushToast } = useToast();
@@ -270,6 +273,11 @@ function TreesView() {
     nextSecretUnionIds: Set<string>
   ) => {
     if (!activeTree) return;
+    if (night) {
+      for (const edge of nextUnions) {
+        if (edge.id.startsWith("v5-") && edge.partnerIds.some(id=>nextSecretMemberIds.has(id))) nextSecretUnionIds.add(edge.id);
+      }
+    }
     const publicMembers = nextMembers.filter((m) => !nextSecretMemberIds.has(m.id));
     const publicUnions = nextUnions.filter((u) => !nextSecretUnionIds.has(u.id));
 
@@ -598,8 +606,36 @@ function TreesView() {
     [mergedTree.members, inspectedMemberId]
   );
 
+  const canvas=activeTree&& (
+          <StructuredTreeCanvas
+            key={etmos ? activeTree.id : undefined}
+            etmos={etmos}
+            campaignSystem={campaign.system ?? "generic"}
+            treeId={activeTree.id}
+            members={mergedTree.members}
+            unions={night?mergedTree.unions.filter(e=>!e.id.startsWith("v5-")):mergedTree.unions}
+            mode={activeTree.mode}
+            editMode={editMode && canEditActiveTree}
+            isStoryteller={isStoryteller}
+            secretMemberIds={mergedTree.secretMemberIds}
+            secretUnionIds={mergedTree.secretUnionIds}
+            selectedMemberId={selectedMemberId}
+            onSelectMember={setSelectedMemberId}
+            onInspectMember={(m) => setInspectedMemberId(m.id)}
+            onQuickAdd={(anchor, direction) =>
+              setMemberModalState({ open: true, kind: direction, anchorMember: anchor })
+            }
+            onEditMember={(m) =>
+              setMemberModalState({ open: true, kind: "edit", editingMember: m })
+            }
+            onDeleteMember={handleDeleteMember}
+            onPromoteToNpc={handlePromoteToNpc}
+            onAddRootMember={() => setMemberModalState({ open: true, kind: "root" })}
+            resolveDisplay={resolveDisplay}
+          />
+  );
   return (
-    <div className={`mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-6 ${etmos ? "bv-roots" : ""}`}>
+    <div className={`mx-auto max-w-7xl ${night?"night-map":""} space-y-4 px-3 py-4 sm:px-6 sm:py-6 ${etmos ? "bv-roots" : ""}`}>
       <Header
         title="Árvores & Linhagens"
         subtitle="Monte árvores genealógicas com múltiplos casamentos, linhagens de sangue por geração ou hierarquias de facção."
@@ -780,32 +816,14 @@ function TreesView() {
             )}
           </div>
 
-          <StructuredTreeCanvas
-            key={etmos ? activeTree.id : undefined}
-            etmos={etmos}
-            campaignSystem={campaign.system ?? "generic"}
-            treeId={activeTree.id}
-            members={mergedTree.members}
-            unions={mergedTree.unions}
-            mode={activeTree.mode}
-            editMode={editMode && canEditActiveTree}
-            isStoryteller={isStoryteller}
-            secretMemberIds={mergedTree.secretMemberIds}
-            secretUnionIds={mergedTree.secretUnionIds}
-            selectedMemberId={selectedMemberId}
-            onSelectMember={setSelectedMemberId}
-            onInspectMember={(m) => setInspectedMemberId(m.id)}
-            onQuickAdd={(anchor, direction) =>
-              setMemberModalState({ open: true, kind: direction, anchorMember: anchor })
-            }
-            onEditMember={(m) =>
-              setMemberModalState({ open: true, kind: "edit", editingMember: m })
-            }
-            onDeleteMember={handleDeleteMember}
-            onPromoteToNpc={handlePromoteToNpc}
-            onAddRootMember={() => setMemberModalState({ open: true, kind: "root" })}
-            resolveDisplay={resolveDisplay}
-          />
+          {night?<NightMap key={activeTree.id} members={mergedTree.members} edges={mergedTree.unions}
+            hidden={mergedTree.secretMemberIds} privateEdges={mergedTree.secretUnionIds}
+            resolve={resolveDisplay} edit={editMode&&canEditActiveTree}
+            save={(edges,secrets)=>persistMergedChanges(mergedTree.members,edges,mergedTree.secretMemberIds,secrets)}
+            create={()=>setMemberModalState({open:true,kind:"root"})}
+            inspect={m=>editMode&&canEditActiveTree?setMemberModalState({open:true,kind:"edit",editingMember:m}):setInspectedMemberId(m.id)}>
+            {canvas}
+          </NightMap>:canvas}
         </div>
       ) : (
         <div data-roots-empty className="flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
@@ -952,7 +970,7 @@ function TreesView() {
 
       {/* Add / Edit Member Modal */}
       {activeTree && (
-        <TreeMemberModal
+        <TreeMemberModal night={night}
           etmos={etmos}
           open={memberModalState.open}
           onClose={() => setMemberModalState({ open: false, kind: "root" })}

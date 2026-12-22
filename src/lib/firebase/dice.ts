@@ -147,7 +147,8 @@ export async function logSecretDiceRoll(
 export function subscribeSecretDiceLogs(
   campaignId: string,
   onData: (logs: DiceLogEntry[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  serverOnly = false,
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -163,7 +164,9 @@ export function subscribeSecretDiceLogs(
 
   return onSnapshot(
     q,
+    { includeMetadataChanges: serverOnly },
     (snap) => {
+      if (serverOnly && (snap.metadata.fromCache || snap.metadata.hasPendingWrites)) return;
       const list: DiceLogEntry[] = snap.docs.map((d) => ({
         id: d.id,
         ...(d.data() as Omit<DiceLogEntry, "id">),

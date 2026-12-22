@@ -3,6 +3,7 @@
 import { Lock, Search, UserPlus, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import {VampModal} from "../character/wizard/V5Poster";
 import { Modal } from "@/components/ui/Modal";
 import type {
   CampaignFaction,
@@ -24,6 +25,7 @@ export interface TreeMemberSavePayload {
 }
 
 interface TreeMemberModalProps {
+  night?:boolean;
   etmos?: boolean;
   open: boolean;
   onClose: () => void;
@@ -41,6 +43,7 @@ interface TreeMemberModalProps {
 }
 
 export function TreeMemberModal({
+  night=false,
   etmos = false,
   open,
   onClose,
@@ -196,8 +199,7 @@ export function TreeMemberModal({
     }
   };
 
-  return (
-    <Modal open={open} onClose={onClose} title={title} maxWidthClass="max-w-lg">
+  const form=(
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Tabs */}
         <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
@@ -361,6 +363,7 @@ export function TreeMemberModal({
             <input
               type="text"
               maxLength={48}
+              list={night?"v5-kinds":undefined}
               value={relationTag}
               onChange={(e) => setRelationTag(e.target.value)}
               placeholder={etmos ? "Ex: Afilhada, aprendiz" : "Ex: Adotado, Bastardo"}
@@ -369,6 +372,7 @@ export function TreeMemberModal({
           </label>
         </div>
 
+        {night&&<datalist id="v5-kinds">{["Coterie","Ancião / Seita","Pilar Mortal","Rival / SI"].map(v=><option key={v}>{v}</option>)}</datalist>}
         {showUnionStatus && (
           <label className="block space-y-1">
             <span className="text-xs font-medium text-[var(--text-secondary)]">
@@ -460,6 +464,7 @@ export function TreeMemberModal({
           </button>
         </div>
       </form>
-    </Modal>
   );
+  if(night)return open?<VampModal title={title} close={onClose}>{form}</VampModal>:null;
+  return <Modal open={open} onClose={onClose} title={title} maxWidthClass="max-w-lg">{form}</Modal>;
 }

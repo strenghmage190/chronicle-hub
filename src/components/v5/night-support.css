@@ -1,0 +1,343 @@
+.night-archive,
+.night-shield,
+.night-map {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--v5-paper);
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.night-archive {
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 42px) 16px 110px;
+}
+.night-archive > header,
+.ns-prey,
+.ns-scroll {
+  background:
+    linear-gradient(105deg, #0b080df2, #140f1680),
+    url("/images/v5/scenes/blood-web-map.webp") center/cover;
+  border: var(--night-line);
+  padding: 24px;
+  margin-bottom: 16px;
+}
+:is(.night-archive, .night-shield, .night-map) :is(h1, h2) {
+  font: clamp(20px, 2vw, 27px)/1.14 var(--night-display);
+  text-transform: uppercase;
+  margin: 9px 0;
+}
+.night-archive header h1 {
+  font-size: clamp(38px, 5vw, 70px);
+}
+:is(.night-archive, .night-shield, .night-map) :is(small, strong) {
+  color: var(--v5-brass-soft);
+  font: 14px var(--night-label);
+  letter-spacing: 0.03em;
+}
+:is(.night-archive, .night-shield, .night-map) :is(input, summary) {
+  border: var(--night-line);
+  padding: 8px 10px;
+  color: var(--v5-paper);
+  background: #0b080d;
+  max-width: 100%;
+  min-height: 42px;
+}
+.ns-archive {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 14px;
+}
+.ns-archive[data-list="true"] {
+  grid-template-columns: 1fr;
+}
+.ns-archive article,
+.ns-card,
+.ns-enemy,
+.ns-desk > aside {
+  border: var(--night-line);
+  padding: clamp(10px, 1vw, 16px);
+  background: linear-gradient(155deg, #271820, #140f16 60%);
+  min-width: 0;
+}
+.ns-archive article {
+  display: grid;
+  grid-template-columns: 87px 1fr;
+  gap: 12px;
+  align-content: start;
+}
+.ns-archive .ns-new {
+  display: block;
+  border: 1px dashed var(--v5-brass);
+  background: #0b080db3;
+}
+.ns-archive footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  grid-column: 1/-1;
+}
+.ns-archive footer > *,
+.ns-enemy button,
+.ns-alert [role="group"] button,
+.night-map .nb-ritual button,
+.ns-edges button,
+.night-shield details > button,
+.night-shield .nb-tools > a {
+  padding: 8px 10px;
+  font: 14px var(--night-label);
+  border: var(--night-line);
+  min-height: 40px;
+  background: #0b080d;
+}
+.ns-archive footer a:first-child,
+.ns-archive footer > *:hover,
+.ns-alert button[aria-pressed="true"] {
+  background: var(--v5-paper);
+  color: #140f16;
+}
+.ns-photo {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 100px;
+  object-fit: cover;
+  border: 1px solid #d6cbb885;
+  border-bottom: 9px solid #d6cbb8;
+  transform: rotate(-3deg);
+  font: 44px var(--night-display);
+  filter: grayscale(1);
+  background: radial-gradient(circle, #0b080d 35%, #d6cbb8aa 37%, #403842 39%, #0b080d 70%);
+}
+.night-shield > header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: #100b12f7;
+  padding: 6px 10px;
+  border-block: var(--night-line);
+}
+.night-shield > header .nb-tools {
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.night-shield > header h1 {
+  margin-right: auto;
+}
+.night-shield .night-safety {
+  margin: 0;
+  padding: 0;
+}
+.night-shield > details,
+.ns-desk nav {
+  margin: 10px 0;
+}
+.ns-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(280px, 3fr);
+  align-items: start;
+  gap: 14px;
+}
+.ns-desk > main {
+  min-width: 0;
+}
+.ns-desk > aside {
+  position: sticky;
+  top: 140px;
+  max-height: calc(100dvh - 160px);
+  overflow: auto;
+}
+.ns-desk > aside nav {
+  display: flex;
+  gap: 3px;
+}
+.ns-desk > aside nav button {
+  flex: auto;
+  padding-inline: 6px;
+}
+.ns-alert [role="group"] button {
+  padding: 4px 8px;
+  font-size: 18px;
+}
+.ns-alert [role="group"] button[aria-pressed="true"] {
+  color: #d4a962;
+}
+.ns-card {
+  margin-bottom: 12px;
+}
+.ns-card img[alt]:not([alt=""]) {
+  filter: grayscale(1);
+}
+.ns-card > * {
+  border-radius: 0;
+}
+.ns-card[data-danger="true"] {
+  border-color: #b81d30;
+}
+.ns-attributes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 4px;
+}
+.ns-attributes button {
+  display: flex;
+  justify-content: space-between;
+  background: #0b080d;
+  padding: 7px 8px;
+  border: var(--night-line);
+  font: 14px var(--night-label);
+}
+.ns-attributes b {
+  color: var(--v5-brass-soft);
+}
+.ns-prey {
+  display: grid;
+  gap: 18px;
+  padding: clamp(16px, 4vw, 60px);
+  font:
+    18px/1.5 "Special Elite",
+    serif;
+}
+.ns-prey strong {
+  font-size: 22px;
+}
+.ns-scroll {
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ns-web {
+  position: relative;
+  margin: auto;
+  min-width: 0;
+}
+.ns-web svg {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+}
+.ns-web polyline {
+  fill: none;
+  stroke: #b81d30;
+  stroke-width: 2;
+}
+.ns-web [data-kind="favor"] {
+  stroke: #d4a962;
+}
+.ns-web [data-kind="contact"] {
+  stroke: #39ff14;
+  stroke-width: 1;
+}
+.ns-web [data-kind="pillar"] {
+  stroke: #4d8da3;
+  stroke-dasharray: 6 4;
+}
+.ns-node {
+  position: absolute;
+  width: 148px;
+  height: 170px;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  padding: 10px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  background: #140f16;
+  border: 1px solid #d6cbb8;
+  font: 16px var(--night-label);
+  box-shadow: 0 10px 30px #0008;
+}
+.ns-node:nth-child(even) {
+  transform: translate(-50%, -50%) rotate(2deg);
+}
+.ns-node b,
+.ns-node small {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ns-node[data-kind*="Rival"],
+.ns-node[data-kind*="SI"] {
+  border-color: #b81d30;
+}
+.ns-node[data-kind*="Ancião"],
+.ns-node[data-kind*="Seita"] {
+  border-color: #d4a962;
+}
+.ns-node[data-kind*="Pilar"] {
+  border-color: #4d8da3;
+}
+.ns-node[data-broken="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 48%, #b81d30 49% 50%, transparent 51%);
+}
+.ns-edges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ns-edges [data-kind="pillar"] {
+  border: 1px dashed #4d8da3;
+}
+.ns-edges [data-kind="blood"] {
+  border-color: #b81d30;
+}
+.ns-edges [data-kind="favor"] {
+  border-color: #d4a962;
+}
+.ns-edges [data-kind="contact"] {
+  border-color: #39ff14;
+}
+.night-map .nb-ritual select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+@media (max-width: 1023px) {
+  .ns-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ns-desk > aside,
+  .night-shield > header {
+    position: static;
+    max-height: none;
+  }
+  .night-shield .ns-alert .nb-tools {
+    gap: 3px;
+  }
+  .night-shield .ns-alert button {
+    padding: 6px;
+  }
+  .ns-card,
+  .ns-desk > aside {
+    padding: 8px;
+  }
+  .ns-desk > main {
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night-shield[data-street="on"] .ns-card[data-danger="true"]::before {
+    display: block;
+    content: "";
+    height: 2px;
+    background: #b81d30;
+    animation: ns-pulse 2.5s ease-in-out infinite;
+  }
+}
+@keyframes ns-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.night-shield[data-street="off"] * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.night-shield .ns-alert [role="group"] button[aria-pressed="true"] {
+  background: #140f16;
+  color: #d4a962;
+}

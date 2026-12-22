@@ -47,7 +47,10 @@ import { BloodTree } from "./BloodTree";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
-import { SheetCockpitLayout } from "@/components/character/shared/SheetCockpitLayout";
+import {VampModal} from "./wizard/V5Poster";
+import {NightRituals} from "../v5/NightRituals";
+import {NightBoard,SealedNotes} from "../v5/NightBoard";
+import {TrackerArtwork} from "../ui/TrackerSymbol";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -99,7 +102,6 @@ import type {
   V5ActiveResonance,
 } from "@/lib/v5/types";
 
-type SheetTab = "disciplines" | "blood_web" | "advantages" | "haven" | "clan_predator" | "inventory" | "secrets";
 
 const DEFAULT_ATTR_FOR_V5_SKILL: Record<SkillKey, AttributeKey> = {
   athletics: "dexterity",
@@ -190,15 +192,24 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useSheetTab<SheetTab>("sangue", "disciplines", [
-    "disciplines","blood_web","advantages","haven","clan_predator","inventory", ...(isStoryteller ? ["secrets" as const] : [])
-  ]);
   const [rightTab, setRightTab] = useSheetTab<"skills" | "specialties">("perícias", "skills", ["skills", "specialties"]);
   const [skillCatFilter, setSkillCatFilter] = useState<"all" | "physical" | "social" | "mental">("all");
   const [selectedAttr, setSelectedAttr] = useState<AttributeKey | null>(null);
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
   const [specLabel, setSpecLabel] = useState("");
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [pdf,openPdf] = useState(false);
+  const [noir,printNoir] = useState(false);
+  useEffect(()=>{
+    const query = new URLSearchParams(location.search);
+    setProfileEditorOpen(query.has("editar"));
+    openPdf(query.has("pdf"));
+  },[characterId]);
+  function printSheet(dark:boolean){
+    openPdf(false);
+    printNoir(dark);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>window.print()));
+  }
   const [disciplinesEditorOpen, setDisciplinesEditorOpen] = useState(false);
   const [portraitEditorOpen, setPortraitEditorOpen] = useState(false);
   const [clanPickerOpen, setClanPickerOpen] = useState(false);
@@ -426,13 +437,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   const toggleBeastEffects = () => {
-    setBeastEffects((prev) => {
-      const next = !prev;
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("v5-beast-effects", next ? "on" : "off");
-      }
-      return next;
-    });
+    setBeastEffects(!beastEffects);
+    try { localStorage.setItem("v5-beast-effects", beastEffects ? "off" : "on"); } catch { /* preferência temporária */ }
+    window.dispatchEvent(new CustomEvent("v5-street",{detail:!beastEffects}));
   };
 
   const runQuickRouse = async (
@@ -962,136 +969,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         onQuickDelta={(kind, delta) => handleTrackerQuickDelta("willpower", kind, delta)}
       />
 
-      {/* Fome + Ações Rápidas de Vitae + Ressonância */}
-      <div
-        data-hunger-level={character.hunger}
-        className={cn(
-          "v5-hunger-card space-y-2 rounded-[var(--radius-control)] border bg-[var(--bg-surface)]/80 p-2.5",
-          character.hunger >= 4 ? "bestial-hunger border-red-600/75" : character.hunger === 3 ? "border-red-800/60" : "border-[var(--border)]"
-        )}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <Droplet className="h-3.5 w-3.5 text-red-500" />
-            <span className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
-              Fome ({character.hunger}/5)
-            </span>
-          </div>
-          <button
-            type="button"
-            disabled={!canEdit}
-            onClick={() =>
-              requestDiceRoll({
-                label: "Teste de Sangue (Rouse Check)",
-                characterId: character.id,
-                characterName: character.name,
-                v5Mode: "Despertar o Sangue",
-                v5Hunger: character.hunger,
-                v5BloodPotency: character.bloodPotency,
-                v5WillpowerAvailable: willpowerAvailable,
-              })
-            }
-            className="v5-ritual-btn inline-flex h-6 items-center gap-1 px-2 text-[10px] font-semibold"
-          >
-            <Droplet className="h-3 w-3" /> Tecelão
-          </button>
-        </div>
-        <HungerTracker
-          value={character.hunger}
-          disabled={!canEdit}
-          showMaxBadge={false}
-          onChange={(next) => queuePatch({ hunger: next }, true)}
-        />
-        {canEdit && (
-          <div className="grid grid-cols-3 gap-1 pt-0.5">
-            <button
-              type="button"
-              disabled={quickRouseBusy}
-              aria-pressed={blushOfLife}
-              onClick={() => void runQuickRouse("blush")}
-              title="Rubor da Vida (1 Checagem de Sangue)"
-              className={cn(
-                "inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border px-1.5 text-[10px] font-semibold transition",
-                blushOfLife
-                  ? "border-rose-500/70 bg-rose-950/70 text-rose-100"
-                  : "border-rose-500/25 bg-rose-950/20 text-rose-200/90 hover:border-rose-500/60 hover:bg-rose-950/40"
-              )}
-            >
-              <Sparkles className="h-3 w-3 shrink-0 text-rose-400" />
-              <span className="truncate">{blushOfLife ? "Rubor ✓" : "Rubor"}</span>
-            </button>
-            <button
-              type="button"
-              disabled={quickRouseBusy || currentCharacter.healthSuperficial <= 0}
-              onClick={() => void runQuickRouse("mend")}
-              title={`Curar Dano Superficial (${bpInfo.mending})`}
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-emerald-500/25 bg-emerald-950/20 px-1.5 text-[10px] font-semibold text-emerald-200/90 transition hover:border-emerald-500/60 hover:bg-emerald-950/40 disabled:opacity-45"
-            >
-              <HeartPulse className="h-3 w-3 shrink-0 text-emerald-400" />
-              <span className="truncate">Curar</span>
-            </button>
-            <button
-              type="button"
-              disabled={quickRouseBusy}
-              onClick={() => void runQuickRouse("rouse")}
-              title="Rouse Check rápido (1d10 direto)"
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-red-500/30 bg-red-950/25 px-1.5 text-[10px] font-semibold text-red-200/90 transition hover:border-red-500/65 hover:bg-red-950/45"
-            >
-              <Droplet className="h-3 w-3 shrink-0 text-red-400" />
-              <span className="whitespace-normal">Rouse 1d10</span>
-            </button>
-          </div>
-        )}
-
-        {/* Slot de Ressonância de Sangue Ativa */}
-        <div className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-white/10 bg-[var(--bg-base)]/75 px-2.5 py-1.5 text-[11px]">
-          {activeResonance ? (
-            <>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-rose-200">
-                  {activeResonance.humor} · {activeResonance.intensity}
-                </p>
-                <p className="truncate text-[10px] text-[var(--text-muted)]">
-                  {activeResonance.disciplines} {activeResonance.bonus ? `· ${activeResonance.bonus}` : ""}
-                </p>
-              </div>
-              {canEdit && (
-                <button
-                  type="button"
-                  aria-label="Limpar ressonância ativa"
-                  onClick={() => patchSystemData({ activeResonance: null })}
-                  className="shrink-0 rounded p-1 text-[var(--text-muted)] hover:text-red-300"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="text-[10px] text-[var(--text-muted)]">Sem ressonância ativa</span>
-              <button
-                type="button"
-                disabled={!canEdit}
-                onClick={() =>
-                  requestDiceRoll({
-                    label: "Oráculo de Ressonância",
-                    characterId: character.id,
-                    characterName: character.name,
-                    v5Hunger: character.hunger,
-                    v5BloodPotency: character.bloodPotency,
-                    v5WillpowerAvailable: willpowerAvailable,
-                    v5OpenOracle: true,
-                  })
-                }
-                className="shrink-0 text-[10px] font-semibold text-[var(--accent-muted)] hover:underline"
-              >
-                Sortear no Oráculo
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
       {/* Humanidade & Manchas */}
       <HumanityTracker
         humanity={currentCharacter.humanity}
@@ -1120,209 +997,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         }
       />
 
-      {/* Atributos Compactos */}
-      <section className="v5-panel-surface space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold tracking-wider text-amber-200/90 uppercase">
-            Atributos
-          </span>
-          {selectedAttrDef ? (
-            <button
-              type="button"
-              onClick={() => setSelectedAttr(null)}
-              className="text-[10px] text-[var(--accent-muted)] hover:underline"
-            >
-              {selectedAttrDef.label} ativo ×
-            </button>
-          ) : (
-            <span className="text-[10px] text-[var(--text-muted)]">Selecione para testar</span>
-          )}
-        </div>
-        {(["physical", "social", "mental"] as const).map((cat) => (
-          <div key={cat} className="space-y-1">
-            <p className="text-[10px] font-semibold tracking-wider text-amber-400/85 uppercase">
-              {ATTRIBUTE_CATEGORY_LABELS[cat]}
-            </p>
-            {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => {
-              const isSelected = selectedAttr === attr.key;
-              const value = character.attributes[attr.key] ?? 1;
-              return (
-                <div key={attr.key} className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() =>
-                      setSelectedAttr((prev) => (prev === attr.key ? null : attr.key))
-                    }
-                    className={cn(
-                      "min-w-0 flex-1 truncate rounded px-1.5 py-0.5 text-left text-xs transition",
-                      isSelected
-                        ? "bg-[var(--accent)]/25 font-semibold text-[var(--text-primary)] ring-1 ring-[var(--accent)]"
-                        : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-                    )}
-                  >
-                    {attr.label}
-                  </button>
-                  <span className="font-mono-num w-3 text-right text-xs font-semibold text-[var(--text-primary)]">
-                    {value}
-                  </span>
-                  <DotRating
-                    value={value}
-                    min={1}
-                    max={5}
-                    disabled={!effectiveCanEdit}
-                    label={attr.label}
-                    onChange={(v) => queuePatch(changeV5Attribute(currentCharacter, attr.key, v))}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </section>
-    </div>
-  );
 
-  const centerColumn = (
-    <section className="v5-panel-surface space-y-4 rounded-[var(--radius-control)] border border-[var(--border)] p-4">
-      <div className="chronicle-scroll lg:sticky lg:top-0 lg:z-[var(--z-sticky)] -mx-4 -mt-4 grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-x-2 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
-        {(
-          [
-            { id: "disciplines", label: "Disciplinas" },
-            { id: "blood_web", label: "Teia" },
-            { id: "advantages", label: "Vantagens" },
-            { id: "haven", label: havenDots > 0 ? `Refúgio (${havenDots}•)` : "Refúgio" },
-            { id: "clan_predator", label: "Clã" },
-            { id: "inventory", label: "Inventário" },
-            ...(isStoryteller ? [{ id: "secrets", label: "Segredos" }] : []),
-          ] as { id: SheetTab; label: string }[]
-        ).map((t) => {
-          const active = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setActiveTab(t.id)}
-              className={cn(
-                "min-h-11 min-w-11 flex-auto whitespace-nowrap border-b-2 text-xs font-semibold transition",
-                t.id === "secrets" && "col-span-3",
-                active
-                  ? "border-amber-400/85 text-amber-100"
-                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
-              )}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {activeTab === "disciplines" && (
-        <div className="space-y-3">
-          {effectiveCanEdit ? (
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDisciplinesEditorOpen((v) => !v)}
-                className="btn-ghost-glass inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[11px] font-medium"
-              >
-                <Pencil className="h-3 w-3" />
-                {disciplinesEditorOpen ? "Voltar à Árvore de Sangue" : "Editar disciplinas e poderes"}
-              </button>
-            </div>
-          ) : null}
-
-          {!effectiveCanEdit || !disciplinesEditorOpen ? (
-            <BloodTree
-              character={character}
-              canEdit={canEdit}
-              onRoll={(disc, name, pool) => rollDisciplinePower(character, disc, name, pool)}
-              onRouse={(label) => void runQuickRouse("rouse", label)}
-              onCompendium={() => setCompendium({ open: true, mode: "powers" })}
-            />
-          ) : (
-            <DisciplinesTab
-              character={character}
-              disciplines={character.disciplines}
-              canEdit={effectiveCanEdit}
-              onChange={(disciplines) => queuePatch({ disciplines }, true)}
-              onOpenCompendium={(disciplineName, level) =>
-                setCompendium({
-                  open: true,
-                  mode: "powers",
-                  initialDiscipline: disciplineName,
-                  maxLevel: level,
-                })
-              }
-            />
-          )}
-        </div>
-      )}
-
-      {activeTab === "blood_web" && (
-        <BloodWebBoard
-          name={character.name}
-          clan={character.clan}
-          avatar={character.avatarUrl}
-          web={characterWeb(character)}
-          expandable
-          change={canEdit ? (bloodWeb) => patchSystemData({ bloodWeb }) : undefined}
-        />
-      )}
-
-      <div hidden={activeTab !== "advantages"}>
-        <AdvantagesAndTouchstonesTab
-          advantages={character.advantages}
-          touchstones={character.touchstones}
-          canEdit={canEdit}
-          editMode={effectiveCanEdit}
-          onAdvantagesChange={(advantages) => queuePatch({ advantages }, true)}
-          onTouchstonesChange={(touchstones) => queuePatch({ touchstones }, true)}
-          onApplyStains={(delta) => {
-            const patch = applyCharacterTrackerField(currentCharacter, "stains", delta);
-            if (Object.keys(patch).length > 0) {
-              queuePatch(patch, true);
-              pushToast({
-                title: `+${delta} Mancha${delta > 1 ? "s" : ""} aplicada${delta > 1 ? "s" : ""}`,
-                description: "Pilar danificado/destruído em campanha.",
-                variant: "blood",
-              });
-            }
-          }}
-          onOpenCompendium={() => setCompendium({ open: true, mode: "advantages" })}
-        />
-      </div>
-
-      {activeTab === "haven" ? (
-        <HavenTab
-          character={character}
-          havenDots={havenDots}
-          havenPlan={havenPlan}
-          havenName={havenName}
-          canEdit={effectiveCanEdit}
-          onUpdateSystemData={(fields) => patchSystemData(fields)}
-          onAddHaven={(dots) =>
-            queuePatch(
-              {
-                advantages: [
-                  ...character.advantages.filter((a) => a.name !== "Refúgio"),
-                  {
-                    id: "haven:base",
-                    type: "background",
-                    name: "Refúgio",
-                    dots,
-                    description: "Base segura e santuário diurno.",
-                  },
-                ],
-              },
-              true,
-            )
-          }
-        />
-      ) : null}
-
-      {activeTab === "clan_predator" ? (
+      {character.stains>10-character.humanity&&<strong role="status">Degeneração · −2 dados</strong>}
+      <p>{sect} · PB {character.bloodPotency} · {character.predatorType}</p>
+      <details><summary>Perdição · Severidade {bpInfo.baneSeverity}</summary>{clanCompendium?.bane}</details>
+      <details><summary>Clã, predador e biografia</summary>
         <div className="space-y-4 text-xs">
           <SheetTabs
             name="Dossiê do clã"
@@ -1638,13 +1317,255 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             ]}
           />{" "}
         </div>
-      ) : null}
+</details></div>);
+  const blood = <>
+    {character.hunger>=4&&<aside className="nb-whisper"><b>Frenesi iminente</b>{character.hunger===5?"O coração deles tá alto demais.":"Só um gole."}</aside>}
+      {/* Fome + Ações Rápidas de Vitae + Ressonância */}
+      <div
+        data-hunger-level={character.hunger}
+        className={cn(
+          "v5-hunger-card space-y-2 rounded-[var(--radius-control)] border bg-[var(--bg-surface)]/80 p-2.5",
+          character.hunger >= 4 ? "bestial-hunger border-red-600/75" : character.hunger === 3 ? "border-red-800/60" : "border-[var(--border)]"
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Droplet className="h-3.5 w-3.5 text-red-500" />
+            <span className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+              Fome ({character.hunger}/5)
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={!canEdit}
+            onClick={() =>
+              requestDiceRoll({
+                label: "Teste de Sangue (Rouse Check)",
+                characterId: character.id,
+                characterName: character.name,
+                v5Mode: "Despertar o Sangue",
+                v5Hunger: character.hunger,
+                v5BloodPotency: character.bloodPotency,
+                v5WillpowerAvailable: willpowerAvailable,
+              })
+            }
+            className="v5-ritual-btn inline-flex h-6 items-center gap-1 px-2 text-[10px] font-semibold"
+          >
+            <Droplet className="h-3 w-3" /> Tecelão
+          </button>
+        </div>
+        <HungerTracker
+          value={character.hunger}
+          disabled={!canEdit}
+          showMaxBadge={false}
+          onChange={(next) => queuePatch({ hunger: next }, true)}
+        />
+        {canEdit && (
+          <div className="grid grid-cols-3 gap-1 pt-0.5">
+            <button
+              type="button"
+              disabled={quickRouseBusy}
+              aria-pressed={blushOfLife}
+              onClick={() => void runQuickRouse("blush")}
+              title="Rubor da Vida (1 Checagem de Sangue)"
+              className={cn(
+                "inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border px-1.5 text-[10px] font-semibold transition",
+                blushOfLife
+                  ? "border-rose-500/70 bg-rose-950/70 text-rose-100"
+                  : "border-rose-500/25 bg-rose-950/20 text-rose-200/90 hover:border-rose-500/60 hover:bg-rose-950/40"
+              )}
+            >
+              <Sparkles className="h-3 w-3 shrink-0 text-rose-400" />
+              <span className="truncate">{blushOfLife ? "Rubor ✓" : "Rubor"}</span>
+            </button>
+            <button
+              type="button"
+              disabled={quickRouseBusy || currentCharacter.healthSuperficial <= 0}
+              onClick={() => void runQuickRouse("mend")}
+              title={`Curar Dano Superficial (${bpInfo.mending})`}
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-emerald-500/25 bg-emerald-950/20 px-1.5 text-[10px] font-semibold text-emerald-200/90 transition hover:border-emerald-500/60 hover:bg-emerald-950/40 disabled:opacity-45"
+            >
+              <HeartPulse className="h-3 w-3 shrink-0 text-emerald-400" />
+              <span className="truncate">Curar</span>
+            </button>
+            <button
+              type="button"
+              disabled={quickRouseBusy}
+              onClick={() => void runQuickRouse("rouse")}
+              title="Rouse Check rápido (1d10 direto)"
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-red-500/30 bg-red-950/25 px-1.5 text-[10px] font-semibold text-red-200/90 transition hover:border-red-500/65 hover:bg-red-950/45"
+            >
+              <Droplet className="h-3 w-3 shrink-0 text-red-400" />
+              <span className="whitespace-normal">Inflamar o Sangue</span>
+            </button>
+          </div>
+        )}
 
-      <div hidden={activeTab !== "inventory"}>
+        {/* Slot de Ressonância de Sangue Ativa */}
+        <div className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-white/10 bg-[var(--bg-base)]/75 px-2.5 py-1.5 text-[11px]">
+          {activeResonance ? (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-rose-200">
+                  {activeResonance.humor} · {activeResonance.intensity}
+                </p>
+                <p className="truncate text-[10px] text-[var(--text-muted)]">
+                  {activeResonance.disciplines} {activeResonance.bonus ? `· ${activeResonance.bonus}` : ""}
+                </p>
+              </div>
+              {canEdit && (
+                <button
+                  type="button"
+                  aria-label="Limpar ressonância ativa"
+                  onClick={() => patchSystemData({ activeResonance: null })}
+                  className="shrink-0 rounded p-1 text-[var(--text-muted)] hover:text-red-300"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="text-[10px] text-[var(--text-muted)]">Sem ressonância ativa</span>
+              <button
+                type="button"
+                disabled={!canEdit}
+                onClick={() =>
+                  requestDiceRoll({
+                    label: "Oráculo de Ressonância",
+                    characterId: character.id,
+                    characterName: character.name,
+                    v5Hunger: character.hunger,
+                    v5BloodPotency: character.bloodPotency,
+                    v5WillpowerAvailable: willpowerAvailable,
+                    v5OpenOracle: true,
+                  })
+                }
+                className="shrink-0 text-[10px] font-semibold text-[var(--accent-muted)] hover:underline"
+              >
+                Sortear no Oráculo
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+{canEdit&&<button className="nb-seal" onClick={()=>requestDiceRoll({label:"Impulso de Sangue",characterId, v5Surge:true})}>Impulso de Sangue · {bpInfo.bloodSurge}</button>}
+        <div className="space-y-3">
+          {effectiveCanEdit ? (
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDisciplinesEditorOpen((v) => !v)}
+                className="btn-ghost-glass inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[11px] font-medium"
+              >
+                <Pencil className="h-3 w-3" />
+                {disciplinesEditorOpen ? "Voltar à Árvore de Sangue" : "Editar disciplinas e poderes"}
+              </button>
+            </div>
+          ) : null}
+
+          {!effectiveCanEdit || !disciplinesEditorOpen ? (
+            <BloodTree
+              character={character}
+              canEdit={canEdit}
+              onRoll={(disc, name, pool) => rollDisciplinePower(character, disc, name, pool)}
+              onRouse={(label) => void runQuickRouse("rouse", label)}
+              onCompendium={() => setCompendium({ open: true, mode: "powers" })}
+            />
+          ) : (
+            <DisciplinesTab
+              character={character}
+              disciplines={character.disciplines}
+              canEdit={effectiveCanEdit}
+              onChange={(disciplines) => queuePatch({ disciplines }, true)}
+              onOpenCompendium={(disciplineName, level) =>
+                setCompendium({
+                  open: true,
+                  mode: "powers",
+                  initialDiscipline: disciplineName,
+                  maxLevel: level,
+                })
+              }
+            />
+          )}
+        </div>
+</>;
+  const background = (pillars:boolean) => (
+        <AdvantagesAndTouchstonesTab pillars={pillars}
+          advantages={character.advantages}
+          touchstones={character.touchstones}
+          canEdit={canEdit}
+          editMode={effectiveCanEdit}
+          onAdvantagesChange={(advantages) => queuePatch({ advantages }, true)}
+          onTouchstonesChange={(touchstones) => queuePatch({ touchstones }, true)}
+          onApplyStains={(delta) => {
+            const patch = applyCharacterTrackerField(currentCharacter, "stains", delta);
+            if (Object.keys(patch).length > 0) {
+              queuePatch(patch, true);
+              pushToast({
+                title: `+${delta} Mancha${delta > 1 ? "s" : ""} aplicada${delta > 1 ? "s" : ""}`,
+                description: "Pilar danificado/destruído em campanha.",
+                variant: "blood",
+              });
+            }
+          }}
+          onOpenCompendium={() => setCompendium({ open: true, mode: "advantages" })}
+        />
+);
+  const compulsion = typeof character.systemData?.compulsion==="string"?character.systemData.compulsion:"";
+  const web = <>
+    <FieldInput label="Ambição" value={character.ambition} disabled={!canEdit} onChange={ambition=>queuePatch({ambition})}/>
+    <FieldInput label="Desejo" value={character.desire} disabled={!canEdit} onChange={desire=>queuePatch({desire})}/>
+    <label>Compulsão ativa<select value={compulsion} disabled={!canEdit} onChange={e=>patchSystemData({compulsion:e.target.value})}>
+      <option value="">Nenhuma</option>{["Clã","Fome","Domínio","Dano","Paranoia"].map(v=><option key={v}>{v}</option>)}
+    </select></label>
+    {compulsion&&<p>{compulsion==="Clã"&&clanCompendium?.compulsion} −2 dados nas ações afetadas. <button disabled={!canEdit} onClick={()=>patchSystemData({compulsion:""})}>Resolver</button></p>}
+    {background(true)}
+        <BloodWebBoard
+          name={character.name}
+          clan={character.clan}
+          avatar={character.avatarUrl}
+          web={characterWeb(character)}
+          expandable
+          change={canEdit ? (bloodWeb) => patchSystemData({ bloodWeb }) : undefined}
+        />
+</>;
+  const haven=<>
+        <HavenTab
+          character={character}
+          havenDots={havenDots}
+          havenPlan={havenPlan}
+          havenName={havenName}
+          canEdit={effectiveCanEdit}
+          onUpdateSystemData={(fields) => patchSystemData(fields)}
+          onAddHaven={(dots) =>
+            queuePatch(
+              {
+                advantages: [
+                  ...character.advantages.filter((a) => a.name !== "Refúgio"),
+                  {
+                    id: "haven:base",
+                    type: "background",
+                    name: "Refúgio",
+                    dots,
+                    description: "Base segura e santuário diurno.",
+                  },
+                ],
+              },
+              true,
+            )
+          }
+        />
+{background(false)}
+    <dl className="nb-table">{Object.entries({"Impulso":bpInfo.bloodSurge,"Cura":bpInfo.mending,"Bônus de poder":bpInfo.powerBonus,"Rerrolar Rouse":bpInfo.rouseReroll,"Severidade":bpInfo.baneSeverity,"Penalidade":bpInfo.feedingPenalty}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  </>;
+  const diary=<><p>Diário compartilhado com a mesa</p>
+    {user&&<SealedNotes key={user.uid+characterId} uid={user.uid} campaign={campaign.id} id={characterId}/>}
         <InventoryAndNotesTab
           inventory={character.inventory}
           arsenal={
-            activeTab === "inventory" && <InventoryArsenal characterId={characterId} canEdit={canEdit} />
+            <InventoryArsenal characterId={characterId} canEdit={canEdit} />
           }
           personalNotes={character.personalNotes}
           canEdit={canEdit}
@@ -1652,9 +1573,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
           onNotesChange={(personalNotes) => queuePatch({ personalNotes })}
         />
-      </div>
-
-      {activeTab === "secrets" && isStoryteller ? (
+      {isStoryteller ? (
         <SecretNotesPanel
           campaignId={campaign.id}
           entityType="character"
@@ -1662,9 +1581,70 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           entityTitle={character.name}
         />
       ) : null}
-    </section>
-  );
-
+</>;
+  const attributes=<>
+  <div className="nb-tools">{canEdit&&[["Vontade",willpowerAvailable],["Iniciativa",character.attributes.dexterity+character.attributes.wits],["Percepção",character.attributes.wits+character.skills.awareness],["Humanidade",character.humanity]].map(([label,n])=><button key={label} disabled={!n} onClick={()=>requestDiceRoll({characterId,label:String(label),v5Pool:Number(n),v5Hunger:label==="Vontade"||label==="Humanidade"?0:character.hunger})}>{label} · {n}</button>)}</div>
+      {/* Atributos Compactos */}
+      <section className="v5-panel-surface space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-semibold tracking-wider text-amber-200/90 uppercase">
+            Atributos
+          </span>
+          {selectedAttrDef ? (
+            <button
+              type="button"
+              onClick={() => setSelectedAttr(null)}
+              className="text-[10px] text-[var(--accent-muted)] hover:underline"
+            >
+              {selectedAttrDef.label} ativo ×
+            </button>
+          ) : (
+            <span className="text-[10px] text-[var(--text-muted)]">Selecione para testar</span>
+          )}
+        </div>
+        {(["physical", "social", "mental"] as const).map((cat) => (
+          <div key={cat} className="space-y-1">
+            <p className="text-[10px] font-semibold tracking-wider text-amber-400/85 uppercase">
+              {ATTRIBUTE_CATEGORY_LABELS[cat]}
+            </p>
+            {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => {
+              const isSelected = selectedAttr === attr.key;
+              const value = character.attributes[attr.key] ?? 1;
+              return (
+                <div key={attr.key} className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() =>
+                      setSelectedAttr((prev) => (prev === attr.key ? null : attr.key))
+                    }
+                    className={cn(
+                      "min-w-0 flex-1 truncate rounded px-1.5 py-0.5 text-left text-xs transition",
+                      isSelected
+                        ? "bg-[var(--accent)]/25 font-semibold text-[var(--text-primary)] ring-1 ring-[var(--accent)]"
+                        : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                    )}
+                  >
+                    {attr.label}
+                  </button>
+                  <span className="font-mono-num w-3 text-right text-xs font-semibold text-[var(--text-primary)]">
+                    {value}
+                  </span>
+                  <DotRating
+                    value={value}
+                    min={1}
+                    max={5}
+                    disabled={!effectiveCanEdit}
+                    label={attr.label}
+                    onChange={(v) => queuePatch(changeV5Attribute(currentCharacter, attr.key, v))}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </section>
+</>;
   const rightColumn = (
     <section className="v5-panel-surface flex flex-col gap-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3.5 lg:h-full">
       <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
@@ -1775,7 +1755,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               const totalPool = Math.max(1, (character.attributes[activeAttrKey] ?? 1) + skillVal);
               const rollLabel = `${activeAttrLabel} + ${skill.label}`;
               const roll = (autoRoll: boolean) => requestDiceRoll({
-                label: rollLabel,
+                label: `${activeAttrLabel} ${character.attributes[activeAttrKey]} + ${skill.label} ${skillVal} = ${totalPool}d10`,
                 characterId: character.id,
                 characterName: character.name,
                 attributeKey: activeAttrKey,
@@ -2006,52 +1986,32 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     <div data-edition="vtm_v5" data-system="vtm" data-hunger={character.hunger}
       data-beast-effects={beastEffects ? "on" : "off"}
       data-ritual-arrival={arrivalFor === characterId || undefined}
-      className="system-surface edition-sheet v5-hunger-sheet relative lg:h-dvh lg:overflow-hidden print:h-auto print:max-w-none print:overflow-visible print:p-0">
+      className="system-surface edition-sheet v5-hunger-sheet relative  print:h-auto print:max-w-none print:overflow-visible print:p-0">
       {beastEffects && <div className="v5-hunger-vignette print:hidden" aria-hidden="true" />}
       <div className="v5-film-grain print:hidden" aria-hidden="true" />
       <div className="print:hidden lg:h-full lg:min-h-0">
-        <SheetCockpitLayout
-          arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
-          backHref={`/c/${campaign.id}/characters`}
-          backLabel="Fichas"
-          saveStatusText={!canEdit ? "Somente leitura" : saveState === "error" ? "Falha ao salvar" : saveState === "saving" ? "Salvando…" : "Salvo"}
-          onRetrySave={canEdit && saveState === "error" ? flushPending : undefined}
-          headerStatus={
-            <div className="flex items-center gap-1.5">
-              <span className="v5-hunger-status" role="status">
-                <Droplet aria-hidden="true" size={14}/>
-                {character.hunger === 5 ? "Fome máxima" : "Fome"} <b>{character.hunger}/5</b>
-              </span>
-              <button
-                type="button"
-                aria-pressed={beastEffects}
-                onClick={toggleBeastEffects}
-                title="Alternar efeitos visuais da Fome"
-                className="btn-ghost-glass hidden min-h-8 items-center gap-1 rounded-md px-2 text-[10px] sm:inline-flex"
-              >
-                <Eye className="h-3 w-3" />
-                Efeitos da Besta
-              </button>
-            </div>
-          }
-          onOpenTree={() => router.push(`/c/${campaign.id}/relations`)}
-          onOpenCompendium={() => setCompendium({ open: true, mode: "powers" })}
-          onOpenDice={canEdit ? openGlobalDice : undefined}
-          onPrint={() => window.print()}
-          leftColumn={leftColumn}
-          centerColumn={centerColumn}
-          rightColumn={rightColumn}
-          lockDesktopViewport
-          mobileLabels={{
-            vitals: "Vitais & Atrib.",
-            center: "Poderes & Ficha",
-            skills: "Perícias",
-          }}
-        />
+
+        <TrackerArtwork.Provider value="svg"><NightBoard key={campaign.id+characterId} id={campaign.id+"."+characterId} blocks={[leftColumn,blood,<>{attributes}{rightColumn}</>,web,haven,diary]} toolbar={<>
+          <button onClick={()=>router.push('/c/'+campaign.id+'/characters')}>← Fichas</button>
+          {canEdit&&<button onClick={()=>setProfileEditorOpen(!profileEditorOpen)}>{profileEditorOpen?"Concluir":"Editar"}</button>}
+          <button onClick={()=>router.push('/c/'+campaign.id+'/relations')}>Relações</button>
+          <button onClick={()=>setCompendium({open:true,mode:"powers"})}>Compêndio</button>
+          <Arsenal characterId={characterId} canEdit={canEdit}/>
+          <button onClick={()=>openPdf(true)}>PDF</button>
+          {pdf&&<VampModal title="Exportar dossiê" close={()=>openPdf(false)}><div className="nb-ritual">
+            <button onClick={()=>printSheet(true)}>Dossiê Noir</button>
+            <button onClick={()=>printSheet(false)}>Xerox P&B · Econômico</button>
+            <p>Escolha Salvar como PDF na janela de impressão. Notas privadas ficam fora do arquivo.</p>
+          </div></VampModal>}
+          {canEdit&&user&&<NightRituals pc={currentCharacter} uid={user.uid}/>}
+          <button onClick={canEdit?openGlobalDice:()=>requestDiceRoll({label:"Teste"})}>Dados</button>
+          <button aria-pressed={beastEffects} onClick={toggleBeastEffects}>Rua Viva</button>
+          {canEdit&&<button disabled={saveState!=="error"} onClick={()=>void flushPending()}>{saveState==="error"?"Falha · repetir":saveState==="saving"?"Salvando…":"✓ Salvo"}</button>}
+        </>}/></TrackerArtwork.Provider>
       </div>
 
       {/* Clean 2-Page A4 Print View (Never includes Master Secrets) */}
-      <div className="hidden print:block print:text-black">
+      <div data-print-night={noir?"noir":"xerox"} className="hidden print:block print:text-black">
         {/* Page 1: Identity, Trackers, Attributes & Skills */}
         <section className="space-y-4">
           <div className="flex items-start justify-between border-b-2 border-zinc-800 pb-3">
@@ -2762,8 +2722,8 @@ const TOUCHSTONE_STATES: {
   stainsHint?: string;
   stainsDelta?: number;
 }[] = [
-  { value: "intact", label: "Íntegro", tone: "border-emerald-700/50 bg-emerald-950/35 text-emerald-200" },
-  { value: "threatened", label: "Ameaçado", tone: "border-amber-600/60 bg-amber-950/45 text-amber-200" },
+  { value: "intact", label: "Intacto", tone: "border-emerald-700/50 bg-emerald-950/35 text-emerald-200" },
+  { value: "threatened", label: "Abalado", tone: "border-amber-600/60 bg-amber-950/45 text-amber-200" },
   { value: "injured", label: "Ferido", tone: "border-orange-600/70 bg-orange-950/55 text-orange-200", stainsHint: "Pilar ferido gera +1 Mancha", stainsDelta: 1 },
   { value: "destroyed", label: "Destruído", tone: "border-red-600/80 bg-red-950/70 text-red-200", stainsHint: "Pilar destruído gera +2 Manchas e quebra a Convicção", stainsDelta: 2 },
 ];
@@ -2776,6 +2736,7 @@ const BOND_IMAGE_INDEX: Record<string, number> = {
 };
 
 function AdvantagesAndTouchstonesTab({
+  pillars,
   advantages,
   touchstones,
   canEdit,
@@ -2785,6 +2746,7 @@ function AdvantagesAndTouchstonesTab({
   onApplyStains,
   onOpenCompendium,
 }: {
+  pillars:boolean;
   advantages: CharacterData["advantages"];
   touchstones: CharacterData["touchstones"];
   canEdit: boolean;
@@ -2856,122 +2818,7 @@ function AdvantagesAndTouchstonesTab({
       )}
     </div>
   );
-  return (
-    <div className="space-y-3">
-      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
-            Vantagens
-          </h4>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenCompendium}
-              className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
-              Compêndio
-            </button>
-            {editMode ? (
-              <button
-                type="button"
-                onClick={() => setShowAddAdv((v) => !v)}
-                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Adicionar
-              </button>
-            ) : null}
-          </div>
-        </div>
-        {editMode && showAddAdv ? (
-          <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
-            <ChoiceChips
-              label="Tipo"
-              value={type}
-              onChange={setType}
-              choices={[
-                { value: "merit" as AdvantageType, label: "Qualidade" },
-                { value: "background" as AdvantageType, label: "Antecedente" },
-                { value: "flaw" as AdvantageType, label: "Defeito" },
-                { value: "loresheet" as AdvantageType, label: "Loresheet" },
-              ]}
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Nome (ex.: Recursos, Refúgio...)"
-                className="input-dark min-h-[36px] min-w-[150px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
-              />
-              <DotRating value={dots} min={1} max={5} onChange={setDots} />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Notas / efeito..."
-                className="input-dark min-h-[36px] min-w-[160px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
-              />
-              <button
-                type="button"
-                onClick={() => setShowAddAdv(false)}
-                className="btn-ghost-glass min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-medium"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!name.trim()) return;
-                  onAdvantagesChange([
-                    ...advantages,
-                    { id: makeId(), type, name: name.trim(), dots, description },
-                  ]);
-                  setName("");
-                  setDescription("");
-                  setDots(1);
-                  setShowAddAdv(false);
-                }}
-                className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
-              >
-                Salvar
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-      <SheetTabs
-        name="Vantagens e humanidade"
-        pages={[
-          { id: "merit", label: "Méritos", count: merits.length, content: list(merits) },
-          { id: "flaws", label: "Defeitos", count: flaws.length, content: list(flaws) },
-          {
-            id: "convictions",
-            label: "Convicções",
-            content: (
-              <div className="space-y-3">
-                {!touchstones.some((t) => t.conviction) && (
-                  <p>Registre uma convicção ao adicionar um pilar.</p>
-                )}
-                {touchstones
-                  .filter((t) => t.conviction)
-                  .map((t) => (
-                    <blockquote className="border-l-2 border-[var(--accent)] pl-3" key={t.id}>
-                      <p>{t.conviction}</p>
-                      <footer className="text-sm text-[var(--text-secondary)]">{t.name}</footer>
-                    </blockquote>
-                  ))}
-              </div>
-            ),
-          },
-          {
-            id: "pillars",
-            label: "Pilares",
-            count: touchstones.length,
-            content: (
+  if (pillars) return (
               <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
@@ -3176,8 +3023,99 @@ function AdvantagesAndTouchstonesTab({
                   </div>
                 ) : null}
               </div>
-            ),
-          },
+  );
+  return (
+    <div className="space-y-3">
+      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
+            Vantagens
+          </h4>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenCompendium}
+              className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+              Compêndio
+            </button>
+            {editMode ? (
+              <button
+                type="button"
+                onClick={() => setShowAddAdv((v) => !v)}
+                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Adicionar
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {editMode && showAddAdv ? (
+          <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+            <ChoiceChips
+              label="Tipo"
+              value={type}
+              onChange={setType}
+              choices={[
+                { value: "merit" as AdvantageType, label: "Qualidade" },
+                { value: "background" as AdvantageType, label: "Antecedente" },
+                { value: "flaw" as AdvantageType, label: "Defeito" },
+                { value: "loresheet" as AdvantageType, label: "Loresheet" },
+              ]}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Nome (ex.: Recursos, Refúgio...)"
+                className="input-dark min-h-[36px] min-w-[150px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
+              />
+              <DotRating value={dots} min={1} max={5} onChange={setDots} />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Notas / efeito..."
+                className="input-dark min-h-[36px] min-w-[160px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => setShowAddAdv(false)}
+                className="btn-ghost-glass min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-medium"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!name.trim()) return;
+                  onAdvantagesChange([
+                    ...advantages,
+                    { id: makeId(), type, name: name.trim(), dots, description },
+                  ]);
+                  setName("");
+                  setDescription("");
+                  setDots(1);
+                  setShowAddAdv(false);
+                }}
+                className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+              >
+                Salvar
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <SheetTabs
+        name="Vantagens e humanidade"
+        pages={[
+          { id: "merit", label: "Méritos", count: merits.length, content: list(merits) },
+          { id: "flaws", label: "Defeitos", count: flaws.length, content: list(flaws) },
         ]}
       />{" "}
     </div>

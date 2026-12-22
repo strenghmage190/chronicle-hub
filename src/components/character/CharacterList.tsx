@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData } from "@/lib/v5/types";
 
+const NightArchive=dynamic(()=>import("../v5/NightArchive").then(m=>m.NightArchive));
 const Enrollment = dynamic(() => import("./etmos/Enrollment"));
 
 const Infectados = dynamic(() => import("./Infectados"));
@@ -117,7 +118,7 @@ function Roster() {
   }, [characters, user?.uid]);
 
   return <>
-    {campaignSystem === "assimilacao" ? <Infectados campaignId={campaign.id} uid={user?.uid} master={isStoryteller}
+    {campaignSystem==="vtm_v5"?<NightArchive rows={active} loading={loading} download={downloadMySheets} exporting={exporting}/>: campaignSystem === "assimilacao" ? <Infectados campaignId={campaign.id} uid={user?.uid} master={isStoryteller}
       characters={characters} loading={loading} create={creation.button.onClick} pending={creation.pending}
       download={downloadMySheets} exporting={exporting} /> : campaignSystem === "etmos" ? <Enrollment characters={active} campaignId={campaign.id}
       uid={user?.uid} master={isStoryteller} proezas={campaign.etmosProezas}

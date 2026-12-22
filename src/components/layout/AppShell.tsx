@@ -29,6 +29,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
+import { TableSafety } from "@/components/v5/TableSafety";
+import "@/components/v5/night.css";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
 import { LiveWorldBar } from "@/components/live/LiveWorldBar";
@@ -162,13 +164,15 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   // Global Ctrl+K / Cmd+K quick search & 'R' dice shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector("[data-creation-scene]")) return;
+      const nightDice = (campaign.system ?? "vtm_v5")==="vtm_v5" && e.key.toLowerCase()==="d";
+      if (!nightDice && document.querySelector("[data-creation-scene]")) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
         return;
       }
-      if (e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (nightDice && (e.repeat || e.isComposing || e.defaultPrevented || document.querySelector("dialog[open]"))) return;
+      if ((e.key.toLowerCase() === "r" || nightDice) && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const target = e.target as HTMLElement | null;
         const tag = target?.tagName?.toLowerCase();
         if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
@@ -180,7 +184,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [campaign.system]);
 
   // Close mobile drawer and clear pending route indicator on route change
   useEffect(() => {
@@ -230,6 +234,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         key: "mesa",
         title: "Mesa",
         items: [
+          ...(isStoryteller && (campaign.system ?? "vtm_v5")==="vtm_v5" ? [{type:"link" as const,href:base,label:"Painel da Crônica",icon:Shield}] : []),
           ...(isStoryteller
             ? [
                 {
@@ -833,11 +838,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       <div id="campaign-modal-root" className="contents" />
 
       {/* Global Multi-System Realtime Dice Roller & Feed */}
-      <DiceDrawer
+      {(campaign.system ?? "vtm_v5")==="vtm_v5" && <TableSafety key={campaign.id+member.uid}/>}
+      <DiceDrawer key={JSON.stringify(["dice",campaign.id,member.uid,isStoryteller])}
         campaign={campaign}
         member={member}
         open={diceOpen}
-        hideFloatingTrigger={pathname === `${base}/session`}
+        hideFloatingTrigger={creating || pathname === `${base}/session`}
         onOpenChange={setDiceOpen}
       />
 

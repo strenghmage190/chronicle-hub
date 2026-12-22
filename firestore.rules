@@ -2233,6 +2233,20 @@ service cloud.firestore {
             (isStoryteller(campaignId) && releasingMemorialSlot()));
       }
 
+      match /characters/{characterId}/v5Notes/{uid} {
+        function ownsNote() {
+          let sheet = get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId));
+          return isOwner(uid) && sheet != null &&
+            (isStoryteller(campaignId) || (isCampaignMember(campaignId) &&
+             (sheet.data.userId == uid || sheet.data.get('isPrivate',false) == false))) &&
+            get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system','vtm_v5') == 'vtm_v5';
+        }
+        allow get: if ownsNote();
+        allow create, update: if ownsNote() && canWriteCampaign() &&
+          request.resource.data.keys().hasOnly(['text']) && isValidString(request.resource.data.text,0,20000);
+        allow delete: if isOwner(uid);
+      }
+
       match /characters/{characterId} {
         // Os valores iniciais positivos seguem o Ritual do Abraço de V5.
         function validPlayerStartingXp(data) {
@@ -2731,6 +2745,14 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','resultSummary','updatedAt'])
           && (isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.targetUid == request.auth.uid
             && resource.data.status == 'pending' && request.resource.data.status in ['resolved','postponed'])));
+      }
+
+      match /liveState/v5Safety {
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system','vtm_v5') == 'vtm_v5' &&
+          request.resource.data.keys().hasOnly(['action','id','updatedAt']) &&
+          request.resource.data.action in ['TROCA','PULA','PARE','RETOMAR'] &&
+          isValidString(request.resource.data.id,1,64) && request.resource.data.updatedAt == request.time;
       }
 
       match /liveState/{docId} {
