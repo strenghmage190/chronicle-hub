@@ -350,6 +350,7 @@ export async function updateCampaignSettings(
       | "etmosStudy"
       | "etmosProezas"
       | "genericPresets"
+      | "worldCalendar"
     >
   >
 ): Promise<void> {
@@ -414,6 +415,35 @@ export async function updateCampaignSettings(
           ? preset.systemData
           : {},
     }));
+  }
+  if (patch.worldCalendar !== undefined) {
+    if (patch.worldCalendar === null) {
+      sanitized.worldCalendar = null;
+    } else {
+      const wc = patch.worldCalendar;
+      sanitized.worldCalendar = {
+        name: String(wc.name || "Calendário do Mundo").trim().slice(0, 100) || "Calendário do Mundo",
+        currentYear: clampInt(wc.currentYear ?? 1, -100000, 100000),
+        currentMonth: clampInt(wc.currentMonth ?? 0, 0, 50),
+        currentDay: clampInt(wc.currentDay ?? 1, 1, 100),
+        weekDays: (wc.weekDays ?? ["Dia 1"]).slice(0, 14).map((d) => String(d).trim().slice(0, 16) || "Dia"),
+        months: (wc.months ?? [{ name: "Mês 1", days: 30 }]).slice(0, 24).map((m, i) => ({
+          name: String(m.name || `Mês ${i + 1}`).trim().slice(0, 40) || `Mês ${i + 1}`,
+          days: clampInt(m.days ?? 30, 1, 100),
+        })),
+        eras: (wc.eras ?? []).slice(0, 20).map((e, i) => ({
+          id: String(e.id || `era-${i + 1}`).trim().slice(0, 40) || `era-${i + 1}`,
+          name: String(e.name || `Era ${i + 1}`).trim().slice(0, 60) || `Era ${i + 1}`,
+          startYear: clampInt(e.startYear ?? 0, -100000, 100000),
+          ...(typeof e.color === "string" && e.color.trim() ? { color: e.color.trim().slice(0, 32) } : {}),
+        })),
+        moonCycleDays:
+          wc.moonCycleDays === null || wc.moonCycleDays === undefined
+            ? null
+            : clampInt(wc.moonCycleDays, 1, 365),
+        moonName: typeof wc.moonName === "string" ? wc.moonName.trim().slice(0, 60) : "",
+      };
+    }
   }
   await updateDoc(doc(db, "campaigns", campaignId), {
     ...sanitized,

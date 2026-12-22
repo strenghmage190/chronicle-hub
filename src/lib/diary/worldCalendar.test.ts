@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import type { TimelineEvent } from "@/lib/v5/types";
+import {
+  computeEraSpans,
+  formatWorldDate,
+  getAbsoluteDay,
+  getDefaultWorldCalendar,
+  getMoonPhase,
+  normalizeWorldCalendar,
+  packTimelineTracks,
+} from "./worldCalendar";
+
+function makeEvent(partial: Partial<TimelineEvent>): TimelineEvent {
+  return {
+    id: partial.id ?? "ev-1",
+    campaignId: "c-1",
+    era: partial.era ?? "Era Atual",
+    orderIndex: partial.orderIndex ?? 10,
+    endOrderIndex: partial.endOrderIndex ?? null,
+    eraColor: partial.eraColor ?? null,
+    inGameDate: partial.inGameDate ?? "",
+    title: partial.title ?? "Evento",
+    eventType: partial.eventType ?? "milestone",
+    summary: partial.summary ?? "",
+    linkedNpcIds: [],
+    linkedLocationIds: [],
+    linkedFactionIds: [],
+    isVisible: partial.isVisible ?? true,
+  };
+}
+
+describe("worldCalendar", () => {
+  it("fornece presets coerentes e fallback seguro para campanhas antigas", () => {
+    const assim = getDefaultWorldCalendar("assimilacao");
+    expect(assim.months).toHaveLength(4);
+    expect(normalizeWorldCalendar(undefined, "vtm_v5").name).toBe("Calendário das Noites");
+    expect(normalizeWorldCalendar({ currentDay: 999 }, "etmos").currentDay).toBeLessThanOrEqual(31);
+  });
+
+  it("calcula dia absoluto, fase lunar e formatação pt-BR", () => {
+    const cal = getDefaultWorldCalendar("beyonders");
+    const day0 = getAbsoluteDay(cal, { year: 1349, monthIndex: 0, day: 1 });
+    const day14 = getAbsoluteDay(cal, { year: 1349, monthIndex: 0, day: 15 });
+
+    expect(day14 - day0).toBe(14);
+    expect(getMoonPhase(cal, 0)?.label).toBe("Lua Nova");
+    expect(getMoonPhase(cal, 14)?.label).toBe("Lua Cheia");
+    expect(formatWorldDate(cal, { year: 1349, monthIndex: 5, day: 28 })).toBe(
+      "28 de Junho · Ano 1349"
+    );
+  });
+
+  it("agrupa faixas de eras corretamente e respeita endOrderIndex", () => {
+    const spans = computeEraSpans([
+      makeEvent({ id: "1", era: "Gênese", orderIndex: 0, endOrderIndex: 15 }),
+      makeEvent({ id: "2", era: "Gênese", orderIndex: 10 }),
+      makeEvent({ id: "3", era: "Queda", orderIndex: 30, eraColor: "#9e1b32" }),
+    ]);
+
+    expect(spans).toHaveLength(2);
+    expect(spans[0]).toMatchObject({ era: "Gênese", minIndex: 0, maxIndex: 15, count: 2 });
+    expect(spans[1]).toMatchObject({ era: "Queda", color: "#9e1b32", minIndex: 30 });
+  });
+
+  it("empilha pílulas sem colisão horizontal em packTimelineTracks", () => {
+    const { packed, laneCount } = packTimelineTracks(
+      [
+        { id: "a", kind: "event", title: "A", era: "E1", startIndex: 10, endIndex: 15, isVisible: true },
+        { id: "b", kind: "event", title: "B", era: "E1", startIndex: 12, endIndex: 14, isVisible: true },
+        { id: "c", kind: "session", title: "C", era: "E1", startIndex: 30, endIndex: 30, isVisible: true },
+      ],
+      8
+    );
+
+    expect(laneCount).toBe(2);
+    expect(packed.find((p) => p.item.id === "a")?.lane).toBe(0);
+    expect(packed.find((p) => p.item.id === "b")?.lane).toBe(1);
+    expect(packed.find((p) => p.item.id === "c")?.lane).toBe(0);
+  });
+
+  it("retorna vazio seguro quando não há itens", () => {
+    expect(packTimelineTracks([])).toEqual({
+      packed: [],
+      laneCount: 0,
+      minIndex: 0,
+      maxIndex: 100,
+    });
+  });
+});
