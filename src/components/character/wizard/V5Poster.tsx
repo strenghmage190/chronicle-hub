@@ -128,8 +128,8 @@ export function VampModal({
   title: string;
   children: ReactNode;
   close: () => void;
-  variant?: "dossie" | "schrecknet";
-  size?: "lg";
+  variant?: "dossie" | "schrecknet" | "sangue";
+  size?: "sm" | "md" | "lg";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {

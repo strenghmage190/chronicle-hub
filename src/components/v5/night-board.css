@@ -200,3 +200,11 @@
 .v5-hunger-sheet .v5-hunger-vignette {background:transparent!important;backdrop-filter:none!important}
 .night-board .nb-body [class*="text-amber"] {color:var(--v5-brass-soft)}
 .night-board .nb-body .v5-skill-row {opacity:1}
+.night-board .v5-modal[data-size=sm]{max-width:385px}
+.night-board .v5-modal[data-variant=sangue]>header,.night-board [data-stained]{background:#7a1220;color:#fff}
+.nb-ritual{display:grid;gap:16px}
+.nb-ritual :is(select,input){background:#0b080d;color:#d6cbb8;padding:9px;border:var(--night-line)}
+.nb-ritual strong{font:24px/1.3 var(--night-display);text-transform:uppercase;padding:18px;background:#27151b}
+.nb-ritual .nb-loss{background:linear-gradient(166deg,#27151b 47%,#7a1220 48% 51%,#27151b 52%)}
+@media(prefers-reduced-motion:no-preference){[data-beast-effects=on] .nb-ritual strong{animation:nb-flip 330ms ease-out}}
+@keyframes nb-flip{from{transform:perspective(600px) rotateY(-80deg)}}

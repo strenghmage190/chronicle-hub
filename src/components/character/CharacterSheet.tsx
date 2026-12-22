@@ -47,6 +47,7 @@ import { BloodTree } from "./BloodTree";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
+import {NightRituals} from "../v5/NightRituals";
 import {NightBoard,SealedNotes} from "../v5/NightBoard";
 import {TrackerArtwork} from "../ui/TrackerSymbol";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -423,13 +424,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   const toggleBeastEffects = () => {
-    setBeastEffects((prev) => {
-      const next = !prev;
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("v5-beast-effects", next ? "on" : "off");
-      }
-      return next;
-    });
+    setBeastEffects(!beastEffects);
+    try { localStorage.setItem("v5-beast-effects", beastEffects ? "off" : "on"); } catch { /* preferência temporária */ }
+    window.dispatchEvent(new CustomEvent("v5-street",{detail:!beastEffects}));
   };
 
   const runQuickRouse = async (
@@ -1988,6 +1985,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           <button onClick={()=>setCompendium({open:true,mode:"powers"})}>Compêndio</button>
           <Arsenal characterId={characterId} canEdit={canEdit}/>
           <button onClick={()=>window.print()}>PDF</button>
+          {canEdit&&user&&<NightRituals pc={currentCharacter} uid={user.uid}/>}
           <button onClick={canEdit?openGlobalDice:()=>requestDiceRoll({label:"Teste"})}>Dados</button>
           <button aria-pressed={beastEffects} onClick={toggleBeastEffects}>Rua Viva</button>
           {canEdit&&<button disabled={saveState!=="error"} onClick={()=>void flushPending()}>{saveState==="error"?"Falha · repetir":saveState==="saving"?"Salvando…":"✓ Salvo"}</button>}
