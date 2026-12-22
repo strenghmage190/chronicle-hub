@@ -77,18 +77,44 @@
   gap: 5px;
   grid-column: 1/-1;
 }
-.ns-archive footer > *,
-.ns-enemy button,
-.ns-alert [role="group"] button,
-.night-map .nb-ritual button,
-.ns-edges button,
-.night-shield details > button,
-.night-shield .nb-tools > a {
-  padding: 8px 10px;
-  font: 14px var(--night-label);
-  border: var(--night-line);
-  min-height: 40px;
-  background: #0b080d;
+:is(.night-archive, .night-shield, .night-map) {
+  --action-size: 44px;
+  & .nb-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  & .nb-tools > :is(button, a),
+  & .ns-archive footer > :is(button, a),
+  & .ns-enemy button,
+  & .ns-alert [role="group"] button,
+  & .nb-ritual button,
+  & .ns-edges button,
+  & details > button {
+    min-height: var(--action-size);
+    padding: 4px 9px;
+    font: 500 13px/1.25 var(--font-sans, sans-serif);
+    color: var(--v5-paper);
+    background: var(--v5-night-surface);
+    border: var(--night-line);
+    border-radius: 4px;
+  }
+  & .nb-tools > a { display: inline-flex; align-items: center; }
+  & .nb-tools > :is(button, a):hover { border-color: var(--v5-brass-soft); }
+  & .nb-tools > button[aria-pressed="true"] {
+    background: #d6cbb811;
+    border-color: transparent;
+    border-bottom-color: var(--v5-brass-soft);
+    color: var(--v5-brass-soft);
+  }
+}
+@media (min-width: 768px) and (pointer: fine) {
+  :is(.night-archive, .night-shield, .night-map) {
+    --action-size: 32px;
+    & :is(input, summary) { min-height: 32px; padding-block: 4px; }
+  }
 }
 .ns-archive footer a:first-child,
 .ns-archive footer > *:hover,

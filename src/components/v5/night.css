@@ -36,9 +36,9 @@
   & strong {color:var(--v5-brass-soft); font:32px var(--night-label); font-variant-numeric:tabular-nums;}
   & p {margin-top:16px; max-width:70ch;}
   & nav {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr)); gap:12px; margin-block:28px;}
-  & nav > * {text-align:left; display:grid; align-content:space-between; gap:32px; padding:18px; min-height:148px;
+  & nav > * {text-align:left; display:grid; align-content:space-between; gap:16px; padding:14px; min-height:104px;
     background:linear-gradient(130deg,#1b141ef0,#0b080db8); border:var(--night-line); border-top:1px solid var(--v5-blood-bright);}
-  & nav b {font:26px/1.2 var(--night-label);}
+  & nav b {font:21px/1.2 var(--night-label);}
   & nav a:first-child {background:var(--v5-paper);color:var(--v5-night-bg);}
   & nav button {background:var(--v5-blood);color:white;}
   & nav > :is(a,button):is(:hover,:focus-visible) {outline:1px solid var(--v5-brass-soft);outline-offset:2px;}
@@ -86,7 +86,7 @@
 }
 [data-night-trigger] {background:var(--v5-blood);color:white;border-radius:0;border:var(--night-line);}
 .v5-access {position:fixed;inset:0;z-index:var(--z-modal,50);display:grid;place-items:center;background:#0b080ddd;}
-.v5-origin {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px;background:var(--v5-night-surface);color:var(--v5-paper);border-bottom:var(--night-line);font:15px var(--night-label);
+:is(.v5-access, .edition-dice[data-edition="vtm_v5"]) .v5-origin {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px;background:var(--v5-night-surface);color:var(--v5-paper);border-bottom:var(--night-line);font:15px var(--night-label);
   & fieldset {min-width:0;flex:1 1 240px;}
   & small {display:block;color:var(--v5-paper-muted);}
   & select {width:100%;min-height:44px;padding:6px 10px;border:var(--night-line);background:var(--v5-night-bg);color:var(--v5-paper);}
@@ -220,4 +220,29 @@ dialog.ns-presentation {
 :is([data-night-still],[data-fx="off"]) :is(.night-map,.night-hub,.night-archive,.ns-catalogue,[data-night-wiki],[data-shell-links],.night-shield) :is(a,button,svg,img,polyline,span,p,[role=status]) {
   transition: none !important;
   animation: none !important;
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .compendium[data-system="vtm_v5"] {
+    & .night-tabs button, & .codex-actions button {
+      min-height: 32px;
+      padding: 4px 9px;
+      font: 500 13px var(--font-sans, sans-serif);
+    }
+    & .night-tabs button[aria-pressed=true] {
+      background: transparent;
+      color: var(--v5-brass-soft);
+      border-bottom: 2px solid currentColor;
+    }
+    & .v5-modal > header button { width: 32px; height: 32px; font-size: 18px; }
+  }
+  .edition-dice.session-dice[data-edition="vtm_v5"] {
+    & .v5-origin :is(button,select), & .v5-table-tools button,
+    & :is(.v5-cta-primary,.v5-cta-secondary) {
+      min-height: 32px;
+      padding: 4px 9px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+  }
 }
