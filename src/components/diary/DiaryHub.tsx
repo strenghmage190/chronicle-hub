@@ -15,16 +15,35 @@ import {
   Play,
   Plus,
   Search,
+  Sparkles,
   Square,
   Trash2,
   Users,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
+import { VvdTabBar } from "@/components/shared/VvdTabBar";
+import { ImageUpload } from "@/components/ui/ImageUpload";
 import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
 import "./diary-timeline.css";
+import { normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
+
+const HorizontalTimelineCanvas = dynamic(
+  () => import("./HorizontalTimelineCanvas").then((m) => m.HorizontalTimelineCanvas),
+  { ssr: false }
+);
+const WorldCalendarPanel = dynamic(
+  () => import("./WorldCalendarPanel").then((m) => m.WorldCalendarPanel),
+  { ssr: false }
+);
+const LoreJournalBook = dynamic(
+  () => import("./LoreJournalBook").then((m) => m.LoreJournalBook),
+  { ssr: false }
+);
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { CoverArt, CampaignHero, OrnamentDivider, RpgPanel } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
@@ -101,7 +120,11 @@ type TimelineItem =
   | { kind: "session"; sortKey: number; era: string; data: SessionEntry }
   | { kind: "event"; sortKey: number; era: string; data: TimelineEvent };
 
-export function DiaryHub() {
+export function DiaryHub({
+  standaloneView,
+}: {
+  standaloneView?: "book" | "calendar";
+} = {}) {
   const { campaign, member, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
 
@@ -113,8 +136,13 @@ export function DiaryHub() {
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<"timeline" | "moments">("timeline");
+  const [view, setView] = useState<"timeline" | "horizontal" | "calendar" | "book" | "moments">("timeline");
   const [recapOpen, setRecapOpen] = useState(false);
+
+  const worldCalendar = useMemo(
+    () => normalizeWorldCalendar(campaign.worldCalendar, campaign.system),
+    [campaign.worldCalendar, campaign.system]
+  );
 
   const [search, setSearch] = useState("");
   const [eraFilter, setEraFilter] = useState<string>("all");
@@ -151,6 +179,12 @@ export function DiaryHub() {
   const [eventFactionIds, setEventFactionIds] = useState<string[]>([]);
   const [eventLocationIds, setEventLocationIds] = useState<string[]>([]);
   const [eventVisible, setEventVisible] = useState(true);
+  const [eventEndOrderIndex, setEventEndOrderIndex] = useState<string>("");
+  const [eventEraColor, setEventEraColor] = useState<string>("");
+  const [eventCoverUrl, setEventCoverUrl] = useState<string | null>(null);
+  const [eventCalYear, setEventCalYear] = useState<string>("");
+  const [eventCalMonth, setEventCalMonth] = useState<string>("");
+  const [eventCalDay, setEventCalDay] = useState<string>("");
   const [savingEvent, setSavingEvent] = useState(false);
 
   const [secretTarget, setSecretTarget] = useState<{
@@ -361,13 +395,13 @@ export function DiaryHub() {
     }
   };
 
-  const openCreateEvent = () => {
+  const openCreateEvent = (prefillDate?: { year: number; monthIndex: number; day: number; label: string }) => {
     const nextOrder =
       events.length > 0 ? Math.max(...events.map((ev) => ev.orderIndex)) + 10 : 10;
     setEditingEvent(null);
     setEventEra(allEras[0] ?? "Era Atual");
     setEventOrderIndex(nextOrder);
-    setEventInGameDate("");
+    setEventInGameDate(prefillDate?.label ?? "");
     setEventTitle("");
     setEventType("milestone");
     setEventSummary("");
@@ -375,6 +409,12 @@ export function DiaryHub() {
     setEventFactionIds([]);
     setEventLocationIds([]);
     setEventVisible(true);
+    setEventEndOrderIndex("");
+    setEventEraColor("");
+    setEventCoverUrl(null);
+    setEventCalYear(prefillDate ? String(prefillDate.year) : "");
+    setEventCalMonth(prefillDate ? String(prefillDate.monthIndex) : "");
+    setEventCalDay(prefillDate ? String(prefillDate.day) : "");
     setEventEditorOpen(true);
   };
 
@@ -390,6 +430,12 @@ export function DiaryHub() {
     setEventFactionIds(ev.linkedFactionIds ?? []);
     setEventLocationIds(ev.linkedLocationIds ?? []);
     setEventVisible(ev.isVisible);
+    setEventEndOrderIndex(typeof ev.endOrderIndex === "number" ? String(ev.endOrderIndex) : "");
+    setEventEraColor(ev.eraColor ?? "");
+    setEventCoverUrl(ev.coverUrl ?? null);
+    setEventCalYear(typeof ev.calendarYear === "number" ? String(ev.calendarYear) : "");
+    setEventCalMonth(typeof ev.calendarMonth === "number" ? String(ev.calendarMonth) : "");
+    setEventCalDay(typeof ev.calendarDay === "number" ? String(ev.calendarDay) : "");
     setEventEditorOpen(true);
   };
 
@@ -398,9 +444,19 @@ export function DiaryHub() {
     if (!isStoryteller) return;
     setSavingEvent(true);
     try {
+      const parsedEnd = eventEndOrderIndex.trim() ? Number(eventEndOrderIndex) : null;
+      const parsedYear = eventCalYear.trim() ? Number(eventCalYear) : null;
+      const parsedMonth = eventCalMonth.trim() ? Number(eventCalMonth) : null;
+      const parsedDay = eventCalDay.trim() ? Number(eventCalDay) : null;
       const payload = {
         era: eventEra,
         orderIndex: eventOrderIndex,
+        endOrderIndex: parsedEnd !== null && Number.isFinite(parsedEnd) ? Math.max(eventOrderIndex, parsedEnd) : null,
+        eraColor: eventEraColor.trim() || null,
+        coverUrl: eventCoverUrl,
+        calendarYear: parsedYear !== null && Number.isFinite(parsedYear) ? parsedYear : null,
+        calendarMonth: parsedMonth !== null && Number.isFinite(parsedMonth) ? parsedMonth : null,
+        calendarDay: parsedDay !== null && Number.isFinite(parsedDay) ? parsedDay : null,
         inGameDate: eventInGameDate,
         title: eventTitle,
         eventType,
@@ -456,26 +512,80 @@ export function DiaryHub() {
 
   let lastRenderedEra = "";
 
-  const navigation = (
-    <nav aria-label="Seções do Diário" className="flex flex-wrap gap-2">
-      {([["timeline", "Timeline & Sessões"], ["moments", "Mural de Momentos"]] as const).map(([id, label]) => (
+  const activeView = standaloneView ?? view;
+  const isImmersiveView =
+    activeView === "horizontal" || activeView === "calendar" || activeView === "book";
+
+  const quickActions = (
+    <>
+      {latestRecap ? (
         <button
-          key={id}
           type="button"
-          aria-pressed={view === id}
-          onClick={() => setView(id)}
-          className={cn(
-            "btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-xs font-semibold",
-            view === id && "border-[var(--accent)] text-[var(--accent-muted)]",
-          )}
+          onClick={() => setRecapOpen(true)}
+          className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
         >
-          {label}
+          <Play className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+          Recap
         </button>
-      ))}
-    </nav>
+      ) : null}
+      {isStoryteller ? (
+        <>
+          <button
+            type="button"
+            onClick={() => openCreateEvent()}
+            className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+          >
+            <Clock className="h-3.5 w-3.5 text-amber-400" />
+            Novo Evento
+          </button>
+          <button
+            type="button"
+            onClick={openCreateSession}
+            className="btn-accent inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Nova Sessão
+          </button>
+        </>
+      ) : null}
+    </>
   );
 
-  if (view === "moments") {
+  const quickLinks = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Link
+        href={`/c/${campaign.id}/calendar`}
+        className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+      >
+        <Calendar className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+        Calendário
+      </Link>
+      <Link
+        href={`/c/${campaign.id}/book`}
+        className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+      >
+        <BookOpen className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+        Livro / Grimório
+      </Link>
+      {isImmersiveView ? quickActions : null}
+    </div>
+  );
+
+  const navigation = standaloneView ? null : (
+    <VvdTabBar
+      ariaLabel="Seções do Diário"
+      activeId={view}
+      onChange={setView}
+      rightSlot={quickLinks}
+      tabs={[
+        { id: "timeline", label: "Trilha", icon: <FileText className="h-3.5 w-3.5" /> },
+        { id: "horizontal", label: "Linha do Tempo", icon: <Clock className="h-3.5 w-3.5" /> },
+        { id: "moments", label: "Mural de Momentos", icon: <Sparkles className="h-3.5 w-3.5" /> },
+      ]}
+    />
+  );
+
+  if (activeView === "moments") {
     return (
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6">
         {navigation}
@@ -485,56 +595,138 @@ export function DiaryHub() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+    <div
+      className={cn(
+        "mx-auto space-y-4 px-4 py-5 pb-24 sm:px-6",
+        isImmersiveView ? "max-w-[1440px]" : "max-w-5xl space-y-6 py-6"
+      )}
+    >
       {navigation}
       {events.length === eventLimit && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>}
-      <CampaignHero
-        fieldCover="diary"
-        title="Timeline & Sessões"
-        epigraph="Cronologia in-game por eras, eventos marcantes, resumos e pistas da campanha."
-        icon={<BookOpen className="h-7 w-7" strokeWidth={1.5} />}
-        stats={[
-          { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões" },
-          { value: events.length, label: events.length === 1 ? "Evento" : "Eventos" },
-        ]}
-        actions={
-          <>
-            {latestRecap ? (
-              <button
-                type="button"
-                onClick={() => setRecapOpen(true)}
-                className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <Play className="h-3.5 w-3.5 text-[var(--hub-accent,var(--accent))]" />
-                Recap da Última Sessão
-              </button>
-            ) : null}
-            {isStoryteller ? (
-              <>
+      {!isImmersiveView ? (
+        <CampaignHero
+          fieldCover="diary"
+          title="Timeline & Sessões"
+          epigraph="Cronologia in-game por eras, eventos marcantes, resumos e pistas da campanha."
+          icon={<BookOpen className="h-7 w-7" strokeWidth={1.5} />}
+          stats={[
+            { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões" },
+            { value: events.length, label: events.length === 1 ? "Evento" : "Eventos" },
+          ]}
+          actions={
+            <>
+              {latestRecap ? (
                 <button
                   type="button"
-                  onClick={openCreateEvent}
-                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+                  onClick={() => setRecapOpen(true)}
+                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
                 >
-                  <Clock className="h-4 w-4 text-amber-400" />
-                  Novo Evento In-Game
+                  <Play className="h-3.5 w-3.5 text-[var(--hub-accent,var(--accent))]" />
+                  Recap da Última Sessão
                 </button>
-                <button
-                  type="button"
-                  onClick={openCreateSession}
-                  className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-                >
-                  <Plus className="h-4 w-4" />
-                  Nova Sessão
-                </button>
-              </>
-            ) : null}
-          </>
-        }
-      />
+              ) : null}
+              {isStoryteller ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openCreateEvent()}
+                    className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+                  >
+                    <Clock className="h-4 w-4 text-amber-400" />
+                    Novo Evento In-Game
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openCreateSession}
+                    className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Nova Sessão
+                  </button>
+                </>
+              ) : null}
+            </>
+          }
+        />
+      ) : null}
 
-      {/* Filters & Facets */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
+      {activeView === "horizontal" ? (
+        <VvdStageFrame
+          title="Linha do Tempo Horizontal"
+          subtitle="Arraste na horizontal, dê zoom e clique nos marcos para abrir os detalhes."
+          icon={<Clock className="h-4 w-4" />}
+        >
+          <HorizontalTimelineCanvas
+            campaignId={campaign.id}
+            sessions={sessions}
+            events={events}
+            npcs={npcs}
+            factions={factions}
+            locations={locations}
+            worldCalendar={worldCalendar}
+            isStoryteller={isStoryteller}
+            onCreateEvent={() => openCreateEvent()}
+            onEditEvent={openEditEvent}
+            onDeleteEvent={(ev) => {
+              void deleteTimelineEvent(campaign.id, ev.id);
+            }}
+            onToggleEventVisibility={(ev) => {
+              void updateTimelineEvent(campaign.id, ev.id, { isVisible: !ev.isVisible });
+            }}
+            onEditSession={openEditSession}
+          />
+        </VvdStageFrame>
+      ) : null}
+
+      {activeView === "calendar" ? (
+        <VvdStageFrame
+          title={worldCalendar.name || "Calendário do Mundo"}
+          subtitle="Fases lunares, meses customizados e eventos in-game."
+          icon={<Calendar className="h-4 w-4" />}
+          actions={isStoryteller ? (
+            <button
+              type="button"
+              onClick={() => openCreateEvent()}
+              className="btn-accent inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Novo Evento
+            </button>
+          ) : undefined}
+        >
+          <WorldCalendarPanel
+            campaignId={campaign.id}
+            system={campaign.system}
+            calendar={worldCalendar}
+            events={events}
+            isStoryteller={isStoryteller}
+            onCreateEventForDate={(date) => openCreateEvent(date)}
+            onSelectEvent={(ev) => openEditEvent(ev)}
+          />
+        </VvdStageFrame>
+      ) : null}
+
+      {activeView === "book" ? (
+        <VvdStageFrame
+          title={`Grimório · ${campaign.name}`}
+          subtitle="Leitura em livro de 2 páginas, anotações com caneta e ficha lateral."
+          icon={<BookOpen className="h-4 w-4" />}
+        >
+          <LoreJournalBook
+            sessions={sessions}
+            events={events}
+            npcs={npcs}
+            factions={factions}
+            locations={locations}
+            isStoryteller={isStoryteller}
+          />
+        </VvdStageFrame>
+      ) : null}
+
+      {activeView === "timeline" ? (
+        <>
+          {/* Filters & Facets */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
@@ -1036,6 +1228,8 @@ export function DiaryHub() {
         </div>
         </>
       )}
+        </>
+      ) : null}
 
       {/* Session Editor Modal */}
       {sessionEditorOpen ? (
@@ -1366,6 +1560,90 @@ export function DiaryHub() {
             />
             Visível aos jogadores
           </label>
+
+          <details className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
+            <summary className="text-xs font-semibold text-[var(--text-secondary)]">
+              Visual, Duração &amp; Calendário do Mundo (opcional)
+            </summary>
+            <div className="mt-3 space-y-3">
+              <ImageUpload
+                label="Arte de capa do marco"
+                value={eventCoverUrl}
+                onChange={setEventCoverUrl}
+                aspect={16 / 9}
+              />
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">
+                    Ordem Final (opcional, para eras longas)
+                  </label>
+                  <input
+                    type="number"
+                    min={eventOrderIndex}
+                    max={100000}
+                    value={eventEndOrderIndex}
+                    onChange={(e) => setEventEndOrderIndex(e.target.value)}
+                    placeholder={`>= ${eventOrderIndex}`}
+                    className="input-dark font-mono-num w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">
+                    Cor da Era (hex opcional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={32}
+                    value={eventEraColor}
+                    onChange={(e) => setEventEraColor(e.target.value)}
+                    placeholder="Padrão automático do tema"
+                    className="input-dark font-mono-num w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">Ano (Calendário)</label>
+                  <input
+                    type="number"
+                    value={eventCalYear}
+                    onChange={(e) => setEventCalYear(e.target.value)}
+                    placeholder={String(worldCalendar.currentYear)}
+                    className="input-dark font-mono-num w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">Mês</label>
+                  <select
+                    value={eventCalMonth}
+                    onChange={(e) => setEventCalMonth(e.target.value)}
+                    className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
+                  >
+                    <option value="">Sem mês fixo</option>
+                    {worldCalendar.months.map((m, idx) => (
+                      <option key={`${m.name}-${idx}`} value={String(idx)}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">Dia</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={eventCalDay}
+                    onChange={(e) => setEventCalDay(e.target.value)}
+                    placeholder="1"
+                    className="input-dark font-mono-num w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          </details>
         </form>
         </Modal>
       ) : null}

@@ -43,6 +43,8 @@ rules_version = '2';
 //   - ecdiseCaseUrl: string | null (optional, max 1000 chars)
 //   - allowPlayerHomebrew: bool (optional)
 //   - genericPresets: list (optional, max 10 items)
+//   - journalCover: map | null (optional, { material, color, trimColor, title, subtitle, clasp })
+//   - publicShareSlug: string | null (optional, matches ^[a-z0-9-]{4,64}$)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -430,6 +432,28 @@ rules_version = '2';
 //   - createdAt: timestamp | string (required, immutable on update)
 //   - updatedAt: timestamp | string (required)
 //
+// Subcollection: campaigns/{campaignId}/canvasBoards
+// Document ID: {boardId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - title: string (required, 1..120 chars)
+//   - isVisible: bool (required)
+//   - items: list (required, max 80 items)
+//   - edges: list (required, max 120 items)
+//   - createdBy: string (required, 1..128 chars, immutable on update)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: publicChronicles (root-level sanitized public portal)
+// Document ID: {shareSlug} (matches ^[a-z0-9-]{4,64}$)
+// Fields:
+//   - shareSlug: string (required, must match {shareSlug}, immutable on update)
+//   - campaignId: string (required, 1..128 chars, immutable on update)
+//   - publishedBy: string (required, must equal request.auth.uid)
+//   - publishedAt: timestamp (required, must equal request.time)
+//   - cover: map | null (optional)
+//   - chronicle: map (required)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -523,6 +547,11 @@ service cloud.firestore {
       return isPrimaryStoryteller(campaignId) || isCoStoryteller(campaignId);
     }
 
+    function campaignIsWritable(campaignId) {
+      return exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+        get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('archived', false) != true;
+    }
+
     function isPlayerCartographyOnly(campaignId) {
       return exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
         get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('playerCartographyMode', false) == true;
@@ -579,6 +608,9 @@ service cloud.firestore {
         'allowPlayerHomebrew',
         'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
         'playerCartographyMode',
+        'worldCalendar',
+        'journalCover',
+        'publicShareSlug',
         'createdAt',
         'updatedAt'
       ];
@@ -621,6 +653,30 @@ service cloud.firestore {
         (!('etmosProezas' in data) || (data.system == 'etmos' && data.etmosProezas is bool)) &&
         (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
         (!('playerCartographyMode' in data) || data.playerCartographyMode is bool) &&
+        (!('worldCalendar' in data) || data.worldCalendar == null || (
+          data.worldCalendar is map &&
+          data.worldCalendar.keys().hasOnly(['name', 'currentYear', 'currentMonth', 'currentDay', 'weekDays', 'months', 'eras', 'moonCycleDays', 'moonName']) &&
+          isValidString(data.worldCalendar.name, 1, 100) &&
+          isValidIntRange(data.worldCalendar.currentYear, -100000, 100000) &&
+          isValidIntRange(data.worldCalendar.currentMonth, 0, 50) &&
+          isValidIntRange(data.worldCalendar.currentDay, 1, 100) &&
+          data.worldCalendar.weekDays is list && data.worldCalendar.weekDays.size() >= 1 && data.worldCalendar.weekDays.size() <= 14 &&
+          data.worldCalendar.months is list && data.worldCalendar.months.size() >= 1 && data.worldCalendar.months.size() <= 24 &&
+          data.worldCalendar.eras is list && data.worldCalendar.eras.size() <= 20 &&
+          (!('moonCycleDays' in data.worldCalendar) || data.worldCalendar.moonCycleDays == null || isValidIntRange(data.worldCalendar.moonCycleDays, 1, 365)) &&
+          (!('moonName' in data.worldCalendar) || isValidString(data.worldCalendar.moonName, 0, 60))
+        )) &&
+        (!('journalCover' in data) || data.journalCover == null || (
+          data.journalCover is map &&
+          data.journalCover.keys().hasOnly(['material', 'color', 'trimColor', 'title', 'subtitle', 'clasp']) &&
+          data.journalCover.material in ['leather', 'linen', 'manila', 'parchment', 'zine'] &&
+          data.journalCover.clasp in ['none', 'brass', 'wax', 'tape'] &&
+          isValidString(data.journalCover.color, 0, 32) &&
+          isValidString(data.journalCover.trimColor, 0, 32) &&
+          isValidString(data.journalCover.title, 0, 120) &&
+          isValidString(data.journalCover.subtitle, 0, 180)
+        )) &&
+        (!('publicShareSlug' in data) || data.publicShareSlug == null || (data.publicShareSlug is string && data.publicShareSlug.matches('^[a-z0-9-]{4,64}$'))) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1171,13 +1227,19 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject'])) &&
+      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay'])) &&
         (!('evidenceObject' in data) || isValidString(data.evidenceObject,0,160)) &&
         hasRequiredFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.era, 1, 100) &&
         isValidIntRange(data.orderIndex, 0, 100000) &&
+        (!('coverUrl' in data) || data.coverUrl == null || isValidString(data.coverUrl, 0, 1500)) &&
+        (!('endOrderIndex' in data) || data.endOrderIndex == null || (isValidIntRange(data.endOrderIndex, 0, 100000) && data.endOrderIndex >= data.orderIndex)) &&
+        (!('eraColor' in data) || data.eraColor == null || isValidString(data.eraColor, 0, 32)) &&
+        (!('calendarYear' in data) || data.calendarYear == null || isValidIntRange(data.calendarYear, -100000, 100000)) &&
+        (!('calendarMonth' in data) || data.calendarMonth == null || isValidIntRange(data.calendarMonth, 0, 50)) &&
+        (!('calendarDay' in data) || data.calendarDay == null || isValidIntRange(data.calendarDay, 1, 100)) &&
         isValidString(data.inGameDate, 0, 120) &&
         isValidString(data.title, 1, 160) &&
         data.eventType is string &&
@@ -1525,6 +1587,8 @@ service cloud.firestore {
         'displayMode',
         'certainty',
         'resourceStatus',
+        'ambientAudioUrl',
+        'ambientAudioLabel',
         'createdAt',
         'updatedAt'
       ];
@@ -1570,6 +1634,8 @@ service cloud.firestore {
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
         (!('resourceStatus' in data) || (data.resourceStatus is string && data.resourceStatus in ['intact', 'partial', 'depleted'])) &&
+        (!('ambientAudioUrl' in data) || data.ambientAudioUrl == null || isValidString(data.ambientAudioUrl, 0, 1500)) &&
+        (!('ambientAudioLabel' in data) || data.ambientAudioLabel == null || isValidString(data.ambientAudioLabel, 0, 80)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1595,6 +1661,8 @@ service cloud.firestore {
         'maxZoom',
         'displayMode',
         'certainty',
+        'ambientAudioUrl',
+        'ambientAudioLabel',
         'createdAt',
         'updatedAt'
       ];
@@ -1634,6 +1702,8 @@ service cloud.firestore {
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
+        (!('ambientAudioUrl' in data) || data.ambientAudioUrl == null || isValidString(data.ambientAudioUrl, 0, 1500)) &&
+        (!('ambientAudioLabel' in data) || data.ambientAudioLabel == null || isValidString(data.ambientAudioLabel, 0, 80)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1657,6 +1727,8 @@ service cloud.firestore {
         'maxZoom',
         'displayMode',
         'certainty',
+        'travelMode',
+        'terrainFactor',
         'createdAt',
         'updatedAt'
       ];
@@ -1697,6 +1769,8 @@ service cloud.firestore {
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
+        (!('travelMode' in data) || data.travelMode == null || (data.travelMode is string && data.travelMode in ['walk', 'stealth', 'horse', 'car', 'boat'])) &&
+        (!('terrainFactor' in data) || data.terrainFactor == null || (data.terrainFactor is number && data.terrainFactor >= 0.25 && data.terrainFactor <= 4.0)) &&
         (!isRefugeMapDocument(data) || (data.isVisible == true)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -1969,6 +2043,32 @@ service cloud.firestore {
         (data.updatedAt is timestamp || isValidString(data.updatedAt, 1, 64));
     }
 
+    function isValidCanvasBoard(data, expectedCampaignId) {
+      let fields = [
+        'campaignId',
+        'title',
+        'isVisible',
+        'items',
+        'edges',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.title, 1, 120) &&
+        data.isVisible is bool &&
+        data.items is list &&
+        data.items.size() <= 80 &&
+        data.edges is list &&
+        data.edges.size() <= 120 &&
+        isValidString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -2102,6 +2202,9 @@ service cloud.firestore {
               'allowPlayerHomebrew',
               'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
               'playerCartographyMode',
+              'worldCalendar',
+              'journalCover',
+              'publicShareSlug',
               'updatedAt'
             ])
           ) ||
@@ -2119,6 +2222,9 @@ service cloud.firestore {
               'wallpaperBlur',
               'ecdiseCaseUrl',
               'playerCartographyMode',
+              'worldCalendar',
+              'journalCover',
+              'publicShareSlug',
               'updatedAt'
             ])
           ) ||
@@ -3311,6 +3417,90 @@ service cloud.firestore {
 
         allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
+
+      // 26. Canvas Boards (VVD Fase 4)
+      match /canvasBoards/{boardId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if canWriteCampaign() &&
+          isStoryteller(campaignId) &&
+          isValidCanvasBoard(request.resource.data, campaignId);
+
+        allow update: if canWriteCampaign() &&
+          isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
+          isValidCanvasBoard(request.resource.data, campaignId);
+
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
+      // 27. Journal Annotations (Livro de Lore & Anotacoes de Tinta - Fase 5)
+      match /journalAnnotations/{pageKey} {
+        function isValidJournalAnnotation(data) {
+          let fields = ['campaignId', 'pageKey', 'strokes', 'updatedBy', 'updatedAt'];
+          return hasOnlyAllowedFields(data, fields) &&
+            hasRequiredFields(data, fields) &&
+            data.campaignId is string &&
+            data.campaignId == campaignId &&
+            data.pageKey is string &&
+            data.pageKey == pageKey &&
+            isValidString(pageKey, 1, 96) &&
+            data.strokes is list &&
+            data.strokes.size() <= 120 &&
+            isValidString(data.updatedBy, 1, 128) &&
+            data.updatedBy == request.auth.uid &&
+            data.updatedAt == request.time;
+        }
+
+        allow read: if isCampaignMember(campaignId);
+
+        allow create: if canWriteCampaign() &&
+          isCampaignMember(campaignId) &&
+          isValidJournalAnnotation(request.resource.data);
+
+        allow update: if canWriteCampaign() &&
+          isCampaignMember(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'pageKey']) &&
+          isValidJournalAnnotation(request.resource.data);
+
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+    }
+
+    // 28. Public Chronicles (Portal Publico somente-leitura - Fase 6)
+    match /publicChronicles/{shareSlug} {
+      function isValidPublicChronicle(data) {
+        let allowed = ['shareSlug', 'campaignId', 'publishedBy', 'publishedAt', 'cover', 'chronicle'];
+        let required = ['shareSlug', 'campaignId', 'publishedBy', 'publishedAt', 'chronicle'];
+        return shareSlug.matches('^[a-z0-9-]{4,64}$') &&
+          hasOnlyAllowedFields(data, allowed) &&
+          hasRequiredFields(data, required) &&
+          data.shareSlug is string &&
+          data.shareSlug == shareSlug &&
+          isValidString(data.campaignId, 1, 128) &&
+          data.publishedBy is string &&
+          data.publishedBy == request.auth.uid &&
+          data.publishedAt == request.time &&
+          data.chronicle is map &&
+          (!('cover' in data) || data.cover == null || data.cover is map);
+      }
+
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidPublicChronicle(request.resource.data) &&
+        isStoryteller(request.resource.data.campaignId) &&
+        campaignIsWritable(request.resource.data.campaignId);
+
+      allow update: if isAuthenticated() &&
+        isValidPublicChronicle(request.resource.data) &&
+        areImmutableFieldsUnchanged(['shareSlug', 'campaignId']) &&
+        isStoryteller(resource.data.campaignId) &&
+        campaignIsWritable(resource.data.campaignId);
+
+      allow delete: if isAuthenticated() &&
+        isStoryteller(resource.data.campaignId);
     }
 
     // 22. Default deny all other paths

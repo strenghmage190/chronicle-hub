@@ -16,12 +16,33 @@ import type { TimelineEvent, TimelineEventType } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
 
+function sanitizeOptionalImageUrl(url: string | null | undefined): string | null | undefined {
+  if (url === undefined) return undefined;
+  if (url === null) return null;
+  const trimmed = url.trim().slice(0, 1500);
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/images/") || trimmed.startsWith("https://")) return trimmed;
+  return null;
+}
+
+function sanitizeOptionalInt(value: number | null | undefined, min: number, max: number): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || !Number.isFinite(value)) return null;
+  return Math.max(min, Math.min(max, Math.trunc(value)));
+}
+
 export async function createTimelineEvent(
   campaignId: string,
   input: {
     evidenceObject?:string;
     era: string;
     orderIndex: number;
+    endOrderIndex?: number | null;
+    eraColor?: string | null;
+    coverUrl?: string | null;
+    calendarYear?: number | null;
+    calendarMonth?: number | null;
+    calendarDay?: number | null;
     inGameDate: string;
     title: string;
     eventType: TimelineEventType;
@@ -33,11 +54,26 @@ export async function createTimelineEvent(
   }
 ): Promise<string> {
   const db = requireFirebaseDb();
+  const orderIndex = Math.max(0, Math.min(100000, Math.trunc(input.orderIndex)));
+  const cleanEnd = sanitizeOptionalInt(input.endOrderIndex, orderIndex, 100000);
+  const cleanCover = sanitizeOptionalImageUrl(input.coverUrl);
+  const cleanEraColor =
+    input.eraColor === undefined ? undefined : input.eraColor?.trim().slice(0, 32) || null;
+  const cleanCalYear = sanitizeOptionalInt(input.calendarYear, -100000, 100000);
+  const cleanCalMonth = sanitizeOptionalInt(input.calendarMonth, 0, 50);
+  const cleanCalDay = sanitizeOptionalInt(input.calendarDay, 1, 100);
+
   const ref = await addDoc(collection(db, "campaigns", campaignId, "timelineEvents"), {
     campaignId,
     ...(input.evidenceObject && {evidenceObject:input.evidenceObject.trim().slice(0,160)}),
     era: (input.era.trim() || "Era Atual").slice(0, 100),
-    orderIndex: Math.max(0, Math.min(100000, Math.trunc(input.orderIndex))),
+    orderIndex,
+    ...(cleanEnd !== undefined && { endOrderIndex: cleanEnd }),
+    ...(cleanEraColor !== undefined && { eraColor: cleanEraColor }),
+    ...(cleanCover !== undefined && { coverUrl: cleanCover }),
+    ...(cleanCalYear !== undefined && { calendarYear: cleanCalYear }),
+    ...(cleanCalMonth !== undefined && { calendarMonth: cleanCalMonth }),
+    ...(cleanCalDay !== undefined && { calendarDay: cleanCalDay }),
     inGameDate: input.inGameDate.trim().slice(0, 120),
     title: input.title.trim().slice(0, 160),
     eventType: input.eventType,
@@ -61,6 +97,12 @@ export async function updateTimelineEvent(
       | "evidenceObject"
       | "era"
       | "orderIndex"
+      | "endOrderIndex"
+      | "eraColor"
+      | "coverUrl"
+      | "calendarYear"
+      | "calendarMonth"
+      | "calendarDay"
       | "inGameDate"
       | "title"
       | "eventType"
@@ -73,8 +115,46 @@ export async function updateTimelineEvent(
   >
 ): Promise<void> {
   const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.evidenceObject !== undefined) {
+    sanitized.evidenceObject = patch.evidenceObject.trim().slice(0, 160);
+  }
+  if (patch.era !== undefined) {
+    sanitized.era = (patch.era.trim() || "Era Atual").slice(0, 100);
+  }
+  if (patch.orderIndex !== undefined) {
+    sanitized.orderIndex = Math.max(0, Math.min(100000, Math.trunc(patch.orderIndex)));
+  }
+  if (patch.endOrderIndex !== undefined) {
+    const baseOrder = typeof sanitized.orderIndex === "number" ? sanitized.orderIndex : 0;
+    sanitized.endOrderIndex = sanitizeOptionalInt(patch.endOrderIndex, baseOrder, 100000);
+  }
+  if (patch.eraColor !== undefined) {
+    sanitized.eraColor = patch.eraColor?.trim().slice(0, 32) || null;
+  }
+  if (patch.coverUrl !== undefined) {
+    sanitized.coverUrl = sanitizeOptionalImageUrl(patch.coverUrl);
+  }
+  if (patch.calendarYear !== undefined) {
+    sanitized.calendarYear = sanitizeOptionalInt(patch.calendarYear, -100000, 100000);
+  }
+  if (patch.calendarMonth !== undefined) {
+    sanitized.calendarMonth = sanitizeOptionalInt(patch.calendarMonth, 0, 50);
+  }
+  if (patch.calendarDay !== undefined) {
+    sanitized.calendarDay = sanitizeOptionalInt(patch.calendarDay, 1, 100);
+  }
+  if (patch.inGameDate !== undefined) sanitized.inGameDate = patch.inGameDate.trim().slice(0, 120);
+  if (patch.title !== undefined) sanitized.title = patch.title.trim().slice(0, 160);
+  if (patch.eventType !== undefined) sanitized.eventType = patch.eventType;
+  if (patch.summary !== undefined) sanitized.summary = patch.summary.trim().slice(0, 10000);
+  if (patch.linkedNpcIds !== undefined) sanitized.linkedNpcIds = patch.linkedNpcIds.slice(0, 30);
+  if (patch.linkedLocationIds !== undefined) sanitized.linkedLocationIds = patch.linkedLocationIds.slice(0, 30);
+  if (patch.linkedFactionIds !== undefined) sanitized.linkedFactionIds = patch.linkedFactionIds.slice(0, 30);
+  if (patch.isVisible !== undefined) sanitized.isVisible = patch.isVisible;
+
   await updateDoc(doc(db, "campaigns", campaignId, "timelineEvents", eventId), {
-    ...patch,
+    ...sanitized,
     updatedAt: serverTimestamp(),
   });
 }

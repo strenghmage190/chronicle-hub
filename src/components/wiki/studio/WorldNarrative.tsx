@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { templatesFor } from "./worldTemplates";
 import { MentionText } from "../MentionText";
 import dynamic from "next/dynamic";
 import { EntityGallery } from "./EntityGallery";
 import type { Article, Kind } from "./worldData";
 import type { WikiMentionTarget } from "@/lib/wiki/mentions";
+import { extractVariantsFromText } from "@/lib/wiki/wikiBlocks";
 import { getSystemWikiLabels } from "@/lib/systems/catalog";
 import type { CampaignSystem } from "@/lib/systems/types";
+import { cn } from "@/lib/utils";
 
 type NarrativeKey = "publicBio" | "appearance" | "personality" | "motivations" | "description" | "atmosphere" | "rules" | "hooks" | "philosophy";
 type Section = [NarrativeKey, string, number, string?];
@@ -14,11 +16,31 @@ const RichWikiEditor = dynamic(() => import("./RichWikiEditor").then(m => m.Rich
   loading: () => <div className="min-h-24" aria-busy="true" />,
 });
 
-export function WorldNarrative({ article, kind, edit, change, targets, system, spotlight }: {
-  article: Article; kind: Kind; edit: boolean; gm: boolean; change: (p: Partial<Article>) => void;
-  targets: WikiMentionTarget[]; system: CampaignSystem; spotlight?: (url: string, caption: string) => void;
+export function WorldNarrative({
+  article,
+  kind,
+  edit,
+  gm,
+  change,
+  targets,
+  system,
+  spotlight,
+  latestPublishedSession = 0,
+  screenShareMode = false,
+}: {
+  article: Article;
+  kind: Kind;
+  edit: boolean;
+  gm: boolean;
+  change: (p: Partial<Article>) => void;
+  targets: WikiMentionTarget[];
+  system: CampaignSystem;
+  spotlight?: (url: string, caption: string) => void;
+  latestPublishedSession?: number;
+  screenShareMode?: boolean;
 }) {
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [activeVariantId, setActiveVariantId] = useState<string>("main");
   const preset = templatesFor(system, kind).find(t => t.tags.some(tag => article.tags?.includes(tag)));
   const sections: Record<Kind, Section[]> = {
     npc: [["publicBio","Biografia pública",25000],["appearance","Aparência física",5000],
@@ -28,19 +50,69 @@ export function WorldNarrative({ article, kind, edit, change, targets, system, s
       ["rules",getSystemWikiLabels(system).locationRulesLabel,3000],["hooks","Ganchos e rumores",5000]],
     faction: [["philosophy","Filosofia e história",25000]],
   };
+
+  const primaryKey: NarrativeKey =
+    kind === "npc" ? "publicBio" : kind === "location" ? "description" : "philosophy";
+  const primaryParsed = useMemo(
+    () => extractVariantsFromText(article[primaryKey] ?? ""),
+    [article, primaryKey]
+  );
+
   return <div className="min-w-0 space-y-5">
     {!edit && kind === "npc" && article.quote?.trim() && (
       <blockquote className="rounded-xl border-l-2 border-[var(--accent)] bg-[var(--bg-raised)]/40 px-4 py-3 text-sm italic text-[var(--text-secondary)]">
         “{article.quote.trim()}”
       </blockquote>
     )}
+    {!edit && primaryParsed.variants.length > 0 ? (
+      <div className="vvd-variant-tabs" role="tablist" aria-label="Variantes do registro">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeVariantId === "main"}
+          onClick={() => setActiveVariantId("main")}
+          className={cn(
+            "min-h-[36px] rounded-[var(--vvd-radius-sm)] border px-3 text-xs font-semibold transition",
+            activeVariantId === "main"
+              ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+              : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] text-[var(--text-secondary)]"
+          )}
+        >
+          Principal
+        </button>
+        {primaryParsed.variants.map((variant) => (
+          <button
+            key={variant.id}
+            type="button"
+            role="tab"
+            aria-selected={activeVariantId === variant.id}
+            onClick={() => setActiveVariantId(variant.id)}
+            className={cn(
+              "min-h-[36px] rounded-[var(--vvd-radius-sm)] border px-3 text-xs font-semibold transition",
+              activeVariantId === variant.id
+                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] text-[var(--text-secondary)]"
+            )}
+          >
+            {variant.name}
+          </button>
+        ))}
+      </div>
+    ) : null}
     {sections[kind].map(([key,label,maxLength,placeholder],i) => {
-    const text = article[key] ?? "";
+    const rawText = article[key] ?? "";
+    const text =
+      !edit && key === primaryKey && primaryParsed.variants.length > 0
+        ? activeVariantId === "main"
+          ? primaryParsed.baseText
+          : primaryParsed.variants.find((v) => v.id === activeVariantId)?.content ??
+            primaryParsed.baseText
+        : rawText;
     if (!text && !edit) return null;
     if (edit && i && !text && !expanded.includes(key) && !preset?.sections.includes(key)) return <button type="button" key={key} className="studio-add" onClick={()=>setExpanded(v=>[...v,key])}>+ Adicionar seção · {label}</button>;
     return <section key={key}><h3 className="studio-heading">{label}</h3>
-      {edit ? <RichWikiEditor value={text} onChange={v=>change({[key]:v})} targets={targets} maxLength={maxLength} placeholder={placeholder} /> :
-        <MentionText text={text} targets={targets} onSpotlightImage={spotlight} />}
+      {edit ? <RichWikiEditor value={rawText} onChange={v=>change({[key]:v})} targets={targets} system={system} maxLength={maxLength} placeholder={placeholder} /> :
+        <MentionText text={text} targets={targets} onSpotlightImage={spotlight} latestPublishedSession={latestPublishedSession} isStoryteller={gm} screenShareMode={screenShareMode} />}
     </section>;
   })}
     <EntityGallery images={article.gallery ?? []} editMode={edit} onChange={gallery=>change({gallery})} onSpotlightImage={spotlight}/>

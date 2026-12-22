@@ -39,7 +39,8 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: [
       "lucide-react",
-      "@xyflow/react",
+      "framer-motion",
+      "firebase/app",
       "firebase/firestore",
       "firebase/auth",
     ],

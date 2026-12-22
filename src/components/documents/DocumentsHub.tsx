@@ -5,6 +5,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Feather,
   FileDown,
   FilePlus2,
   FileText,
@@ -15,7 +16,16 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
+import { VvdTabBar } from "@/components/shared/VvdTabBar";
+
+const QuillManuscriptStudio = dynamic(
+  () => import("./QuillManuscriptStudio").then((m) => m.QuillManuscriptStudio),
+  { ssr: false }
+);
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -38,13 +48,18 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import { cn } from "@/lib/utils";
 import type { DiscoveredDocument } from "@/lib/v5/types";
 
-export function DocumentsHub() {
+export function DocumentsHub({
+  standaloneView,
+}: {
+  standaloneView?: "quill";
+} = {}) {
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
 
   const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
   const [loading, setLoading] = useState(true);
+  const [docView, setDocView] = useState<"archive" | "quill">("archive");
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string>("all");
 
@@ -267,39 +282,79 @@ export function DocumentsHub() {
     }
   };
 
-  return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <CampaignHero
-        fieldCover="documents"
-        title="Documentos Descobertos"
-        epigraph="Acervo de evidências, cartas e dossiês sincronizados com o Arquivo-Ecdise."
-        stats={stats}
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-            >
-              <FilePlus2 className="h-4 w-4" strokeWidth={1.75} />
-              Novo Documento
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setImportOpen(true);
-                setImportPreview(null);
-                setImportError(null);
-              }}
-              className="btn-ghost-glass inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-xs font-medium text-cyan-200"
-            >
-              <FileDown className="h-4 w-4 text-cyan-400" strokeWidth={1.75} />
-              Importar do Arquivo-Ecdise
-            </button>
-          </>
-        }
-      />
+  const activeDocView = standaloneView ?? docView;
 
+  return (
+    <div
+      className={cn(
+        "mx-auto space-y-5 px-4 py-5 pb-24 sm:px-6",
+        activeDocView === "quill" ? "max-w-[1440px]" : "max-w-6xl space-y-6 sm:py-7"
+      )}
+    >
+      {standaloneView ? null : (
+        <VvdTabBar
+          ariaLabel="Modos de Documentos"
+          activeId={docView}
+          onChange={setDocView}
+          rightSlot={
+            <Link
+              href={`/c/${campaign.id}/quill`}
+              className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+            >
+              <Feather className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+              Abrir Estúdio Quill
+            </Link>
+          }
+          tabs={[
+            { id: "archive", label: "Acervo de Documentos", icon: <FolderArchive className="h-3.5 w-3.5" /> },
+            { id: "quill", label: "Estúdio Quill", icon: <Feather className="h-3.5 w-3.5" /> },
+          ]}
+        />
+      )}
+
+      {activeDocView === "archive" ? (
+        <CampaignHero
+          fieldCover="documents"
+          title="Documentos Descobertos"
+          epigraph="Acervo de evidências, cartas e dossiês sincronizados com o Arquivo-Ecdise."
+          stats={stats}
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+              >
+                <FilePlus2 className="h-4 w-4" strokeWidth={1.75} />
+                Novo Documento
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportOpen(true);
+                  setImportPreview(null);
+                  setImportError(null);
+                }}
+                className="btn-ghost-glass inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-xs font-medium text-cyan-200"
+              >
+                <FileDown className="h-4 w-4 text-cyan-400" strokeWidth={1.75} />
+                Importar do Arquivo-Ecdise
+              </button>
+            </>
+          }
+        />
+      ) : null}
+
+      {activeDocView === "quill" ? (
+        <VvdStageFrame
+          title="Estúdio Editorial Quill"
+          subtitle="Escrita focada com gatilhos de trilha sonora, SFX e artefatos 3D."
+          icon={<Feather className="h-4 w-4" />}
+        >
+          <QuillManuscriptStudio documents={documents} isStoryteller={isStoryteller} />
+        </VvdStageFrame>
+      ) : (
+        <>
       {/* Filters */}
       <div className="surface-glass flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -531,6 +586,8 @@ export function DocumentsHub() {
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Create Document Modal with Fixed Footer */}

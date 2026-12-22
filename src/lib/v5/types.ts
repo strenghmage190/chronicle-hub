@@ -184,6 +184,42 @@ export interface CampaignGenericPreset {
   systemData: Record<string, unknown>;
 }
 
+export interface WorldCalendarMonth {
+  name: string;
+  days: number;
+}
+
+export interface WorldCalendarEra {
+  id: string;
+  name: string;
+  startYear: number;
+  color?: string;
+}
+
+export interface WorldCalendarConfig {
+  name: string;
+  currentYear: number;
+  currentMonth: number;
+  currentDay: number;
+  weekDays: string[];
+  months: WorldCalendarMonth[];
+  eras: WorldCalendarEra[];
+  moonCycleDays?: number | null;
+  moonName?: string;
+}
+
+export type JournalCoverMaterial = "leather" | "linen" | "manila" | "parchment" | "zine";
+export type JournalCoverClasp = "none" | "brass" | "wax" | "tape";
+
+export interface JournalCoverConfig {
+  material: JournalCoverMaterial;
+  color: string;
+  trimColor: string;
+  title: string;
+  subtitle: string;
+  clasp: JournalCoverClasp;
+}
+
 export interface Campaign {
   archived?: boolean;
   id: string;
@@ -210,6 +246,9 @@ export interface Campaign {
   etmosStudy?: boolean;
   etmosProezas?: boolean;
   genericPresets?: CampaignGenericPreset[];
+  worldCalendar?: WorldCalendarConfig | null;
+  journalCover?: JournalCoverConfig | null;
+  publicShareSlug?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -494,6 +533,12 @@ export interface TimelineEvent {
   campaignId: string;
   era: string;
   orderIndex: number;
+  endOrderIndex?: number | null;
+  eraColor?: string | null;
+  coverUrl?: string | null;
+  calendarYear?: number | null;
+  calendarMonth?: number | null;
+  calendarDay?: number | null;
   inGameDate: string;
   title: string;
   eventType: TimelineEventType;
@@ -652,6 +697,8 @@ export interface CampaignMapFog {
   updatedAt?: unknown;
 }
 
+export type MapTravelMode = "walk" | "stealth" | "horse" | "car" | "boat";
+
 export interface CampaignMapPin {
   id: string;
   campaignId: string;
@@ -676,6 +723,8 @@ export interface CampaignMapPin {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  ambientAudioUrl?: string | null;
+  ambientAudioLabel?: string | null;
   createdBy?: string | null;
   createdByName?: string;
   inGameDate?: string;
@@ -702,6 +751,8 @@ export interface CampaignMapZone {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  ambientAudioUrl?: string | null;
+  ambientAudioLabel?: string | null;
   createdBy?: string | null;
   createdByName?: string;
   createdAt?: unknown;
@@ -725,6 +776,8 @@ export interface CampaignMapRoute {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  travelMode?: MapTravelMode | null;
+  terrainFactor?: number | null;
   createdBy?: string | null;
   createdByName?: string;
   createdAt?: unknown;
@@ -919,4 +972,73 @@ export interface CampaignPlayerWhisper {
   message: string;
   readByGm: boolean;
   createdAt?: unknown;
+}
+
+export type CanvasBoardItemKind = "note" | "image" | "wiki";
+
+export interface CanvasBoardItem {
+  id: string;
+  kind: CanvasBoardItemKind;
+  title: string;
+  content: string;
+  imageUrl?: string | null;
+  entityHref?: string | null;
+  color?: string | null;
+  x: number;
+  y: number;
+  width: number;
+}
+
+export interface CanvasBoardEdge {
+  id: string;
+  fromId: string;
+  toId: string;
+  label?: string;
+}
+
+export interface CanvasBoardRecord {
+  id: string;
+  campaignId: string;
+  title: string;
+  isVisible: boolean;
+  items: CanvasBoardItem[];
+  edges: CanvasBoardEdge[];
+  createdBy: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type JournalInkTool = "pen" | "highlighter";
+
+export interface JournalInkPoint {
+  x: number;
+  y: number;
+}
+
+export interface JournalInkStroke {
+  id: string;
+  tool: JournalInkTool;
+  color: string;
+  width: number;
+  points: JournalInkPoint[];
+  authorUid: string;
+  authorName: string;
+}
+
+export interface JournalAnnotationRecord {
+  id: string;
+  campaignId: string;
+  pageKey: string;
+  strokes: JournalInkStroke[];
+  updatedBy: string;
+  updatedAt?: unknown;
+}
+
+export interface PublicChronicleRecord {
+  shareSlug: string;
+  campaignId: string;
+  publishedBy: string;
+  publishedAt?: unknown;
+  cover?: JournalCoverConfig | null;
+  chronicle: import("@/lib/export/sharedChronicle").SharedChronicle;
 }

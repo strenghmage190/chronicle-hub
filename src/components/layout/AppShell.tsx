@@ -5,8 +5,11 @@
 import {
   BookOpen,
   Building2,
+  Calendar,
   ChevronDown,
+  Clock,
   Dices,
+  Feather,
   FileSearch,
   FileText,
   FolderArchive,
@@ -34,6 +37,13 @@ import "@/components/v5/night.css";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
 import { LiveWorldBar } from "@/components/live/LiveWorldBar";
+import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
+import { WorkspaceTabsBar } from "@/components/layout/WorkspaceTabsBar";
+
+const SplitPaneHost = dynamic(
+  () => import("@/components/layout/SplitPaneHost").then((m) => m.SplitPaneHost),
+  { ssr: false }
+);
 import type { AppearancePreview } from "@/components/layout/CampaignAppearanceModal";
 import { CampaignBackdrop } from "@/components/layout/CampaignBackdrop";
 import { CampaignSwitcher } from "@/components/layout/CampaignSwitcher";
@@ -113,6 +123,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [splitOpen, setSplitOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [preview, setPreview] = useState<AppearancePreview | null>(null);
   const [openGroups, setOpenGroups] = useState<Record<GroupKey, boolean>>(DEFAULT_OPEN_GROUPS);
@@ -191,6 +202,10 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     setMobileMenuOpen(false);
     setPendingHref(null);
   }, [pathname]);
+
+  useEffect(() => {
+    setSplitOpen(false);
+  }, [campaign.id]);
 
   const handlePreviewChange = useCallback((next: AppearancePreview | null) => {
     setPreview(next);
@@ -321,6 +336,18 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             type: "link",
             href: `${base}/diary`,
             label: "Timeline & Sessões",
+            icon: Clock,
+          },
+          {
+            type: "link",
+            href: `${base}/calendar`,
+            label: "Calendário",
+            icon: Calendar,
+          },
+          {
+            type: "link",
+            href: `${base}/book`,
+            label: "Livro / Grimório",
             icon: BookOpen,
           },
         ],
@@ -335,16 +362,18 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             label: "Documentos Descobertos",
             icon: FolderArchive,
           },
-          ...(hasEcdiseLinked
-            ? [
-                {
-                  type: "link" as const,
-                  href: `${base}/board`,
-                  label: "Quadro Ecdise",
-                  icon: FileSearch,
-                },
-              ]
-            : []),
+          {
+            type: "link",
+            href: `${base}/quill`,
+            label: "Estúdio Quill",
+            icon: Feather,
+          },
+          {
+            type: "link",
+            href: `${base}/board`,
+            label: hasEcdiseLinked ? "Quadro & Ecdise" : "Quadro / Moodboard",
+            icon: FileSearch,
+          },
         ],
       },
     ];
@@ -824,6 +853,17 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               : "pb-24 md:pb-10"
         )}
       >
+        {!creating ? (
+          <WorkspaceTabsBar
+            campaignId={campaign.id}
+            userId={member.uid}
+            pathname={pathname}
+            splitOpen={splitOpen}
+            canSplit={!isMapPage}
+            onToggleSplit={() => setSplitOpen((v) => !v)}
+          />
+        ) : null}
+        <CampaignAudioBar campaignId={campaign.id} />
         {!creating && <LiveWorldBar
           key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
           campaignId={campaign.id}
@@ -834,6 +874,14 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         />}
         {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : <Fragment key="campaign-page">{children}</Fragment>}
       </main>
+      {splitOpen && !isMapPage && !creating ? (
+        <SplitPaneHost
+          campaignId={campaign.id}
+          userId={member.uid}
+          isStoryteller={isStoryteller}
+          onClose={() => setSplitOpen(false)}
+        />
+      ) : null}
 
       <div id="campaign-modal-root" className="contents" />
 

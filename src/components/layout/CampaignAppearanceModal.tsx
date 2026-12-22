@@ -1,8 +1,14 @@
 "use client";
 
-import { Check, Copy, Crown, Download, Image as ImageIcon, Palette, RefreshCw, Sliders, Trash2, Users } from "lucide-react";
+import { Check, Copy, Crown, Download, ExternalLink, Globe, Image as ImageIcon, Palette, RefreshCw, Sliders, Trash2, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { BeyondersPermissionsPanel } from "./BeyondersPermissionsPanel";
+import { BookCover3DMockup } from "@/components/shared/BookCover3DMockup";
+import {
+  publishPublicChronicle,
+  slugifyShareSlug,
+  unpublishPublicChronicle,
+} from "@/lib/firebase/publicChronicle";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
@@ -59,6 +65,10 @@ export function CampaignAppearanceModal({
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [regeneratingCode, setRegeneratingCode] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [shareSlugDraft, setShareSlugDraft] = useState(
+    campaign.publicShareSlug ?? slugifyShareSlug(campaign.name, campaign.id)
+  );
+  const [publishingPortal, setPublishingPortal] = useState(false);
   const [theme, setTheme] = useState<CampaignTheme>(
     normalizeCampaignTheme(campaign.theme)
   );
@@ -177,6 +187,74 @@ export function CampaignAppearanceModal({
       pushToast({ title: "Erro ao exportar crônica", description: formatFirebaseError(err), variant: "error" });
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportPdf = async () => {
+    setExporting(true);
+    try {
+      const { json } = await exportCampaignSnapshot(campaign, false);
+      const { buildEditorialPdfBytes } = await import("@/lib/export/editorialPdf");
+      const bytes = await buildEditorialPdfBytes(
+        json as import("@/lib/export/sharedChronicle").SharedChronicle,
+        campaign.journalCover
+      );
+      const slug = slugifyShareSlug(campaign.name, campaign.id);
+      const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slug}-editorial.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      pushToast({ title: "PDF Editorial gerado!", variant: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao gerar PDF Editorial",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handlePublishPortal = async () => {
+    if (!user?.uid || !isOwner) return;
+    setPublishingPortal(true);
+    try {
+      const nextSlug = await publishPublicChronicle(campaign, user.uid, shareSlugDraft);
+      setShareSlugDraft(nextSlug);
+      pushToast({
+        title: "Portal Público publicado!",
+        description: `/share/${nextSlug}`,
+        variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao publicar portal",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setPublishingPortal(false);
+    }
+  };
+
+  const handleUnpublishPortal = async () => {
+    if (!isOwner || !campaign.publicShareSlug) return;
+    setPublishingPortal(true);
+    try {
+      await unpublishPublicChronicle(campaign.id, campaign.publicShareSlug);
+      pushToast({ title: "Portal público revogado", variant: "info" });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao revogar portal",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setPublishingPortal(false);
     }
   };
 
@@ -664,8 +742,83 @@ export function CampaignAppearanceModal({
                   <Download className="h-3.5 w-3.5" />
                   Baixar Crônica em Markdown
                 </button>
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => void handleExportPdf()}
+                  className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Baixar PDF Editorial
+                </button>
               </div>
             </div>
+
+            {isOwner ? (
+              <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <div className="shrink-0">
+                    <BookCover3DMockup
+                      campaignName={campaign.name}
+                      system={campaign.system}
+                      cover={campaign.journalCover}
+                      compact
+                    />
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                      <Globe className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      Portal Público da Crônica (`/share/...`)
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Publica uma vitrine somente-leitura estritamente sanitizada (sem segredos ou NPCs ocultos).
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={shareSlugDraft}
+                        onChange={(e) => setShareSlugDraft(e.target.value)}
+                        placeholder="slug-da-cronica"
+                        className="min-w-[180px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                      />
+                      <button
+                        type="button"
+                        disabled={publishingPortal}
+                        onClick={() => void handlePublishPortal()}
+                        className="btn-accent rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                      >
+                        {publishingPortal
+                          ? "Publicando..."
+                          : campaign.publicShareSlug
+                            ? "Atualizar Portal"
+                            : "Publicar Portal"}
+                      </button>
+                    </div>
+                    {campaign.publicShareSlug ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <a
+                          href={`/share/${campaign.publicShareSlug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-ghost-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px]"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          Abrir /share/{campaign.publicShareSlug}
+                        </a>
+                        <button
+                          type="button"
+                          disabled={publishingPortal}
+                          onClick={() => void handleUnpublishPortal()}
+                          className="rounded-lg border border-rose-500/35 bg-rose-950/40 px-2.5 py-1 text-[11px] text-rose-300"
+                        >
+                          Revogar
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
       </form>

@@ -1,0 +1,1127 @@
+/* ==========================================================================
+   VVD Skins · Pele Camaleônica por Sistema ([data-system])
+   Tokens compartilhados para Timeline Horizontal, Calendário, Wiki Bento,
+   Widgets, Mapa Explorador, Grafo de Mundo, Moodboard, Livro 2P e Quill.
+   ========================================================================== */
+
+:root,
+[data-system="livre"] {
+  --vvd-bg: var(--bg-base);
+  --vvd-surface: var(--bg-surface);
+  --vvd-elevated: var(--bg-surface-elevated);
+  --vvd-paper: #efe8da;
+  --vvd-ink: #1a1612;
+  --vvd-ink-muted: #5a5146;
+  --vvd-border: var(--border-strong);
+  --vvd-border-subtle: var(--border);
+  --vvd-border-width: 1px;
+  --vvd-radius: var(--radius-card, 8px);
+  --vvd-radius-sm: var(--radius-control, 6px);
+  --vvd-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.72);
+  --vvd-accent: var(--accent);
+  --vvd-accent-ink: var(--accent-foreground);
+  --vvd-accent-soft: var(--accent-soft);
+  --vvd-era-1: #d4a359;
+  --vvd-era-2: #5b8fb9;
+  --vvd-era-3: #b05b5b;
+  --vvd-era-4: #6fa37f;
+  --vvd-era-5: #9a7bbd;
+  --vvd-book-cover: #2c241d;
+  --vvd-book-trim: #d4a359;
+  --vvd-paper-lines: rgba(26, 22, 18, 0.07);
+}
+
+/* Vampiro: A Máscara V5 · Cinema Noir-Punk 35mm & Jornal Envelhecido */
+[data-system="vampiro"] {
+  --vvd-bg: #0b080d;
+  --vvd-surface: #140f16;
+  --vvd-elevated: #1e1620;
+  --vvd-paper: #cfc5b2;
+  --vvd-ink: #0a080b;
+  --vvd-ink-muted: #4b423c;
+  --vvd-border: rgba(184, 29, 48, 0.42);
+  --vvd-border-subtle: rgba(207, 197, 178, 0.16);
+  --vvd-border-width: 1.5px;
+  --vvd-radius: 2px;
+  --vvd-radius-sm: 2px;
+  --vvd-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.85);
+  --vvd-accent: #9e1b32;
+  --vvd-accent-ink: #ffffff;
+  --vvd-accent-soft: rgba(158, 27, 50, 0.22);
+  --vvd-era-1: #9e1b32;
+  --vvd-era-2: #7e2c50;
+  --vvd-era-3: #3d7488;
+  --vvd-era-4: #c6994a;
+  --vvd-era-5: #8d8176;
+  --vvd-book-cover: #180d12;
+  --vvd-book-trim: #9e1b32;
+  --vvd-paper-lines: rgba(10, 8, 11, 0.08);
+}
+
+/* Vampiro: A Máscara V20 · Códice Clássico (Ouro Antigo & Esmeralda — sem carmesim V5) */
+[data-system="vampiro-v20"] {
+  --vvd-bg: #0c080a;
+  --vvd-surface: #181113;
+  --vvd-elevated: #23191c;
+  --vvd-paper: #dfd4be;
+  --vvd-ink: #1a1412;
+  --vvd-ink-muted: #5b4d42;
+  --vvd-border: rgba(212, 175, 55, 0.4);
+  --vvd-border-subtle: rgba(212, 175, 55, 0.16);
+  --vvd-border-width: 1px;
+  --vvd-radius: 3px;
+  --vvd-radius-sm: 2px;
+  --vvd-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.86);
+  --vvd-accent: #d4af37;
+  --vvd-accent-ink: #140f0a;
+  --vvd-accent-soft: rgba(212, 175, 55, 0.18);
+  --vvd-era-1: #d4af37;
+  --vvd-era-2: #2d5a4c;
+  --vvd-era-3: #a67c46;
+  --vvd-era-4: #5e6b78;
+  --vvd-era-5: #7d3c47;
+  --vvd-book-cover: #1f1713;
+  --vvd-book-trim: #d4af37;
+  --vvd-paper-lines: rgba(26, 20, 18, 0.07);
+}
+
+/* Ordem Paranormal · Dossiê Físico & Pasta Manila */
+[data-system="ordem"] {
+  --vvd-bg: #101114;
+  --vvd-surface: #18191e;
+  --vvd-elevated: #23242b;
+  --vvd-paper: #efe5cf;
+  --vvd-ink: #1b1814;
+  --vvd-ink-muted: #5d5548;
+  --vvd-border: rgba(176, 141, 87, 0.36);
+  --vvd-border-subtle: rgba(230, 223, 211, 0.14);
+  --vvd-border-width: 1px;
+  --vvd-radius: 2px;
+  --vvd-radius-sm: 2px;
+  --vvd-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.8);
+  --vvd-accent: #c81d25;
+  --vvd-accent-ink: #ffffff;
+  --vvd-accent-soft: rgba(200, 29, 37, 0.18);
+  --vvd-era-1: #b91c1c;
+  --vvd-era-2: #6b7280;
+  --vvd-era-3: #c9a227;
+  --vvd-era-4: #7c3aed;
+  --vvd-era-5: #94a3b8;
+  --vvd-book-cover: #2c251c;
+  --vvd-book-trim: #b08d57;
+  --vvd-paper-lines: rgba(27, 24, 20, 0.08);
+}
+
+[data-system="ordem"] [data-paper="manila"],
+[data-paper="manila"] .vvd-surface {
+  --vvd-bg: #e7dbc1;
+  --vvd-surface: #efe5cf;
+  --vvd-elevated: #f6eedb;
+  --vvd-border: rgba(120, 92, 50, 0.42);
+  --vvd-border-subtle: rgba(27, 24, 20, 0.15);
+  --vvd-shadow: 0 8px 18px -12px rgba(42, 31, 14, 0.35);
+}
+
+/* Beyonders · Grimório Astronômico Vitoriano (Sem verde Bootstrap #28a745) */
+[data-system="beyonders"] {
+  --vvd-bg: #070a12;
+  --vvd-surface: #0e1320;
+  --vvd-elevated: #151c2e;
+  --vvd-paper: #e8dfc8;
+  --vvd-ink: #131622;
+  --vvd-ink-muted: #52576b;
+  --vvd-border: rgba(200, 155, 60, 0.34);
+  --vvd-border-subtle: rgba(200, 155, 60, 0.16);
+  --vvd-border-width: 1px;
+  --vvd-radius: 4px;
+  --vvd-radius-sm: 4px;
+  --vvd-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.85);
+  --vvd-accent: #c89b3c;
+  --vvd-accent-ink: #070a12;
+  --vvd-accent-soft: rgba(200, 155, 60, 0.18);
+  --vvd-era-1: #c89b3c;
+  --vvd-era-2: #4f6d9a;
+  --vvd-era-3: #8e99ab;
+  --vvd-era-4: #8265a7;
+  --vvd-era-5: #9f3a48;
+  --vvd-book-cover: #11182b;
+  --vvd-book-trim: #c89b3c;
+  --vvd-paper-lines: rgba(19, 22, 34, 0.07);
+}
+
+/* Assimilação · Caderno de Campo Pós-Colapso (Tokens orgânicos apenas) */
+[data-system="assimilacao"] {
+  --vvd-bg: #090e0b;
+  --vvd-surface: #121613;
+  --vvd-elevated: #1a201b;
+  --vvd-paper: #d8d2c5;
+  --vvd-ink: #161b14;
+  --vvd-ink-muted: #4b5444;
+  --vvd-border: rgba(156, 187, 184, 0.32);
+  --vvd-border-subtle: rgba(156, 187, 184, 0.16);
+  --vvd-border-width: 1px;
+  --vvd-radius: 4px 12px 6px 10px;
+  --vvd-radius-sm: 3px 8px 4px 6px;
+  --vvd-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.82);
+  --vvd-accent: #70cbd3;
+  --vvd-accent-ink: #111615;
+  --vvd-accent-soft: rgba(40, 150, 166, 0.2);
+  --vvd-era-1: #77b279;
+  --vvd-era-2: #2896a6;
+  --vvd-era-3: #c65959;
+  --vvd-era-4: #b4c789;
+  --vvd-era-5: #5e6648;
+  --vvd-book-cover: #23281d;
+  --vvd-book-trim: #77b279;
+  --vvd-paper-lines: rgba(22, 27, 20, 0.08);
+}
+
+/* Etmos RPG · Regra 40/40/20 (Asfalto Anil, Papel Lambe & Tinta Preta Chapada) */
+[data-system="etmos"] {
+  --vvd-bg: #12151c;
+  --vvd-surface: #191f2a;
+  --vvd-elevated: #202d40;
+  --vvd-paper: #f2e4c9;
+  --vvd-ink: #070709;
+  --vvd-ink-muted: #393b42;
+  --vvd-border: #070709;
+  --vvd-border-subtle: rgba(242, 228, 201, 0.24);
+  --vvd-border-width: 2.5px;
+  --vvd-radius: 2px;
+  --vvd-radius-sm: 2px;
+  --vvd-shadow: 4px 4px 0 #070709;
+  --vvd-accent: #f4c430;
+  --vvd-accent-ink: #070709;
+  --vvd-accent-soft: rgba(244, 196, 48, 0.22);
+  --vvd-era-1: #f4c430;
+  --vvd-era-2: #2ec486;
+  --vvd-era-3: #e04f33;
+  --vvd-era-4: #3b82f6;
+  --vvd-era-5: #e04f8b;
+  --vvd-book-cover: #1b2a4a;
+  --vvd-book-trim: #f4c430;
+  --vvd-paper-lines: rgba(7, 7, 9, 0.09);
+}
+
+/* Tokyo Ghoul · Dossiê Noir de Mangá */
+[data-system="tokyo-ghoul"] {
+  --vvd-bg: #070709;
+  --vvd-surface: #111116;
+  --vvd-elevated: #191922;
+  --vvd-paper: #efefef;
+  --vvd-ink: #0a0a0d;
+  --vvd-ink-muted: #4b4b55;
+  --vvd-border: rgba(217, 4, 41, 0.48);
+  --vvd-border-subtle: rgba(245, 245, 245, 0.14);
+  --vvd-border-width: 1.5px;
+  --vvd-radius: 0px;
+  --vvd-radius-sm: 0px;
+  --vvd-shadow: 4px 4px 0 rgba(217, 4, 41, 0.45);
+  --vvd-accent: #d90429;
+  --vvd-accent-ink: #ffffff;
+  --vvd-accent-soft: rgba(217, 4, 41, 0.2);
+  --vvd-era-1: #d90429;
+  --vvd-era-2: #f5f5f5;
+  --vvd-era-3: #71717a;
+  --vvd-era-4: #b91c1c;
+  --vvd-era-5: #52525b;
+  --vvd-book-cover: #0a0a0d;
+  --vvd-book-trim: #d90429;
+  --vvd-paper-lines: rgba(10, 10, 13, 0.08);
+}
+
+/* ==========================================================================
+   Componentes base VVD (herdam automaticamente os tokens acima)
+   ========================================================================== */
+
+.vvd-surface {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-paper {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background-color: var(--vvd-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    var(--vvd-paper-lines) 27px,
+    var(--vvd-paper-lines) 28px
+  );
+  color: var(--vvd-ink);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-timeline-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background-color: var(--vvd-bg);
+  background-image: var(--hub-texture, none);
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-timeline-stage,
+[data-system="etmos"] .vvd-popover-card {
+  border-color: #070709;
+  box-shadow: 5px 5px 0 #070709;
+}
+
+.vvd-era-band {
+  border-radius: var(--vvd-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+[data-system="etmos"] .vvd-era-band {
+  border: 2px solid #070709;
+  box-shadow: 3px 3px 0 #070709;
+}
+
+.vvd-event-pill {
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-elevated);
+  color: var(--text-primary);
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vvd-event-pill:hover {
+    border-color: var(--vvd-accent);
+    transform: translateY(-2px);
+  }
+}
+
+.vvd-event-pill[data-selected="true"] {
+  border-color: var(--vvd-accent);
+  box-shadow: 0 0 0 1px var(--vvd-accent);
+}
+
+[data-system="etmos"] .vvd-event-pill {
+  background: var(--vvd-paper);
+  color: var(--vvd-ink);
+  border-color: #070709;
+  box-shadow: 3px 3px 0 #070709;
+}
+
+[data-system="etmos"] .vvd-event-pill[data-selected="true"] {
+  background: var(--vvd-accent);
+  color: var(--vvd-accent-ink);
+}
+
+.vvd-popover-card {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.vvd-calendar-cell {
+  border-radius: var(--vvd-radius-sm);
+  border: 1px solid var(--vvd-border-subtle);
+  background: color-mix(in srgb, var(--vvd-surface) 88%, transparent);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.vvd-calendar-cell[data-selected="true"] {
+  border-color: var(--vvd-accent);
+  background: var(--vvd-accent-soft);
+}
+
+[data-system="etmos"] .vvd-calendar-cell {
+  border-width: 2px;
+  border-color: #070709;
+}
+
+.vvd-audio-bar {
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 92%, transparent);
+  box-shadow: var(--vvd-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-era-band,
+  .vvd-event-pill,
+  .vvd-calendar-cell {
+    transition: none;
+  }
+  .vvd-event-pill:hover {
+    transform: none;
+  }
+}
+
+[data-fx="off"] .vvd-timeline-stage,
+[data-fx="off"] .vvd-paper {
+  background-image: none;
+}
+
+[data-fx="off"] .vvd-era-band,
+[data-fx="off"] .vvd-event-pill,
+[data-fx="off"] .vvd-calendar-cell {
+  transition: none;
+}
+
+/* ==========================================================================
+   Fase 2 · Wiki 2.0: Bento Grid, Widgets, Variantes, Terminal & Efeitos
+   ========================================================================== */
+
+.vvd-bento-grid {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 768px) {
+  .vvd-bento-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.vvd-bento-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vvd-bento-card:hover {
+    border-color: var(--vvd-accent);
+    transform: translateY(-2px);
+  }
+}
+
+[data-system="etmos"] .vvd-bento-card {
+  border-color: #070709;
+  box-shadow: 5px 5px 0 #070709;
+}
+
+.vvd-widget-card {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: color-mix(in srgb, var(--vvd-surface) 92%, var(--vvd-bg));
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-widget-card {
+  border-color: #070709;
+  box-shadow: 4px 4px 0 #070709;
+}
+
+.vvd-dialogue-row {
+  border-left: 2px solid var(--vvd-accent);
+  background: color-mix(in srgb, var(--vvd-elevated) 75%, transparent);
+  border-radius: 0 var(--vvd-radius-sm) var(--vvd-radius-sm) 0;
+}
+
+.vvd-spoiler-gate {
+  border-radius: var(--vvd-radius);
+  border: 1px dashed var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 88%, var(--vvd-accent-soft));
+}
+
+.vvd-variant-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--vvd-border-subtle);
+  padding-bottom: 0.65rem;
+}
+
+.vvd-slash-menu {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+}
+
+/* Skin Terminal / Shell opcional por sistema */
+.vvd-terminal {
+  --term-bg: #080b0a;
+  --term-ink: #b9f5d0;
+  --term-accent: var(--vvd-accent);
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--term-bg);
+  color: var(--term-ink);
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="vampiro"] .vvd-terminal {
+  --term-bg: #070a08;
+  --term-ink: #86efac;
+  --term-accent: #4ade80;
+}
+
+[data-system="ordem"] .vvd-terminal {
+  --term-bg: #070c0f;
+  --term-ink: #cffafe;
+  --term-accent: #22d3ee;
+}
+
+[data-system="etmos"] .vvd-terminal {
+  --term-bg: #12151c;
+  --term-ink: #f4c430;
+  --term-accent: #2ec486;
+}
+
+[data-system="beyonders"] .vvd-terminal {
+  --term-bg: #070a12;
+  --term-ink: #ebd089;
+  --term-accent: #c89b3c;
+}
+
+[data-system="assimilacao"] .vvd-terminal {
+  --term-bg: #090e0b;
+  --term-ink: #d8d2c5;
+  --term-accent: #70cbd3;
+}
+
+[data-system="vampiro-v20"] .vvd-terminal {
+  --term-bg: #0c080a;
+  --term-ink: #dfd4be;
+  --term-accent: #d4af37;
+}
+
+/* Efeitos editoriais de texto ({{...}}) */
+.vvd-fx-whisper {
+  opacity: 0.82;
+  letter-spacing: 0.04em;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.vvd-fx-stamp {
+  display: inline-block;
+  border: 1.5px solid var(--vvd-accent);
+  padding: 0.05rem 0.45rem;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vvd-accent);
+  transform: rotate(-1.5deg);
+}
+
+.vvd-fx-corrupt {
+  background: var(--vvd-accent-soft);
+  padding: 0 0.25rem;
+  border-bottom: 1px dashed var(--vvd-accent);
+  color: var(--text-primary);
+}
+
+.vvd-fx-dropcap {
+  font-family: var(--font-display);
+  font-size: 1.45em;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--vvd-accent);
+}
+
+.vvd-fx-handwritten {
+  font-family: var(--font-caveat), var(--font-special-elite), cursive, sans-serif;
+  font-size: 1.12em;
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-bento-card {
+    transition: none;
+  }
+  .vvd-bento-card:hover {
+    transform: none;
+  }
+  .vvd-fx-stamp {
+    transform: none;
+  }
+}
+
+[data-fx="off"] .vvd-bento-card {
+  transition: none;
+}
+
+[data-fx="off"] .vvd-bento-card:hover,
+[data-fx="off"] .vvd-fx-stamp {
+  transform: none;
+}
+
+/* ==========================================================================
+   Fase 3 · Mapa Explorador: Dock e Gavetas Flutuantes
+   ========================================================================== */
+
+.vvd-map-dock {
+  z-index: var(--z-sticky, 20);
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 96%, transparent);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-map-drawer {
+  z-index: var(--z-sticky, 20);
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 98%, transparent);
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-map-dock,
+[data-system="etmos"] .vvd-map-drawer {
+  border-color: #070709;
+  box-shadow: 5px 5px 0 #070709;
+}
+
+[data-fx="off"] .campaign-backdrop-img {
+  filter: none !important;
+}
+
+/* ==========================================================================
+   Fase 4 · Grafo de Mundo, Moodboard Infinito, Abas & Split-View
+   ========================================================================== */
+
+.vvd-canvas-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background-color: var(--vvd-bg);
+  background-image: radial-gradient(var(--vvd-border-subtle) 1px, transparent 1px);
+  background-size: 22px 22px;
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-graph-node {
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+  color: var(--text-primary);
+  box-shadow: var(--vvd-shadow);
+  transition: border-color 150ms ease, transform 150ms ease, opacity 150ms ease;
+}
+
+.vvd-graph-node[data-selected="true"] {
+  border-color: var(--vvd-accent);
+  box-shadow: 0 0 0 2px var(--vvd-accent-soft), var(--vvd-shadow);
+}
+
+.vvd-board-card {
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  color: var(--text-primary);
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-graph-node,
+[data-system="etmos"] .vvd-board-card {
+  border-color: #070709;
+  box-shadow: 4px 4px 0 #070709;
+}
+
+.vvd-tabs-bar {
+  border-bottom: 1px solid var(--vvd-border-subtle);
+  background: color-mix(in srgb, var(--vvd-surface) 92%, transparent);
+}
+
+.vvd-split-pane {
+  border-left: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-graph-node {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .vvd-canvas-stage {
+  background-image: none;
+}
+
+[data-fx="off"] .vvd-graph-node {
+  transition: none;
+}
+
+/* ==========================================================================
+   Fase 5 · Livro de Lore 2 Páginas, Caneta & Dados 3D
+   ========================================================================== */
+
+.vvd-book-shell {
+  position: relative;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-book-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  border-radius: var(--vvd-radius);
+  overflow: hidden;
+  border: 2px solid var(--vvd-book-cover);
+  background: var(--vvd-book-cover);
+  box-shadow: 0 22px 46px -22px rgba(0, 0, 0, 0.85);
+}
+
+@media (min-width: 1024px) {
+  .vvd-book-spread {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.vvd-book-page {
+  position: relative;
+  min-height: 460px;
+  background-color: var(--vvd-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 27px,
+    var(--vvd-paper-lines) 28px
+  );
+  color: var(--vvd-ink);
+  padding: 1.5rem 1.35rem 2.25rem;
+}
+
+@media (min-width: 1024px) {
+  .vvd-book-page[data-side="left"] {
+    border-right: 1px solid rgba(0, 0, 0, 0.16);
+    box-shadow: inset -18px 0 26px -22px rgba(0, 0, 0, 0.42);
+  }
+  .vvd-book-page[data-side="right"] {
+    box-shadow: inset 18px 0 26px -22px rgba(0, 0, 0, 0.42);
+  }
+}
+
+.vvd-book-cover-card {
+  position: relative;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2rem 1.75rem;
+  color: #f6efe4;
+  border-right: 2px solid rgba(0, 0, 0, 0.45);
+}
+
+.vvd-book-cover-card[data-material="zine"] {
+  border-right: 3px solid #070709;
+}
+
+.vvd-book-tab {
+  writing-mode: horizontal-tb;
+  border-radius: 0 var(--vvd-radius-sm) var(--vvd-radius-sm) 0;
+  border: 1px solid var(--vvd-border-subtle);
+  background: var(--vvd-elevated);
+  color: var(--text-primary);
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.vvd-book-tab[data-active="true"] {
+  border-color: var(--vvd-accent);
+  background: var(--vvd-accent);
+  color: var(--vvd-accent-ink);
+}
+
+[data-system="etmos"] .vvd-book-spread {
+  border-color: #070709;
+  box-shadow: 6px 6px 0 #070709;
+}
+
+[data-system="etmos"] .vvd-book-tab {
+  border-color: #070709;
+  box-shadow: 3px 3px 0 #070709;
+}
+
+/* Dados 3D Leves (GPU-only transform + opacity) */
+.vvd-dice3d-stage {
+  perspective: 720px;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 96%, transparent);
+  box-shadow: var(--vvd-shadow);
+}
+
+@keyframes vvd-die-tumble {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) rotateX(140deg) rotateY(-120deg) scale(0.75);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(2px) rotateX(14deg) rotateY(-12deg) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(1);
+  }
+}
+
+.vvd-die-cube {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-jetbrains), monospace;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 14px -8px rgba(0, 0, 0, 0.8);
+  animation: vvd-die-tumble 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vvd-die-cube[data-tone="hunger"] {
+  border-color: #9e1b32;
+  background: #3a0b15;
+  color: #ffe4e6;
+}
+
+.vvd-die-cube[data-tone="crit"] {
+  border-color: #d4af37;
+  background: #382c0e;
+  color: #fef3c7;
+}
+
+.vvd-die-cube[data-tone="botch"] {
+  border-color: #ef4444;
+  background: #2b0b0e;
+  color: #fecaca;
+}
+
+.vvd-die-cube[data-tone="arcane"] {
+  border-color: var(--vvd-accent);
+  background: var(--vvd-accent-soft);
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-book-tab,
+  .vvd-die-cube {
+    animation: none;
+    transition: none;
+  }
+}
+
+[data-fx="off"] .vvd-book-page {
+  background-image: none;
+}
+
+[data-fx="off"] .vvd-book-tab,
+[data-fx="off"] .vvd-die-cube {
+  animation: none;
+  transition: none;
+}
+
+/* ==========================================================================
+   Fase 6 · Estúdio Quill, Mockup 3D da Capa, Visualizador 3D & Portal
+   ========================================================================== */
+
+.vvd-book3d-scene {
+  perspective: 1100px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vvd-book3d-volume {
+  position: relative;
+  width: 176px;
+  height: 244px;
+  transform-style: preserve-3d;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vvd-book3d-volume[data-angle="3d"] {
+  transform: rotateY(-24deg) rotateX(6deg);
+}
+
+.vvd-book3d-volume[data-angle="spine"] {
+  transform: rotateY(-72deg) rotateX(4deg);
+}
+
+.vvd-book3d-front {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px 10px 10px 3px;
+  border: 2px solid var(--vvd-book-trim);
+  padding: 1rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #f6efe4;
+  box-shadow: 12px 16px 28px -14px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+}
+
+.vvd-book3d-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, transparent 48%, rgba(0, 0, 0, 0.25) 100%);
+}
+
+.vvd-book3d-spine {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: -18px;
+  width: 22px;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  border-radius: 4px 0 0 4px;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+}
+
+.vvd-book3d-pages {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  right: -12px;
+  width: 14px;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(
+    to right,
+    #e9dfcc,
+    #e9dfcc 2px,
+    #d2c6b0 3px
+  );
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+.vvd-quill-sheet {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  color: var(--text-primary);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-quill-sheet[data-paper-mode="paper"] {
+  background: var(--vvd-paper);
+  color: var(--vvd-ink);
+}
+
+.vvd-model3d-stage {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background-color: var(--vvd-bg);
+  background-image: radial-gradient(var(--vvd-border-subtle) 1px, transparent 1px);
+  background-size: 18px 18px;
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-quill-sheet,
+[data-system="etmos"] .vvd-model3d-stage {
+  border-color: #070709;
+  box-shadow: 5px 5px 0 #070709;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-book3d-volume {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .vvd-book3d-volume {
+  transition: none;
+  transform: none !important;
+}
+
+[data-fx="off"] .vvd-book3d-gloss,
+[data-fx="off"] .vvd-model3d-stage {
+  background-image: none;
+}
+
+/* ==========================================================================
+   Fase 6.5 · Tabs Camaleônicas & Palco Expansível em Tela Cheia
+   ========================================================================== */
+
+.vvd-tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: color-mix(in srgb, var(--vvd-surface) 94%, transparent);
+  padding: 0.35rem;
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-tab-list {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.vvd-tab-list::-webkit-scrollbar {
+  display: none;
+}
+
+.vvd-tab-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--vvd-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.vvd-tab-item:hover {
+  color: var(--text-primary);
+  background: var(--vvd-accent-soft);
+}
+
+.vvd-tab-item[data-active="true"] {
+  border-color: var(--vvd-accent);
+  background: var(--vvd-accent-soft);
+  color: var(--text-primary);
+}
+
+/* Pele específica por sistema para Tabs */
+[data-system="vampiro"] .vvd-tab-item[data-active="true"] {
+  border-radius: 2px;
+  border-color: transparent;
+  border-bottom: 2px solid #9e1b32;
+  background: rgba(158, 27, 50, 0.18);
+  color: #f6efe4;
+}
+
+[data-system="vampiro-v20"] .vvd-tab-item[data-active="true"] {
+  border-color: rgba(212, 175, 55, 0.65);
+  border-bottom: 2px solid #d4af37;
+  background: rgba(212, 175, 55, 0.16);
+  color: #f8eed4;
+}
+
+[data-system="ordem"] .vvd-tab-item {
+  border-radius: 2px 2px 0 0;
+  letter-spacing: 0.04em;
+}
+
+[data-system="ordem"] .vvd-tab-item[data-active="true"] {
+  border-color: rgba(176, 141, 87, 0.55);
+  border-top: 2px solid #c81d25;
+  background: var(--vvd-elevated);
+}
+
+[data-system="beyonders"] .vvd-tab-item[data-active="true"] {
+  border-color: rgba(212, 175, 55, 0.5);
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.18), rgba(15, 23, 42, 0.45));
+}
+
+[data-system="assimilacao"] .vvd-tab-item {
+  border-radius: 10px;
+}
+
+[data-system="etmos"] .vvd-tab-bar {
+  border-color: #070709;
+  box-shadow: 4px 4px 0 #070709;
+}
+
+[data-system="etmos"] .vvd-tab-item[data-active="true"] {
+  border: 2px solid #070709;
+  background: var(--vvd-accent);
+  color: var(--vvd-accent-ink);
+  box-shadow: 3px 3px 0 #070709;
+}
+
+/* Palco Expansível & Tela Cheia */
+.vvd-stage-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.vvd-stage-frame.vvd-stage-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  background: var(--vvd-bg);
+  padding: 0.75rem 1rem 1rem;
+  overflow: hidden;
+}
+
+.vvd-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+  padding: 0.5rem 0.75rem;
+}
+
+.vvd-stage-body {
+  min-width: 0;
+}
+
+.vvd-stage-fullscreen .vvd-stage-body {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.vvd-stage-fullscreen .vvd-book-page,
+.vvd-stage-fullscreen .vvd-book-cover-card {
+  min-height: calc(100vh - 210px);
+}
+
+.vvd-stage-fullscreen .vvd-canvas-stage {
+  min-height: calc(100vh - 170px);
+}
+
+.vvd-stage-fullscreen .vvd-quill-sheet {
+  min-height: calc(100vh - 165px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-tab-item {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .vvd-tab-item {
+  transition: none;
+}

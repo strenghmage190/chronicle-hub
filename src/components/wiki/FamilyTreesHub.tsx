@@ -28,6 +28,8 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 import { DetailDrawer, InfoboxRow } from "@/components/ui/DetailDrawer";
+import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
+import { VvdTabBar } from "@/components/shared/VvdTabBar";
 import dynamic from "next/dynamic";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
@@ -53,14 +55,18 @@ import {
   updateFamilyTree,
 } from "@/lib/firebase/familyTrees";
 import { publishSpotlight } from "@/lib/firebase/live";
+import { subscribeTimelineEvents } from "@/lib/firebase/timeline";
 import {
   createNpc,
   subscribeCampaignFactions,
+  subscribeCampaignLocations,
+  subscribeCampaignNpcs,
   subscribeNpcDirectory,
 } from "@/lib/firebase/wiki";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import type {
   CampaignFaction,
+  CampaignLocation,
   CharacterData,
   FamilyTreeMember,
   FamilyTreeMode,
@@ -68,7 +74,9 @@ import type {
   FamilyTreeScope,
   FamilyTreeSecretRecord,
   FamilyTreeUnion,
+  NpcComposite,
   NpcPublic,
+  TimelineEvent,
 } from "@/lib/v5/types";
 import { mergePublicAndSecretTree, removeMemberCleanly } from "@/lib/wiki/treeLayout";
 
@@ -79,6 +87,10 @@ const MODE_LABELS: Record<FamilyTreeMode, string> = {
 };
 
 const NightMap=dynamic(()=>import("../v5/NightMap").then(m=>m.NightMap));
+const WorldGraphCanvas = dynamic(
+  () => import("./WorldGraphCanvas").then((m) => m.WorldGraphCanvas),
+  { ssr: false }
+);
 function makeLocalId(prefix: string): string {
   return prefix + "_" + safeUuid();
 }
@@ -105,6 +117,22 @@ function TreesView() {
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [npcs, setNpcs] = useState<NpcPublic[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
+  const [viewMode, setViewMode] = useState<"trees" | "graph">("trees");
+  const [graphNpcs, setGraphNpcs] = useState<NpcComposite[]>([]);
+  const [graphLocations, setGraphLocations] = useState<CampaignLocation[]>([]);
+  const [graphEvents, setGraphEvents] = useState<TimelineEvent[]>([]);
+
+  useEffect(() => {
+    if (viewMode !== "graph") return;
+    const u1 = subscribeCampaignNpcs(campaign.id, isStoryteller, setGraphNpcs);
+    const u2 = subscribeCampaignLocations(campaign.id, isStoryteller, setGraphLocations);
+    const u3 = subscribeTimelineEvents(campaign.id, isStoryteller, setGraphEvents);
+    return () => {
+      u1();
+      u2();
+      u3();
+    };
+  }, [viewMode, campaign.id, isStoryteller]);
 
   const [activeTreeId, setActiveTreeId] = useState<string | null>(null);
   const [editMode, setEditMode] = useState(false);
@@ -689,6 +717,34 @@ function TreesView() {
         }
       />
 
+      {/* Mode Switcher: Árvores vs Grafo do Mundo */}
+      <VvdTabBar
+        ariaLabel="Modo de visualização de relações"
+        activeId={viewMode}
+        onChange={setViewMode}
+        tabs={[
+          { id: "trees", label: "Árvores & Linhagens", icon: <GitFork className="h-3.5 w-3.5" /> },
+          { id: "graph", label: "Grafo do Mundo", icon: <Network className="h-3.5 w-3.5" /> },
+        ]}
+      />
+
+      {viewMode === "graph" ? (
+        <VvdStageFrame
+          title="Grafo do Mundo"
+          subtitle="Rede orgânica de vínculos entre NPCs, facções, locais e eventos."
+          icon={<Network className="h-4 w-4" />}
+        >
+          <WorldGraphCanvas
+            campaignId={campaign.id}
+            npcs={graphNpcs}
+            factions={factions}
+            locations={graphLocations}
+            events={graphEvents}
+            isStoryteller={isStoryteller}
+          />
+        </VvdStageFrame>
+      ) : (
+        <>
       {/* Horizontal Scrollable Tree Selector */}
       <div data-trees className="flex items-center gap-2 overflow-x-auto pb-1">
         {campaignTrees.map((t) => {
@@ -848,6 +904,8 @@ function TreesView() {
             Criar Primeira Árvore
           </button>
         </div>
+      )}
+        </>
       )}
 
       {/* Create New Tree Modal */}

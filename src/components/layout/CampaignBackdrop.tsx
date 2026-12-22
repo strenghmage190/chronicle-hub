@@ -26,7 +26,7 @@ export const CampaignBackdrop = memo(function CampaignBackdrop({
   const imgOpacity = isCustom
     ? Math.min(0.75, Math.max(0.08, (clampedOpacity / 100) * 0.72))
     : 0.42;
-  const blurPx = isCustom ? clampedBlur : 2;
+  const blurPx = isCustom ? clampedBlur : 0;
 
   return (
     <div
@@ -38,12 +38,10 @@ export const CampaignBackdrop = memo(function CampaignBackdrop({
         src={activeUrl}
         alt=""
         decoding="async"
-        className="h-full w-full scale-105 object-cover transition-opacity duration-300"
+        className="campaign-backdrop-img h-full w-full scale-105 object-cover transition-opacity duration-300"
         style={{
           opacity: imgOpacity,
           filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
-          transform: "translateZ(0)",
-          willChange: "transform",
         }}
       />
 
