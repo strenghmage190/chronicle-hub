@@ -4,7 +4,7 @@ import { verifyFirebaseIdToken } from "./firebaseIdentity";
 
 const keys = createRemoteJWKSet(new URL("https://firebaseappcheck.googleapis.com/v1/jwks"));
 
-async function acceptsApp(token: string | null) {
+export async function acceptsApp(token: string | null) {
   // Match the client configuration. A server flag can also enforce this independently.
   if (!process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY &&
       process.env.FIREBASE_REQUIRE_APP_CHECK !== "true" && !token) return true;
