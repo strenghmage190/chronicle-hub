@@ -25,6 +25,7 @@ export interface DiceRollRequest {
   beyondersModifier?: number;
   v5Mode?: "Remorso" | "Despertar o Sangue";
   v5HumanityImpaired?: boolean;
+  v5Surge?: boolean;
   v5Pool?: number;
   v5Example?: string;
   v5Hunger?: number;

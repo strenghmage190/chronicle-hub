@@ -1,5 +1,5 @@
 /* Superfícies exclusivas da mesa V5. */
-:is(.night-hub,.night-toast,.night-stop,.night-safety,.v5-access,.compendium[data-system="vtm_v5"],
+:is(.night-board,.night-shield,.night-archive,.night-map,.night-hub,.night-toast,.night-stop,.night-safety,.v5-access,.compendium[data-system="vtm_v5"],
 .edition-dice[data-edition="vtm_v5"],.session-dashboard[data-edition="vtm_v5"],[data-night-empty],[data-night-loading],[data-night-trigger],[data-v5-secret]) {
   --v5-night-bg:#0b080d;
   --v5-night-surface:#140f16;

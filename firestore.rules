@@ -2233,6 +2233,18 @@ service cloud.firestore {
             (isStoryteller(campaignId) && releasingMemorialSlot()));
       }
 
+      match /characters/{characterId}/v5Notes/{uid} {
+        function ownsNote() {
+          return isOwner(uid) && (isCampaignMember(campaignId) || isStoryteller(campaignId)) &&
+            get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system','vtm_v5') == 'vtm_v5' &&
+            exists(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId));
+        }
+        allow get: if ownsNote();
+        allow create, update: if ownsNote() && canWriteCampaign() &&
+          request.resource.data.keys().hasOnly(['text']) && isValidString(request.resource.data.text,0,20000);
+        allow delete: if isOwner(uid);
+      }
+
       match /characters/{characterId} {
         // Os valores iniciais positivos seguem o Ritual do Abraço de V5.
         function validPlayerStartingXp(data) {

@@ -547,6 +547,7 @@ function StandardDiceDrawer({
     if (detail.genMod !== undefined) setGenMod(detail.genMod);
     if (system === "vtm_v5") {
       setV5Label(detail.label);
+      setV5BloodSurge(!!detail.v5Surge);
       if (detail.v5Example) {
         const settings = exampleSettings(detail.v5Example, options ? [...options.attrs, ...options.skills] : []);
         if (settings.pool !== undefined) setV5Pool(settings.pool);

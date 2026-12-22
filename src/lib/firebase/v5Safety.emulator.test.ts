@@ -9,7 +9,7 @@ import {
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { signalSafety, resumeScene } from "./v5Safety";
-import { collection, getDocsFromServer } from "firebase/firestore";
+import { collection, getDocsFromServer, setDoc } from "firebase/firestore";
 import { safeUuid } from "@/lib/utils";
 import { createCharacter, spendRerollWillpower } from "./characters";
 import { logDiceRoll, logSecretDiceRoll } from "./dice";
@@ -92,6 +92,11 @@ it.skipIf(!host)(
         system: "vtm_v5",
       });
       await spendRerollWillpower(campaignId, pc);
+      const note = doc(owner,"campaigns",campaignId,"characters",pc,"v5Notes","owner");
+      await setDoc(note,{text:"privado"});
+      expect((await getDocFromServer(note)).get("text")).toBe("privado");
+      await expect(getDocFromServer(doc(gm,note.path))).rejects.toMatchObject(denied);
+      await expect(setDoc(doc(reader,note.path),{text:"X"})).rejects.toMatchObject(denied);
       db = reader;
       await expect(spendRerollWillpower(campaignId, pc)).rejects.toMatchObject(denied);
       expect(
