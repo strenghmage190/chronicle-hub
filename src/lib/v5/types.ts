@@ -248,6 +248,7 @@ export interface Campaign {
   genericPresets?: CampaignGenericPreset[];
   worldCalendar?: WorldCalendarConfig | null;
   journalCover?: JournalCoverConfig | null;
+  publicShareSlug?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -1031,4 +1032,13 @@ export interface JournalAnnotationRecord {
   strokes: JournalInkStroke[];
   updatedBy: string;
   updatedAt?: unknown;
+}
+
+export interface PublicChronicleRecord {
+  shareSlug: string;
+  campaignId: string;
+  publishedBy: string;
+  publishedAt?: unknown;
+  cover?: JournalCoverConfig | null;
+  chronicle: import("@/lib/export/sharedChronicle").SharedChronicle;
 }

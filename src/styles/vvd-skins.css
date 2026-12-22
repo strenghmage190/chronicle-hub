@@ -835,3 +835,125 @@
   animation: none;
   transition: none;
 }
+
+/* ==========================================================================
+   Fase 6 · Estúdio Quill, Mockup 3D da Capa, Visualizador 3D & Portal
+   ========================================================================== */
+
+.vvd-book3d-scene {
+  perspective: 1100px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vvd-book3d-volume {
+  position: relative;
+  width: 176px;
+  height: 244px;
+  transform-style: preserve-3d;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vvd-book3d-volume[data-angle="3d"] {
+  transform: rotateY(-24deg) rotateX(6deg);
+}
+
+.vvd-book3d-volume[data-angle="spine"] {
+  transform: rotateY(-72deg) rotateX(4deg);
+}
+
+.vvd-book3d-front {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px 10px 10px 3px;
+  border: 2px solid var(--vvd-book-trim);
+  padding: 1rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #f6efe4;
+  box-shadow: 12px 16px 28px -14px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+}
+
+.vvd-book3d-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, transparent 48%, rgba(0, 0, 0, 0.25) 100%);
+}
+
+.vvd-book3d-spine {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: -18px;
+  width: 22px;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  border-radius: 4px 0 0 4px;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+}
+
+.vvd-book3d-pages {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  right: -12px;
+  width: 14px;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(
+    to right,
+    #e9dfcc,
+    #e9dfcc 2px,
+    #d2c6b0 3px
+  );
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+.vvd-quill-sheet {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  color: var(--text-primary);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-quill-sheet[data-paper-mode="paper"] {
+  background: var(--vvd-paper);
+  color: var(--vvd-ink);
+}
+
+.vvd-model3d-stage {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background-color: var(--vvd-bg);
+  background-image: radial-gradient(var(--vvd-border-subtle) 1px, transparent 1px);
+  background-size: 18px 18px;
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-quill-sheet,
+[data-system="etmos"] .vvd-model3d-stage {
+  border-color: #070709;
+  box-shadow: 5px 5px 0 #070709;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-book3d-volume {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .vvd-book3d-volume {
+  transition: none;
+  transform: none !important;
+}
+
+[data-fx="off"] .vvd-book3d-gloss,
+[data-fx="off"] .vvd-model3d-stage {
+  background-image: none;
+}

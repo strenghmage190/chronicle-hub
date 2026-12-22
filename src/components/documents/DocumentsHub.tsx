@@ -5,6 +5,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Feather,
   FileDown,
   FilePlus2,
   FileText,
@@ -15,7 +16,13 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+
+const QuillManuscriptStudio = dynamic(
+  () => import("./QuillManuscriptStudio").then((m) => m.QuillManuscriptStudio),
+  { ssr: false }
+);
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -45,6 +52,7 @@ export function DocumentsHub() {
 
   const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
   const [loading, setLoading] = useState(true);
+  const [docView, setDocView] = useState<"archive" | "quill">("archive");
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string>("all");
 
@@ -300,6 +308,36 @@ export function DocumentsHub() {
         }
       />
 
+      {/* Navegação Acervo vs Estúdio Quill */}
+      <nav aria-label="Modos de Documentos" className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setDocView("archive")}
+          className={cn(
+            "btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3.5 text-xs font-semibold",
+            docView === "archive" && "border-[var(--accent)] text-[var(--accent-muted)]"
+          )}
+        >
+          <FolderArchive className="h-3.5 w-3.5" />
+          Acervo de Documentos
+        </button>
+        <button
+          type="button"
+          onClick={() => setDocView("quill")}
+          className={cn(
+            "btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3.5 text-xs font-semibold",
+            docView === "quill" && "border-[var(--accent)] text-[var(--accent-muted)]"
+          )}
+        >
+          <Feather className="h-3.5 w-3.5" />
+          Estúdio Quill
+        </button>
+      </nav>
+
+      {docView === "quill" ? (
+        <QuillManuscriptStudio documents={documents} isStoryteller={isStoryteller} />
+      ) : (
+        <>
       {/* Filters */}
       <div className="surface-glass flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -531,6 +569,8 @@ export function DocumentsHub() {
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Create Document Modal with Fixed Footer */}

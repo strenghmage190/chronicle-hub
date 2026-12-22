@@ -44,6 +44,7 @@ rules_version = '2';
 //   - allowPlayerHomebrew: bool (optional)
 //   - genericPresets: list (optional, max 10 items)
 //   - journalCover: map | null (optional, { material, color, trimColor, title, subtitle, clasp })
+//   - publicShareSlug: string | null (optional, matches ^[a-z0-9-]{4,64}$)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -443,6 +444,16 @@ rules_version = '2';
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
+// Collection: publicChronicles (root-level sanitized public portal)
+// Document ID: {shareSlug} (matches ^[a-z0-9-]{4,64}$)
+// Fields:
+//   - shareSlug: string (required, must match {shareSlug}, immutable on update)
+//   - campaignId: string (required, 1..128 chars, immutable on update)
+//   - publishedBy: string (required, must equal request.auth.uid)
+//   - publishedAt: timestamp (required, must equal request.time)
+//   - cover: map | null (optional)
+//   - chronicle: map (required)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -536,6 +547,11 @@ service cloud.firestore {
       return isPrimaryStoryteller(campaignId) || isCoStoryteller(campaignId);
     }
 
+    function campaignIsWritable(campaignId) {
+      return exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+        get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('archived', false) != true;
+    }
+
     function isPlayerCartographyOnly(campaignId) {
       return exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
         get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('playerCartographyMode', false) == true;
@@ -594,6 +610,7 @@ service cloud.firestore {
         'playerCartographyMode',
         'worldCalendar',
         'journalCover',
+        'publicShareSlug',
         'createdAt',
         'updatedAt'
       ];
@@ -659,6 +676,7 @@ service cloud.firestore {
           isValidString(data.journalCover.title, 0, 120) &&
           isValidString(data.journalCover.subtitle, 0, 180)
         )) &&
+        (!('publicShareSlug' in data) || data.publicShareSlug == null || (data.publicShareSlug is string && data.publicShareSlug.matches('^[a-z0-9-]{4,64}$'))) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -2186,6 +2204,7 @@ service cloud.firestore {
               'playerCartographyMode',
               'worldCalendar',
               'journalCover',
+              'publicShareSlug',
               'updatedAt'
             ])
           ) ||
@@ -2205,6 +2224,7 @@ service cloud.firestore {
               'playerCartographyMode',
               'worldCalendar',
               'journalCover',
+              'publicShareSlug',
               'updatedAt'
             ])
           ) ||
@@ -3446,6 +3466,41 @@ service cloud.firestore {
 
         allow delete: if canWriteCampaign() && isStoryteller(campaignId);
       }
+    }
+
+    // 28. Public Chronicles (Portal Publico somente-leitura - Fase 6)
+    match /publicChronicles/{shareSlug} {
+      function isValidPublicChronicle(data) {
+        let allowed = ['shareSlug', 'campaignId', 'publishedBy', 'publishedAt', 'cover', 'chronicle'];
+        let required = ['shareSlug', 'campaignId', 'publishedBy', 'publishedAt', 'chronicle'];
+        return shareSlug.matches('^[a-z0-9-]{4,64}$') &&
+          hasOnlyAllowedFields(data, allowed) &&
+          hasRequiredFields(data, required) &&
+          data.shareSlug is string &&
+          data.shareSlug == shareSlug &&
+          isValidString(data.campaignId, 1, 128) &&
+          data.publishedBy is string &&
+          data.publishedBy == request.auth.uid &&
+          data.publishedAt == request.time &&
+          data.chronicle is map &&
+          (!('cover' in data) || data.cover == null || data.cover is map);
+      }
+
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        isValidPublicChronicle(request.resource.data) &&
+        isStoryteller(request.resource.data.campaignId) &&
+        campaignIsWritable(request.resource.data.campaignId);
+
+      allow update: if isAuthenticated() &&
+        isValidPublicChronicle(request.resource.data) &&
+        areImmutableFieldsUnchanged(['shareSlug', 'campaignId']) &&
+        isStoryteller(resource.data.campaignId) &&
+        campaignIsWritable(resource.data.campaignId);
+
+      allow delete: if isAuthenticated() &&
+        isStoryteller(resource.data.campaignId);
     }
 
     // 22. Default deny all other paths
