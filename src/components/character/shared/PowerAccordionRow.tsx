@@ -152,12 +152,12 @@ export function PowerAccordionRow({
             <>
               <div className="flex flex-wrap gap-1.5 text-[11px]">
                 {dicePool ? (
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--text-secondary)]">
+                  <span className="rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--text-secondary)]">
                     Parada: {dicePool}
                   </span>
                 ) : null}
                 {amalgam ? (
-                  <span className="rounded-full border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-amber-200">
+                  <span className="rounded-[var(--radius-badge)] border border-[#b8863b]/45 bg-[#2a1f10]/55 px-2 py-0.5 text-[#f0d8a8]">
                     Amálgama: {amalgam}
                   </span>
                 ) : null}

@@ -339,7 +339,13 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 ? "Salvando..."
                 : "Salvo"
         }
-        arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit} />}
+        arsenalAction={
+          <Arsenal
+            characterId={characterId}
+            canEdit={canEdit}
+            className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+          />
+        }
         onPrint={() => window.print()}
         onOpenDice={
           canEdit
@@ -387,7 +393,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           </>
         }
         leftColumn={
-          <section className="v20-panel grid min-w-0 content-start gap-3 rounded-lg bg-[var(--bg-surface)] p-3">
+          <section className="v20-panel grid min-w-0 content-start gap-3 rounded-[var(--radius-card)] bg-[var(--bg-surface)] p-3">
             <div className="flex items-center gap-3">
               {character.avatarUrl ? (
                 <img
@@ -430,8 +436,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               )}
             </dl>
             {canEdit && (
-              <details className="no-print">
-                <summary className="min-h-11 cursor-pointer py-3 font-semibold">Editar identidade</summary>
+              <details className="v20-disclosure no-print">
+                <summary className="font-semibold">Editar identidade</summary>
+                <div className="space-y-3 p-3">
                 <ImageUpload
                   label=""
                   value={character.avatarUrl}
@@ -565,6 +572,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     </div>
                   </div>
                 </div>
+                </div>
               </details>
             )}{" "}
           </section>
@@ -572,7 +580,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         rightColumn={
           <section className="grid gap-3">
             {/* Blood Pool */}
-            <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-3">
+            <div className="v20-panel space-y-3 p-3">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
                   <Droplet className="h-4 w-4" /> Parada de Sangue
@@ -620,14 +628,17 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     <button
                       type="button"
                       onClick={() => void handleAdjustV20("blood", -1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                      aria-label="Diminuir Parada de Sangue"
+                      className="v20-step-btn"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleAdjustV20("blood", 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-red-800/70 bg-red-950/60 text-red-200"
+                      aria-label="Aumentar Parada de Sangue"
+                      data-tone="ruby"
+                      className="v20-step-btn"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -637,7 +648,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </div>
 
             {/* 7 Health Levels */}
-            <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-3">
+            <div className="v20-panel space-y-2 p-3">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                   <Heart className="h-4 w-4 text-red-400" /> Vitalidade (7 Níveis)
@@ -657,7 +668,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </div>
 
             {/* Willpower, Humanity/Path, Virtues & XP */}
-            <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-3">
+            <div className="v20-panel space-y-3 p-3">
               <div>
                 <div className="mb-1 flex items-center justify-between text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-[var(--v20-gold)]">
@@ -672,6 +683,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     label="Permanente"
                     value={v20.willpowerPerm}
                     max={10}
+                    tone="gold"
                     disabled={!canEdit}
                     onChange={(val) =>
                       updateV20(
@@ -688,14 +700,17 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                       <button
                         type="button"
                         onClick={() => void handleAdjustV20("willpowerTemp", -1)}
-                        className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-xs"
+                        aria-label="Diminuir Força de Vontade temporária"
+                        className="v20-step-btn"
                       >
                         -
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleAdjustV20("willpowerTemp", 1)}
-                        className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--v20-gold)]/60 bg-[var(--v20-gold)]/10 text-xs text-[var(--v20-gold)]"
+                        aria-label="Aumentar Força de Vontade temporária"
+                        data-tone="gold"
+                        className="v20-step-btn"
                       >
                         +
                       </button>
@@ -1010,8 +1025,11 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                                 };
                                 queuePatch({ disciplines: [...character.disciplines, nextDisc] }, true);
                               }}
-                              className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
+                              className="btn-accent inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
                             >
+                              <svg className="v20-filigree-svg" viewBox="0 0 24 24" aria-hidden="true">
+                                <path pathLength="1" d="M12 13C7 5 17 5 12 13V21M8 14H16M4 20Q8 20 10 17" />
+                              </svg>
                               <Plus className="h-3.5 w-3.5" /> Disciplina
                             </button>
                           ) : null}
@@ -1365,7 +1383,7 @@ function V20TraitListBox({
 }) {
   const listId = suggestions ? `v20-list-${title}` : undefined;
   return (
-    <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+    <div className="v20-panel space-y-3 p-4">
       <div className="flex items-center justify-between">
         <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">{title}</h4>
         {canEdit ? (
@@ -1380,8 +1398,11 @@ function V20TraitListBox({
                   : defaultName);
               onChange([...items, { id: makeId(), name: nextName, rating: 1, notes: "" }]);
             }}
-            className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
+            className="btn-accent inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold"
           >
+            <svg className="v20-filigree-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path pathLength="1" d="M12 13C7 5 17 5 12 13V21M8 14H16" />
+            </svg>
             <Plus className="h-3.5 w-3.5" /> Adicionar
           </button>
         ) : null}

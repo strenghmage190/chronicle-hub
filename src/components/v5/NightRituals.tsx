@@ -122,7 +122,9 @@ export function NightRituals({ pc, uid }: { pc: CharacterData; uid: string }) {
     <>
       {["Despertar", "Caçar", "Remorso"].map((name) => (
         <button
+          type="button"
           key={name}
+          className={name === "Caçar" ? "v5-btn-risk" : "v5-btn-secondary"}
           disabled={busy || (name === "Remorso" && disabled)}
           data-stained={(name === "Remorso" && !disabled) || undefined}
           onClick={() => {
@@ -141,6 +143,7 @@ export function NightRituals({ pc, uid }: { pc: CharacterData; uid: string }) {
       {ritual && (
         <VampModal
           title={awakening ? "19:00 · Despertar da noite" : remorse ? "Teste de Remorso" : "Caçar na rua"}
+          eyebrow={awakening ? "Ritual de Despertar" : remorse ? "Consciência & Besta" : pc.predatorType || "Caçada"}
           variant={remorse ? "dossie" : "sangue"}
           size={remorse || awakening ? "sm" : "md"}
           close={() => open("")}
@@ -152,12 +155,19 @@ export function NightRituals({ pc, uid }: { pc: CharacterData; uid: string }) {
                   <strong className={result.includes("−1") ? "nb-loss" : ""}>{result}</strong>
                 ) : (
                   <>
-                    <p>
-                      {awakening
-                        ? "1d10 · Fome " + pc.hunger + "/5"
-                        : dice + "d10 sem Fome · " + pc.stains + " Mancha(s) · DT 1"}
-                    </p>
-                    <button disabled={busy || (remorse && disabled)} onClick={() => void work(roll)}>
+                    <div className="nb-ritual-card">
+                      <p className="font-mono-num text-xs text-[var(--v5-paper)]">
+                        {awakening
+                          ? `1d10 · Fome atual ${pc.hunger}/5`
+                          : `${dice}d10 sem Fome · ${pc.stains} Mancha(s) · DT 1`}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="v5-btn-primary w-full"
+                      disabled={busy || (remorse && disabled)}
+                      onClick={() => void work(roll)}
+                    >
                       {busy ? "Registrando…" : awakening ? "Rolar Rouse" : "Rolar Remorso"}
                     </button>
                   </>
@@ -168,46 +178,79 @@ export function NightRituals({ pc, uid }: { pc: CharacterData; uid: string }) {
                 <strong>
                   {card.humor} · {card.intensity}
                 </strong>
-                <p>
-                  {card.disciplines} · {card.bonus}
-                </p>
-                <button
-                  disabled={busy || fed || pc.hunger <= 1}
-                  onClick={() => void work(() => apply(false))}
-                >
-                  {fed
-                    ? "Fome reduzida"
-                    : pc.hunger <= 1
-                      ? "Fome mínima · consulte o Narrador"
-                      : "Saciar 1 de Fome"}
-                </button>
-                {card.intensity !== "Efêmera" && (
-                  <button disabled={busy || pinned} onClick={() => void work(() => apply(true))}>
-                    {pinned ? "✓ Adesivo ativo" : "Colar adesivo (+1 dado)"}
+                <div className="nb-ritual-card">
+                  <p className="text-sm text-[var(--v5-paper)]">
+                    {card.disciplines} · {card.bonus}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="v5-btn-primary flex-1"
+                    disabled={busy || fed || pc.hunger <= 1}
+                    onClick={() => void work(() => apply(false))}
+                  >
+                    {fed
+                      ? "Fome reduzida"
+                      : pc.hunger <= 1
+                        ? "Fome mínima · consulte o Narrador"
+                        : "Saciar 1 de Fome"}
                   </button>
-                )}
+                  {card.intensity !== "Efêmera" && (
+                    <button
+                      type="button"
+                      className="v5-btn-secondary flex-1"
+                      disabled={busy || pinned}
+                      onClick={() => void work(() => apply(true))}
+                    >
+                      {pinned ? "✓ Adesivo ativo" : "Colar adesivo (+1 dado)"}
+                    </button>
+                  )}
+                </div>
               </>
             ) : (
               <>
-                <p>
-                  {pc.predatorType} · {hunt.label}
-                </p>
-                <label>
-                  Parada{" "}
+                <div className="nb-ritual-card">
+                  <p className="text-sm font-semibold text-[var(--v5-type)]">
+                    {pc.predatorType || "Caçador"} · {hunt.label}
+                  </p>
+                </div>
+                <label className="grid gap-1 text-xs font-semibold uppercase tracking-wider text-[var(--v5-paper-muted)]">
+                  <span>Parada de dados</span>
                   <input
                     type="number"
                     min={1}
                     max={25}
                     value={pool}
                     onChange={(e) => setPool(Number(e.target.value))}
+                    className="font-mono-num"
                   />
                 </label>
-                <select aria-label="Bairro" value={dt} onChange={(e) => difficulty(Number(e.target.value))}>
-                  <option value={2}>Beco · DT 2</option>
-                  <option value={3}>Centro · DT 3</option>
-                  <option value={4}>Área vigiada / SI · DT 4</option>
-                </select>
+                <div className="space-y-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--v5-paper-muted)]">
+                    Território & Dificuldade
+                  </span>
+                  <div className="nb-ritual-districts" role="group" aria-label="Bairro">
+                    {[
+                      { value: 2, label: "Beco / Periferia", dtLabel: "DT 2" },
+                      { value: 3, label: "Centro / Boemia", dtLabel: "DT 3" },
+                      { value: 4, label: "Área vigiada / SI", dtLabel: "DT 4" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        aria-pressed={dt === opt.value}
+                        onClick={() => difficulty(opt.value)}
+                      >
+                        <span>{opt.label}</span>
+                        <span className="font-mono-num text-xs text-[var(--v5-brass-soft)]">{opt.dtLabel}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <button
+                  type="button"
+                  className="v5-btn-primary w-full"
                   disabled={!Number.isInteger(pool) || pool < 1 || pool > 25}
                   onClick={() => {
                     open("");
@@ -227,7 +270,11 @@ export function NightRituals({ pc, uid }: { pc: CharacterData; uid: string }) {
                 </button>
               </>
             )}
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <p role="alert" className="text-xs font-semibold text-[#ffd4d6]">
+                {error}
+              </p>
+            )}
           </div>
         </VampModal>
       )}

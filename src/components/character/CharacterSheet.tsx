@@ -621,7 +621,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <section className="relative overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/85 p-3">
         <ClanStainedBackdrop clan={character.clan} />
         <div className="relative z-10 flex items-start gap-3">
-          <div className="relative shrink-0">
+          <div className="v5-polaroid relative shrink-0">
             {character.avatarUrl ? (
               <img
                 src={character.avatarUrl}
@@ -629,15 +629,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 className="rpg-portrait h-[68px] w-[68px] rounded-[var(--radius-control)] border border-[var(--border)] object-cover"
               />
             ) : (
-              <div className="rpg-portrait flex h-[68px] w-[68px] items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-gradient-to-br from-[var(--accent)]/25 to-[var(--bg-base)]">
-                <span className="font-display text-2xl font-bold text-[var(--text-primary)]">
-                  {character.name.slice(0, 1).toUpperCase()}
+              <div className="v5-eclipse-avatar h-[68px] w-[68px] rounded-[var(--radius-control)] border border-[var(--border)]">
+                <span className="text-xl font-bold">
+                  {character.name.slice(0, 2).toUpperCase()}
                 </span>
               </div>
             )}
             <span
               title={`${character.generation}ª Geração`}
-              className="font-mono-num absolute -bottom-1.5 -right-1.5 flex h-6 min-w-[24px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-base)] px-1 text-[11px] font-bold text-[var(--accent-muted)] shadow"
+              className="font-mono-num absolute -bottom-1.5 -right-1.5 flex h-6 min-w-[24px] items-center justify-center rounded-[var(--radius-badge)] border border-[var(--border-strong)] bg-[var(--bg-base)] px-1 text-[11px] font-bold text-[var(--accent-muted)] shadow"
             >
               {character.generation}ª
             </span>
@@ -708,18 +708,18 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               <button
                 type="button"
                 onClick={() => setBpModalOpen(true)}
-                className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)] hover:border-[var(--accent)]"
+                className="v5-meta-pill"
               >
                 Pot. Sangue {character.bloodPotency}
               </button>
-              <span className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+              <span className="v5-meta-pill text-[var(--text-muted)]">
                 Surto {bpInfo.bloodSurge}
               </span>
-              <span className="font-mono-num rounded border border-amber-700/40 bg-amber-950/30 px-1.5 py-0.5 text-[10px] text-amber-200">
+              <span className="v5-meta-pill border-[#b8863b]/45 bg-[#2a1f10]/55 text-[#f0d8a8]">
                 XP {character.xpCurrent}
               </span>
               {blushOfLife && (
-                <span className="rounded border border-rose-500/40 bg-rose-950/50 px-1.5 py-0.5 text-[10px] text-rose-200">
+                <span className="v5-meta-pill border-[#b81d30]/60 bg-[#3a0b14] text-[#ffd4d6]">
                   Rubor ativo
                 </span>
               )}
@@ -998,11 +998,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       />
 
 
-      {character.stains>10-character.humanity&&<strong role="status">Degeneração · −2 dados</strong>}
-      <p>{sect} · PB {character.bloodPotency} · {character.predatorType}</p>
-      <details><summary>Perdição · Severidade {bpInfo.baneSeverity}</summary>{clanCompendium?.bane}</details>
-      <details><summary>Clã, predador e biografia</summary>
-        <div className="space-y-4 text-xs">
+      {character.stains>10-character.humanity&&<p role="status" className="rounded-[var(--radius-badge)] border border-[#b81d30]/75 bg-[#3a0b14] px-2.5 py-1.5 text-xs font-semibold text-[#ffd4d6]">Degeneração · −2 dados até resolver o Remorso</p>}
+      <details className="v5-disclosure">
+        <summary>Perdição · Severidade {bpInfo.baneSeverity}</summary>
+        <div className="v5-disclosure-body">{clanCompendium?.bane}</div>
+      </details>
+      <details className="v5-disclosure">
+        <summary>Clã, predador e biografia</summary>
+        <div className="v5-disclosure-body space-y-4 text-xs">
           <SheetTabs
             name="Dossiê do clã"
             pages={[
@@ -1330,7 +1333,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Droplet className="h-3.5 w-3.5 text-red-500" />
+            <Droplet className="h-3.5 w-3.5 text-[#b81d30]" />
             <span className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
               Fome ({character.hunger}/5)
             </span>
@@ -1349,9 +1352,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 v5WillpowerAvailable: willpowerAvailable,
               })
             }
-            className="v5-ritual-btn inline-flex h-6 items-center gap-1 px-2 text-[10px] font-semibold"
+            className="v5-btn-secondary min-h-8 max-sm:min-h-11 px-2.5 text-[11px]"
           >
-            <Droplet className="h-3 w-3" /> Tecelão
+            <Droplet className="h-3 w-3 text-[#b81d30]" /> Tecelão
           </button>
         </div>
         <HungerTracker
@@ -1361,21 +1364,16 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           onChange={(next) => queuePatch({ hunger: next }, true)}
         />
         {canEdit && (
-          <div className="grid grid-cols-3 gap-1 pt-0.5">
+          <div className="grid grid-cols-3 gap-1.5 pt-0.5">
             <button
               type="button"
               disabled={quickRouseBusy}
               aria-pressed={blushOfLife}
               onClick={() => void runQuickRouse("blush")}
               title="Rubor da Vida (1 Checagem de Sangue)"
-              className={cn(
-                "inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border px-1.5 text-[10px] font-semibold transition",
-                blushOfLife
-                  ? "border-rose-500/70 bg-rose-950/70 text-rose-100"
-                  : "border-rose-500/25 bg-rose-950/20 text-rose-200/90 hover:border-rose-500/60 hover:bg-rose-950/40"
-              )}
+              className="v5-btn-secondary min-h-9 max-sm:min-h-11 px-2 text-[11px]"
             >
-              <Sparkles className="h-3 w-3 shrink-0 text-rose-400" />
+              <Sparkles className="h-3 w-3 shrink-0 text-[#d4a962]" />
               <span className="truncate">{blushOfLife ? "Rubor ✓" : "Rubor"}</span>
             </button>
             <button
@@ -1383,9 +1381,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               disabled={quickRouseBusy || currentCharacter.healthSuperficial <= 0}
               onClick={() => void runQuickRouse("mend")}
               title={`Curar Dano Superficial (${bpInfo.mending})`}
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-emerald-500/25 bg-emerald-950/20 px-1.5 text-[10px] font-semibold text-emerald-200/90 transition hover:border-emerald-500/60 hover:bg-emerald-950/40 disabled:opacity-45"
+              className="v5-btn-secondary min-h-9 max-sm:min-h-11 px-2 text-[11px]"
             >
-              <HeartPulse className="h-3 w-3 shrink-0 text-emerald-400" />
+              <HeartPulse className="h-3 w-3 shrink-0 text-[#d4a962]" />
               <span className="truncate">Curar</span>
             </button>
             <button
@@ -1393,10 +1391,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               disabled={quickRouseBusy}
               onClick={() => void runQuickRouse("rouse")}
               title="Rouse Check rápido (1d10 direto)"
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-red-500/30 bg-red-950/25 px-1.5 text-[10px] font-semibold text-red-200/90 transition hover:border-red-500/65 hover:bg-red-950/45"
+              className="v5-btn-risk min-h-9 max-sm:min-h-11 px-2 text-[11px]"
             >
-              <Droplet className="h-3 w-3 shrink-0 text-red-400" />
-              <span className="whitespace-normal">Inflamar o Sangue</span>
+              <Droplet className="h-3 w-3 shrink-0 text-[#ef6375]" />
+              <span className="truncate">Inflamar</span>
             </button>
           </div>
         )}
@@ -1450,7 +1448,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         </div>
       </div>
 
-{canEdit&&<button className="nb-seal" onClick={()=>requestDiceRoll({label:"Impulso de Sangue",characterId, v5Surge:true})}>Impulso de Sangue · {bpInfo.bloodSurge}</button>}
+{canEdit&&<button type="button" className="v5-btn-risk w-full" onClick={()=>requestDiceRoll({label:"Impulso de Sangue",characterId, v5Surge:true})}>Impulso de Sangue · {bpInfo.bloodSurge}</button>}
         <div className="space-y-3">
           {effectiveCanEdit ? (
             <div className="flex items-center justify-end gap-2">
@@ -1520,7 +1518,16 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     <label>Compulsão ativa<select value={compulsion} disabled={!canEdit} onChange={e=>patchSystemData({compulsion:e.target.value})}>
       <option value="">Nenhuma</option>{["Clã","Fome","Domínio","Dano","Paranoia"].map(v=><option key={v}>{v}</option>)}
     </select></label>
-    {compulsion&&<p>{compulsion==="Clã"&&clanCompendium?.compulsion} −2 dados nas ações afetadas. <button disabled={!canEdit} onClick={()=>patchSystemData({compulsion:""})}>Resolver</button></p>}
+    {compulsion&&(
+      <div className="rounded-[var(--radius-card)] border border-[#b81d30]/60 bg-[#2a0b13]/80 p-3 text-xs space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold uppercase tracking-wider text-[#ffd4d6]">Compulsão: {compulsion}</span>
+          <span className="v5-meta-pill border-[#b81d30]/70 bg-[#4a0c16] text-[#ffd4d6]">−2 dados</span>
+        </div>
+        {compulsion==="Clã"&&clanCompendium?.compulsion&&<p className="text-[var(--text-secondary)] leading-relaxed">{clanCompendium.compulsion}</p>}
+        <button type="button" className="v5-btn-secondary" disabled={!canEdit} onClick={()=>patchSystemData({compulsion:""})}>Resolver Compulsão</button>
+      </div>
+    )}
     {background(true)}
         <BloodWebBoard
           name={character.name}
@@ -1560,7 +1567,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 {background(false)}
     <dl className="nb-table">{Object.entries({"Impulso":bpInfo.bloodSurge,"Cura":bpInfo.mending,"Bônus de poder":bpInfo.powerBonus,"Rerrolar Rouse":bpInfo.rouseReroll,"Severidade":bpInfo.baneSeverity,"Penalidade":bpInfo.feedingPenalty}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
   </>;
-  const diary=<><p>Diário compartilhado com a mesa</p>
+  const diary=<>
+    <div className="flex items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 py-2 text-xs">
+      <span className="font-semibold uppercase tracking-wider text-[var(--v5-brass-soft)]">Diário compartilhado</span>
+      <span className="text-[11px] text-[var(--text-muted)]">Visível para a mesa</span>
+    </div>
     {user&&<SealedNotes key={user.uid+characterId} uid={user.uid} campaign={campaign.id} id={characterId}/>}
         <InventoryAndNotesTab
           inventory={character.inventory}
@@ -1583,11 +1594,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       ) : null}
 </>;
   const attributes=<>
-  <div className="nb-tools">{canEdit&&[["Vontade",willpowerAvailable],["Iniciativa",character.attributes.dexterity+character.attributes.wits],["Percepção",character.attributes.wits+character.skills.awareness],["Humanidade",character.humanity]].map(([label,n])=><button key={label} disabled={!n} onClick={()=>requestDiceRoll({characterId,label:String(label),v5Pool:Number(n),v5Hunger:label==="Vontade"||label==="Humanidade"?0:character.hunger})}>{label} · {n}</button>)}</div>
+  <div className="nb-quick-rolls">{canEdit&&[["Vontade",willpowerAvailable],["Iniciativa",character.attributes.dexterity+character.attributes.wits],["Percepção",character.attributes.wits+character.skills.awareness],["Humanidade",character.humanity]].map(([label,n])=><button type="button" key={label} disabled={!n} onClick={()=>requestDiceRoll({characterId,label:String(label),v5Pool:Number(n),v5Hunger:label==="Vontade"||label==="Humanidade"?0:character.hunger})}>{label} · {n}</button>)}</div>
       {/* Atributos Compactos */}
       <section className="v5-panel-surface space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold tracking-wider text-amber-200/90 uppercase">
+          <span className="text-[11px] font-semibold tracking-wider text-[#d4a962] uppercase">
             Atributos
           </span>
           {selectedAttrDef ? (
@@ -1602,9 +1613,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             <span className="text-[10px] text-[var(--text-muted)]">Selecione para testar</span>
           )}
         </div>
-        {(["physical", "social", "mental"] as const).map((cat) => (
+        {(["physical", "social", "mental"] as const).map((cat) => {
+          const catTitleClass =
+            cat === "physical"
+              ? "text-[#e88a96]"
+              : cat === "social"
+                ? "text-[#d67da3]"
+                : "text-[#6eb2c9]";
+          const catTone = cat === "physical" ? "blood" : cat === "social" ? "wine" : "slate";
+          return (
           <div key={cat} className="space-y-1">
-            <p className="text-[10px] font-semibold tracking-wider text-amber-400/85 uppercase">
+            <p className={cn("text-[10px] font-semibold tracking-wider uppercase", catTitleClass)}>
               {ATTRIBUTE_CATEGORY_LABELS[cat]}
             </p>
             {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => {
@@ -1619,9 +1638,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       setSelectedAttr((prev) => (prev === attr.key ? null : attr.key))
                     }
                     className={cn(
-                      "min-w-0 flex-1 truncate rounded px-1.5 py-0.5 text-left text-xs transition",
+                      "min-w-0 flex-1 truncate rounded-[var(--radius-control)] px-1.5 py-0.5 text-left text-xs transition",
                       isSelected
-                        ? "bg-[var(--accent)]/25 font-semibold text-[var(--text-primary)] ring-1 ring-[var(--accent)]"
+                        ? "bg-[var(--accent)]/25 font-semibold text-[var(--text-primary)] ring-1 ring-[#d4a962]"
                         : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
                     )}
                   >
@@ -1634,6 +1653,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     value={value}
                     min={1}
                     max={5}
+                    tone={catTone}
                     disabled={!effectiveCanEdit}
                     label={attr.label}
                     onChange={(v) => queuePatch(changeV5Attribute(currentCharacter, attr.key, v))}
@@ -1642,7 +1662,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               );
             })}
           </div>
-        ))}
+          );
+        })}
       </section>
 </>;
   const rightColumn = (
@@ -1727,13 +1748,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               <button
                 key={f.id}
                 type="button"
+                aria-pressed={skillCatFilter === f.id}
                 onClick={() => setSkillCatFilter(f.id)}
-                className={cn(
-                  "min-h-11 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition",
-                  skillCatFilter === f.id
-                    ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
-                    : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                )}
+                className="v5-chip max-sm:min-h-11"
               >
                 {f.label}
               </button>
@@ -1772,10 +1789,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               const hungerDice = Math.min(totalPool, character.hunger);
               const catBarClass =
                 skill.category === "physical"
-                  ? "border-l-rose-500/70"
+                  ? "border-l-[#b81d30]"
                   : skill.category === "social"
-                    ? "border-l-amber-400/75"
-                    : "border-l-indigo-400/75";
+                    ? "border-l-[#96365e]"
+                    : "border-l-[#4d8da3]";
 
               return (
                 <div
@@ -1991,23 +2008,76 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <div className="v5-film-grain print:hidden" aria-hidden="true" />
       <div className="print:hidden lg:h-full lg:min-h-0">
 
-        <TrackerArtwork.Provider value="svg"><NightBoard key={campaign.id+characterId} id={campaign.id+"."+characterId} blocks={[leftColumn,blood,<>{attributes}{rightColumn}</>,web,haven,diary]} toolbar={<>
-          <button onClick={()=>router.push('/c/'+campaign.id+'/characters')}>← Fichas</button>
-          {canEdit&&<button onClick={()=>setProfileEditorOpen(!profileEditorOpen)}>{profileEditorOpen?"Concluir":"Editar"}</button>}
-          <button onClick={()=>router.push('/c/'+campaign.id+'/relations')}>Relações</button>
-          <button onClick={()=>setCompendium({open:true,mode:"powers"})}>Compêndio</button>
-          <Arsenal characterId={characterId} canEdit={canEdit}/>
-          <button onClick={()=>openPdf(true)}>PDF</button>
-          {pdf&&<VampModal title="Exportar dossiê" close={()=>openPdf(false)}><div className="nb-ritual">
-            <button onClick={()=>printSheet(true)}>Dossiê Noir</button>
-            <button onClick={()=>printSheet(false)}>Xerox P&B · Econômico</button>
-            <p>Escolha Salvar como PDF na janela de impressão. Notas privadas ficam fora do arquivo.</p>
-          </div></VampModal>}
-          {canEdit&&user&&<NightRituals pc={currentCharacter} uid={user.uid}/>}
-          <button onClick={canEdit?openGlobalDice:()=>requestDiceRoll({label:"Teste"})}>Dados</button>
-          <button aria-pressed={beastEffects} onClick={toggleBeastEffects}>Rua Viva</button>
-          {canEdit&&<button disabled={saveState!=="error"} onClick={()=>void flushPending()}>{saveState==="error"?"Falha · repetir":saveState==="saving"?"Salvando…":"✓ Salvo"}</button>}
-        </>}/></TrackerArtwork.Provider>
+        <TrackerArtwork.Provider value="svg"><NightBoard
+          key={campaign.id+characterId}
+          id={campaign.id+"."+characterId}
+          blocks={[leftColumn,blood,<>{attributes}{rightColumn}</>,web,haven,diary]}
+          leftToolbar={
+            <button type="button" className="v5-btn-ghost" onClick={()=>router.push('/c/'+campaign.id+'/characters')}>
+              ← Fichas
+            </button>
+          }
+          statusBadge={
+            <>
+              <span className="v5-hunger-status" title="Nível atual de Fome">
+                <Droplet className="h-3.5 w-3.5 text-[#b81d30]" aria-hidden="true" />
+                Fome <b>{character.hunger}/5</b>
+              </span>
+              {canEdit && (
+                <button
+                  type="button"
+                  className="nb-save-pill"
+                  data-state={saveState}
+                  disabled={saveState !== "error"}
+                  onClick={() => void flushPending()}
+                >
+                  {saveState === "error" ? "Falha · repetir" : saveState === "saving" ? "Salvando…" : "✓ Salvo"}
+                </button>
+              )}
+            </>
+          }
+          toolbar={<>
+            {canEdit && user && (
+              <div className="nb-group">
+                <NightRituals pc={currentCharacter} uid={user.uid} />
+              </div>
+            )}
+            <div className="nb-group">
+              <button type="button" className="v5-btn-secondary" onClick={()=>setCompendium({open:true,mode:"powers"})}>Compêndio</button>
+              <Arsenal characterId={characterId} canEdit={canEdit} className="v5-btn-secondary" />
+              <button type="button" className="v5-btn-secondary" onClick={()=>router.push('/c/'+campaign.id+'/relations')}>Relações</button>
+            </div>
+            <div className="nb-group">
+              <button type="button" className="v5-btn-primary" onClick={canEdit?openGlobalDice:()=>requestDiceRoll({label:"Teste"})}>
+                <Dices className="h-3.5 w-3.5" aria-hidden="true" /> Dados
+              </button>
+            </div>
+            <div className="nb-group">
+              {canEdit && (
+                <button type="button" className="v5-btn-secondary" aria-pressed={profileEditorOpen} onClick={()=>setProfileEditorOpen(!profileEditorOpen)}>
+                  {profileEditorOpen ? "Concluir" : "Editar"}
+                </button>
+              )}
+              <button type="button" className="v5-btn-secondary" onClick={()=>openPdf(true)}>PDF</button>
+              <button type="button" className="v5-street-toggle" aria-pressed={beastEffects} onClick={toggleBeastEffects}>Rua Viva</button>
+            </div>
+            {pdf && (
+              <VampModal
+                title="Exportar dossiê"
+                subtitle="Escolha o acabamento para impressão ou salvamento em PDF"
+                variant="dossie"
+                size="sm"
+                close={()=>openPdf(false)}
+              >
+                <div className="nb-ritual">
+                  <button type="button" className="v5-btn-primary w-full" onClick={()=>printSheet(true)}>Dossiê Noir (35mm)</button>
+                  <button type="button" className="v5-btn-secondary w-full" onClick={()=>printSheet(false)}>Xerox P&B · Econômico</button>
+                  <p className="text-xs text-[var(--v5-paper-muted)]">Escolha &ldquo;Salvar como PDF&rdquo; na janela de impressão. Notas privadas ficam fora do arquivo.</p>
+                </div>
+              </VampModal>
+            )}
+          </>}
+        /></TrackerArtwork.Provider>
       </div>
 
       {/* Clean 2-Page A4 Print View (Never includes Master Secrets) */}
@@ -2335,39 +2405,41 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         open={bpModalOpen}
         onClose={() => setBpModalOpen(false)}
         title="Tabela de Potência do Sangue (V5)"
-        subtitle="Referência oficial do livro básico (p. 216)"
+        eyebrow="Referência V5 · p. 216"
+        subtitle="Efeitos de Surto, Cura, Bônus de Poder e Penalidade de Alimentação"
         maxWidthClass="max-w-3xl"
+        frameClassName="v5-modal-frame"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#2a2a2e] text-[var(--text-secondary)]">
-                <th className="px-2 py-2">Nível</th>
-                <th className="px-2 py-2">Surto</th>
-                <th className="px-2 py-2">Cura / Teste</th>
-                <th className="px-2 py-2">Bônus Poder</th>
-                <th className="px-2 py-2">Re-rolar Teste</th>
-                <th className="px-2 py-2">Perdição</th>
-                <th className="px-2 py-2">Penalidade de Alimentação</th>
+              <tr className="border-b border-[var(--border-strong)] text-[var(--v5-brass-soft)] uppercase tracking-wider text-[11px]">
+                <th className="px-2.5 py-2">Nível</th>
+                <th className="px-2.5 py-2">Surto</th>
+                <th className="px-2.5 py-2">Cura / Teste</th>
+                <th className="px-2.5 py-2">Bônus Poder</th>
+                <th className="px-2.5 py-2">Re-rolar Teste</th>
+                <th className="px-2.5 py-2">Perdição</th>
+                <th className="px-2.5 py-2">Penalidade de Alimentação</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#2a2a2e]/60">
+            <tbody className="divide-y divide-[var(--border)]">
               {BLOOD_POTENCY_TABLE.map((row) => (
                 <tr
                   key={row.level}
                   className={cn(
                     row.level === character.bloodPotency
-                      ? "bg-[#8a0303]/25 text-white"
-                      : "text-[var(--text-secondary)]"
+                      ? "bg-[#7a1220]/40 text-[#fff6ea] outline outline-1 -outline-offset-1 outline-[#d4a962]/55"
+                      : "text-[var(--text-secondary)] hover:bg-white/[0.03]"
                   )}
                 >
-                  <td className="font-mono-num px-2 py-2 font-bold">{row.level}</td>
-                  <td className="px-2 py-2">{row.bloodSurge}</td>
-                  <td className="px-2 py-2">{row.mending}</td>
-                  <td className="px-2 py-2">{row.powerBonus}</td>
-                  <td className="px-2 py-2">{row.rouseReroll}</td>
-                  <td className="font-mono-num px-2 py-2">{row.baneSeverity}</td>
-                  <td className="px-2 py-2 text-[var(--text-secondary)]">{row.feedingPenalty}</td>
+                  <td className="font-mono-num px-2.5 py-2 font-bold text-[var(--v5-brass-soft)]">{row.level}</td>
+                  <td className="px-2.5 py-2">{row.bloodSurge}</td>
+                  <td className="px-2.5 py-2">{row.mending}</td>
+                  <td className="px-2.5 py-2">{row.powerBonus}</td>
+                  <td className="px-2.5 py-2">{row.rouseReroll}</td>
+                  <td className="font-mono-num px-2.5 py-2">{row.baneSeverity}</td>
+                  <td className="px-2.5 py-2 text-[var(--text-secondary)]">{row.feedingPenalty}</td>
                 </tr>
               ))}
             </tbody>
@@ -2722,10 +2794,10 @@ const TOUCHSTONE_STATES: {
   stainsHint?: string;
   stainsDelta?: number;
 }[] = [
-  { value: "intact", label: "Intacto", tone: "border-emerald-700/50 bg-emerald-950/35 text-emerald-200" },
-  { value: "threatened", label: "Abalado", tone: "border-amber-600/60 bg-amber-950/45 text-amber-200" },
-  { value: "injured", label: "Ferido", tone: "border-orange-600/70 bg-orange-950/55 text-orange-200", stainsHint: "Pilar ferido gera +1 Mancha", stainsDelta: 1 },
-  { value: "destroyed", label: "Destruído", tone: "border-red-600/80 bg-red-950/70 text-red-200", stainsHint: "Pilar destruído gera +2 Manchas e quebra a Convicção", stainsDelta: 2 },
+  { value: "intact", label: "Intacto", tone: "border-[#4d8da3]/60 bg-[#1a3c4a]/45 text-[#d6cbb8]" },
+  { value: "threatened", label: "Abalado", tone: "border-[#b8863b]/65 bg-[#33230f]/55 text-[#f0d8a8]" },
+  { value: "injured", label: "Ferido", tone: "border-[#96365e]/75 bg-[#3a1226]/65 text-[#f5dce6]", stainsHint: "Pilar ferido gera +1 Mancha", stainsDelta: 1 },
+  { value: "destroyed", label: "Destruído", tone: "border-[#b81d30]/85 bg-[#4a0c16]/80 text-[#ffd4d6]", stainsHint: "Pilar destruído gera +2 Manchas e quebra a Convicção", stainsDelta: 2 },
 ];
 
 const BOND_IMAGE_INDEX: Record<string, number> = {
@@ -3336,14 +3408,14 @@ function InventoryAndNotesTab({
                         value={itemName}
                         onChange={(e) => setItemName(e.target.value)}
                         placeholder="Item (ex.: Pistola 9mm, Celular descartável)"
-                        className="min-h-[36px] min-w-[160px] flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
+                        className="input-dark min-h-[36px] min-w-[160px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
                       />
                       <input
                         type="text"
                         value={itemCategory}
                         onChange={(e) => setItemCategory(e.target.value)}
                         placeholder="Categoria"
-                        className="min-h-[36px] w-28 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
+                        className="input-dark min-h-[36px] w-28 rounded-[var(--radius-control)] px-2.5 text-xs"
                       />
                       <input
                         type="number"
@@ -3351,7 +3423,7 @@ function InventoryAndNotesTab({
                         max={999}
                         value={itemQty}
                         onChange={(e) => setItemQty(Math.max(1, Number(e.target.value) || 1))}
-                        className="font-mono-num min-h-[36px] w-16 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 text-center text-xs text-[var(--text-primary)]"
+                        className="input-dark font-mono-num min-h-[36px] w-16 rounded-[var(--radius-control)] px-2 text-center text-xs"
                       />
                     </div>
                     <div className="flex gap-2">
@@ -3360,7 +3432,7 @@ function InventoryAndNotesTab({
                         value={itemNotes}
                         onChange={(e) => setItemNotes(e.target.value)}
                         placeholder="Observações..."
-                        className="min-h-[36px] flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
+                        className="input-dark min-h-[36px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
                       />
                       <button
                         type="button"

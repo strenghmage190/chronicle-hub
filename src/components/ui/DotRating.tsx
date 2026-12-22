@@ -8,6 +8,7 @@ interface DotRatingProps {
   min?: number;
   disabled?: boolean;
   accent?: "blood" | "purple";
+  tone?: "blood" | "wine" | "slate" | "brass" | "gold";
   onChange?: (next: number) => void;
   label?: string;
 }
@@ -18,10 +19,20 @@ export function DotRating({
   min = 0,
   disabled = false,
   accent = "blood",
+  tone,
   onChange,
   label,
 }: DotRatingProps) {
   const dots = Array.from({ length: max }, (_, idx) => idx + 1);
+  const resolvedTone = tone ?? (accent === "purple" ? "wine" : "blood");
+  const filledClass =
+    resolvedTone === "wine"
+      ? "border-[#d67da3] bg-[#7e284d] shadow-[0_0_8px_rgba(150,54,94,0.55)]"
+      : resolvedTone === "slate"
+        ? "border-[#6eb2c9] bg-[#245569] shadow-[0_0_8px_rgba(77,141,163,0.48)]"
+        : resolvedTone === "brass" || resolvedTone === "gold"
+          ? "border-[#e2c283] bg-[#b8863b] shadow-[0_0_8px_rgba(201,166,107,0.45)]"
+          : "border-[#e67382] bg-[#8e1526] shadow-[0_0_8px_rgba(184,29,48,0.6)]";
 
   return (
     <div
@@ -50,13 +61,11 @@ export function DotRating({
             aria-label={`${label ?? "Nível"} ${dot}`}
             aria-pressed={filled}
             className={cn(
-              "h-4 w-4 rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500",
+              "h-4 w-4 rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a962]",
               disabled ? "cursor-default" : "cursor-pointer hover:scale-110 active:scale-95",
               filled
-                ? accent === "purple"
-                  ? "border-violet-400 bg-violet-600 shadow-[0_0_8px_rgba(109,40,217,0.65)]"
-                  : "border-red-400 bg-[#8a0303] shadow-[0_0_8px_rgba(138,3,3,0.75)]"
-                : "border-zinc-600 bg-zinc-950/80 hover:border-zinc-400"
+                ? filledClass
+                : "border-[var(--border-strong)] bg-black/55 hover:border-[#d4a962]/75"
             )}
           />
         );

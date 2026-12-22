@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type CSSProperties, type ReactNode } from "react";
 import "@fontsource/anton/latin-400.css";
 import "@fontsource-variable/oswald";
@@ -120,12 +121,18 @@ export function dismissBackdrop(event: MouseEvent<HTMLDialogElement>) {
 
 export function VampModal({
   title,
+  subtitle,
+  eyebrow,
+  footer,
   children,
   close,
   variant = "dossie",
   size,
 }: {
   title: string;
+  subtitle?: string;
+  eyebrow?: string;
+  footer?: ReactNode;
   children: ReactNode;
   close: () => void;
   variant?: "dossie" | "schrecknet" | "sangue";
@@ -134,8 +141,14 @@ export function VampModal({
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;
+    const opener = document.activeElement;
     dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, []);
   return (
     <dialog
@@ -148,13 +161,23 @@ export function VampModal({
       onCancel={event => {event.preventDefault(); dismissPoster(event.currentTarget)}}
       onClose={event => { if (!event.currentTarget.open) close() }}
     >
-      <header>
-        {title}
-        <button type="button" aria-label="Fechar" onClick={()=>dismissPoster(ref.current)}>
-          ×
+      <header className="v5-modal-head">
+        <div className="min-w-0 flex-1">
+          {eyebrow ? <p className="v5-modal-eyebrow">{eyebrow}</p> : null}
+          <strong className="v5-modal-title">{title}</strong>
+          {subtitle ? <p className="v5-modal-subtitle">{subtitle}</p> : null}
+        </div>
+        <button
+          type="button"
+          className="v5-modal-close"
+          aria-label="Fechar"
+          onClick={() => dismissPoster(ref.current)}
+        >
+          <X size={18} strokeWidth={2} aria-hidden="true" />
         </button>
       </header>
-      <div className="chronicle-scroll">{children}</div>
+      <div className="chronicle-scroll v5-modal-body">{children}</div>
+      {footer ? <footer className="v5-modal-footer">{footer}</footer> : null}
     </dialog>
   );
 }

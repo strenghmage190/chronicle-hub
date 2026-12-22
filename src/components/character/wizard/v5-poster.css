@@ -606,18 +606,18 @@
   25%, 75% { translate: -1px 0; }
   41.67%, 91.67% { translate: 0 0; }
 }
-[data-poster] :is(.v5-modal,.hunt-archive dialog)[open] {
+:is(.v5-modal, [data-poster] .hunt-archive dialog)[open] {
   animation: v5-drop 200ms cubic-bezier(.34,1.56,.64,1);
 }
-[data-poster] :is(.v5-modal,.hunt-archive dialog)[open]::backdrop {
+:is(.v5-modal, [data-poster] .hunt-archive dialog)[open]::backdrop {
   background: radial-gradient(#07070955 1px,transparent 1px) 0 0/6px 6px, #070709ce;
   animation: v5-dim 140ms ease-out;
 }
-[data-poster] :is(.v5-modal,.hunt-archive dialog)[open][data-closing] {
+:is(.v5-modal, [data-poster] .hunt-archive dialog)[open][data-closing] {
   animation: v5-crt 140ms ease-in both;
   pointer-events: none;
 }
-[data-poster] :is(.v5-modal[data-variant="schrecknet"],.hunt-archive dialog)[open] header {
+:is(.v5-modal[data-variant="schrecknet"], .v5-modal[data-variant="sangue"], [data-poster] .hunt-archive dialog)[open] header {
   animation: v5-rgb 70ms steps(2);
 }
 @keyframes v5-dim { from { opacity: 0; } }

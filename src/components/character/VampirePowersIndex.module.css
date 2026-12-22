@@ -14,7 +14,8 @@
 .index legend { padding-bottom: .4rem; }
 .index button, .index select {
   font-size: .8125rem; min-height: 2.75rem; padding: .38rem .65rem; color: var(--ink);
-  border: 1px solid var(--line); border-radius: .3rem; cursor: pointer; background: var(--bg-surface);
+  border: 1px solid var(--line); border-radius: 2px; cursor: pointer; background: var(--bg-surface);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 .index select { width: 100%; }
 .index button:hover, .section summary:hover { background: var(--bg-surface-elevated); }
@@ -41,7 +42,7 @@
 .sectionToggle { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: .85rem 1rem; gap: .8rem; cursor: pointer; text-align: left; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
 .sectionToggle:hover { background: var(--bg-surface-elevated) !important; }
 .sectionHeader strong, .sectionHeader em, .titleEn { display: block; }
-.sectionToggle strong, .itemHeading h3 { font-family: var(--font-display, Georgia), serif; font-size: 1.05rem; font-weight: 650; }
+.sectionToggle strong, .itemHeading h3 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 650; }
 .sectionHeader em, .titleEn { color: var(--muted); font-style: italic; font-size: .88rem; }
 .metaBanner { padding: .65rem 1rem; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--highlight) 8%, var(--bg-base)); font-size: .78rem; color: var(--muted); }
 .sectionMeta { display: flex; gap: .35rem; align-items: center; font-size: .8125rem; color: var(--muted); }

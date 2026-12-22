@@ -53,7 +53,7 @@ export function SheetTabs({ name, pages }: { name: string; pages: Page[] }) {
             key={id}
             aria-pressed={active === id}
             onClick={() => select(id)}
-            className={`min-h-11 min-w-11 flex-auto rounded-[var(--radius-control)] border-b-2 px-2 text-sm font-semibold focus-visible:outline-2 ${
+            className={`sheet-index-tab min-h-11 min-w-11 flex-auto rounded-[var(--radius-control)] border-b-2 px-2 text-sm font-semibold focus-visible:outline-2 ${
               active === id
                 ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]"

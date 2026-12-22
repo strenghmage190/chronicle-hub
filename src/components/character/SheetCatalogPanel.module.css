@@ -20,11 +20,69 @@
 .panel[open] { display: flex; flex-direction: column; }
 .panel::backdrop { background: rgb(0 0 0 / 68%); backdrop-filter: blur(3px); }
 .panel[data-system="vtm_v5"] {
-  --catalog-highlight: #ffacb7;
-  --font-display: var(--font-cinzel, Georgia), serif;
-  --accent: #c81d32;
-  --accent-soft: rgb(153 17 34 / 20%);
-  background-color: #0f0a0c;
+  --catalog-highlight: #d4a962;
+  --font-display: Anton, "Oswald Variable", var(--font-inter), sans-serif;
+  --accent: #b81d30;
+  --accent-soft: rgb(184 29 48 / 20%);
+  --bg-base: #0b080d;
+  --bg-surface: #140f16;
+  --bg-surface-elevated: #1b141e;
+  --border: rgb(214 203 184 / 18%);
+  --border-strong: rgb(212 169 98 / 38%);
+  --text-primary: #eae2d3;
+  --text-secondary: #d6cbb8;
+  --text-muted: #b8ad9b;
+  background:
+    radial-gradient(ellipse at top right, rgb(122 18 32 / 24%), transparent 48%),
+    #0b080d;
+  border-inline-start: 2px solid #b81d30;
+}
+.panel[data-system="vtm_v5"] .header button,
+.panel[data-system="vtm_v5"] .search {
+  border-radius: 2px;
+}
+.panel[data-system="vtm_v20"] {
+  --catalog-highlight: #e2c283;
+  --font-display: var(--font-cinzel, "Cormorant Garamond"), sans-serif;
+  --accent: #c9a66b;
+  --accent-soft: rgba(201, 162, 77, 0.16);
+  --bg-base: #06130f;
+  --bg-surface: #0b2019;
+  --bg-surface-elevated: #112b22;
+  --border: rgba(201, 162, 77, 0.28);
+  --border-strong: rgba(226, 194, 131, 0.48);
+  --text-primary: #f3efe2;
+  --text-secondary: #d5ceb8;
+  --text-muted: #98a89d;
+  background:
+    radial-gradient(ellipse at top right, rgba(27, 75, 57, 0.38), transparent 48%),
+    #06130f;
+  border-inline-start: 2px solid #c9a66b;
+}
+.panel[data-system="vtm_v20"] .header button,
+.panel[data-system="vtm_v20"] .search {
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[open] {
+    animation: catalog-slide-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .panel[open] .header button svg {
+    transition: transform 180ms steps(3);
+  }
+  .panel[open] .header button:hover svg {
+    transform: rotate(90deg);
+  }
+}
+@keyframes catalog-slide-in {
+  from {
+    opacity: 0.7;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 .panel[data-system="ordem_paranormal"] {
   --catalog-highlight: #e6dfd3;

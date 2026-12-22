@@ -7,7 +7,19 @@ import { requireFirebaseDb } from "@/lib/firebase/config";
 import "@fontsource/special-elite/latin-400.css";
 import "./night-board.css";
 
-export function NightBoard({ id, toolbar, blocks }: { id: string; toolbar: ReactNode; blocks: ReactNode[] }) {
+export function NightBoard({
+  id,
+  leftToolbar,
+  statusBadge,
+  toolbar,
+  blocks,
+}: {
+  id: string;
+  leftToolbar?: ReactNode;
+  statusBadge?: ReactNode;
+  toolbar: ReactNode;
+  blocks: ReactNode[];
+}) {
   const key = "v5.board." + id;
   const [layout, update] = useState(() => readLayout(null));
   const [active, select] = useState(0);
@@ -59,21 +71,33 @@ export function NightBoard({ id, toolbar, blocks }: { id: string; toolbar: React
   });
   return (
     <div className="night-board">
-      <div className="nb-tools">
-        {toolbar}
-        <button aria-pressed={!tabs} onClick={() => save({ ...layout, tabs: false })}>
-          Mural
-        </button>
-        <button aria-pressed={tabs} onClick={() => save({ ...layout, tabs: true })}>
-          Abas
-        </button>
-        <button onClick={() => save(readLayout(null))}>Resetar layout</button>
-        {failed && <small>Layout temporário</small>}
-      </div>
+      <header className="nb-topbar no-print">
+        <div className="nb-topbar-left">
+          {leftToolbar}
+          {statusBadge}
+        </div>
+        <div className="nb-topbar-right">
+          {toolbar}
+          <div className="nb-group">
+            <div className="nb-segment" role="group" aria-label="Modo de visualização">
+              <button type="button" aria-pressed={!tabs} onClick={() => save({ ...layout, tabs: false })}>
+                Mural
+              </button>
+              <button type="button" aria-pressed={tabs} onClick={() => save({ ...layout, tabs: true })}>
+                Abas
+              </button>
+            </div>
+            <button type="button" className="v5-btn-ghost" onClick={() => save(readLayout(null))}>
+              Resetar
+            </button>
+          </div>
+          {failed && <small className="text-[11px] text-[var(--v5-paper-muted)]">Layout temporário</small>}
+        </div>
+      </header>
       {tabs && (
-        <nav className="nb-tabs" aria-label="Blocos da ficha">
+        <nav className="nb-tabs no-print" aria-label="Blocos da ficha">
           {titles.map((title, i) => (
-            <button key={title} aria-pressed={active === i} onClick={() => select(i)}>
+            <button type="button" key={title} aria-pressed={active === i} onClick={() => select(i)}>
               {title}
             </button>
           ))}
@@ -83,9 +107,9 @@ export function NightBoard({ id, toolbar, blocks }: { id: string; toolbar: React
         {layout.order.map((id, index) => {
           const folded = !tabs && layout.folded.includes(id);
           return (
-            <article key={id} hidden={tabs && id !== active}>
+            <article key={id} data-block={id} hidden={tabs && id !== active}>
               <header>
-                <span>0{id + 1} /</span>
+                <span>0{id + 1} {"//"}</span>
                 <h2>
                   {
                     [
@@ -99,10 +123,10 @@ export function NightBoard({ id, toolbar, blocks }: { id: string; toolbar: React
                   }
                 </h2>
                 {!tabs && (
-                  <>
-                    <span aria-hidden>::</span>
+                  <div className="nb-block-controls">
                     {[-1, 1].map((d) => (
                       <button
+                        type="button"
                         key={d}
                         disabled={layout.order[index + d] === undefined}
                         aria-label={(d < 0 ? "Subir " : "Descer ") + titles[id]}
@@ -112,6 +136,7 @@ export function NightBoard({ id, toolbar, blocks }: { id: string; toolbar: React
                       </button>
                     ))}
                     <button
+                      type="button"
                       aria-expanded={!folded}
                       aria-label={(folded ? "Expandir " : "Recolher ") + titles[id]}
                       onClick={() =>
@@ -123,7 +148,7 @@ export function NightBoard({ id, toolbar, blocks }: { id: string; toolbar: React
                     >
                       {folded ? "+" : "−"}
                     </button>
-                  </>
+                  </div>
                 )}
               </header>
               <div hidden={folded} className="nb-body">
@@ -156,44 +181,71 @@ export function SealedNotes({ uid, campaign, id }: { uid: string; campaign: stri
   }
   return (
     <>
-      <button className="nb-seal" onClick={() => (text === undefined ? void load() : toggle(true))}>
+      <button
+        type="button"
+        className="nb-seal w-full"
+        onClick={() => (text === undefined ? void load() : toggle(true))}
+      >
         ✉ Notas privadas · Só você
       </button>
       {open && (
-        <VampModal title="Só você · Notas privadas" close={() => toggle(false)}>
-          {text !== undefined && (
+        <VampModal
+          title="Só você · Notas privadas"
+          subtitle="Criptografado na sua conta · invisível ao restante da mesa"
+          variant="schrecknet"
+          close={() => toggle(false)}
+          footer={
             <>
-              <textarea
-                aria-label="Notas privadas"
-                rows={9}
-                maxLength={20000}
-                value={text}
-                disabled={state === "Salvando…"}
-                onChange={(e) => {
-                  set(e.target.value);
-                  status("Rascunho");
-                }}
-              />
+              <small role="status" className="mr-auto font-mono-num text-xs text-[#39ff14]">
+                {state}
+              </small>
               <button
-                disabled={state === "Salvando…"}
-                onClick={async () => {
-                  status("Salvando…");
-                  try {
-                    await setDoc(
-                      doc(requireFirebaseDb(), "campaigns", campaign, "characters", id, "v5Notes", uid),
-                      { text },
-                    );
-                    status("✓ Salvo");
-                  } catch {
-                    status("Falha ao salvar. Tente novamente.");
-                  }
-                }}
+                type="button"
+                className="v5-btn-secondary"
+                onClick={() => toggle(false)}
               >
-                Salvar nota
+                Fechar
               </button>
+              {text !== undefined && (
+                <button
+                  type="button"
+                  className="v5-btn-primary"
+                  disabled={state === "Salvando…"}
+                  onClick={async () => {
+                    status("Salvando…");
+                    try {
+                      await setDoc(
+                        doc(requireFirebaseDb(), "campaigns", campaign, "characters", id, "v5Notes", uid),
+                        { text },
+                      );
+                      status("✓ Salvo");
+                    } catch {
+                      status("Falha ao salvar. Tente novamente.");
+                    }
+                  }}
+                >
+                  Salvar nota
+                </button>
+              )}
             </>
-          )}{" "}
-          <small role="status">{state}</small>
+          }
+        >
+          {text !== undefined ? (
+            <textarea
+              aria-label="Notas privadas"
+              rows={10}
+              maxLength={20000}
+              value={text}
+              disabled={state === "Salvando…"}
+              placeholder="Segredos, dívidas de favores, suspeitas sobre a corte..."
+              onChange={(e) => {
+                set(e.target.value);
+                status("Rascunho");
+              }}
+            />
+          ) : (
+            <p className="font-mono-num text-xs text-[var(--v5-paper-muted)]">{state || "Carregando…"}</p>
+          )}
         </VampModal>
       )}
     </>
