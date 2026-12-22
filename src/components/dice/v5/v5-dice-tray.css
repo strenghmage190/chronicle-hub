@@ -427,6 +427,9 @@
 
 /* CTAs */
 .v5-cta-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -434,18 +437,25 @@
   flex: 1 1 auto;
   min-height: 42px;
   padding: 0.5rem 1rem;
-  border-radius: 0.625rem;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--v5-crimson-bright) 75%, #fff 12%), var(--v5-crimson));
+  border: 1px solid rgb(212 169 98 / 48%);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #8e1526 0%, #5c0c18 100%);
   color: #fff7f5;
   font-size: 0.8125rem;
   font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
   cursor: pointer;
-  transition: transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, opacity 150ms ease;
 }
 
 .v5-cta-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 18px color-mix(in srgb, var(--v5-crimson-bright) 36%, transparent);
+  border-color: var(--v5-gold);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--v5-crimson-bright) 42%, transparent);
+}
+.v5-cta-primary:active:not(:disabled) {
+  transform: translate(1px, 2px);
 }
 
 .v5-cta-primary:disabled {
@@ -460,20 +470,22 @@
   gap: 0.4rem;
   min-height: 42px;
   padding: 0.5rem 0.9rem;
-  border-radius: 0.625rem;
-  border: 1px solid color-mix(in srgb, var(--v5-crimson-bright) 48%, transparent);
-  background: color-mix(in srgb, var(--v5-crimson) 18%, var(--v5-tray-well));
+  border-radius: 2px;
+  border: 1px solid rgb(214 203 184 / 26%);
+  background: #140f16;
   color: var(--v5-bone);
   font-size: 0.75rem;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
 }
 
 .v5-cta-secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--v5-crimson) 30%, var(--v5-tray-well));
-  border-color: var(--v5-crimson-bright);
+  background: #1e1622;
+  border-color: var(--v5-gold);
 }
 
 .v5-cta-secondary:disabled {

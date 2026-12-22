@@ -89,12 +89,12 @@ export function TrackerSymbol({ kind, className }: TrackerSymbolProps) {
       <svg viewBox="0 0 24 24" className={cn("h-4 w-4", className)} aria-hidden="true">
         <polygon
           points="12,2.5 19.5,12 12,21.5 4.5,12"
-          fill={state === "aggravated" ? "#7f1d1d" : state === "superficial" ? "#713f12" : "none"}
-          stroke={state === "aggravated" ? "#fca5a5" : state === "superficial" ? "#fde047" : "#71717a"}
+          fill={state === "aggravated" ? "#6e111e" : state === "superficial" ? "#3a2b14" : "none"}
+          stroke={state === "aggravated" ? "#fca5a5" : state === "superficial" ? "#d4a962" : "#736978"}
           strokeWidth="1.6"
         />
         {state === "superficial" && (
-          <path d="M8 16L16 8" stroke="#fde047" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M8 16L16 8" stroke="#e2c283" strokeWidth="1.8" strokeLinecap="round" />
         )}
         {state === "aggravated" && (
           <>
@@ -109,7 +109,7 @@ export function TrackerSymbol({ kind, className }: TrackerSymbolProps) {
   if (kind.startsWith("humanity-")) {
     const state = kind.replace("humanity-", "");
     const stroke =
-      state === "full" ? "#f5e6c8" : state === "stain" ? "#c084fc" : "#3f3f46";
+      state === "full" ? "#e2c283" : state === "stain" ? "#d97fa5" : "#524a56";
     return (
       <svg viewBox="0 0 24 24" className={cn("h-4 w-4", className)} fill="none" stroke={stroke} strokeWidth="1.8" aria-hidden="true">
         <circle cx="12" cy="7.5" r="3" />

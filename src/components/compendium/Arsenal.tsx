@@ -11,17 +11,19 @@ export function Arsenal({
   canEdit = true,
   label,
   initiallyOpen = false,
+  className = "codex-filter min-h-11",
 }: {
   characterId?: string;
   canEdit?: boolean;
   label?: string;
   initiallyOpen?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   return (
     <>
       <button
-        className="codex-filter min-h-11"
+        className={className}
         type="button"
         onClick={() => setOpen(true)}
       >
