@@ -89,11 +89,13 @@ it.skipIf(!host)(
         userId: "owner",
         playerName: "Jogador",
         name: "Lia",
+        isPrivate: true,
         system: "vtm_v5",
       });
       await spendRerollWillpower(campaignId, pc);
       const note = doc(owner,"campaigns",campaignId,"characters",pc,"v5Notes","owner");
       await setDoc(note,{text:"privado"});
+      await expect(setDoc(doc(reader,"campaigns",campaignId,"characters",pc,"v5Notes","reader"),{text:"teste"})).rejects.toMatchObject(denied);
       expect((await getDocFromServer(note)).get("text")).toBe("privado");
       await expect(getDocFromServer(doc(gm,note.path))).rejects.toMatchObject(denied);
       await expect(setDoc(doc(reader,note.path),{text:"X"})).rejects.toMatchObject(denied);

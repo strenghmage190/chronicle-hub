@@ -2235,9 +2235,11 @@ service cloud.firestore {
 
       match /characters/{characterId}/v5Notes/{uid} {
         function ownsNote() {
-          return isOwner(uid) && (isCampaignMember(campaignId) || isStoryteller(campaignId)) &&
-            get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system','vtm_v5') == 'vtm_v5' &&
-            exists(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId));
+          let sheet = get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId));
+          return isOwner(uid) && sheet != null &&
+            (isStoryteller(campaignId) || (isCampaignMember(campaignId) &&
+             (sheet.data.userId == uid || sheet.data.get('isPrivate',false) == false))) &&
+            get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system','vtm_v5') == 'vtm_v5';
         }
         allow get: if ownsNote();
         allow create, update: if ownsNote() && canWriteCampaign() &&
