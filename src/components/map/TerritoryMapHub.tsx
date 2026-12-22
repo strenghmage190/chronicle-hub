@@ -80,6 +80,11 @@ import {
   subscribeMapPing,
 } from "@/lib/firebase/live";
 import {
+  MAP_TERRAIN_PRESETS,
+  MAP_TRAVEL_MODES,
+  summarizeRouteTravel,
+} from "@/lib/map/travelTime";
+import {
   computeRouteLengthMeters,
   createMapLabel,
   createMapPin,
@@ -157,6 +162,7 @@ import type {
   MapPinCategory,
   MapPinVisibilityMode,
   MapRouteStyle,
+  MapTravelMode,
   NpcComposite,
 } from "@/lib/v5/types";
 import { buildCampaignMentionTargets } from "@/lib/wiki/mentions";
@@ -178,6 +184,10 @@ const LeafletMapCanvas = dynamic(
       </div>
     ),
   }
+);
+const MapExplorerOverlay = dynamic(
+  () => import("./MapExplorerOverlay").then((m) => m.MapExplorerOverlay),
+  { ssr: false }
 );
 
 const PRIMARY_PIN_CATEGORIES: MapPinCategory[] = [
@@ -2263,6 +2273,27 @@ export function TerritoryMapHub() {
               }
             }}
           />}
+          {!isPlayerMapView ? (
+            <MapExplorerOverlay
+              campaignId={campaign.id}
+              activeMapId={activeMapId}
+              allPins={allPins}
+              selectedPin={selectedPin}
+              selectedZone={selectedZone}
+              npcs={npcs}
+              factions={factions}
+              locations={locations}
+              isStoryteller={isStoryteller}
+              onSwitchMap={(mapId) => {
+                clearSelections();
+                setActiveMapId(mapId);
+              }}
+              onSelectPin={(pinId) => {
+                clearSelections();
+                setSelectedPinId(pinId);
+              }}
+            />
+          ) : null}
         </div>
 
         {isPlayerMapView && selectedHexTarget && !selectedPin && !selectedZone && !selectedRoute && !selectedLabel ? (
@@ -4148,6 +4179,48 @@ export function TerritoryMapHub() {
                       </select>
                     </div>
 
+                    {isStoryteller ? (
+                      <details className="rounded-lg border border-[var(--border)] bg-black/20 p-2 text-[11px]">
+                        <summary className="font-medium text-[var(--text-secondary)]">
+                          Trilha sonora do marco
+                        </summary>
+                        <div className="mt-2 space-y-1.5">
+                          <input
+                            type="text"
+                            key={`pin-audio-label-${selectedPin.id}`}
+                            defaultValue={selectedPin.ambientAudioLabel ?? ""}
+                            maxLength={80}
+                            placeholder="Nome da trilha (ex.: Chuva no Cais)"
+                            onBlur={(e) => {
+                              const next = e.target.value.trim() || null;
+                              if (next !== (selectedPin.ambientAudioLabel ?? null)) {
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  ambientAudioLabel: next,
+                                });
+                              }
+                            }}
+                            className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                          />
+                          <input
+                            type="text"
+                            key={`pin-audio-url-${selectedPin.id}`}
+                            defaultValue={selectedPin.ambientAudioUrl ?? ""}
+                            maxLength={1500}
+                            placeholder="https://... ou /audio/..."
+                            onBlur={(e) => {
+                              const next = e.target.value.trim() || null;
+                              if (next !== (selectedPin.ambientAudioUrl ?? null)) {
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  ambientAudioUrl: next,
+                                });
+                              }
+                            }}
+                            className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                          />
+                        </div>
+                      </details>
+                    ) : null}
+
                     <div className="space-y-1.5 border-y border-[var(--border)] py-2.5">
                       <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
                         Cor do marcador
@@ -4772,6 +4845,48 @@ export function TerritoryMapHub() {
                       </div>
                     )}
 
+                    {isStoryteller ? (
+                      <details className="rounded-lg border border-[var(--border)] bg-black/20 p-2 text-[11px]">
+                        <summary className="font-medium text-[var(--text-secondary)]">
+                          Trilha sonora do território
+                        </summary>
+                        <div className="mt-2 space-y-1.5">
+                          <input
+                            type="text"
+                            key={`zone-audio-label-${selectedZone.id}`}
+                            defaultValue={selectedZone.ambientAudioLabel ?? ""}
+                            maxLength={80}
+                            placeholder="Nome da trilha"
+                            onBlur={(e) => {
+                              const next = e.target.value.trim() || null;
+                              if (next !== (selectedZone.ambientAudioLabel ?? null)) {
+                                void updateMapZone(campaign.id, selectedZone.id, {
+                                  ambientAudioLabel: next,
+                                });
+                              }
+                            }}
+                            className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                          />
+                          <input
+                            type="text"
+                            key={`zone-audio-url-${selectedZone.id}`}
+                            defaultValue={selectedZone.ambientAudioUrl ?? ""}
+                            maxLength={1500}
+                            placeholder="https://... ou /audio/..."
+                            onBlur={(e) => {
+                              const next = e.target.value.trim() || null;
+                              if (next !== (selectedZone.ambientAudioUrl ?? null)) {
+                                void updateMapZone(campaign.id, selectedZone.id, {
+                                  ambientAudioUrl: next,
+                                });
+                              }
+                            }}
+                            className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                          />
+                        </div>
+                      </details>
+                    ) : null}
+
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
                         <span className="block text-[10px] text-[var(--text-muted)]">Facção</span>
@@ -4978,23 +5093,61 @@ export function TerritoryMapHub() {
                   className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
                 />
 
-                <div className="rounded-lg border border-[var(--border)] bg-black/30 px-2.5 py-2 text-[11px]">
+                <div className="space-y-2 rounded-lg border border-[var(--border)] bg-black/30 px-2.5 py-2 text-[11px]">
                   <span className="block text-[9px] text-[var(--text-muted)] uppercase">
-                    Extensão estimada
+                    Extensão &amp; Tempo de Viagem
                   </span>
-                  <strong className="font-mono-num text-amber-300">
+                  <strong className="font-mono-num block text-amber-300">
                     {(() => {
                       const meters = computeRouteLengthMeters(
                         selectedRoute.points,
                         config.mode === "image" && Boolean(config.imageUrl),
                         config.pixelsPerMeter
                       );
-                      if (meters < 1000) return `${Math.round(meters)} m`;
-                      const km = meters / 1000;
-                      const walkMin = Math.max(1, Math.round((km / 5) * 60));
-                      return `${km.toFixed(2)} km (~${walkMin} min a pé)`;
+                      const travel = summarizeRouteTravel(
+                        meters,
+                        selectedRoute.travelMode,
+                        selectedRoute.terrainFactor
+                      );
+                      return `${travel.distanceLabel} · ~${travel.durationLabel} (${travel.modeLabel})`;
                     })()}
                   </strong>
+                  {canEditCurrentMap ? (
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                      <select
+                        aria-label="Meio de transporte"
+                        value={selectedRoute.travelMode ?? "walk"}
+                        onChange={(e) =>
+                          void updateMapRoute(campaign.id, selectedRoute.id, {
+                            travelMode: e.target.value as MapTravelMode,
+                          })
+                        }
+                        className="input-dark rounded-md px-2 py-1 text-[11px]"
+                      >
+                        {(Object.keys(MAP_TRAVEL_MODES) as MapTravelMode[]).map((mode) => (
+                          <option key={mode} value={mode}>
+                            {MAP_TRAVEL_MODES[mode].label}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Terreno da rota"
+                        value={String(selectedRoute.terrainFactor ?? 1)}
+                        onChange={(e) =>
+                          void updateMapRoute(campaign.id, selectedRoute.id, {
+                            terrainFactor: Number(e.target.value) || 1,
+                          })
+                        }
+                        className="input-dark rounded-md px-2 py-1 text-[11px]"
+                      >
+                        {MAP_TERRAIN_PRESETS.map((preset) => (
+                          <option key={preset.factor} value={String(preset.factor)}>
+                            {preset.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : null}
                 </div>
 
                 {canEditCurrentMap ? (

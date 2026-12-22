@@ -683,6 +683,8 @@ export interface CampaignMapFog {
   updatedAt?: unknown;
 }
 
+export type MapTravelMode = "walk" | "stealth" | "horse" | "car" | "boat";
+
 export interface CampaignMapPin {
   id: string;
   campaignId: string;
@@ -707,6 +709,8 @@ export interface CampaignMapPin {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  ambientAudioUrl?: string | null;
+  ambientAudioLabel?: string | null;
   createdBy?: string | null;
   createdByName?: string;
   inGameDate?: string;
@@ -733,6 +737,8 @@ export interface CampaignMapZone {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  ambientAudioUrl?: string | null;
+  ambientAudioLabel?: string | null;
   createdBy?: string | null;
   createdByName?: string;
   createdAt?: unknown;
@@ -756,6 +762,8 @@ export interface CampaignMapRoute {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  travelMode?: MapTravelMode | null;
+  terrainFactor?: number | null;
   createdBy?: string | null;
   createdByName?: string;
   createdAt?: unknown;

@@ -1545,6 +1545,8 @@ service cloud.firestore {
         'displayMode',
         'certainty',
         'resourceStatus',
+        'ambientAudioUrl',
+        'ambientAudioLabel',
         'createdAt',
         'updatedAt'
       ];
@@ -1590,6 +1592,8 @@ service cloud.firestore {
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
         (!('resourceStatus' in data) || (data.resourceStatus is string && data.resourceStatus in ['intact', 'partial', 'depleted'])) &&
+        (!('ambientAudioUrl' in data) || data.ambientAudioUrl == null || isValidString(data.ambientAudioUrl, 0, 1500)) &&
+        (!('ambientAudioLabel' in data) || data.ambientAudioLabel == null || isValidString(data.ambientAudioLabel, 0, 80)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1615,6 +1619,8 @@ service cloud.firestore {
         'maxZoom',
         'displayMode',
         'certainty',
+        'ambientAudioUrl',
+        'ambientAudioLabel',
         'createdAt',
         'updatedAt'
       ];
@@ -1654,6 +1660,8 @@ service cloud.firestore {
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
+        (!('ambientAudioUrl' in data) || data.ambientAudioUrl == null || isValidString(data.ambientAudioUrl, 0, 1500)) &&
+        (!('ambientAudioLabel' in data) || data.ambientAudioLabel == null || isValidString(data.ambientAudioLabel, 0, 80)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1677,6 +1685,8 @@ service cloud.firestore {
         'maxZoom',
         'displayMode',
         'certainty',
+        'travelMode',
+        'terrainFactor',
         'createdAt',
         'updatedAt'
       ];
@@ -1717,6 +1727,8 @@ service cloud.firestore {
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
+        (!('travelMode' in data) || data.travelMode == null || (data.travelMode is string && data.travelMode in ['walk', 'stealth', 'horse', 'car', 'boat'])) &&
+        (!('terrainFactor' in data) || data.terrainFactor == null || (data.terrainFactor is number && data.terrainFactor >= 0.25 && data.terrainFactor <= 4.0)) &&
         (!isRefugeMapDocument(data) || (data.isVisible == true)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;

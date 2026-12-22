@@ -562,3 +562,36 @@
 [data-fx="off"] .vvd-fx-stamp {
   transform: none;
 }
+
+/* ==========================================================================
+   Fase 3 · Mapa Explorador: Dock e Gavetas Flutuantes
+   ========================================================================== */
+
+.vvd-map-dock {
+  z-index: var(--z-sticky, 20);
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-map-drawer {
+  z-index: var(--z-sticky, 20);
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 95%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-map-dock,
+[data-system="etmos"] .vvd-map-drawer {
+  border-color: #070709;
+  box-shadow: 5px 5px 0 #070709;
+}
+
+[data-fx="off"] .vvd-map-dock,
+[data-fx="off"] .vvd-map-drawer {
+  backdrop-filter: none;
+}

@@ -1,4 +1,6 @@
+import { isAllowedAudioUrl } from "@/lib/audio/ambientEngine";
 import { refugeSheetId } from "@/lib/map/refugeMap";
+import { clampTerrainFactor, normalizeTravelMode } from "@/lib/map/travelTime";
 import { renderPlayerMap } from "./mapProjection";
 import {
   addDoc,
@@ -43,6 +45,7 @@ import type {
   MapPinVisibilityMode,
   MapResourceStatus,
   MapRouteStyle,
+  MapTravelMode,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
@@ -342,9 +345,18 @@ interface MapPinCreateInput {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  ambientAudioUrl?: string | null;
+  ambientAudioLabel?: string | null;
   createdBy?: string | null;
   createdByName?: string;
   inGameDate?: string;
+}
+
+function sanitizeOptionalAudioUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim().slice(0, 1500);
+  if (!trimmed || !isAllowedAudioUrl(trimmed)) return null;
+  return trimmed;
 }
 
 export function buildMapPinCreateData(
@@ -384,6 +396,8 @@ export function buildMapPinCreateData(
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
+    ambientAudioUrl: sanitizeOptionalAudioUrl(input.ambientAudioUrl),
+    ambientAudioLabel: cleanNullableString(input.ambientAudioLabel, 80),
     createdBy: cleanNullableString(input.createdBy),
     createdByName: cleanString(input.createdByName, "", 80),
     inGameDate: cleanString(input.inGameDate, "", 80),
@@ -411,6 +425,8 @@ interface MapZoneCreateInput {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  ambientAudioUrl?: string | null;
+  ambientAudioLabel?: string | null;
   createdBy?: string | null;
   createdByName?: string;
 }
@@ -441,6 +457,8 @@ export function buildMapZoneCreateData(
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
+    ambientAudioUrl: sanitizeOptionalAudioUrl(input.ambientAudioUrl),
+    ambientAudioLabel: cleanNullableString(input.ambientAudioLabel, 80),
     createdBy: cleanNullableString(input.createdBy),
     createdByName: cleanString(input.createdByName, "", 80),
     createdAt: serverTimestamp(),
@@ -595,6 +613,8 @@ function normalizePinDocument(
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
+    ambientAudioUrl: sanitizeOptionalAudioUrl(data.ambientAudioUrl),
+    ambientAudioLabel: cleanNullableString(data.ambientAudioLabel, 80),
     createdBy: cleanNullableString(data.createdBy),
     createdByName: cleanString(data.createdByName, "", 80),
     inGameDate: cleanString(data.inGameDate, "", 80),
@@ -628,6 +648,8 @@ function normalizeZoneDocument(
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
+    ambientAudioUrl: sanitizeOptionalAudioUrl(data.ambientAudioUrl),
+    ambientAudioLabel: cleanNullableString(data.ambientAudioLabel, 80),
     createdBy: cleanNullableString(data.createdBy),
     createdByName: cleanString(data.createdByName, "", 80),
     createdAt: data.createdAt,
@@ -676,6 +698,12 @@ export async function updateMapPin(
   if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
   if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
   if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
+  if (patch.ambientAudioUrl !== undefined) {
+    sanitized.ambientAudioUrl = sanitizeOptionalAudioUrl(patch.ambientAudioUrl);
+  }
+  if (patch.ambientAudioLabel !== undefined) {
+    sanitized.ambientAudioLabel = cleanNullableString(patch.ambientAudioLabel, 80);
+  }
   if (patch.inGameDate !== undefined) sanitized.inGameDate = cleanString(patch.inGameDate, "", 80);
   if (patch.certainty !== undefined) sanitized.certainty = normalizeCertainty(patch.certainty);
   if (patch.resourceStatus !== undefined) {
@@ -854,6 +882,12 @@ export async function updateMapZone(
   if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
   if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
   if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
+  if (patch.ambientAudioUrl !== undefined) {
+    sanitized.ambientAudioUrl = sanitizeOptionalAudioUrl(patch.ambientAudioUrl);
+  }
+  if (patch.ambientAudioLabel !== undefined) {
+    sanitized.ambientAudioLabel = cleanNullableString(patch.ambientAudioLabel, 80);
+  }
   if (patch.certainty !== undefined) sanitized.certainty = normalizeCertainty(patch.certainty);
   sanitized.updatedAt = serverTimestamp();
 
@@ -1018,6 +1052,8 @@ interface MapRouteCreateInput {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  travelMode?: MapTravelMode | null;
+  terrainFactor?: number | null;
   createdBy?: string | null;
   createdByName?: string;
 }
@@ -1047,6 +1083,11 @@ export function buildMapRouteCreateData(
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
+    travelMode: input.travelMode ? normalizeTravelMode(input.travelMode) : null,
+    terrainFactor:
+      input.terrainFactor === undefined || input.terrainFactor === null
+        ? null
+        : clampTerrainFactor(input.terrainFactor),
     createdBy: cleanNullableString(input.createdBy),
     createdByName: cleanString(input.createdByName, "", 80),
     createdAt: serverTimestamp(),
@@ -1078,6 +1119,9 @@ function normalizeRouteDocument(
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
+    travelMode: data.travelMode ? normalizeTravelMode(data.travelMode) : null,
+    terrainFactor:
+      typeof data.terrainFactor === "number" ? clampTerrainFactor(data.terrainFactor) : null,
     createdBy: cleanNullableString(data.createdBy),
     createdByName: cleanString(data.createdByName, "", 80),
     createdAt: data.createdAt,
@@ -1125,6 +1169,13 @@ export async function updateMapRoute(
   if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
   if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
   if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
+  if (patch.travelMode !== undefined) {
+    sanitized.travelMode = patch.travelMode ? normalizeTravelMode(patch.travelMode) : null;
+  }
+  if (patch.terrainFactor !== undefined) {
+    sanitized.terrainFactor =
+      patch.terrainFactor === null ? null : clampTerrainFactor(patch.terrainFactor);
+  }
   if (patch.certainty !== undefined) sanitized.certainty = normalizeCertainty(patch.certainty);
   sanitized.updatedAt = serverTimestamp();
 
