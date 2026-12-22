@@ -1,0 +1,375 @@
+/* ==========================================================================
+   VVD Skins · Pele Camaleônica por Sistema ([data-system])
+   Tokens compartilhados para Timeline Horizontal, Calendário, Wiki Bento,
+   Widgets, Mapa Explorador, Grafo de Mundo, Moodboard, Livro 2P e Quill.
+   ========================================================================== */
+
+:root,
+[data-system="livre"] {
+  --vvd-bg: var(--bg-base);
+  --vvd-surface: var(--bg-surface);
+  --vvd-elevated: var(--bg-surface-elevated);
+  --vvd-paper: #efe8da;
+  --vvd-ink: #1a1612;
+  --vvd-ink-muted: #5a5146;
+  --vvd-border: var(--border-strong);
+  --vvd-border-subtle: var(--border);
+  --vvd-border-width: 1px;
+  --vvd-radius: var(--radius-card, 8px);
+  --vvd-radius-sm: var(--radius-control, 6px);
+  --vvd-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.72);
+  --vvd-accent: var(--accent);
+  --vvd-accent-ink: var(--accent-foreground);
+  --vvd-accent-soft: var(--accent-soft);
+  --vvd-era-1: #d4a359;
+  --vvd-era-2: #5b8fb9;
+  --vvd-era-3: #b05b5b;
+  --vvd-era-4: #6fa37f;
+  --vvd-era-5: #9a7bbd;
+  --vvd-book-cover: #2c241d;
+  --vvd-book-trim: #d4a359;
+  --vvd-paper-lines: rgba(26, 22, 18, 0.07);
+}
+
+/* Vampiro: A Máscara V5 · Cinema Noir-Punk 35mm & Jornal Envelhecido */
+[data-system="vampiro"] {
+  --vvd-bg: #0b080d;
+  --vvd-surface: #140f16;
+  --vvd-elevated: #1e1620;
+  --vvd-paper: #cfc5b2;
+  --vvd-ink: #0a080b;
+  --vvd-ink-muted: #4b423c;
+  --vvd-border: rgba(184, 29, 48, 0.42);
+  --vvd-border-subtle: rgba(207, 197, 178, 0.16);
+  --vvd-border-width: 1.5px;
+  --vvd-radius: 2px;
+  --vvd-radius-sm: 2px;
+  --vvd-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.85);
+  --vvd-accent: #9e1b32;
+  --vvd-accent-ink: #ffffff;
+  --vvd-accent-soft: rgba(158, 27, 50, 0.22);
+  --vvd-era-1: #9e1b32;
+  --vvd-era-2: #7e2c50;
+  --vvd-era-3: #3d7488;
+  --vvd-era-4: #c6994a;
+  --vvd-era-5: #8d8176;
+  --vvd-book-cover: #180d12;
+  --vvd-book-trim: #9e1b32;
+  --vvd-paper-lines: rgba(10, 8, 11, 0.08);
+}
+
+/* Vampiro: A Máscara V20 · Códice Clássico (Ouro Antigo & Esmeralda — sem carmesim V5) */
+[data-system="vampiro-v20"] {
+  --vvd-bg: #0c080a;
+  --vvd-surface: #181113;
+  --vvd-elevated: #23191c;
+  --vvd-paper: #dfd4be;
+  --vvd-ink: #1a1412;
+  --vvd-ink-muted: #5b4d42;
+  --vvd-border: rgba(212, 175, 55, 0.4);
+  --vvd-border-subtle: rgba(212, 175, 55, 0.16);
+  --vvd-border-width: 1px;
+  --vvd-radius: 3px;
+  --vvd-radius-sm: 2px;
+  --vvd-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.86);
+  --vvd-accent: #d4af37;
+  --vvd-accent-ink: #140f0a;
+  --vvd-accent-soft: rgba(212, 175, 55, 0.18);
+  --vvd-era-1: #d4af37;
+  --vvd-era-2: #2d5a4c;
+  --vvd-era-3: #a67c46;
+  --vvd-era-4: #5e6b78;
+  --vvd-era-5: #7d3c47;
+  --vvd-book-cover: #1f1713;
+  --vvd-book-trim: #d4af37;
+  --vvd-paper-lines: rgba(26, 20, 18, 0.07);
+}
+
+/* Ordem Paranormal · Dossiê Físico & Pasta Manila */
+[data-system="ordem"] {
+  --vvd-bg: #101114;
+  --vvd-surface: #18191e;
+  --vvd-elevated: #23242b;
+  --vvd-paper: #efe5cf;
+  --vvd-ink: #1b1814;
+  --vvd-ink-muted: #5d5548;
+  --vvd-border: rgba(176, 141, 87, 0.36);
+  --vvd-border-subtle: rgba(230, 223, 211, 0.14);
+  --vvd-border-width: 1px;
+  --vvd-radius: 2px;
+  --vvd-radius-sm: 2px;
+  --vvd-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.8);
+  --vvd-accent: #c81d25;
+  --vvd-accent-ink: #ffffff;
+  --vvd-accent-soft: rgba(200, 29, 37, 0.18);
+  --vvd-era-1: #b91c1c;
+  --vvd-era-2: #6b7280;
+  --vvd-era-3: #c9a227;
+  --vvd-era-4: #7c3aed;
+  --vvd-era-5: #94a3b8;
+  --vvd-book-cover: #2c251c;
+  --vvd-book-trim: #b08d57;
+  --vvd-paper-lines: rgba(27, 24, 20, 0.08);
+}
+
+[data-system="ordem"] [data-paper="manila"],
+[data-paper="manila"] .vvd-surface {
+  --vvd-bg: #e7dbc1;
+  --vvd-surface: #efe5cf;
+  --vvd-elevated: #f6eedb;
+  --vvd-border: rgba(120, 92, 50, 0.42);
+  --vvd-border-subtle: rgba(27, 24, 20, 0.15);
+  --vvd-shadow: 0 8px 18px -12px rgba(42, 31, 14, 0.35);
+}
+
+/* Beyonders · Grimório Astronômico Vitoriano (Sem verde Bootstrap #28a745) */
+[data-system="beyonders"] {
+  --vvd-bg: #070a12;
+  --vvd-surface: #0e1320;
+  --vvd-elevated: #151c2e;
+  --vvd-paper: #e8dfc8;
+  --vvd-ink: #131622;
+  --vvd-ink-muted: #52576b;
+  --vvd-border: rgba(200, 155, 60, 0.34);
+  --vvd-border-subtle: rgba(200, 155, 60, 0.16);
+  --vvd-border-width: 1px;
+  --vvd-radius: 4px;
+  --vvd-radius-sm: 4px;
+  --vvd-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.85);
+  --vvd-accent: #c89b3c;
+  --vvd-accent-ink: #070a12;
+  --vvd-accent-soft: rgba(200, 155, 60, 0.18);
+  --vvd-era-1: #c89b3c;
+  --vvd-era-2: #4f6d9a;
+  --vvd-era-3: #8e99ab;
+  --vvd-era-4: #8265a7;
+  --vvd-era-5: #9f3a48;
+  --vvd-book-cover: #11182b;
+  --vvd-book-trim: #c89b3c;
+  --vvd-paper-lines: rgba(19, 22, 34, 0.07);
+}
+
+/* Assimilação · Caderno de Campo Pós-Colapso (Tokens orgânicos apenas) */
+[data-system="assimilacao"] {
+  --vvd-bg: #090e0b;
+  --vvd-surface: #121613;
+  --vvd-elevated: #1a201b;
+  --vvd-paper: #d8d2c5;
+  --vvd-ink: #161b14;
+  --vvd-ink-muted: #4b5444;
+  --vvd-border: rgba(156, 187, 184, 0.32);
+  --vvd-border-subtle: rgba(156, 187, 184, 0.16);
+  --vvd-border-width: 1px;
+  --vvd-radius: 4px 12px 6px 10px;
+  --vvd-radius-sm: 3px 8px 4px 6px;
+  --vvd-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.82);
+  --vvd-accent: #70cbd3;
+  --vvd-accent-ink: #111615;
+  --vvd-accent-soft: rgba(40, 150, 166, 0.2);
+  --vvd-era-1: #77b279;
+  --vvd-era-2: #2896a6;
+  --vvd-era-3: #c65959;
+  --vvd-era-4: #b4c789;
+  --vvd-era-5: #5e6648;
+  --vvd-book-cover: #23281d;
+  --vvd-book-trim: #77b279;
+  --vvd-paper-lines: rgba(22, 27, 20, 0.08);
+}
+
+/* Etmos RPG · Regra 40/40/20 (Asfalto Anil, Papel Lambe & Tinta Preta Chapada) */
+[data-system="etmos"] {
+  --vvd-bg: #12151c;
+  --vvd-surface: #191f2a;
+  --vvd-elevated: #202d40;
+  --vvd-paper: #f2e4c9;
+  --vvd-ink: #070709;
+  --vvd-ink-muted: #393b42;
+  --vvd-border: #070709;
+  --vvd-border-subtle: rgba(242, 228, 201, 0.24);
+  --vvd-border-width: 2.5px;
+  --vvd-radius: 2px;
+  --vvd-radius-sm: 2px;
+  --vvd-shadow: 4px 4px 0 #070709;
+  --vvd-accent: #f4c430;
+  --vvd-accent-ink: #070709;
+  --vvd-accent-soft: rgba(244, 196, 48, 0.22);
+  --vvd-era-1: #f4c430;
+  --vvd-era-2: #2ec486;
+  --vvd-era-3: #e04f33;
+  --vvd-era-4: #3b82f6;
+  --vvd-era-5: #e04f8b;
+  --vvd-book-cover: #1b2a4a;
+  --vvd-book-trim: #f4c430;
+  --vvd-paper-lines: rgba(7, 7, 9, 0.09);
+}
+
+/* Tokyo Ghoul · Dossiê Noir de Mangá */
+[data-system="tokyo-ghoul"] {
+  --vvd-bg: #070709;
+  --vvd-surface: #111116;
+  --vvd-elevated: #191922;
+  --vvd-paper: #efefef;
+  --vvd-ink: #0a0a0d;
+  --vvd-ink-muted: #4b4b55;
+  --vvd-border: rgba(217, 4, 41, 0.48);
+  --vvd-border-subtle: rgba(245, 245, 245, 0.14);
+  --vvd-border-width: 1.5px;
+  --vvd-radius: 0px;
+  --vvd-radius-sm: 0px;
+  --vvd-shadow: 4px 4px 0 rgba(217, 4, 41, 0.45);
+  --vvd-accent: #d90429;
+  --vvd-accent-ink: #ffffff;
+  --vvd-accent-soft: rgba(217, 4, 41, 0.2);
+  --vvd-era-1: #d90429;
+  --vvd-era-2: #f5f5f5;
+  --vvd-era-3: #71717a;
+  --vvd-era-4: #b91c1c;
+  --vvd-era-5: #52525b;
+  --vvd-book-cover: #0a0a0d;
+  --vvd-book-trim: #d90429;
+  --vvd-paper-lines: rgba(10, 10, 13, 0.08);
+}
+
+/* ==========================================================================
+   Componentes base VVD (herdam automaticamente os tokens acima)
+   ========================================================================== */
+
+.vvd-surface {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-paper {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background-color: var(--vvd-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    var(--vvd-paper-lines) 27px,
+    var(--vvd-paper-lines) 28px
+  );
+  color: var(--vvd-ink);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-timeline-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background-color: var(--vvd-bg);
+  background-image: var(--hub-texture, none);
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-timeline-stage,
+[data-system="etmos"] .vvd-popover-card {
+  border-color: #070709;
+  box-shadow: 5px 5px 0 #070709;
+}
+
+.vvd-era-band {
+  border-radius: var(--vvd-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+[data-system="etmos"] .vvd-era-band {
+  border: 2px solid #070709;
+  box-shadow: 3px 3px 0 #070709;
+}
+
+.vvd-event-pill {
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-elevated);
+  color: var(--text-primary);
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vvd-event-pill:hover {
+    border-color: var(--vvd-accent);
+    transform: translateY(-2px);
+  }
+}
+
+.vvd-event-pill[data-selected="true"] {
+  border-color: var(--vvd-accent);
+  box-shadow: 0 0 0 1px var(--vvd-accent);
+}
+
+[data-system="etmos"] .vvd-event-pill {
+  background: var(--vvd-paper);
+  color: var(--vvd-ink);
+  border-color: #070709;
+  box-shadow: 3px 3px 0 #070709;
+}
+
+[data-system="etmos"] .vvd-event-pill[data-selected="true"] {
+  background: var(--vvd-accent);
+  color: var(--vvd-accent-ink);
+}
+
+.vvd-popover-card {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.vvd-calendar-cell {
+  border-radius: var(--vvd-radius-sm);
+  border: 1px solid var(--vvd-border-subtle);
+  background: color-mix(in srgb, var(--vvd-surface) 88%, transparent);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.vvd-calendar-cell[data-selected="true"] {
+  border-color: var(--vvd-accent);
+  background: var(--vvd-accent-soft);
+}
+
+[data-system="etmos"] .vvd-calendar-cell {
+  border-width: 2px;
+  border-color: #070709;
+}
+
+.vvd-audio-bar {
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 92%, transparent);
+  box-shadow: var(--vvd-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-era-band,
+  .vvd-event-pill,
+  .vvd-calendar-cell {
+    transition: none;
+  }
+  .vvd-event-pill:hover {
+    transform: none;
+  }
+}
+
+[data-fx="off"] .vvd-timeline-stage,
+[data-fx="off"] .vvd-paper {
+  background-image: none;
+}
+
+[data-fx="off"] .vvd-era-band,
+[data-fx="off"] .vvd-event-pill,
+[data-fx="off"] .vvd-calendar-cell {
+  transition: none;
+}

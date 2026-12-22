@@ -579,6 +579,7 @@ service cloud.firestore {
         'allowPlayerHomebrew',
         'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
         'playerCartographyMode',
+        'worldCalendar',
         'createdAt',
         'updatedAt'
       ];
@@ -621,6 +622,19 @@ service cloud.firestore {
         (!('etmosProezas' in data) || (data.system == 'etmos' && data.etmosProezas is bool)) &&
         (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
         (!('playerCartographyMode' in data) || data.playerCartographyMode is bool) &&
+        (!('worldCalendar' in data) || data.worldCalendar == null || (
+          data.worldCalendar is map &&
+          data.worldCalendar.keys().hasOnly(['name', 'currentYear', 'currentMonth', 'currentDay', 'weekDays', 'months', 'eras', 'moonCycleDays', 'moonName']) &&
+          isValidString(data.worldCalendar.name, 1, 100) &&
+          isValidIntRange(data.worldCalendar.currentYear, -100000, 100000) &&
+          isValidIntRange(data.worldCalendar.currentMonth, 0, 50) &&
+          isValidIntRange(data.worldCalendar.currentDay, 1, 100) &&
+          data.worldCalendar.weekDays is list && data.worldCalendar.weekDays.size() >= 1 && data.worldCalendar.weekDays.size() <= 14 &&
+          data.worldCalendar.months is list && data.worldCalendar.months.size() >= 1 && data.worldCalendar.months.size() <= 24 &&
+          data.worldCalendar.eras is list && data.worldCalendar.eras.size() <= 20 &&
+          (!('moonCycleDays' in data.worldCalendar) || data.worldCalendar.moonCycleDays == null || isValidIntRange(data.worldCalendar.moonCycleDays, 1, 365)) &&
+          (!('moonName' in data.worldCalendar) || isValidString(data.worldCalendar.moonName, 0, 60))
+        )) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1171,13 +1185,19 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject'])) &&
+      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay'])) &&
         (!('evidenceObject' in data) || isValidString(data.evidenceObject,0,160)) &&
         hasRequiredFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.era, 1, 100) &&
         isValidIntRange(data.orderIndex, 0, 100000) &&
+        (!('coverUrl' in data) || data.coverUrl == null || isValidString(data.coverUrl, 0, 1500)) &&
+        (!('endOrderIndex' in data) || data.endOrderIndex == null || (isValidIntRange(data.endOrderIndex, 0, 100000) && data.endOrderIndex >= data.orderIndex)) &&
+        (!('eraColor' in data) || data.eraColor == null || isValidString(data.eraColor, 0, 32)) &&
+        (!('calendarYear' in data) || data.calendarYear == null || isValidIntRange(data.calendarYear, -100000, 100000)) &&
+        (!('calendarMonth' in data) || data.calendarMonth == null || isValidIntRange(data.calendarMonth, 0, 50)) &&
+        (!('calendarDay' in data) || data.calendarDay == null || isValidIntRange(data.calendarDay, 1, 100)) &&
         isValidString(data.inGameDate, 0, 120) &&
         isValidString(data.title, 1, 160) &&
         data.eventType is string &&
@@ -2102,6 +2122,7 @@ service cloud.firestore {
               'allowPlayerHomebrew',
               'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
               'playerCartographyMode',
+              'worldCalendar',
               'updatedAt'
             ])
           ) ||
@@ -2119,6 +2140,7 @@ service cloud.firestore {
               'wallpaperBlur',
               'ecdiseCaseUrl',
               'playerCartographyMode',
+              'worldCalendar',
               'updatedAt'
             ])
           ) ||

@@ -34,6 +34,7 @@ import "@/components/v5/night.css";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
 import { LiveWorldBar } from "@/components/live/LiveWorldBar";
+import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
 import type { AppearancePreview } from "@/components/layout/CampaignAppearanceModal";
 import { CampaignBackdrop } from "@/components/layout/CampaignBackdrop";
 import { CampaignSwitcher } from "@/components/layout/CampaignSwitcher";
@@ -824,6 +825,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               : "pb-24 md:pb-10"
         )}
       >
+        <CampaignAudioBar campaignId={campaign.id} />
         {!creating && <LiveWorldBar
           key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
           campaignId={campaign.id}

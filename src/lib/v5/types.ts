@@ -184,6 +184,30 @@ export interface CampaignGenericPreset {
   systemData: Record<string, unknown>;
 }
 
+export interface WorldCalendarMonth {
+  name: string;
+  days: number;
+}
+
+export interface WorldCalendarEra {
+  id: string;
+  name: string;
+  startYear: number;
+  color?: string;
+}
+
+export interface WorldCalendarConfig {
+  name: string;
+  currentYear: number;
+  currentMonth: number;
+  currentDay: number;
+  weekDays: string[];
+  months: WorldCalendarMonth[];
+  eras: WorldCalendarEra[];
+  moonCycleDays?: number | null;
+  moonName?: string;
+}
+
 export interface Campaign {
   archived?: boolean;
   id: string;
@@ -210,6 +234,7 @@ export interface Campaign {
   etmosStudy?: boolean;
   etmosProezas?: boolean;
   genericPresets?: CampaignGenericPreset[];
+  worldCalendar?: WorldCalendarConfig | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -494,6 +519,12 @@ export interface TimelineEvent {
   campaignId: string;
   era: string;
   orderIndex: number;
+  endOrderIndex?: number | null;
+  eraColor?: string | null;
+  coverUrl?: string | null;
+  calendarYear?: number | null;
+  calendarMonth?: number | null;
+  calendarDay?: number | null;
   inGameDate: string;
   title: string;
   eventType: TimelineEventType;
