@@ -351,6 +351,7 @@ export async function updateCampaignSettings(
       | "etmosProezas"
       | "genericPresets"
       | "worldCalendar"
+      | "journalCover"
     >
   >
 ): Promise<void> {
@@ -442,6 +443,23 @@ export async function updateCampaignSettings(
             ? null
             : clampInt(wc.moonCycleDays, 1, 365),
         moonName: typeof wc.moonName === "string" ? wc.moonName.trim().slice(0, 60) : "",
+      };
+    }
+  }
+  if (patch.journalCover !== undefined) {
+    if (patch.journalCover === null) {
+      sanitized.journalCover = null;
+    } else {
+      const jc = patch.journalCover;
+      const validMaterials = ["leather", "linen", "manila", "parchment", "zine"] as const;
+      const validClasps = ["none", "brass", "wax", "tape"] as const;
+      sanitized.journalCover = {
+        material: validMaterials.includes(jc.material) ? jc.material : "leather",
+        clasp: validClasps.includes(jc.clasp) ? jc.clasp : "brass",
+        color: String(jc.color ?? "#180d12").trim().slice(0, 32) || "#180d12",
+        trimColor: String(jc.trimColor ?? "#9e1b32").trim().slice(0, 32) || "#9e1b32",
+        title: String(jc.title ?? "").trim().slice(0, 120),
+        subtitle: String(jc.subtitle ?? "").trim().slice(0, 180),
       };
     }
   }

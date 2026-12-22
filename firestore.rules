@@ -43,6 +43,7 @@ rules_version = '2';
 //   - ecdiseCaseUrl: string | null (optional, max 1000 chars)
 //   - allowPlayerHomebrew: bool (optional)
 //   - genericPresets: list (optional, max 10 items)
+//   - journalCover: map | null (optional, { material, color, trimColor, title, subtitle, clasp })
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -592,6 +593,7 @@ service cloud.firestore {
         'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
         'playerCartographyMode',
         'worldCalendar',
+        'journalCover',
         'createdAt',
         'updatedAt'
       ];
@@ -646,6 +648,16 @@ service cloud.firestore {
           data.worldCalendar.eras is list && data.worldCalendar.eras.size() <= 20 &&
           (!('moonCycleDays' in data.worldCalendar) || data.worldCalendar.moonCycleDays == null || isValidIntRange(data.worldCalendar.moonCycleDays, 1, 365)) &&
           (!('moonName' in data.worldCalendar) || isValidString(data.worldCalendar.moonName, 0, 60))
+        )) &&
+        (!('journalCover' in data) || data.journalCover == null || (
+          data.journalCover is map &&
+          data.journalCover.keys().hasOnly(['material', 'color', 'trimColor', 'title', 'subtitle', 'clasp']) &&
+          data.journalCover.material in ['leather', 'linen', 'manila', 'parchment', 'zine'] &&
+          data.journalCover.clasp in ['none', 'brass', 'wax', 'tape'] &&
+          isValidString(data.journalCover.color, 0, 32) &&
+          isValidString(data.journalCover.trimColor, 0, 32) &&
+          isValidString(data.journalCover.title, 0, 120) &&
+          isValidString(data.journalCover.subtitle, 0, 180)
         )) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -2173,6 +2185,7 @@ service cloud.firestore {
               'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
               'playerCartographyMode',
               'worldCalendar',
+              'journalCover',
               'updatedAt'
             ])
           ) ||
@@ -2191,6 +2204,7 @@ service cloud.firestore {
               'ecdiseCaseUrl',
               'playerCartographyMode',
               'worldCalendar',
+              'journalCover',
               'updatedAt'
             ])
           ) ||
@@ -3397,6 +3411,38 @@ service cloud.firestore {
           isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
           isValidCanvasBoard(request.resource.data, campaignId);
+
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
+      // 27. Journal Annotations (Livro de Lore & Anotacoes de Tinta - Fase 5)
+      match /journalAnnotations/{pageKey} {
+        function isValidJournalAnnotation(data) {
+          let fields = ['campaignId', 'pageKey', 'strokes', 'updatedBy', 'updatedAt'];
+          return hasOnlyAllowedFields(data, fields) &&
+            hasRequiredFields(data, fields) &&
+            data.campaignId is string &&
+            data.campaignId == campaignId &&
+            data.pageKey is string &&
+            data.pageKey == pageKey &&
+            isValidString(pageKey, 1, 96) &&
+            data.strokes is list &&
+            data.strokes.size() <= 120 &&
+            isValidString(data.updatedBy, 1, 128) &&
+            data.updatedBy == request.auth.uid &&
+            data.updatedAt == request.time;
+        }
+
+        allow read: if isCampaignMember(campaignId);
+
+        allow create: if canWriteCampaign() &&
+          isCampaignMember(campaignId) &&
+          isValidJournalAnnotation(request.resource.data);
+
+        allow update: if canWriteCampaign() &&
+          isCampaignMember(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'pageKey']) &&
+          isValidJournalAnnotation(request.resource.data);
 
         allow delete: if canWriteCampaign() && isStoryteller(campaignId);
       }

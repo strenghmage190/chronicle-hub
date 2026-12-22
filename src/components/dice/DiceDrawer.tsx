@@ -10,6 +10,10 @@ const DiceDrawerPanel = dynamic(
   () => import("./DiceDrawerPanel").then((m) => m.DiceDrawerPanel),
   { ssr: false }
 );
+const Dice3DOverlay = dynamic(
+  () => import("./Dice3DOverlay").then((m) => m.Dice3DOverlay),
+  { ssr: false }
+);
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { DICE_REQUEST_EVENT, type DiceRollRequest } from "@/lib/dice/dispatch";
@@ -56,6 +60,11 @@ export const DiceDrawer = memo(function DiceDrawer({
 
   const [logs, setLogs] = useState<DiceLogEntry[]>([]);
   const [rollRequest, setRollRequest] = useState<QueuedDiceRollRequest | null>(null);
+  const [dice3dEntry, setDice3dEntry] = useState<DiceLogEntry | null>(null);
+  const [dice3dEnabled] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem("chronicle:dice3d") !== "off";
+  });
   useEffect(() => { if (!open) setRollRequest(null); }, [open]);
   const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
   const [notice,show] = useState<DiceLogEntry>();
@@ -77,6 +86,9 @@ export const DiceDrawer = memo(function DiceDrawer({
         setLogs(list);
         const top = list[0];
         if (!firstLoadRef.current && top && top.id !== lastTopIdRef.current) {
+          if (dice3dEnabled && (!top.isSecret || top.rollerUid === user?.uid)) {
+            setDice3dEntry(top);
+          }
           if (night && top.system==="vtm_v5" && !top.isSecret) {
             // Uma exclusão também muda o primeiro item.
             if (!lastTopIdRef.current || list.some(row=>row.id===lastTopIdRef.current)) show(top);
@@ -99,7 +111,7 @@ export const DiceDrawer = memo(function DiceDrawer({
       () => { if (night) {setLogs([]);fail(true)} }
     );
     return () => unsub();
-  }, [campaign.id, pushToast, user?.uid, night, attempt]);
+  }, [campaign.id, dice3dEnabled, pushToast, user?.uid, night, attempt]);
 
   useEffect(() => {
     const onRollRequest = (ev: Event) => {
@@ -136,6 +148,13 @@ export const DiceDrawer = memo(function DiceDrawer({
           {campaign.system === "beyonders" ? <span aria-hidden>◆</span> : <Dices className="h-4 w-4" strokeWidth={1.75} />}
           <span className="hidden sm:inline">Dados</span>
         </button>
+      ) : null}
+
+      {dice3dEntry ? (
+        <Dice3DOverlay
+          entry={dice3dEntry}
+          onDismiss={() => setDice3dEntry(null)}
+        />
       ) : null}
 
       {open ? (

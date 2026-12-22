@@ -37,6 +37,10 @@ const WorldCalendarPanel = dynamic(
   () => import("./WorldCalendarPanel").then((m) => m.WorldCalendarPanel),
   { ssr: false }
 );
+const LoreJournalBook = dynamic(
+  () => import("./LoreJournalBook").then((m) => m.LoreJournalBook),
+  { ssr: false }
+);
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { CoverArt, CampaignHero, OrnamentDivider, RpgPanel } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
@@ -125,7 +129,7 @@ export function DiaryHub() {
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<"timeline" | "horizontal" | "calendar" | "moments">("timeline");
+  const [view, setView] = useState<"timeline" | "horizontal" | "calendar" | "book" | "moments">("timeline");
   const [recapOpen, setRecapOpen] = useState(false);
 
   const worldCalendar = useMemo(
@@ -508,6 +512,7 @@ export function DiaryHub() {
           ["timeline", "Trilha"],
           ["horizontal", "Linha do Tempo"],
           ["calendar", "Calendário"],
+          ["book", "Livro / Grimório"],
           ["moments", "Mural de Momentos"],
         ] as const
       ).map(([id, label]) => (
@@ -616,6 +621,17 @@ export function DiaryHub() {
           isStoryteller={isStoryteller}
           onCreateEventForDate={(date) => openCreateEvent(date)}
           onSelectEvent={(ev) => openEditEvent(ev)}
+        />
+      ) : null}
+
+      {view === "book" ? (
+        <LoreJournalBook
+          sessions={sessions}
+          events={events}
+          npcs={npcs}
+          factions={factions}
+          locations={locations}
+          isStoryteller={isStoryteller}
         />
       ) : null}
 

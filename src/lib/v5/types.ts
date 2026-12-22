@@ -208,6 +208,18 @@ export interface WorldCalendarConfig {
   moonName?: string;
 }
 
+export type JournalCoverMaterial = "leather" | "linen" | "manila" | "parchment" | "zine";
+export type JournalCoverClasp = "none" | "brass" | "wax" | "tape";
+
+export interface JournalCoverConfig {
+  material: JournalCoverMaterial;
+  color: string;
+  trimColor: string;
+  title: string;
+  subtitle: string;
+  clasp: JournalCoverClasp;
+}
+
 export interface Campaign {
   archived?: boolean;
   id: string;
@@ -235,6 +247,7 @@ export interface Campaign {
   etmosProezas?: boolean;
   genericPresets?: CampaignGenericPreset[];
   worldCalendar?: WorldCalendarConfig | null;
+  journalCover?: JournalCoverConfig | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -991,5 +1004,31 @@ export interface CanvasBoardRecord {
   edges: CanvasBoardEdge[];
   createdBy: string;
   createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type JournalInkTool = "pen" | "highlighter";
+
+export interface JournalInkPoint {
+  x: number;
+  y: number;
+}
+
+export interface JournalInkStroke {
+  id: string;
+  tool: JournalInkTool;
+  color: string;
+  width: number;
+  points: JournalInkPoint[];
+  authorUid: string;
+  authorName: string;
+}
+
+export interface JournalAnnotationRecord {
+  id: string;
+  campaignId: string;
+  pageKey: string;
+  strokes: JournalInkStroke[];
+  updatedBy: string;
   updatedAt?: unknown;
 }
