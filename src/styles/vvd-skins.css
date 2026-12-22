@@ -592,3 +592,70 @@
 [data-fx="off"] .campaign-backdrop-img {
   filter: none !important;
 }
+
+/* ==========================================================================
+   Fase 4 · Grafo de Mundo, Moodboard Infinito, Abas & Split-View
+   ========================================================================== */
+
+.vvd-canvas-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background-color: var(--vvd-bg);
+  background-image: radial-gradient(var(--vvd-border-subtle) 1px, transparent 1px);
+  background-size: 22px 22px;
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-graph-node {
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+  color: var(--text-primary);
+  box-shadow: var(--vvd-shadow);
+  transition: border-color 150ms ease, transform 150ms ease, opacity 150ms ease;
+}
+
+.vvd-graph-node[data-selected="true"] {
+  border-color: var(--vvd-accent);
+  box-shadow: 0 0 0 2px var(--vvd-accent-soft), var(--vvd-shadow);
+}
+
+.vvd-board-card {
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  color: var(--text-primary);
+  box-shadow: var(--vvd-shadow);
+}
+
+[data-system="etmos"] .vvd-graph-node,
+[data-system="etmos"] .vvd-board-card {
+  border-color: #070709;
+  box-shadow: 4px 4px 0 #070709;
+}
+
+.vvd-tabs-bar {
+  border-bottom: 1px solid var(--vvd-border-subtle);
+  background: color-mix(in srgb, var(--vvd-surface) 92%, transparent);
+}
+
+.vvd-split-pane {
+  border-left: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-graph-node {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .vvd-canvas-stage {
+  background-image: none;
+}
+
+[data-fx="off"] .vvd-graph-node {
+  transition: none;
+}

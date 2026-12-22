@@ -1,5 +1,5 @@
-import { EcdiseBoardBridge } from "@/components/board/EcdiseBoardBridge";
+import { BoardWorkspaceHub } from "@/components/board/BoardWorkspaceHub";
 
 export default function BoardPage() {
-  return <EcdiseBoardBridge />;
+  return <BoardWorkspaceHub />;
 }

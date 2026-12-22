@@ -53,14 +53,18 @@ import {
   updateFamilyTree,
 } from "@/lib/firebase/familyTrees";
 import { publishSpotlight } from "@/lib/firebase/live";
+import { subscribeTimelineEvents } from "@/lib/firebase/timeline";
 import {
   createNpc,
   subscribeCampaignFactions,
+  subscribeCampaignLocations,
+  subscribeCampaignNpcs,
   subscribeNpcDirectory,
 } from "@/lib/firebase/wiki";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import type {
   CampaignFaction,
+  CampaignLocation,
   CharacterData,
   FamilyTreeMember,
   FamilyTreeMode,
@@ -68,7 +72,9 @@ import type {
   FamilyTreeScope,
   FamilyTreeSecretRecord,
   FamilyTreeUnion,
+  NpcComposite,
   NpcPublic,
+  TimelineEvent,
 } from "@/lib/v5/types";
 import { mergePublicAndSecretTree, removeMemberCleanly } from "@/lib/wiki/treeLayout";
 
@@ -79,6 +85,10 @@ const MODE_LABELS: Record<FamilyTreeMode, string> = {
 };
 
 const NightMap=dynamic(()=>import("../v5/NightMap").then(m=>m.NightMap));
+const WorldGraphCanvas = dynamic(
+  () => import("./WorldGraphCanvas").then((m) => m.WorldGraphCanvas),
+  { ssr: false }
+);
 function makeLocalId(prefix: string): string {
   return prefix + "_" + safeUuid();
 }
@@ -105,6 +115,22 @@ function TreesView() {
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [npcs, setNpcs] = useState<NpcPublic[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
+  const [viewMode, setViewMode] = useState<"trees" | "graph">("trees");
+  const [graphNpcs, setGraphNpcs] = useState<NpcComposite[]>([]);
+  const [graphLocations, setGraphLocations] = useState<CampaignLocation[]>([]);
+  const [graphEvents, setGraphEvents] = useState<TimelineEvent[]>([]);
+
+  useEffect(() => {
+    if (viewMode !== "graph") return;
+    const u1 = subscribeCampaignNpcs(campaign.id, isStoryteller, setGraphNpcs);
+    const u2 = subscribeCampaignLocations(campaign.id, isStoryteller, setGraphLocations);
+    const u3 = subscribeTimelineEvents(campaign.id, isStoryteller, setGraphEvents);
+    return () => {
+      u1();
+      u2();
+      u3();
+    };
+  }, [viewMode, campaign.id, isStoryteller]);
 
   const [activeTreeId, setActiveTreeId] = useState<string | null>(null);
   const [editMode, setEditMode] = useState(false);
@@ -689,6 +715,49 @@ function TreesView() {
         }
       />
 
+      {/* Mode Switcher: Árvores vs Grafo do Mundo */}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Modo de visualização de relações">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === "trees"}
+          onClick={() => setViewMode("trees")}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--vvd-radius-sm)] border px-3.5 text-xs font-semibold transition ${
+            viewMode === "trees"
+              ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+              : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+          }`}
+        >
+          <GitFork className="h-4 w-4 text-[var(--vvd-accent)]" />
+          Árvores &amp; Linhagens
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === "graph"}
+          onClick={() => setViewMode("graph")}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--vvd-radius-sm)] border px-3.5 text-xs font-semibold transition ${
+            viewMode === "graph"
+              ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+              : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+          }`}
+        >
+          <Network className="h-4 w-4 text-[var(--vvd-accent)]" />
+          Grafo do Mundo
+        </button>
+      </div>
+
+      {viewMode === "graph" ? (
+        <WorldGraphCanvas
+          campaignId={campaign.id}
+          npcs={graphNpcs}
+          factions={factions}
+          locations={graphLocations}
+          events={graphEvents}
+          isStoryteller={isStoryteller}
+        />
+      ) : (
+        <>
       {/* Horizontal Scrollable Tree Selector */}
       <div data-trees className="flex items-center gap-2 overflow-x-auto pb-1">
         {campaignTrees.map((t) => {
@@ -848,6 +917,8 @@ function TreesView() {
             Criar Primeira Árvore
           </button>
         </div>
+      )}
+        </>
       )}
 
       {/* Create New Tree Modal */}

@@ -430,6 +430,18 @@ rules_version = '2';
 //   - createdAt: timestamp | string (required, immutable on update)
 //   - updatedAt: timestamp | string (required)
 //
+// Subcollection: campaigns/{campaignId}/canvasBoards
+// Document ID: {boardId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - title: string (required, 1..120 chars)
+//   - isVisible: bool (required)
+//   - items: list (required, max 80 items)
+//   - edges: list (required, max 120 items)
+//   - createdBy: string (required, 1..128 chars, immutable on update)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -2001,6 +2013,32 @@ service cloud.firestore {
         (data.updatedAt is timestamp || isValidString(data.updatedAt, 1, 64));
     }
 
+    function isValidCanvasBoard(data, expectedCampaignId) {
+      let fields = [
+        'campaignId',
+        'title',
+        'isVisible',
+        'items',
+        'edges',
+        'createdBy',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.title, 1, 120) &&
+        data.isVisible is bool &&
+        data.items is list &&
+        data.items.size() <= 80 &&
+        data.edges is list &&
+        data.edges.size() <= 120 &&
+        isValidString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -3344,6 +3382,23 @@ service cloud.firestore {
           ));
 
         allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
+      }
+
+      // 26. Canvas Boards (VVD Fase 4)
+      match /canvasBoards/{boardId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if canWriteCampaign() &&
+          isStoryteller(campaignId) &&
+          isValidCanvasBoard(request.resource.data, campaignId);
+
+        allow update: if canWriteCampaign() &&
+          isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
+          isValidCanvasBoard(request.resource.data, campaignId);
+
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
       }
     }
 

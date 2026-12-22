@@ -959,3 +959,37 @@ export interface CampaignPlayerWhisper {
   readByGm: boolean;
   createdAt?: unknown;
 }
+
+export type CanvasBoardItemKind = "note" | "image" | "wiki";
+
+export interface CanvasBoardItem {
+  id: string;
+  kind: CanvasBoardItemKind;
+  title: string;
+  content: string;
+  imageUrl?: string | null;
+  entityHref?: string | null;
+  color?: string | null;
+  x: number;
+  y: number;
+  width: number;
+}
+
+export interface CanvasBoardEdge {
+  id: string;
+  fromId: string;
+  toId: string;
+  label?: string;
+}
+
+export interface CanvasBoardRecord {
+  id: string;
+  campaignId: string;
+  title: string;
+  isVisible: boolean;
+  items: CanvasBoardItem[];
+  edges: CanvasBoardEdge[];
+  createdBy: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
