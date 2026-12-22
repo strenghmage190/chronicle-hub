@@ -450,6 +450,12 @@ export function WizardShell({
           </div>
           {privacy && <SheetPrivacy {...privacy} disabled={submitting} />}
           {children}
+          {street && guided && last && (
+            <button type="button" className="v5-review" aria-controls={cardId}
+              aria-expanded={previewOpen} disabled={submitting} onClick={() => setPreviewOpen(true)}>
+              Revisar dossiê ▸
+            </button>
+          )}
         </main>
         {street ? (
           <dialog ref={drawer} id={cardId} className="v5-drawer" aria-label={cardTitle}

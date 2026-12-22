@@ -1,9 +1,19 @@
 import { havenLayouts, placementTarget, setHavenPlacement } from "./havenRooms";
-import { havenPlans, havenTotals, resolveHavenPlan } from "./havenPlans";
+import { havenAtScale, havenScales, havenPlans, havenTotals, resolveHavenPlan } from "./havenPlans";
 import { describe, expect, it } from "vitest";
 import { purchaseTotals, withinPurchaseBudget, setHavenPurchase, toggleLore } from "./domainPurchases";
 
 describe("Compras do domínio", () => {
+  it("separa a escala da planta dos pontos comprados e preserva imóveis salvos", () => {
+    expect(havenScales.map((_, scale) => havenAtScale(scale, "")?.base ?? 0)).toEqual([0, 1, 2, 2, 2, 3]);
+    expect(havenAtScale(0, "complexo")).toBeUndefined();
+    for (const plan of havenPlans) {
+      expect(havenAtScale(plan.scale, plan.id)).toBe(plan);
+      expect(resolveHavenPlan(plan.base, plan.id)).toBe(plan);
+      expect(havenLayouts[plan.id].rooms.length).toBeGreaterThan(0);
+    }
+  });
+
   it("bloqueia a compra de um posto médico de 3 pontos num rascunho com 25/9", () => {
     let rows = setHavenPurchase([], "Refúgio", 3);
     for (const name of ["Arsenal oculto", "Proteção mística", "Guardas", "Sistema de segurança", "Passagem secreta"]) {

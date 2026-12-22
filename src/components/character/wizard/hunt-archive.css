@@ -132,7 +132,7 @@
   min-height: 44px;
   overflow-wrap: anywhere;
   border: var(--v5-hairline);
-  border-left: 3px solid var(--zone);
+  border-left: 1.5px solid var(--zone);
   transition: transform 170ms cubic-bezier(.22,1,.36,1);
 }
 .hunt-entry > b {
@@ -597,7 +597,24 @@
  .hunt-stamp strong {font-size:18px}
 }
 
-.hunt-sheet .vitae-slot { padding-bottom:16px; }
+.hunt-sheet .vitae-slot { padding-bottom:20px; }
 .hunt-sheet .vitae-slot > p { margin-top:10px; line-height:1.55; }
-.hunt-banner .hunt-stamp { flex-wrap:wrap; row-gap:18px; padding-block:8px 14px; }
-.hunt-banner .hunt-stamp strong { margin-right:auto; rotate:-3deg; }
+.hunt-banner .hunt-stamp { flex-wrap:wrap; gap:18px 24px; padding-block:10px 16px; }
+.hunt-banner .hunt-stamp strong { margin-right:auto; rotate:-3deg; transform-origin:left center; }
+
+/* O impacto amplia o carimbo antes de assentar. Reserve a linha inteira
+   em fichas estreitas, mesmo quando a etiqueta cabe ao lado em repouso. */
+.hunt-banner { container-type: inline-size; }
+@container (max-width: 500px) {
+  .hunt-banner .hunt-stamp {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: end;
+    column-gap: 12px;
+  }
+  .hunt-banner .hunt-stamp strong {
+    grid-column: 1 / -1;
+    justify-self: start;
+    transform-origin: left bottom;
+  }
+}

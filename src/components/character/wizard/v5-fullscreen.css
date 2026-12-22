@@ -166,3 +166,46 @@
   }
   &:enabled:active::after { transition:transform 550ms linear; transform:scaleX(1); }
 }
+
+.ritual-studio[data-edition="vtm_v5"][data-street] {
+  & .v5-drawer .studio-card { width: 100%; max-width: none; }
+  & .v5-review {
+    display: block;
+    margin: 24px auto 8px;
+    padding: 10px 20px;
+    min-height: 44px;
+    background: var(--v5-grain), var(--v5-paper);
+    color: var(--v5-ink);
+    font: 18px var(--ritual-heading);
+    text-transform: uppercase;
+    transform: rotate(-1deg);
+    transition: transform 180ms cubic-bezier(.22,1,.36,1);
+  }
+  & .v5-review:hover { transform: translateY(-2px); }
+  & .v5-review:active { transform: scale(.96); }
+  &[data-act="humanidade"] .v5-drawer .studio-checklist ol {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+    padding: 12px;
+  }
+  &[data-act="humanidade"] .v5-drawer .studio-checklist li {
+    background: var(--v5-grain), var(--v5-paper);
+    transform: rotate(-1deg);
+    &:nth-child(even) { transform: rotate(1deg); }
+    &:has(:disabled) { background: var(--v5-night-elevated); }
+    &:has(:enabled:hover) { transform: translateY(-2px); }
+    & button {
+      min-height: 52px;
+      height: auto;
+      font: 14px/1.25 var(--ritual-heading);
+      text-align: left;
+      padding: 6px;
+      gap: 6px;
+    }
+    & button:enabled { background: transparent; color: var(--v5-ink); }
+    & button:enabled span { color: var(--v5-blood); }
+    & button span { flex: none; white-space: nowrap; }
+    & button:enabled::after { color: var(--v5-schreck); }
+  }
+}
