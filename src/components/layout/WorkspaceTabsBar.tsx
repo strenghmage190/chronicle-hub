@@ -34,8 +34,11 @@ function resolveTabLabel(campaignId: string, pathname: string): string {
     locations: "Locais",
     map: "Mapa",
     relations: "Relações",
-    diary: "Timeline & Diário",
+    diary: "Timeline & Sessões",
+    calendar: "Calendário",
+    book: "Livro / Grimório",
     documents: "Documentos",
+    quill: "Estúdio Quill",
     board: "Quadro",
   };
   return map[section] || "Crônica";

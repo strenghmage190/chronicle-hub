@@ -205,6 +205,7 @@ export interface JournalPageItem {
   body?: string;
   meta?: string[];
   badge?: string;
+  imageUrl?: string | null;
   entityHref?: string;
   pageNumber: number;
 }
@@ -281,6 +282,7 @@ export function buildJournalPages(input: {
       subtitle: [ev.era, ev.inGameDate].filter(Boolean).join(" · ") || undefined,
       body: ev.summary || "Sem detalhes registrados.",
       badge: ev.isVisible ? ev.eventType : `${ev.eventType} (Oculto)`,
+      imageUrl: ev.coverUrl ?? null,
       pageNumber: pages.length + 1,
     });
   }
@@ -314,6 +316,9 @@ export function buildJournalPages(input: {
           : npc.visibilityState === "partial"
             ? "Parcial"
             : undefined,
+      imageUrl: canShowDetails
+        ? npc.details?.coverUrl || npc.avatarUrl || null
+        : npc.avatarUrl || null,
       entityHref: baseHref ? `${baseHref}/wiki?tab=npcs&focus=${npc.id}` : undefined,
       pageNumber: pages.length + 1,
     });
@@ -333,6 +338,7 @@ export function buildJournalPages(input: {
       body: fac.philosophy || "Sem filosofia registrada.",
       meta: fac.territories ? [`Territórios: ${fac.territories}`] : [],
       badge: fac.isVisible ? "Facção" : "Facção (Oculta)",
+      imageUrl: fac.coverUrl || fac.crestUrl || null,
       entityHref: baseHref ? `${baseHref}/wiki?tab=factions&focus=${fac.id}` : undefined,
       pageNumber: pages.length + 1,
     });
@@ -352,6 +358,7 @@ export function buildJournalPages(input: {
       body: loc.description || "Sem descrição registrada.",
       meta: loc.rules ? [`Regras / Notas: ${loc.rules}`] : [],
       badge: loc.isVisible ? "Local" : "Local (Oculto)",
+      imageUrl: loc.imageUrl || null,
       entityHref: baseHref ? `${baseHref}/wiki?tab=locations&focus=${loc.id}` : undefined,
       pageNumber: pages.length + 1,
     });

@@ -5,8 +5,11 @@
 import {
   BookOpen,
   Building2,
+  Calendar,
   ChevronDown,
+  Clock,
   Dices,
+  Feather,
   FileSearch,
   FileText,
   FolderArchive,
@@ -333,6 +336,18 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             type: "link",
             href: `${base}/diary`,
             label: "Timeline & Sessões",
+            icon: Clock,
+          },
+          {
+            type: "link",
+            href: `${base}/calendar`,
+            label: "Calendário",
+            icon: Calendar,
+          },
+          {
+            type: "link",
+            href: `${base}/book`,
+            label: "Livro / Grimório",
             icon: BookOpen,
           },
         ],
@@ -346,6 +361,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             href: `${base}/documents`,
             label: "Documentos Descobertos",
             icon: FolderArchive,
+          },
+          {
+            type: "link",
+            href: `${base}/quill`,
+            label: "Estúdio Quill",
+            icon: Feather,
           },
           {
             type: "link",

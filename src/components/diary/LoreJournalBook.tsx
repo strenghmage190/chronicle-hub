@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eraser,
   Eye,
   EyeOff,
@@ -117,6 +118,7 @@ export function LoreJournalBook({
   const [inkColor, setInkColor] = useState(INK_COLORS[0].value);
   const [showInk, setShowInk] = useState(true);
   const [savingInk, setSavingInk] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [coverModalOpen, setCoverModalOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
 
@@ -228,6 +230,42 @@ export function LoreJournalBook({
   const handleSaveCover = async (nextCover: JournalCoverConfig) => {
     await updateCampaignSettings(campaign.id, { journalCover: nextCover });
     pushToast({ title: "Capa do livro atualizada", variant: "success" });
+  };
+
+  const handleDownloadBookPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const { buildBookPdfBytes } = await import("@/lib/export/editorialPdf");
+      const mergedAnnotations = { ...annotationsByPage, ...draftByPage };
+      const bytes = await buildBookPdfBytes({
+        campaignName: campaign.name,
+        system: campaign.system,
+        cover: coverConfig,
+        pages,
+        annotationsByPage: mergedAnnotations,
+      });
+      const slug =
+        campaign.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/gi, "-")
+          .replace(/^-|-$/g, "") || "grimorio";
+      const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slug}-livro.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      pushToast({ title: "PDF do Livro gerado!", variant: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao gerar PDF do Livro",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const renderPageContent = (page: JournalPageItem, side: "left" | "right") => {
@@ -349,6 +387,16 @@ export function LoreJournalBook({
             </ul>
           ) : (
             <div className="space-y-3 text-sm leading-relaxed">
+              {page.imageUrl ? (
+                <figure className="overflow-hidden rounded border border-black/20 bg-black/5 p-1">
+                  <img
+                    src={page.imageUrl}
+                    alt={page.title}
+                    className="max-h-44 w-full rounded-sm object-cover"
+                    loading="lazy"
+                  />
+                </figure>
+              ) : null}
               {page.body ? (
                 <MentionText
                   text={page.body}
@@ -505,6 +553,16 @@ export function LoreJournalBook({
           >
             <UserCheck className="h-3.5 w-3.5" />
             Ficha Lateral
+          </button>
+
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={() => void handleDownloadBookPdf()}
+            className="btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold disabled:opacity-45"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+            {exportingPdf ? "Gerando PDF..." : "Baixar PDF"}
           </button>
         </div>
       </div>

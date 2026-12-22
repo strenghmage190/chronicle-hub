@@ -17,6 +17,7 @@ import {
   Upload,
 } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
@@ -47,7 +48,11 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import { cn } from "@/lib/utils";
 import type { DiscoveredDocument } from "@/lib/v5/types";
 
-export function DocumentsHub() {
+export function DocumentsHub({
+  standaloneView,
+}: {
+  standaloneView?: "quill";
+} = {}) {
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
@@ -277,24 +282,37 @@ export function DocumentsHub() {
     }
   };
 
+  const activeDocView = standaloneView ?? docView;
+
   return (
     <div
       className={cn(
         "mx-auto space-y-5 px-4 py-5 pb-24 sm:px-6",
-        docView === "quill" ? "max-w-[1440px]" : "max-w-6xl space-y-6 sm:py-7"
+        activeDocView === "quill" ? "max-w-[1440px]" : "max-w-6xl space-y-6 sm:py-7"
       )}
     >
-      <VvdTabBar
-        ariaLabel="Modos de Documentos"
-        activeId={docView}
-        onChange={setDocView}
-        tabs={[
-          { id: "archive", label: "Acervo de Documentos", icon: <FolderArchive className="h-3.5 w-3.5" /> },
-          { id: "quill", label: "Estúdio Quill", icon: <Feather className="h-3.5 w-3.5" /> },
-        ]}
-      />
+      {standaloneView ? null : (
+        <VvdTabBar
+          ariaLabel="Modos de Documentos"
+          activeId={docView}
+          onChange={setDocView}
+          rightSlot={
+            <Link
+              href={`/c/${campaign.id}/quill`}
+              className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+            >
+              <Feather className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+              Abrir Estúdio Quill
+            </Link>
+          }
+          tabs={[
+            { id: "archive", label: "Acervo de Documentos", icon: <FolderArchive className="h-3.5 w-3.5" /> },
+            { id: "quill", label: "Estúdio Quill", icon: <Feather className="h-3.5 w-3.5" /> },
+          ]}
+        />
+      )}
 
-      {docView === "archive" ? (
+      {activeDocView === "archive" ? (
         <CampaignHero
           fieldCover="documents"
           title="Documentos Descobertos"
@@ -327,7 +345,7 @@ export function DocumentsHub() {
         />
       ) : null}
 
-      {docView === "quill" ? (
+      {activeDocView === "quill" ? (
         <VvdStageFrame
           title="Estúdio Editorial Quill"
           subtitle="Escrita focada com gatilhos de trilha sonora, SFX e artefatos 3D."

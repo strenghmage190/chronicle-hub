@@ -120,7 +120,11 @@ type TimelineItem =
   | { kind: "session"; sortKey: number; era: string; data: SessionEntry }
   | { kind: "event"; sortKey: number; era: string; data: TimelineEvent };
 
-export function DiaryHub() {
+export function DiaryHub({
+  standaloneView,
+}: {
+  standaloneView?: "book" | "calendar";
+} = {}) {
   const { campaign, member, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
 
@@ -508,7 +512,9 @@ export function DiaryHub() {
 
   let lastRenderedEra = "";
 
-  const isImmersiveView = view === "horizontal" || view === "calendar" || view === "book";
+  const activeView = standaloneView ?? view;
+  const isImmersiveView =
+    activeView === "horizontal" || activeView === "calendar" || activeView === "book";
 
   const quickActions = (
     <>
@@ -545,23 +551,41 @@ export function DiaryHub() {
     </>
   );
 
-  const navigation = (
+  const quickLinks = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Link
+        href={`/c/${campaign.id}/calendar`}
+        className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+      >
+        <Calendar className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+        Calendário
+      </Link>
+      <Link
+        href={`/c/${campaign.id}/book`}
+        className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+      >
+        <BookOpen className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+        Livro / Grimório
+      </Link>
+      {isImmersiveView ? quickActions : null}
+    </div>
+  );
+
+  const navigation = standaloneView ? null : (
     <VvdTabBar
       ariaLabel="Seções do Diário"
       activeId={view}
       onChange={setView}
-      rightSlot={isImmersiveView ? quickActions : undefined}
+      rightSlot={quickLinks}
       tabs={[
         { id: "timeline", label: "Trilha", icon: <FileText className="h-3.5 w-3.5" /> },
         { id: "horizontal", label: "Linha do Tempo", icon: <Clock className="h-3.5 w-3.5" /> },
-        { id: "calendar", label: "Calendário", icon: <Calendar className="h-3.5 w-3.5" /> },
-        { id: "book", label: "Livro / Grimório", icon: <BookOpen className="h-3.5 w-3.5" /> },
         { id: "moments", label: "Mural de Momentos", icon: <Sparkles className="h-3.5 w-3.5" /> },
       ]}
     />
   );
 
-  if (view === "moments") {
+  if (activeView === "moments") {
     return (
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6">
         {navigation}
@@ -626,7 +650,7 @@ export function DiaryHub() {
         />
       ) : null}
 
-      {view === "horizontal" ? (
+      {activeView === "horizontal" ? (
         <VvdStageFrame
           title="Linha do Tempo Horizontal"
           subtitle="Arraste na horizontal, dê zoom e clique nos marcos para abrir os detalhes."
@@ -654,11 +678,21 @@ export function DiaryHub() {
         </VvdStageFrame>
       ) : null}
 
-      {view === "calendar" ? (
+      {activeView === "calendar" ? (
         <VvdStageFrame
           title={worldCalendar.name || "Calendário do Mundo"}
           subtitle="Fases lunares, meses customizados e eventos in-game."
           icon={<Calendar className="h-4 w-4" />}
+          actions={isStoryteller ? (
+            <button
+              type="button"
+              onClick={() => openCreateEvent()}
+              className="btn-accent inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Novo Evento
+            </button>
+          ) : undefined}
         >
           <WorldCalendarPanel
             campaignId={campaign.id}
@@ -672,7 +706,7 @@ export function DiaryHub() {
         </VvdStageFrame>
       ) : null}
 
-      {view === "book" ? (
+      {activeView === "book" ? (
         <VvdStageFrame
           title={`Grimório · ${campaign.name}`}
           subtitle="Leitura em livro de 2 páginas, anotações com caneta e ficha lateral."
@@ -689,7 +723,7 @@ export function DiaryHub() {
         </VvdStageFrame>
       ) : null}
 
-      {view === "timeline" ? (
+      {activeView === "timeline" ? (
         <>
           {/* Filters & Facets */}
           <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
