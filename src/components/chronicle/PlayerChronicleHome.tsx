@@ -11,6 +11,7 @@ import {
   Square,
   Users,
 } from "lucide-react";
+import { NightHub } from "@/components/v5/NightHub";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
@@ -114,7 +115,7 @@ export function PlayerChronicleHome() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <CampaignHero
+      {(campaign.system ?? "vtm_v5")==="vtm_v5" ? <NightHub key={campaign.id}/> : <CampaignHero
         title={campaign.name}
         epigraph={campaign.description || `Crônica em andamento no sistema ${sysMeta.name}.`}
         compact={false}
@@ -142,7 +143,7 @@ export function PlayerChronicleHome() {
             </Link>
           )
         }
-      />
+      />}
 
       {/* Live Initiative Banner when Storyteller activates a scene */}
       <InitiativeTracker campaignId={campaign.id} isStoryteller={false} system={campaign.system} characters={campaign.system === "beyonders" ? characters : undefined} compact />

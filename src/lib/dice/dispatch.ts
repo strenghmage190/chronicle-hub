@@ -26,6 +26,7 @@ export interface DiceRollRequest {
   v5Mode?: "Remorso" | "Despertar o Sangue";
   v5HumanityImpaired?: boolean;
   v5Pool?: number;
+  v5Example?: string;
   v5Hunger?: number;
   v5BloodPotency?: number;
   v5WillpowerAvailable?: number;

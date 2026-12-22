@@ -57,6 +57,15 @@ export const DiceDrawer = memo(function DiceDrawer({
   const [logs, setLogs] = useState<DiceLogEntry[]>([]);
   const [rollRequest, setRollRequest] = useState<QueuedDiceRollRequest | null>(null);
   useEffect(() => { if (!open) setRollRequest(null); }, [open]);
+  const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
+  const [notice,show] = useState<DiceLogEntry>();
+  const [failed,fail] = useState(false);
+  const [attempt,retry] = useState(0);
+  useEffect(()=>{
+    if (!notice) return;
+    const timer = window.setTimeout(()=>show(undefined),3800);
+    return ()=>window.clearTimeout(timer);
+  },[notice]);
   const firstLoadRef = useRef(true);
   const lastTopIdRef = useRef<string | null>(null);
   const reqSeqRef = useRef(0);
@@ -68,7 +77,10 @@ export const DiceDrawer = memo(function DiceDrawer({
         setLogs(list);
         const top = list[0];
         if (!firstLoadRef.current && top && top.id !== lastTopIdRef.current) {
-          if (top.rollerUid !== user?.uid) {
+          if (night && top.system==="vtm_v5" && !top.isSecret) {
+            // Uma exclusão também muda o primeiro item.
+            if (!lastTopIdRef.current || list.some(row=>row.id===lastTopIdRef.current)) show(top);
+          } else if (!night && top.rollerUid !== user?.uid) {
             pushToast({
               title: `${top.rollerName}: ${top.label}`,
               description: top.summary,
@@ -84,10 +96,10 @@ export const DiceDrawer = memo(function DiceDrawer({
         lastTopIdRef.current = top?.id ?? null;
         firstLoadRef.current = false;
       },
-      () => {}
+      () => { if (night) {setLogs([]);fail(true)} }
     );
     return () => unsub();
-  }, [campaign.id, pushToast, user?.uid]);
+  }, [campaign.id, pushToast, user?.uid, night, attempt]);
 
   useEffect(() => {
     const onRollRequest = (ev: Event) => {
@@ -103,13 +115,19 @@ export const DiceDrawer = memo(function DiceDrawer({
     return () => window.removeEventListener(DICE_REQUEST_EVENT, onRollRequest);
   }, [setOpen]);
 
-  if (pathname?.endsWith("/characters/new")) return null;
+  if (pathname?.endsWith("/characters/new") && (!night || !open)) return null;
 
   return (
     <>
+      {failed && <button className="night-toast" onClick={()=>{firstLoadRef.current=true;fail(false);retry(n=>n+1)}}>Histórico indisponível · Reconectar</button>}
+      {notice && <button type="button" className="night-toast" aria-live="polite" onClick={()=>show(undefined)}>
+        <strong>{notice.outcome==="messy_critical" ? "Crítico bestial" : notice.outcome==="bestial_failure" ? "Falha bestial" : notice.label}</strong>
+        <span>{notice.rollerName} · {notice.summary}</span>
+      </button>}
       {!hideFloatingTrigger && !isCharacterDetail ? (
         <button
           type="button"
+          data-night-trigger={night || undefined}
           data-field-trigger={campaign.system === "assimilacao" || undefined}
           onClick={() => setOpen(true)}
           className="no-print btn-accent fixed right-4 bottom-20 z-[var(--z-fab)] inline-flex h-11 items-center gap-2 rounded-[var(--radius-badge)] px-4 text-xs font-semibold shadow-2xl md:bottom-6"

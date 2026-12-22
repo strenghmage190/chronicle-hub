@@ -2733,6 +2733,14 @@ service cloud.firestore {
             && resource.data.status == 'pending' && request.resource.data.status in ['resolved','postponed'])));
       }
 
+      match /liveState/v5Safety {
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system','vtm_v5') == 'vtm_v5' &&
+          request.resource.data.keys().hasOnly(['action','id','updatedAt']) &&
+          request.resource.data.action in ['TROCA','PULA','PARE','RETOMAR'] &&
+          isValidString(request.resource.data.id,1,64) && request.resource.data.updatedAt == request.time;
+      }
+
       match /liveState/{docId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 

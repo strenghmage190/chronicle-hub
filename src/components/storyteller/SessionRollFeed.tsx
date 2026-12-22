@@ -154,12 +154,15 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
   useEffect(() => {
     const fail = (e: Error) => setError(e.message);
     const off = subscribeDiceLogs(campaignId, setShared, fail);
-    const offSecret = subscribeSecretDiceLogs(campaignId, setSecret, fail);
+    const offSecret = isStoryteller && subscribeSecretDiceLogs(campaignId, setSecret, e=>{
+      setSecret([]);
+      fail(e);
+    }, (campaign.system ?? "vtm_v5")==="vtm_v5");
     return () => {
       off();
-      offSecret();
+      if (offSecret) offSecret();
     };
-  }, [campaignId]);
+  }, [campaignId, isStoryteller, campaign.system]);
   const { pushToast } = useToast();
   async function project(cards: TarotDraw[], title: string) {
     try {
@@ -180,7 +183,7 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
       project={project}
       characters={characters}
       title="Rolagens da Mesa em Tempo Real"
-      entries={[...shared, ...secret].map(entry => ({...entry, rollerName: authors[entry.rollerUid] ?? "Ex-membro"}))}
+      entries={[...shared, ...(isStoryteller ? secret : [])].filter(entry=>entry.campaignId===campaignId).map(entry => ({...entry, rollerName: authors[entry.rollerUid] ?? "Ex-membro"}))}
       error={error}
       renderRollActions={canApplyPressure ? (entry) => {
         const { adaptations, pressures } = spendableAssimilationSymbols(entry);
@@ -307,7 +310,7 @@ export function RollFeed({
             Object.values(totals).some(value => typeof value === "number");
           return (
             <li
-              key={String(!!r.isSecret) + r.id}
+              data-v5-secret={r.system==="vtm_v5" && r.isSecret || undefined} key={String(!!r.isSecret) + r.id}
               className={
                 ritual
                   ? "space-y-2 rounded border-l-2 border-amber-300/60 bg-gradient-to-r from-amber-300/10 to-transparent p-3"
@@ -338,7 +341,7 @@ export function RollFeed({
                   </p>
                 </div>
                 {onDelete && <button aria-label={`Remover ${r.label} do log`} onClick={() => onDelete(r)}><Trash2 size={14} /></button>}
-                {r.isSecret && <span className="rounded bg-violet-950 px-2 text-xs text-violet-200">Secreta</span>}
+                {r.isSecret && <span className="rounded bg-violet-950 px-2 text-xs text-violet-200">{r.system==="vtm_v5" ? "🔒 SECRETA" : "Secreta"}</span>}
               </div>
               {cards.length > 0 && <div className="flex flex-wrap gap-2">
                 {cards.map((draw, position) => {

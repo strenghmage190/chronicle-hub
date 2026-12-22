@@ -152,16 +152,16 @@ function Roster() {
       />
 
       {loading ? (
-        <div role="status" aria-label="Carregando fichas" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div role="status" data-night-loading={campaignSystem==="vtm_v5" || undefined} aria-label="Carregando fichas" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="surface-glass h-48 motion-safe:animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : active.length === 0 ? (
-        <div className="surface-glass rounded-2xl p-10 text-center">
+        <div className="surface-glass rounded-2xl p-10 text-center" data-night-empty={campaignSystem==="vtm_v5" || undefined}>
           <Users className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
           <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Nenhuma ficha ativa
+            {campaignSystem==="vtm_v5" ? "Nenhuma ficha na noite ainda" : "Nenhuma ficha ativa"}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
             Crie sua ficha no sistema {sysMeta.shortName} com sincronização automática entre jogadores e Mestre.

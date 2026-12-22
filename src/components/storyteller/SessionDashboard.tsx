@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
+import { SafetyControls } from "@/components/v5/TableSafety";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
@@ -592,7 +593,7 @@ function SessionWorkspace() {
           />
   );
   const openTrayAction = (
-    <button type="button" className="btn-ghost-glass min-h-11" aria-label={fieldDesk ? "Bandeja de Dados" : undefined} onClick={() => setRollerOpen(true)}>
+    <button type="button" className="btn-ghost-glass min-h-11" aria-label={fieldDesk ? "Bandeja de Dados" : undefined} onClick={() => campaignSystem==="vtm_v5" ? requestDiceRoll({label:"Teste de mesa"}) : setRollerOpen(true)}>
             <Dices size={16} /> {etmos || fieldDesk ? "Dados" : "Bandeja de Dados"}
           </button>
   );
@@ -782,6 +783,7 @@ function SessionWorkspace() {
             {copiedInvite ? "Copiado" : `Convite · ${campaign.inviteCode}`}
           </button>
         </div>
+        {campaignSystem==="vtm_v5" && <SafetyControls/>}
         {masterActions}
       </header>}
       {etmos && <EtmosDesk panel="veil" {...desk} />}
