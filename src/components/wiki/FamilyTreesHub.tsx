@@ -28,6 +28,8 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 import { DetailDrawer, InfoboxRow } from "@/components/ui/DetailDrawer";
+import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
+import { VvdTabBar } from "@/components/shared/VvdTabBar";
 import dynamic from "next/dynamic";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
@@ -716,46 +718,31 @@ function TreesView() {
       />
 
       {/* Mode Switcher: Árvores vs Grafo do Mundo */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Modo de visualização de relações">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === "trees"}
-          onClick={() => setViewMode("trees")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--vvd-radius-sm)] border px-3.5 text-xs font-semibold transition ${
-            viewMode === "trees"
-              ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-              : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-          }`}
-        >
-          <GitFork className="h-4 w-4 text-[var(--vvd-accent)]" />
-          Árvores &amp; Linhagens
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === "graph"}
-          onClick={() => setViewMode("graph")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--vvd-radius-sm)] border px-3.5 text-xs font-semibold transition ${
-            viewMode === "graph"
-              ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-              : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-          }`}
-        >
-          <Network className="h-4 w-4 text-[var(--vvd-accent)]" />
-          Grafo do Mundo
-        </button>
-      </div>
+      <VvdTabBar
+        ariaLabel="Modo de visualização de relações"
+        activeId={viewMode}
+        onChange={setViewMode}
+        tabs={[
+          { id: "trees", label: "Árvores & Linhagens", icon: <GitFork className="h-3.5 w-3.5" /> },
+          { id: "graph", label: "Grafo do Mundo", icon: <Network className="h-3.5 w-3.5" /> },
+        ]}
+      />
 
       {viewMode === "graph" ? (
-        <WorldGraphCanvas
-          campaignId={campaign.id}
-          npcs={graphNpcs}
-          factions={factions}
-          locations={graphLocations}
-          events={graphEvents}
-          isStoryteller={isStoryteller}
-        />
+        <VvdStageFrame
+          title="Grafo do Mundo"
+          subtitle="Rede orgânica de vínculos entre NPCs, facções, locais e eventos."
+          icon={<Network className="h-4 w-4" />}
+        >
+          <WorldGraphCanvas
+            campaignId={campaign.id}
+            npcs={graphNpcs}
+            factions={factions}
+            locations={graphLocations}
+            events={graphEvents}
+            isStoryteller={isStoryteller}
+          />
+        </VvdStageFrame>
       ) : (
         <>
       {/* Horizontal Scrollable Tree Selector */}

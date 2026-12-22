@@ -8,6 +8,8 @@ import type { NpcEnemyStatblock } from "@/lib/v5/types";
 import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
 import { preserveInternalStandingTag, stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
 import { WikiBentoHome } from "./WikiBentoHome";
+import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
+import { VvdTabBar } from "@/components/shared/VvdTabBar";
 
 const WikiTerminalView = dynamic(
   () => import("./WikiTerminalView").then((m) => m.WikiTerminalView),
@@ -319,16 +321,16 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       <div><h1 className="font-display text-3xl">{title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          aria-pressed={wikiSkin === "terminal"}
-          onClick={() => setWikiSkin((s) => (s === "terminal" ? "studio" : "terminal"))}
-          className="btn-ghost-glass inline-flex min-h-[42px] items-center gap-2 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold"
-        >
-          <Terminal className="h-4 w-4 text-[var(--vvd-accent)]" />
-          {wikiSkin === "terminal" ? "Estúdio" : "Terminal"}
-        </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <VvdTabBar
+          ariaLabel="Modo da Wiki"
+          activeId={wikiSkin}
+          onChange={setWikiSkin}
+          tabs={[
+            { id: "studio", label: "Estúdio & Bento" },
+            { id: "terminal", label: "Terminal", icon: <Terminal className="h-3.5 w-3.5" /> },
+          ]}
+        />
         {gm && (
           <button
             type="button"
@@ -350,20 +352,26 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     {gm && creation && <WorldCreateModal initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}
       world={world} onForge={seed=>{setCreation(null);setForge(seed);}} onClose={()=>setCreation(null)} onCreate={create}/>}
     {wikiSkin === "terminal" ? (
-      <WikiTerminalView
-        system={system}
-        world={world}
-        gm={gm}
-        onOpenEntry={(targetKind, id) => {
-          setWikiSkin("studio");
-          if (targetKind === kind) {
-            navigate(id);
-          } else {
-            router.push(`${base}/${routes[targetKind]}?selected=${encodeURIComponent(id)}`);
-          }
-        }}
-        onExitTerminal={() => setWikiSkin("studio")}
-      />
+      <VvdStageFrame
+        title="Terminal da Crônica"
+        subtitle="Consulte verbetes por comandos (/search, /open, /stats)."
+        icon={<Terminal className="h-4 w-4" />}
+      >
+        <WikiTerminalView
+          system={system}
+          world={world}
+          gm={gm}
+          onOpenEntry={(targetKind, id) => {
+            setWikiSkin("studio");
+            if (targetKind === kind) {
+              navigate(id);
+            } else {
+              router.push(`${base}/${routes[targetKind]}?selected=${encodeURIComponent(id)}`);
+            }
+          }}
+          onExitTerminal={() => setWikiSkin("studio")}
+        />
+      </VvdStageFrame>
     ) : (
       <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
     )}

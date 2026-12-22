@@ -15,6 +15,7 @@ import {
   Play,
   Plus,
   Search,
+  Sparkles,
   Square,
   Trash2,
   Users,
@@ -23,6 +24,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
+import { VvdTabBar } from "@/components/shared/VvdTabBar";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
@@ -505,31 +508,57 @@ export function DiaryHub() {
 
   let lastRenderedEra = "";
 
-  const navigation = (
-    <nav aria-label="Seções do Diário" className="flex flex-wrap gap-2">
-      {(
-        [
-          ["timeline", "Trilha"],
-          ["horizontal", "Linha do Tempo"],
-          ["calendar", "Calendário"],
-          ["book", "Livro / Grimório"],
-          ["moments", "Mural de Momentos"],
-        ] as const
-      ).map(([id, label]) => (
+  const isImmersiveView = view === "horizontal" || view === "calendar" || view === "book";
+
+  const quickActions = (
+    <>
+      {latestRecap ? (
         <button
-          key={id}
           type="button"
-          aria-pressed={view === id}
-          onClick={() => setView(id)}
-          className={cn(
-            "btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-xs font-semibold",
-            view === id && "border-[var(--accent)] text-[var(--accent-muted)]"
-          )}
+          onClick={() => setRecapOpen(true)}
+          className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
         >
-          {label}
+          <Play className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+          Recap
         </button>
-      ))}
-    </nav>
+      ) : null}
+      {isStoryteller ? (
+        <>
+          <button
+            type="button"
+            onClick={() => openCreateEvent()}
+            className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+          >
+            <Clock className="h-3.5 w-3.5 text-amber-400" />
+            Novo Evento
+          </button>
+          <button
+            type="button"
+            onClick={openCreateSession}
+            className="btn-accent inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Nova Sessão
+          </button>
+        </>
+      ) : null}
+    </>
+  );
+
+  const navigation = (
+    <VvdTabBar
+      ariaLabel="Seções do Diário"
+      activeId={view}
+      onChange={setView}
+      rightSlot={isImmersiveView ? quickActions : undefined}
+      tabs={[
+        { id: "timeline", label: "Trilha", icon: <FileText className="h-3.5 w-3.5" /> },
+        { id: "horizontal", label: "Linha do Tempo", icon: <Clock className="h-3.5 w-3.5" /> },
+        { id: "calendar", label: "Calendário", icon: <Calendar className="h-3.5 w-3.5" /> },
+        { id: "book", label: "Livro / Grimório", icon: <BookOpen className="h-3.5 w-3.5" /> },
+        { id: "moments", label: "Mural de Momentos", icon: <Sparkles className="h-3.5 w-3.5" /> },
+      ]}
+    />
   );
 
   if (view === "moments") {
@@ -542,97 +571,122 @@ export function DiaryHub() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+    <div
+      className={cn(
+        "mx-auto space-y-4 px-4 py-5 pb-24 sm:px-6",
+        isImmersiveView ? "max-w-[1440px]" : "max-w-5xl space-y-6 py-6"
+      )}
+    >
       {navigation}
       {events.length === eventLimit && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>}
-      <CampaignHero
-        fieldCover="diary"
-        title="Timeline & Sessões"
-        epigraph="Cronologia in-game por eras, eventos marcantes, resumos e pistas da campanha."
-        icon={<BookOpen className="h-7 w-7" strokeWidth={1.5} />}
-        stats={[
-          { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões" },
-          { value: events.length, label: events.length === 1 ? "Evento" : "Eventos" },
-        ]}
-        actions={
-          <>
-            {latestRecap ? (
-              <button
-                type="button"
-                onClick={() => setRecapOpen(true)}
-                className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <Play className="h-3.5 w-3.5 text-[var(--hub-accent,var(--accent))]" />
-                Recap da Última Sessão
-              </button>
-            ) : null}
-            {isStoryteller ? (
-              <>
+      {!isImmersiveView ? (
+        <CampaignHero
+          fieldCover="diary"
+          title="Timeline & Sessões"
+          epigraph="Cronologia in-game por eras, eventos marcantes, resumos e pistas da campanha."
+          icon={<BookOpen className="h-7 w-7" strokeWidth={1.5} />}
+          stats={[
+            { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões" },
+            { value: events.length, label: events.length === 1 ? "Evento" : "Eventos" },
+          ]}
+          actions={
+            <>
+              {latestRecap ? (
                 <button
                   type="button"
-                  onClick={() => openCreateEvent()}
-                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+                  onClick={() => setRecapOpen(true)}
+                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
                 >
-                  <Clock className="h-4 w-4 text-amber-400" />
-                  Novo Evento In-Game
+                  <Play className="h-3.5 w-3.5 text-[var(--hub-accent,var(--accent))]" />
+                  Recap da Última Sessão
                 </button>
-                <button
-                  type="button"
-                  onClick={openCreateSession}
-                  className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-                >
-                  <Plus className="h-4 w-4" />
-                  Nova Sessão
-                </button>
-              </>
-            ) : null}
-          </>
-        }
-      />
+              ) : null}
+              {isStoryteller ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openCreateEvent()}
+                    className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+                  >
+                    <Clock className="h-4 w-4 text-amber-400" />
+                    Novo Evento In-Game
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openCreateSession}
+                    className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Nova Sessão
+                  </button>
+                </>
+              ) : null}
+            </>
+          }
+        />
+      ) : null}
 
       {view === "horizontal" ? (
-        <HorizontalTimelineCanvas
-          campaignId={campaign.id}
-          sessions={sessions}
-          events={events}
-          npcs={npcs}
-          factions={factions}
-          locations={locations}
-          worldCalendar={worldCalendar}
-          isStoryteller={isStoryteller}
-          onCreateEvent={() => openCreateEvent()}
-          onEditEvent={openEditEvent}
-          onDeleteEvent={(ev) => {
-            void deleteTimelineEvent(campaign.id, ev.id);
-          }}
-          onToggleEventVisibility={(ev) => {
-            void updateTimelineEvent(campaign.id, ev.id, { isVisible: !ev.isVisible });
-          }}
-          onEditSession={openEditSession}
-        />
+        <VvdStageFrame
+          title="Linha do Tempo Horizontal"
+          subtitle="Arraste na horizontal, dê zoom e clique nos marcos para abrir os detalhes."
+          icon={<Clock className="h-4 w-4" />}
+        >
+          <HorizontalTimelineCanvas
+            campaignId={campaign.id}
+            sessions={sessions}
+            events={events}
+            npcs={npcs}
+            factions={factions}
+            locations={locations}
+            worldCalendar={worldCalendar}
+            isStoryteller={isStoryteller}
+            onCreateEvent={() => openCreateEvent()}
+            onEditEvent={openEditEvent}
+            onDeleteEvent={(ev) => {
+              void deleteTimelineEvent(campaign.id, ev.id);
+            }}
+            onToggleEventVisibility={(ev) => {
+              void updateTimelineEvent(campaign.id, ev.id, { isVisible: !ev.isVisible });
+            }}
+            onEditSession={openEditSession}
+          />
+        </VvdStageFrame>
       ) : null}
 
       {view === "calendar" ? (
-        <WorldCalendarPanel
-          campaignId={campaign.id}
-          system={campaign.system}
-          calendar={worldCalendar}
-          events={events}
-          isStoryteller={isStoryteller}
-          onCreateEventForDate={(date) => openCreateEvent(date)}
-          onSelectEvent={(ev) => openEditEvent(ev)}
-        />
+        <VvdStageFrame
+          title={worldCalendar.name || "Calendário do Mundo"}
+          subtitle="Fases lunares, meses customizados e eventos in-game."
+          icon={<Calendar className="h-4 w-4" />}
+        >
+          <WorldCalendarPanel
+            campaignId={campaign.id}
+            system={campaign.system}
+            calendar={worldCalendar}
+            events={events}
+            isStoryteller={isStoryteller}
+            onCreateEventForDate={(date) => openCreateEvent(date)}
+            onSelectEvent={(ev) => openEditEvent(ev)}
+          />
+        </VvdStageFrame>
       ) : null}
 
       {view === "book" ? (
-        <LoreJournalBook
-          sessions={sessions}
-          events={events}
-          npcs={npcs}
-          factions={factions}
-          locations={locations}
-          isStoryteller={isStoryteller}
-        />
+        <VvdStageFrame
+          title={`Grimório · ${campaign.name}`}
+          subtitle="Leitura em livro de 2 páginas, anotações com caneta e ficha lateral."
+          icon={<BookOpen className="h-4 w-4" />}
+        >
+          <LoreJournalBook
+            sessions={sessions}
+            events={events}
+            npcs={npcs}
+            factions={factions}
+            locations={locations}
+            isStoryteller={isStoryteller}
+          />
+        </VvdStageFrame>
       ) : null}
 
       {view === "timeline" ? (
