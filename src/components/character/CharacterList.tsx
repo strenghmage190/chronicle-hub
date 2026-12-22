@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData } from "@/lib/v5/types";
 
+const NightArchive=dynamic(()=>import("../v5/NightArchive").then(m=>m.NightArchive));
 const Enrollment = dynamic(() => import("./etmos/Enrollment"));
 
 const Infectados = dynamic(() => import("./Infectados"));
@@ -117,7 +118,7 @@ function Roster() {
   }, [characters, user?.uid]);
 
   return <>
-    {campaignSystem === "assimilacao" ? <Infectados campaignId={campaign.id} uid={user?.uid} master={isStoryteller}
+    {campaignSystem==="vtm_v5"?<NightArchive rows={active} loading={loading} download={downloadMySheets} exporting={exporting}/>: campaignSystem === "assimilacao" ? <Infectados campaignId={campaign.id} uid={user?.uid} master={isStoryteller}
       characters={characters} loading={loading} create={creation.button.onClick} pending={creation.pending}
       download={downloadMySheets} exporting={exporting} /> : campaignSystem === "etmos" ? <Enrollment characters={active} campaignId={campaign.id}
       uid={user?.uid} master={isStoryteller} proezas={campaign.etmosProezas}
@@ -152,16 +153,16 @@ function Roster() {
       />
 
       {loading ? (
-        <div role="status" data-night-loading={campaignSystem==="vtm_v5" || undefined} aria-label="Carregando fichas" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div role="status" aria-label="Carregando fichas" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="surface-glass h-48 motion-safe:animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : active.length === 0 ? (
-        <div className="surface-glass rounded-2xl p-10 text-center" data-night-empty={campaignSystem==="vtm_v5" || undefined}>
+        <div className="surface-glass rounded-2xl p-10 text-center">
           <Users className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
           <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            {campaignSystem==="vtm_v5" ? "Nenhuma ficha na noite ainda" : "Nenhuma ficha ativa"}
+            Nenhuma ficha ativa
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
             Crie sua ficha no sistema {sysMeta.shortName} com sincronização automática entre jogadores e Mestre.

@@ -349,12 +349,17 @@ function StandardDiceDrawer({
 
   const v5NeedsAttribute = system === "vtm_v5" && Boolean(skillKey && !attributeKey);
 
-  useEffect(()=>{
-    if(system!=="vtm_v5" || !currentSheet)return;
-    setV5Hunger(currentSheet.hunger);
-    setBloodPotency(currentSheet.bloodPotency);
-    setWillpowerAvailable(Math.max(0,currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated));
-  },[system,currentSheet?.id,currentSheet?.hunger,currentSheet?.bloodPotency,currentSheet?.willpowerMax,currentSheet?.willpowerSuperficial,currentSheet?.willpowerAggravated]);
+  const sheetHunger = currentSheet?.hunger;
+  const sheetPotency = currentSheet?.bloodPotency;
+  const sheetWillpower = currentSheet
+    ? Math.max(0, currentSheet.willpowerMax - currentSheet.willpowerSuperficial - currentSheet.willpowerAggravated)
+    : undefined;
+  useEffect(() => {
+    if (system !== "vtm_v5") return;
+    if (sheetHunger !== undefined) setV5Hunger(sheetHunger);
+    if (sheetPotency !== undefined) setBloodPotency(sheetPotency);
+    if (sheetWillpower !== undefined) setWillpowerAvailable(sheetWillpower);
+  }, [system, sheetId, sheetHunger, sheetPotency, sheetWillpower]);
   function chooseTraits(attribute: string, skill: string) {
     if (!options) return;
     ignoreHunger(false);
@@ -982,13 +987,14 @@ function StandardDiceDrawer({
     }
   };
 
+  const hasVampSource = Boolean(source);
   useEffect(()=>{
-    if (!source) return;
+    if (!hasVampSource) return;
     try { street(localStorage.getItem("v5-beast-effects")!=="off"); } catch {}
     const sync=(e:Event)=>street((e as CustomEvent<boolean>).detail);
     window.addEventListener("v5-street",sync);
     return ()=>window.removeEventListener("v5-street",sync);
-  },[!!source]);
+  },[hasVampSource]);
   const effectiveV5Pool = Math.max(1, Math.min(30, v5Pool + Number(specialty) + Number(resonanceBonus) + (!local && sheetId && v5BloodSurge ? bloodSurgeBonus : 0) - (currentSheet?.humanityImpaired ? 2 : 0)));
 
   if (system === "etmos") return (

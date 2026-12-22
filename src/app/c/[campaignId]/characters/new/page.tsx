@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { BeyondersWizard, VampireWizard } from "@/components/character/CharacterCreationWizard";
@@ -13,6 +13,7 @@ const defaultPermissions = {};
 export default function NewCharacterPage() {
   const { campaign, member, isStoryteller } = useCampaign();
   const router = useRouter();
+  const [fast] = useState(()=>typeof window!=="undefined" && new URLSearchParams(window.location.search).get("modo")==="rapida");
   const list = "/c/" + campaign.id + "/characters";
   const system = campaign.system ?? "vtm_v5";
 
@@ -26,7 +27,7 @@ export default function NewCharacterPage() {
     <Suspense fallback={<SectionLoading creation title="Preparando a criação de personagem…" />}>
       <div data-creation-scene key={campaign.id + ":" + member.uid}>
         {system === "vtm_v5" ? (
-          <VampireWizard
+          <VampireWizard initialMode={fast?"quick":"guided"}
             open
             presentation="page"
             campaign={campaign}

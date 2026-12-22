@@ -47,6 +47,7 @@ import { BloodTree } from "./BloodTree";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
+import {VampModal} from "./wizard/V5Poster";
 import {NightRituals} from "../v5/NightRituals";
 import {NightBoard,SealedNotes} from "../v5/NightBoard";
 import {TrackerArtwork} from "../ui/TrackerSymbol";
@@ -197,6 +198,18 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
   const [specLabel, setSpecLabel] = useState("");
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [pdf,openPdf] = useState(false);
+  const [noir,printNoir] = useState(false);
+  useEffect(()=>{
+    const query = new URLSearchParams(location.search);
+    setProfileEditorOpen(query.has("editar"));
+    openPdf(query.has("pdf"));
+  },[characterId]);
+  function printSheet(dark:boolean){
+    openPdf(false);
+    printNoir(dark);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>window.print()));
+  }
   const [disciplinesEditorOpen, setDisciplinesEditorOpen] = useState(false);
   const [portraitEditorOpen, setPortraitEditorOpen] = useState(false);
   const [clanPickerOpen, setClanPickerOpen] = useState(false);
@@ -1984,7 +1997,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           <button onClick={()=>router.push('/c/'+campaign.id+'/relations')}>Relações</button>
           <button onClick={()=>setCompendium({open:true,mode:"powers"})}>Compêndio</button>
           <Arsenal characterId={characterId} canEdit={canEdit}/>
-          <button onClick={()=>window.print()}>PDF</button>
+          <button onClick={()=>openPdf(true)}>PDF</button>
+          {pdf&&<VampModal title="Exportar dossiê" close={()=>openPdf(false)}><div className="nb-ritual">
+            <button onClick={()=>printSheet(true)}>Dossiê Noir</button>
+            <button onClick={()=>printSheet(false)}>Xerox P&B · Econômico</button>
+            <p>Escolha Salvar como PDF na janela de impressão. Notas privadas ficam fora do arquivo.</p>
+          </div></VampModal>}
           {canEdit&&user&&<NightRituals pc={currentCharacter} uid={user.uid}/>}
           <button onClick={canEdit?openGlobalDice:()=>requestDiceRoll({label:"Teste"})}>Dados</button>
           <button aria-pressed={beastEffects} onClick={toggleBeastEffects}>Rua Viva</button>
@@ -1993,7 +2011,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       </div>
 
       {/* Clean 2-Page A4 Print View (Never includes Master Secrets) */}
-      <div className="hidden print:block print:text-black">
+      <div data-print-night={noir?"noir":"xerox"} className="hidden print:block print:text-black">
         {/* Page 1: Identity, Trackers, Attributes & Skills */}
         <section className="space-y-4">
           <div className="flex items-start justify-between border-b-2 border-zinc-800 pb-3">

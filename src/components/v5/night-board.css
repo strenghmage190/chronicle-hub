@@ -208,3 +208,12 @@
 .nb-ritual .nb-loss{background:linear-gradient(166deg,#27151b 47%,#7a1220 48% 51%,#27151b 52%)}
 @media(prefers-reduced-motion:no-preference){[data-beast-effects=on] .nb-ritual strong{animation:nb-flip 330ms ease-out}}
 @keyframes nb-flip{from{transform:perspective(600px) rotateY(-80deg)}}
+@media print{
+ .v5-hunger-sheet [data-print-night]{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;line-height:1.45;overflow-wrap:anywhere}
+ .v5-hunger-sheet [data-print-night] section{padding:8mm}
+ .v5-hunger-sheet [data-print-night] :is(h1,h2,h3){font-family:Anton,sans-serif;letter-spacing:.03em;break-after:avoid}
+ .v5-hunger-sheet [data-print-night] :is(li,tr){break-inside:avoid}
+ .v5-hunger-sheet [data-print-night=xerox],.v5-hunger-sheet [data-print-night=xerox] *{background:white!important;color:black!important;border-color:black!important;box-shadow:none!important;text-shadow:none!important}
+ .v5-hunger-sheet [data-print-night=noir],.v5-hunger-sheet [data-print-night=noir] *{background:#140f16!important;color:#d6cbb8!important;border-color:#b8863b!important;print-color-adjust:exact!important}
+ .v5-hunger-sheet [data-print-night=noir] :is(h1,h2){color:#d4a962!important}
+}
