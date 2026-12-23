@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { LatestRoll } from "../LatestRoll";
+import { useRef, useState } from "react";
 import { Lock, RotateCcw, Trash2 } from "lucide-react";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { rollMillis, v5RollDisplay } from "@/lib/dice/v5RollDisplay";
@@ -21,6 +22,7 @@ interface HistoryProps {
 const clock = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 export function V5History({ entries, uid, master, campaignId, authors, onDelete, onBack, repeat, error }: HistoryProps) {
+  const list = useRef<HTMLOListElement>(null);
   const [filter, setFilter] = useState("Todas");
   const visible = entries.filter(e => e.campaignId === campaignId && (master || !e.isSecret));
   const filters = ["Todas", "Minhas", "Sangue", "Besta", ...(master ? ["Secretas"] : [])];
@@ -44,7 +46,8 @@ export function V5History({ entries, uid, master, campaignId, authors, onDelete,
         {visible.length ? <button type="button" onClick={() => setFilter("Todas")}>Ver todas</button>
           : onBack && <button type="button" onClick={onBack}>Abrir bandeja</button>}
       </div>}
-      <ol className="chronicle-scroll" key={selected}>
+      <LatestRoll entry={rows[0]} system="vtm_v5" filtered={selected !== "Todas"} key={"latest-" + selected} list={list} />
+      <ol className="chronicle-scroll" ref={list} tabIndex={-1} key={selected}>
         {rows.map(entry => {
           const time = rollMillis(entry);
           const author = authors?.[entry.rollerUid];

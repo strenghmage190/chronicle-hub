@@ -1,0 +1,230 @@
+.roll-journal {
+  --journal-ink: var(--nav-mark, var(--accent-muted));
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roll-journal-panel {
+  padding: 10px;
+  color: var(--text-primary);
+  background: var(--nav-ground, var(--bg-base));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--nav-radius, var(--radius-control));
+}
+.roll-journal .feed-filters button {
+  flex: auto;
+  min-width: 0;
+  white-space: normal;
+  padding-inline: 6px;
+}
+.roll-journal [role="group"] button[aria-pressed="true"] {
+  color: var(--journal-ink);
+  box-shadow: inset 0 -2px currentColor;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.roll-journal > ol {
+  overscroll-behavior: contain;
+}
+.roll-journal > ol > li {
+  padding-inline: 6px;
+}
+.roll-journal > ol > li:first-child {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--journal-ink) 9%, transparent), transparent);
+}
+.roll-journal time {
+  color: var(--text-secondary);
+  font: 0.75rem var(--font-mono-num, monospace);
+}
+.journal-verdict {
+  color: var(--journal-ink);
+}
+.journal-verdict:is(
+  [data-result="failure"],
+  [data-result="fumble"],
+  [data-result="botch"],
+  [data-result="pressure"]
+) {
+  color: #ff9990;
+}
+button.latest-roll {
+  --seal: var(--nav-mark, var(--accent-muted));
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 10px;
+  padding: 8px;
+  border-block: 1px solid color-mix(in srgb, var(--seal) 38%, transparent);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--seal) 14%, transparent), transparent);
+  color: var(--seal);
+  cursor: pointer;
+}
+.latest-roll[data-system="vtm_v5"] {
+  --seal: #eac281;
+  --reveal: seal-drop;
+}
+.latest-roll[data-system="vtm_v20"] {
+  --reveal: seal-raise;
+}
+.latest-roll[data-system="assimilacao"] {
+  --reveal: seal-grow;
+}
+.latest-roll[data-system="ordem_paranormal"] {
+  --reveal: seal-signal;
+}
+.latest-roll[data-system="beyonders"] {
+  --reveal: seal-eye;
+}
+.latest-roll[data-system="etmos"] {
+  --reveal: seal-strike;
+}
+.latest-roll[data-system="generic"] {
+  --reveal: seal-toss;
+}
+.latest-roll:is([data-result="critical"], [data-result="messy_critical"]),
+.journal-verdict[data-result="critical"] {
+  --seal: #ffcf74;
+  color: var(--seal);
+}
+.latest-roll:is(
+  [data-result="bestial_failure"],
+  [data-result="fumble"],
+  [data-result="botch"],
+  [data-result="pressure"],
+  [data-result="failure"]
+) {
+  --seal: #ff968c;
+}
+.latest-roll > span {
+  min-width: 0;
+  flex: 1;
+}
+.latest-roll > svg {
+  flex: none;
+}
+.latest-roll small {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font: 600 0.72rem/1.4 var(--font-sans, sans-serif);
+}
+.latest-roll strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+button.latest-roll:focus-visible,
+.latest-roll + ol:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.latest-roll:hover {
+    background-color: color-mix(in srgb, var(--seal) 8%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .latest-roll[data-arrival] > svg:first-child {
+    animation: var(--reveal) 300ms ease-out;
+  }
+  .latest-roll[data-arrival][data-system="etmos"] > svg:first-child {
+    animation-timing-function: steps(4);
+  }
+  .latest-roll[data-arrival] + ol > li:first-child {
+    animation: journal-in 200ms ease-out;
+  }
+  .latest-roll[data-arrival]:is([data-result="critical"], [data-result="messy_critical"]) > svg:first-child path {
+    animation: seal-trace 300ms ease-out;
+  }
+  .latest-roll[data-arrival]:is([data-result="bestial_failure"], [data-result="botch"], [data-result="fumble"])
+    > svg:first-child
+    path {
+    animation: seal-break 300ms ease-out;
+  }
+}
+[data-fx="off"] .latest-roll[data-arrival] :is(svg:first-child, svg:first-child path),
+[data-fx="off"] .latest-roll[data-arrival] + ol > li:first-child {
+  animation: none;
+}
+@keyframes journal-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(-4px);
+  }
+}
+@keyframes seal-drop {
+  from {
+    transform: translateY(-6px) scaleY(1.15);
+  }
+  60% {
+    transform: scale(1.1, 0.88);
+  }
+}
+@keyframes seal-raise {
+  from {
+    transform: translateY(5px) scale(0.8);
+    opacity: 0;
+  }
+}
+@keyframes seal-grow {
+  from {
+    transform: translateY(4px) rotate(-24deg) scale(0.65);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes seal-signal {
+  from {
+    transform: rotate(-60deg);
+  }
+  50% {
+    transform: rotate(8deg) scale(0.85);
+  }
+}
+@keyframes seal-eye {
+  from {
+    transform: scaleY(0.08);
+  }
+  70% {
+    transform: scaleY(1.15);
+  }
+}
+@keyframes seal-strike {
+  from {
+    transform: translate(7px, -7px);
+  }
+  60% {
+    transform: translate(-3px, 3px);
+  }
+}
+@keyframes seal-toss {
+  from {
+    transform: rotate(-90deg) scale(0.75);
+  }
+  70% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes seal-trace {
+  from {
+    stroke-dasharray: 1 160;
+  }
+  to {
+    stroke-dasharray: 160 160;
+  }
+}
+@keyframes seal-break {
+  25%,
+  65% {
+    transform: translateX(-2px);
+  }
+  45%,
+  85% {
+    transform: translateX(2px);
+  }
+}

@@ -181,8 +181,8 @@
 .ws-objective-goal .crystal-meter { min-width: 0; margin: 0; }
 
 .ws-echo .ws-body > aside { position: static; max-height: none; padding: 0; }
-.ws-echo aside > h2, .ws-echo section[aria-label="Rolagens da Mesa em Tempo Real"] > header { display: none; }
-.ws-echo section[aria-label="Rolagens da Mesa em Tempo Real"] { border: 0; padding: 0; background: none; }
+.ws-echo aside > h2, .ws-echo .roll-journal-panel > header { display: none; }
+.ws-echo .roll-journal-panel { border: 0; padding: 0; background: none; }
 .ws-echo .feed-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .15rem; }
 .ws-echo .feed-filters > button {
   padding: .2rem clamp(.125rem, .5vw, .625rem);
