@@ -442,7 +442,7 @@ export function VampireGroupSheet({
               return (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5"
+                  className="group-rating flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5"
                 >
                   <GroupEmblem kind={key} />
                   <div className="min-w-0 flex-1">
@@ -469,7 +469,7 @@ export function VampireGroupSheet({
               );
             })}
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5">
+            <div className="group-rating flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5">
               <GroupEmblem kind="haven" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[var(--text-primary)]">
@@ -530,7 +530,7 @@ export function VampireGroupSheet({
           {sheet.vampire.backgrounds.map((bg, idx) => (
             <div
               key={bg.id || idx}
-              className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2.5"
+              className="group-rating flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2.5"
             >
               {editMode ? (
                 <input
@@ -555,6 +555,7 @@ export function VampireGroupSheet({
               )}
 
               <DotRating
+                label={bg.name || "Antecedente"}
                 value={bg.dots}
                 max={5}
                 disabled={!canEdit}

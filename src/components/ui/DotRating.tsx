@@ -36,7 +36,7 @@ export function DotRating({
 
   return (
     <div
-      className="inline-flex items-center gap-1.5"
+      className="dot-rating inline-flex items-center gap-1.5"
       role="group"
       aria-label={label ?? "Pontuação"}
     >
@@ -61,7 +61,7 @@ export function DotRating({
             aria-label={`${label ?? "Nível"} ${dot}`}
             aria-pressed={filled}
             className={cn(
-              "h-4 w-4 rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a962]",
+              "h-4 w-4 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a962]",
               disabled ? "cursor-default" : "cursor-pointer hover:scale-110 active:scale-95",
               filled
                 ? filledClass
