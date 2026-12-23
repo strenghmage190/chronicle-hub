@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChapterMark } from "./NightMarks";
 import { useSheetTab } from "../character/shared/SheetTabs";
 
@@ -52,25 +52,7 @@ export function NightColumns({ columns, editing }: { columns: NightColumn[]; edi
   useEffect(() => {
     if (editing) switchColumn(0);
   }, [editing]);
-  const grid = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const board = grid.current!.parentElement!;
-    const fit = () => {
-      board.style.setProperty("--nv-top", Math.max(0, board.getBoundingClientRect().top) + "px");
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    const observer = new ResizeObserver(fit);
-    const main = board.closest("main");
-    observer.observe(board.parentElement!);
-    if (main) observer.observe(main);
-    return () => {
-      window.removeEventListener("resize", fit);
-      observer.disconnect();
-      board.style.removeProperty("--nv-top");
-    };
-  }, []);
-  return <div ref={grid} className="nv-grid">
+  return <div className="nv-grid">
     <nav className="nv-chapters" aria-label="Seções da ficha">
       {columns.map(({ title }, index) => (
         <button type="button" key={title} aria-pressed={current === index}

@@ -98,8 +98,22 @@
 .nv-fixed [aria-label="Medidor de Fome"] button { width: 44px; height: 44px; }
 .nv-fixed .v5-hunger-card button { min-width: 0; }
 @media screen and (min-width: 1180px) {
+  /* A altura das barras da campanha varia com os avisos e o áudio. */
+  [data-campaign-shell] > main:has(> .v5-hunger-sheet .night-board[data-compact="true"]) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding-bottom: 0;
+    & > .v5-hunger-sheet {
+      min-height: 0;
+      flex: 1;
+    }
+    & > .v5-hunger-sheet > div:has(> .night-board[data-compact="true"]) {
+      height: 100%;
+    }
+  }
   .night-board[data-compact="true"] {
-    height: calc(100dvh - var(--nv-top, 54px));
+    height: 100%;
     display: grid;
     grid-template-rows: minmax(0,1fr) auto;
     gap: 8px;
