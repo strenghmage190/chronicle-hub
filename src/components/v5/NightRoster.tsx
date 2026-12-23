@@ -71,20 +71,28 @@ export function NightRoster({ characters, cards, cid }: {
   const [query, search] = useState("");
   const [critical, filter] = useState(false);
   const target = useRollTarget();
+  // Keep the requested vampire accessible until the next filter change, even outside the results.
+  const [pinned, pin] = useState<string>();
   useEffect(() => {
-    if (target) { search(""); filter(false); }
+    if (target && !target.located) pin(target.id);
   }, [target]);
   const visible = characters.filter(pc => (!critical || pc.hunger >= 4) &&
     fold([pc.name, pc.clan, pc.playerName].join(" ")).includes(fold(query)));
+  const outside = pinned && !visible.some(pc => pc.id === pinned)
+    ? characters.find(pc => pc.id === pinned) : undefined;
   return <>
     <div className="ns-roster-filter">
-      <input type="search" value={query} onChange={event => search(event.target.value)}
+      <input type="search" value={query} onChange={event => { pin(undefined); search(event.target.value); }}
         placeholder="Nome, clã ou jogador" aria-label="Buscar na coterie"/>
-      <button type="button" aria-pressed={critical} onClick={() => filter(!critical)}>
+      <button type="button" aria-pressed={critical} onClick={() => { pin(undefined); filter(!critical); }}>
         <Droplet size={15}/> Fome 4–5 · {characters.filter(pc => pc.hunger >= 4).length}
       </button>
     </div>
-    {visible.map(pc => <Member key={pc.id} pc={pc} cards={cards} cid={cid}/>)}
-    {!visible.length && <p role="status">Nenhum vampiro corresponde aos filtros.</p>}
+    {outside && <div className="ns-roster-filter">
+      <span>Minificha fora do filtro</span>
+      <button type="button" onClick={() => pin(undefined)}>Voltar ao filtro</button>
+    </div>}
+    {(outside ? [outside, ...visible] : visible).map(pc => <Member key={pc.id} pc={pc} cards={cards} cid={cid}/>)}
+    {!outside && !visible.length && <p role="status">Nenhum vampiro corresponde aos filtros.</p>}
   </>;
 }

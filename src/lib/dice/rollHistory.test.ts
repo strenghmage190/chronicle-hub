@@ -50,3 +50,17 @@ describe("atalhos de rolagem do Mestre", () => {
     expect(linkedRollCharacter(roll, [])).toBeUndefined();
   });
 });
+
+describe("identidade usada pelo retrato e pelos atalhos", () => {
+  it("não usa o retrato ou o nome atual da ficha em testes de NPC", () => {
+    const npc = { ...roll, details: { ...roll.details, npcRoll: true } };
+    expect(rollIdentity(npc, [pc]).portrait).toBeUndefined();
+    expect(historyFilter("lidia", "", [pc])(npc)).toBe(false);
+  });
+
+  it("ignora ficha de outra edição também na busca e no retrato", () => {
+    const v20: CharacterData = { ...pc, system: "vtm_v20" };
+    expect(rollIdentity(roll, [v20]).portrait).toBeUndefined();
+    expect(historyFilter("lidia", "", [v20])(roll)).toBe(false);
+  });
+});

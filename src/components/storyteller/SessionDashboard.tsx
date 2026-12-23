@@ -146,7 +146,10 @@ function SessionWorkspace() {
   useSyncExternalStore(characterResources.subscribe, characterResources.revision, characterResources.revision);
   const [classPreview, paintClass] = useState(new Map<string, Partial<ReturnType<typeof normalizeEtmos>>>());
   const [pendingClass] = useState(() => classQueue((ids, edit) => commitClass(campaign.id, ids, edit), paintClass));
-  const characters = snapshots.map(char => classView(characterResources.view(characterPath(char.id), char), classPreview.get(char.id)));
+  const characters = snapshots.map(char => {
+    const sheet = classView(characterResources.view(characterPath(char.id), char), classPreview.get(char.id));
+    return sheet.system ? sheet : { ...sheet, system: campaignSystem };
+  });
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [npcs, setNpcs] = useState<NpcPublic[]>([]);
   const [loading, setLoading] = useState(true);

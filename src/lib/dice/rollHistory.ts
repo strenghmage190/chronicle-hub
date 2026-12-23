@@ -1,10 +1,10 @@
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
 import { v5RollDisplay } from "./v5RollDisplay";
 
-export type HistoryCharacter = Pick<CharacterData, "campaignId" | "id" | "name" | "avatarUrl" | "systemData">;
+export type HistoryCharacter = Pick<CharacterData, "campaignId" | "id" | "name" | "avatarUrl" | "system" | "systemData">;
 
 export function rollIdentity(entry: DiceLogEntry, characters?: HistoryCharacter[], authors?: Record<string, string>) {
-  const sheet = characters?.find((c) => c.campaignId === entry.campaignId && c.id === entry.details?.characterId);
+  const sheet = linkedRollCharacter(entry, characters ?? []);
   const snapshot = entry.details?.characterName;
   const actor = (typeof snapshot === "string" && snapshot.trim()) || sheet?.name || entry.rollerName || "Mesa";
   const author = authors?.[entry.rollerUid] ?? entry.rollerName;
@@ -43,7 +43,7 @@ export function historyFilter(
   };
 }
 
-export function linkedRollCharacter(entry: DiceLogEntry, characters: CharacterData[]) {
+export function linkedRollCharacter<T extends HistoryCharacter>(entry: DiceLogEntry, characters: T[]) {
   const id = entry.details?.characterId;
   if (typeof id !== "string" || !id || entry.details?.npcId || entry.details?.npcRoll) return;
   return characters.find(pc => pc.id === id && pc.campaignId === entry.campaignId &&

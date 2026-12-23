@@ -9,7 +9,7 @@ import { linkedRollCharacter } from "@/lib/dice/rollHistory";
 import { seals } from "../dice/rollSeals";
 import "./roll-bridge.css";
 
-type Target = { id: string };
+type Target = { id: string; located?: boolean };
 type Commands = {
   locate: () => void;
   whisper: (uid: string) => void;
@@ -25,19 +25,27 @@ const Bridge = createContext<
     })
   | null
 >(null);
-const Marker = createContext<{ last?: DiceLogEntry; target?: Target }>({});
+const Marker = createContext<{
+  last?: DiceLogEntry;
+  target?: Target;
+  arrived?: (target: Target) => void;
+}>({});
 
 export function RollBridge({ children, ...commands }: Commands & { children: ReactNode }) {
   const [last, report] = useState<DiceLogEntry>();
   const [target, focus] = useState<Target>();
   useEffect(() => {
     if (!target) return;
-    const timeout = window.setTimeout(() => focus(undefined), 2500);
+    // Start the highlight duration only when the lazy-loaded card has actually received focus.
+    const timeout = window.setTimeout(() => focus(undefined), target.located ? 2500 : 15000);
     return () => window.clearTimeout(timeout);
   }, [target]);
+  const arrived = (request: Target) => {
+    focus(current => current === request ? { ...request, located: true } : current);
+  };
   return (
     <Bridge.Provider value={{ ...commands, focus, report }}>
-      <Marker.Provider value={{ last, target }}>{children}</Marker.Provider>
+      <Marker.Provider value={{ last, target, arrived }}>{children}</Marker.Provider>
     </Bridge.Provider>
   );
 }
@@ -64,23 +72,22 @@ export function RollBeacon({
   system: CampaignSystem;
   onLocate?: () => void;
 }) {
-  const { last, target } = useContext(Marker);
+  const { last, target, arrived } = useContext(Marker);
   const selected = target?.id === pc.id;
   const latest = last && linkedRollCharacter(last, [pc]);
   const ref = useRef<HTMLSpanElement>(null);
-  const handled = useRef<Target | undefined>(undefined);
   useEffect(() => {
-    if (!selected || handled.current === target) return;
+    if (!selected || !target || target.located) return;
     if (onLocate) {
       onLocate();
       return;
     }
-    handled.current = target;
     const card = ref.current?.closest("article");
     if (!card) return;
     card.focus({ preventScroll: true });
     card.scrollIntoView({ block: "start", behavior: "instant" });
-  }, [selected, target, onLocate]);
+    arrived?.(target);
+  }, [selected, target, onLocate, arrived]);
   if (!selected && !latest) return null;
   return (
     <span ref={ref} className="roll-beacon" data-system={system} data-located={selected || undefined}>
