@@ -14,6 +14,7 @@ export function NightBoard({
   leftToolbar,
   statusBadge,
   toolbar,
+  editing,
   columns,
   blocks,
 }: {
@@ -21,6 +22,7 @@ export function NightBoard({
   leftToolbar?: ReactNode;
   statusBadge?: ReactNode;
   toolbar: ReactNode;
+  editing: boolean;
   columns: NightColumn[];
   blocks: ReactNode[];
 }) {
@@ -114,7 +116,7 @@ export function NightBoard({
           ))}
         </nav>
       )}
-      {compact ? <NightColumns columns={columns} /> : (
+      {compact ? <NightColumns editing={editing} columns={columns} /> : (
       <div className="nb-grid" data-tabs={tabs}>
         {layout.order.map((id, index) => {
           const folded = !tabs && layout.folded.includes(id);

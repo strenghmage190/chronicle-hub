@@ -9,13 +9,13 @@ export type NightColumn = {
   pages: [string, ReactNode][];
 };
 
-function Column({ title, fixed, pages }: NightColumn) {
+function Column({ title, fixed, pages, current }: NightColumn & { current: boolean }) {
   const labels = pages.map(([label]) => label);
   const [active, select] = useSheetTab(title, labels[0], labels);
   // Keep local drafts and scroll positions, but defer unopened panels.
   const [visited, setVisited] = useState(() => new Set([active]));
   return (
-    <article className="nv-column nb-body">
+    <article className="nv-column nb-body" data-current={current}>
       <h2>{title}</h2>
       {fixed && <div className="nv-fixed chronicle-scroll">{fixed}</div>}
       <nav aria-label={title} className="nv-index">
@@ -39,7 +39,11 @@ function Column({ title, fixed, pages }: NightColumn) {
   );
 }
 
-export function NightColumns({ columns }: { columns: NightColumn[] }) {
+export function NightColumns({ columns, editing }: { columns: NightColumn[]; editing: boolean }) {
+  const [current, switchColumn] = useState(0);
+  useEffect(() => {
+    if (editing) switchColumn(0);
+  }, [editing]);
   const grid = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const board = grid.current!.parentElement!;
@@ -59,6 +63,14 @@ export function NightColumns({ columns }: { columns: NightColumn[] }) {
     };
   }, []);
   return <div ref={grid} className="nv-grid">
-    {columns.map(column => <Column key={column.title} {...column} />)}
+    <nav className="nv-chapters" aria-label="Seções da ficha">
+      {columns.map(({ title }, index) => (
+        <button type="button" key={title} aria-pressed={current === index}
+          onClick={() => switchColumn(index)}>
+          {["Vampiro", "Sangue", "Habilidades"][index]}
+        </button>
+      ))}
+    </nav>
+    {columns.map((column, index) => <Column key={column.title} current={current === index} {...column} />)}
   </div>;
 }

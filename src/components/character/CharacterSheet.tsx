@@ -193,6 +193,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [loading, setLoading] = useState(true);
   const [rightTab, setRightTab] = useSheetTab<"skills" | "specialties">("perícias", "skills", ["skills", "specialties"]);
   const [skillCatFilter, setSkillCatFilter] = useState<"all" | "physical" | "social" | "mental">("all");
+  const [attributeGroup, setAttributeGroup] = useState<"physical" | "social" | "mental">("physical");
   const [selectedAttr, setSelectedAttr] = useState<AttributeKey | null>(null);
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
   const [specLabel, setSpecLabel] = useState("");
@@ -646,12 +647,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-1.5">
               <div className="flex min-w-0 items-center gap-1.5">
-                <WodSymbol
-                  src={getClanSymbolSrc(character.clan)}
-                  alt={character.clan}
-                  className="h-5 w-5 shrink-0 text-[var(--accent-muted)]"
-                />
-                <h1 className="font-display wrap-anywhere text-lg font-bold text-[var(--text-primary)]">
+                <h1 className="nv-name font-display text-lg font-bold text-[var(--text-primary)]">
                   {character.name}
                 </h1>
               </div>
@@ -671,6 +667,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               ) : null}
             </div>
             <p className="text-xs text-[var(--text-secondary)]">
+                <WodSymbol
+                  src={getClanSymbolSrc(character.clan)}
+                  alt={character.clan}
+                  className="inline-block h-4 w-4 shrink-0 text-[var(--accent-muted)]"
+                />
               {character.clan} · {character.predatorType || "Sem Predador"}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1">
@@ -1459,7 +1460,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const powers = (
         <div className="space-y-3">
           {effectiveCanEdit ? (
-            <div className="flex items-center justify-end gap-2">
+            <div className="nv-power-edit flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDisciplinesEditorOpen((v) => !v)}
@@ -1649,6 +1650,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             <span className="text-[10px] text-[var(--text-muted)]">Selecione para testar</span>
           )}
         </div>
+        <nav aria-label="Grupos de atributos" className="nv-attribute-tabs">
+          {(["physical", "social", "mental"] as const).map(group => (
+            <button type="button" key={group} aria-pressed={group === attributeGroup}
+              onClick={() => setAttributeGroup(group)}>
+              {ATTRIBUTE_CATEGORY_LABELS[group]}
+            </button>
+          ))}
+        </nav>
         {(["physical", "social", "mental"] as const).map((cat) => {
           const catTitleClass =
             cat === "physical"
@@ -1658,7 +1667,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 : "text-[#6eb2c9]";
           const catTone = cat === "physical" ? "blood" : cat === "social" ? "wine" : "slate";
           return (
-          <div key={cat} className="space-y-1">
+          <div key={cat} data-group={cat} data-current={cat === attributeGroup} className="space-y-1">
             <p className={cn("text-[10px] font-semibold tracking-wider uppercase", catTitleClass)}>
               {ATTRIBUTE_CATEGORY_LABELS[cat]}
             </p>
@@ -1682,7 +1691,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   >
                     {attr.label}
                   </button>
-                  <span key={value} className="nv-score font-mono-num w-3 text-right text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="nv-score font-mono-num w-3 text-right text-xs font-semibold text-[var(--text-primary)]">
                     {value}
                   </span>
                   <DotRating
@@ -2037,6 +2046,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           key={campaign.id+characterId}
           id={campaign.id+"."+characterId}
           blocks={[<>{identity}{vitals}{biography}</>, <>{vitae}{powers}</>, <>{attributes}{rightColumn}</>, web, <>{haven}{advantages}</>, <>{equipment}{diary}</>]}
+          editing={profileEditorOpen}
           columns={[
             { title: "O Vampiro", fixed: identity, pages: [
               ["Vitais & Perdição", vitals], ["A Teia", web], ["Biografia", biography],
