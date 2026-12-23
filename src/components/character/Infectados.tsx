@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { rosterData } from "./rosterData";
+import { memo, useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, List, Plus, Search, Download } from "lucide-react";
@@ -17,6 +18,8 @@ const fold = (s: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+const dataFor = rosterData(normalizeAssimilacaoData);
+
 export default function Infectados({
   campaignId,
   characters,
@@ -46,7 +49,7 @@ export default function Infectados({
   const router = useRouter(),
     { pushToast } = useToast();
   const root = "/c/" + campaignId + "/characters/";
-  async function duplicate(c: CharacterData) {
+  const duplicate = useCallback(async (c: CharacterData) => {
     if (
       !uid ||
       busy ||
@@ -73,9 +76,9 @@ export default function Infectados({
     } finally {
       setBusy(false);
     }
-  }
+  }, [uid, busy, master, campaignId, root, router, pushToast]);
   const found = characters
-    .map((c) => ({ c, d: normalizeAssimilacaoData(c.systemData) }))
+    .map((c) => ({ c, d: dataFor(c) }))
     .filter(
       ({ d, c }) =>
         (!filter || filter === d.geracao) &&
@@ -153,45 +156,9 @@ export default function Infectados({
               <section key={String(dead)}>
                 {dead && <h2>Memorial</h2>}
                 <div className="inf-grid" data-list={list}>
-                  {rows.map(({ c, d }, index) => {
-                    const age = d.notes.match(/^Idade: (.+)$/m)?.[1],
-                      href = root + c.id,
-                      own = c.userId === uid;
-                    return (
-                      <article key={c.id} data-memorial={dead} data-depth={livingStage(d.assimilationLevel)} style={{ "--arrival": Math.min(index, 4) * 15 + "ms" } as React.CSSProperties}>
-                        <Link className="inf-profile" href={href}>
-                          {!dead && <Mycelium level={d.assimilationLevel} />}
-                          {c.avatarUrl ? (
-                            <img alt="" src={c.avatarUrl} />
-                          ) : (
-                            <b>{c.name.slice(0, 1).toUpperCase()}</b>
-                          )}
-                          <div>
-                            <small>
-                              {d.geracao}
-                              {age && " · " + age}
-                            </small>
-                            <h2>{c.name}</h2>
-                            {d.ocupacao || "Infectado"}
-                            {own ? " · Sua ficha" : c.playerName && " · " + c.playerName}
-                          </div>
-                        </Link>
-                        <VitalSigns data={d} memorial={dead} />
-                        <footer>
-                          <Link className="ae-impact" href={href}>Abrir ficha</Link>
-                          {!dead && (own || master) && (
-                            <>
-                              <Link href={href + "#editar"}>Editar</Link>
-                              <button disabled={busy} onClick={() => duplicate(c)}>
-                                Duplicar
-                              </button>
-                            </>
-                          )}
-                          <Link href={href + "#pdf"}>PDF</Link>
-                        </footer>
-                      </article>
-                    );
-                  })}
+                  {rows.map(({ c, d }, index) => (
+                    <InfectedCard key={c.id} c={c} d={d} index={index} root={root} uid={uid} master={master} busy={busy} duplicate={duplicate} />
+                  ))}
                   {!dead && <div className="inf-add">{add}</div>}
                 </div>
               </section>
@@ -202,3 +169,53 @@ export default function Infectados({
     </main>
   );
 }
+
+const InfectedCard = memo(function InfectedCard({ c, d, index, root, uid, master, busy, duplicate }: {
+  c: CharacterData;
+  d: ReturnType<typeof dataFor>;
+  index: number;
+  root: string;
+  uid?: string;
+  master: boolean;
+  busy: boolean;
+  duplicate: (c: CharacterData) => void;
+}) {
+  const dead = !!c.assimilationMemorialAt;
+  const age = d.notes.match(/^Idade: (.+)$/m)?.[1],
+    href = root + c.id,
+    own = c.userId === uid;
+  return (
+    <article data-memorial={dead} data-depth={livingStage(d.assimilationLevel)} style={{ "--arrival": Math.min(index, 4) * 15 + "ms" } as React.CSSProperties}>
+      <Link className="inf-profile" href={href}>
+        {!dead && <Mycelium level={d.assimilationLevel} />}
+        {c.avatarUrl ? (
+          <img alt="" src={c.avatarUrl} />
+        ) : (
+          <b>{c.name.slice(0, 1).toUpperCase()}</b>
+        )}
+        <div>
+          <small>
+            {d.geracao}
+            {age && " · " + age}
+          </small>
+          <h2>{c.name}</h2>
+          {d.ocupacao || "Infectado"}
+          {own ? " · Sua ficha" : c.playerName && " · " + c.playerName}
+        </div>
+      </Link>
+      <VitalSigns data={d} memorial={dead} />
+      <footer>
+        <Link className="ae-impact" href={href}>Abrir ficha</Link>
+        {!dead && (own || master) && (
+          <>
+            <Link href={href + "#editar"}>Editar</Link>
+            <button disabled={busy} onClick={() => duplicate(c)}>
+              Duplicar
+            </button>
+          </>
+        )}
+        <Link href={href + "#pdf"}>PDF</Link>
+      </footer>
+    </article>
+  );
+});

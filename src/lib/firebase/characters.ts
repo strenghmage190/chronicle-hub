@@ -69,6 +69,7 @@ import type {
 import { getFirebaseAuth, getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCampaign, subscribeCampaignMembership } from "./campaigns";
 import { visibleCharacters } from "./visibleCharacters";
+import { createCharacterRosterReader } from "./characterRoster";
 import { subscribeCached } from "./liveStore";
 
 import { rememberCharacterCount } from "./characterCountCache";
@@ -404,13 +405,13 @@ export function subscribeCampaignCharacters(
         master = primary || delegated;
         const current = ++generation;
         if (stop) { stop(); emit([]); }
+        const readRoster = createCharacterRosterReader();
         stop = onSnapshot(visibleCharacters(db, campaignId, uid, master),
           { includeMetadataChanges: true },
           snap => {
-            if (generation !== current || snap.metadata.fromCache) return;
-            const items = snap.docs.map(row => ({
-              ...row.data(), id: row.id, avatarUrl: sanitizeImageUrl(row.get("avatarUrl")),
-            } as CharacterData)).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+            if (generation !== current) return;
+            const items = readRoster(snap);
+            if (!items) return;
             rememberCharacterCount(campaignId, items.length);
             emit(items);
           },

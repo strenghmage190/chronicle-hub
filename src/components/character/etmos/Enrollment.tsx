@@ -1,7 +1,8 @@
 "use client";
 import { Stamp } from "./Stamp";
 import Link from "next/link";
-import { useState } from "react";
+import { rosterData } from "../rosterData";
+import { memo, useState } from "react";
 import { FileText, Pencil, Scissors, Search } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import { attributes, fatigue, limits, normalizeEtmos, worlds } from "@/lib/systems/etmos";
@@ -17,6 +18,8 @@ function time(t: unknown) {
   return t && typeof t === "object" && "seconds" in t ? Number(t.seconds) : 0;
 }
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const dataFor = rosterData(normalizeEtmos);
+
 export default function Enrollment({
   characters,
   campaignId,
@@ -45,7 +48,7 @@ export default function Enrollment({
     [world, filter] = useState("Todos"),
     [order, sort] = useState("Mais recentes");
   const rows = characters
-    .map((c) => ({ c, d: normalizeEtmos(c.systemData) }))
+    .map((c) => ({ c, d: dataFor(c) }))
     .filter(
       ({ c, d }) =>
         (world === "Todos" || world === d.world) &&
@@ -109,104 +112,9 @@ export default function Enrollment({
       {!loading && (
         <div className="br-posters">
           {!rows.length && characters.length > 0 && <p>Nenhum orador encontrado.</p>}
-          {rows.map(({ c, d }) => {
-            const max = limits(d, proezas),
-              state = fatigue(d, proezas),
-              url = "/c/" + campaignId + "/characters/" + c.id,
-              high = Math.max(...attributes.map((k) => d[k]));
-            return (
-              <article key={c.id} className="br-page" data-world={d.world}>
-                <div className="br-line br-year">
-                  <strong>{d.world}</strong>
-                  <span>
-                    {d.level < 4
-                      ? d.level + "º ano EM"
-                      : d.level < 6
-                        ? d.level - 3 + "º Téc. Sup."
-                        : "Orador formado"}{" "}
-                    · Nv {d.level}
-                  </span>
-                </div>
-                <div className="br-id">
-                  {c.avatarUrl ? (
-                    <img alt="" src={c.avatarUrl} />
-                  ) : (
-                    <b aria-hidden>
-                      {c.name
-                        .trim()
-                        .split(/\s+/)
-                        .slice(0, 2)
-                        .map((x) => x[0])
-                        .join("")}
-                    </b>
-                  )}
-                  <div>
-                    <h2>
-                      <Link href={url}>{c.name}</Link>
-                    </h2>
-                    <p>{[c.concept, c.playerName].filter(Boolean).join(" • ")}</p>
-                    {d.totem && <small>Totem · {d.totem}</small>}
-                  </div>
-                </div>
-                <div className="br-line br-stats">
-                  {attributes.map((k) => (
-                    <span key={k} data-high={d[k] === high}>
-                      {k} {d[k]}
-                    </span>
-                  ))}
-                  <strong title="Defesa física">DF {defense(d)}</strong>
-                </div>
-                <div className="br-vitals">
-                  {(["wounds", "stress"] as const).map((k) => (
-                    <div key={k}>
-                      {k === "wounds" ? "Ferimentos" : "Estresse"}{" "}
-                      <b>
-                        {d[k]}/{max[k]}
-                      </b>
-                      <span
-                        className="chronicle-progress"
-                        role="progressbar"
-                        aria-label={k === "wounds" ? "Ferimentos" : "Estresse"}
-                        aria-valuenow={d[k]}
-                        aria-valuemax={Math.max(max[k], d[k])}
-                      >
-                        <span
-                          className="chronicle-progress-fill"
-                          style={{ width: Math.min(100, (100 * d[k]) / max[k]) + "%", background: "#c53529" }}
-                        />
-                      </span>
-                    </div>
-                  ))}
-                  <strong data-alert={!!state || d.dead || d.wounds >= max.wounds}>
-                    {d.dead
-                      ? "Morte"
-                      : d.wounds > max.wounds
-                        ? "Inconsciente"
-                        : d.wounds === max.wounds
-                          ? "No limite"
-                          : state || "Normal"}
-                  </strong>
-                </div>
-                <p className="br-book">
-                  Grimório · {d.actions.length + d.objects.length + d.traits.length} partículas ·{" "}
-                  {d.spells.length} {d.spells.length === 1 ? "frase" : "frases"}
-                </p>
-                <footer className="br-line">
-                  <Link className="br-cut" href={url}>
-                    Abrir ficha »
-                  </Link>
-                  {uid && (master || uid === c.userId) && (
-                    <Link href={url + "#editar"} aria-label={"Editar " + c.name}>
-                      <Pencil size={17} />
-                    </Link>
-                  )}
-                  <Link href={url + "#pdf"} aria-label={"Imprimir ou salvar PDF de " + c.name}>
-                    <FileText size={16} /> PDF
-                  </Link>
-                </footer>
-              </article>
-            );
-          })}
+          {rows.map(({ c, d }) => (
+            <EnrollmentCard key={c.id} c={c} d={d} campaignId={campaignId} proezas={proezas} uid={uid} master={master} />
+          ))}
           <div className="br-new">
             <Scissors aria-hidden />
             <h2>+ Matricular novo orador</h2>
@@ -242,3 +150,109 @@ export default function Enrollment({
     </main>
   );
 }
+
+const EnrollmentCard = memo(function EnrollmentCard({ c, d, campaignId, proezas, uid, master }: {
+  c: CharacterData;
+  d: ReturnType<typeof dataFor>;
+  campaignId: string;
+  proezas?: boolean;
+  uid?: string;
+  master: boolean;
+}) {
+  const max = limits(d, proezas),
+    state = fatigue(d, proezas),
+    url = "/c/" + campaignId + "/characters/" + c.id,
+    high = Math.max(...attributes.map((k) => d[k]));
+  return (
+    <article className="br-page" data-world={d.world}>
+      <div className="br-line br-year">
+        <strong>{d.world}</strong>
+        <span>
+          {d.level < 4
+            ? d.level + "º ano EM"
+            : d.level < 6
+              ? d.level - 3 + "º Téc. Sup."
+              : "Orador formado"}{" "}
+          · Nv {d.level}
+        </span>
+      </div>
+      <div className="br-id">
+        {c.avatarUrl ? (
+          <img alt="" src={c.avatarUrl} />
+        ) : (
+          <b aria-hidden>
+            {c.name
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((x) => x[0])
+              .join("")}
+          </b>
+        )}
+        <div>
+          <h2>
+            <Link href={url}>{c.name}</Link>
+          </h2>
+          <p>{[c.concept, c.playerName].filter(Boolean).join(" • ")}</p>
+          {d.totem && <small>Totem · {d.totem}</small>}
+        </div>
+      </div>
+      <div className="br-line br-stats">
+        {attributes.map((k) => (
+          <span key={k} data-high={d[k] === high}>
+            {k} {d[k]}
+          </span>
+        ))}
+        <strong title="Defesa física">DF {defense(d)}</strong>
+      </div>
+      <div className="br-vitals">
+        {(["wounds", "stress"] as const).map((k) => (
+          <div key={k}>
+            {k === "wounds" ? "Ferimentos" : "Estresse"}{" "}
+            <b>
+              {d[k]}/{max[k]}
+            </b>
+            <span
+              className="chronicle-progress"
+              role="progressbar"
+              aria-label={k === "wounds" ? "Ferimentos" : "Estresse"}
+              aria-valuenow={d[k]}
+              aria-valuemax={Math.max(max[k], d[k])}
+            >
+              <span
+                className="chronicle-progress-fill"
+                style={{ width: Math.min(100, (100 * d[k]) / max[k]) + "%", background: "#c53529" }}
+              />
+            </span>
+          </div>
+        ))}
+        <strong data-alert={!!state || d.dead || d.wounds >= max.wounds}>
+          {d.dead
+            ? "Morte"
+            : d.wounds > max.wounds
+              ? "Inconsciente"
+              : d.wounds === max.wounds
+                ? "No limite"
+                : state || "Normal"}
+        </strong>
+      </div>
+      <p className="br-book">
+        Grimório · {d.actions.length + d.objects.length + d.traits.length} partículas ·{" "}
+        {d.spells.length} {d.spells.length === 1 ? "frase" : "frases"}
+      </p>
+      <footer className="br-line">
+        <Link className="br-cut" href={url}>
+          Abrir ficha »
+        </Link>
+        {uid && (master || uid === c.userId) && (
+          <Link href={url + "#editar"} aria-label={"Editar " + c.name}>
+            <Pencil size={17} />
+          </Link>
+        )}
+        <Link href={url + "#pdf"} aria-label={"Imprimir ou salvar PDF de " + c.name}>
+          <FileText size={16} /> PDF
+        </Link>
+      </footer>
+    </article>
+  );
+});
