@@ -58,7 +58,7 @@ export function StatusBar({ label, current: initialCurrent, max, colorClass, gra
 
   return (
     <div className="new-status-bar space-y-1.5 w-full min-w-0 overflow-hidden">
-      <div className="flex items-center w-full min-w-0">
+      <div className="flex flex-wrap items-center gap-y-1 w-full min-w-0">
 
         <span
           className="shrink-0 whitespace-nowrap text-left text-[10px] tracking-widest uppercase text-zinc-500"
@@ -69,18 +69,20 @@ export function StatusBar({ label, current: initialCurrent, max, colorClass, gra
 
         <div
           className="flex-1 flex items-center justify-end gap-1 min-w-0"
-          style={{ flex: 1, justifyContent: "flex-end" }}
+          style={{ flex: "1 0 auto" }}
         >
           <button
+            aria-label={`Diminuir ${label}`}
             onClick={() => update(current - 1)}
-            className="w-5 h-5 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center transition-colors border border-zinc-700 shrink-0"
+            className="size-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center transition-colors border border-zinc-700 shrink-0"
           >
-            <Minus className="w-2.5 h-2.5 text-zinc-400" />
+            <Minus className="size-3.5 text-zinc-300" />
           </button>
 
           <div className="flex items-center gap-0.5 shrink-0">
             <input
               type="number"
+              aria-label={`${label} atual`}
               value={current}
               onChange={(e) => update(Number(e.target.value || 0))}
               className={`w-10 bg-transparent border border-zinc-700/60 rounded px-1 py-0.5 text-center text-sm tabular-nums ${colorClass} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
@@ -91,6 +93,7 @@ export function StatusBar({ label, current: initialCurrent, max, colorClass, gra
             <span className="text-zinc-600 text-sm">/</span>
             <input
               type="number"
+              aria-label={`${label} máxima`}
               value={maxValue}
               onChange={(e) => updateMax(Number(e.target.value || 1))}
               className={`w-10 bg-transparent border border-zinc-700/60 rounded px-1 py-0.5 text-center text-sm tabular-nums ${colorClass} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
@@ -100,10 +103,11 @@ export function StatusBar({ label, current: initialCurrent, max, colorClass, gra
           </div>
 
           <button
+            aria-label={`Aumentar ${label}`}
             onClick={() => update(current + 1)}
-            className="w-5 h-5 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center transition-colors border border-zinc-700 shrink-0"
+            className="size-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center transition-colors border border-zinc-700 shrink-0"
           >
-            <Plus className="w-2.5 h-2.5 text-zinc-400" />
+            <Plus className="size-3.5 text-zinc-300" />
           </button>
         </div>
       </div>

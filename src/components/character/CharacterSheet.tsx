@@ -1427,7 +1427,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     v5OpenOracle: true,
                   })
                 }
-                className="shrink-0 text-[10px] font-semibold text-[var(--accent-muted)] hover:underline"
+                className="min-h-8 shrink-0 text-xs font-semibold text-[var(--accent-muted)] hover:underline"
               >
                 Sortear no Oráculo
               </button>
@@ -1664,13 +1664,13 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
   const rightColumn = (
     <section className="nv-skills v5-panel-surface flex flex-col gap-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3.5 lg:h-full">
-      <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
+      <div className="flex flex-wrap items-center justify-between border-b border-[var(--border)] pb-2">
         <div className="flex gap-3">
           <button
             type="button"
             onClick={() => setRightTab("skills")}
             className={cn(
-              "border-b-2 pb-1 text-xs font-semibold transition",
+              "min-h-8 border-b-2 pb-1 text-xs font-semibold transition",
               rightTab === "skills"
                 ? "border-[var(--accent)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-muted)]"
@@ -1682,7 +1682,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             type="button"
             onClick={() => setRightTab("specialties")}
             className={cn(
-              "border-b-2 pb-1 text-xs font-semibold transition",
+              "min-h-8 border-b-2 pb-1 text-xs font-semibold transition",
               rightTab === "specialties"
                 ? "border-[var(--accent)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-muted)]"
@@ -1695,7 +1695,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         <button
           type="button"
           onClick={() => setCompendium({ open: true, mode: "specialties" })}
-          className="text-[11px] font-medium text-[var(--accent-muted)] hover:underline"
+          className="min-h-8 text-[11px] font-medium text-[var(--accent-muted)] hover:underline"
         >
           + Compêndio
         </button>

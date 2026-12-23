@@ -311,6 +311,10 @@
     outline: 2px solid currentColor;
     outline-offset: -3px;
   }
+  @media (max-width: 380px) {
+    .sheet-tools { gap: 2px; }
+    .sheet-tools > .btn-accent { padding-inline: 6px; }
+  }
   .sheet-tools > .btn-accent {
     margin-inline-start: 4px;
     min-height: 44px;

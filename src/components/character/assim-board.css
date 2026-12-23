@@ -622,6 +622,7 @@
   }
 }
 .af-specimen {
+  container: specimen / inline-size;
   --text-muted: #41483a;
   --text-secondary: #202e24;
   --af-ink: #162b23;
@@ -676,6 +677,11 @@
     overflow-wrap: anywhere;
     font: 700 28px/1.1 var(--font-display);
   }
+}
+@container specimen (max-width: 17rem) {
+  .af-specimen .assim-field-tape,
+  .af-specimen .rpg-portrait { width: 3.25rem; height: 3.25rem; }
+  .af-specimen h1 { font-size: clamp(20px, 9cqi, 24px); }
 }
 .af-balance[data-wild="true"],
 .af-roll[data-wild="true"] {

@@ -883,14 +883,14 @@ export function SkillsPanel({ skillsGerais, skillsSociais = [], skillsInvestigat
 
   return (
     <div className="space-y-2 h-full min-h-0 flex flex-col">
-      <div className="flex justify-between items-center mb-2">
+      <div className="flex flex-wrap gap-1 justify-between items-center mb-2">
         <h3 className="text-xs tracking-widest uppercase text-red-500" style={{ fontFamily: "'Cinzel', serif" }}>
           Habilidades
         </h3>
         {onOpenRedoSkills && (
           <button
             onClick={onOpenRedoSkills}
-            className="text-[9px] px-2 py-0.5 rounded bg-zinc-800/80 border border-zinc-700/60 text-zinc-400 hover:text-amber-400 hover:border-amber-900/60 hover:bg-zinc-800 transition-all font-semibold uppercase tracking-wider"
+            className="min-h-8 text-[10px] px-2 py-0.5 rounded bg-zinc-800/80 border border-zinc-700/60 text-zinc-400 hover:text-amber-400 hover:border-amber-900/60 hover:bg-zinc-800 transition-colors font-semibold uppercase tracking-wider"
             style={{ fontFamily: "'Cinzel', serif" }}
             title="Readequar/Redistribuir todas as Perícias"
           >

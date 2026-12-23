@@ -85,7 +85,8 @@
 .nv-attributes > div:first-child { grid-column: 1/-1; }
 .nv-attributes > div { margin: 0; min-width: 0; }
 .nv-attributes > div > div { gap: 2px; flex-wrap: wrap; margin-block: 2px; }
-.nv-attributes button[aria-pressed] { padding-inline: 1px; font-size: 11px; }
+.nv-identity button.v5-meta-pill { min-height: 24px; }
+.nv-attributes > [data-group] > div > button[aria-pressed] { min-height: 24px; padding-inline: 1px; font-size: 11px; }
 .nv-attributes [role="group"] { flex-basis: 100%; justify-content: space-between; gap: 0; }
 .nv-attributes [role="group"]:has(:disabled) { display: none; }
 .nv-skills.v5-panel-surface { height: auto; gap: 6px; }
@@ -419,8 +420,8 @@
 .nv-attributes [role="group"] button {
   display: grid;
   place-items: center;
-  width: min(20px,20%);
-  height: 18px;
+  width: min(24px,20%);
+  height: 24px;
   border: 0;
   border-radius: 0;
   background: transparent;

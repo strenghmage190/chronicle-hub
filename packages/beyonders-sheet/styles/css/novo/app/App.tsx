@@ -1807,7 +1807,8 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
                     }}
                     onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
                     placeholder="Nome do personagem"
-                    className="char-name-input-modern w-full bg-transparent text-xl text-zinc-100 border-b border-transparent hover:border-zinc-800/80 focus:border-red-600/50 outline-none transition-all duration-300 rounded px-1 -mx-1"
+                    title={d.name}
+                    className="char-name-input-modern w-full truncate focus:text-clip bg-transparent text-xl text-zinc-100 border-b border-transparent hover:border-zinc-800/80 focus:border-red-600/50 outline-none transition-colors rounded px-1 -mx-1"
                     style={{ fontFamily: "'Cinzel', serif" }}
                     aria-label="Nome do personagem"
                   />
@@ -1818,10 +1819,10 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
                     </span>
                     <button
                       onClick={isMundaneCharacter ? openAwakeningModal : () => setPathwaySelectorOpen(true)}
-                      className="text-zinc-600 hover:text-zinc-400 transition-colors flex-shrink-0"
+                      className="grid size-8 shrink-0 place-items-center rounded text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                       title={isMundaneCharacter ? 'Iniciar Ritual de Despertar' : 'Gerenciar caminhos'}
                     >
-                      <Edit2 className="w-2.5 h-2.5" />
+                      <Edit2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -2034,22 +2035,24 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
                   const tempHp = agent?.character?.tempHpBonus ?? 0;
                   return (
                     <div className="flex items-center justify-between px-0.5 -mt-1">
-                      <span className="text-[9px] tracking-widest uppercase text-zinc-600" style={{ fontFamily: "'Cinzel', serif" }}>Temp HP</span>
+                      <span className="text-[10px] uppercase text-zinc-400" style={{ fontFamily: "'Cinzel', serif" }}>PV temporários</span>
                       <div className="flex items-center gap-1">
                         <button
+                          aria-label="Diminuir PV temporários"
                           onClick={() => updateCharacter({ tempHpBonus: Math.max(0, tempHp - 1) })}
-                          className="w-4 h-4 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center border border-zinc-700 text-zinc-400"
+                          className="size-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center border border-zinc-700 text-zinc-400"
                         >
-                          <Minus className="w-2 h-2" />
+                          <Minus className="size-3.5" />
                         </button>
                         <span className={`text-xs tabular-nums ${tempHp > 0 ? "text-emerald-400" : "text-zinc-600"}`} style={{ fontFamily: "'Cinzel', serif" }}>
                           {tempHp > 0 ? `+${tempHp}` : "0"}
                         </span>
                         <button
+                          aria-label="Aumentar PV temporários"
                           onClick={() => updateCharacter({ tempHpBonus: tempHp + 1 })}
-                          className="w-4 h-4 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center border border-zinc-700 text-zinc-400"
+                          className="size-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center border border-zinc-700 text-zinc-400"
                         >
-                          <Plus className="w-2 h-2" />
+                          <Plus className="size-3.5" />
                         </button>
                       </div>
                     </div>
