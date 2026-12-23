@@ -1,3 +1,4 @@
+import { FactionRoster } from "./NightDossiers";
 import Link from "next/link";
 import { EntityLinkPicker } from "./EntityLinkPicker";
 import { type Article, type Kind, type WorldData, routes } from "./worldData";
@@ -18,6 +19,7 @@ export function WorldInfobox({ a, kind, world, edit, gm, base, change, create, s
   statusLabels: Record<string,string>; change: (p: Partial<Article>)=>void; create: (kind: Kind,name: string)=>Promise<string|null>;
 }) {
   const labels = getSystemWikiLabels(system);
+  const nightRoster = system === "vtm_v5" && kind === "faction" && !edit;
   const field = (key: keyof Article, label: string, maxLength = 120) => {
     const value = String(a[key] ?? "");
     return edit ? <label>{label}<input value={value} maxLength={maxLength} onChange={e=>change({[key]:e.target.value})}/></label>
@@ -107,12 +109,16 @@ export function WorldInfobox({ a, kind, world, edit, gm, base, change, create, s
             );
           })()
         )}
+        {nightRoster ? <FactionRoster article={a} world={world} base={base} gm={gm}/> : <>
         {picker("leaderNpcId","npc","Liderança")}{(edit || !world.npcs.some(n=>n.id===a.leaderNpcId)) && field("leaderName","Nome da liderança")}
+        </>}
         {picker("headquartersLocationId","location","Sede principal")}{picker("territoryLocationIds","location","Territórios",true)}
         {field("territories","Domínios descritos",1000)}
         {refs("location",world.locations.filter(l=>l.factionId===a.id && !a.territoryLocationIds?.includes(l.id)).map(l=>l.id),"Locais controlados")}
+        {!nightRoster && <>
         {picker("alliedFactionIds","faction","Aliados",true,"text-emerald-300")}{picker("rivalFactionIds","faction","Rivais",true,"text-red-300")}
         {refs("npc",world.npcs.filter(n=>n.details?.factionId===a.id || n.details?.secondaryFactionIds?.includes(a.id)).map(n=>n.id),"Membros conhecidos")}
+        </>}
         {world.zones.some(z=>z.factionId===a.id) && <section><small>Zonas no mapa</small><div className="flex flex-wrap gap-1">{world.zones.filter(z=>z.factionId===a.id).map(z=><Link className="studio-ref" key={z.id} href={`${base}/map?map=${encodeURIComponent(z.mapId ?? "main")}&zone=${encodeURIComponent(z.id)}`}>{z.name}</Link>)}</div></section>}
       </>}
     </>}

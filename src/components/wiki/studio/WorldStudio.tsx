@@ -7,6 +7,7 @@ import { Eye, EyeOff, Lock, Plus, ShieldAlert, Terminal } from "lucide-react";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
 import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
 import { preserveInternalStandingTag, stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
+import { PublicDossiers } from "./NightDossiers";
 import { WikiBentoHome } from "./WikiBentoHome";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
@@ -54,8 +55,9 @@ import "./worldStudio.css";
 
 export function WorldStudio({ kind }: {kind: Kind}) {
   const world = useContext(WorldContext);
+  const { campaign, member, isStoryteller } = useCampaign();
   if (!world) throw new Error("WorldStudio requer o layout da Wiki");
-  return <Studio key={kind} kind={kind} world={world}/>;
+  return <Studio key={JSON.stringify([campaign.id, member.uid, isStoryteller, kind])} kind={kind} world={world}/>;
 }
 
 function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<typeof WorldContext>>}) {
@@ -72,6 +74,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const [forge,setForge]=useState<ForgeSeed | true | null>(null);
   const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate}|null>(null);
   const [screenShareMode, setScreenShareMode] = useState(false);
+  const [shareReady, setShareReady] = useState(false);
   const [wikiSkin, setWikiSkin] = useState<"studio" | "terminal">("studio");
   const latestPublishedSession = useMemo(
     () => getLatestPublishedSessionNumber(world.sessions),
@@ -85,9 +88,11 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     }
     try {
       const saved = window.sessionStorage.getItem(`chronicle:gm-screen-share:${campaign.id}`);
-      if (saved === "1") setScreenShareMode(true);
+      setScreenShareMode(saved === "1");
     } catch {
       // ignore storage errors
+    } finally {
+      setShareReady(true);
     }
   }, [campaign.id, gm]);
 
@@ -201,6 +206,10 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const shortcuts = templatesFor(system, kind).filter(t => t.tags.length);
   const title = {npc:"Dossiês de NPCs", location:"Atlas de Locais", faction:"Facções & Seitas"}[kind];
   const subtitle = {npc:"Personagens, vínculos e segredos da campanha.", location:"Territórios, refúgios e lugares da campanha.", faction:"Grupos, alianças e disputas da campanha."}[kind];
+  if (system === "vtm_v5" && gm) {
+    if (!shareReady) return <LoadingRows label="Abrindo acervo…"/>;
+    if (screenShareMode) return <PublicDossiers world={world} campaignId={campaign.id} title={title} kind={kind} close={toggleScreenShare}/>;
+  }
   const detail = status !== "ready" ?
     <div className="grid min-h-56 place-items-center text-[var(--text-muted)]">
       <Icon aria-hidden size={32}/>
@@ -252,7 +261,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         <main className="min-w-0 space-y-5">
           {gm ? (
             <div className="wiki-public-banner">
-              <span>Conteúdo Público</span>
+              <span>{system === "vtm_v5" ? fog === "hidden" ? "Oculto da mesa" : fog === "partial" ? "Revelação parcial" : "Revelado à mesa" : "Conteúdo Público"}</span>
               {screenShareMode ? (
                 <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
                   <ShieldAlert className="h-3.5 w-3.5" />
@@ -315,7 +324,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         </div>
       </div>
     </fieldset>;
-  return <div className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
+  return <div data-night-wiki={system === "vtm_v5" ? kind : undefined} className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
     <header className="flex flex-wrap items-center justify-between gap-4">
       {system === "assimilacao" && <Mycelium />}
       <div><h1 className="font-display text-3xl">{title}</h1>
@@ -341,7 +350,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
             }`}
           >
             {screenShareMode ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-            {screenShareMode ? "Modo Tela Compartilhada: ON" : "Ocultar Segredos"}
+            {system === "vtm_v5" ? "Visão da mesa" : screenShareMode ? "Modo Tela Compartilhada: ON" : "Ocultar Segredos"}
           </button>
         )}
         {gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}

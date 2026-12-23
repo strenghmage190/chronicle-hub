@@ -168,3 +168,46 @@
 [data-fx="off"] .wiki-map-shortcut {
   transition: none;
 }
+
+[data-night-wiki] > header {
+  border-block: 1px solid #b5935c70;
+  padding: 16px;
+  background: linear-gradient(100deg,#150e12,#180f14d9), url("/images/v5/scenes/blood-web-map.webp") center/cover;
+}
+[data-night-wiki] > header button { border-radius: 2px; min-height: 40px; }
+[data-night-wiki] .world-index [aria-label^="Filtrar"] { font-size: 12px; padding-inline: 5px; }
+[data-night-wiki] .world-index .wiki-index-card { border-inline-start: 2px solid transparent; }
+[data-night-wiki] .world-index .wiki-index-card[data-selected] { border-inline-start-color: #d0a767; background: linear-gradient(90deg,#481621,transparent); }
+[data-night-wiki] .world-index button[aria-pressed=true] { color: #ffe1b2; background: #681828; border-color: #b7814e; }
+[data-night-wiki] .infobox { border-radius: 2px; border-top: 2px solid #b5915c; }
+[data-night-wiki=faction] .wiki-index-card img { object-fit: contain; }
+[data-night-wiki] .wiki-public-banner { letter-spacing: .055em; }
+.ns-faction { display: grid; gap: 8px; }
+.ns-faction :is(.ns-leader,details) { padding-left: 10px; border-left: 1px solid #a5815066; }
+.ns-faction .ns-leader { border-left: 3px solid #c2985d; background: linear-gradient(90deg,#69432855,transparent); padding-block: 6px; }
+.ns-faction summary,.ns-catalogue summary { cursor: pointer; padding: 8px 0; color: #ebc788; }
+.ns-faction [data-rivals=true] summary { color: #ee9693; }
+.ns-faction a { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 14px; overflow-wrap: anywhere; }
+.ns-faction a:hover { color: #ffdda0; background: #a780481a; }
+.ns-faction a small { display: block; }
+.ns-faction img,.ns-catalogue img { width: 36px; height: 36px; object-fit: cover; border: 1px solid #88653e; flex: none; }
+.ns-faction details[data-rivals] img { object-fit: contain; }
+.ns-catalogue { max-width: 850px; margin: auto; padding: clamp(14px,3vw,38px); color: #eee1d1; overflow-wrap: anywhere; }
+.ns-catalogue header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.ns-catalogue h1 { font: 32px/1.2 Anton,sans-serif; text-transform: uppercase; }
+.ns-catalogue :is(button,input) { background: #201619; padding: 8px 12px; min-height: 44px; border: 1px solid #947447; }
+.ns-catalogue input { margin-block: 20px; width: 100%; }
+.ns-catalogue details { padding: 6px 12px; border-block-start: 1px solid #96754580; }
+.ns-catalogue summary { min-height: 44px; font-size: 18px; }
+.ns-catalogue img { display: inline; margin-right: 12px; }
+.ns-catalogue p { padding-bottom: 14px; line-height: 1.7; white-space: pre-wrap; }
+@media (max-width:767px),(pointer:coarse) {
+  [data-night-wiki] :is(.world-index,header) :is(button,select),.ns-faction summary { min-height: 44px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-night-wiki] .wiki-index-card img,[data-night-wiki] > header button { transition: scale .18s ease-out; }
+  [data-night-wiki] .wiki-index-card:is(:hover,:focus-within) img { scale: 1.08; }
+  [data-night-wiki] > header button:active { scale: .96; }
+  .ns-faction details[open] a,.ns-catalogue details[open] p { animation: wiki-reveal .2s ease-out; }
+  @keyframes wiki-reveal { from { opacity: 0; translate: 0 4px; } }
+}
