@@ -9,6 +9,7 @@ interface HungerTrackerProps {
   disabled?: boolean;
   onChange?: (next: number) => void;
   compact?: boolean;
+  artwork?: React.ReactNode;
   showMaxBadge?: boolean;
 }
 
@@ -16,6 +17,7 @@ export function HungerTracker({
   value,
   disabled = false,
   onChange,
+  artwork,
   compact = false,
   showMaxBadge = false,
 }: HungerTrackerProps) {
@@ -46,10 +48,10 @@ export function HungerTracker({
                   : "border-white/15 bg-black/45 hover:border-white/30"
               )}
             >
-              <TrackerSymbol
+              {artwork ?? <TrackerSymbol
                 kind={active ? "hunger-full" : "hunger-empty"}
                 className={compact ? "h-4 w-4" : "h-5 w-5"}
-              />
+              />}
             </button>
           );
         })}

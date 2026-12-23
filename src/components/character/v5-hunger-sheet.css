@@ -63,6 +63,7 @@
     --hunger-border: rgba(214, 48, 68, 0.76);
   }
   .v5-hunger-sheet[data-hunger="5"] {
+    --nv-pulse: 1.65s;
     --hunger-wash: rgba(184, 29, 48, 0.28);
     --hunger-ink: #ffe7e6;
     --hunger-border: rgba(248, 113, 113, 0.88);
@@ -662,22 +663,22 @@
     animation: v5-sheet-arrival 280ms ease-out both;
   }
   .v5-hunger-sheet[data-hunger="3"][data-beast-effects="on"] .v5-hunger-card {
-    animation: vtm-card-breath 2.8s ease-in-out infinite;
+    animation: vtm-card-breath 480ms ease-in-out;
   }
   .v5-hunger-sheet[data-hunger="4"][data-beast-effects="on"] .v5-hunger-vignette,
   .v5-hunger-sheet[data-hunger="5"][data-beast-effects="on"] .v5-hunger-vignette {
-    animation: vtm-heartbeat 2.2s ease-in-out infinite;
+    animation: vtm-heartbeat var(--nv-pulse, 2.2s) ease-in-out infinite;
   }
   .v5-hunger-sheet[data-hunger="4"][data-beast-effects="on"] [aria-label="Medidor de Fome"] button[aria-pressed="true"],
   .v5-hunger-sheet[data-hunger="5"][data-beast-effects="on"] [aria-label="Medidor de Fome"] button[aria-pressed="true"] {
-    animation: vtm-blood-drop 2.2s ease-in-out infinite;
+    animation: vtm-blood-drop var(--nv-pulse, 2.2s) ease-in-out infinite;
   }
   .v5-hunger-sheet[data-beast-effects="on"] .v5-btn-risk:hover:not(:disabled) {
     animation: v5-risk-shudder 180ms ease-in-out;
   }
   .v5-tracker-impaired,
   .v5-humanity-degenerating {
-    animation: vtm-card-breath 2.4s ease-in-out infinite;
+    animation: vtm-card-breath 480ms ease-in-out;
   }
   .vtm-box-superficial svg,
   .vtm-box-superficial img {
@@ -736,22 +737,10 @@
   }
 }
 @keyframes vtm-heartbeat {
-  0%,
-  100% {
-    box-shadow: inset 0 0 70px rgba(122, 18, 32, 0.16);
-  }
-  12% {
-    box-shadow: inset 0 0 130px rgba(184, 29, 48, 0.42);
-  }
-  24% {
-    box-shadow: inset 0 0 85px rgba(122, 18, 32, 0.22);
-  }
-  36% {
-    box-shadow: inset 0 0 115px rgba(184, 29, 48, 0.34);
-  }
-  55% {
-    box-shadow: inset 0 0 70px rgba(122, 18, 32, 0.16);
-  }
+  0%, 55%, 100% { opacity: .36; }
+  14% { opacity: .94; }
+  28% { opacity: .56; }
+  42% { opacity: .78; }
 }
 @keyframes vtm-card-breath {
   0%,

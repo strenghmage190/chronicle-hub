@@ -1,4 +1,5 @@
 "use client";
+import { BloodDrop, PortraitFrame, RiteMark, RollMark } from "../v5/NightMarks";
 import { SheetTabs, useSheetTab } from "./shared/SheetTabs";
 
 import { havenBenefits, readResidents } from "@/lib/v5/havenLedger";
@@ -24,12 +25,10 @@ import {
   Droplet,
   Eye,
   Flame,
-  HeartPulse,
   Home,
   Pencil,
   Plus,
   ShieldAlert,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -219,7 +218,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [quickRouseBusy, setQuickRouseBusy] = useState(false);
   const [beastEffects, setBeastEffects] = useState(() => {
     if (typeof window === "undefined") return true;
-    return window.localStorage.getItem("v5-beast-effects") !== "off";
+    try { return window.localStorage.getItem("v5-beast-effects") !== "off"; } catch { return true; }
   });
   const [compendium, setCompendium] = useState<{
     open: boolean;
@@ -622,6 +621,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         <ClanStainedBackdrop clan={character.clan} />
         <div className="relative z-10 flex items-start gap-3">
           <div className="v5-polaroid relative shrink-0">
+            <PortraitFrame />
             {character.avatarUrl ? (
               <img
                 src={character.avatarUrl}
@@ -662,7 +662,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   aria-expanded={profileEditorOpen}
                   title={profileEditorOpen ? "Fechar detalhes da ficha" : "Editar perfil da ficha"}
                   className={cn(
-                    "no-print flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)]",
+                    "nv-edit no-print flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)]",
                     profileEditorOpen ? "btn-accent" : "btn-ghost-glass"
                   )}
                 >
@@ -681,7 +681,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               >
                 Pot. Sangue {character.bloodPotency}
               </button>
-              <span className="v5-meta-pill text-[var(--text-muted)]">
+              <span className="v5-meta-pill nv-surge-badge text-[var(--text-muted)]">
                 Surto {bpInfo.bloodSurge}
               </span>
               <span className="v5-meta-pill border-[#b8863b]/45 bg-[#2a1f10]/55 text-[#f0d8a8]">
@@ -1328,7 +1328,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         data-hunger-level={character.hunger}
         className={cn(
           "v5-hunger-card space-y-2 rounded-[var(--radius-control)] border bg-[var(--bg-surface)]/80 p-2.5",
-          character.hunger >= 4 ? "bestial-hunger border-red-600/75" : character.hunger === 3 ? "border-red-800/60" : "border-[var(--border)]"
+          character.hunger >= 4 ? "border-red-600/75" : character.hunger === 3 ? "border-red-800/60" : "border-[var(--border)]"
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -1358,13 +1358,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </button>
         </div>
         <HungerTracker
+          artwork={<BloodDrop />}
           value={character.hunger}
           disabled={!canEdit}
           showMaxBadge={false}
           onChange={(next) => queuePatch({ hunger: next }, true)}
         />
         {canEdit && (
-          <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+          <div className="nv-rites grid grid-cols-3 gap-1.5 pt-0.5">
             <button
               type="button"
               disabled={quickRouseBusy}
@@ -1373,7 +1374,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               title="Rubor da Vida (1 Checagem de Sangue)"
               className="v5-btn-secondary min-h-9 max-sm:min-h-11 px-2 text-[11px]"
             >
-              <Sparkles className="h-3 w-3 shrink-0 text-[#d4a962]" />
+              <RiteMark name="blush" />
               <span className="truncate">{blushOfLife ? "Rubor ✓" : "Rubor"}</span>
             </button>
             <button
@@ -1383,7 +1384,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               title={`Curar Dano Superficial (${bpInfo.mending})`}
               className="v5-btn-secondary min-h-9 max-sm:min-h-11 px-2 text-[11px]"
             >
-              <HeartPulse className="h-3 w-3 shrink-0 text-[#d4a962]" />
+              <RiteMark name="mend" />
               <span className="truncate">Curar</span>
             </button>
             <button
@@ -1393,7 +1394,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               title="Rouse Check rápido (1d10 direto)"
               className="v5-btn-risk min-h-9 max-sm:min-h-11 px-2 text-[11px]"
             >
-              <Droplet className="h-3 w-3 shrink-0 text-[#ef6375]" />
+              <RiteMark name="rouse" />
               <span className="truncate">Inflamar</span>
             </button>
           </div>
@@ -1448,7 +1449,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         </div>
       </div>
 
-{canEdit&&<button type="button" className="v5-btn-risk w-full" onClick={()=>requestDiceRoll({label:"Impulso de Sangue",characterId, v5Surge:true})}>Impulso de Sangue · {bpInfo.bloodSurge}</button>}
+      {canEdit && (
+        <button type="button" className="v5-btn-risk nv-surge w-full"
+          onClick={() => requestDiceRoll({ label: "Impulso de Sangue", characterId, v5Surge: true })}>
+          <span>Impulso de Sangue · {bpInfo.bloodSurge}</span>
+        </button>
+      )}
   </>;
   const powers = (
         <div className="space-y-3">
@@ -1609,7 +1615,22 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       ) : null}
 </>;
   const attributes=<>
-  <div className="nb-quick-rolls">{canEdit&&[["Vontade",willpowerAvailable],["Iniciativa",character.attributes.dexterity+character.attributes.wits],["Percepção",character.attributes.wits+character.skills.awareness],["Humanidade",character.humanity]].map(([label,n])=><button type="button" key={label} disabled={!n} onClick={()=>requestDiceRoll({characterId,label:String(label),v5Pool:Number(n),v5Hunger:label==="Vontade"||label==="Humanidade"?0:character.hunger})}>{label} · {n}</button>)}</div>
+    <div className="nb-quick-rolls">
+      {([
+        ["Vontade", willpowerAvailable],
+        ["Iniciativa", character.attributes.dexterity + character.attributes.wits],
+        ["Percepção", character.attributes.wits + character.skills.awareness],
+        ["Humanidade", character.humanity],
+      ] as const).map(([label, n]) => (
+        <button type="button" key={label} disabled={!canEdit || !n}
+          onClick={() => requestDiceRoll({
+            characterId, label, v5Pool: n,
+            v5Hunger: label === "Vontade" || label === "Humanidade" ? 0 : character.hunger,
+          })}>
+          {label} <b>{n}</b>
+        </button>
+      ))}
+    </div>
       {/* Atributos Compactos */}
       <section className="nv-attributes v5-panel-surface space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
         <div className="flex items-center justify-between">
@@ -1661,7 +1682,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   >
                     {attr.label}
                   </button>
-                  <span className="font-mono-num w-3 text-right text-xs font-semibold text-[var(--text-primary)]">
+                  <span key={value} className="nv-score font-mono-num w-3 text-right text-xs font-semibold text-[var(--text-primary)]">
                     {value}
                   </span>
                   <DotRating
@@ -1749,8 +1770,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               })}
             </div>
           </div>
-          <p className="hidden text-xs text-[var(--text-secondary)] lg:block">{selectedAttrDef
-            ? `${selectedAttrDef.label} · Escolha uma perícia` : "Escolha um atributo na coluna à esquerda."}</p>
           <div className="flex flex-wrap gap-1">
             {(
               [
@@ -1775,7 +1794,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           <p className="text-xs text-[var(--text-secondary)]" aria-live="polite">
             {selectedAttrDef
               ? `Atributo escolhido: ${selectedAttrDef.label}. Toque no nome para preparar a parada ou em Rolar para lançar os dados.`
-              : "Toque no nome para escolher o atributo no rolador. Rolar usa o atributo sugerido."}
+              : "Toque no nome para preparar ou no dado para rolar."}
           </p>
           <div className="chronicle-scroll space-y-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
             {SKILLS.filter(
@@ -1839,7 +1858,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     {selectedAttrDef && (
                       <span className="v5-pool-preview font-mono-num hidden shrink-0 items-center gap-1 rounded-full border border-red-900/60 bg-black/75 px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)] group-hover:inline-flex group-focus-within:inline-flex">
                         <span>{normalDice}◼</span>
-                        <span className="text-red-400">+{hungerDice}🩸</span>
+                        <span className="text-red-400">+{hungerDice} Fome</span>
                         <span className="text-amber-200">· {totalPool}d10</span>
                       </span>
                     )}
@@ -1884,16 +1903,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       </div>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          disabled={!canEdit}
-                          onClick={() => roll(true)}
-                          className="flex min-h-11 min-w-11 items-center justify-center gap-1 px-1 text-xs rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
-                          aria-label={`Rolar ${rollLabel} (${totalPool}d10)`}
-                          title={`Rolar agora · ${rollLabel} (${totalPool}d10)`}
-                        >
-                          <Dices className="h-3.5 w-3.5" /> Rolar
-                        </button>
+                        {canEdit && <RollMark roll={() => roll(true)} label={`${rollLabel} (${totalPool}d10)`} />}
                         <span
                           className={cn(
                             "font-mono-num w-4 text-right text-xs font-bold",
@@ -2021,7 +2031,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       className="system-surface edition-sheet v5-hunger-sheet relative  print:h-auto print:max-w-none print:overflow-visible print:p-0">
       {beastEffects && <div className="v5-hunger-vignette print:hidden" aria-hidden="true" />}
       <div className="v5-film-grain print:hidden" aria-hidden="true" />
-      <div className="print:hidden lg:h-full lg:min-h-0">
+      <div className="print:hidden">
 
         <TrackerArtwork.Provider value="svg"><NightBoard
           key={campaign.id+characterId}
@@ -3384,7 +3394,7 @@ function Equipment({
                     otherItems.map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+                        className="nv-item flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
                       >
                         <div>
                           <p className="text-sm font-medium text-[var(--text-primary)]">

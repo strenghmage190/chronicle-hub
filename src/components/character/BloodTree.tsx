@@ -43,7 +43,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
   }),[items]);
   const [evolving,setEvolving] = useState(false);
   const [branch,setBranch] = useState(character.disciplines[0]?.name ?? "Animalismo");
-  const [expanded,setExpanded] = useState<string | null>(character.disciplines[0]?.name ?? null);
+  const [expanded,setExpanded] = useState<string | null>(null);
   const [branchFilter, setBranchFilter] = useState<string>("all");
   const [selected,select] = useState<{branch:string; id:string; candidate:boolean}>();
   const [hoveredBranch, setHoveredBranch] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
     select({branch:name,id,candidate});
     setMessage("");
   }
-  const pulseDuration = character.hunger >= 4 ? "1.3s" : character.hunger >= 2 ? "2.2s" : "3.8s";
+  const pulseDuration = character.hunger === 5 ? "1.65s" : "2.2s";
   const inspector = choice && <aside className={`${styles.inspector} chronicle-scroll`} aria-label={"Detalhes de "+choice.name}>
     <small className="font-mono-num">{activeSelection?.branch} · Nível {choice.level}</small>
     <h4>{choice.name}</h4>
@@ -178,7 +178,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
           const candidates = growth ? catalog.filter(p=>p.discipline===name && bloodPurchase(character,p).reason!=="Já aprendido").sort((a,b)=>a.level-b.level) : [];
           const nodes = [...(discipline?.powers ?? []).map(p=>({power:p,candidate:false})),...candidates.map(p=>({power:p,candidate:true}))];
           const isLit = hoveredBranch === name || activeSelection?.branch === name;
-          return <section key={name} className={styles.branch} data-learned={learned===name} data-lit={isLit || undefined}>
+          return <section key={name} className={styles.branch} data-learned={learned===name} data-lit={isLit || undefined} data-expanded={expanded===name}>
             <Vessels name={name}/><h4><button className={styles.branchToggle} type="button" disabled={busy}
               aria-expanded={expanded===name} onClick={()=>{
                 setExpanded(expanded===name ? null : name);

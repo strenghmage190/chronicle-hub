@@ -49,7 +49,9 @@ export function NightColumns({ columns }: { columns: NightColumn[] }) {
     fit();
     window.addEventListener("resize", fit);
     const observer = new ResizeObserver(fit);
+    const main = board.closest("main");
     observer.observe(board.parentElement!);
+    if (main) observer.observe(main);
     return () => {
       window.removeEventListener("resize", fit);
       observer.disconnect();

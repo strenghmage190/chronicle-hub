@@ -28,6 +28,7 @@ export function NightBoard({
   const [layout, update] = useState(() => readLayout(null));
   const [active, select] = useState(0);
 
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [failed, fail] = useState(false);
   const tabs = layout.tabs === true;
   const compact = layout.tabs === undefined;
@@ -74,10 +75,18 @@ export function NightBoard({
         <div className="nb-topbar-left">
           {leftToolbar}
           {statusBadge}
+          {compact && <button type="button" className="nv-tools v5-btn-secondary"
+            aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}>Ações</button>}
         </div>
-        <div className="nb-topbar-right">
+        <div className="nb-topbar-right" data-open={toolsOpen}>
           {toolbar}
           <div className="nb-group">
+            {compact && <select className="nv-mode input-dark" aria-label="Modo de visualização"
+              value="columns" onChange={event => save({ ...layout, tabs: event.target.value === "tabs" })}>
+              <option value="columns">Colunas</option>
+              <option value="board">Mural</option>
+              <option value="tabs">Abas</option>
+            </select>}
             <div className="nb-segment" role="group" aria-label="Modo de visualização">
               <button type="button" aria-pressed={compact} onClick={() => save({ ...layout, tabs: undefined })}>
                 Colunas
