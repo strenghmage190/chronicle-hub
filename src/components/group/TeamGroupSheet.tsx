@@ -33,21 +33,22 @@ export function TeamGroupSheet({
   characters,
   onAdjustResource,
 }: TeamGroupSheetProps) {
+  const hasResources = sheet.team.resources.length > 0;
   const [newItemName, setNewItemName] = useState("");
   const [newItemQty, setNewItemQty] = useState(1);
 
   return (
     <div className="space-y-6">
       {system==="ordem_paranormal" && <details className="scene-tool"><summary>Investigação da campanha</summary><InvestigationBoard/></details>}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <RpgPanel className="space-y-4 p-5 lg:col-span-2">
+      <div className={hasResources ? "grid gap-6 lg:grid-cols-3" : "grid gap-6"}>
+        <RpgPanel className={hasResources ? "space-y-4 p-5 lg:col-span-2" : "space-y-4 p-5"}>
           <div className="flex flex-col gap-4 sm:flex-row">
             <div className="flex-1 space-y-3">
               {editMode ? (
                 <>
                   <div>
                     <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Nome da {system === "ordem_paranormal" ? "Base / Equipe" : system === "etmos" ? "Santuário" : "Grupo"}
+                      {system === "ordem_paranormal" ? "Nome da Base / Equipe" : system === "etmos" ? "Nome do Santuário" : system === "beyonders" ? "Nome da Organização" : "Nome do Grupo"}
                     </label>
                     <input
                       value={draft.name}
@@ -110,42 +111,46 @@ export function TeamGroupSheet({
         </RpgPanel>
 
         {/* Recursos Coletivos */}
-        <RpgPanel className="space-y-3 p-5">
-          <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-            Recursos Coletivos
-          </h2>
-          {sheet.team.resources.map((bar) => (
-            <div
-              key={bar.id}
-              className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2.5"
-            >
-              <span className="text-xs font-medium text-[var(--text-primary)]">
-                {bar.label}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => onAdjustResource(bar.id, -1)}
-                  className="rounded border border-[var(--border)] p-1 text-[var(--text-primary)] disabled:opacity-40"
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <span className="min-w-[2.5rem] text-center text-xs font-bold text-[var(--accent)]">
-                  {bar.current}/{bar.max}
+        {hasResources && (
+          <RpgPanel className="space-y-3 p-5">
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+              Recursos Coletivos
+            </h2>
+            {sheet.team.resources.map((bar) => (
+              <div
+                key={bar.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2.5"
+              >
+                <span className="text-xs font-medium text-[var(--text-primary)]">
+                  {bar.label}
                 </span>
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => onAdjustResource(bar.id, 1)}
-                  className="rounded border border-[var(--border)] p-1 text-[var(--text-primary)] disabled:opacity-40"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
+                <div className="ml-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    aria-label={`Diminuir ${bar.label}`}
+                    onClick={() => onAdjustResource(bar.id, -1)}
+                    className="btn-ghost-glass grid size-11 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-primary)] disabled:opacity-40"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="min-w-[2.5rem] text-center text-xs font-bold text-[var(--accent)]">
+                    {bar.current}/{bar.max}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    aria-label={`Aumentar ${bar.label}`}
+                    onClick={() => onAdjustResource(bar.id, 1)}
+                    className="btn-ghost-glass grid size-11 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-primary)] disabled:opacity-40"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </RpgPanel>
+            ))}
+          </RpgPanel>
+        )}
       </div>
 
       {/* Inventário Compartilhado & Integrantes */}
@@ -161,14 +166,15 @@ export function TeamGroupSheet({
               {sheet.team.inventory.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 >
-                  <span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     {item.name} <strong>×{item.quantity}</strong>
                   </span>
                   {editMode && (
                     <button
                       type="button"
+                      aria-label={`Remover ${item.name}`}
                       onClick={() =>
                         setDraft((p) => ({
                           ...p,
@@ -178,7 +184,7 @@ export function TeamGroupSheet({
                           },
                         }))
                       }
-                      className="text-[var(--text-muted)] hover:text-rose-400"
+                      className="grid size-11 place-items-center rounded-lg text-[var(--text-muted)] hover:text-rose-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -189,22 +195,25 @@ export function TeamGroupSheet({
           )}
 
           {editMode && (
-            <div className="flex gap-2 pt-1">
+            <div className="grid grid-cols-[minmax(0,1fr)_4rem_2.75rem] gap-2 pt-1">
               <input
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
+                aria-label="Nome do item"
                 placeholder="Novo item..."
-                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <input
                 type="number"
+                aria-label="Quantidade"
                 min={1}
                 value={newItemQty}
                 onChange={(e) => setNewItemQty(Math.max(1, Number(e.target.value) || 1))}
-                className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <button
                 type="button"
+                aria-label="Adicionar item"
                 disabled={!newItemName.trim()}
                 onClick={() => {
                   const name = newItemName.trim();
@@ -221,7 +230,7 @@ export function TeamGroupSheet({
                   }));
                   setNewItemName("");
                 }}
-                className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)] disabled:opacity-50"
+                className="grid size-11 place-items-center rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)] disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>

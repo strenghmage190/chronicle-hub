@@ -2,6 +2,7 @@
 
 import {
   Edit3,
+  ImagePlus,
   ExternalLink,
   Eye,
   Lock,
@@ -333,7 +334,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
   return (
     <div className="group-sheet mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-24 sm:px-6"
-      data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : (system === "generic" || system === "etmos") ? campaign.theme : "crimson-gothic"}>
+      data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : (system === "generic" || system === "etmos" || system === "beyonders") ? campaign.theme : "crimson-gothic"}>
       <GroupSheetPicker campaignId={campaign.id} system={system} selected={sheet} onSelect={selectSheet}
         locked={editMode} canCreate={isStoryteller} />
       <GroupHero campaign={campaign} sheet={activeSheet} label={sysMeta.groupSheetLabel}>
@@ -370,12 +371,12 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
               {sheet.allowPlayerEdit ? (
                 <>
                   <Unlock className="h-3.5 w-3.5" />
-                  Edição de jogadores: Liberada
+                  Jogadores podem editar
                 </>
               ) : (
                 <>
                   <Lock className="h-3.5 w-3.5" />
-                  Edição de jogadores: Bloqueada
+                  Jogadores não podem editar
                 </>
               )}
             </button>
@@ -402,15 +403,15 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
             ) : (
               <>
                 <button type="button" onClick={() => startEditing(true)}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium">
-                  Trocar imagem
+                  aria-label="Trocar imagem" title="Trocar imagem"
+                  className="btn-ghost-glass grid size-11 place-items-center rounded-lg">
+                  <ImagePlus className="size-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => startEditing(false)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
-                  <span className="border-r border-current/30 pr-2">Leitura</span>
                   <Edit3 className="h-3.5 w-3.5" />
                   Editar
                 </button>
@@ -534,7 +535,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
         />
       )}
 
-      {(system === "ordem_paranormal" || system === "generic" || system === "etmos") && (
+      {(system === "ordem_paranormal" || system === "generic" || system === "etmos" || system === "beyonders") && (
         <TeamGroupSheet proezas={campaign.etmosProezas}
           system={system}
           sheet={activeSheet}

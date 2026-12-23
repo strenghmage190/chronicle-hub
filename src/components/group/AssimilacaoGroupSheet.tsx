@@ -214,7 +214,7 @@ export function AssimilacaoGroupSheet({
                   })}
                 </div>
 
-                <div className="flex items-center justify-between gap-2">
+                <div className="refuge-controls flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-[var(--text-muted)]">Atual</span>
                     <button
@@ -276,7 +276,7 @@ export function AssimilacaoGroupSheet({
           </h2>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.75rem),1fr))] gap-3">
           {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => {
             const val = sheet.assimilacao.reserveBreakdown[key];
             return (
@@ -285,7 +285,7 @@ export function AssimilacaoGroupSheet({
                 className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3"
               >
                 <span className="text-xs font-medium text-[var(--text-secondary)]">{label}</span>
-                <div className="flex items-center justify-between">
+                <div className="refuge-controls flex items-center justify-between">
                   <button
                     type="button"
                     disabled={!canEdit || val <= 0}

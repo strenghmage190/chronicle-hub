@@ -95,6 +95,8 @@
   color: #eac898;
   opacity: .19;
 }
+.group-toolbar [role="status"]:empty { display: none; }
+.group-toolbar :is(button, a) { min-height: 44px; }
 .group-toolbar {
   align-self: flex-end;
   display: flex;
@@ -163,6 +165,7 @@
 .group-sheet :is([data-stat="defense"], [data-stat="belligerence"]) { --stat-ink: var(--assim-blood); }
 .group-sheet :is([data-stat="mobility"], [data-stat="morale"]) { --stat-ink: var(--accent); }
 .group-sheet[data-theme="assimilacao-overgrown"] h2 { color: var(--accent-muted); }
+.refuge-controls button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
 .refuge-marks { display: flex; flex-wrap: wrap; }
 .refuge-marks button { display: grid; place-items: center; width: 1.5rem; height: 1.65rem; }
 .refuge-marks button::before {
@@ -191,6 +194,7 @@
 .boon-seal[data-boon="blood"] { --wax: #97273a; }
 @media (max-width: 479px) {
   .group-sheet .group-toolbar { justify-content: flex-start; }
+  .group-toolbar [data-player-edit] { width: 100%; justify-content: center; }
   .group-sheet .rpg-panel .flex:has(> input) { flex-wrap: wrap; }
   .group-sheet .rpg-panel .flex:has(> .group-emblem) { flex-wrap: wrap; }
   .group-sheet .rpg-panel .flex:has(> .group-emblem) > [role="group"] { margin-left: auto; }
