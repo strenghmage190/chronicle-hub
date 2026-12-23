@@ -2,9 +2,9 @@ import { BookOpen, FilePlus2, Files } from "lucide-react";
 
 export function LoadingRows({ label }: { label: string }) {
   return (
-    <div role="status" className="space-y-3 p-3">
+    <div role="status" data-section-loading className="space-y-3 p-3">
       <p className="text-sm text-[var(--text-secondary)]">{label}</p>
-      <div aria-hidden className="space-y-3 motion-safe:animate-pulse">
+      <div aria-hidden className="space-y-3">
         {[0, 1, 2, 3].map(row => (
           <div key={row} className="flex items-center gap-3">
             <div className="size-10 shrink-0 rounded-lg bg-[var(--border)]" />
@@ -24,7 +24,7 @@ export function SectionLoading({ title, split = false, creation = false }: {
 }) {
   const Icon = creation ? FilePlus2 : split ? BookOpen : Files;
   return (
-    <div role="status" className="mx-auto max-w-[1600px] space-y-5 px-4 pt-5 sm:px-6">
+    <div role="status" data-section-loading className="mx-auto max-w-[1600px] space-y-5 px-4 pt-5 sm:px-6">
       <div className="flex items-center gap-3">
         <Icon aria-hidden className="size-6 text-[var(--accent)]" />
         <span className="font-display text-2xl">{title}</span>
@@ -34,7 +34,7 @@ export function SectionLoading({ title, split = false, creation = false }: {
         : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
         {Array.from({ length: split || creation ? 2 : 3 }, (_, i) => (
           <div key={i} className={`rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/80 p-5 ${i ? "hidden lg:block" : ""}`}>
-            <div className="space-y-4 motion-safe:animate-pulse">
+            <div className="space-y-4">
               <div className="h-10 rounded-lg bg-[var(--border)]" />
               {[0, 1, 2, 3].map(n => <div key={n} className="h-4 rounded bg-[var(--border)] even:w-3/4" />)}
             </div>

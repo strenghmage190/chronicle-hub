@@ -1,16 +1,18 @@
 "use client";
 
-import { Columns2, X } from "lucide-react";
+import { X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCampaign } from "../providers/CampaignProvider";
+import { NavigationGlyph, SystemSeal } from "./NavigationGlyph";
 
-interface WorkspaceTab {
-  href: string;
-  label: string;
-}
+// Only sheets already opened in this workspace supply a title. Never persist names.
+export const WorkspaceTitle = createContext<(id: string, name: string) => void>(() => {});
 
 interface WorkspaceTabsBarProps {
+  creating: boolean;
+  children: ReactNode;
   campaignId: string;
   userId: string;
   pathname: string;
@@ -45,108 +47,99 @@ function resolveTabLabel(campaignId: string, pathname: string): string {
 }
 
 export function WorkspaceTabsBar({
-  campaignId,
-  userId,
-  pathname,
-  splitOpen,
-  canSplit,
-  onToggleSplit,
+  campaignId, userId, pathname, splitOpen, canSplit, onToggleSplit, creating, children,
 }: WorkspaceTabsBarProps) {
+  const { campaign, isStoryteller } = useCampaign();
+  const router = useRouter();
   const storageKey = `chronicle-tabs:${campaignId}:${userId}`;
-  const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
+  const base = `/c/${campaignId}`;
+  const [tabs, setTabs] = useState<string[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const rail = useRef<HTMLDivElement>(null);
+  const reportName = useCallback((id: string, name: string) => {
+    const href = base + "/characters/" + id;
+    setNames(prev => prev[href] === name ? prev : { ...prev, [href]: name });
+  }, [base]);
 
-  // Reset & reload tabs when campaign or user changes
   useEffect(() => {
     try {
-      const raw = window.sessionStorage.getItem(storageKey);
-      const parsed = raw ? (JSON.parse(raw) as WorkspaceTab[]) : [];
-      setTabs(Array.isArray(parsed) ? parsed.slice(0, 6) : []);
-    } catch {
-      setTabs([]);
-    }
-  }, [storageKey]);
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]");
+      if (Array.isArray(saved)) {
+        const allowed = saved.map(tab => tab?.href).filter((href): href is string =>
+          typeof href === "string" && (href === base || href.startsWith(base + "/")) &&
+          !href.includes("..") && !href.includes("\\") && (isStoryteller || !href.startsWith(base + "/session")));
+        setTabs([...new Set(allowed)].slice(-6));
+      }
+    } catch { /* Storage is optional. */ }
+  }, [base, storageKey, isStoryteller]);
 
-  // Register current route into tabs
   useEffect(() => {
-    if (!pathname.startsWith(`/c/${campaignId}`)) return;
-    const label = resolveTabLabel(campaignId, pathname);
-    setTabs((prev) => {
-      const exists = prev.some((t) => t.href === pathname);
-      const next = exists
-        ? prev.map((t) => (t.href === pathname ? { ...t, label } : t))
-        : [...prev, { href: pathname, label }].slice(-6);
-      try {
-        window.sessionStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, [campaignId, pathname, storageKey]);
+    if (creating || !(pathname === base || pathname.startsWith(base + "/"))) return;
+    setTabs(prev => prev.includes(pathname) ? prev : [...prev, pathname].slice(-6));
+  }, [base, creating, pathname]);
 
-  const closeTab = (href: string) => {
-    setTabs((prev) => {
-      const next = prev.filter((t) => t.href !== href);
-      try {
-        window.sessionStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
+  useEffect(() => {
+    if (!tabs.length) return;
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(tabs.map(href => ({ href }))));
+    } catch { /* Keep navigating in memory. */ }
+    setNames(prev => Object.keys(prev).every(href => tabs.includes(href))
+      ? prev : Object.fromEntries(Object.entries(prev).filter(([href]) => tabs.includes(href))));
+  }, [storageKey, tabs]);
 
-  if (tabs.length <= 1 && !canSplit) return null;
+  useEffect(() => {
+    const list = rail.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
+    if (!list || !current) return;
+    const reveal = () => {
+      const box = list.getBoundingClientRect();
+      const tab = current.getBoundingClientRect();
+      list.scrollLeft += Math.min(0, tab.left - box.left) || Math.max(0, tab.right - box.right);
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    observer.observe(current);
+    reveal();
+    return () => observer.disconnect();
+  }, [tabs, pathname, canSplit, names]);
+
+  function close(href: string) {
+    const next = tabs.filter(tab => tab !== href);
+    if (href === pathname) router.replace(next[Math.min(tabs.indexOf(href), next.length - 1)]);
+    setTabs(next);
+  }
 
   return (
-    <div className="no-print vvd-tabs-bar hidden items-center justify-between gap-2 px-3 py-1.5 md:flex">
-      <div className="chronicle-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-        {tabs.map((tab) => {
-          const active = pathname === tab.href;
-          return (
-            <div
-              key={tab.href}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-[var(--vvd-radius-sm)] border px-2 py-1 text-xs transition",
-                active
-                  ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] font-semibold text-[var(--text-primary)]"
-                  : "border-transparent text-[var(--text-secondary)] hover:border-[var(--vvd-border-subtle)] hover:text-[var(--text-primary)]"
-              )}
-            >
-              <Link href={tab.href} className="truncate">
-                {tab.label}
-              </Link>
-              {tabs.length > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => closeTab(tab.href)}
-                  aria-label={`Fechar aba ${tab.label}`}
-                  className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-
-      {canSplit ? (
-        <button
-          type="button"
-          aria-pressed={splitOpen}
-          onClick={onToggleSplit}
-          className={cn(
-            "hidden shrink-0 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 py-1 text-xs font-semibold transition xl:inline-flex",
-            splitOpen
-              ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-              : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)]"
+    <WorkspaceTitle.Provider value={reportName}>
+      {!creating && (tabs.length > 1 || canSplit) && (
+        <nav className="no-print vvd-tabs-bar workspace hidden md:flex" aria-label="Páginas abertas">
+          <SystemSeal system={campaign.system ?? "vtm_v5"} />
+          <div ref={rail} className="workspace-list">
+            {tabs.map(href => {
+              const label = names[href] || resolveTabLabel(campaignId, href);
+              return (
+                <div key={href} className="workspace-tab" data-current={pathname === href || undefined}>
+                  <Link href={href} aria-current={pathname === href ? "page" : undefined} title={label}>
+                    <NavigationGlyph destination={href} />
+                    <span>{label}</span>
+                  </Link>
+                  {tabs.length > 1 && (
+                    <button type="button" aria-label={`Fechar aba ${label}`} onClick={() => close(href)}>
+                      <X size={13} aria-hidden />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {canSplit && (
+            <button type="button" className="workspace-split hidden xl:inline-flex" aria-pressed={splitOpen} onClick={onToggleSplit}>
+              <NavigationGlyph destination="split" />{splitOpen ? "Fechar divisão" : "Dividir tela"}
+            </button>
           )}
-        >
-          <Columns2 className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-          Dividir tela
-        </button>
-      ) : null}
-    </div>
+        </nav>
+      )}
+      {children}
+    </WorkspaceTitle.Provider>
   );
 }

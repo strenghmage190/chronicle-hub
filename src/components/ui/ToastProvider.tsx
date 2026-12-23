@@ -99,6 +99,7 @@ const ToastViewport = memo(function ToastViewport() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
+          data-notice={toast.variant}
           className={cn(
             "surface-glass pointer-events-auto flex items-start gap-3 rounded-[var(--radius-card)] px-4 py-3 backdrop-blur-md transition-all",
             toast.variant === "blood" && "border-rose-500/50",

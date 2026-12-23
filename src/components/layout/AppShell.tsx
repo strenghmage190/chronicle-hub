@@ -1,37 +1,20 @@
 "use client";
 
-
-
 import {
-  BookOpen,
-  Building2,
-  Calendar,
   ChevronDown,
-  Clock,
-  Dices,
-  Feather,
-  FileSearch,
-  FileText,
-  FolderArchive,
-  Landmark,
   LogOut,
-  Map as MapIcon,
-  MapPin,
   Menu,
-  Network,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Shield,
-  Users,
   X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { NightLinks, NightPin, useNightLinks } from "../v5/NightShortcuts";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { TableSafety } from "@/components/v5/TableSafety";
 import "@/components/v5/night.css";
@@ -39,6 +22,7 @@ import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
 import { LiveWorldBar } from "@/components/live/LiveWorldBar";
 import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
+import { NavigationGlyph } from "./NavigationGlyph";
 import { WorkspaceTabsBar } from "@/components/layout/WorkspaceTabsBar";
 
 const SplitPaneHost = dynamic(
@@ -83,7 +67,6 @@ interface NavLinkItem {
   type: "link";
   href: string;
   label: string;
-  icon: typeof Shield;
   badge?: string;
 }
 
@@ -91,7 +74,6 @@ interface NavActionItem {
   type: "action";
   id: string;
   label: string;
-  icon: typeof Dices;
   onClick: () => void;
   active?: boolean;
 }
@@ -134,6 +116,19 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
   const creating = pathname === base + "/characters/new";
   const isCharacterSheetRoute = !creating && /^\/c\/[^/]+\/characters\/[^/]+$/.test(pathname);
+  const hint = useRef<HTMLSpanElement>(null);
+  function showHint(target: EventTarget) {
+    const item = target instanceof Element && target.closest<HTMLElement>("[data-nav-hint]");
+    if (!hint.current || !item) return;
+    const box = item.getBoundingClientRect();
+    hint.current.textContent = item.getAttribute("aria-label");
+    hint.current.style.top = box.top + box.height / 2 + "px";
+    hint.current.style.left = box.right + 12 + "px";
+    hint.current.hidden = false;
+  }
+  function hideHint() {
+    if (hint.current) hint.current.hidden = true;
+  }
   const [sidebarCollapsed, setSidebarCollapsed] = useState(isCharacterSheetRoute);
 
   useEffect(() => {
@@ -250,14 +245,13 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         key: "mesa",
         title: "Mesa",
         items: [
-          ...(isStoryteller && (campaign.system ?? "vtm_v5")==="vtm_v5" ? [{type:"link" as const,href:base,label:"Painel da Crônica",icon:Shield}] : []),
+          ...(isStoryteller && (campaign.system ?? "vtm_v5")==="vtm_v5" ? [{type:"link" as const,href:base,label:"Painel da Crônica"}] : []),
           ...(isStoryteller
             ? [
                 {
                   type: "link" as const,
                   href: `${base}/session`,
                   label: "Escudo do Mestre",
-                  icon: Shield,
                 },
               ]
             : [
@@ -265,32 +259,27 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                   type: "link" as const,
                   href: base,
                   label: "Painel da Crônica",
-                  icon: Shield,
                 },
               ]),
           {
             type: "link",
             href: `${base}/characters`,
             label: "Fichas",
-            icon: FileText,
           },
           {
             type: "link",
             href: `${base}/group`,
             label: sysMeta.groupSheetLabel,
-            icon: Landmark,
           },
           {
             type: "link",
             href: `${base}/compendium`,
             label: "Compêndio & Homebrew",
-            icon: BookOpen,
           },
           {
             type: "action",
             id: "dice-roller",
             label: "Rolador / Feed",
-            icon: Dices,
             active: diceOpen,
             onClick: () => {
               setMobileMenuOpen(false);
@@ -307,49 +296,41 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             type: "link",
             href: `${base}/npcs`,
             label: "NPCs",
-            icon: Users,
           },
           {
             type: "link",
             href: `${base}/factions`,
             label: sysMeta.factionLabel,
-            icon: Building2,
           },
           {
             type: "link",
             href: `${base}/locations`,
             label: "Locais",
-            icon: MapPin,
           },
           {
             type: "link",
             href: `${base}/map`,
             label: "Mapa de Territórios",
-            icon: MapIcon,
           },
           {
             type: "link",
             href: `${base}/relations`,
             label: campaign.system === "etmos" ? "Relações da campanha" : "Árvores & Linhagens",
-            icon: Network,
           },
           {
             type: "link",
             href: `${base}/diary`,
             label: "Timeline & Sessões",
-            icon: Clock,
           },
           {
             type: "link",
             href: `${base}/calendar`,
             label: "Calendário",
-            icon: Calendar,
           },
           {
             type: "link",
             href: `${base}/book`,
             label: "Livro / Grimório",
-            icon: BookOpen,
           },
         ],
       },
@@ -361,19 +342,16 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             type: "link",
             href: `${base}/documents`,
             label: "Documentos Descobertos",
-            icon: FolderArchive,
           },
           {
             type: "link",
             href: `${base}/quill`,
             label: "Estúdio Quill",
-            icon: Feather,
           },
           {
             type: "link",
             href: `${base}/board`,
             label: hasEcdiseLinked ? "Quadro & Ecdise" : "Quadro / Moodboard",
-            icon: FileSearch,
           },
         ],
       },
@@ -479,7 +457,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               {expanded ? (
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
-                    const Icon = item.icon;
                     if (item.type === "action") {
                       return (
                         <button
@@ -494,15 +471,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                               : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
                           )}
                         >
-                          <Icon
-                            className={cn(
-                              "h-4 w-4 shrink-0",
-                              item.active
-                                ? "text-[var(--accent-muted)]"
-                                : "text-[var(--text-muted)]"
-                            )}
-                            strokeWidth={1.75}
-                          />
+                          <NavigationGlyph destination="dice" />
                           <span className="truncate">{item.label}</span>
                           {night && item.id === "dice-roller" && <kbd className="ml-auto">D</kbd>}
                         </button>
@@ -529,16 +498,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                         )}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
-                          <Icon
-                            className={cn(
-                              "h-4 w-4 shrink-0",
-                              active
-                                ? "text-[var(--accent-muted)]"
-                                : "text-[var(--text-muted)]",
-                              isPending && "motion-safe:animate-pulse"
-                            )}
-                            strokeWidth={1.75}
-                          />
+                          <NavigationGlyph destination={item.href} />
                           <span className="truncate">{item.label}</span>
                         </span>
                         {item.badge ? (
@@ -621,20 +581,17 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           type: "link" as const,
           href: `${base}/session`,
           label: "Escudo",
-          icon: Shield,
         },
         {
           key: "characters",
           type: "link" as const,
           href: `${base}/characters`,
           label: "Fichas",
-          icon: FileText,
         },
         {
           key: "dice",
           type: "action" as const,
           label: "Dados",
-          icon: Dices,
           active: diceOpen,
           onClick: () => setDiceOpen(true),
         },
@@ -643,7 +600,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           type: "link" as const,
           href: `${base}/documents`,
           label: "Docs",
-          icon: FolderArchive,
         },
       ]
     : [
@@ -652,20 +608,17 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           type: "link" as const,
           href: `${base}/characters`,
           label: "Fichas",
-          icon: FileText,
         },
         {
           key: "npcs",
           type: "link" as const,
           href: `${base}/npcs`,
           label: "NPCs",
-          icon: Users,
         },
         {
           key: "dice",
           type: "action" as const,
           label: "Dados",
-          icon: Dices,
           active: diceOpen,
           onClick: () => setDiceOpen(true),
         },
@@ -674,7 +627,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           type: "link" as const,
           href: `${base}/documents`,
           label: "Docs",
-          icon: FolderArchive,
         },
       ];
 
@@ -693,7 +645,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {pendingHref ? (
         <div
           aria-hidden="true"
-          className="no-print pointer-events-none fixed top-0 right-0 left-0 z-[var(--z-popover)] h-0.5 motion-safe:animate-pulse bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"
+          className="no-print pointer-events-none fixed top-0 right-0 left-0 z-[var(--z-popover)] h-0.5 nav-progress bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"
         />
       ) : null}
       <CampaignBackdrop
@@ -714,7 +666,11 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       >
         {sidebarCollapsed ? (
           <div className="flex h-full flex-col items-center justify-between py-3 [&>button]:shrink-0">
-            <div className="chronicle-scroll flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto overscroll-contain [scrollbar-width:thin] [&>*]:shrink-0">
+            <span aria-hidden ref={hint} hidden className="nav-hint" />
+            <div onPointerOver={event => showHint(event.target)} onPointerOut={hideHint}
+              onFocus={event => showHint(event.target)} onBlur={hideHint} onScroll={hideHint}
+              onKeyDown={event => { if (event.key === "Escape") hideHint(); }}
+              className="chronicle-scroll flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto overscroll-contain [scrollbar-width:thin] [&>*]:shrink-0">
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed(false)}
@@ -728,7 +684,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               {navGroups
                 .flatMap((g) => g.items)
                 .map((item) => {
-                  const Icon = item.icon;
                   if (item.type === "action") {
                     return (
                       <button
@@ -736,7 +691,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                         type="button"
                         data-shell-current={item.active || undefined}
                         onClick={item.onClick}
-                        title={item.label}
+                        data-nav-hint=""
                         aria-label={item.label}
                         className={cn(
                           "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border transition",
@@ -745,7 +700,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                             : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
                         )}
                       >
-                        <Icon className="h-4 w-4" strokeWidth={1.75} />
+                        <NavigationGlyph destination="dice" />
                       </button>
                     );
                   }
@@ -757,7 +712,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                       href={item.href}
                       data-shell-current={active || undefined}
                       {...navigationProps(item.href)}
-                      title={item.label}
+                      data-nav-hint=""
                       aria-label={item.label}
                       className={cn(
                         "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border transition",
@@ -766,7 +721,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                           : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
                       )}
                     >
-                      <Icon className="h-4 w-4" strokeWidth={1.75} />
+                      <NavigationGlyph destination={item.href} />
                     </Link>
                   );
                 })}
@@ -870,26 +825,27 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               : "pb-24 md:pb-10"
         )}
       >
-        {!creating ? (
-          <WorkspaceTabsBar
-            campaignId={campaign.id}
-            userId={member.uid}
-            pathname={pathname}
-            splitOpen={splitOpen}
-            canSplit={!isMapPage}
-            onToggleSplit={() => setSplitOpen((v) => !v)}
-          />
-        ) : null}
-        <CampaignAudioBar campaignId={campaign.id} />
-        {!creating && <LiveWorldBar
+        <WorkspaceTabsBar
           key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
+          creating={creating}
           campaignId={campaign.id}
-          showDawnCountdown={campaign.system === "vtm_v5" || campaign.system === "vtm_v20"}
           userId={member.uid}
-          userName={member.displayName || user?.displayName || "Jogador"}
-          isStoryteller={isStoryteller}
-        />}
-        {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : <NightLinks.Provider value={shortcuts.links}>{children}</NightLinks.Provider>}
+          pathname={pathname}
+          splitOpen={splitOpen}
+          canSplit={!isMapPage}
+          onToggleSplit={() => setSplitOpen((v) => !v)}
+        >
+          <CampaignAudioBar campaignId={campaign.id} />
+          {!creating && <LiveWorldBar
+            key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
+            campaignId={campaign.id}
+            showDawnCountdown={campaign.system === "vtm_v5" || campaign.system === "vtm_v20"}
+            userId={member.uid}
+            userName={member.displayName || user?.displayName || "Jogador"}
+            isStoryteller={isStoryteller}
+          />}
+          {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : <NightLinks.Provider value={shortcuts.links}>{children}</NightLinks.Provider>}
+        </WorkspaceTabsBar>
       </main>
       {splitOpen && !isMapPage && !creating ? (
         <SplitPaneHost
@@ -919,7 +875,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         className="no-print fixed inset-x-0 bottom-0 z-[var(--z-nav)] grid grid-cols-5 border-t border-[var(--border)] bg-[var(--bg-sidebar)] px-1 py-1 md:hidden"
       >
         {mobileBottomItems.map((item) => {
-          const Icon = item.icon;
           if (item.type === "action") {
             return (
               <button
@@ -934,7 +889,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 )}
               >
-                <Icon className="h-4 w-4" strokeWidth={1.75} />
+                <NavigationGlyph destination="dice" />
                 <span>{item.label}</span>
               </button>
             );
@@ -955,7 +910,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               )}
             >
-              <Icon className="h-4 w-4" strokeWidth={1.75} />
+              <NavigationGlyph destination={item.href} />
               <span>{item.label}</span>
             </Link>
           );

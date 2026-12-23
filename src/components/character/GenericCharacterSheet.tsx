@@ -572,7 +572,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           onAdjust={(id, delta) => void handleAdjustResource(id, delta)}
         />{" "}
         {/* Tabs */}
-        <div className="no-print flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
+        <div data-sheet-tabs className="no-print flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
           <button
             type="button"
             aria-pressed={activeTab === "stats"}

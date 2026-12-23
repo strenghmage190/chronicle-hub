@@ -1,5 +1,7 @@
 "use client";
 
+import { SystemSeal } from "../layout/NavigationGlyph";
+
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
@@ -491,7 +493,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, proezas, i
             {char.xpCurrent} XP disp.
           </span>
           <span className="inline-flex items-center gap-1 text-[var(--accent-muted)] group-hover:text-white">
-            Abrir ficha <ArrowRight className="h-3.5 w-3.5" />
+            <SystemSeal system={charSystem} /> Abrir ficha <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </div>
       </div>

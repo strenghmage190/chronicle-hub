@@ -1,7 +1,8 @@
 "use client";
 
 import { SheetScope } from "./shared/SheetTabs";
-import { useEffect, useState } from "react";
+import { WorkspaceTitle } from "../layout/WorkspaceTabsBar";
+import { useContext, useEffect, useState } from "react";
 import { VisibilityProvider } from "./shared/SheetVisibility";
 import { subscribeCharacter, setCharacterPrivacy } from "@/lib/firebase/characters";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -63,6 +64,10 @@ function ScopedSheet({characterId}:{characterId:string}) {
   const [sheet, setSheet] = useState<CharacterData | null>();
   const [saving, setSaving] = useState(false);
   useEffect(() => subscribeCharacter(campaign.id, characterId, setSheet), [campaign.id, characterId]);
+
+  const reportName = useContext(WorkspaceTitle);
+  const name = sheet?.name;
+  useEffect(() => reportName(characterId, name ?? ""), [characterId, name, reportName]);
 
   if (sheet === undefined) return <SheetLoadingSkeleton />;
   if (!sheet) return <p role="status" className="p-6">Ficha indisponível ou sem permissão de acesso.</p>;
