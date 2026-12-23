@@ -6,26 +6,31 @@ import { doc, getDocFromServer, setDoc } from "firebase/firestore";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import "@fontsource/special-elite/latin-400.css";
 import "./night-board.css";
+import { NightColumns, type NightColumn } from "./NightColumns";
+import "./night-columns.css";
 
 export function NightBoard({
   id,
   leftToolbar,
   statusBadge,
   toolbar,
+  columns,
   blocks,
 }: {
   id: string;
   leftToolbar?: ReactNode;
   statusBadge?: ReactNode;
   toolbar: ReactNode;
+  columns: NightColumn[];
   blocks: ReactNode[];
 }) {
   const key = "v5.board." + id;
   const [layout, update] = useState(() => readLayout(null));
   const [active, select] = useState(0);
-  const [small, resize] = useState(false);
+
   const [failed, fail] = useState(false);
-  const tabs = layout.tabs ?? small;
+  const tabs = layout.tabs === true;
+  const compact = layout.tabs === undefined;
   function save(next: Layout) {
     update(next);
     try {
@@ -36,18 +41,12 @@ export function NightBoard({
     }
   }
   useEffect(() => {
-    const media = matchMedia("(max-width: 1023px)");
-    function adapt() {
-      resize(media.matches);
-    }
-    adapt();
-    media.addEventListener("change", adapt);
     try {
       update(readLayout(localStorage.getItem(key)));
     } catch {
       fail(true);
     }
-    return () => media.removeEventListener("change", adapt);
+
   }, [key]);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -70,7 +69,7 @@ export function NightBoard({
     return () => window.removeEventListener("keydown", shortcut);
   });
   return (
-    <div className="night-board">
+    <div className="night-board" data-compact={compact}>
       <header className="nb-topbar no-print">
         <div className="nb-topbar-left">
           {leftToolbar}
@@ -80,16 +79,19 @@ export function NightBoard({
           {toolbar}
           <div className="nb-group">
             <div className="nb-segment" role="group" aria-label="Modo de visualização">
-              <button type="button" aria-pressed={!tabs} onClick={() => save({ ...layout, tabs: false })}>
+              <button type="button" aria-pressed={compact} onClick={() => save({ ...layout, tabs: undefined })}>
+                Colunas
+              </button>
+              <button type="button" aria-pressed={layout.tabs === false} onClick={() => save({ ...layout, tabs: false })}>
                 Mural
               </button>
               <button type="button" aria-pressed={tabs} onClick={() => save({ ...layout, tabs: true })}>
                 Abas
               </button>
             </div>
-            <button type="button" className="v5-btn-ghost" onClick={() => save(readLayout(null))}>
+            {!compact && <button type="button" className="v5-btn-ghost" onClick={() => save(readLayout(null))}>
               Resetar
-            </button>
+            </button>}
           </div>
           {failed && <small className="text-[11px] text-[var(--v5-paper-muted)]">Layout temporário</small>}
         </div>
@@ -103,13 +105,14 @@ export function NightBoard({
           ))}
         </nav>
       )}
+      {compact ? <NightColumns columns={columns} /> : (
       <div className="nb-grid" data-tabs={tabs}>
         {layout.order.map((id, index) => {
           const folded = !tabs && layout.folded.includes(id);
           return (
             <article key={id} data-block={id} hidden={tabs && id !== active}>
               <header>
-                <span>0{id + 1} {"//"}</span>
+
                 <h2>
                   {
                     [
@@ -158,6 +161,7 @@ export function NightBoard({
           );
         })}
       </div>
+      )}
     </div>
   );
 }

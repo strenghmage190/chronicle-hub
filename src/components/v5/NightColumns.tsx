@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useSheetTab } from "../character/shared/SheetTabs";
+
+export type NightColumn = {
+  title: string;
+  fixed?: ReactNode;
+  pages: [string, ReactNode][];
+};
+
+function Column({ title, fixed, pages }: NightColumn) {
+  const labels = pages.map(([label]) => label);
+  const [active, select] = useSheetTab(title, labels[0], labels);
+  // Keep local drafts and scroll positions, but defer unopened panels.
+  const [visited, setVisited] = useState(() => new Set([active]));
+  return (
+    <article className="nv-column nb-body">
+      <h2>{title}</h2>
+      {fixed && <div className="nv-fixed chronicle-scroll">{fixed}</div>}
+      <nav aria-label={title} className="nv-index">
+        {labels.map((label) => (
+          <button type="button" key={label} aria-pressed={label === active}
+            onClick={() => {
+              setVisited((previous) => new Set(previous).add(label));
+              select(label);
+            }}>
+            {label}
+          </button>
+        ))}
+        <i aria-hidden style={{ transform: "translateX(" + labels.indexOf(active) * 100 + "%)" }} />
+      </nav>
+      {pages.map(([label, content]) => visited.has(label) && (
+        <div className="nv-page chronicle-scroll" key={label} hidden={label !== active}>
+          {content}
+        </div>
+      ))}
+    </article>
+  );
+}
+
+export function NightColumns({ columns }: { columns: NightColumn[] }) {
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const board = grid.current!.parentElement!;
+    const fit = () => {
+      board.style.setProperty("--nv-top", Math.max(0, board.getBoundingClientRect().top) + "px");
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    const observer = new ResizeObserver(fit);
+    observer.observe(board.parentElement!);
+    return () => {
+      window.removeEventListener("resize", fit);
+      observer.disconnect();
+      board.style.removeProperty("--nv-top");
+    };
+  }, []);
+  return <div ref={grid} className="nv-grid">
+    {columns.map(column => <Column key={column.title} {...column} />)}
+  </div>;
+}

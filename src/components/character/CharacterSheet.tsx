@@ -615,8 +615,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       v5WillpowerAvailable: willpowerAvailable,
     });
 
-  const leftColumn = (
-    <div className="space-y-2.5">
+  const identity = (
+    <div className="nv-identity">
       {/* Identidade Compacta com DNA do Vitral */}
       <section className="relative overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/85 p-3">
         <ClanStainedBackdrop clan={character.clan} />
@@ -670,40 +670,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 </button>
               ) : null}
             </div>
-            <p className="truncate text-xs text-[var(--text-secondary)]">
+            <p className="text-xs text-[var(--text-secondary)]">
               {character.clan} · {character.predatorType || "Sem Predador"}
             </p>
-            {(character.concept || sect) && (
-              <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
-                {[character.concept, sect].filter(Boolean).join(" · ")}
-              </p>
-            )}
-            {(character.sire || sireClan) && <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Senhor · {character.sire || "Desconhecido"}{sireClan && " · " + sireClan}
-            </p>}
-            {embrace && (
-              embraceMemory ? (
-                <div className="mt-1 text-xs text-[var(--text-secondary)]">
-                  <button
-                    type="button"
-                    aria-expanded={embraceOpen}
-                    onClick={() => setEmbraceOpen((v) => !v)}
-                    className="inline-flex items-center gap-1 text-left hover:text-[var(--text-primary)]"
-                  >
-                    <span>Abraço · {embrace}</span>
-                    <ChevronDown className={cn("h-3 w-3 transition-transform", embraceOpen && "rotate-180")} />
-                  </button>
-                  {embraceOpen && (
-                    <p className="mt-1 whitespace-pre-wrap break-words rounded border border-[var(--border)] bg-[var(--bg-base)]/75 p-2 text-[11px]">
-                      {embraceMemory}
-                    </p>
-                  )}
-                </div>
-              ) : <p className="mt-1 text-xs text-[var(--text-secondary)]">Abraço · {embrace}</p>
-            )}
-            {deathMark && (
-              <p className="mt-1 break-words text-xs text-[var(--text-secondary)]">Marca da Morte · {deathMark}</p>
-            )}
             <div className="mt-1.5 flex flex-wrap gap-1">
               <button
                 type="button"
@@ -998,14 +967,46 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       />
 
 
-      {character.stains>10-character.humanity&&<p role="status" className="rounded-[var(--radius-badge)] border border-[#b81d30]/75 bg-[#3a0b14] px-2.5 py-1.5 text-xs font-semibold text-[#ffd4d6]">Degeneração · −2 dados até resolver o Remorso</p>}
+    </div>
+  );
+  const bane = <>
       <details className="v5-disclosure">
         <summary>Perdição · Severidade {bpInfo.baneSeverity}</summary>
         <div className="v5-disclosure-body">{clanCompendium?.bane}</div>
       </details>
-      <details className="v5-disclosure">
-        <summary>Clã, predador e biografia</summary>
-        <div className="v5-disclosure-body space-y-4 text-xs">
+  </>;
+  const biography = <div className="space-y-3">
+            {(character.concept || sect) && (
+              <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
+                {[character.concept, sect].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            {(character.sire || sireClan) && <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Senhor · {character.sire || "Desconhecido"}{sireClan && " · " + sireClan}
+            </p>}
+            {embrace && (
+              embraceMemory ? (
+                <div className="mt-1 text-xs text-[var(--text-secondary)]">
+                  <button
+                    type="button"
+                    aria-expanded={embraceOpen}
+                    onClick={() => setEmbraceOpen((v) => !v)}
+                    className="inline-flex items-center gap-1 text-left hover:text-[var(--text-primary)]"
+                  >
+                    <span>Abraço · {embrace}</span>
+                    <ChevronDown className={cn("h-3 w-3 transition-transform", embraceOpen && "rotate-180")} />
+                  </button>
+                  {embraceOpen && (
+                    <p className="mt-1 whitespace-pre-wrap break-words rounded border border-[var(--border)] bg-[var(--bg-base)]/75 p-2 text-[11px]">
+                      {embraceMemory}
+                    </p>
+                  )}
+                </div>
+              ) : <p className="mt-1 text-xs text-[var(--text-secondary)]">Abraço · {embrace}</p>
+            )}
+            {deathMark && (
+              <p className="mt-1 break-words text-xs text-[var(--text-secondary)]">Marca da Morte · {deathMark}</p>
+            )}
           <SheetTabs
             name="Dossiê do clã"
             pages={[
@@ -1319,9 +1320,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               },
             ]}
           />{" "}
-        </div>
-</details></div>);
-  const blood = <>
+  </div>;
+  const vitae = <>
     {character.hunger>=4&&<aside className="nb-whisper"><b>Frenesi iminente</b>{character.hunger===5?"O coração deles tá alto demais.":"Só um gole."}</aside>}
       {/* Fome + Ações Rápidas de Vitae + Ressonância */}
       <div
@@ -1449,6 +1449,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       </div>
 
 {canEdit&&<button type="button" className="v5-btn-risk w-full" onClick={()=>requestDiceRoll({label:"Impulso de Sangue",characterId, v5Surge:true})}>Impulso de Sangue · {bpInfo.bloodSurge}</button>}
+  </>;
+  const powers = (
         <div className="space-y-3">
           {effectiveCanEdit ? (
             <div className="flex items-center justify-end gap-2">
@@ -1488,7 +1490,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             />
           )}
         </div>
-</>;
+  );
   const background = (pillars:boolean) => (
         <AdvantagesAndTouchstonesTab pillars={pillars}
           advantages={character.advantages}
@@ -1512,9 +1514,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         />
 );
   const compulsion = typeof character.systemData?.compulsion==="string"?character.systemData.compulsion:"";
-  const web = <>
+  const vitals = <>
+    {bane}
+    <details className="v5-disclosure">
+      <summary>Ambição e desejo</summary>
     <FieldInput label="Ambição" value={character.ambition} disabled={!canEdit} onChange={ambition=>queuePatch({ambition})}/>
     <FieldInput label="Desejo" value={character.desire} disabled={!canEdit} onChange={desire=>queuePatch({desire})}/>
+    </details>
+    <details className="v5-disclosure">
+      <summary>Compulsão · {compulsion || "Nenhuma"}</summary>
     <label>Compulsão ativa<select value={compulsion} disabled={!canEdit} onChange={e=>patchSystemData({compulsion:e.target.value})}>
       <option value="">Nenhuma</option>{["Clã","Fome","Domínio","Dano","Paranoia"].map(v=><option key={v}>{v}</option>)}
     </select></label>
@@ -1528,6 +1536,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         <button type="button" className="v5-btn-secondary" disabled={!canEdit} onClick={()=>patchSystemData({compulsion:""})}>Resolver Compulsão</button>
       </div>
     )}
+    </details>
+  </>;
+  const web = <>
     {background(true)}
         <BloodWebBoard
           name={character.name}
@@ -1564,26 +1575,30 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             )
           }
         />
+  </>;
+  const advantages = <>
 {background(false)}
     <dl className="nb-table">{Object.entries({"Impulso":bpInfo.bloodSurge,"Cura":bpInfo.mending,"Bônus de poder":bpInfo.powerBonus,"Rerrolar Rouse":bpInfo.rouseReroll,"Severidade":bpInfo.baneSeverity,"Penalidade":bpInfo.feedingPenalty}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
   </>;
+  const equipment = (
+        <Equipment
+          inventory={character.inventory}
+          arsenal={
+            <InventoryArsenal characterId={characterId} canEdit={canEdit} />
+          }
+          canEdit={canEdit}
+          onOpenCompendium={() => setCompendium({ open: true, mode: "items" })}
+          onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
+        />
+  );
   const diary=<>
     <div className="flex items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 py-2 text-xs">
       <span className="font-semibold uppercase tracking-wider text-[var(--v5-brass-soft)]">Diário compartilhado</span>
       <span className="text-[11px] text-[var(--text-muted)]">Visível para a mesa</span>
     </div>
     {user&&<SealedNotes key={user.uid+characterId} uid={user.uid} campaign={campaign.id} id={characterId}/>}
-        <InventoryAndNotesTab
-          inventory={character.inventory}
-          arsenal={
-            <InventoryArsenal characterId={characterId} canEdit={canEdit} />
-          }
-          personalNotes={character.personalNotes}
-          canEdit={canEdit}
-          onOpenCompendium={() => setCompendium({ open: true, mode: "items" })}
-          onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
-          onNotesChange={(personalNotes) => queuePatch({ personalNotes })}
-        />
+    <Journal personalNotes={character.personalNotes} canEdit={canEdit}
+      onNotesChange={(personalNotes) => queuePatch({ personalNotes })} />
       {isStoryteller ? (
         <SecretNotesPanel
           campaignId={campaign.id}
@@ -1596,7 +1611,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const attributes=<>
   <div className="nb-quick-rolls">{canEdit&&[["Vontade",willpowerAvailable],["Iniciativa",character.attributes.dexterity+character.attributes.wits],["Percepção",character.attributes.wits+character.skills.awareness],["Humanidade",character.humanity]].map(([label,n])=><button type="button" key={label} disabled={!n} onClick={()=>requestDiceRoll({characterId,label:String(label),v5Pool:Number(n),v5Hunger:label==="Vontade"||label==="Humanidade"?0:character.hunger})}>{label} · {n}</button>)}</div>
       {/* Atributos Compactos */}
-      <section className="v5-panel-surface space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
+      <section className="nv-attributes v5-panel-surface space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold tracking-wider text-[#d4a962] uppercase">
             Atributos
@@ -1667,7 +1682,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       </section>
 </>;
   const rightColumn = (
-    <section className="v5-panel-surface flex flex-col gap-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3.5 lg:h-full">
+    <section className="nv-skills v5-panel-surface flex flex-col gap-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3.5 lg:h-full">
       <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
         <div className="flex gap-3">
           <button
@@ -1707,7 +1722,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       {rightTab === "skills" ? (
         <>
-          <div className="space-y-1.5 lg:hidden">
+          <div className="nv-duplicate-attributes space-y-1.5 lg:hidden">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Atributo da parada
             </span>
@@ -2011,7 +2026,18 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         <TrackerArtwork.Provider value="svg"><NightBoard
           key={campaign.id+characterId}
           id={campaign.id+"."+characterId}
-          blocks={[leftColumn,blood,<>{attributes}{rightColumn}</>,web,haven,diary]}
+          blocks={[<>{identity}{vitals}{biography}</>, <>{vitae}{powers}</>, <>{attributes}{rightColumn}</>, web, <>{haven}{advantages}</>, <>{equipment}{diary}</>]}
+          columns={[
+            { title: "O Vampiro", fixed: identity, pages: [
+              ["Vitais & Perdição", vitals], ["A Teia", web], ["Biografia", biography],
+            ] },
+            { title: "O Sangue", fixed: vitae, pages: [
+              ["Disciplinas", powers], ["Refúgio", haven], ["Vantagens", advantages],
+            ] },
+            { title: "Habilidades & Pertences", pages: [
+              ["Perícias", <>{attributes}{rightColumn}</>], ["Arsenal & Carga", equipment], ["Diário & Mestre", diary],
+            ] },
+          ]}
           leftToolbar={
             <button type="button" className="v5-btn-ghost" onClick={()=>router.push('/c/'+campaign.id+'/characters')}>
               ← Fichas
@@ -3215,22 +3241,18 @@ const NIGHT_CARRY_CATEGORIES = [
   },
 ] as const;
 
-function InventoryAndNotesTab({
+function Equipment({
   arsenal,
   inventory,
-  personalNotes,
   canEdit,
   onOpenCompendium,
   onInventoryChange,
-  onNotesChange,
 }: {
   arsenal: React.ReactNode;
   inventory: CharacterData["inventory"];
-  personalNotes: string;
   canEdit: boolean;
   onOpenCompendium?: () => void;
   onInventoryChange: (next: CharacterData["inventory"]) => void;
-  onNotesChange: (next: string) => void;
 }) {
   const [showAddItem, setShowAddItem] = useState(false);
   const [itemName, setItemName] = useState("");
@@ -3243,14 +3265,6 @@ function InventoryAndNotesTab({
   const otherItems = inventory.filter((item) => !nightKeys.has(item.category));
 
   return (
-    <SheetTabs
-      name="Inventário pessoal"
-      pages={[
-        {
-          id: "items",
-          label: "Equipamentos",
-          count: inventory.length,
-          content: (
             <div className="space-y-3">
               {arsenal}{" "}
               <section className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
@@ -3262,7 +3276,7 @@ function InventoryAndNotesTab({
                     {nightItems.length}/3 espaços pessoais
                   </span>
                 </div>
-                <div className="grid gap-2.5 md:grid-cols-3">
+                <div className="grid gap-2.5">
                   {NIGHT_CARRY_CATEGORIES.map((slot) => {
                     const matched = inventory.find((item) => item.category === slot.key);
                     return (
@@ -3462,12 +3476,15 @@ function InventoryAndNotesTab({
                 ) : null}
               </div>
             </div>
-          ),
-        },
-        {
-          id: "notes",
-          label: "Anotações",
-          content: (
+  );
+}
+
+function Journal({ personalNotes, canEdit, onNotesChange }: {
+  personalNotes: string;
+  canEdit: boolean;
+  onNotesChange: (notes: string) => void;
+}) {
+  return (
             <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
               <div className="flex items-center gap-2">
                 <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
@@ -3496,10 +3513,6 @@ function InventoryAndNotesTab({
                 </p>
               )}
             </div>
-          ),
-        },
-      ]}
-    />
   );
 }
 

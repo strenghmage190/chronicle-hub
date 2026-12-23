@@ -8,3 +8,11 @@ it("restaura o mural e recupera blocos ausentes sem repetir", () => {
   expect(moveBlock(layout.order, 0, -1)).toEqual(layout.order);
   expect(moveBlock(layout.order, 0, 1)[0]).toBe(1);
 });
+
+it("abre colunas por padrão e conserva o mural ao sair do modo abas", () => {
+  expect(readLayout(null).tabs).toBeUndefined();
+  const previous = readLayout('{"tabs":true,"order":[5,1],"folded":[1]}');
+  expect(previous.tabs).toBe(true);
+  const columns = readLayout(JSON.stringify({ ...previous, tabs: undefined }));
+  expect(columns).toEqual({ ...previous, tabs: undefined });
+});
