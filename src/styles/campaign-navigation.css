@@ -74,7 +74,7 @@
     --nav-mark: #70d8e5;
     --nav-fill: #17434c;
     --nav-on: #d6fbff;
-    --nav-face: var(--font-space-grotesk), sans-serif;
+    --nav-face: var(--font-space-grotesk, system-ui), sans-serif;
     --nav-cut: polygon(0 0,70% 0,calc(70% + 6px) 4px,100% 4px,100% 100%,0 100%);
     --nav-radius: 2px;
     --nav-enter: nav-file;
@@ -94,6 +94,11 @@
 }
 
 .nav-glyph, .nav-seal { flex: none; pointer-events: none; }
+/* The field scenery is fixed at z-index 1, behind all three campaign bars. */
+[data-assim-shell] > main:has(> .assim-sheet) > :is(.workspace, .vvd-audio-bar, [data-live-bar]) {
+  position: relative;
+  z-index: 2;
+}
 .workspace {
   height: 39px;
   flex: none;
@@ -204,6 +209,7 @@
   & [data-shell-bottom] .nav-glyph { width: 16px; height: 16px; }
   & [data-shell-menu] .nav-glyph { pointer-events: none; }
   & .nav-hint {
+    @media (width < 48rem) { display: none; }
     position: fixed;
     z-index: var(--z-popover);
     pointer-events: none;
@@ -305,6 +311,7 @@ body:has([data-campaign-shell][data-system="vampiro-v20"]) [data-notice] {
   }
 }
 
+@keyframes nav-page { from { opacity: .74; } }
 @keyframes nav-slide { from { transform: translateX(-4px); opacity: .55; } }
 @keyframes nav-stamp {
   from { transform: scale(1.13) rotate(-7deg); opacity: .4; }
@@ -328,6 +335,15 @@ body:has([data-campaign-shell][data-system="vampiro-v20"]) [data-notice] {
       --nav-time: 0s;
       --nav-quick: 0s;
     }
+    & > main > :is(.session-dashboard, .edition-sheet, .ez-sheet, .beyonders-sheet, .night-archive, .infectados, .br-wall) {
+      animation: nav-page var(--nav-quick) ease-out;
+    }
+    & .workspace-tab[data-current]::before {
+      animation: var(--nav-enter) var(--nav-time) var(--nav-ease);
+    }
+    &[data-system="beyonders"] .workspace-tab[data-current]::before {
+      animation-name: nav-inscribe;
+    }
     & :is(.workspace-tab, .workspace-split, .workspace-tab button, .nav-glyph, .rpg-modal-close) {
       transition: transform var(--nav-quick) var(--nav-ease), opacity var(--nav-quick) ease-out, color var(--nav-quick) ease-out;
     }
@@ -342,7 +358,7 @@ body:has([data-campaign-shell][data-system="vampiro-v20"]) [data-notice] {
       stroke-dasharray: 80;
       animation: nav-trace var(--nav-time) ease-out;
     }
-    & .nav-hint:not([hidden]), & [data-section-loading], & .rpg-modal-head > h2,
+    & .nav-hint:not([hidden]), & [data-section-loading], & .rpg-modal-head h2,
     & :is(.sheet-index, [data-sheet-tabs], [data-shield-tabs], .ws-segments, .beyonders-tabs > nav, .vvd-tab-list,
       .ns-tabs, .nb-tabs, .nv-index, .af-nav, .ez-tabs, .ez-local-tabs)
       > button:is([aria-pressed="true"],[aria-current="page"],[aria-selected="true"]) {

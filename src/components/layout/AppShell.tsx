@@ -130,6 +130,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     if (hint.current) hint.current.hidden = true;
   }
   const [sidebarCollapsed, setSidebarCollapsed] = useState(isCharacterSheetRoute);
+  useEffect(hideHint, [pathname]);
 
   useEffect(() => {
     setSidebarCollapsed(isCharacterSheetRoute);
@@ -655,6 +656,8 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         wallpaperBlur={effectiveWallpaperBlur}
       />
 
+      {/* Outside the sticky sidebar so the sheet cannot cover the hint. */}
+      {sidebarCollapsed && <span aria-hidden ref={hint} hidden className="nav-hint no-print" />}
       {/* Desktop Sidebar */}
       <aside data-shell-menu
         className={cn(
@@ -666,7 +669,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       >
         {sidebarCollapsed ? (
           <div className="flex h-full flex-col items-center justify-between py-3 [&>button]:shrink-0">
-            <span aria-hidden ref={hint} hidden className="nav-hint" />
             <div onPointerOver={event => showHint(event.target)} onPointerOut={hideHint}
               onFocus={event => showHint(event.target)} onBlur={hideHint} onScroll={hideHint}
               onKeyDown={event => { if (event.key === "Escape") hideHint(); }}

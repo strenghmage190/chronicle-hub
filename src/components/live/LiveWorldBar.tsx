@@ -156,7 +156,7 @@ export function LiveWorldBar({
 
   return (
     <>
-      <div className="no-print relative z-[var(--z-base)] flex shrink-0 flex-wrap items-center justify-end gap-1 border-b border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 sm:gap-2 sm:px-3">
+      <div data-live-bar className="no-print relative z-[var(--z-base)] flex shrink-0 flex-wrap items-center justify-end gap-1 border-b border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 sm:gap-2 sm:px-3">
         {clock ? (
           <div
             className="pointer-events-auto flex items-center gap-2 rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px]"
