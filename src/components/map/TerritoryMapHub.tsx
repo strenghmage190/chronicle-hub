@@ -171,6 +171,7 @@ import { refugeSheetId } from "@/lib/map/refugeMap";
 import { HexInspectorPanel } from "./HexInspectorPanel";
 import type { MapFocusTarget, MapPlacingMode, MapViewportSnapshot } from "./LeafletMapCanvas";
 import { PlayerMapToolbar } from "./PlayerMapToolbar";
+import { tablePins } from "./tablePins";
 import { MasterMapWorkspace } from "./MasterMapWorkspace";
 import { QuickExpeditionModal } from "./QuickExpeditionModal";
 import { RefugeResourceRadar } from "./RefugeResourceRadar";
@@ -210,15 +211,7 @@ function TableMap({ cid, mapId, pins, close }: {
       node.close();
     };
   }, [cid, mapId]);
-  const visible = useMemo(() => {
-    if (!config || !fog) return [];
-    return pins.filter(pin =>
-      pin.campaignId === cid && normalizeMapId(pin.mapId) === mapId &&
-      pin.isVisible && !pin.isSecret && pin.visibilityMode !== "hidden" &&
-      !config.hiddenLayers?.includes(normalizeMapLayer(pin.layer, "general")) &&
-      (pin.visibilityMode === "always_visible" || !fog.enabled ||
-        isPointRevealedByFog(pin.lat, pin.lng, fog, mapId === "player_map" || config.mode === "image")));
-  }, [cid, config, fog, pins, mapId]);
+  const visible = useMemo(() => tablePins(pins, cid, mapId, config, fog), [cid, config, fog, pins, mapId]);
   return <dialog ref={dialog} className="ns-presentation" aria-label="Mapa para a mesa"
     onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => event.stopPropagation()}>
     {error ? <p role="alert">{error}</p> : !config || !fog ? <p role="status">Abrindo mapa…</p> :

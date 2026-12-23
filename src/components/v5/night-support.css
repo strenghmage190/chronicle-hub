@@ -431,7 +431,7 @@
   .night-shield .ns-desk > aside .ns-tabs { margin-bottom: 5px; }
 }
 @media (pointer:coarse),(max-width:767px) {
-  :is(.night-archive,.night-shield,.night-map) :is(button,summary,input,.ns-member-tools a) { min-height: 44px !important; min-width: 44px; }
+  :is(.night-archive,.night-shield,.night-map) :is(button,summary,input,.ns-member-tools a) { min-height: 44px; min-width: 44px; }
   .night-shield .ns-alert [role=group] { flex-basis: 100%; grid-template-columns: repeat(5,1fr); }
   .night-shield .ns-controls h1 { flex-grow: 1; }
   .ns-tests .ns-attributes { grid-template-columns: repeat(auto-fit,minmax(min(115px,100%),1fr)); }
@@ -449,7 +449,7 @@
 .ns-wound { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
 .ns-wound button { padding: 6px; color: #e2bf83; }
 .night-shield .ns-clock input::-webkit-calendar-picker-indicator { width: 10px; padding: 0; }
-.night-shield .ns-controls button[aria-pressed=true] { background: #14211d; color: #c5dbbb; border-color: #45634d; }
+.night-shield .ns-preparation button[aria-pressed=true] { background: #14211d; color: #c5dbbb; border-color: #45634d; }
 .night-shield > header { background: linear-gradient(105deg,#150e12fa,#100b12ed),url("/images/v5/scenes/blood-web-map.webp") center/cover; }
 @media (max-width:767px) {
   .night-shield .ns-clock { padding: 0; }
@@ -481,4 +481,22 @@
   .ns-web .ns-node { transition: transform .21s ease-out, opacity .15s ease; }
   .ns-web polyline[data-lit=true] { animation: ns-thread .35s ease-out; }
   @keyframes ns-thread { from { stroke-dasharray: 1 9; stroke-dashoffset: 24; } to { stroke-dasharray: 10 0; stroke-dashoffset: 0; } }
+}
+.night-shield .ns-fold { display: none; }
+.night-shield .ns-preparation { margin: 6px 0 12px; }
+.night-shield .ns-alert [role=group] button { border: none; }
+@media (max-width:1023px) {
+  .night-shield .ns-fold { display: block; width: 100%; text-align: left; color: #e3ba7a; font: 15px var(--night-label); min-height: 44px; }
+  .night-shield .ns-alert[data-open=false] > :is(.nb-tools,.mt-2),
+  .night-shield .ns-desk > aside[data-open=false] > :not(.ns-fold),
+  .night-shield .ns-alert .nb-tools > :is(strong,span) { display: none; }
+  .night-shield .ns-desk > aside { padding-block: 0; }
+  .night-shield .ns-desk > aside[data-open=true] { padding-bottom: 10px; }
+  .night-shield .ns-controls .night-safety { flex: 1; }
+  .night-shield .ns-controls .night-safety button { flex: 1; }
+  .night-shield .ns-controls h1 { font-size: 19px; }
+  .night-shield .ns-controls .ns-clock { margin-left: auto; }
+}
+@media (pointer:coarse),(max-width:767px) {
+  .night-shield .nb-tools > button,.night-shield .ns-member-tools > :is(a,button),.night-shield .ns-alert [role=group] button { min-height: 44px; }
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { safeUuid } from "@/lib/utils";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { VampModal } from "../character/wizard/V5Poster";
@@ -32,12 +32,24 @@ export function NightMap({
   children: ReactNode;
 }) {
   const [highlight, setHighlight] = useState("");
-  const [scale, setScale] = useState(1);
+  const [customScale, setScale] = useState<number>();
+  const [fit, setFit] = useState(1);
+  const viewport = useRef<HTMLDivElement>(null);
+  const scale = customScale ?? fit;
   const [tree, legacy] = useState(false);
   const [draft, change] = useState<Edge>();
   const [error, fail] = useState("");
   const [busy, lock] = useState(false);
   const { points, width, height } = positions(members.length);
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element || tree) return;
+    const observer = new ResizeObserver(() => {
+      setFit(Math.min(1, Math.max(.5, Math.floor(element.clientWidth / width * 4) / 4)));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [tree, width, members.length]);
   const find = (id: string) => members.findIndex((m) => m.id === id);
   const title = (id: string) => {
     const m = members[find(id)];
@@ -116,10 +128,10 @@ export function NightMap({
                 <span key={label} data-kind={threadStyle(label)}>{label}</span>)}</div>
             </details>
             <button type="button" disabled={scale <= .5} aria-label="Diminuir teia" onClick={() => setScale(scale - .25)}>−</button>
-            <button type="button" aria-label="Restaurar escala" onClick={() => setScale(1)}>{scale * 100}%</button>
+            <button type="button" aria-label="Restaurar escala" onClick={() => setScale(undefined)}>{scale * 100}%</button>
             <button type="button" disabled={scale >= 1.5} aria-label="Aumentar teia" onClick={() => setScale(scale + .25)}>+</button>
           </div>
-          <div className="ns-scroll" tabIndex={0} onMouseLeave={() => setHighlight("")}>
+          <div ref={viewport} className="ns-scroll" tabIndex={0} onMouseLeave={() => setHighlight("")}>
             <div className="ns-web" style={{ width, height, zoom: scale }}>
               <svg width={width} height={height} aria-hidden>
                 <defs>

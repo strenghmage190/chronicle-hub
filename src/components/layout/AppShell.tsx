@@ -381,6 +381,14 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel]);
 
   const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
+  const [motionOff, setMotionOff] = useState(false);
+  useEffect(() => {
+    if (!night) return;
+    const sync = (event: Event) => setMotionOff(!(event as CustomEvent<boolean>).detail);
+    try { setMotionOff(localStorage.getItem("v5-beast-effects") === "off"); } catch {}
+    window.addEventListener("v5-street", sync);
+    return () => window.removeEventListener("v5-street", sync);
+  }, [night]);
   const shortcuts = useNightLinks(
     night ? JSON.stringify([campaign.id, member.uid, isStoryteller]) : "",
     pathname,
@@ -676,6 +684,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       data-system={resolveHubSystemSkin(campaign.system)}
       data-campaign-shell=""
       data-night-shell={night || undefined}
+      data-night-still={night && motionOff || undefined}
       data-assim-shell={campaign.system === "assimilacao" || undefined}
       data-etmos-shell={campaign.system === "etmos" || undefined}
       data-creating={creating || undefined}

@@ -232,3 +232,7 @@ dialog.ns-presentation {
   [data-night-map] .ns-map-bar > .map-floating-panel > div.absolute { top: 100%; left: 0; max-height: 45dvh; overflow: auto; }
   .ns-present-tools span { display: none; }
 }
+:is([data-night-still],[data-fx="off"]) :is(.night-map,.night-hub,.night-archive,.ns-catalogue,[data-night-wiki],[data-shell-links],.night-shield) :is(a,button,svg,img,polyline,span,p,[role=status]) {
+  transition: none !important;
+  animation: none !important;
+}

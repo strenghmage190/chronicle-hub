@@ -15,6 +15,7 @@ export function MasqueradeTension({
   uid: string;
   characters: { id: string; name: string }[];
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [points, setPoints] = useState(0);
   const [last, setLast] = useState("");
   const [open, setOpen] = useState(false);
@@ -69,13 +70,16 @@ export function MasqueradeTension({
     "Expurgo da SI!",
   ][Math.ceil(points / 2)];
   return (
-    <section className="ns-alert">
+    <section className="ns-alert" data-open={expanded}>
+      <button type="button" className="ns-fold" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        Máscara · {points}/10 · {stage} {expanded ? "▴" : "▾"}
+      </button>
       <div className="nb-tools">
         <strong>SI / Máscara · {points}/10</strong>
         <div role="group" aria-label="Nível da Segunda Inquisição">
           {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
             <button key={n} disabled={busy} type="button"
-              aria-label={`Definir tensão em ${points === n ? n - 1 : n} de 10`}
+              aria-label={`Tensão ${n} de 10 · definir em ${points === n ? n - 1 : n}`}
               aria-pressed={points >= n}
               onClick={() => adjust((points === n ? n - 1 : n) - points)}>
               <span aria-hidden="true"/>

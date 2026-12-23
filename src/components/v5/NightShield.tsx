@@ -145,6 +145,7 @@ export default function NightShield({
   const active = npcs.filter((n) => scene?.entries.some((e) => e.npcId === n.id));
   const [tab, choose] = useState(0),
     [side, panel] = useState(0);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [clock, time] = useState<CampaignWorldClock | null>();
   const [draft, edit] = useState<string>();
   const [live, toggle] = useState(true);
@@ -198,6 +199,7 @@ export default function NightShield({
     });
     write((prev) => (prev === manual ? undefined : prev));
     panel(2);
+    setSupportOpen(true);
   }
   return (
     <div className="night-shield" data-street={live ? "on" : "off"}>
@@ -225,6 +227,16 @@ export default function NightShield({
               Acertar relógio
             </button>
           )}
+          <button onClick={() => requestDiceRoll({ label: "Mesa" })} className="ns-roll"><Dices size={17}/>Dados V5</button>
+          <SafetyControls />
+        </div>
+        <MasqueradeTension campaignId={cid} characters={characters} uid={member.uid} />
+        {error && <p role="alert">{error}</p>}
+        {report && <p role="status">{report}</p>}
+      </header>
+      <details className="ns-toolbox">
+        <summary><Wrench size={15}/> Ferramentas da mesa</summary>
+        <div className="nb-tools ns-preparation">
           <button
             disabled={busy || !characters.length}
             onClick={() =>
@@ -240,7 +252,6 @@ export default function NightShield({
           >
             <Moon size={16}/>Despertar coterie
           </button>
-          <button onClick={() => requestDiceRoll({ label: "Mesa" })} className="ns-roll"><Dices size={17}/>Dados V5</button>
           <button
             aria-pressed={live}
             onClick={() => {
@@ -253,14 +264,7 @@ export default function NightShield({
           >
             <Radio size={15}/>Rua Viva
           </button>
-          <SafetyControls />
         </div>
-        <MasqueradeTension campaignId={cid} characters={characters} uid={member.uid} />
-        {error && <p role="alert">{error}</p>}
-        {report && <p role="status">{report}</p>}
-      </header>
-      <details className="ns-toolbox">
-        <summary><Wrench size={15}/> Ferramentas da mesa</summary>
         {actions}
         <details><summary>Gerador de cenas</summary>{generator}</details>
       </details>
@@ -358,7 +362,10 @@ export default function NightShield({
             </>
           )}
         </main>
-        <aside>
+        <aside data-open={supportOpen}>
+          <button type="button" className="ns-fold" aria-expanded={supportOpen} onClick={() => setSupportOpen(!supportOpen)}>
+            Apoio do Mestre · {unread ? `${unread} bilhete(s)` : "Rolagens e notas"} {supportOpen ? "▴" : "▾"}
+          </button>
           <nav className="nb-tools ns-tabs" aria-label="Apoio do Mestre">
             {["Rolagens", "Cola V5", manual === undefined ? "Notas" : "Notas •", unread ? "Bilhetes (" + unread + ")" : "Bilhetes"].map((t, i) => (
               <button key={i} aria-pressed={side === i} onClick={() => panel(i)}>
