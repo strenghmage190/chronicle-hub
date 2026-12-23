@@ -18,6 +18,7 @@ const RichWikiEditor = dynamic(() => import("./RichWikiEditor").then(m => m.Rich
 
 export function WorldNarrative({
   article,
+  createNpc,
   kind,
   edit,
   gm,
@@ -28,6 +29,7 @@ export function WorldNarrative({
   latestPublishedSession = 0,
   screenShareMode = false,
 }: {
+  createNpc?: (name:string)=>Promise<string|null>;
   article: Article;
   kind: Kind;
   edit: boolean;
@@ -111,7 +113,7 @@ export function WorldNarrative({
     if (!text && !edit) return null;
     if (edit && i && !text && !expanded.includes(key) && !preset?.sections.includes(key)) return <button type="button" key={key} className="studio-add" onClick={()=>setExpanded(v=>[...v,key])}>+ Adicionar seção · {label}</button>;
     return <section key={key}><h3 className="studio-heading">{label}</h3>
-      {edit ? <RichWikiEditor value={rawText} onChange={v=>change({[key]:v})} targets={targets} system={system} maxLength={maxLength} placeholder={placeholder} /> :
+      {edit ? <RichWikiEditor createNpc={createNpc} value={rawText} onChange={v=>change({[key]:v})} targets={targets} system={system} maxLength={maxLength} placeholder={placeholder} /> :
         <MentionText text={text} targets={targets} onSpotlightImage={spotlight} latestPublishedSession={latestPublishedSession} isStoryteller={gm} screenShareMode={screenShareMode} />}
     </section>;
   })}

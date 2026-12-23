@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  mentionToken,
+  stabilizeMentions,
+  mentionDraft,
+  mentionHints,
+  mentionExcerpt,
+  mentionSearch,
+  buildCampaignMentionTargets,
   extractMentionedTargets,
   parseMentionSegments,
   type WikiMentionTarget,
@@ -68,15 +75,6 @@ describe("Wiki @mentions Parser", () => {
     ]);
   });
 });
-
-import {
-  mentionToken,
-  mentionDraft,
-  mentionHints,
-  mentionExcerpt,
-  mentionSearch,
-  buildCampaignMentionTargets,
-} from "./mentions";
 
 it("mantém o vínculo por ID quando o nome muda, inclusive com homônimos e edições ao redor", () => {
   const raw = mentionToken(TARGETS[0]);
@@ -150,4 +148,38 @@ it("só usa tags com @ como apelidos e omite blocos reservados na prévia", () =
   );
   expect(t.aliases).toEqual(["Largo"]);
   expect(t.description).toBe("Fonte");
+});
+
+it("converte só menções inequívocas, preservando IDs ausentes e endereços", () => {
+  const text = "E-mail a@Marcus.com. @Marcus Vane viu @{npc:oculto} e @Alguém.";
+  expect(stabilizeMentions(text, TARGETS)).toBe(
+    "E-mail a@Marcus.com. @{npc:npc-2} viu @{npc:oculto} e @Alguém.",
+  );
+  expect(
+    stabilizeMentions("@Marcus", [...TARGETS, { ...TARGETS[0], id: "outro" }]),
+  ).toBe("@Marcus");
+});
+
+it("descarta alvos atrasados de outra campanha", () => {
+  expect(
+    buildCampaignMentionTargets(
+      "B",
+      [],
+      [],
+      [
+        {
+          id: "a",
+          campaignId: "A",
+          name: "Praça",
+          imageUrl: null,
+          district: "Centro",
+          factionId: null,
+          controllerNpcId: null,
+          rules: "",
+          isVisible: true,
+          description: "Campanha anterior",
+        },
+      ],
+    ),
+  ).toEqual([]);
 });

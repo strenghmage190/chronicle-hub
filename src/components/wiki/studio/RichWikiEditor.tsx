@@ -23,6 +23,7 @@ import {
 import type { WikiMentionTarget } from "@/lib/wiki/mentions";
 
 interface RichWikiEditorProps {
+  createNpc?: (name:string)=>Promise<string|null>;
   value: string;
   onChange: (next: string) => void;
   targets: WikiMentionTarget[];
@@ -35,6 +36,7 @@ interface RichWikiEditorProps {
 
 export function RichWikiEditor({
   value,
+  createNpc,
   onChange,
   targets,
   system,
@@ -242,6 +244,7 @@ export function RichWikiEditor({
       />
 
       <MentionTextarea
+        createNpc={createNpc}
         value={value}
         onChange={handleTextChange}
         targets={targets}

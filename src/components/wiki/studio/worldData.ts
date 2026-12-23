@@ -6,7 +6,7 @@ import { subscribeCampaignSessions } from "@/lib/firebase/diary";
 import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
 import { subscribeTimelineEvents } from "@/lib/firebase/timeline";
 import type { CampaignFaction, CampaignLocation, CampaignMapPin, CampaignMapZone, DiscoveredDocument, FamilyTreeRecord, NpcComposite, NpcEnemyStatblock, SessionEntry, TimelineEvent } from "@/lib/v5/types";
-import { buildCampaignMentionTargets, extractMentionedTargets } from "@/lib/wiki/mentions";
+import { buildCampaignMentionTargets, mentionExcerpt } from "@/lib/wiki/mentions";
 
 export type Kind = "npc" | "location" | "faction";
 export type Article = { id: string; name: string } & Partial<CreateNpcInput & CampaignFaction & CampaignLocation>;
@@ -95,8 +95,9 @@ export function backlinks(world: WorldData, campaign: string, kind: Kind, id: st
   ];
   for (const s of sources) {
     if (kind === s.kind && id === s.id) continue;
-    if (extractMentionedTargets(s.text, world.targets).some(t => t.type === kind && t.id === id)) {
-      result.push({ ...s, id: `${s.kind}-${s.id}`, href: `${base}/${s.route}?selected=${encodeURIComponent(s.id)}` });
+    const excerpt = mentionExcerpt(s.text, world.targets, {type:kind,id});
+    if (excerpt) {
+      result.push({ label:s.label, kindLabel:s.kindLabel, excerpt, id: `${s.kind}-${s.id}`, href: `${base}/${s.route}?selected=${encodeURIComponent(s.id)}` });
     }
   }
   return result;

@@ -10,13 +10,14 @@ export interface WikiMentionTarget {
   name: string;
   subtitle?: string;
   aliases?: string[];
+  published?: boolean;
   image?: string | null;
   description?: string;
   href: string;
 }
 
 export type MentionSegment =
-  | { kind: "text"; value: string }
+  | { kind: "text"; value: string; raw?: string }
   | { kind: "mention"; target: WikiMentionTarget; raw: string };
 
 interface PreparedTarget {
@@ -62,10 +63,12 @@ export function buildCampaignMentionTargets(
   const list: WikiMentionTarget[] = [];
 
   for (const n of npcs) {
+    if (n.campaignId !== campaignId) continue;
     list.push({
       id: n.id,
       type: "npc",
       name: n.name,
+      published: n.visibilityState === "revealed",
       aliases: aliasesFromTags(n.details?.tags),
       image: n.avatarUrl,
       description: preview(n.details?.publicBio),
@@ -75,10 +78,12 @@ export function buildCampaignMentionTargets(
   }
 
   for (const f of factions) {
+    if (f.campaignId !== campaignId) continue;
     list.push({
       id: f.id,
       type: "faction",
       name: f.name,
+      published: f.isVisible,
       aliases: aliasesFromTags(f.tags),
       image: f.crestUrl,
       description: preview(f.philosophy),
@@ -88,10 +93,12 @@ export function buildCampaignMentionTargets(
   }
 
   for (const l of locations) {
+    if (l.campaignId !== campaignId) continue;
     list.push({
       id: l.id,
       type: "location",
       name: l.name,
+      published: l.isVisible,
       aliases: aliasesFromTags(l.tags),
       image: l.imageUrl,
       description: preview(l.description),
@@ -146,12 +153,16 @@ export function parseMentionSegments(
       segments.push(
         target
           ? { kind: "mention", target, raw: token }
-          : { kind: "text", value: unavailable },
+          : { kind: "text", value: unavailable, raw: token },
       );
       cursor = plainStart = atIndex + token.length;
       continue;
     }
 
+    if (atIndex && /[\p{L}\p{N}._%+-]/u.test(text[atIndex - 1])) {
+      cursor = atIndex + 1;
+      continue;
+    }
     for (const candidate of cleanTargets) {
       const afterAt = atIndex + 1;
       if (lowerText.startsWith(candidate.lowerName, afterAt)) {
@@ -190,6 +201,16 @@ export function parseMentionSegments(
   }
 
   return segments;
+}
+
+export function stabilizeMentions(text: string, targets: WikiMentionTarget[]) {
+  return parseMentionSegments(text, targets)
+    .map((segment) =>
+      segment.kind === "mention"
+        ? mentionToken(segment.target)
+        : (segment.raw ?? segment.value),
+    )
+    .join("");
 }
 
 export function extractMentionedTargets(

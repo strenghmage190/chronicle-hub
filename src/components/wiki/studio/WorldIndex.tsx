@@ -1,3 +1,4 @@
+import { wikiSearchKey } from "@/lib/wiki/mentions";
 import { useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Building, Castle, ChevronDown, ChevronRight, DoorOpen, Flag, Globe, Map, MapPin, Plus, Search, X } from "lucide-react";
@@ -28,7 +29,7 @@ export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = fals
   const [fog, setFog] = useState("");
   const [faction, setFaction] = useState("");
   const [collapsed, setCollapsed] = useState<string[]>([]);
-  const query = search.trim().toLocaleLowerCase();
+  const query = wikiSearchKey(search.trim());
   const memberCount = (id: string) => world.npcs.filter(n => n.details?.factionId === id || n.details?.secondaryFactionIds?.includes(id)).length;
   const row = (a: Article, prefix?: ReactNode, path?: string) => {
     const picture = a.avatarUrl || a.crestUrl || a.imageUrl;
@@ -112,7 +113,7 @@ export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = fals
     </div>;
   };
   const rows: Article[] = world.articles[kind];
-  const filtered = rows.filter(a => [a.name, a.roleTitle, a.affiliation, a.district, ...(a.tags ?? [])].join(" ").toLowerCase().includes(query) &&
+  const filtered = rows.filter(a => wikiSearchKey([a.name, a.roleTitle, a.affiliation, a.district, ...(a.tags ?? [])].join(" ")).includes(query) &&
     (!relation || a.relationship === relation) && (!status || a.status === status) && (!fog || a.visibilityState === fog) && (!faction || a.factionId === faction || a.secondaryFactionIds?.includes(faction)));
   function closeSearch() {
     setSearchOpen(false);
