@@ -15,6 +15,7 @@ import {
   Check,
   Flame,
   Loader2,
+  Pencil,
   Lock,
   Plus,
   Printer,
@@ -309,7 +310,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         <div className="no-print flex w-full items-center justify-between gap-3 sm:w-auto">
           <Link
             href={`/c/${campaign.id}/characters`}
-            className="no-print inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="no-print inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ArrowLeft className="h-4 w-4" /> Fichas
           </Link>
@@ -317,7 +318,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         </div>
 
         <div className="no-print flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
-          <Arsenal characterId={characterId} canEdit={canEdit} />
+          <Arsenal compact characterId={characterId} canEdit={canEdit} />
           <SheetReferenceCatalog
             system="generic"
             entries={[
@@ -390,10 +391,10 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           <button
             type="button"
             onClick={() => window.print()}
-            className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
+            className="sheet-tool" aria-label="Imprimir PDF"
             title="Imprimir ou salvar ficha como PDF"
           >
-            <Printer className="h-3.5 w-3.5" /> PDF
+            <Printer size={19} aria-hidden />
           </button>
           {configuring && isStoryteller ? (
             <button
@@ -408,10 +409,11 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           {canEdit && (
             <button
               type="button"
-              className="btn-ghost-glass min-h-11 px-3 text-sm"
+              className="btn-accent inline-flex min-h-11 items-center gap-2 px-3 text-sm"
               aria-pressed={configuring}
               onClick={() => setEditing(!editing)}
             >
+              {configuring ? <Check size={16} aria-hidden /> : <Pencil size={16} aria-hidden />}
               {configuring ? "Concluir" : "Editar ficha"}
             </button>
           )}

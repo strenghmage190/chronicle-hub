@@ -199,6 +199,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+.ez-sheet .ez-field-tools > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 6px;
+  & svg { flex: none; }
+  &:last-child { grid-column: 1 / -1; }
+}
 .ez-pair > details {
   min-width: 0;
   background: #0002;
@@ -651,7 +660,14 @@
       translate: 1px 2px;
     }
   }
-  & > div:last-child button {
+  & > .sheet-tools button.sheet-tool {
+    color: var(--zine-paper);
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    &:is(:hover, :focus-visible) { background: var(--zine-key); color: var(--zine-ink); }
+  }
+  & > div:last-child button:not(.sheet-tool) {
     background: var(--zine-paper);
     color: var(--zine-ink);
     box-shadow:

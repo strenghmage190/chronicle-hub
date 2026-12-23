@@ -1,7 +1,7 @@
 "use client";
 import { SheetVisibility } from "./SheetVisibility";
 
-import { ArrowLeft, BookOpen, Dices, GitBranch, Printer } from "lucide-react";
+import { ArrowLeft, BookOpen, Dices, GitBranch, PersonStanding, Printer, Swords } from "lucide-react";
 import Link from "next/link";
 import { useSheetTab } from "./SheetTabs";
 import { type ReactNode } from "react";
@@ -29,6 +29,7 @@ interface SheetCockpitLayoutProps {
   rightColumn: ReactNode;
   board?: ReactNode;
   treeLabel?: string;
+  bodyMap?: boolean;
   toolbar?: ReactNode;
   mobileContent?: ReactNode;
   lockDesktopViewport?: boolean;
@@ -59,6 +60,7 @@ export function SheetCockpitLayout({
   centerColumn,
   rightColumn,
   board,
+  bodyMap = false,
   treeLabel = "Relações da campanha",
   toolbar,
   mobileContent,
@@ -78,6 +80,8 @@ export function SheetCockpitLayout({
     skills: mobileLabels?.skills ?? "Perícias",
   };
 
+  const TreeIcon = bodyMap ? PersonStanding : GitBranch;
+
   return (
     <div
       className={cn(
@@ -85,12 +89,11 @@ export function SheetCockpitLayout({
         lockDesktopViewport && "lg:h-full lg:max-h-dvh lg:overflow-hidden lg:pb-3",
       )}
     >
-      {/* Topbar única de 48px */}
       <header className="no-print sticky top-0 z-[var(--z-sticky)] flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/98 px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={backHref}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{backLabel}</span>
@@ -121,37 +124,46 @@ export function SheetCockpitLayout({
           {headerStatus}
         </div>
 
-        <div className={cn("flex flex-wrap items-center gap-1.5", mobileContent && "hidden lg:flex")}>
+        <div role="group" aria-label="Ferramentas da ficha" className={cn("sheet-tools flex flex-wrap items-center gap-1", mobileContent && "hidden lg:flex")}>
           {onOpenTree ? (
             <button
               type="button"
-              aria-label={treeLabel}
+              aria-label={treeLabel} title={treeLabel}
               onClick={onOpenTree}
-              className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+              className="sheet-tool"
             >
-              <GitBranch className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{treeLabel}</span>
+              <TreeIcon size={19} aria-hidden />
             </button>
           ) : null}
 
           {arsenalAction}
           {weaponsHref && (
             <Link
-              className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
-              href={weaponsHref}
+              className="sheet-tool"
+              href={weaponsHref} title="Armas" aria-label="Armas"
             >
-              Armas
+              <Swords size={19} aria-hidden />
             </Link>
           )}
           {onOpenCompendium ? (
             <button
               type="button"
               onClick={onOpenCompendium}
-              aria-label="Compêndio"
-              className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+              aria-label="Compêndio" title="Compêndio"
+              className="sheet-tool"
             >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Compêndio</span>
+              <BookOpen size={19} aria-hidden />
+            </button>
+          ) : null}
+
+          {onPrint ? (
+            <button
+              type="button"
+              onClick={onPrint}
+              aria-label="Imprimir PDF" title="Imprimir ou salvar PDF"
+              className="sheet-tool"
+            >
+              <Printer size={19} aria-hidden />
             </button>
           ) : null}
 
@@ -159,24 +171,12 @@ export function SheetCockpitLayout({
             <button
               type="button"
               onClick={onOpenDice}
-              className="btn-accent inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
             >
               <Dices className="h-3.5 w-3.5" />
               <span>Dados</span>
             </button>
           )}
-
-          {onPrint ? (
-            <button
-              type="button"
-              onClick={onPrint}
-              aria-label="Imprimir PDF"
-              className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">PDF</span>
-            </button>
-          ) : null}
         </div>
       </header>
 

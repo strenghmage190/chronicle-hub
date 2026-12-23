@@ -132,11 +132,11 @@ const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
 import { BeyondersWorkshop } from "../../../../src/features/crafting/components/BeyondersWorkshop";
 import type { SheetProps } from "../../../../contract";
 
-const groups: { label: string; keys: TabKey[] }[] = [
-  { label: "Combate", keys: ["combate", "recursos"] },
-  { label: "Sobrenatural", keys: ["beyonder", "magia", "sefirah", "sombras"] },
-  { label: "Personagem", keys: ["historico", "antecedentes", "ancoras"] },
-  { label: "Recursos", keys: ["inventario", "linguas"] },
+const groups: { label: string; keys: TabKey[]; icon: typeof Swords }[] = [
+  { label: "Combate", icon: Swords, keys: ["combate", "recursos"] },
+  { label: "Sobrenatural", icon: Wand2, keys: ["beyonder", "magia", "sefirah", "sombras"] },
+  { label: "Personagem", icon: Users, keys: ["historico", "antecedentes", "ancoras"] },
+  { label: "Recursos", icon: Package, keys: ["inventario", "linguas"] },
 ];
 
 function SheetTabs({ activeTabs, renderTabContent, active, select }: {
@@ -156,10 +156,10 @@ function SheetTabs({ activeTabs, renderTabContent, active, select }: {
       <nav className="no-print hidden lg:grid lg:grid-cols-4 gap-1 bg-black/30 p-1" aria-label="Grupos da ficha">
         {groups.map(group => (
           <button key={group.label} type="button" aria-pressed={current === group}
-            className={`min-h-11 rounded-lg px-1 text-xs font-semibold ${current === group
+            className={`flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold ${current === group
               ? "bg-amber-400/15 text-amber-200" : "text-zinc-300 hover:bg-white/5"}`}
             onClick={() => { if (current !== group) select(group.keys[0]); }}>
-            {group.label}
+            <group.icon size={17} aria-hidden />{group.label}
           </button>
         ))}
       </nav>
@@ -1704,8 +1704,8 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
       <header className="no-print sticky top-0 z-50 backdrop-blur-xl bg-zinc-950/80 border-b border-zinc-800/60">
         <div className="max-w-[1600px] mx-auto px-3 min-h-12 flex flex-wrap gap-2 items-center justify-between">
           <button
-            aria-label="Voltar" onClick={goBackToAgents}
-            className="flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-300 transition-colors"
+            aria-label="Voltar" title="Voltar às fichas" onClick={goBackToAgents}
+            className="flex min-h-11 min-w-11 items-center gap-2 text-sm text-zinc-300 hover:text-zinc-100 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Voltar</span>
@@ -1713,19 +1713,19 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
           <div className="flex items-center gap-1.5">
             {saveStatus === 'saving' && (
               <><div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-              <span className="text-xs text-zinc-500">Salvando...</span></>
+              <span className="text-xs text-zinc-400">Salvando...</span></>
             )}
             {saveStatus === 'saved' && (
               <><div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span className="text-xs text-zinc-500">Salvo</span></>
+              <span className="text-xs text-zinc-400">Salvo</span></>
             )}
             {saveStatus === 'error' && (
               <><div className="w-1.5 h-1.5 rounded-full bg-red-500" />
-              <span className="text-xs text-zinc-500">Erro ao salvar</span></>
+              <span className="text-xs text-zinc-400">Erro ao salvar</span></>
             )}
             {saveStatus === 'idle' && (
               <><div className="w-1.5 h-1.5 rounded-full bg-zinc-600" />
-              <span className="text-xs text-zinc-500">Pronto</span></>
+              <span className="text-xs text-zinc-400">Pronto</span></>
             )}
           </div>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
@@ -1737,21 +1737,20 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
               </label>
             )}
             <button
-              aria-label="Salvar"
+              aria-label="Salvar" title="Salvar ficha"
               onClick={saveNow}
               disabled={saveStatus === 'saving'}
-              className="px-2.5 py-1.5 rounded-lg border border-emerald-700/50 text-emerald-400 text-xs hover:bg-emerald-900/20 transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="sheet-tool disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Save className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Salvar</span>
+              <Save size={19} aria-hidden />
             </button>
             <button
-              aria-label="Dados Narrativos"
+              aria-label="Dados Narrativos" title="Dados Narrativos"
               onClick={() => setDiceRollerOpen(true)}
-              className="px-2.5 py-1.5 rounded-lg bg-zinc-800/80 border border-zinc-700/80 text-zinc-300 text-xs hover:bg-zinc-700 transition-colors flex items-center gap-1.5"
+              className="min-h-11 min-w-11 justify-center px-3 rounded-lg bg-amber-200 text-zinc-950 text-xs font-semibold hover:bg-amber-100 transition-colors flex items-center gap-1.5"
             >
               <Dice6 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Dados</span>
+              <span>Dados</span>
             </button>
           </div>
         </div>
@@ -1761,8 +1760,8 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
       <div ref={sheetStart} className="beyonders-workspace relative mx-auto max-w-[1600px] scroll-mt-14 px-3 pt-4 pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-4">
         <nav aria-label="Atalhos da ficha" className="no-print fixed inset-x-0 bottom-16 md:bottom-0 z-[var(--z-nav)] border-t border-amber-200/25 bg-zinc-950 p-1 pb-[calc(.25rem+env(safe-area-inset-bottom))] lg:hidden">
           {more && <div className="chronicle-scroll grid max-h-[60dvh] grid-cols-2 gap-1 overflow-y-auto p-2">
-            {activeTabs.filter(t => !["combate","magia"].includes(t.key)).map(tab => (
-              <button type="button" key={tab.key} className="min-h-11 rounded-lg bg-zinc-900 text-sm" onClick={() => jump("actions",tab.key)}>{tab.label}</button>
+            {activeTabs.filter(t => !["combate","magia"].includes(t.key)).map(({key, icon: Icon, label}) => (
+              <button type="button" key={key} className="flex min-h-11 items-center gap-2 px-2 text-left text-sm hover:bg-zinc-900" onClick={() => jump("actions",key)}><Icon size={17} className="shrink-0 text-amber-200" aria-hidden />{label}</button>
             ))}
           </div>}
           <div className="grid grid-cols-5 text-xs">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
+import { Columns3, LayoutDashboard, PanelsTopLeft, RotateCcw } from "lucide-react";
 import { readLayout, type Layout } from "@/lib/v5/nightLayout";
 import { DockMark } from "./NightMarks";
 import "./night-dock.css";
@@ -82,10 +82,10 @@ export function NightDock({ actions, layout, save, failed }: {
             {actions.options}
             <h3>Visualização</h3>
             <div className="nd-modes" role="group" aria-label="Modo de visualização">
-              {(["Colunas", "Mural", "Abas"] as const).map((label, index) => {
+              {([["Colunas", Columns3], ["Mural", LayoutDashboard], ["Abas", PanelsTopLeft]] as const).map(([label, Icon], index) => {
                 const tabs = [undefined, false, true][index];
                 return <button type="button" key={label} aria-pressed={layout.tabs === tabs}
-                  onClick={() => save({ ...layout, tabs })}>{label}</button>;
+                  onClick={() => save({ ...layout, tabs })}><Icon size={16} aria-hidden />{label}</button>;
               })}
             </div>
             <button type="button" onClick={() => save(readLayout(null))}>

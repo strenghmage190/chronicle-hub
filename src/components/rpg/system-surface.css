@@ -291,3 +291,38 @@
     }
   }
 }
+
+/* Ferramentas auxiliares compartilham a tinta da ficha, sem moldura por ação. */
+@media screen {
+  .sheet-tool:not(.hidden) {
+    display: inline-flex;
+  }
+  .sheet-tool {
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--text-secondary);
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+  .sheet-tool:is(:hover, :focus-visible) {
+    color: var(--text-primary);
+    background: var(--accent-soft);
+  }
+  .sheet-tool:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+  .sheet-tools > .btn-accent {
+    margin-inline-start: 4px;
+    min-height: 44px;
+  }
+  .sheet-cockpit > header > div:first-child {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sheet-cockpit > header > div:first-child > :is(button, a) {
+    min-height: 44px;
+  }
+}

@@ -344,7 +344,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           <Arsenal
             characterId={characterId}
             canEdit={canEdit}
-            className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            compact
           />
         }
         onPrint={() => window.print()}
@@ -386,7 +386,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               <button
                 type="button"
                 onClick={handleDelete}
-                className="btn-danger inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
+                className="btn-danger inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Excluir
               </button>

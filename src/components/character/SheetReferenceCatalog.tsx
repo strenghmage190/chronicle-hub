@@ -28,8 +28,8 @@ export function SheetReferenceCatalog({ system, entries }: Props) {
   return (
     <>
       <button type="button" aria-label="Abrir compêndio da ficha" onClick={() => setOpen(true)}
-        className="no-print inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-600 bg-zinc-900 px-3 text-sm text-zinc-100 hover:bg-zinc-800">
-        <BookOpen size={16} aria-hidden="true" /> <span className={system === "beyonders" ? "hidden sm:inline" : undefined}>Compêndio</span>
+        className="no-print sheet-tool" title="Compêndio da ficha">
+        <BookOpen size={19} aria-hidden />
       </button>
       {open && <ReferenceDrawer system={system} entries={entries} onClose={() => setOpen(false)} />}
     </>

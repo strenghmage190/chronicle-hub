@@ -22,6 +22,8 @@ import {
   Loader2,
   Sparkles,
   SlidersHorizontal,
+  Pencil,
+  Check,
   Smartphone,
   Star,
   Trash2,
@@ -1503,8 +1505,8 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <SheetCockpitLayout
-          treeLabel="Corpo"
-          arsenalAction={!memorial && <Arsenal characterId={characterId} canEdit={canEdit} />}
+          treeLabel="Corpo" bodyMap
+          arsenalAction={!memorial && <Arsenal compact characterId={characterId} canEdit={canEdit} />}
           backHref={`/c/${campaign.id}/characters`}
           onRetrySave={canEdit && saveState === "error" ? flushPending : undefined}
           saveStatusText={
@@ -1553,6 +1555,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                     }
                   }}
                 >
+                  {profileEditorOpen ? <Check size={16} aria-hidden /> : <Pencil size={16} aria-hidden />}
                   {profileEditorOpen ? "Concluir" : "Editar"}
                 </button>
               )}
@@ -1562,10 +1565,9 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 title="Exibição, ordem dos painéis e animações"
                 aria-haspopup="dialog"
                 onClick={() => board.settings.current?.showModal()}
-                className={cn("inline-flex", pocketMode && "hidden lg:inline-flex")}
+                className={cn("sheet-tool", pocketMode && "hidden lg:inline-flex")}
               >
-                <SlidersHorizontal size={16} />
-                <span className="hidden md:inline">Exibição</span>
+                <SlidersHorizontal size={19} aria-hidden />
               </button>
               {!memorial && (
                 <button
