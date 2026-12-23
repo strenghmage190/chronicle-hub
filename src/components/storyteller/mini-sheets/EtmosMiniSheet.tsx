@@ -77,7 +77,7 @@ export function EtmosMiniSheet({
         </>
       }
     >
-      <Meters d={d} onAdjust={onAdjust} proezas={proezas} />
+      <Meters compact d={d} onAdjust={onAdjust} proezas={proezas} />
       {actions}
       <button className="et-mark" onClick={roll}>
         Teste reservado · 2d6

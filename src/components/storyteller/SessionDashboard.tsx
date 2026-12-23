@@ -165,7 +165,7 @@ function SessionWorkspace() {
   useEffect(() => {
     if (!fullscreen) return;
     function exitOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && !document.querySelector('.shield-menu:popover-open, [aria-modal="true"], dialog[open], [role="dialog"]')) {
+      if (event.key === "Escape" && !document.querySelector('.shield-menu:popover-open, .resource-picker:popover-open, [aria-modal="true"], dialog[open], [role="dialog"]')) {
         setFullscreen(false);
       }
     }
@@ -555,7 +555,7 @@ function SessionWorkspace() {
           {bar("Vontade",v.willpowerTemp,v.willpowerPerm,will,d => handleAdjustV20(id,"willpowerTemp",d))}
           {bar("Sangue",v.bloodPoolCurrent,v.bloodPoolMax,energy,d => handleAdjustV20(id,"blood",d))}</>;
       }
-      case "etmos": return <EtmosMeters d={normalizeEtmos(char.systemData)} proezas={campaign.etmosProezas}
+      case "etmos": return <EtmosMeters compact d={normalizeEtmos(char.systemData)} proezas={campaign.etmosProezas}
        onAdjust={(key,delta)=>adjustOrator(id,key,delta)}/>;
       case "assimilacao": {
         const a = normalizeAssimilacaoData(char.systemData);
@@ -988,8 +988,8 @@ function SessionWorkspace() {
               </div>
             ) : (
               <div className={
-                occult
-                  ? "grid items-start gap-2.5 @min-[510px]:grid-cols-2"
+                occult && characters.length > 1
+                  ? "grid items-start gap-2.5 @min-[660px]:grid-cols-2"
                   : characters.length === 1
                     ? "grid grid-cols-1 items-start gap-4"
                     : "grid grid-cols-1 items-start gap-4 @min-[720px]:grid-cols-2"

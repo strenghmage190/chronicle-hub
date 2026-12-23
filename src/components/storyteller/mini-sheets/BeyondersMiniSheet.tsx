@@ -1,3 +1,4 @@
+import { ResourceAdjust } from "@/components/ui/ResourceAdjust";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { CrystalMeter } from "../beyonders/BeyondersShieldOrnaments";
 import { useShieldStats } from "../beyonders/useShieldStats";
@@ -12,7 +13,6 @@ import {
   Eye,
   Heart,
   Lock,
-  Minus,
   Plus,
   UserRound,
 } from "lucide-react";
@@ -39,33 +39,6 @@ const pools = [
   ["whisperPoints", "Sussurros", Ear, "text-violet-300"],
 ] as const;
 
-function Step({
-  label,
-  up,
-  five,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  up?: boolean;
-  five?: boolean;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  const Icon = up ? Plus : Minus;
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="btn-ghost-glass resource-step font-mono-num grid size-6 shrink-0 place-items-center whitespace-nowrap text-[10px] tabular-nums"
-    >
-      {five ? (up ? "+5" : "−5") : <Icon size={13} />}
-    </button>
-  );
-}
 type MiniSheetProps = {
   character: CharacterData;
   campaignId: string;
@@ -101,9 +74,9 @@ export function BeyondersMiniSheetView({
     <article className="@container session-type font-sans min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
       <header className="flex items-center gap-2">
         {portrait ? (
-          <img src={portrait} alt="" className="size-8 shrink-0 rounded-full object-cover" />
+          <img src={portrait} alt="" className="size-11 shrink-0 rounded-full border-2 border-double border-amber-200/50 object-cover" />
         ) : (
-          <UserRound size={26} className="shrink-0 text-amber-100/60" />
+          <span className="grid size-11 shrink-0 place-items-center rounded-full border border-amber-200/40 bg-black/30 text-amber-100"><UserRound size={23}/></span>
         )}
         <div className="min-w-0 flex-1">
           <h3 title={character.name} className="truncate font-display tracking-wide text-lg leading-5">
@@ -137,57 +110,23 @@ export function BeyondersMiniSheetView({
             </StatusBadge>
           </div>
           <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
-            {pools.map(([field, label, Icon, tone], index) => {
-              const current = stats.values[field],
-                max = stats.max[field];
-              return (
-                <div key={field} className={index < 2 ? "min-w-0" : "min-w-0 rounded-md bg-white/5"}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-1 px-1">
-                    <span className="inline-flex items-center gap-1 text-[11px]">
-                      <Icon size={11} className={tone} />{label}
-                    </span>
-                    <span className="font-mono-num tabular-nums whitespace-nowrap text-xs">
-                      {current}<span className="text-zinc-400">/{max}</span>
-                      {field === "vitality" && stats.temp > 0 && <small title="Vitalidade temporária"> +{stats.temp}</small>}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    {[-5, -1, 1, 5].map(delta => (
-                      <Step key={delta} five={Math.abs(delta) === 5} up={delta > 0}
-                        label={`${delta > 0 ? "Aumentar" : "Reduzir"} ${label}${Math.abs(delta) === 5 ? " em 5" : ""}`}
-                        disabled={delta > 0 ? current >= max : current <= 0} onClick={() => adjust(field, delta)} />
-                    ))}
-                  </div>
-                  {index < 2 && (
-                    <div className="h-0.5 bg-white/10">
-                      <ResourceFill current={current} max={max} className={`bg-current ${tone}`} />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {pools.map(([field, label, Icon, tone]) => (
+              <ResourceAdjust key={field} icon={<Icon size={13} className={tone}/>} label={label}
+                current={stats.values[field]} max={stats.max[field]} step5 onDelta={delta=>adjust(field,delta)}
+                hint={field==="vitality" && stats.temp>0 ? "+"+stats.temp+" temporária" : undefined}>
+                <span className="block h-1 overflow-hidden rounded-full bg-white/10">
+                  <ResourceFill current={stats.values[field]} max={stats.max[field]} className={`bg-current ${tone}`} />
+                </span>
+              </ResourceAdjust>
+            ))}
           </div>
-          <div>
-            <div className="flex items-center justify-between text-[10px]">
-              <Step
-                label="Aumentar Humanidade / Reduzir Divindade"
-                disabled={stats.values.humanity >= 10}
-                up
-                onClick={() => adjust("humanity", 1)}
-              />
-              <span className="text-cyan-200">Humanidade <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.values.humanity}</span></span>
-              <span className="text-amber-200">Divindade <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.values.divinity}</span></span>
-              <Step
-                label="Aumentar Divindade / Reduzir Humanidade"
-                disabled={stats.values.divinity >= 10}
-                up
-                onClick={() => adjust("divinity", 1)}
-              />
-            </div>
-            <div aria-hidden="true" className="h-1 overflow-hidden rounded bg-amber-400">
-              <div className="h-full bg-cyan-400" style={{ width: `${stats.values.humanity * 10}%` }} />
-            </div>
-          </div>
+          <ResourceAdjust label="Humanidade" current={stats.values.humanity} max={10}
+            hint={"Divindade " + stats.values.divinity + " · escala inversa"}
+            onDelta={delta=>adjust("humanity",delta)}>
+            <span className="block h-1 overflow-hidden rounded bg-amber-400">
+              <ResourceFill current={stats.values.humanity} max={10} className="bg-cyan-400"/>
+            </span>
+          </ResourceAdjust>
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
               <span><strong className="font-mono-num">{stats.values.points}</strong> {stats.unit} livres</span>

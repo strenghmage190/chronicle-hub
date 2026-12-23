@@ -1,4 +1,5 @@
 "use client";
+import { ResourceAdjust } from "@/components/ui/ResourceAdjust";
 
 import { characterWeb, threads } from "@/lib/v5/bloodWeb";
 import { AlertOctagon, Dices, Droplet, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
@@ -540,49 +541,9 @@ export function V5MiniSheet({
             })}
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
-          <div className="flex items-center gap-1">
-            <span className="text-[var(--text-muted)]">Hum.</span>
-            <button
-              type="button"
-              onClick={() => onAdjustV5("humanity", -1)}
-              disabled={char.humanity <= 0}
-              aria-label="Reduzir Humanidade"
-              className="btn-ghost-glass flex h-6 w-6 items-center justify-center rounded disabled:opacity-35"
-            >
-              <Minus className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onAdjustV5("humanity", 1)}
-              disabled={char.humanity >= 10}
-              aria-label="Aumentar Humanidade"
-              className="btn-ghost-glass flex h-6 w-6 items-center justify-center rounded text-amber-300 disabled:opacity-35"
-            >
-              <Plus className="h-3 w-3" />
-            </button>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[var(--text-muted)]">Manchas</span>
-            <button
-              type="button"
-              onClick={() => onAdjustV5("stains", -1)}
-              disabled={char.stains <= 0}
-              aria-label="Reduzir Manchas"
-              className="btn-ghost-glass flex h-6 w-6 items-center justify-center rounded disabled:opacity-35"
-            >
-              <Minus className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onAdjustV5("stains", 1)}
-              disabled={char.stains >= Math.max(0, 10 - char.humanity)}
-              aria-label="Adicionar Mancha"
-              className="btn-ghost-glass flex h-6 w-6 items-center justify-center rounded text-violet-300 disabled:opacity-35"
-            >
-              <Plus className="h-3 w-3" />
-            </button>
-          </div>
+        <div className="grid grid-cols-2 gap-1">
+          <ResourceAdjust label="Humanidade" current={char.humanity} max={10} onDelta={d=>onAdjustV5("humanity",d)} />
+          <ResourceAdjust label="Manchas" current={char.stains} max={Math.max(0,10-char.humanity)} onDelta={d=>onAdjustV5("stains",d)} />
         </div>
       </div>
       <section className="space-y-1.5" aria-label="Teia de Sangue">

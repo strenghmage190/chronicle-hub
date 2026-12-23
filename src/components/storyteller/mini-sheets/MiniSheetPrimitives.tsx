@@ -1,4 +1,5 @@
 "use client";
+import { ResourceAdjust } from "@/components/ui/ResourceAdjust";
 
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import {
@@ -7,8 +8,6 @@ import {
   ExternalLink,
   Eye,
   Lock,
-  Minus,
-  Plus,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
@@ -123,78 +122,14 @@ export function GaugeResourceRow({
   step5?: boolean;
   onDelta: (delta: number) => void;
 }) {
-  const showStep5 = step5 || max >= 20;
-
   return (
-    <div className="space-y-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {icon}
-          <span className="truncate text-xs font-medium text-[var(--text-primary)]">
-            {label}
-          </span>
-          {statusTag ? (
-            <StatusBadge tone={statusTag.tone}>{statusTag.text}</StatusBadge>
-          ) : null}
-        </div>
-        <span className="font-mono-num tabular-nums whitespace-nowrap shrink-0 text-xs font-semibold text-[var(--text-primary)]">
-          {current}
-          <span className="font-normal text-[var(--text-muted)]">/{max}</span>
-        </span>
-      </div>
-
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+    <ResourceAdjust label={label} icon={icon} current={current} min={min} max={max}
+      step5={step5 || max >= 20} onDelta={onDelta}
+      hint={statusTag || sublabel ? <>{statusTag && <StatusBadge tone={statusTag.tone}>{statusTag.text}</StatusBadge>}{sublabel}</> : null}>
+      <span className="block h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
         <ResourceFill current={current} max={max} className={GAUGE_BAR_CLASS[color]} />
-      </div>
-
-      <div className="flex items-center justify-between gap-2 pt-0.5">
-        <span className="truncate text-[10px] text-[var(--text-muted)]">
-          {sublabel ?? ""}
-        </span>
-        <div className="flex shrink-0 items-center gap-1">
-          {showStep5 ? (
-            <button
-              type="button"
-              onClick={() => onDelta(-5)}
-              disabled={current <= min}
-              aria-label={`Reduzir ${label} em 5`}
-              className="btn-ghost-glass resource-step font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
-            >
-              -5
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => onDelta(-1)}
-            disabled={current <= min}
-            aria-label={`Reduzir ${label}`}
-            className="btn-ghost-glass resource-step flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelta(1)}
-            disabled={current >= max}
-            aria-label={`Aumentar ${label}`}
-            className="btn-ghost-glass resource-step flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-          {showStep5 ? (
-            <button
-              type="button"
-              onClick={() => onDelta(5)}
-              disabled={current >= max}
-              aria-label={`Aumentar ${label} em 5`}
-              className="btn-ghost-glass resource-step font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
-            >
-              +5
-            </button>
-          ) : null}
-        </div>
-      </div>
-    </div>
+      </span>
+    </ResourceAdjust>
   );
 }
 
@@ -302,7 +237,7 @@ export function MiniSheetCardShell({
                 </div>
               )}
               <div className="min-w-0">
-                <h2 className="font-display tracking-wide truncate text-base font-semibold leading-tight text-[var(--text-primary)]">
+                <h2 title={character.name} className="font-display tracking-wide truncate text-base font-semibold leading-tight text-[var(--text-primary)]">
                   {character.name}
                 </h2>
                 <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[var(--text-secondary)]">
@@ -318,7 +253,7 @@ export function MiniSheetCardShell({
                 onClick={onWhisper}
                 title="Enviar sussurro privado"
                 aria-label={`Sussurro para ${character.name}`}
-                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-[var(--accent-muted)]"
+                className="btn-ghost-glass flex h-8 w-8 max-sm:size-11 items-center justify-center rounded-[var(--radius-control)] text-[var(--accent-muted)]"
               >
                 <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>}
@@ -327,7 +262,7 @@ export function MiniSheetCardShell({
                 onClick={onSecret}
                 title="Segredos do Mestre"
                 aria-label={`Segredos de ${character.name}`}
-                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-violet-300"
+                className="btn-ghost-glass flex h-8 w-8 max-sm:size-11 items-center justify-center rounded-[var(--radius-control)] text-violet-300"
               >
                 <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
@@ -343,7 +278,7 @@ export function MiniSheetCardShell({
                   }
                   aria-expanded={peekOpen}
                   className={cn(
-                    "btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)]",
+                    "btn-ghost-glass flex h-8 w-8 max-sm:size-11 items-center justify-center rounded-[var(--radius-control)]",
                     peekOpen
                       ? "border-[var(--accent)]/50 text-[var(--accent-muted)]"
                       : "text-[var(--text-secondary)]"
@@ -360,7 +295,7 @@ export function MiniSheetCardShell({
                 href={`/c/${campaignId}/characters/${character.id}`}
                 title="Abrir ficha completa"
                 aria-label={`Abrir ficha de ${character.name}`}
-                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:text-white"
+                className="btn-ghost-glass flex h-8 w-8 max-sm:size-11 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:text-white"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
@@ -383,37 +318,9 @@ export function MiniSheetCardShell({
         </div>
 
         {onAdjustXp && (
-        <div className="flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
-          <div className="flex items-center gap-1.5 text-xs">
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-            <span className="font-medium text-amber-300">XP</span>
-            <span className="font-mono-num tabular-nums whitespace-nowrap font-semibold text-[var(--text-primary)]">
-              {character.xpCurrent}
-            </span>
-            <span className="font-mono-num tabular-nums whitespace-nowrap text-[11px] text-[var(--text-muted)]">
-              (Total {character.xpTotal})
-            </span>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => onAdjustXp(-1)}
-              disabled={character.xpCurrent <= 0}
-              aria-label={`Reduzir XP de ${character.name}`}
-              className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onAdjustXp(1)}
-              aria-label={`Adicionar XP para ${character.name}`}
-              className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-amber-500/45 bg-amber-950/60 text-amber-200 transition hover:bg-amber-900/70 active:scale-95"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>)}
+          <ResourceAdjust label="XP" icon={<Sparkles size={15} className="text-amber-400" />}
+            current={character.xpCurrent} hint={"Total " + character.xpTotal} onDelta={onAdjustXp} />
+        )}
       </div>
     </article>
   );

@@ -1,7 +1,8 @@
 "use client";
+import { ResourceAdjust } from "@/components/ui/ResourceAdjust";
 import { Stamp } from "../character/etmos/Stamp";
 import { ResourceFill } from "@/components/ui/ResourceFill";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ChevronRight, MoreHorizontal, X } from "lucide-react";
 
 export type RosterRow = {
@@ -190,36 +191,11 @@ export function ResourceBar({
   color: string;
   adjust(delta: number): void;
 }) {
-  const step = (d: number) => (
-    <button
-      type="button"
-      className="btn-ghost-glass resource-step font-mono-num"
-      aria-label={`${label} ${d > 0 ? "+" : ""}${d}`}
-      disabled={d < 0 ? current <= 0 : current >= max}
-      onClick={() => adjust(d)}
-    >
-      {d < 0 ? "−" : "+"}{Math.abs(d)}
-    </button>
-  );
   return (
-    <div>
-      <span className="text-xs font-medium">{label}</span>
-      <div
-        className="arena-meter"
-        style={{
-          "--resource-color": color,
-          "--resource-fill": `${100 * Math.max(0, Math.min(1, current / Math.max(1, max)))}%`,
-        } as CSSProperties}
-      >
-        <ResourceFill current={current} max={max} className="bg-[var(--resource-color)]" />
-        {step(-5)}
-        {step(-1)}
-        <strong className="font-mono-num tabular-nums whitespace-nowrap">
-          {current} / {max}
-        </strong>
-        {step(1)}
-        {step(5)}
-      </div>
-    </div>
+    <ResourceAdjust label={label} current={current} max={max} step5 onDelta={adjust}>
+      <span className="block h-1 overflow-hidden rounded-full bg-white/10" style={{ color }}>
+        <ResourceFill current={current} max={max} className="bg-current" />
+      </span>
+    </ResourceAdjust>
   );
 }

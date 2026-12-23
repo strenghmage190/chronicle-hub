@@ -1,4 +1,5 @@
 "use client";
+import { ResourceAdjust } from "@/components/ui/ResourceAdjust";
 
 import { FieldPocket } from "../../live/AssimilationInspector";
 import { ResourceFill } from "@/components/ui/ResourceFill";
@@ -204,19 +205,10 @@ export function AssimilacaoMiniSheet({
       </div>
       <FieldPocket key={char.id} char={char} data={assim}/>
       {/* Saúde em 6 Níveis (3 faixas oficiais: Verde Musgo / Ocre / Sangue Seco) */}
-      <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-            <Heart className="h-3.5 w-3.5 text-rose-400" />
-            Saúde
-          </p>
-          <span className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-            {currentHealth}
-            <span className="font-normal text-[var(--text-muted)]">/{totalHealth}</span>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-6 gap-1" aria-hidden="true">
+      <ResourceAdjust label="Saúde" icon={<Heart className="h-3.5 w-3.5 text-rose-400" />}
+        current={currentHealth} max={totalHealth} hint={activeHealthLevel.penalty}
+        step5 onDelta={d=>onAdjustAssimilacao("healthDamage",-d)}>
+        <span className="grid grid-cols-6 gap-1" aria-hidden="true">
           {ASSIMILACAO_HEALTH_LEVELS.map((lvl, idx) => {
             const levelDamage = Math.max(
               0,
@@ -226,7 +218,7 @@ export function AssimilacaoMiniSheet({
             const barColor =
               idx >= 4 ? "bg-rose-700" : idx >= 2 ? "bg-amber-500" : "bg-[var(--assim-moss,#74804c)]";
             return (
-              <div
+              <span
                 key={lvl.level}
                 title={lvl.label}
                 className={cn(
@@ -235,55 +227,11 @@ export function AssimilacaoMiniSheet({
                 )}
               >
                 <ResourceFill current={healthPerLevel - levelDamage} max={healthPerLevel} className={barColor} />
-              </div>
+              </span>
             );
           })}
-        </div>
-
-        <div className="flex items-center justify-between gap-2 pt-0.5">
-          <span className="truncate text-[10px] text-[var(--text-muted)]">
-            {activeHealthLevel.penalty}
-          </span>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => onAdjustAssimilacao("healthDamage", 5)}
-              disabled={currentHealth <= 0}
-              aria-label="Reduzir Saúde em 5"
-              className="resource-step btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
-            >
-              -5
-            </button>
-            <button
-              type="button"
-              onClick={() => onAdjustAssimilacao("healthDamage", 1)}
-              disabled={currentHealth <= 0}
-              aria-label="Reduzir Saúde"
-              className="resource-step btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg active:scale-95 disabled:opacity-35"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onAdjustAssimilacao("healthDamage", -1)}
-              disabled={currentHealth >= totalHealth}
-              aria-label="Aumentar Saúde"
-              className="resource-step btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] active:scale-95 disabled:opacity-35"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onAdjustAssimilacao("healthDamage", -5)}
-              disabled={currentHealth >= totalHealth}
-              aria-label="Aumentar Saúde em 5"
-              className="resource-step btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold text-[var(--text-secondary)] active:scale-95 disabled:opacity-35"
-            >
-              +5
-            </button>
-          </div>
-        </div>
-      </div>
+        </span>
+      </ResourceAdjust>
 
       {/* Cabo de Guerra + Pontos (Unificado) */}
       <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
@@ -333,70 +281,11 @@ export function AssimilacaoMiniSheet({
           })}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 pt-0.5">
-          <div className="flex items-center justify-between gap-1 rounded-lg border border-cyan-500/20 bg-cyan-950/20 px-2 py-1.5">
-            <div className="min-w-0">
-              <p className="flex items-center gap-1 text-[10px] font-medium text-cyan-300">
-                <Shield className="h-3 w-3 shrink-0" />
-                Det.
-              </p>
-              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                {assim.determinationPoints}/{assim.determinationLevel}
-              </p>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onAdjustAssimilacao("determinationPoints", -1)}
-                disabled={assim.determinationPoints <= 0}
-                aria-label="Reduzir Pontos de Determinação"
-                className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md disabled:opacity-35"
-              >
-                <Minus className="h-3 w-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onAdjustAssimilacao("determinationPoints", 1)}
-                disabled={assim.determinationPoints >= assim.determinationLevel}
-                aria-label="Aumentar Pontos de Determinação"
-                className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md text-cyan-300 disabled:opacity-35"
-              >
-                <Plus className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-1 rounded-lg border border-amber-500/20 bg-amber-950/20 px-2 py-1.5">
-            <div className="min-w-0">
-              <p className="flex items-center gap-1 text-[10px] font-medium text-amber-300">
-                <Flame className="h-3 w-3 shrink-0" />
-                Assim.
-              </p>
-              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                {assim.assimilationPoints}/{assim.assimilationLevel}
-              </p>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onAdjustAssimilacao("assimilationPoints", -1)}
-                disabled={assim.assimilationPoints <= 0}
-                aria-label="Reduzir Pontos de Assimilação"
-                className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md disabled:opacity-35"
-              >
-                <Minus className="h-3 w-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onAdjustAssimilacao("assimilationPoints", 1)}
-                disabled={assim.assimilationPoints >= assim.assimilationLevel}
-                aria-label="Aumentar Pontos de Assimilação"
-                className="resource-step btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-md text-amber-300 disabled:opacity-35"
-              >
-                <Plus className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
+        <div className="grid grid-cols-2 gap-2">
+          <ResourceAdjust label="Determinação" icon={<Shield size={13}/>} current={assim.determinationPoints}
+            max={assim.determinationLevel} onDelta={d=>onAdjustAssimilacao("determinationPoints",d)} />
+          <ResourceAdjust label="Assimilação" icon={<Flame size={13}/>} current={assim.assimilationPoints}
+            max={assim.assimilationLevel} onDelta={d=>onAdjustAssimilacao("assimilationPoints",d)} />
         </div>
       </div>
 
