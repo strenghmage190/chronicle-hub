@@ -350,6 +350,18 @@
   }
 }
 
+@media screen {
+  .v20-codex-sheet .dot-rating { gap: 0; flex-wrap: wrap; }
+  .v20-codex-sheet .dot-rating button {
+    position: relative;
+    margin: 4px;
+  }
+  .v20-codex-sheet .dot-rating button::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+}
 @media print {
   .v20-codex-sheet .sheet-cockpit-columns > * {
     display: block;
