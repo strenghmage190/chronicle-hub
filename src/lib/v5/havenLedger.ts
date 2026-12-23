@@ -1,5 +1,5 @@
 import { havenId } from "./domainPurchases";
-import { havenLayouts } from "./havenRooms";
+import { havenLayouts, placementTarget, type Space } from "./havenRooms";
 import type { Advantage } from "./types";
 
 export function havenBenefits(base: number, rows: Advantage[]) {
@@ -29,4 +29,24 @@ export function readResidents(value:unknown): HavenResidents {
   if (!value || typeof value!=="object") return {};
   return Object.fromEntries(Object.entries(value).filter(([site,v])=>Object.hasOwn(havenLayouts,site) && v && typeof v==="object")
     .map(([site,v])=>[site,Object.fromEntries(Object.entries(v).filter((entry):entry is [string,string]=>typeof entry[1]==="string"))]));
+}
+
+// Annexes move between slots. Keep notes and residents attached to the purchase.
+export function havenSpaceId(rows: Advantage[], site: string, space: Space) {
+  return space.side ? rows.find(row => placementTarget(row, site) === space.name)?.id : space.name;
+}
+
+export type HavenNotes = Record<string, Record<string, { name: string; description: string }>>;
+export function readHavenNotes(value: unknown): HavenNotes {
+  const notes: HavenNotes = {};
+  if (!value || typeof value !== "object") return notes;
+  for (const [site, spaces] of Object.entries(value)) {
+    if (!Object.hasOwn(havenLayouts, site) || !spaces || typeof spaces !== "object") continue;
+    notes[site] = Object.fromEntries(Object.entries(spaces).filter((entry): entry is [string, HavenNotes[string][string]] => {
+      const note = entry[1];
+      return !!note && typeof note === "object" && "name" in note && "description" in note
+        && typeof note.name === "string" && typeof note.description === "string";
+    }));
+  }
+  return notes;
 }

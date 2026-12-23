@@ -3,10 +3,10 @@ import { QuickTests } from "../v5/QuickTests";
 import { DockMark, BeastShadow, BloodDrop, PortraitFrame, RiteMark, RollMark } from "../v5/NightMarks";
 import { SheetTabs, useSheetTab } from "./shared/SheetTabs";
 
-import { havenBenefits, readResidents } from "@/lib/v5/havenLedger";
+import { havenBenefits } from "@/lib/v5/havenLedger";
 import { ArsenalDialog, InventoryArsenal } from "@/components/compendium/Arsenal";
-import { HavenDrawing } from "./wizard/HavenBlueprint";
-import { havenPlans, resolveHavenPlan } from "@/lib/v5/havenPlans";
+import { HavenTab } from "./HavenTab";
+import { resolveHavenPlan } from "@/lib/v5/havenPlans";
 import "./v5-hunger-sheet.css";
 import { BloodWebBoard } from "./wizard/BloodWebBoard";
 import { characterWeb } from "@/lib/v5/bloodWeb";
@@ -1538,33 +1538,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       {background(true)}
     </details>
 </>;
-  const haven=<>
-        <HavenTab
-          character={character}
-          havenDots={havenDots}
-          havenPlan={havenPlan}
-          havenName={havenName}
-          canEdit={effectiveCanEdit}
-          onUpdateSystemData={(fields) => patchSystemData(fields)}
-          onAddHaven={(dots) =>
-            queuePatch(
-              {
-                advantages: [
-                  ...character.advantages.filter((a) => a.name !== "Refúgio"),
-                  {
-                    id: "haven:base",
-                    type: "background",
-                    name: "Refúgio",
-                    dots,
-                    description: "Base segura e santuário diurno.",
-                  },
-                ],
-              },
-              true,
-            )
-          }
-        />
-  </>;
+  const haven = <HavenTab key={characterId} character={currentCharacter} canEdit={canEdit}
+    onSave={(advantages, fields) => queuePatch({
+      advantages, systemData: { ...currentCharacter.systemData, ...fields },
+    }, true)}
+  />;
   const advantages = <>
     {background(false)}
     <details className="v5-disclosure">
@@ -3499,121 +3477,5 @@ function Journal({ personalNotes, canEdit, onNotesChange }: {
                 </p>
               )}
             </div>
-  );
-}
-
-function HavenTab({
-  character,
-  havenDots,
-  havenPlan,
-  havenName,
-  canEdit,
-  onUpdateSystemData,
-  onAddHaven,
-}: {
-  character: CharacterData;
-  havenDots: number;
-  havenPlan: ReturnType<typeof resolveHavenPlan>;
-  havenName: string;
-  canEdit: boolean;
-  onUpdateSystemData: (fields: Record<string, unknown>) => void;
-  onAddHaven: (dots: number) => void;
-}) {
-  const [level, setLevel] = useState(1);
-  const benefits = havenBenefits(havenDots, character.advantages).filter(
-    ([, val]) => !val.startsWith("+0 ")
-  );
-  const availablePlans = havenPlans.filter((p) => p.base === havenDots);
-
-  if (!havenPlan || havenDots <= 0) {
-    const preview = resolveHavenPlan(level, typeof character.systemData?.havenSite === "string" ? character.systemData.havenSite : "");
-    return (
-      <section className="nv-haven">
-        <h3>Sem refúgio registrado</h3>
-        {canEdit ? <>
-          <div role="group" aria-label="Nível do refúgio">
-            {[1, 2, 3].map(dots => (
-              <button key={dots} type="button" aria-pressed={level === dots} onClick={() => setLevel(dots)}>
-                Nível {dots}
-              </button>
-            ))}
-          </div>
-          {preview && <HavenDrawing key={preview.id} plan={preview} purchases={[]} name="" />}
-          <button className="v5-btn-primary" type="button" onClick={() => onAddHaven(level)}>
-            Registrar refúgio de nível {level}
-          </button>
-        </> : <p>O personagem não possui um refúgio nos antecedentes.</p>}
-      </section>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      {canEdit && (
-        <div className="grid gap-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-3.5 sm:grid-cols-2">
-          <FieldInput
-            label="Nome do Refúgio"
-            value={havenName}
-            disabled={!canEdit}
-            onChange={(next) => onUpdateSystemData({ havenName: next })}
-          />
-          {availablePlans.length > 0 && (
-            <div className="space-y-1">
-              <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                Planta do Imóvel
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {availablePlans.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={havenPlan.id === p.id}
-                    onClick={() => onUpdateSystemData({ havenSite: p.id })}
-                    className={cn(
-                      "rounded-[var(--radius-control)] border px-2.5 py-1.5 text-xs transition",
-                      havenPlan.id === p.id
-                        ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
-                        : "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
-                    )}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      <HavenDrawing
-        residents={readResidents(character.systemData?.havenResidents)}
-        plan={havenPlan}
-        purchases={character.advantages}
-        name={havenName}
-      />
-
-      <section className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex items-center justify-between">
-          <h4 className="font-display text-sm font-semibold text-[var(--text-primary)]">
-            Resumo Tático do Refúgio ({havenDots}•)
-          </h4>
-          <span className="text-[10px] text-[var(--text-muted)]">V5 · pp. 188–189</span>
-        </div>
-        {benefits.length > 0 ? (
-          <dl className="grid gap-2 sm:grid-cols-2">
-            {benefits.map(([label, value]) => (
-              <div key={label} className="rounded-[var(--radius-control)] border border-white/10 bg-[var(--bg-surface)] px-3 py-2 text-xs">
-                <dt className="font-semibold text-amber-200">{label}</dt>
-                <dd className="mt-0.5 text-[var(--text-secondary)]">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-xs text-[var(--text-muted)]">
-            Santuário básico para descanso diurno. Adicione melhorias ou anexos em Vantagens para bônus táticos.
-          </p>
-        )}
-      </section>
-    </div>
   );
 }

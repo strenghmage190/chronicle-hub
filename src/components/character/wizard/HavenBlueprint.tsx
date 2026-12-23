@@ -34,7 +34,8 @@ function Improvement({ name, room, dots }: {name:string; room:Space; dots:number
   }
 }
 
-export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,highlight,residents={},people=purchases}:{
+export function HavenDrawing({fit,labels,compact,plan,purchases,name,selected,onSpace,eligible,highlight,residents={},people=purchases}:{
+  fit?:boolean; compact?:boolean; labels?:Record<string,{name:string}>;
   plan:typeof havenPlans[number]; purchases:Advantage[]; name:string; selected?:string;
   residents?:HavenResidents; people?:Advantage[];
   highlight?:(space:Space)=>boolean; onSpace?:(space:Space)=>void; eligible?:(space:Space)=>boolean;
@@ -44,6 +45,14 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,high
   const threatened=purchases.find(r=>r.id==="haven:Comprometido");
   const uid = useId().replace(/:/g,"");
   const {rooms,slots,doors,accent,floor}=havenLayouts[plan.id];
+  function planTransform() {
+    if (!fit) return `translate(380 221) scale(${0.73 + plan.base * 0.09}) translate(-380 -221)`;
+    const all = [...rooms, ...slots];
+    const left = Math.min(...all.map(s=>s.x)), right = Math.max(...all.map(s=>s.x+s.w));
+    const top = Math.min(...all.map(s=>s.y)), bottom = Math.max(...all.map(s=>s.y+s.h));
+    const scale = Math.min(680/(right-left), 350/(bottom-top));
+    return `translate(380 221) scale(${scale}) translate(${-(left+right)/2} ${-(top+bottom)/2})`;
+  }
   function post(space:Space, key:string) {
     const posted=havenPeople(people).filter(person=>residents[plan.id]?.[person.id]===key);
     if (!posted.length) return null;
@@ -51,15 +60,21 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,high
       <title>{posted.map(p=>p.name).join(" · ")}</title><circle r="9" fill="#272421" stroke="#d8b986"/><text y="3" textAnchor="middle" fill="#f0d49d" fontSize="10">{posted.length}</text>
     </g>;
   }
+  function caption(key:string, fallback:string, width:number) {
+    const title=labels?.[key]?.name.trim();
+    if (!title) return fallback;
+    const limit=Math.max(5,Math.floor((width-10)/7));
+    return title.length>limit ? title.slice(0,limit-1)+"…" : title;
+  }
   function interaction(space:Space) {
     const enabled=onSpace && (!eligible || eligible(space));
-    return {"data-lit":highlight?.(space) || undefined, role: onSpace ? "button" : undefined, tabIndex: enabled ? 0 : undefined, "aria-label":space.name,
+    return {"data-selected": selected===space.name || undefined, "data-lit":highlight?.(space) || undefined, role: onSpace ? "button" : undefined, tabIndex: enabled ? 0 : undefined, "aria-label":space.name,
       "aria-disabled": onSpace && !enabled ? true : undefined, className:enabled ? styles.touch : undefined,
       onClick: enabled ? ()=>onSpace(space) : undefined, onKeyDown: enabled ? (e:KeyboardEvent)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSpace(space);}} : undefined};
   }
   return <figure className={styles.sheet}>
     <figcaption><div><small style={{color:accent}}>Planta {plan.scale} · {havenBases[plan.base]}{name.trim() && " · " + plan.name}</small><strong>{name.trim() || plan.name}</strong></div><div className={styles.controls} role="group" aria-label="Iluminação da planta">
-      <button className="btn-ghost-glass" type="button" aria-pressed={day} onClick={()=>setDay(!day)}>Simular dia</button><button type="button" className="btn-ghost-glass" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?"Reduzir":"Ampliar"}</button></div></figcaption>
+      <button className="btn-ghost-glass" type="button" aria-pressed={day} onClick={()=>setDay(!day)}>Simular dia</button>{!compact && <button type="button" className="btn-ghost-glass" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?"Reduzir":"Ampliar"}</button>}</div></figcaption>
     <div className={styles.viewport} data-zoom={zoom}>
     <svg viewBox="0 0 760 442" role={onSpace?"group":"img"} aria-label={"Planta modular · "+plan.name}>
       <defs><pattern id={uid+"grid"} width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#66808e" opacity=".17" strokeWidth=".8"/></pattern>
@@ -67,7 +82,7 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,high
       {day && <rect width="760" height="442" fill={`url(#${uid}sun)`}/>}
       <rect width="760" height="442" fill={`url(#${uid}grid)`}/>
       <path d="M18 35V17h18m688 0h18v18M18 407v18h18m688 0h18v-18" stroke="#698087" fill="none"/>
-      <g transform={`translate(380 221) scale(${0.73 + plan.base * 0.09}) translate(-380 -221)`}>
+      <g transform={planTransform()}>
       {rooms.map((r,i)=>{
         const {x,y,w,h}=r, active=selected===r.name;
 
@@ -79,7 +94,7 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,high
           </svg>
           {purchases.filter(row=>placementTarget(row,plan.id)===r.name).map(row=><Improvement key={row.id} name={row.id.slice(6)} room={r} dots={row.dots}/>)}
           {day && i===0 && <g transform={`translate(${x+w-28} ${y+9})`}><path d="M0 0l15 4v9q-2 8-8 12-7-4-7-12z" fill="#111924" stroke={threatened?"#ff8492":"#9be1d1"}/></g>}
-          <text x={x+w/2} y={y+h-10} textAnchor="middle" fill="#d3e0df" fontSize="12">{r.name}</text>
+          <text x={x+w/2} y={y+h-10} textAnchor="middle" fill="#d3e0df" fontSize="12">{caption(r.name,r.name,w)}</text>
           {post(r,r.name)}
           {<text x={x+9} y={y+15} fill="#82969c" fontSize="8">0{i+1}</text>}
         </g>;
@@ -97,8 +112,8 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,high
         const x = s.side === "W" ? s.x + s.w - w : s.x;
         const y = s.side === "N" ? s.y + s.h - h : s.y;
         const dx=horiz?x+w*.5:s.side==="E"?x:x+w, dy=horiz?(s.side==="N"?y+h:y):y+h*.5;
-        return <g key={s.name} {...interaction(s)} opacity={eligible&&!eligible(s) ? .44:1}>
-          <rect x={x} y={y} width={w} height={h} fill={key?"#20282b":"#101b24"} stroke={selected===s.name?"#acfff2":key?"#c7b78b":"#52767e"} strokeWidth={key?3:1.2} strokeDasharray={key?undefined:"5 4"}/>
+        return <g key={s.name + (key ?? "")} data-built={key || undefined} {...interaction(s)} opacity={eligible&&!eligible(s) ? .44:1}>
+          <rect pathLength={key ? 1 : undefined} x={x} y={y} width={w} height={h} fill={key?"#20282b":"#101b24"} stroke={selected===s.name?"#acfff2":key?"#c7b78b":"#52767e"} strokeWidth={key?3:1.2} strokeDasharray={key?undefined:"5 4"}/>
           {key ? <><rect x={x+4} y={y+4} width={w-8} height={h-8} fill="none" stroke="#6a716b"/>
           <path d={`M${dx} ${dy} ${horiz?"h":"v"}16`} stroke="#20282b" strokeWidth="9"/>
           <path transform={`translate(${dx} ${dy}) rotate(${{N:0,S:0,E:90,W:90}[s.side!]})`} d="M0 0v-16a16 16 0 0 1 16 16" fill="none" stroke="#b7c6bb"/>
@@ -106,18 +121,18 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,high
           <path transform={`translate(${x+w/2} ${y+h*.36})`} d="M-5 0H5M0 -5V5" stroke="#72acae"/>}
           {row && post({...s,x,y,w,h},row.id)}
           {key === "Biblioteca" && <g stroke="#b4a47e" fill="none">{[x+7,x+w-15].map(px=><g key={px}><rect x={px} y={y+8} width="8" height={h-18}/>{Array.from({length:7},(_,i)=><path key={i} d={`M${px} ${y+12+i*(h-24)/7}h8`}/>)}</g>)}</g>}
-          <text x={x+w/2} y={y+h*.77} fill={key?"#ead5a5":"#97b6bc"} fontSize={key ? Math.min(11,(w-8)/((annexTitles[key]?.length || 1)*.53)) : 10} textAnchor="middle">{key?annexTitles[key]:s.name}</text>
+          <text x={x+w/2} y={y+h*.77} fill={key?"#ead5a5":"#97b6bc"} fontSize={key ? Math.min(11,(w-8)/((annexTitles[key]?.length || 1)*.53)) : 10} textAnchor="middle">{row && key?caption(row.id,annexTitles[key],w):s.name}</text>
         </g>;
       })}
       </g>
       <g stroke="#869bab" fill="none"><path d="M35 397h64m-64-3v6m16-6v6m16-6v6m16-6v6m16-6v6"/></g>
     </svg></div>
     {day && <p className={styles.dayReport} role="status">{rooms[0].name} · {threatened ? "Alerta de brecha: "+(placementTarget(threatened,plan.id) || "posição a definir") : "Sanctum vedado contra a luz direta"}.</p>}
-    {havenPeople(people).map(person=>{
+    {!compact && havenPeople(people).map(person=>{
       const location=residents[plan.id]?.[person.id];
       if (!location || !(rooms.some(r=>r.name===location) || purchases.some(r=>r.id===location && placementTarget(r,plan.id)))) return null;
-      return <p className={styles.dayReport} key={person.id}>{person.name.replace("Refúgio · ","")} · {location.replace("haven:","")}</p>;
+      return <p className={styles.dayReport} key={person.id}>{person.name.replace("Refúgio · ","")} · {labels?.[location]?.name.trim() || location.replace("haven:","")}</p>;
     })}
-    <footer><span>━ Ambiente</span><span>┄ Expansão</span><span>◈ Instalação</span></footer>
+    {!compact && <footer><span>━ Ambiente</span><span>┄ Expansão</span><span>◈ Instalação</span></footer>}
   </figure>;
 }

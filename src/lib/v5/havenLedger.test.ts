@@ -1,7 +1,7 @@
 import { expect,it } from "vitest";
 import { setHavenPurchase } from "./domainPurchases";
-import { havenBenefits, havenPeople, havenResidentPlaces,readResidents } from "./havenLedger";
-import { setHavenPlacement } from "./havenRooms";
+import { havenSpaceId, readHavenNotes, havenBenefits, havenPeople, havenResidentPlaces,readResidents } from "./havenLedger";
+import { havenLayouts, setHavenPlacement } from "./havenRooms";
 
 it("separa vigilância, defesa e efetivo dos guardas e aplica os bônus fixos uma vez",()=>{
   let rows=setHavenPurchase([],"Refúgio",2);
@@ -22,4 +22,17 @@ it("oferece a cela construída como posto e aceita fichas antigas sem ocupação
   expect(havenResidentPlaces("sobrado",rows)).not.toContain("haven:Cela");
   expect(readResidents(undefined)).toEqual({});
   expect(readResidents({galpao:{a:"haven:Cela",b:7}})).toEqual({galpao:{a:"haven:Cela"}});
+});
+
+it("preserva nomes por planta e acompanha o anexo ao mudar de encaixe", () => {
+  const notes = readHavenNotes({cripta: {"haven:Biblioteca": {name:"Arquivo", description:"Livros"}}, antiga: null});
+  expect(readHavenNotes(undefined)).toEqual({});
+  expect(notes.cripta["haven:Biblioteca"].name).toBe("Arquivo");
+  const rows = setHavenPurchase(setHavenPurchase([], "Refúgio", 1), "Biblioteca", 1);
+  const [a,b] = havenLayouts.cripta.slots;
+  const first = setHavenPlacement(rows, "cripta", "Biblioteca", a.name, true);
+  const moved = setHavenPlacement(first, "cripta", "Biblioteca", b.name, true);
+  expect(havenSpaceId(moved, "cripta", b)).toBe("haven:Biblioteca");
+  expect(havenSpaceId(moved, "cripta", a)).toBeUndefined();
+  expect(havenSpaceId(moved, "cripta", havenLayouts.cripta.rooms[0])).toBe(havenLayouts.cripta.rooms[0].name);
 });
