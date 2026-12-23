@@ -1481,7 +1481,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
   return (
     <div
       ref={record}
-      className="system-surface edition-sheet assim-sheet relative bg-[#090e0b] min-h-dvh print:h-auto print:overflow-visible"
+      className="system-surface edition-sheet assim-sheet relative bg-[#090e0b] print:h-auto print:overflow-visible"
       data-edition="assimilacao"
       data-system="assimilacao"
       data-assimilation={data.assimilationLevel}

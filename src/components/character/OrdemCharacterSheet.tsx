@@ -2230,7 +2230,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       data-san-low={isDisturbed || isMaddening || mentalCritical ? "true" : undefined}
       data-maddening={isMaddening || mentalCritical ? "true" : undefined}
       data-mental-critical={mentalCritical ? "true" : undefined}
-      className="system-surface edition-sheet ordem-sheet-root arcana-dossier lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible"
+      className="system-surface edition-sheet ordem-sheet-root arcana-dossier lg:flex lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible"
       style={{"--exposure": Math.max(ordem.nex / 99, 1 - (usePd ? pdCurrent / Math.max(1, pdMax) : ordem.sanCurrent / Math.max(1, ordem.sanMax)))} as React.CSSProperties}
     >
     <SheetCockpitLayout

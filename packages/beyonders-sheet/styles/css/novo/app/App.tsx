@@ -152,7 +152,7 @@ function SheetTabs({ activeTabs, renderTabContent, active, select }: {
     setVisited(prev => prev.includes(active) ? prev : [...prev, active]);
   }, [active]);
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-800/60 bg-zinc-900/50">
+    <div className="beyonders-tabs overflow-hidden rounded-2xl border border-zinc-800/60 bg-zinc-900/50">
       <nav className="no-print hidden lg:grid lg:grid-cols-4 gap-1 bg-black/30 p-1" aria-label="Grupos da ficha">
         {groups.map(group => (
           <button key={group.label} type="button" aria-pressed={current === group}
@@ -174,7 +174,7 @@ function SheetTabs({ activeTabs, renderTabContent, active, select }: {
       </nav>
       {activeTabs.filter(tab => printing || tab.key === active || visited.includes(tab.key)).map(({key, label}) => (
         <Activity key={key} mode={printing || active === key ? "visible" : "hidden"}>
-          <section aria-label={label} className="chronicle-scroll overflow-x-auto p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto print:max-h-none print:overflow-visible">
+          <section aria-label={label} className="chronicle-scroll overflow-x-auto p-3 print:max-h-none print:overflow-visible">
             <h2 className="hidden print:block">{label}</h2>
             {renderTabContent(key, select)}
           </section>
@@ -1660,7 +1660,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="beyonders-workbench bg-zinc-950 text-zinc-100" style={{ fontFamily: "'Inter', sans-serif" }}>
       {showSkillTree && (
         <Portal>
           <SkillTreeOverlay onClose={closeSkillTree}>
@@ -1760,7 +1760,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
       </header>
 
       {/* Main Content */}
-      <div ref={sheetStart} className="relative mx-auto max-w-[1600px] scroll-mt-14 px-3 pt-4 pb-28 lg:pb-4">
+      <div ref={sheetStart} className="beyonders-workspace relative mx-auto max-w-[1600px] scroll-mt-14 px-3 pt-4 pb-28 lg:pb-4">
         <nav aria-label="Atalhos da ficha" className="no-print fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-amber-200/25 bg-zinc-950 p-1 pb-[calc(.25rem+env(safe-area-inset-bottom))] lg:hidden">
           {more && <div className="chronicle-scroll grid max-h-[60dvh] grid-cols-2 gap-1 overflow-y-auto p-2">
             {activeTabs.filter(t => !["combate","magia"].includes(t.key)).map(tab => (
@@ -2348,7 +2348,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
           </main>
 
           {/* ========== RIGHT COLUMN ========== */}
-          <aside className={`min-w-0 space-y-4 lg:pt-4 lg:self-start lg:sticky lg:top-4 ${column !== "skills" ? "hidden lg:block print:block" : ""}`}>
+          <aside className={`min-w-0 space-y-4 lg:pt-4 ${column !== "skills" ? "hidden lg:block print:block" : ""}`}>
             {/* Sidebar tabs */}
             <div className="flex rounded-xl overflow-hidden border border-zinc-800/60">
                 {[
@@ -2371,7 +2371,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
                 ))}
             </div>
 
-            <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800/60 p-4 backdrop-blur-sm lg:max-h-[calc(100dvh-120px)] lg:overflow-y-auto">
+            <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800/60 p-4 backdrop-blur-sm">
               {sidebarTab === "skills" && (
                 <SkillsPanel
                   skillsGerais={d.skillsGerais}

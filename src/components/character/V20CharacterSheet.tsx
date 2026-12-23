@@ -328,6 +328,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
       )}
     >
       <SheetCockpitLayout
+        lockDesktopViewport
         backHref={`/c/${campaign.id}/characters`}
         onRetrySave={canEdit && saveState === "error" ? flushPending : undefined}
         saveStatusText={

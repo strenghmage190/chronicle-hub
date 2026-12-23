@@ -303,7 +303,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   return (
     <div
       data-edition="generic"
-      className="system-surface edition-sheet mx-auto max-w-6xl space-y-3 px-4 py-5 pb-24 sm:px-6"
+      className="system-surface edition-sheet mx-auto max-w-6xl space-y-3 px-4 py-5 sm:px-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="no-print flex w-full items-center justify-between gap-3 sm:w-auto">

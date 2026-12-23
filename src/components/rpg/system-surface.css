@@ -239,3 +239,59 @@
   font: 600 1.45rem var(--edition-heading);
   color: var(--accent);
 }
+
+/* As barras da campanha e a ficha dividem a mesma janela no desktop. */
+@media screen and (min-width: 64rem) {
+  [data-campaign-shell] > main:has(> :is(.ordem-sheet-root, .v20-codex-sheet, .beyonders-sheet)) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    & > :is(.ordem-sheet-root, .v20-codex-sheet, .beyonders-sheet) {
+      min-height: 0;
+      flex: 1;
+    }
+    & > .v20-codex-sheet { display: flex; flex-direction: column; }
+    & .sheet-cockpit-columns {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    & .sheet-cockpit-columns > .chronicle-scroll {
+      overscroll-behavior-y: contain;
+    }
+  }
+
+  /* Estes dois painéis crescem com o conteúdo e usam a rolagem da página. */
+  [data-campaign-shell] > main:has(> :is(.assim-sheet, .ez-sheet)) {
+    display: flex;
+    flex-direction: column;
+    & > :is(.assim-sheet, .ez-sheet) { flex: 1 0 auto; }
+  }
+
+  .beyonders-sheet > .beyonders-workbench {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    & > header { flex: none; }
+    & > .beyonders-workspace {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      & > .grid {
+        height: 100%;
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch;
+        & > :is(main, aside:last-child), & .beyonders-tabs {
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+        }
+        & .beyonders-tabs > nav, & > aside:last-child > :first-child { flex: none; }
+        & > aside:first-child, & > aside:last-child > :last-child, & .beyonders-tabs > section {
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior-y: contain;
+          scrollbar-width: thin;
+        }
+      }
+    }
+  }
+}

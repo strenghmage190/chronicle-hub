@@ -26,7 +26,6 @@
     radial-gradient(#ffffff0a 1px, transparent 1px) 0 0/6px 6px,
     var(--zine-ink);
   color: var(--zine-paper);
-  min-height: 100%;
 
   & .sheet-cockpit > header {
     background: var(--zine-ink);

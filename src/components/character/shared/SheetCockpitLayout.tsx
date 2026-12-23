@@ -81,7 +81,7 @@ export function SheetCockpitLayout({
   return (
     <div
       className={cn(
-        "sheet-cockpit mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 pb-24 sm:px-5 lg:pb-6",
+        "sheet-cockpit mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 sm:px-5 lg:pb-6",
         lockDesktopViewport && "lg:h-full lg:max-h-dvh lg:overflow-hidden lg:pb-3",
       )}
     >
