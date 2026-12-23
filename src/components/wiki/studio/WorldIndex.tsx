@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { wikiSearchKey } from "@/lib/wiki/mentions";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Building, Castle, ChevronDown, ChevronRight, DoorOpen, Flag, Globe, Map, MapPin, Plus, Search, X } from "lucide-react";
+import { Building, Castle, ChevronDown, ChevronRight, DoorOpen, Flag, Globe, Map, MapPin, Plus, Search, Star, History, X } from "lucide-react";
 import { FogSeal } from "@/components/rpg";
 import { buildLocationTree, getLocationAncestors, type LocationTreeNode } from "@/lib/wiki/locationHierarchy";
 import {
@@ -8,6 +9,7 @@ import {
   FACTION_STANDING_META,
   getNpcImpression,
   resolveFactionStanding,
+  wikiShelf,
 } from "@/lib/wiki/wikiLivingHelpers";
 import { type Article, type Kind, type WorldData } from "./worldData";
 
@@ -15,8 +17,16 @@ export const relations = { ally: "Aliado", neutral: "Neutro", hostile: "Hostil",
 export const fogLabels = { hidden: "Oculto", partial: "Parcial", revealed: "Revelado" };
 const locationIcons = { world: Globe, region: Map, city: Castle, district: MapPin, building: Building, room: DoorOpen, landmark: Flag };
 
-export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = false, selected, select, create, statusLabels }: {
-  world: WorldData; kind: Kind; gm: boolean; campaignId: string; screenShareMode?: boolean; selected: string | null; select: (id: string) => void;
+function readIds(key: string): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (Array.isArray(ids)) return ids.filter(id => typeof id === "string");
+  } catch { /* O acervo continua disponível sem armazenamento local. */ }
+  return [];
+}
+
+export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode = false, selected, select, create, statusLabels }: {
+  uid: string; world: WorldData; kind: Kind; gm: boolean; campaignId: string; screenShareMode?: boolean; selected: string | null; select: (id: string) => void;
   create: (parent?: string) => void; statusLabels: Record<string, string>;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -28,7 +38,35 @@ export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = fals
   const [fog, setFog] = useState("");
   const [faction, setFaction] = useState("");
   const [collapsed, setCollapsed] = useState<string[]>([]);
-  const query = search.trim().toLocaleLowerCase();
+  // Studio remonta o índice ao trocar conta, campanha, papel ou tipo de registro.
+  const scope = "chronicle:wiki:" + JSON.stringify([uid, campaignId, gm, kind]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [shelf, setShelf] = useState<"favorites" | "recent" | null>(null);
+  const [temporary, setTemporary] = useState(false);
+  const rows: Article[] = world.articles[kind];
+  const opened = !screenShareMode && rows.some(a => a.id === selected && a.campaignId === campaignId) ? selected : null;
+  useEffect(() => {
+    setFavorites(readIds(scope + ":favorites"));
+    setRecent(readIds(scope + ":recent"));
+  }, [scope]);
+  useEffect(() => {
+    if (!opened) return;
+    setRecent(prev => prev[0] === opened ? prev : [opened, ...prev.filter(id => id !== opened)].slice(0, 12));
+  }, [opened]);
+  useEffect(() => {
+    if (!recent.length) return;
+    try { localStorage.setItem(scope + ":recent", JSON.stringify(recent)); }
+    catch { setTemporary(true); }
+  }, [scope, recent]);
+  function toggleFavorite(id: string) {
+    const next = favorites.includes(id) ? favorites.filter(item => item !== id) : [id, ...favorites];
+    setFavorites(next);
+    try { localStorage.setItem(scope + ":favorites", JSON.stringify(next)); }
+    catch { setTemporary(true); }
+  }
+  const activeShelf = screenShareMode ? null : shelf;
+  const query = wikiSearchKey(search.trim());
   const memberCount = (id: string) => world.npcs.filter(n => n.details?.factionId === id || n.details?.secondaryFactionIds?.includes(id)).length;
   const row = (a: Article, prefix?: ReactNode, path?: string) => {
     const picture = a.avatarUrl || a.crestUrl || a.imageUrl;
@@ -87,6 +125,12 @@ export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = fals
         </span>
         {(!screenShareMode && (gm || a.visibilityState === "partial")) && <FogSeal state={a.visibilityState ?? (a.isVisible ? "revealed" : "hidden")} />}
       </button>
+      {!screenShareMode && <button type="button" aria-label={`Favorito · ${a.name}`} aria-pressed={favorites.includes(a.id)}
+        title={favorites.includes(a.id) ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+        onClick={() => toggleFavorite(a.id)}
+        className="grid size-11 shrink-0 place-items-center text-[var(--text-muted)] hover:text-[var(--text-primary)] aria-pressed:text-[var(--accent)]">
+        <Star size={16} fill={favorites.includes(a.id) ? "currentColor" : "none"}/>
+      </button>}
       {kind === "location" && (
         <Link
           href={buildLocationMapHref(campaignId, a.id, world.pins)}
@@ -111,8 +155,8 @@ export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = fals
       {!closed && children.map(treeRow)}
     </div>;
   };
-  const rows: Article[] = world.articles[kind];
-  const filtered = rows.filter(a => [a.name, a.roleTitle, a.affiliation, a.district, ...(a.tags ?? [])].join(" ").toLowerCase().includes(query) &&
+  const visible = activeShelf ? wikiShelf(rows, activeShelf === "favorites" ? favorites : recent) : rows;
+  const filtered = visible.filter(a => wikiSearchKey([a.name, a.roleTitle, a.affiliation, a.district, ...(a.tags ?? [])].join(" ")).includes(query) &&
     (!relation || a.relationship === relation) && (!status || a.status === status) && (!fog || a.visibilityState === fog) && (!faction || a.factionId === faction || a.secondaryFactionIds?.includes(faction)));
   function closeSearch() {
     setSearchOpen(false);
@@ -126,6 +170,14 @@ export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = fals
   return <div className="world-index space-y-3">
     <div className="flex items-center justify-between gap-2">
       <h2 className="font-display text-xl">Acervo</h2>
+      {!screenShareMode && <div className="ml-auto flex">
+        <button type="button" title="Favoritos" aria-label="Favoritos" aria-pressed={shelf === "favorites"}
+          className="grid size-11 place-items-center rounded-full aria-pressed:bg-[var(--accent-soft)]"
+          onClick={() => setShelf(shelf === "favorites" ? null : "favorites")}><Star size={17}/></button>
+        <button type="button" title="Recentes" aria-label="Recentes" aria-pressed={shelf === "recent"}
+          className="grid size-11 place-items-center rounded-full aria-pressed:bg-[var(--accent-soft)]"
+          onClick={() => setShelf(shelf === "recent" ? null : "recent")}><History size={17}/></button>
+      </div>}
       <button ref={toggleRef} type="button" aria-expanded={searchOpen} aria-controls={searchPanelId}
         aria-label={searchOpen ? "Fechar busca e limpar filtros" : "Buscar no acervo"}
         title={searchOpen ? "Fechar busca e limpar filtros" : "Buscar no acervo"}
@@ -149,8 +201,12 @@ export function WorldIndex({ world, kind, gm, campaignId, screenShareMode = fals
           </div></div>}
       </div>}
     </div>
-    {kind === "location" && !query ? buildLocationTree(world.locations).map(treeRow) :
+    {activeShelf && <button type="button" className="flex min-h-11 items-center gap-2 text-sm" onClick={() => setShelf(null)}>
+      {activeShelf === "favorites" ? "Favoritos" : "Recentes"} · {filtered.length} <X size={14} aria-label="Voltar ao acervo"/>
+    </button>}
+    {temporary && !screenShareMode && <p role="status">Favoritos e recentes disponíveis apenas nesta tela.</p>}
+    {kind === "location" && !query && !activeShelf ? buildLocationTree(world.locations).map(treeRow) :
       filtered.map(a => row(a, null, kind === "location" ? getLocationAncestors(world.locations,a.id).map(p=>p.name).join(" › ") : ""))}
-    {!filtered.length && <p className="text-sm text-[var(--text-muted)]">Nenhum registro encontrado.</p>}
+    {!filtered.length && <p className="text-sm text-[var(--text-muted)]">{activeShelf === "favorites" && !visible.length ? "Marque a estrela ao lado de um registro para guardá-lo aqui." : "Nenhum registro encontrado."}</p>}
   </div>;
 }

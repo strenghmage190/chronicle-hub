@@ -1,3 +1,4 @@
+import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import { useState } from "react";
 import Link from "next/link";
 import { EyeOff, Users } from "lucide-react";
@@ -43,6 +44,7 @@ export function PublicDossiers({ kind, world, campaignId, title, close }: {
   kind: Kind; world: WorldData; campaignId: string; title: string; close: () => void;
 }) {
   const [query, search] = useState("");
+  const targets = world.targets.filter(t=>t.published);
   const rows = world.articles[kind].filter(item => item.campaignId === campaignId &&
     ("visibilityState" in item ? item.visibilityState === "revealed" : item.isVisible) &&
     item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
@@ -57,7 +59,7 @@ export function PublicDossiers({ kind, world, campaignId, title, close }: {
       const image = item.avatarUrl || item.crestUrl || item.imageUrl;
       return <details key={item.id}>
         <summary>{image && <img alt="" src={image}/>}{item.name}</summary>
-        <p>{item.publicBio || item.philosophy || item.description || "Sem descrição publicada."}</p>
+        <p>{mentionDraft(publicLines(item.publicBio || item.philosophy || item.description || ""),targets).text || "Sem descrição publicada."}</p>
       </details>;
     })}
   </section>;

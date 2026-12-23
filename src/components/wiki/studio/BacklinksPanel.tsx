@@ -8,6 +8,7 @@ export interface BacklinkItem {
   id: string;
   label: string;
   kindLabel: string;
+  excerpt?: string;
   href?: string;
   onClick?: () => void;
 }
@@ -73,20 +74,22 @@ export function BacklinksPanel({
                 <Link
                   key={m.id}
                   href={m.href}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--accent)]"
+                  className="flex min-h-11 w-full min-w-0 flex-wrap items-center gap-1.5 [overflow-wrap:anywhere] rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
-                  <span>{m.label}</span>
+                  <span className="max-w-full">{m.label}</span>
                   <span className="text-[10px] text-[var(--text-muted)]">{m.kindLabel}</span>
+                  {m.excerpt && <span className="w-full text-left leading-relaxed text-[var(--text-secondary)]">{m.excerpt}</span>}
                 </Link>
               ) : (
                 <button
                   key={m.id}
                   type="button"
                   onClick={m.onClick}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--accent)]"
+                  className="flex min-h-11 w-full min-w-0 flex-wrap items-center gap-1.5 [overflow-wrap:anywhere] rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
-                  <span>{m.label}</span>
+                  <span className="max-w-full">{m.label}</span>
                   <span className="text-[10px] text-[var(--text-muted)]">{m.kindLabel}</span>
+                  {m.excerpt && <span className="w-full text-left leading-relaxed text-[var(--text-secondary)]">{m.excerpt}</span>}
                 </button>
               )
             )}

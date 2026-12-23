@@ -3,7 +3,7 @@
 import { Building2, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { memo, useState, type ReactNode } from "react";
+import { memo, useId, useRef, useState, type ReactNode } from "react";
 import { parseMentionSegments, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import {
   parseEditorialBlocks,
@@ -113,6 +113,41 @@ function renderInlineFormatting(text: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
+function MentionLink({ target }: { target: WikiMentionTarget }) {
+  const { Icon, chipClass } = TYPE_STYLE[target.type];
+  const panel = useRef<HTMLSpanElement>(null);
+  const id = useId();
+  const hide = () => panel.current?.hidePopover?.();
+  function show(link: HTMLAnchorElement) {
+    const box = panel.current;
+    if (!box?.showPopover) return;
+    const rect = link.getBoundingClientRect();
+    box.showPopover();
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - box.offsetWidth - 8));
+    const top = rect.bottom + box.offsetHeight + 12 < window.innerHeight
+      ? rect.bottom + 4 : Math.max(8, rect.top - box.offsetHeight - 4);
+    box.style.left = left+"px";
+    box.style.top = top+"px";
+  }
+  return (
+    <Link href={target.href} aria-describedby={id}
+      onMouseEnter={e=>show(e.currentTarget)} onMouseLeave={e=>{if (document.activeElement!==e.currentTarget) hide();}}
+      onFocus={e=>show(e.currentTarget)} onBlur={hide} onClick={hide}
+      onKeyDown={e=>{ if (e.key==="Escape") hide(); }}
+      className={cn("mx-0.5 inline-flex max-w-full items-center max-sm:min-h-11 gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium align-baseline transition",chipClass)}>
+      <Icon className="h-3 w-3 shrink-0" />
+      <span className="[overflow-wrap:anywhere]">{target.name}</span>
+      <span ref={panel} popover="manual" id={id} role="tooltip"
+        className="pointer-events-none fixed inset-auto m-0 w-72 max-w-[calc(100vw-1rem)] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-3 text-left text-sm text-[var(--text-primary)] shadow-xl">
+        {target.image && <img alt="" loading="lazy" src={target.image} className="float-left mr-3 size-14 rounded-[var(--radius-control)] object-cover"/>}
+        <strong className="block truncate">{target.name}</strong>
+        <span className="block truncate text-xs text-[var(--text-secondary)]">{target.subtitle}</span>
+        {target.description && <span className="mt-2 line-clamp-4 [overflow-wrap:anywhere] text-xs leading-relaxed">{target.description}</span>}
+      </span>
+    </Link>
+  );
+}
+
 function renderLineWithMentions(
   line: string,
   targets: WikiMentionTarget[],
@@ -127,22 +162,7 @@ function renderLineWithMentions(
         </span>
       );
     }
-    const meta = TYPE_STYLE[seg.target.type];
-    const Icon = meta.Icon;
-    return (
-      <Link
-        key={`${keyPrefix}-m-${seg.target.id}-${idx}`}
-        href={seg.target.href}
-        title={seg.target.subtitle || seg.target.name}
-        className={cn(
-          "mx-0.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium align-baseline transition",
-          meta.chipClass
-        )}
-      >
-        <Icon className="h-3 w-3 shrink-0" />
-        {seg.target.name}
-      </Link>
-    );
+    return <MentionLink key={keyPrefix+"-m-"+idx} target={seg.target}/>;
   });
 }
 
@@ -175,7 +195,7 @@ export const MentionText = memo(function MentionText({
 
   return (
     <>
-      <div className={cn("space-y-3 text-sm leading-relaxed text-[var(--text-secondary)]", className)}>
+      <div className={cn("min-w-0 [overflow-wrap:anywhere] space-y-3 text-sm leading-relaxed text-[var(--text-secondary)]", className)}>
         {blocks.map((block, bIdx) => {
           if (block.kind === "heading") {
             return block.level === 2 ? (

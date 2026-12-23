@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Terminal } from "lucide-react";
+import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import { useMemo, useState, type FormEvent } from "react";
 import type { CampaignSystem } from "@/lib/systems/types";
 import {
@@ -42,12 +43,13 @@ export function WikiTerminalView({
   ]);
 
   const entries = useMemo<TerminalEntryRef[]>(() => {
+    const summary = (text = "") => mentionDraft(publicLines(text),world.targets).text;
     const npcEntries: TerminalEntryRef[] = world.npcs.map((n) => ({
       kind: "npc",
       id: n.id,
       name: n.name,
       subtitle: n.details?.roleTitle || n.details?.affiliation || "NPC",
-      summary: n.details?.publicBio || "",
+      summary: summary(n.details?.publicBio),
       restricted: !gm && n.visibilityState === "partial",
     }));
     const facEntries: TerminalEntryRef[] = world.factions.map((f) => ({
@@ -55,17 +57,17 @@ export function WikiTerminalView({
       id: f.id,
       name: f.name,
       subtitle: f.leaderName || "Facção",
-      summary: f.philosophy || "",
+      summary: summary(f.philosophy),
     }));
     const locEntries: TerminalEntryRef[] = world.locations.map((l) => ({
       kind: "location",
       id: l.id,
       name: l.name,
       subtitle: l.district || "Local",
-      summary: l.description || "",
+      summary: summary(l.description),
     }));
     return [...npcEntries, ...facEntries, ...locEntries];
-  }, [world.npcs, world.factions, world.locations, gm]);
+  }, [world.npcs, world.factions, world.locations, world.targets, gm]);
 
   const headerTitle =
     system === "vtm_v5" || system === "vtm_v20"

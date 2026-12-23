@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CampaignMapPin, NpcComposite } from "@/lib/v5/types";
 import {
   buildLocationMapHref,
+  wikiShelf,
   extractStandingFromTags,
   getNpcImpression,
   preserveInternalStandingTag,
@@ -97,4 +98,10 @@ describe("getNpcImpression & buildLocationMapHref", () => {
     );
     expect(buildLocationMapHref("c1", "loc-2", pins)).toBe("/c/c1/map?location=loc-2");
   });
+});
+
+it("ordena o acervo pessoal sem ressuscitar itens fora da lista autorizada", () => {
+  const items = [{id:"a"},{id:"b"}];
+  expect(wikiShelf(items,["b","oculto","a","b"])).toEqual([items[1],items[0]]);
+  expect(wikiShelf(items,[])).toEqual([]);
 });

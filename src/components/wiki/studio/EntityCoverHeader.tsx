@@ -174,7 +174,7 @@ export function EntityCoverHeader({
               if (tag.trim() && tags.length < 15) onTags?.([...new Set([...tags, tag.trim()])]);
               setTag("");
             }} className="flex items-end gap-2">
-              <label className="min-w-0 flex-1">Tag<input maxLength={40} value={tag} onChange={e => setTag(e.target.value)} /></label>
+              <label className="min-w-0 flex-1">Tag ou @apelido<input placeholder="Ex. @Príncipe" maxLength={40} value={tag} onChange={e => setTag(e.target.value)} /></label>
               <button
                 type="submit"
                 disabled={!tag.trim() || tags.length >= 15}

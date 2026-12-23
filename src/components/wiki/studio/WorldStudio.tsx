@@ -1,5 +1,6 @@
 "use client";
 
+import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import dynamic from "next/dynamic";
 import { LoadingRows } from "@/components/layout/SectionLoading";
 import { useContext, useCallback, useEffect, useMemo, useState } from "react";
@@ -61,7 +62,7 @@ export function WorldStudio({ kind }: {kind: Kind}) {
 }
 
 function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<typeof WorldContext>>}) {
-  const { campaign, isStoryteller:gm }=useCampaign();
+  const { campaign, member, isStoryteller:gm }=useCampaign();
   const { user }=useAuth();
   const { pushToast }=useToast();
   const error=useCallback((err:unknown)=>pushToast({title:"Estúdio de mundo",description:formatFirebaseError(err),variant:"error"}),[pushToast]);
@@ -122,7 +123,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     return () => setReferencesActive(false);
   }, [needsReferences, setReferencesActive]);
   const base=`/c/${campaign.id}`;
-  const mentions=useMemo(()=>selected && !sealed ? backlinks(world,campaign.id,kind,selected) : [],[world,campaign.id,kind,selected,sealed]);
+  const mentions=useMemo(()=>selected && !sealed && !screenShareMode ? backlinks(world,campaign.id,kind,selected) : [],[world,campaign.id,kind,selected,sealed,screenShareMode]);
   const discard=()=>!busy && (!dirty || window.confirm("Descartar as alterações não salvas?"));
   useEffect(()=>{
     if (!dirty) return;
@@ -191,13 +192,13 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const subtitleKey=kind==="npc" ? "quote" : "motto";
   const spotlight=gm && user && a ? async (url:string|null, caption:string,body="")=>{
     try {
-      await publishSpotlight(campaign.id,{kind,title:a.name,subtitle:caption,imageUrl:url,body,triggeredBy:user.uid});
+      await publishSpotlight(campaign.id,{kind,title:a.name,subtitle:caption,imageUrl:url,body:mentionDraft(publicLines(body),world.targets.filter(t=>t.published)).text,triggeredBy:user.uid});
       pushToast({title:"Projetado para a mesa",variant:"success"});
     } catch(err) {error(err);}
   } : undefined;
   const list = status === "loading" ? <LoadingRows label="Carregando registros…"/> :
     status === "error" ? <p role="alert">Não foi possível carregar os registros.</p> :
-    <WorldIndex kind={kind} world={world} gm={gm} campaignId={campaign.id} screenShareMode={screenShareMode} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
+    <WorldIndex uid={member.uid} kind={kind} world={world} gm={gm} campaignId={campaign.id} screenShareMode={screenShareMode} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
   const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
   const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");
   const records: Article[] = world.articles[kind];
@@ -270,7 +271,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
               ) : null}
             </div>
           ) : null}
-          <WorldNarrative key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>
+          <WorldNarrative createNpc={gm && !screenShareMode ? name=>quickCreate("npc",name) : undefined} key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={screenShareMode ? world.targets.filter(t=>t.published) : world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>
           {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
             {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
           {gm && (
