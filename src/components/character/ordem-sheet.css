@@ -453,6 +453,7 @@
 
   /* Modo Papel Manila físico (como o Wizard Dossiê Ordo Realitas) */
   .ordem-sheet-root[data-paper="manila"] {
+    background-image: none;
     --bg-base: #cfc3ad;
     --bg-surface: #ddd3c0;
     --bg-surface-elevated: #e8e0cf;

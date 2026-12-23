@@ -237,6 +237,10 @@
   --assim-teal: #2896a6;
 }
 
+:where(:root, [data-theme], [data-edition]) {
+  --bg-raised: var(--bg-surface-elevated);
+}
+
 /* Reading voice for encyclopedia articles */
 :root,
 [data-theme] {
