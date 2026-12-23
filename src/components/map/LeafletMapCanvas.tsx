@@ -386,6 +386,9 @@ function distancePointToSegmentPx(
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
+const EMPTY_ROUTES: CampaignMapRoute[] = [];
+const EMPTY_LABELS: CampaignMapLabel[] = [];
+const EMPTY_POINTS: CampaignMapPoint[] = [];
 const EMPTY_SKETCHES: CampaignMapSketch[] = [];
 
 export function LeafletMapCanvas({
@@ -393,8 +396,8 @@ export function LeafletMapCanvas({
   fog,
   pins,
   zones,
-  routes = [],
-  labels = [],
+  routes = EMPTY_ROUTES,
+  labels = EMPTY_LABELS,
   sketches = EMPTY_SKETCHES,
   hexes = [],
   showHexGrid = false,
@@ -424,8 +427,8 @@ export function LeafletMapCanvas({
   campaignSystem = "v5",
   atmosphere = "none",
   brushRadius,
-  draftPolygonPoints = [],
-  draftRoutePoints = [],
+  draftPolygonPoints = EMPTY_POINTS,
+  draftRoutePoints = EMPTY_POINTS,
   livePing = null,
   onSelectPin,
   onSelectZone,
@@ -1094,7 +1097,7 @@ export function LeafletMapCanvas({
     }
   }, [placingMode, editingBlueprint, mapReadySeq]);
 
-  // Render pins, zones (circle or polygon), party token, and live polygon draft cleanly.
+  // Render saved map features and the party token.
   useEffect(() => {
     const L = leafletRef.current;
     const map = mapRef.current;
@@ -1188,56 +1191,6 @@ export function LeafletMapCanvas({
             iconSize: [0, 0],
             iconAnchor: [0, 0],
           }),
-        }).addTo(group);
-      }
-    }
-
-    if (placingMode === "polygon" && draftPolygonPoints.length > 0) {
-      const latLngs = toLeafletLatLngs(draftPolygonPoints);
-      const cursorLatLng: LType.LatLngTuple | null = draftCursor
-        ? [draftCursor.lat, draftCursor.lng]
-        : null;
-      const preview = cursorLatLng && latLngs.length > 0 ? [...latLngs, cursorLatLng] : latLngs;
-
-      if (preview.length >= 3) {
-        L.polygon(preview, {
-          color: "#f59e0b",
-          weight: 2.5,
-          dashArray: "6 6",
-          fillColor: "#f59e0b",
-          fillOpacity: 0.14,
-          interactive: false,
-        }).addTo(group);
-      } else if (preview.length >= 2) {
-        L.polyline(preview, {
-          color: "#f59e0b",
-          weight: 2.5,
-          dashArray: "6 6",
-          interactive: false,
-        }).addTo(group);
-      }
-
-      latLngs.forEach((pt, idx) => {
-        const vertex = L.circleMarker(pt, {
-          radius: 6,
-          color: "#ffffff",
-          weight: 2,
-          fillColor: "#f59e0b",
-          fillOpacity: 1,
-          interactive: false,
-        });
-        vertex.bindTooltip(`Ponto ${idx + 1}`, { permanent: false, direction: "top" });
-        vertex.addTo(group);
-      });
-
-      if (cursorLatLng) {
-        L.circleMarker(cursorLatLng, {
-          radius: 4,
-          color: "#f59e0b",
-          weight: 1.5,
-          fillColor: "#f59e0b",
-          fillOpacity: 0.6,
-          interactive: false,
         }).addTo(group);
       }
     }
@@ -1468,35 +1421,6 @@ export function LeafletMapCanvas({
       }
     }
 
-    // Render live route draft
-    if (placingMode === "route" && draftRoutePoints.length > 0) {
-      const latLngs = toLeafletLatLngs(draftRoutePoints);
-      const cursorLatLng: LType.LatLngTuple | null = draftCursor
-        ? [draftCursor.lat, draftCursor.lng]
-        : null;
-      const preview = cursorLatLng && latLngs.length > 0 ? [...latLngs, cursorLatLng] : latLngs;
-      if (preview.length >= 2) {
-        L.polyline(preview, {
-          color: "#f59e0b",
-          weight: 3,
-          dashArray: "8 6",
-          interactive: false,
-        }).addTo(group);
-      }
-      latLngs.forEach((pt, idx) => {
-        const vertex = L.circleMarker(pt, {
-          radius: 5,
-          color: "#ffffff",
-          weight: 2,
-          fillColor: "#f59e0b",
-          fillOpacity: 1,
-          interactive: false,
-        });
-        vertex.bindTooltip(`Ponto ${idx + 1}`, { permanent: false, direction: "top" });
-        vertex.addTo(group);
-      });
-    }
-
     // Render Map Typography Labels
     for (const lbl of labels) {
       if (!isVisibleAtZoom(lbl.minZoom, lbl.maxZoom)) continue;
@@ -1648,12 +1572,98 @@ export function LeafletMapCanvas({
     isCollaborativePlayerMap,
     currentUserId,
     placingMode,
-    draftPolygonPoints,
-    draftRoutePoints,
-    draftCursor,
     showSketches,
     highlightedResource,
   ]);
+
+  // Cursor updates should only redraw the draft, leaving saved features mounted.
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    if (!L || !map || (placingMode !== "polygon" && placingMode !== "route")) return;
+
+    const group = L.layerGroup().addTo(map);
+    if (placingMode === "polygon" && draftPolygonPoints.length > 0) {
+      const latLngs = toLeafletLatLngs(draftPolygonPoints);
+      const cursorLatLng: LType.LatLngTuple | null = draftCursor
+        ? [draftCursor.lat, draftCursor.lng]
+        : null;
+      const preview = cursorLatLng && latLngs.length > 0 ? [...latLngs, cursorLatLng] : latLngs;
+
+      if (preview.length >= 3) {
+        L.polygon(preview, {
+          color: "#f59e0b",
+          weight: 2.5,
+          dashArray: "6 6",
+          fillColor: "#f59e0b",
+          fillOpacity: 0.14,
+          interactive: false,
+        }).addTo(group);
+      } else if (preview.length >= 2) {
+        L.polyline(preview, {
+          color: "#f59e0b",
+          weight: 2.5,
+          dashArray: "6 6",
+          interactive: false,
+        }).addTo(group);
+      }
+
+      latLngs.forEach((pt, idx) => {
+        const vertex = L.circleMarker(pt, {
+          radius: 6,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: "#f59e0b",
+          fillOpacity: 1,
+          interactive: false,
+        });
+        vertex.bindTooltip(`Ponto ${idx + 1}`, { permanent: false, direction: "top" });
+        vertex.addTo(group);
+      });
+
+      if (cursorLatLng) {
+        L.circleMarker(cursorLatLng, {
+          radius: 4,
+          color: "#f59e0b",
+          weight: 1.5,
+          fillColor: "#f59e0b",
+          fillOpacity: 0.6,
+          interactive: false,
+        }).addTo(group);
+      }
+    }
+
+    // Render live route draft
+    if (placingMode === "route" && draftRoutePoints.length > 0) {
+      const latLngs = toLeafletLatLngs(draftRoutePoints);
+      const cursorLatLng: LType.LatLngTuple | null = draftCursor
+        ? [draftCursor.lat, draftCursor.lng]
+        : null;
+      const preview = cursorLatLng && latLngs.length > 0 ? [...latLngs, cursorLatLng] : latLngs;
+      if (preview.length >= 2) {
+        L.polyline(preview, {
+          color: "#f59e0b",
+          weight: 3,
+          dashArray: "8 6",
+          interactive: false,
+        }).addTo(group);
+      }
+      latLngs.forEach((pt, idx) => {
+        const vertex = L.circleMarker(pt, {
+          radius: 5,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: "#f59e0b",
+          fillOpacity: 1,
+          interactive: false,
+        });
+        vertex.bindTooltip(`Ponto ${idx + 1}`, { permanent: false, direction: "top" });
+        vertex.addTo(group);
+      });
+    }
+
+    return () => { group.remove(); };
+  }, [mapReadySeq, placingMode, draftPolygonPoints, draftRoutePoints, draftCursor]);
 
   // Render Hexcrawl layer on blankCanvas (always beneath pins/routes/sketches)
   useEffect(() => {
