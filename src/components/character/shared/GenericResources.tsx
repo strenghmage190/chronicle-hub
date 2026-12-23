@@ -70,7 +70,7 @@ export function GenericResources({
       {!resources.length && (
         <p className="text-sm text-[var(--text-secondary)]">Nenhum recurso configurado.</p>
       )}
-      <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-2">
         {resources.map((res) => (
           <div
             key={res.id}

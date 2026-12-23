@@ -349,7 +349,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             ]}
           />
           {configuring && isStoryteller && members.length > 0 ? (
-            <label className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
+            <label className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
               <span className="text-[var(--text-muted)]">Dono:</span>
               <select
                 value={character.userId}
@@ -409,19 +409,21 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           {canEdit && (
             <button
               type="button"
-              className="btn-accent inline-flex min-h-11 items-center gap-2 px-3 text-sm"
+              className="btn-accent inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 text-sm"
+              aria-label={configuring ? "Concluir" : "Editar ficha"}
+              title={configuring ? "Concluir" : "Editar ficha"}
               aria-pressed={configuring}
               onClick={() => setEditing(!editing)}
             >
               {configuring ? <Check size={16} aria-hidden /> : <Pencil size={16} aria-hidden />}
-              {configuring ? "Concluir" : "Editar ficha"}
+              {configuring ? "Concluir" : <span className="hidden sm:inline">Editar ficha</span>}
             </button>
           )}
           {configuring ? (
             <button
               type="button"
               onClick={handleDelete}
-              className="btn-danger inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
+              className="btn-danger inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
             >
               <Trash2 className="h-3.5 w-3.5" /> Excluir
             </button>

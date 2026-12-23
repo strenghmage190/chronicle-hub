@@ -393,7 +393,7 @@ export function OrdemAttributeSigil({
                       triggerPulse(v.key);
                       onChangeAttribute(v.key, Math.max(0, val - 1));
                     }}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--sigil-label,#c9c1b4)] hover:bg-white/10 disabled:opacity-30"
+                    className="flex size-6 items-center justify-center rounded-full text-[var(--sigil-label,#c9c1b4)] hover:bg-white/10 disabled:opacity-30"
                   >
                     <Minus className="h-2.5 w-2.5" />
                   </button>
@@ -405,7 +405,7 @@ export function OrdemAttributeSigil({
                       triggerPulse(v.key);
                       onChangeAttribute(v.key, Math.min(8, val + 1));
                     }}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--sigil-label,#c9c1b4)] hover:bg-white/10 disabled:opacity-30"
+                    className="flex size-6 items-center justify-center rounded-full text-[var(--sigil-label,#c9c1b4)] hover:bg-white/10 disabled:opacity-30"
                   >
                     <Plus className="h-2.5 w-2.5" />
                   </button>

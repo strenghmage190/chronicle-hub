@@ -653,7 +653,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               type="button"
               onClick={() => setInterludeOpen(true)}
               title="Abrir Ações de Interlúdio (Descanso, Relaxar, Alimentar-se...)"
-              className="ordem-tactical-btn inline-flex items-center gap-1 border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)] hover:border-[var(--accent)]"
+              className="ordem-tactical-btn inline-flex min-h-8 items-center gap-1 border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)] hover:border-[var(--accent)]"
             >
               <Coffee className="h-2.5 w-2.5 text-[var(--accent)]" />
               Interlúdio
@@ -1092,7 +1092,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   );
                 }}
                 className={cn(
-                  "whitespace-nowrap rounded-md px-2 py-0.5 transition",
+                  "min-h-8 min-w-8 whitespace-nowrap rounded-md px-2 py-0.5 transition",
                   !usePd ? "bg-[var(--accent)]/25 text-[#e6dfd3]" : "text-[#938b7f]"
                 )}
               >
@@ -1112,7 +1112,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   );
                 }}
                 className={cn(
-                  "whitespace-nowrap rounded-md px-2 py-0.5 transition",
+                  "min-h-8 min-w-8 whitespace-nowrap rounded-md px-2 py-0.5 transition",
                   usePd ? "bg-[var(--accent)]/25 text-[#e6dfd3]" : "text-[#938b7f]"
                 )}
               >
@@ -2249,11 +2249,12 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           type="button"
           onClick={togglePaperMode}
           aria-pressed={paperMode === "manila"}
+          aria-label="Alternar papel do dossiê"
           title="Alternar papel do dossiê entre Ardósia Noturna e Papel Manila"
           className="ordem-typewriter inline-flex min-h-11 items-center gap-2 px-2 text-xs font-semibold"
         >
           <FileText size={17} aria-hidden />
-          {paperMode === "manila" ? "Manila" : "Ardósia"}
+          <span className="hidden sm:inline">{paperMode === "manila" ? "Manila" : "Ardósia"}</span>
         </button></>
       }
       onOpenTree={() => router.push(`/c/${campaign.id}/relations`)}

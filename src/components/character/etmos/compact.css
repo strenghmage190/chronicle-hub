@@ -1,6 +1,7 @@
 .ez-dock { display: none; }
 .ez-sheet .ez-panel {
   & .ez-speaker, & .ez-year { gap: 10px; }
+  & .ez-speaker { container: speaker / inline-size; }
   & .ez-pass {
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr);
@@ -16,6 +17,13 @@
     & h3 { color: inherit; font: 400 30px/1.1 var(--zine-title); text-transform: uppercase; }
     & span { display: block; }
     & small { color: var(--zine-ink); grid-column: 1/-1; border-top: 2px solid; padding-top: 6px; font: 700 13px/1.25 system-ui; }
+  }
+  @container speaker (max-width: 19rem) {
+    & .ez-pass {
+      grid-template-columns: 3.25rem minmax(0, 1fr);
+      column-gap: 8px;
+      & h3 { font-size: clamp(20px, 9cqi, 26px); }
+    }
   }
   & .ez-stats {
     display: grid;
