@@ -14,7 +14,7 @@ import { SessionRollFeed } from "./SessionRollFeed";
 import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -143,13 +143,13 @@ function SessionWorkspace() {
 
   const [snapshots, setCharacters] = useState<CharacterData[]>([]);
   const characterPath = (id: string) => `campaigns/${campaign.id}/characters/${id}`;
-  useSyncExternalStore(characterResources.subscribe, characterResources.revision, characterResources.revision);
+  const resourceRevision = useSyncExternalStore(characterResources.subscribe, characterResources.revision, characterResources.revision);
   const [classPreview, paintClass] = useState(new Map<string, Partial<ReturnType<typeof normalizeEtmos>>>());
   const [pendingClass] = useState(() => classQueue((ids, edit) => commitClass(campaign.id, ids, edit), paintClass));
-  const characters = snapshots.map(char => {
-    const sheet = classView(characterResources.view(characterPath(char.id), char), classPreview.get(char.id));
+  const characters = useMemo(() => snapshots.map(char => {
+    const sheet = classView(characterResources.view(`campaigns/${campaign.id}/characters/${char.id}`, char), classPreview.get(char.id));
     return sheet.system ? sheet : { ...sheet, system: campaignSystem };
-  });
+  }), [snapshots, campaign.id, campaignSystem, classPreview, resourceRevision]);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [npcs, setNpcs] = useState<NpcPublic[]>([]);
   const [loading, setLoading] = useState(true);
