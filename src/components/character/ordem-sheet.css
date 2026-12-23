@@ -721,7 +721,10 @@
     z-index: var(--z-nav);
     padding-bottom: calc(.25rem + env(safe-area-inset-bottom));
   }
-  .ordem-sheet-root .sheet-cockpit { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .ordem-sheet-root .sheet-cockpit { padding-bottom: calc(2.75rem + env(safe-area-inset-bottom)); }
+  @media (width < 48rem) {
+    .ordem-sheet-root .sheet-mobile-pages { bottom: 4rem; }
+  }
 }
 .ordem-sheet-root .sheet-index {
   display: grid;

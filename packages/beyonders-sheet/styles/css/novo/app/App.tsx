@@ -7,7 +7,7 @@ import SkillTree from "../../skiltreepa/SkillTree";
 import Portal from "./components/Portal";
 import { SkillTreeOverlay } from "./components/SkillTreeOverlay";
 import { useSheetTab, useSheetPrinting } from "@/components/character/shared/SheetTabs";
-import { Activity, useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   FlaskConical,
   Save,
@@ -173,12 +173,10 @@ function SheetTabs({ activeTabs, renderTabContent, active, select }: {
         ))}
       </nav>
       {activeTabs.filter(tab => printing || tab.key === active || visited.includes(tab.key)).map(({key, label}) => (
-        <Activity key={key} mode={printing || active === key ? "visible" : "hidden"}>
-          <section aria-label={label} className="chronicle-scroll overflow-x-auto p-3 print:max-h-none print:overflow-visible">
-            <h2 className="hidden print:block">{label}</h2>
-            {renderTabContent(key, select)}
-          </section>
-        </Activity>
+        <section key={key} hidden={!printing && active !== key} aria-label={label} className="chronicle-scroll overflow-x-auto p-3 print:max-h-none print:overflow-visible">
+          <h2 className="hidden print:block">{label}</h2>
+          {renderTabContent(key, select)}
+        </section>
       ))}
     </div>
   );
@@ -1760,8 +1758,8 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
       </header>
 
       {/* Main Content */}
-      <div ref={sheetStart} className="beyonders-workspace relative mx-auto max-w-[1600px] scroll-mt-14 px-3 pt-4 pb-28 lg:pb-4">
-        <nav aria-label="Atalhos da ficha" className="no-print fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-amber-200/25 bg-zinc-950 p-1 pb-[calc(.25rem+env(safe-area-inset-bottom))] lg:hidden">
+      <div ref={sheetStart} className="beyonders-workspace relative mx-auto max-w-[1600px] scroll-mt-14 px-3 pt-4 pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-4">
+        <nav aria-label="Atalhos da ficha" className="no-print fixed inset-x-0 bottom-16 md:bottom-0 z-[var(--z-nav)] border-t border-amber-200/25 bg-zinc-950 p-1 pb-[calc(.25rem+env(safe-area-inset-bottom))] lg:hidden">
           {more && <div className="chronicle-scroll grid max-h-[60dvh] grid-cols-2 gap-1 overflow-y-auto p-2">
             {activeTabs.filter(t => !["combate","magia"].includes(t.key)).map(tab => (
               <button type="button" key={tab.key} className="min-h-11 rounded-lg bg-zinc-900 text-sm" onClick={() => jump("actions",tab.key)}>{tab.label}</button>
