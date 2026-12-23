@@ -20,6 +20,7 @@
 
 .ordem-desk-header-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -35,6 +36,7 @@
 }
 
 .ordem-desk-btn {
+  min-height: 44px;
   position: relative;
   overflow: hidden;
   border-radius: 2px;
@@ -134,7 +136,6 @@
   align-items: center;
   justify-content: center;
   gap: .375rem;
-  min-height: 44px;
 }
 .ordem-command > div { min-width: 0; }
 .ordem-urgency {
@@ -151,6 +152,7 @@
   gap: 2px;
 }
 .ordem-urgency button {
+  min-height: 44px;
   min-width: 44px;
   border: 1px solid var(--border);
   background: var(--bg-base);
@@ -175,4 +177,31 @@
 }
 @container (max-width: 19rem) {
   .ordem-urgency [role="group"]:has(:nth-child(6):last-child) button { flex-basis: 30%; }
+}
+
+.ordem-agent-vitals {
+  display: grid;
+  gap: .25rem;
+  font-size: .75rem;
+}
+.ordem-agent-vitals [data-resource] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem;
+  color: #bdc7ff;
+}
+.ordem-agent-vitals [data-resource="pv"] { color: #ffadb9; }
+.ordem-agent-vitals [data-resource="pd"] { color: #fcd783; }
+.ordem-agent-vitals span { margin-right: auto; }
+.ordem-agent-vitals button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-weight: 700;
+}
+.ordem-agent-vitals button:is(:hover,:focus-visible) {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 18%, transparent);
 }

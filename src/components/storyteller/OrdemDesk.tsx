@@ -416,52 +416,28 @@ export default function OrdemDesk({
                       </div>
                     </div>
 
-                    {/* Sinais Vitais + Controles Rápidos */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <div className="font-mono-num flex flex-wrap items-center gap-2.5">
-                        <span className="text-rose-300">
-                          PV <strong>{ord.pvCurrent}/{ord.pvMax}</strong>
-                        </span>
-                        {usePd ? (
-                          <span className="text-amber-300">
-                            PD <strong>{pdCurrent}/{pdMax}</strong>
-                          </span>
-                        ) : (
-                          <>
-                            <span className="text-indigo-300">
-                              SAN <strong>{ord.sanCurrent}/{ord.sanMax}</strong>
-                            </span>
-                            <span className="text-amber-300">
-                              PE <strong>{ord.peCurrent}/{ord.peMax}</strong>
-                            </span>
-                          </>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1">
-                        {[-5, -1, 1].map((d) => (
-                          <button
-                            key={`pv-${d}`}
-                            type="button"
-                            onClick={() => onAdjustOrdem(char.id, "pv", d)}
-                            className="ordem-desk-btn font-mono-num rounded-[2px] border border-rose-500/35 bg-rose-950/30 px-1.5 py-0.5 text-[10px] font-bold text-rose-200"
-                          >
-                            {d > 0 ? `+${d}` : d} PV
-                          </button>
-                        ))}
-                        {[-2, -1, 1].map((d) => (
-                          <button
-                            key={`san-${d}`}
-                            type="button"
-                            onClick={() =>
-                              onAdjustOrdem(char.id, usePd ? "pd" : "san", d)
-                            }
-                            className="ordem-desk-btn font-mono-num rounded-[2px] border border-indigo-400/35 bg-indigo-950/30 px-1.5 py-0.5 text-[10px] font-bold text-indigo-200"
-                          >
-                            {d > 0 ? `+${d}` : d} {usePd ? "PD" : "SAN"}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="ordem-agent-vitals font-mono-num">
+                      {([
+                        { field: "pv", label: "PV", value: ord.pvCurrent, max: ord.pvMax, loss: -5 },
+                        usePd
+                          ? { field: "pd" as const, label: "PD", value: pdCurrent, max: pdMax, loss: -2 }
+                          : { field: "san" as const, label: "SAN", value: ord.sanCurrent, max: ord.sanMax, loss: -2 },
+                      ] as const).map(({ field, label, value, max, loss }) => (
+                        <div key={field} data-resource={field} role="group" aria-label={`${label} de ${char.name}`}>
+                          <span>{label} <strong>{value}/{max}</strong></span>
+                          {[loss, -1, 1].map(delta => (
+                            <button
+                              key={delta}
+                              type="button"
+                              aria-label={`${delta > 0 ? "Adicionar" : "Remover"} ${Math.abs(delta)} ${label} de ${char.name}`}
+                              onClick={() => onAdjustOrdem(char.id, field, delta)}
+                            >
+                              {delta > 0 ? "+" : "−"}{Math.abs(delta)}
+                            </button>
+                          ))}
+                        </div>
+                      ))}
+                      {!usePd && <span className="text-amber-300">PE <strong>{ord.peCurrent}/{ord.peMax}</strong></span>}
                     </div>
 
                     {/* Condições Oficiais */}
@@ -528,14 +504,14 @@ export default function OrdemDesk({
               <button
                 type="button"
                 onClick={seedAgentsInitiative}
-                className="ordem-desk-btn border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)]"
+                className="ordem-desk-btn border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-bold text-[var(--text-primary)]"
               >
                 + Agentes
               </button>
               <button
                 type="button"
                 onClick={() => setAddingThreat((v) => !v)}
-                className="ordem-desk-btn border border-[var(--accent)]/60 bg-[var(--accent-soft)] px-2 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)]"
+                className="ordem-desk-btn border border-[var(--accent)]/60 bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-bold text-[var(--text-primary)]"
               >
                 + Criatura
               </button>
@@ -545,7 +521,7 @@ export default function OrdemDesk({
           <div className="space-y-3 p-3">
             {/* Ordem de Iniciativa */}
             <div className="space-y-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)]/75 p-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="ordem-typewriter text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   Iniciativa &amp; Reação Especial (1/rodada)
                 </span>
@@ -555,7 +531,7 @@ export default function OrdemDesk({
                   onClick={advanceTurn}
                   className="ordem-desk-btn inline-flex items-center gap-1 border border-[var(--accent)]/60 bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent-foreground)] disabled:opacity-35"
                 >
-                  Próx. Turno <ChevronRight className="h-3 w-3" />
+                  Próx. turno <ChevronRight className="h-3 w-3" />
                 </button>
               </div>
 
