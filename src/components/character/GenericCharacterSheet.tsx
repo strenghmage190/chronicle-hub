@@ -51,6 +51,9 @@ function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+const removeButtonClass =
+  "grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:bg-red-950/40 hover:text-red-400";
+
 export function GenericCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
@@ -704,7 +707,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                                   true,
                                 )
                               }
-                              className="shrink-0 p-1 text-[var(--text-muted)] hover:text-red-400"
+                              aria-label={`Remover atributo ${attr.label}`.trim()}
+                              className={removeButtonClass}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -787,7 +791,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                                   true,
                                 )
                               }
-                              className="shrink-0 p-1 text-[var(--text-muted)] hover:text-red-400"
+                              aria-label={`Remover perícia ${sk.label}`.trim()}
+                              className={removeButtonClass}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -893,8 +898,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                               true,
                             )
                           }
-                          aria-label="Remover poder"
-                          className="shrink-0 p-1 text-[var(--text-muted)] hover:text-red-400"
+                          aria-label={`Remover poder ${ab.name}`.trim()}
+                          className={removeButtonClass}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -998,7 +1003,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                                     ),
                                   })
                                 }
-                                className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+                                className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
                               />
                               {canEdit ? (
                                 <button
@@ -1011,7 +1016,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                                       true,
                                     )
                                   }
-                                  className="text-[var(--text-muted)] hover:text-red-400"
+                                  aria-label={`Remover item ${item.name}`.trim()}
+                                  className={removeButtonClass}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
