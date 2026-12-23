@@ -370,3 +370,532 @@
 [data-fx="off"] .forge-stepper button {
   transition: none;
 }
+
+/* Forja V5. O formulário também aparece no portal do compêndio, fora da ficha. */
+.rpg-modal-frame:has(> .chronicle-scroll > form[data-system="vtm_v5"] > .forge-preview-pedestal) {
+  --forge-gold: #edc78a;
+  --forge-ink: #f1e5d5;
+  --forge-muted: #c6b9b1;
+  --forge-line: 1px solid #e8be882b;
+  --forge-label: "Oswald Variable", var(--font-inter, sans-serif);
+  --forge-pad: clamp(16px, 2vw, 24px);
+  --forge-ease: cubic-bezier(.22, 1, .36, 1);
+  width: min(1100px, 100%);
+  max-width: 1100px;
+  height: min(820px, 88dvh);
+  max-height: 88dvh;
+  background: #141015;
+  color: var(--forge-ink);
+  border: 1px solid #ae886457;
+  border-top: 2px solid #ad2439;
+  border-radius: 2px;
+  box-shadow: 0 24px 72px #000c;
+  & > .rpg-corner { display: none; }
+  & > .chronicle-scroll { padding: 0; overflow: hidden; }
+  & > .rpg-modal-head {
+    align-items: center;
+    padding: 7px 12px 7px var(--forge-pad);
+    background: linear-gradient(110deg, #3c1621, #1e1119 65%, #181117);
+    border-bottom: var(--forge-line);
+    gap: 14px;
+  }
+  & .rpg-modal-head > svg { width: 24px; height: 24px; color: var(--forge-gold); }
+  & .rpg-modal-head h2 { font: 500 21px var(--forge-label); color: var(--forge-ink); letter-spacing: .025em; }
+  & .rpg-modal-close {
+    width: 44px;
+    height: 44px;
+    background: none;
+    border: 0;
+    color: var(--forge-muted);
+  }
+  & :is(button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--forge-gold);
+    outline-offset: -2px;
+  }
+  & form {
+    display: grid;
+    grid-template-columns: minmax(0, 65fr) minmax(304px, 35fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  & form > div { min-width: 0; width: auto; }
+
+  /* Categoria e molde. Os ícones são decorativos e seguem a cor do texto. */
+  & .arsenal-header {
+    padding: 12px var(--forge-pad) 0;
+    background: #161016;
+    border-bottom: var(--forge-line);
+    box-shadow: none;
+  }
+  & .arsenal-header > div:first-child { margin: 0; gap: 8px; }
+  & .arsenal-tabs {
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  & .arsenal-tab {
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 15px;
+    font: 500 16px var(--forge-label);
+    color: var(--forge-muted);
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    box-shadow: none;
+  }
+  & .arsenal-tab::before {
+    content: "";
+    width: 19px;
+    height: 19px;
+    flex: none;
+    background: currentColor;
+    mask: var(--forge-symbol) center / contain no-repeat;
+  }
+  & .arsenal-tab:nth-child(1) {
+    --forge-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='m8 13 9-10 5-1-1 5-10 9M6 11l7 7m-4-3-5 5m-2-2 4 4M12 12l6-6'/%3E%3C/svg%3E");
+  }
+  & .arsenal-tab:nth-child(2) {
+    --forge-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 2 21 5v6q0 6-9 11-9-5-9-11V5zM12 6v12M7 9h10'/%3E%3C/svg%3E");
+  }
+  & .arsenal-tab:nth-child(3) {
+    --forge-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 7h18l1 14H2zM8 7V5q0-2 2-2h4q2 0 2 2v2M3 8l7 5m4 0 7-5M12 11l2 2-2 3-2-3z'/%3E%3C/svg%3E");
+  }
+  & .arsenal-tab[aria-pressed=true] {
+    color: #fff0da;
+    background: linear-gradient(105deg, #802033, #521421);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  }
+  & .arsenal-tab[aria-pressed=true]::before { background: var(--forge-gold); }
+  & .arsenal-header select { max-width: 180px; font-size: 13px; }
+  & .arsenal-header span { color: var(--forge-muted); font: 13px var(--forge-label); }
+
+  /* A segunda faixa é uma navegação contínua com indicador deslizante. */
+  & .arsenal-header > div:last-child {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin-top: 6px;
+  }
+  & .arsenal-header > div:last-child::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    width: calc(100% / 3);
+    height: 3px;
+    pointer-events: none;
+    background: linear-gradient(90deg, #84132c, #ea4259 49%, #ffbb85 50%, #ea4259 51%, #84132c);
+  }
+  & .arsenal-header > div:last-child:has(:nth-child(2)[aria-pressed=true])::after { transform: translateX(100%); }
+  & .arsenal-header > div:last-child:has(:nth-child(3)[aria-pressed=true])::after { transform: translateX(200%); }
+  & .arsenal-header .arsenal-chip {
+    justify-content: center;
+    padding: 4px;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--forge-muted);
+    font: 15px/1.35 var(--forge-label);
+  }
+  & .arsenal-header .arsenal-chip[aria-pressed=true] { color: var(--forge-gold); }
+
+  /* Rolagem só no conteúdo. Os rótulos acompanham os próprios controles. */
+  & .arsenal-header + div {
+    padding: 20px var(--forge-pad) 28px;
+    scrollbar-color: #856351 #140e14;
+    scrollbar-width: thin;
+    scroll-padding-block: 20px;
+    overscroll-behavior: contain;
+    container-type: inline-size;
+  }
+  & .arsenal-header + div > * { margin: 0; }
+  & .arsenal-header + div > * + * { margin-top: 22px; }
+  & .arsenal-header + div .grid { gap: 18px 16px; }
+  & .arsenal-header + div .border-t { padding-top: 20px; border-color: #e8be882b; }
+  & .arsenal-header + div :is(label > span, .uppercase) {
+    display: block;
+    color: var(--forge-muted);
+    font: 500 13px/1.35 var(--forge-label);
+    letter-spacing: .075em;
+    margin: 0 0 8px;
+  }
+  & .input-dark {
+    padding: 8px 12px;
+    min-height: 44px;
+    border: 1px solid #d8c3ad42;
+    border-radius: 2px;
+    background: #0d0b0e;
+    color: var(--forge-ink);
+    font-size: 14px;
+    box-shadow: none;
+    color-scheme: dark;
+  }
+  & .input-dark::placeholder { color: #a59a9a; }
+  & textarea.input-dark { line-height: 1.6; }
+  & .arsenal-header + div > .grid:has(.forge-stepper) {
+    grid-template-columns: repeat(auto-fit, minmax(min(142px, 100%), 1fr));
+    border: 0;
+    padding-top: 0;
+    margin-top: 16px;
+  }
+  & .forge-stepper {
+    display: inline-grid;
+    grid-template-columns: 44px 1fr 44px;
+    padding: 0;
+    max-width: 190px;
+    border: 0;
+    border-bottom: var(--forge-line);
+    background: #0e0b0f;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  & .forge-stepper button {
+    width: 44px;
+    height: 44px;
+    background: none;
+    color: var(--forge-gold);
+    border: 0;
+  }
+  & .forge-stepper button:disabled { color: #887c76; opacity: .65; }
+  & .forge-stepper input { width: 100%; font: 500 20px var(--forge-label); color: var(--forge-ink); }
+
+  /* Grupos de escolha. Atributos seguem a ordem físico, social e mental da ficha. */
+  & .arsenal-header + div .space-y-3 > .grid { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  & .arsenal-header + div .space-y-3 > .grid + .grid { margin-top: 20px; }
+  & .arsenal-header + div .flex:has(> button[aria-pressed]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  & .arsenal-header + div .flex:has(> button:nth-child(9)),
+  & .arsenal-header + div .flex:has(> button:nth-child(6):last-child),
+  & .arsenal-header + div .flex:has(> button:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  & .arsenal-header + div .space-y-3 .flex:has(> button:nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  & .arsenal-header + div button[aria-pressed] {
+    position: relative;
+    isolation: isolate;
+    justify-content: center;
+    min-height: 44px;
+    padding: 7px 9px;
+    text-align: center;
+    font: 500 14px/1.3 var(--forge-label);
+    letter-spacing: .012em;
+    border: 0;
+    border-radius: 2px;
+    box-shadow: none;
+    background: #231d24;
+    color: #ded4cd;
+    overflow-wrap: anywhere;
+  }
+  & .arsenal-header + div button[aria-pressed=true] {
+    color: #fff0da;
+    background: #551827;
+    box-shadow: inset 2px 0 #d9a55b;
+  }
+  & .arsenal-header + div button[aria-pressed=true]::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    rotate: 45deg;
+    background: var(--forge-gold);
+    flex: none;
+  }
+  & .arsenal-header + div > .grid > div:has(> .flex > button:nth-child(3):last-child) { grid-column: 1 / -1; }
+  & .arsenal-header + div > .space-y-4 .flex:has(> button[aria-pressed]) { grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); }
+  & .arsenal-header + div > .space-y-3 > label { display: block; margin-bottom: 20px; }
+
+  /* Prévia à droite, emblème de la catégorie et mesures en lignes. */
+  & .forge-preview-pedestal {
+    min-width: 0;
+    width: auto;
+    padding: var(--forge-pad);
+    border: 0;
+    border-left: var(--forge-line);
+    background: radial-gradient(ellipse 100% 300px at 50% 12%, #471623a1, transparent), #100c11;
+  }
+  & .forge-preview-pedestal > div:first-child { scrollbar-width: thin; overscroll-behavior: contain; }
+  & .forge-preview-pedestal > div:first-child > div:first-child {
+    gap: 12px;
+    justify-content: center;
+    margin: 0;
+    color: var(--forge-gold);
+  }
+  & .forge-preview-pedestal > div:first-child > div:first-child::before,
+  & .forge-preview-pedestal > div:first-child > div:first-child::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: #e9b97847;
+  }
+  & .forge-preview-pedestal .uppercase { font: 13px/1.35 var(--forge-label); letter-spacing: .07em; color: var(--forge-muted); }
+  & .forge-preview-pedestal .arsenal-card {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    gap: 16px;
+    transform: none;
+  }
+  & .arsenal-card > div:first-child > div:first-child {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+    padding-top: 20px;
+  }
+  & .arsenal-card h3 { font: 500 24px/1.25 var(--forge-label); color: var(--forge-ink); }
+  & .arsenal-card h3 + p { margin-top: 4px; font-size: 13px; color: var(--forge-muted); }
+  & .arsenal-card .arsenal-card-emblem {
+    width: 68px;
+    height: 68px;
+    margin-bottom: 12px;
+    color: var(--forge-gold);
+    border-radius: 50%;
+    background: radial-gradient(circle, #641928, #270f19);
+    border: 1px solid #dca46988;
+    box-shadow: inset 0 0 0 4px #190d15, 0 0 26px #b81d302e;
+    transform: none;
+  }
+  & .arsenal-card-emblem::before {
+    content: ""; position: absolute; inset: 4px; rotate: 45deg;
+    border: 1px solid #d7ac6e88;
+  }
+  & .arsenal-card-emblem svg { width: 32px; height: 32px; stroke-width: 1.5; }
+  & .arsenal-card > .grid { grid-template-columns: 1fr; gap: 0; }
+  & .arsenal-card .arsenal-metric {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-height: 40px;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: var(--forge-line);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  & .arsenal-metric > div:first-child { margin-right: auto; }
+  & .arsenal-metric > .font-mono-num { font: 500 16px var(--forge-label); color: var(--forge-ink); }
+  & .arsenal-metric[data-primary] > .font-mono-num { font-size: 28px; color: var(--forge-gold); }
+  & .arsenal-metric > div:nth-child(3) { font-size: 13px; }
+  & .arsenal-card + div:has(.font-mono-num) {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: #2b171e;
+    border: 0;
+    border-left: 2px solid var(--forge-gold);
+    border-radius: 0;
+  }
+  & .arsenal-card + div .font-mono-num { margin-top: 4px; font: 16px/1.45 var(--forge-label); }
+  & .forge-preview-pedestal .rpg-prose { margin-top: 14px; font-size: 14px; }
+  & .forge-preview-pedestal > div:last-child { padding-top: 8px; border-top: var(--forge-line); }
+  & .forge-preview-pedestal > div:last-child label { margin: 0; min-height: 44px; font-size: 13px; }
+  & .forge-preview-pedestal input[type=checkbox] { accent-color: #a61e36; }
+  & .forge-preview-pedestal button[type=submit] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-top: 6px;
+    min-height: 48px;
+    border: 1px solid #d04451;
+    border-radius: 0;
+    background: linear-gradient(110deg, #811529, #ab1d32 52%, #821324);
+    color: #fff1e3;
+    font: 500 16px/1.35 var(--forge-label);
+    letter-spacing: .035em;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  }
+
+  & .arsenal-card > .flex:not(:first-child) > span { font-size: 13px; padding: 3px 8px; }
+  & .arsenal-header + div > .grid:empty { display: none; }
+
+  /* Proteções e itens têm menos campos, inclusive na prévia. */
+  @media (min-width: 851px) and (min-height: 541px) {
+    &:has(.arsenal-tab:not(:first-child)[aria-pressed=true]) { height: min(620px, 88dvh); }
+  }
+
+  /* Nome e contadores dividem a primeira linha quando há espaço. */
+  @media (min-width: 1020px) {
+    & .arsenal-header + div:has(> .grid .forge-stepper) {
+      display: grid;
+      align-content: start;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 46%);
+      column-gap: 16px;
+    }
+    & .arsenal-header + div > .grid:has(.forge-stepper) {
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      margin: 0;
+      align-items: start;
+    }
+    & .arsenal-header + div > :nth-child(n + 3) { grid-column: 1 / -1; }
+    & .arsenal-header + div:has(> .grid > :nth-child(3) > .forge-stepper) {
+      grid-template-columns: minmax(0, 1fr) 416px;
+    }
+  }
+  @container (min-width: 570px) {
+    & .arsenal-header + div > .space-y-4 .flex:has(> button:nth-child(5):last-child) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  @container (max-width: 510px) {
+    & .arsenal-header + div .space-y-3 .grid .flex:has(> button:nth-child(4):last-child) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Uma única área de rolagem nas telas estreitas e em paisagem baixa. */
+  @media (max-width: 850px), (max-height: 540px) {
+    height: 94dvh;
+    max-height: 94dvh;
+    & form {
+      display: block;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-padding-block: 16px 74px;
+      scrollbar-width: thin;
+    }
+    & form > div, & .arsenal-header + div { display: block; overflow: visible; }
+    & .arsenal-header + div { padding-block: 16px; }
+    & .arsenal-header + div > .grid:has(.forge-stepper) { margin-top: 16px; }
+    & .forge-preview-pedestal, & .forge-preview-pedestal > div:last-child { display: contents; }
+    & .forge-preview-pedestal > div:first-child {
+      padding: 16px var(--forge-pad);
+      border-top: var(--forge-line);
+      background: linear-gradient(135deg, #2c151e, #100c11 72%);
+      overflow: visible;
+    }
+    & .forge-preview-pedestal > div:last-child :is(label, [role=alert]) { margin-inline: var(--forge-pad); }
+    & .forge-preview-pedestal button[type=submit] {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      width: 100%;
+      clip-path: none;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    & .arsenal-card > div:first-child > div:first-child {
+      flex-direction: row;
+      text-align: left;
+      padding: 14px 4px 0;
+      gap: 16px;
+    }
+    & .arsenal-card .arsenal-card-emblem { width: 48px; height: 48px; margin-bottom: 0; }
+    & .arsenal-card-emblem svg { width: 24px; height: 24px; }
+    & .arsenal-card h3 { font-size: 20px; }
+    & .arsenal-card h3 + p { font-size: 12px; }
+  }
+  @media (max-width: 600px) {
+    max-height: 100dvh;
+    height: 100dvh;
+    & > .rpg-modal-head { padding-block: 3px; gap: 10px; }
+    & .rpg-modal-head h2 { font-size: 18px; }
+    & .arsenal-header { padding-top: 8px; }
+    & .arsenal-header > div:first-child { gap: 6px; }
+    & .arsenal-tabs { width: 100%; flex-wrap: nowrap; }
+    & .arsenal-tab { flex: 1; font-size: 14px; padding-inline: 4px; gap: 5px; }
+    & .arsenal-tab::before { width: 16px; height: 16px; }
+    & .arsenal-header select { flex: 1; max-width: none; }
+    & .arsenal-tabs + div { flex: 1; min-width: 0; gap: 14px; }
+    & .arsenal-header .arsenal-chip { font-size: 13px; }
+    & .arsenal-header + div > .grid:has(.forge-stepper) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .arsenal-header + div .grid { gap: 16px 10px; }
+    & .arsenal-header + div .flex:has(> button[aria-pressed]) { gap: 6px; }
+    & .arsenal-header + div button[aria-pressed] { font-size: 13px; padding: 5px 3px; gap: 4px; }
+    & .arsenal-header + div button[aria-pressed=true]::before { position: absolute; top: 5px; left: 6px; width: 4px; height: 4px; }
+    & .input-dark { font-size: 16px; }
+  }
+  @media (max-width: 359px) {
+    --forge-pad: 12px;
+    & .arsenal-header + div button[aria-pressed] { font-size: 12.5px; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    & :is(.forge-stepper button, .rpg-modal-close, button[aria-pressed=false]):enabled:hover {
+      color: #fff2dc;
+      background-color: #38252d;
+    }
+    & button[aria-pressed=true]:hover { color: #fff2dc; }
+    & .forge-stepper button:enabled:hover { background: radial-gradient(circle, #5b2530 38%, transparent 41%); }
+    & .input-dark:hover { border-color: #be9968; }
+    & button[type=submit]:enabled:hover { border-color: var(--forge-gold); color: white; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: forge-open 240ms var(--forge-ease);
+    & .arsenal-header > div:last-child::after { transition: transform 230ms var(--forge-ease); }
+    & button { transition: color 140ms, background-color 140ms, transform 150ms var(--forge-ease); }
+    & button:enabled:active { transform: scale(.96); }
+    & .arsenal-tab[aria-pressed=true]::before, & .arsenal-card-emblem svg {
+      animation: forge-seal 260ms var(--forge-ease);
+    }
+    & .arsenal-header + div > :first-child { animation: forge-page 190ms var(--forge-ease); }
+    & .arsenal-header + div button[aria-pressed=true]::before {
+      animation: forge-seal 220ms var(--forge-ease);
+    }
+    & .arsenal-header + div button[aria-pressed=true]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(105deg, #a1294066, transparent);
+      transform-origin: left;
+      animation: forge-fill 210ms var(--forge-ease);
+    }
+    & .arsenal-card > .flex:not(:first-child) > span { animation: forge-page 180ms var(--forge-ease); }
+    & .arsenal-card-emblem::before { transition: transform 260ms var(--forge-ease); }
+    & .arsenal-card:hover .arsenal-card-emblem::before { transform: rotate(45deg); }
+    & .forge-stepper button:active svg { transform: scale(.75); }
+    & .forge-stepper svg { transition: transform 130ms; }
+    & .forge-stepper:has(button:enabled:active) input { color: var(--forge-gold); transform: translateY(-2px); }
+    & .forge-stepper input { transition: transform 130ms, color 130ms; }
+    & .forge-preview-pedestal button[type=submit]:enabled:is(:hover, :focus-visible)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(110deg, transparent 35%, #ffebbc42, transparent 65%);
+      animation: forge-glint 470ms ease-out;
+      opacity: 0;
+    }
+    & button[type=submit]:enabled:is(:hover, :focus-visible) svg { animation: forge-seal 310ms var(--forge-ease); }
+  }
+}
+
+@keyframes forge-open {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+}
+@keyframes forge-page {
+  from { opacity: .55; transform: translateX(-6px); }
+}
+@keyframes forge-seal {
+  from { opacity: .4; transform: rotate(-18deg) scale(.7); }
+  65% { transform: rotate(4deg) scale(1.1); }
+}
+@keyframes forge-fill {
+  from { transform: scaleX(0); }
+}
+@keyframes forge-glint {
+  from { opacity: 1; transform: translateX(-100%); }
+  to { opacity: 1; transform: translateX(100%); }
+}
+
+/* O portal pode ser irmão da ficha que expõe a preferência Rua Viva. */
+:root:has([data-night-still], [data-beast-effects=off], [data-street=off], [data-fx=off])
+  .rpg-modal-backdrop:has(> .rpg-modal-frame > .chronicle-scroll > form[data-system="vtm_v5"] > .forge-preview-pedestal) {
+  &, & *, & *::before, & *::after { animation: none !important; transition: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rpg-modal-frame:has(> .chronicle-scroll > form[data-system="vtm_v5"] > .forge-preview-pedestal) {
+    &, & *, & *::before, & *::after { animation: none !important; transition: none !important; }
+  }
+}
