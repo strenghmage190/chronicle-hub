@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertOctagon, Minus, Plus } from "lucide-react";
+import { damageTrack } from "@/lib/v5/vitalTracks";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { cn } from "@/lib/utils";
 
@@ -27,17 +28,10 @@ export function ThreeStateTracker({
   onBoxClick,
   onQuickDelta,
 }: ThreeStateTrackerProps) {
-  const safeMax = Math.max(1, max);
-  const impaired = superficial + aggravated >= safeMax;
-  const remaining = Math.max(0, safeMax - superficial - aggravated);
+  const { safeMax, impaired, remaining, boxes } = damageTrack(max, superficial, aggravated);
   const resolvedVariant =
     variant ?? (label.toLowerCase().includes("vontade") ? "willpower" : "health");
 
-  const boxes = Array.from({ length: safeMax }, (_, idx) => {
-    if (idx < aggravated) return "aggravated" as const;
-    if (idx < aggravated + superficial) return "superficial" as const;
-    return "empty" as const;
-  });
 
   return (
     <div

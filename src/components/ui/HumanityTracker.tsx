@@ -1,6 +1,7 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
+import { humanityTrack } from "@/lib/v5/vitalTracks";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { getV5RemorsePool } from "@/lib/v5/rules";
 import type { TrackerField } from "@/lib/v5/types";
@@ -25,15 +26,8 @@ export function HumanityTracker({
   onAdjust,
   onRollRemorse,
 }: HumanityTrackerProps) {
-  const degenerating = humanityImpaired || humanity + stains > 10;
+  const { degenerating, boxes } = humanityTrack(humanity, stains, humanityImpaired);
   const remorsePool = getV5RemorsePool(humanity, stains);
-  const boxes = Array.from({ length: 10 }, (_, idx) => {
-    const position = idx + 1;
-    const isHumanity = position <= humanity;
-    const isStained = position > 10 - stains;
-    const isCollision = isHumanity && isStained;
-    return { position, isHumanity, isStained, isCollision };
-  });
 
   return (
     <div
