@@ -34,6 +34,8 @@ import {
 import { observeGear, saveSheetGear } from "@/lib/firebase/arsenal";
 import { saveHomebrewItem } from "@/lib/firebase/homebrew";
 import { logDiceRoll } from "@/lib/firebase/dice";
+import { GearControls } from "./GearControls";
+import { attackAdjustment, sealed } from "@/lib/compendium/forgeEffects";
 import { WeaponActions } from "./WeaponActions";
 import { WeaponEditor } from "./WeaponEditor";
 import {
@@ -93,17 +95,29 @@ function matchesCollection(
   return true;
 }
 
-export default function ArsenalDialog({
-  characterId,
-  canEdit,
-  close,
-  initialTab,
-}: {
+type ArsenalProps = {
   characterId?: string;
   canEdit: boolean;
   close?: () => void;
   initialTab?: ArsenalTab;
-}) {
+};
+export default function ArsenalDialog(props: ArsenalProps) {
+  const { campaign, member, isStoryteller } = useCampaign();
+  return (
+    <ScopedArsenal
+      key={JSON.stringify([
+        campaign.id,
+        campaign.system,
+        member.uid,
+        isStoryteller,
+        props.characterId,
+        props.canEdit,
+      ])}
+      {...props}
+    />
+  );
+}
+function ScopedArsenal({ characterId, canEdit, close, initialTab }: ArsenalProps) {
   const { campaign, member, isStoryteller } = useCampaign();
   const sys = campaign.system ?? "vtm_v5";
   const { pushToast } = useToast();
@@ -117,8 +131,7 @@ export default function ArsenalDialog({
   const entries = useSheetCompendium(sys, isModal || modalOpen || tab === "compendio");
 
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("Todos");
-  const [collectionFilter, setCollectionFilter] =
-    useState<CollectionFilter>("Todas");
+  const [collectionFilter, setCollectionFilter] = useState<CollectionFilter>("Todas");
   const [tierFilter, setTierFilter] = useState<string>("");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(24);
@@ -130,18 +143,13 @@ export default function ArsenalDialog({
 
   useEffect(() => {
     if (characterId) {
-      return observeGear(campaign.id, characterId, sys, setOwned, (err) =>
-        setError(err.message),
-      );
+      return observeGear(campaign.id, characterId, sys, setOwned, (err) => setError(err.message));
     }
   }, [campaign.id, characterId, sys]);
 
   useEffect(() => {
     function focus(e: KeyboardEvent) {
-      if (
-        (!close && !modalOpen) ||
-        draft
-      ) {
+      if ((!close && !modalOpen) || draft) {
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -166,10 +174,7 @@ export default function ArsenalDialog({
   );
 
   const hasSobrevivendo = useMemo(
-    () =>
-      entries.some((i) =>
-        i.livro_fonte.toLowerCase().includes("sobrevivendo ao horror"),
-      ),
+    () => entries.some((i) => i.livro_fonte.toLowerCase().includes("sobrevivendo ao horror")),
     [entries],
   );
 
@@ -208,16 +213,7 @@ export default function ArsenalDialog({
       }
       return true;
     });
-  }, [
-    isOwnedView,
-    owned,
-    collectionFilter,
-    molds,
-    entries,
-    typeFilter,
-    tierFilter,
-    sys,
-  ]);
+  }, [isOwnedView, owned, collectionFilter, molds, entries, typeFilter, tierFilter, sys]);
 
   const visible = useMemo(
     () =>
@@ -228,10 +224,7 @@ export default function ArsenalDialog({
     [pool, search],
   );
 
-  const ownedNames = useMemo(
-    () => new Set(owned.map((i) => i.nome.trim().toLowerCase())),
-    [owned],
-  );
+  const ownedNames = useMemo(() => new Set(owned.map((i) => i.nome.trim().toLowerCase())), [owned]);
 
   const start = (item: CompendiumItem, edit?: string) => {
     setError("");
@@ -283,38 +276,35 @@ export default function ArsenalDialog({
     update: (fields: Record<string, string>) => string,
   ) {
     return action(() =>
-      saveSheetGear(
-        campaign.id,
-        characterId!,
-        member.uid,
-        item,
-        item.id,
-        false,
-        (latest) => {
-          const gear = latest.equipamento ?? {
-            campos: {},
-            modificacoes: [],
-            maldicoes: [],
-          };
-          return {
-            ...latest,
-            equipamento: {
-              ...gear,
-              campos: { ...gear.campos, [key]: update(gear.campos) },
+      saveSheetGear(campaign.id, characterId!, member.uid, item, item.id, false, (latest) => {
+        const gear = latest.equipamento ?? {
+          campos: {},
+          modificacoes: [],
+          maldicoes: [],
+        };
+        return {
+          ...latest,
+          equipamento: {
+            ...gear,
+            campos: {
+              ...gear.campos,
+              [key]: update(gear.campos),
+              ...(key === "Durabilidade" &&
+                sys === "assimilacao" && {
+                  "Grau de conservação": String(3 - wear.indexOf(update(gear.campos))),
+                  "Desgaste acumulado": "0",
+                }),
             },
-          };
-        },
-      ),
+          },
+        };
+      }),
     );
   }
 
   const overlay = (node: ReactNode) =>
     typeof document === "undefined"
       ? null
-      : createPortal(
-          node,
-          document.getElementById("campaign-modal-root") ?? document.body,
-        );
+      : createPortal(node, document.getElementById("campaign-modal-root") ?? document.body);
 
   if (draft) {
     return overlay(
@@ -332,8 +322,7 @@ export default function ArsenalDialog({
   const renderCard = (item: CompendiumItem) => {
     const f = item.equipamento?.campos ?? {};
     const alreadyOwned = ownedNames.has(item.nome.trim().toLowerCase());
-    const showAmmo =
-      isOwnedView && canEdit && isFirearmOrRanged(item) && Number(f.Pente) > 0;
+    const showAmmo = isOwnedView && canEdit && isFirearmOrRanged(item) && Number(f.Pente) > 0;
 
     return (
       <ArsenalCard
@@ -342,48 +331,87 @@ export default function ArsenalDialog({
         owned={isOwnedView || alreadyOwned}
         extra={
           <>
-            {isOwnedView && item.arma && (
-              <WeaponActions
+            {isOwnedView && characterId && (
+              <GearControls
                 item={item}
+                campaignId={campaign.id}
                 characterId={characterId}
-                onDamage={async (result, critical) => {
-                  await logDiceRoll(campaign.id, {
-                    rollerUid: member.uid,
-                    rollerName: member.displayName,
-                    system: sys,
-                    rollType: "compendium",
-                    label: item.nome,
-                    summary: result.summary,
-                    details: {
-                      characterId: characterId!,
-                      total: result.total,
-                    },
-                    outcome: critical ? "critical" : "effect",
-                  });
-                  pushToast({
-                    title: item.nome,
-                    description: result.summary,
-                    variant: "success",
-                  });
-                }}
+                busy={busy}
+                master={isStoryteller}
+                run={
+                  canEdit
+                    ? async (op) => {
+                        setBusy(true);
+                        try {
+                          const lines = await saveSheetGear(
+                            campaign.id,
+                            characterId,
+                            member.uid,
+                            item,
+                            item.id,
+                            false,
+                            undefined,
+                            item,
+                            op,
+                          );
+                          pushToast({
+                            title: item.nome,
+                            description: lines.join(" · ") || "Inventário atualizado",
+                            variant: "success",
+                          });
+                          return lines;
+                        } finally {
+                          setBusy(false);
+                        }
+                      }
+                    : undefined
+                }
               />
             )}
+            {isOwnedView &&
+              item.arma &&
+              !sealed(item) &&
+              !(sys === "assimilacao" && f.Durabilidade === "Quebrado") && (
+                <WeaponActions
+                  item={{
+                    ...item,
+                    rolagem: {
+                      ...item.rolagem,
+                      bonusFixo: item.rolagem.bonusFixo + attackAdjustment(owned, item),
+                    },
+                  }}
+                  characterId={characterId}
+                  onDamage={async (result, critical) => {
+                    await logDiceRoll(campaign.id, {
+                      rollerUid: member.uid,
+                      rollerName: member.displayName,
+                      system: sys,
+                      rollType: "compendium",
+                      label: item.nome,
+                      summary: result.summary,
+                      details: {
+                        characterId: characterId!,
+                        total: result.total,
+                      },
+                      outcome: critical ? "critical" : "effect",
+                    });
+                    pushToast({
+                      title: item.nome,
+                      description: result.summary,
+                      variant: "success",
+                    });
+                  }}
+                />
+              )}
             {showAmmo && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   className="btn-ghost-glass min-h-8 rounded-md px-2 text-[11px]"
-                  disabled={
-                    busy || Number(f["Munição atual"] ?? f.Pente) <= 0
-                  }
+                  disabled={busy || Number(f["Munição atual"] ?? f.Pente) <= 0}
                   onClick={() =>
                     adjust(item, "Munição atual", (v) =>
-                      String(
-                        Math.max(
-                          0,
-                          Number(v["Munição atual"] ?? v.Pente) - 1,
-                        ),
-                      ),
+                      String(Math.max(0, Number(v["Munição atual"] ?? v.Pente) - 1)),
                     )
                   }
                 >
@@ -393,9 +421,7 @@ export default function ArsenalDialog({
                   type="button"
                   className="btn-ghost-glass min-h-8 rounded-md px-2 text-[11px]"
                   disabled={busy}
-                  onClick={() =>
-                    adjust(item, "Munição atual", (v) => v.Pente)
-                  }
+                  onClick={() => adjust(item, "Munição atual", (v) => v.Pente)}
                 >
                   Recarregar
                 </button>
@@ -406,9 +432,7 @@ export default function ArsenalDialog({
                 label="Durabilidade"
                 value={f.Durabilidade ?? wear[0]}
                 choices={wear.map((value) => ({ label: value, value }))}
-                onChange={(value) =>
-                  void adjust(item, "Durabilidade", () => value)
-                }
+                onChange={(value) => void adjust(item, "Durabilidade", () => value)}
               />
             )}
           </>
@@ -440,15 +464,13 @@ export default function ArsenalDialog({
                 disabled={busy}
                 onClick={() =>
                   f.Classe === "Artefato Selado" &&
-                  ["Poder contido", "Selamento", "Preço vivo"].some(
-                    (k) => !f[k]?.trim(),
-                  )
+                  ["Poder contido", "Selamento", "Preço vivo"].some((k) => !f[k]?.trim())
                     ? start(item)
                     : action(() => save(item, false))
                 }
               >
                 {alreadyOwned ? <Check size={13} /> : <Plus size={13} />}
-                {alreadyOwned ? "Na ficha (+1)" : "Equipar"}
+                {alreadyOwned ? "Na ficha (+1)" : "Adicionar à ficha"}
               </button>
             )}
           </>
@@ -505,9 +527,7 @@ export default function ArsenalDialog({
             <strong>Forja</strong> para adicionar armas e itens.
           </div>
         ) : (
-          <div className="grid min-w-0 gap-2.5">
-            {owned.map(renderCard)}
-          </div>
+          <div className="grid min-w-0 gap-2.5">{owned.map(renderCard)}</div>
         )}
 
         {modalOpen && (
@@ -534,10 +554,7 @@ export default function ArsenalDialog({
       emblem={<Swords aria-hidden />}
     >
       {/* Cabeçalho Fixo */}
-      <div
-        data-system={sys}
-        className="arsenal-header shrink-0 space-y-2.5 px-5 py-3 sm:px-6"
-      >
+      <div data-system={sys} className="arsenal-header shrink-0 space-y-2.5 px-5 py-3 sm:px-6">
         {/* 3 Abas Principais */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="arsenal-tabs">
@@ -674,10 +691,7 @@ export default function ArsenalDialog({
       </div>
 
       {/* Corpo Rolável */}
-      <div
-        data-system={sys}
-        className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6"
-      >
+      <div data-system={sys} className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
         {error && (
           <p role="alert" className="mb-3 text-xs text-rose-400">
             {error}

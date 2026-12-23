@@ -14,6 +14,11 @@ import {
   firearmMods,
   meleeMods,
 } from "@/lib/compendium/ordemGear";
+import { ForgeEffects, EffectSummary } from "./ForgeEffects";
+import { effectFields, sealedArtifact, refResult } from "@/lib/compendium/forgeEffects";
+import { traits } from "@/lib/systems/assimilacaoGear";
+import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
+import { validateDiceFormula } from "@/lib/dice/formula";
 import { Modal } from "@/components/ui/Modal";
 import {
   CompendiumItemSchema,
@@ -49,17 +54,7 @@ const tagOptions: Record<CompendiumItem["sistema"], string[]> = {
   ordem_paranormal: [],
   etmos: [],
   generic: [],
-  assimilacao: [
-    "Improvisado",
-    "Quebradiço",
-    "Barulhento",
-    "Pesado",
-    "Letal",
-    "Ocultável",
-    "Munição escassa",
-    "Protetor",
-    "Incendiário",
-  ],
+  assimilacao: Object.keys(traits),
   beyonders: ["Prata", "Sagrado", "Não-Letal", "Frágil", "Cruel", "Silenciosa"],
 };
 
@@ -330,7 +325,7 @@ function StepperField({
   );
 }
 
-type ForgeSubTab = "base" | "melhorias" | "descricao";
+type ForgeSubTab = "efeitos" | "base" | "melhorias" | "descricao";
 
 export function WeaponEditor({
   initial,
@@ -372,8 +367,16 @@ export function WeaponEditor({
 
   const patch = (p: Partial<CompendiumItem>) =>
     setDraft((prev) => ({ ...prev, ...p }));
-  const field = (key: string, value: string) =>
-    patch({ equipamento: { ...gear, campos: { ...fields, [key]: value } } });
+  const field = (key: string, value: string) => {
+    const campos = { ...fields, [key]: value };
+    if (key === "Durabilidade" && sys === "assimilacao") {
+      campos["Grau de conservação"] = String(
+        ["Quebrado", "Danificado", "Desgastado", "Intacto"].indexOf(value),
+      );
+      campos["Desgaste acumulado"] = "0";
+    }
+    patch({ equipamento: { ...gear, campos } });
+  };
   const rollPatch = (p: Partial<typeof roll>) =>
     patch({ rolagem: { ...roll, ...p } });
 
@@ -400,6 +403,11 @@ export function WeaponEditor({
         .map((k) => [k, null]),
     ),
   }).filter(([key]) => {
+    if (
+      effectFields.has(key) ||
+      (sys === "etmos" && fields.Receita && ["Cargas", "Custo de recurso"].includes(key))
+    )
+      return false;
     if (AMMO_ONLY_FIELDS.has(key) && !showRangedFields) return false;
     if (SEALED_ONLY_FIELDS.has(key) && fields.Classe !== "Artefato Selado") {
       return false;
@@ -435,6 +443,7 @@ export function WeaponEditor({
           (key) => !fields[key]?.trim(),
         )
       ) {
+        setSubTab("melhorias");
         throw new Error("Informe poder, preço vivo e método de selamento.");
       }
       if (sys === "ordem_paranormal") {
@@ -457,6 +466,47 @@ export function WeaponEditor({
         ) {
           throw new Error("Escolha entre proteção reforçada e discreta.");
         }
+      }
+      if (!draft.nome.trim()) {
+        setSubTab("base");
+        throw new Error("Informe o nome na aba Base.");
+      }
+      if (
+        draft.instanciasDanoCura.some(
+          (x) =>
+            x.formula.length > 100 ||
+            !validateDiceFormula(x.formula).valid ||
+            !x.tipoDano.trim() ||
+            !/^[0-9dD+\s-]+$/.test(x.formula),
+        ) ||
+        draft.modificadores.some((x) => !x.alvo.trim() || !x.valorOuCondicao.trim()) ||
+        draft.custos.some(
+          (x) => !x.recurso.trim() || !Number.isSafeInteger(x.quantidade) || x.quantidade < 0,
+        ) ||
+        (fields["Carga máxima"] && !/^[1-9]\d{0,2}$/.test(fields["Carga máxima"]))
+      ) {
+        setSubTab("efeitos");
+        throw new Error("Revise os efeitos, custos e cargas. Use números ou dados como 1d6+2.");
+      }
+      if (sys === "beyonders" && refResult(fields) === "Lixo espiritual") {
+        setSubTab("efeitos");
+        throw new Error("Reforja perdida. Reinicie as etapas com novos materiais.");
+      }
+      if (
+        sys === "etmos" &&
+        fields.Receita &&
+        draft.custos.some((c) => c.porUsoOuTurno === "uso" && c.quantidade)
+      ) {
+        setSubTab("efeitos");
+        throw new Error("Remova o custo extra. A receita já define o Estresse.");
+      }
+      if (
+        sys === "etmos" &&
+        fields.Receita === "Partícula Acrescida" &&
+        !fields["Linhas mágicas"]?.trim()
+      ) {
+        setSubTab("efeitos");
+        throw new Error("Informe a partícula em Linhas mágicas.");
       }
       const parsed = CompendiumItemSchema.parse({
         ...draft,
@@ -486,10 +536,10 @@ export function WeaponEditor({
             ? `+${w.danoBase} ${w.tipoDano}`
             : sys === "vtm_v20"
               ? `${w.somaForca ? "FOR+" : ""}${w.danoBase}d10 ${w.tipoDano}`
-              : `${w.formula || w.danoBase} ${w.tipoDano}`,
-        sys === "ordem_paranormal"
-          ? `${stats.threshold}/×${stats.multiplier}`
-          : undefined,
+              : sys === "etmos" || sys === "assimilacao"
+                ? fields["Efeito no conflito"] || `${w.danoBase} ${w.tipoDano}`
+                : `${w.formula || w.danoBase} ${w.tipoDano}`,
+        sys === "ordem_paranormal" ? `${stats.threshold}/×${stats.multiplier}` : undefined,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -532,6 +582,13 @@ export function WeaponEditor({
                           rolagem: next.rolagem,
                           equipamento: next.equipamento,
                         };
+                        if (copy.equipamento)
+                          copy.equipamento.campos = Object.fromEntries(
+                            Object.entries(fields).filter(
+                              ([k]) =>
+                                effectFields.has(k) && !["Selado", "Equipado", "Ativo"].includes(k),
+                            ),
+                          );
                         if (next.arma) copy.arma = next.arma;
                         else delete copy.arma;
                         return copy;
@@ -578,16 +635,17 @@ export function WeaponEditor({
               )}
             </div>
 
-            {/* 3 Sub-abas Internas */}
+            {/* Etapas da Forja */}
             <div className="flex flex-wrap gap-1">
               {(
                 [
-                  ["base", "1. Base & Combate"],
+                  ["base", "Base"],
                   [
                     "melhorias",
-                    `2. Melhorias${improvementsCount > 0 ? ` (${improvementsCount})` : ""}`,
+                    `Melhorias${improvementsCount > 0 ? ` (${improvementsCount})` : ""}`,
                   ],
-                  ["descricao", "3. Descrição & Tags"],
+                  ["efeitos", "Efeitos"],
+                  ["descricao", "Descrição"],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -604,16 +662,14 @@ export function WeaponEditor({
           </div>
 
           {/* Corpo Rolável da Coluna Esquerda */}
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div key={subTab} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
             {subTab === "base" && (
               <>
                 {/* Linha 1: Nome + Categoria (quando Ordem) */}
                 <div
                   className={cn(
                     "grid gap-3",
-                    sys === "ordem_paranormal"
-                      ? "sm:grid-cols-[1fr_auto]"
-                      : "grid-cols-1",
+                    sys === "ordem_paranormal" ? "sm:grid-cols-[1fr_auto]" : "grid-cols-1",
                   )}
                 >
                   <label className="min-w-0 space-y-1">
@@ -647,9 +703,7 @@ export function WeaponEditor({
                       <StepperField
                         key={key}
                         label={key}
-                        value={Number(
-                          fields[key] || (key === "Quantidade" ? 1 : 0),
-                        )}
+                        value={Number(fields[key] || (key === "Quantidade" ? 1 : 0))}
                         min={key === "Quantidade" ? 1 : 0}
                         max={999}
                         step={key === "Espaços" && sys === "beyonders" ? 0.5 : 1}
@@ -657,20 +711,15 @@ export function WeaponEditor({
                       />
                     ))}
 
-                    {w &&
-                      !["ordem_paranormal", "generic", "beyonders"].includes(
-                        sys,
-                      ) && (
-                        <StepperField
-                          label={sys === "vtm_v5" ? "Mod. Dano" : "Dano base"}
-                          value={w.danoBase}
-                          min={0}
-                          max={sys === "vtm_v5" ? 4 : 50}
-                          onChange={(danoBase) =>
-                            patch({ arma: { ...w, danoBase } })
-                          }
-                        />
-                      )}
+                    {w && !["ordem_paranormal", "generic", "beyonders"].includes(sys) && (
+                      <StepperField
+                        label={sys === "vtm_v5" ? "Mod. Dano" : "Dano base"}
+                        value={w.danoBase}
+                        min={0}
+                        max={sys === "vtm_v5" ? 4 : 50}
+                        onChange={(danoBase) => patch({ arma: { ...w, danoBase } })}
+                      />
+                    )}
 
                     {w && (
                       <StepperField
@@ -689,18 +738,14 @@ export function WeaponEditor({
                           value={roll.margemCritico}
                           min={2}
                           max={20}
-                          onChange={(margemCritico) =>
-                            rollPatch({ margemCritico })
-                          }
+                          onChange={(margemCritico) => rollPatch({ margemCritico })}
                         />
                         <StepperField
                           label="Mult. Crít."
                           value={roll.multiplicadorCritico}
                           min={2}
                           max={5}
-                          onChange={(multiplicadorCritico) =>
-                            rollPatch({ multiplicadorCritico })
-                          }
+                          onChange={(multiplicadorCritico) => rollPatch({ multiplicadorCritico })}
                         />
                       </>
                     )}
@@ -720,9 +765,7 @@ export function WeaponEditor({
 
                 {w && (
                   <div className="space-y-3 border-t border-white/[0.06] pt-3">
-                    {["ordem_paranormal", "generic", "beyonders"].includes(
-                      sys,
-                    ) && (
+                    {["ordem_paranormal", "generic", "beyonders"].includes(sys) && (
                       <div className="grid items-end gap-3 sm:grid-cols-2">
                         <label className="min-w-0 space-y-1">
                           <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -733,9 +776,7 @@ export function WeaponEditor({
                             required
                             placeholder="Ex: 1d8, 2d6"
                             value={w.formula}
-                            onChange={(e) =>
-                              patch({ arma: { ...w, formula: e.target.value } })
-                            }
+                            onChange={(e) => patch({ arma: { ...w, formula: e.target.value } })}
                           />
                         </label>
 
@@ -806,9 +847,7 @@ export function WeaponEditor({
                         <input
                           className="input-dark font-mono-num h-9 w-full text-xs"
                           value={roll.formulaDados}
-                          onChange={(e) =>
-                            rollPatch({ formulaDados: e.target.value })
-                          }
+                          onChange={(e) => rollPatch({ formulaDados: e.target.value })}
                         />
                       </label>
                     )}
@@ -873,9 +912,7 @@ export function WeaponEditor({
                   <>
                     {(w ||
                       kind === "Proteção" ||
-                      /munição|munições/i.test(
-                        fields.Classe || draft.subcategoria,
-                      ) ||
+                      /munição|munições/i.test(fields.Classe || draft.subcategoria) ||
                       /câmera de aura/i.test(draft.nome)) && (
                       <MultiChipGroup
                         label="Modificações"
@@ -894,9 +931,7 @@ export function WeaponEditor({
                         }
                         selected={gear.modificacoes}
                         hints={MOD_HINTS}
-                        change={(modificacoes) =>
-                          patch({ equipamento: { ...gear, modificacoes } })
-                        }
+                        change={(modificacoes) => patch({ equipamento: { ...gear, modificacoes } })}
                       />
                     )}
 
@@ -924,6 +959,9 @@ export function WeaponEditor({
                                     : "border-white/10 bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.07]",
                                 )}
                               >
+                                <span aria-hidden>
+                                  <OrdemElementSymbol element={el} />
+                                </span>{" "}
                                 {el}
                                 {count > 0 ? ` (${count})` : ""}
                               </button>
@@ -935,14 +973,11 @@ export function WeaponEditor({
                       <MultiChipGroup
                         label={`Maldições de ${curseTab}`}
                         values={
-                          curseGroups[kind][
-                            curseTab as keyof (typeof curseGroups)[typeof kind]
-                          ] ?? []
+                          curseGroups[kind][curseTab as keyof (typeof curseGroups)[typeof kind]] ??
+                          []
                         }
                         selected={gear.maldicoes}
-                        change={(maldicoes) =>
-                          patch({ equipamento: { ...gear, maldicoes } })
-                        }
+                        change={(maldicoes) => patch({ equipamento: { ...gear, maldicoes } })}
                       />
                     </div>
                   </>
@@ -986,11 +1021,7 @@ export function WeaponEditor({
                             className="input-dark h-9 w-full text-xs"
                             required={
                               fields.Classe === "Artefato Selado" &&
-                              [
-                                "Preço vivo",
-                                "Selamento",
-                                "Poder contido",
-                              ].includes(key)
+                              ["Preço vivo", "Selamento", "Poder contido"].includes(key)
                             }
                             value={fields[key] ?? ""}
                             onChange={(e) => field(key, e.target.value)}
@@ -1033,13 +1064,14 @@ export function WeaponEditor({
                   improvementFieldEntries.length === 0 &&
                   sys !== "generic" && (
                     <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-4 text-xs text-[var(--text-secondary)]">
-                      Este sistema não possui modificações adicionais para este tipo de item. Use a aba{" "}
-                      <strong>3. Descrição & Tags</strong> para adicionar tags livres ou notas.
+                      Este sistema não possui modificações adicionais para este tipo de item. Use a
+                      aba <strong>Descrição</strong> para adicionar tags livres ou notas.
                     </p>
                   )}
               </div>
             )}
 
+            {subTab === "efeitos" && <ForgeEffects item={draft} patch={patch} />}
             {subTab === "descricao" && (
               <div className="space-y-3">
                 <label className="block min-w-0 space-y-1">
@@ -1085,6 +1117,10 @@ export function WeaponEditor({
             </div>
 
             <ArsenalCard item={draft} />
+            <EffectSummary item={draft} />
+            {sealedArtifact(draft) && !fields["Poder contido"] && (
+              <p>Preencha o poder, o preço e o selamento em Melhorias.</p>
+            )}
 
             {rollSummaryText && (
               <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/70 px-3 py-2 text-xs">
@@ -1123,9 +1159,7 @@ export function WeaponEditor({
                   type="checkbox"
                   className="h-4 w-4 accent-[var(--accent)]"
                   checked={draft.isVisibleToPlayers !== false}
-                  onChange={(e) =>
-                    patch({ isVisibleToPlayers: e.target.checked })
-                  }
+                  onChange={(e) => patch({ isVisibleToPlayers: e.target.checked })}
                 />
                 <span>Visível aos jogadores</span>
               </label>

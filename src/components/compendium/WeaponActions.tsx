@@ -39,7 +39,7 @@ export function WeaponActions({
     ? `margem + ${weapon.danoBase}`
     : v20
       ? `${weapon.somaForca ? "Força + " : ""}${weapon.danoBase} + sucessos adicionais (d10)`
-      : item.sistema === "assimilacao"
+      : (item.sistema === "assimilacao" || item.sistema === "etmos")
         ? weapon.danoBase
         : stats.formula;
   function attack() {

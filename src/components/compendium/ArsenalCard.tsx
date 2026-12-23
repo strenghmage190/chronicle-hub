@@ -167,7 +167,7 @@ function getFourMetrics(item: CompendiumItem): [MetricCell, MetricCell, MetricCe
         ? `+${w.danoBase}`
         : item.sistema === "vtm_v20"
           ? `${w.somaForca ? "FOR+" : ""}${w.danoBase}d10`
-          : item.sistema === "assimilacao"
+          : (item.sistema === "assimilacao" || item.sistema === "etmos")
             ? String(w.danoBase)
             : `${stats.formula}${f["Munição equipada"] === "Explosiva" ? "+2d6" : ""}${
                 item.sistema === "ordem_paranormal" && w.somaForca ? "+FOR" : ""

@@ -570,7 +570,7 @@
   & .arsenal-header > div:last-child {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
     margin-top: 6px;
   }
@@ -578,13 +578,14 @@
     content: "";
     position: absolute;
     inset: auto 0 -1px;
-    width: calc(100% / 3);
+    width: 25%;
     height: 3px;
     pointer-events: none;
     background: linear-gradient(90deg, var(--forge-button, #84132c), var(--forge-light, #ea4259) 49%, var(--forge-gold, #ffbb85) 50%, var(--forge-light, #ea4259) 51%, var(--forge-button, #84132c));
   }
   & .arsenal-header > div:last-child:has(:nth-child(2)[aria-pressed=true])::after { transform: translateX(100%); }
   & .arsenal-header > div:last-child:has(:nth-child(3)[aria-pressed=true])::after { transform: translateX(200%); }
+  & .arsenal-header > div:last-child:has(:nth-child(4)[aria-pressed=true])::after { transform: translateX(300%); }
   & .arsenal-header .arsenal-chip {
     justify-content: center;
     padding: 4px;
@@ -779,6 +780,76 @@
     }
   }
 
+  & .forge-effects {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0,1fr);
+    & h3 {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font: 500 19px var(--forge-label);
+      color:var(--forge-gold);
+      &::after { content:""; flex:1; border-bottom:var(--forge-line); }
+    }
+    & p, & summary { color:var(--forge-muted); font: 14px/1.5 var(--font-inter, sans-serif); }
+    & summary { cursor:pointer; color:var(--forge-gold); padding-block:10px; }
+    & .forge-phase { display:grid; gap:8px; padding-block:14px; border-top:var(--forge-line); }
+    & details[open] { display:grid; gap:12px; }
+    & label { min-width:0; }
+    & label > span { margin-bottom:5px; text-transform:uppercase; }
+    & .input-dark { width:100%; min-width:0; text-overflow:ellipsis; }
+    & .input-dark[aria-invalid=true] { border-color:#fd897a; }
+    & .forge-fields, & .forge-row {
+      display:grid;
+      gap:14px;
+      grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));
+    }
+    & .forge-row {
+      grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));
+      align-items:end;
+      gap:10px;
+      border-top:var(--forge-line);
+      padding-top:14px;
+      & strong { align-self:center; color:var(--forge-ink); font-size:14px; }
+    }
+    & .forge-add, & .forge-elements { display:flex; flex-wrap:wrap; gap:8px; }
+    & button {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      background:var(--forge-panel,#231d24);
+      color:var(--forge-ink);
+      border:var(--forge-line);
+      min-height:44px;
+      padding:6px 12px;
+      font:500 15px var(--forge-label);
+    }
+    & .forge-elements button { flex:1 1 100px; flex-direction:column; padding:10px 4px; }
+    & .forge-elements button[aria-pressed=true], & button:hover { background:var(--forge-picked,#551827); color:var(--forge-gold); }
+    & .forge-elements button[aria-pressed=true]::before { display:none; }
+    & .forge-delete { width:44px; color:var(--forge-muted); }
+    & .forge-delete:hover { color:#ff9588; }
+  }
+  & .forge-summary {
+    display:grid;
+    gap:6px;
+    color:var(--forge-ink);
+    font:14px/1.45 var(--font-inter,sans-serif);
+    margin-block:12px;
+    border-left:2px solid var(--forge-gold);
+    padding-left:12px;
+    overflow-wrap:anywhere;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    & .forge-row, & .forge-effects details[open] .forge-fields, & .forge-summary span {
+      animation:forge-page 210ms var(--forge-ease);
+    }
+    & .forge-elements button[aria-pressed=true] img, & .forge-effects h3 svg {
+      animation:var(--forge-motion,forge-seal) 300ms var(--forge-ease);
+    }
+  }
   /* Prévia à droite, emblema da categoria e medidas em linhas. */
   & .forge-preview-pedestal {
     min-width: 0;
@@ -1081,5 +1152,39 @@
 @media (prefers-reduced-motion: reduce) {
   .rpg-modal-frame:has(> .chronicle-scroll > form[data-system] > .forge-preview-pedestal) {
     &, & *, & *::before, & *::after { animation: none !important; transition: none !important; }
+  }
+}
+
+.gear-controls {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  color:var(--text-secondary);
+  font-size:13px;
+  overflow-wrap:anywhere;
+  & summary { cursor:pointer; padding-block:6px; }
+  & strong { color:var(--text-primary); }
+  & .gear-buttons { display:flex; flex-wrap:wrap; gap:6px; }
+  & .gear-buttons button, & > button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-height:40px;
+    padding:6px 10px;
+    border:1px solid var(--border);
+    color:var(--text-primary);
+    background:var(--bg-surface);
+    border-radius:var(--radius-control);
+  }
+  & button:disabled { opacity:.5; }
+  & button:enabled:hover, & button[aria-pressed=true] { border-color:var(--accent); background:var(--accent-soft); }
+  & .gear-confirm, & [role=status] { background:var(--bg-surface); padding:12px; border-left:2px solid var(--accent); }
+  & .gear-confirm p { margin-bottom:10px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(:has([data-night-still],[data-street=off],[data-wall=off],[data-fx=off],[data-beast-effects=off])) .gear-controls {
+    & .gear-confirm, & [role=status] { animation:forge-page 180ms ease-out; }
+    & button[aria-pressed=true] svg { animation:forge-seal 220ms ease-out; }
   }
 }

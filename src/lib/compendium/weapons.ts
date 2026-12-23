@@ -31,6 +31,11 @@ export function createWeapon(
       base = ranged ? 4 : 1;
       type = blunt ? "Contundente" : "Letal";
       break;
+    case "etmos":
+      attribute="Corpo";
+      skill=ranged?"Armas de Longo Alcance":"Armas Brancas";
+      type="Ferimentos";
+      break;
     case "assimilacao":
       attribute = ranged ? "Percepção" : "Potência";
       skill = "Armas";
@@ -100,7 +105,7 @@ export function resolveWeaponDamage(
       summary: `${successes} sucesso(s) em ${dice.length}d10 [${dice.join(", ")}], antes da absorção`,
     };
   }
-  if (item.sistema === "assimilacao")
+  if (item.sistema === "assimilacao" || item.sistema === "etmos")
     return { total: base, summary: String(base) };
   const formula = gearStats(item).formula + (item.sistema === "ordem_paranormal" && weapon.somaForca ? "+" + strength : "");
   const result = evaluateDiceFormula(formula, {

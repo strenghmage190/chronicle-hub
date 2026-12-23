@@ -1,3 +1,4 @@
+import { capacity, charges } from "./forgeEffects";
 import { curseElement } from "./ordemGear";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { forgeItem, gearKind, gearStats, prestige } from "./arsenal";
@@ -56,6 +57,19 @@ export function fromGearRow(
     modificacoes: [],
     maldicoes: [],
   });
+  if (system === "assimilacao") {
+    if (!saved.success && Array.isArray((row.perfilArsenal as { tags?: unknown })?.tags))
+      item.tags = (row.perfilArsenal as { tags: unknown[] }).tags.filter(
+        (t): t is string => typeof t === "string",
+      );
+    if (typeof row.uses === "number") {
+      gear.campos["Cargas restantes"] = String(row.uses);
+      if (capacity(item) === null)
+        gear.campos["Carga máxima"] = String(row.maxUses ?? Math.max(1, row.uses));
+    }
+    if (typeof row.grade === "number") gear.campos["Grau de conservação"] = String(row.grade);
+    if (typeof row.wear === "number") gear.campos["Desgaste acumulado"] = String(row.wear);
+  }
   if (row.quality) gear.campos.Durabilidade = String(row.quality);
   if (!saved.success && row.prestigeCategory)
     gear.campos.Categoria = String(row.prestigeCategory);
@@ -113,17 +127,29 @@ export function toGearRow(
   } else {
     Object.assign(row, {
       category: item.categoria,
-      quantity: Number(f.Quantidade || old?.quantity || 1),
+      quantity: Number(f.Quantidade ?? old?.quantity ?? 1),
       notes: item.descricao,
     });
     if (item.sistema === "ordem_paranormal")
       Object.assign(row, {
         prestigeCategory: prestige[stats.tier] ?? "IV",
         spaces: stats.spaces,
-        curseElement: curseElement(item.equipamento?.maldicoes[0] ?? ""),
+        curseElement: curseElement(item.equipamento?.maldicoes[0] ?? "") || f.Elemento || "",
       });
-    if (item.sistema === "assimilacao")
+    if (item.sistema === "assimilacao") {
       row.quality = f.Durabilidade || "Intacto";
+      const max = capacity(item);
+      if (max !== null) {
+        row.uses = Math.min(max, charges(item));
+        row.maxUses = max;
+      }
+      if (f["Grau de conservação"] !== undefined) {
+        row.grade = Number(f["Grau de conservação"]);
+        row.wear = Number(f["Desgaste acumulado"] || 0);
+        if (typeof old?.bonuses === "number")
+          row.bonuses = Math.min(old.bonuses, Math.max(0, Number(row.grade) - 3));
+      }
+    }
   }
   return row;
 }
@@ -138,6 +164,8 @@ export function fromArtifactRow(row: GearRow): CompendiumItem {
   item.id = "artifact-" + row.id;
   Object.assign(item.equipamento!.campos, {
     Classe: "Artefato Selado",
+    Selado: row.selado === false ? "Não" : "Sim",
+    Afinidade: String(row.afinidade ?? ""),
     Grau: String(row.grau ?? 3),
     "Poder contido": String(row.poderContido ?? ""),
     "Preço vivo": String(row.maldicao ?? ""),
@@ -159,9 +187,9 @@ export function toArtifactRow(
     poderContido: f["Poder contido"] ?? "",
     maldicao: f["Preço vivo"] ?? "",
     ritualSelamento: f.Selamento ?? "",
-    afinidade: old?.afinidade ?? "",
+    afinidade: f.Afinidade ?? old?.afinidade ?? "",
     imageUrl: item.imagemUrl,
-    selado: old?.selado ?? true,
+    selado: f.Selado ? f.Selado === "Sim" : (old?.selado ?? true),
     perfilArsenal: item,
   };
 }

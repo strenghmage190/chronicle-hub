@@ -31,7 +31,9 @@ const normalizeToken = (value?: string) =>
     .toLowerCase()
     .trim();
 
-export const qualityBonus = (quality?: string) => (quality === 'Obra-Prima' ? 2 : quality === 'Superior' ? 1 : 0);
+// 0.982S, p. 254: condição não concede bônus universal de ataque.
+// Bônus de requisição específicos (p. 370) entram no próprio perfil.
+export const qualityBonus = (_quality?: string): number => 0;
 
 const shouldApplyBuffToAttack = (buff: ActiveCombatBuff, attack: Attack): boolean => {
   if (!buff.isActive) return false;

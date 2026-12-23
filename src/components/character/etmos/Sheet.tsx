@@ -1,4 +1,5 @@
 "use client";
+import { Arsenal } from "@/components/compendium/Arsenal";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -307,6 +308,7 @@ function CharacterSheet({ id, scope, privacy }: { id: string; scope: string; pri
           <div className="ez-pair">
             <button onClick={() => show("damage")}>Dano e recuperação</button>
             <button onClick={() => show("day")}>Dia letivo</button>
+            <Arsenal characterId={id} canEdit={editable} label="Forja e inventário" />
           </div>
         </>
       )}

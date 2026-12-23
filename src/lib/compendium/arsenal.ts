@@ -65,7 +65,7 @@ export function gearFields(system: CampaignSystem, kind: GearKind): Fields {
               Absorção: null,
               "Penalidade de Destreza": ["0", "-1", "-2", "-3"],
             }
-          : { Classe: null };
+          : { Classe: ["Objeto encantado", "Talismã", "Relíquia", "Consumível", "Equipamento"] };
     case "ordem_paranormal":
       return {
         Categoria: prestige,
@@ -135,6 +135,7 @@ export function gearFields(system: CampaignSystem, kind: GearKind): Fields {
           "Consumível",
           "Equipamento",
           "Relíquia",
+          ...(system==="etmos"?["Objeto encantado"]:[]),
         ],
         "Custo de recurso": null,
         Quantidade: null,
@@ -234,7 +235,7 @@ export function gearSummary(item: CompendiumItem) {
       ? "+" + w.danoBase
       : item.sistema === "vtm_v20"
         ? (w.somaForca ? "Força + " : "") + w.danoBase + "d10"
-        : item.sistema === "assimilacao"
+        : (item.sistema === "assimilacao" || item.sistema === "etmos")
           ? String(w.danoBase)
           : stats.formula +
             (f["Munição equipada"] === "Explosiva" ? " + 2d6" : "") +
