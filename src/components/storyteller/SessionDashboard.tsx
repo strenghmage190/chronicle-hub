@@ -730,7 +730,8 @@ function SessionWorkspace() {
     <div {...(fieldDesk ? fieldInput : {})} data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       {campaignSystem==="vtm_v5"?<NightShield key={campaign.id} characters={characters} npcs={npcs} loading={loading}
         cards={renderVampire} actions={<><button onClick={handleCopyInvite}>{copiedInvite?"Copiado":"Copiar convite"}</button>{masterActions}</>}
-        messages={<><PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers}/><QuickSceneGenerator campaignId={campaign.id} system={campaignSystem} userId={member.uid}/></>}
+        unread={unreadWhispers} messages={<PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers}/>}
+        generator={<QuickSceneGenerator campaignId={campaign.id} system={campaignSystem} userId={member.uid}/>}
         combat={<InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs} renderSheet={renderCombatResources}/>}/>
       :fieldDesk ? <header className="field-shield">
         <div className="field-title" style={{backgroundImage: `linear-gradient(90deg,#09151bf2,#0b1a20a6),url(${JSON.stringify(backdrop)})`}}>

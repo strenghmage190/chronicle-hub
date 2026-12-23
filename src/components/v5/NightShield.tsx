@@ -14,7 +14,10 @@ import { enemyPreset } from "@/lib/wiki/enemies";
 import { adjustNpcEnemyHp, subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { forceRouseCheck } from "@/lib/firebase/dice";
-import { ATTRIBUTES, SKILLS, BLOOD_POTENCY_TABLE } from "@/lib/v5/constants";
+import { NightRoster } from "./NightRoster";
+import { NightClock } from "./NightClock";
+import { Dices, Moon, Radio, Wrench } from "lucide-react";
+import { BLOOD_POTENCY_TABLE } from "@/lib/v5/constants";
 import type { CampaignWorldClock, CharacterData, NpcPublic, NpcEnemyStatblock } from "@/lib/v5/types";
 import { spcs, urbanPrey } from "@/lib/v5/nightScene";
 import "./night-board.css";
@@ -93,16 +96,17 @@ function Enemy({ cid, npc }: { cid: string; npc: NpcPublic }) {
             ))}
           </div>
           {(["sup", "agr"] as const).map((t) => (
-            <div key={t}>
+            <div key={t} className="ns-wound">
               {t === "sup" ? "Superficial " + block.hpSuperficial : "Agravado " + block.hpAggravated}{" "}
               {[-1, 1].map((d) => (
                 <button
                   key={d}
+                  aria-label={`${d > 0 ? "Marcar" : "Remover"} dano ${t === "sup" ? "superficial" : "agravado"} de ${npc.name}`}
                   onClick={() =>
                     void adjustNpcEnemyHp(cid, npc.id, t, d).catch((e) => fail(formatFirebaseError(e)))
                   }
                 >
-                  {d > 0 ? "+" : "−"}
+                  {d > 0 ? "Marcar" : "Remover"}
                 </button>
               ))}
             </div>
@@ -122,6 +126,8 @@ export default function NightShield({
   cards,
   loading,
   messages,
+  unread,
+  generator,
 }: {
   characters: CharacterData[];
   npcs: NpcPublic[];
@@ -130,6 +136,8 @@ export default function NightShield({
   cards: (pc: CharacterData) => ReactNode;
   loading: boolean;
   messages: ReactNode;
+  unread: number;
+  generator: ReactNode;
 }) {
   const { campaign, member } = useCampaign(),
     cid = campaign.id;
@@ -194,8 +202,9 @@ export default function NightShield({
   return (
     <div className="night-shield" data-street={live ? "on" : "off"}>
       <header>
-        <div className="nb-tools">
+        <div className="nb-tools ns-controls">
           <h1>Escudo da noite</h1>
+          <label className="ns-clock"><NightClock time={draft ?? clock?.clockText ?? "21:00"}/>
           <input
             type="time"
             aria-label="Relógio da noite"
@@ -203,6 +212,7 @@ export default function NightShield({
             value={draft ?? clock?.clockText ?? "21:00"}
             onChange={(e) => edit(e.target.value)}
           />
+          </label>
           {draft && (
             <button
               onClick={() =>
@@ -228,9 +238,9 @@ export default function NightShield({
               })
             }
           >
-            Despertar coterie
+            <Moon size={16}/>Despertar coterie
           </button>
-          <button onClick={() => requestDiceRoll({ label: "Mesa" })}>Dados V5</button>
+          <button onClick={() => requestDiceRoll({ label: "Mesa" })} className="ns-roll"><Dices size={17}/>Dados V5</button>
           <button
             aria-pressed={live}
             onClick={() => {
@@ -241,7 +251,7 @@ export default function NightShield({
               window.dispatchEvent(new CustomEvent("v5-street", { detail: !live }));
             }}
           >
-            Rua Viva
+            <Radio size={15}/>Rua Viva
           </button>
           <SafetyControls />
         </div>
@@ -249,17 +259,17 @@ export default function NightShield({
         {error && <p role="alert">{error}</p>}
         {report && <p role="status">{report}</p>}
       </header>
-      <details>
-        <summary>Ferramentas, convites e bilhetes</summary>
+      <details className="ns-toolbox">
+        <summary><Wrench size={15}/> Ferramentas da mesa</summary>
         {actions}
-        {messages}
+        <details><summary>Gerador de cenas</summary>{generator}</details>
       </details>
       <div className="ns-desk">
         <main>
-          <nav className="nb-tools">
+          <nav className="nb-tools ns-tabs" aria-label="Cena">
             {[
-              "Coterie & SPCs · " + characters.length + " / " + active.length,
-              "Caça & presas · 3h",
+              "Coterie · " + characters.length,
+              "Caça · 3h",
               "Combate",
             ].map((t, i) => (
               <button key={i} aria-pressed={tab === i} onClick={() => choose(i)}>
@@ -274,37 +284,7 @@ export default function NightShield({
               ) : !characters.length ? (
                 <a href={"/c/" + cid + "/characters"}>Nenhuma ficha na noite ainda · Abrir arquivo</a>
               ) : (
-                characters.map((c) => (
-                  <article key={c.id} className="ns-card" data-danger={c.hunger >= 4}>
-                    {cards(c)}
-                    <div className="nb-tools">
-                      <button
-                        onClick={() =>
-                          requestDiceRoll({ label: "Frenesi", characterId: c.id, v5Mode: "Frenesi" })
-                        }
-                      >
-                        Frenesi
-                      </button>
-                      <a href={"/c/" + cid + "/characters/" + c.id}>Abrir ficha ↗</a>
-                    </div>
-                    <div className="ns-attributes">
-                      {[...ATTRIBUTES, ...SKILLS].map((a) => {
-                        const n = { ...c.attributes, ...c.skills }[a.key] ?? 0;
-                        return (
-                          <button
-                            key={a.key}
-                            disabled={!n}
-                            onClick={() =>
-                              requestDiceRoll({ characterId: c.id, label: a.label, v5Pool: n, secret: true })
-                            }
-                          >
-                            {a.label} <b>{n}</b>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </article>
-                ))
+                <NightRoster characters={characters} cards={cards} cid={cid}/>
               )}
             </>
           )}
@@ -369,7 +349,7 @@ export default function NightShield({
               {combat}
             </>
           )}
-          {tab === 0 && (
+          {tab === 0 && active.length > 0 && (
             <>
               <h2>SPCs ativos · {active.length}</h2>
               {active.map((n) => (
@@ -379,9 +359,9 @@ export default function NightShield({
           )}
         </main>
         <aside>
-          <nav className="nb-tools">
-            {["Rolagens", "Cola V5", "Notas"].map((t, i) => (
-              <button key={t} aria-pressed={side === i} onClick={() => panel(i)}>
+          <nav className="nb-tools ns-tabs" aria-label="Apoio do Mestre">
+            {["Rolagens", "Cola V5", manual === undefined ? "Notas" : "Notas •", unread ? "Bilhetes (" + unread + ")" : "Bilhetes"].map((t, i) => (
+              <button key={i} aria-pressed={side === i} onClick={() => panel(i)}>
                 {t}
               </button>
             ))}
@@ -389,6 +369,7 @@ export default function NightShield({
           <div hidden={side !== 0}>
             <SessionRollFeed campaignId={cid} characters={characters} />
           </div>
+          <div hidden={side !== 3}>{messages}</div>
           {side === 1 && <Cheat />}
           {side === 2 && (
             <SecretNotesView

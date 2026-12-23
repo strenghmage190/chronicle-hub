@@ -156,8 +156,7 @@
   padding-inline: 6px;
 }
 .ns-alert [role="group"] button {
-  padding: 4px 8px;
-  font-size: 18px;
+  border: 0;
 }
 .ns-alert [role="group"] button[aria-pressed="true"] {
   color: #d4a962;
@@ -338,6 +337,122 @@
 }
 
 .night-shield .ns-alert [role="group"] button[aria-pressed="true"] {
-  background: #140f16;
+  background: transparent;
   color: #d4a962;
 }
+
+/* Mesa V5 — comandos, navegação e instrumentos. */
+:is(.night-shield,.night-archive,.night-map) .nb-tools,
+.night-shield :is(.ns-clock,.ns-member-tools,.ns-roster-filter,.ns-tests label,[data-shield-actions]) {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+}
+:is(.night-shield,.night-archive,.night-map) :is(.nb-tools,.ns-member-tools,.ns-roster-filter,[data-shield-actions]) > :is(button,a),
+.night-shield .ns-toolbox > button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 10px; min-height: 36px; border: 1px solid #b18b5347;
+  background: linear-gradient(140deg,#2d2021,#140f12); color: #e7d7bf;
+  border-radius: 2px; font: 14px/1.25 var(--night-label); cursor: pointer;
+}
+:is(.night-shield,.night-archive,.night-map) :is(.nb-tools,.ns-member-tools,.ns-roster-filter,[data-shield-actions]) > button:is([aria-pressed=true],[aria-expanded=true],.ns-roll) {
+  color: #fff2df; background: linear-gradient(115deg,#801728,#420f18); border-color: #ac5551;
+}
+.night-shield .ns-clock { flex-wrap: nowrap; color: #e5bb7a; padding-inline: 6px; }
+.night-shield .ns-clock input { width: auto; padding: 3px; font: 18px var(--night-mono); background: transparent; border: none; color-scheme: dark; }
+.night-shield .ns-controls { gap: 8px; }
+.night-shield .ns-controls h1 { font-size: 23px; }
+.night-shield .night-safety button { font-size: 12px; padding-inline: 10px; }
+.night-shield .ns-alert .nb-tools { gap: 10px; padding-top: 6px; border-top: var(--night-line); }
+.night-shield .ns-alert [role=group] { display: grid; grid-template-columns: repeat(10,1fr); flex: 1 1 240px; }
+.night-shield .ns-alert [role=group] button { padding: 0 1px; height: 34px; background: transparent; }
+.ns-alert [role=group] button span {
+  display: block; height: 13px; transform: skewX(-16deg); background: #251c20;
+  border: 1px solid #765f55; transform-origin: left;
+}
+.ns-alert [role=group] button[aria-pressed=true] span {
+  background: linear-gradient(175deg,#d65753,#991728 40%,#510d18); border-color: #d46a59;
+}
+.ns-alert [role=group] button:is(:hover,:focus-visible) span { border-color: #ffdfa8; }
+.night-shield .ns-toolbox summary { cursor: pointer; color: #d9b983; padding: 8px; font: 15px var(--night-label); }
+.ns-toolbox summary svg { display: inline; margin-right: 6px; }
+.ns-toolbox[open] { background: #151013; padding: 8px; border: var(--night-line); }
+.ns-toolbox [data-shield-actions] { margin-top: 8px; }
+.night-shield .ns-desk .ns-tabs { flex-wrap: nowrap; gap: 0; margin: 0 0 12px; border-bottom: var(--night-line); }
+.night-shield .ns-desk .ns-tabs button {
+  flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; padding-inline: 4px; color: #bfb0a2;
+}
+.night-shield .ns-desk .ns-tabs button[aria-pressed=true] {
+  color: #fff0d0; border-bottom-color: #d6a961; background: linear-gradient(transparent,#56202b88);
+}
+.night-shield .ns-desk > aside { min-width: 0; padding: 10px; top: 156px; }
+.night-shield .ns-desk > aside .ns-tabs button { font-size: 13px; min-width: 0; }
+.ns-roster-filter { margin-bottom: 12px; }
+.night-shield .ns-roster-filter input,.night-shield .ns-tests input { flex: 1 1 130px; min-width: 0; width: auto; padding: 8px 10px; }
+.night-shield .ns-member { padding: 0; background: linear-gradient(105deg,#271a1e,#110d11 72%); }
+.ns-profile {
+  width: 100%; padding: 12px; display: grid; grid-template-columns: 52px minmax(0,1fr) auto 20px;
+  align-items: center; text-align: left; gap: 12px; color: #e7d9c5;
+}
+.ns-profile > img,.ns-profile .ns-initial {
+  width: 52px; height: 60px; object-fit: cover; border: 3px double #ac8857;
+  display: grid; place-items: center; background: linear-gradient(145deg,#601924,#170e12);
+  font: 24px var(--night-display); color: #dfb879;
+}
+.ns-profile .ns-person b { font: 20px/1.2 var(--night-label); display: block; }
+.ns-profile .ns-person small { font-size: 13px; }
+.ns-profile[aria-expanded=true] > svg { rotate: 180deg; }
+.ns-pools { display: flex; align-items: center; gap: 16px; }
+.ns-pools > span { display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 5px; font: 13px var(--night-label); color: #c9b79d; }
+.ns-pools b { grid-column: 1/-1; font: 19px var(--night-mono); color: #f3e7d6; }
+.ns-pools [data-alert=true] :is(svg,b) { color: #ff837e; }
+.night-shield .ns-member-tools { border-top: var(--night-line); padding: 3px 8px; gap: 2px; }
+.night-shield .ns-member-tools > :is(button,a) { background: transparent; border-color: transparent; font-size: 13px; }
+.night-shield .ns-member-tools a { margin-left: auto; color: #ebc17c; }
+.ns-tests,.ns-resources { padding: 10px; border-top: var(--night-line); }
+.ns-tests label { margin-bottom: 8px; }
+.ns-tests .ns-attributes { max-height: 300px; overflow-y: auto; }
+.ns-tests button:disabled { opacity: .5; }
+.ns-resources .codex-filter { padding: 6px 9px; border: var(--night-line); color: #e0be88; }
+.night-shield .encounter-turn { border-inline-start: 3px solid #e2b36c; background: linear-gradient(90deg,#68172970,transparent); padding: 12px; }
+.night-shield .encounter-turn strong { font-size: 20px; }
+:is(.night-shield,.night-archive,.night-map) :is(.nb-tools,.ns-member-tools,.ns-roster-filter,.ns-attributes,[data-shield-actions]) > :is(button:enabled,a):hover,
+.ns-profile:hover { color: #fff1d3; background-color: #4e2730; border-color: #d2aa6c; }
+:is(.night-shield,.night-archive,.night-map) :is(button,summary,a):focus-visible { outline: 2px solid #edc887; outline-offset: -2px; }
+.ns-desk > main { container: roster / inline-size; }
+@container roster (max-width: 545px) {
+  .ns-profile { grid-template-columns: 52px minmax(0,1fr) 20px; gap: 9px; }
+  .ns-pools { grid-row: 2; grid-column: 1/-1; justify-content: space-between; gap: 5px; }
+  .ns-pools > span { font-size: 12px; }
+  .ns-pools b { font-size: 16px; }
+}
+@media (max-width: 1023px) {
+  .night-shield .ns-desk > aside { order: -1; position: static; }
+  .night-shield .ns-desk > aside > div:not([hidden]) { max-height: 36dvh; overflow: auto; }
+  .night-shield .ns-desk > aside .ns-tabs { margin-bottom: 5px; }
+}
+@media (pointer:coarse),(max-width:767px) {
+  :is(.night-archive,.night-shield,.night-map) :is(button,summary,input,.ns-member-tools a) { min-height: 44px !important; min-width: 44px; }
+  .night-shield .ns-alert [role=group] { flex-basis: 100%; grid-template-columns: repeat(5,1fr); }
+  .night-shield .ns-controls h1 { flex-grow: 1; }
+  .ns-tests .ns-attributes { grid-template-columns: repeat(auto-fit,minmax(min(115px,100%),1fr)); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.night-shield,.night-archive,.night-map) :is(.nb-tools,.ns-member-tools,.ns-roster-filter,.ns-attributes,[data-shield-actions]) > :is(button,a),
+  .ns-profile > svg { transition: scale .15s ease-out, rotate .18s ease-out, color .15s, border-color .15s; }
+  :is(.night-shield,.night-archive,.night-map) :is(.nb-tools,.ns-member-tools,.ns-roster-filter,.ns-attributes,[data-shield-actions]) > :is(button:enabled,a):active { scale: .95; }
+  .ns-resources,.ns-tests,.ns-pools b,.night-shield .encounter-turn strong,.night-shield [role=status] { animation: ns-reveal .21s cubic-bezier(.22,1,.36,1); }
+  .ns-alert [role=group] button[aria-pressed=true] span { animation: ns-rise .24s ease-out; }
+}
+@keyframes ns-reveal { from { opacity: 0; translate: 0 5px; } }
+@keyframes ns-rise { from { scale: .2 1; } }
+.ns-pools svg { width: 21px; height: 23px; }
+.ns-wound { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.ns-wound button { padding: 6px; color: #e2bf83; }
+.night-shield .ns-clock input::-webkit-calendar-picker-indicator { width: 10px; padding: 0; }
+.night-shield .ns-controls button[aria-pressed=true] { background: #14211d; color: #c5dbbb; border-color: #45634d; }
+.night-shield > header { background: linear-gradient(105deg,#150e12fa,#100b12ed),url("/images/v5/scenes/blood-web-map.webp") center/cover; }
+@media (max-width:767px) {
+  .night-shield .ns-clock { padding: 0; }
+  .ns-wound button { min-height: 44px; }
+}
+[data-fx="off"] .night-shield *,[data-fx="off"] .night-shield *::before { animation: none !important; transition: none !important; }

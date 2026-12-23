@@ -73,35 +73,16 @@ export function MasqueradeTension({
       <div className="nb-tools">
         <strong>SI / Máscara · {points}/10</strong>
         <div role="group" aria-label="Nível da Segunda Inquisição">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              disabled={busy}
-              aria-label={"Tensão " + n + " de 5"}
-              aria-pressed={points > 2 * (n - 1)}
-              onClick={() => adjust((n * 2 === points ? 0 : n * 2) - points)}
-            >
-              {points > 2 * (n - 1) ? "★" : "☆"}
+          {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
+            <button key={n} disabled={busy} type="button"
+              aria-label={`Definir tensão em ${points === n ? n - 1 : n} de 10`}
+              aria-pressed={points >= n}
+              onClick={() => adjust((points === n ? n - 1 : n) - points)}>
+              <span aria-hidden="true"/>
             </button>
           ))}
         </div>
-        <span>{stage}</span>
-        <button
-          className="codex-filter min-h-11 min-w-11"
-          disabled={busy || points === 0}
-          onClick={() => void adjust(-1)}
-          aria-label="Reduzir tensão"
-        >
-          −
-        </button>
-        <button
-          className="codex-filter min-h-11 min-w-11"
-          disabled={busy || points === 10}
-          onClick={() => void adjust(1)}
-          aria-label="Aumentar tensão"
-        >
-          +
-        </button>
+        <span aria-live="polite">{stage}</span>
         <button
           type="button"
           className="codex-filter min-h-11"

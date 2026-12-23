@@ -196,6 +196,7 @@ export function V5MiniSheet({
           onClick={() =>
             requestDiceRoll({
               label: `Teste Secreto · ${char.name}`,
+              secret: true,
               characterId: char.id,
               characterName: char.name,
               v5Pool: 4,
@@ -314,7 +315,7 @@ export function V5MiniSheet({
       onSecret={onSecret}
       onAdjustXp={(d) => onAdjustV5("xp", d)}
     >
-      <div className="flex flex-wrap gap-2"><button className="codex-filter" type="button" onClick={()=>void onRouse()}>Forçar Rouse Check</button>
+      <div className="flex flex-wrap gap-2"><button className="codex-filter" type="button" onClick={()=>void onRouse()}>Teste de Sangue</button>
         <button className="codex-filter" type="button" disabled={char.stains>=10-char.humanity} onClick={()=>onAdjustV5("stains",1)}>Causar mancha</button>
         <button className="codex-filter" type="button" onClick={onProject}>Projetar cenário</button></div>
       {/* Fome (gotas clicáveis 0–5 com TrackerSymbol) */}
@@ -353,26 +354,6 @@ export function V5MiniSheet({
               );
             })}
           </div>
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onAdjustV5("hunger", -1)}
-            disabled={char.hunger <= 0}
-            aria-label="Reduzir Fome"
-            className="btn-ghost-glass resource-step flex h-8 w-8 items-center justify-center rounded-lg"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onAdjustV5("hunger", 1)}
-            disabled={char.hunger >= 5}
-            aria-label="Aumentar Fome"
-            className="btn-ghost-glass resource-step flex h-8 w-8 items-center justify-center rounded-lg"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
         </div>
       </div>
 
