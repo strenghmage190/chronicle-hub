@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, Gauge, Hammer, Layers, Timer } from "lucide-react";
 import { useRef, useState } from "react";
 import { AssimilationEventDeck } from "@/components/dice/AssimilationEventDeck";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
@@ -18,8 +19,6 @@ const useLabels: Record<AssimilationPressureUse, string> = {
   wear: "Desgaste",
   complication: "Complicação",
 };
-
-const buttonClass = "btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-xs disabled:opacity-50";
 
 export function AssimilationPressureActions({ entry, total, bank, clocks, equipment, uid }: {
   entry: DiceLogEntry;
@@ -72,20 +71,20 @@ export function AssimilationPressureActions({ entry, total, bank, clocks, equipm
       <p role="status" className="flex flex-wrap items-center gap-1.5 text-xs">
         <AssimilationGlyph kind="pressao" />
         <strong>Pressão</strong>
-        <span className="font-mono-num text-[var(--text-secondary)]">{uses.length}/{total} aplicada</span>
+        <span className="font-mono-num text-[var(--text-secondary)]">Aplicadas: {uses.length}/{total}</span>
       </p>
       {uses.length > 0 && <p className="text-xs text-[var(--text-secondary)]">{uses.map((use) => useLabels[use]).join(" · ")}</p>}
       {canSpend && (
         <fieldset disabled={busy} className="min-w-0 space-y-2" aria-label="Aplicar uma Pressão">
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={buttonClass} disabled={bank === null || bank >= 10}
-              onClick={() => void apply({ kind: "collapse" })}>+1 Colapso{bank === 10 && " (cheio)"}</button>
-            <button type="button" className={buttonClass} disabled={!clocks.length} aria-expanded={chooser === "clock"}
-              onClick={() => openChooser("clock")}>+1 em relógio</button>
-            <button type="button" className={buttonClass} onClick={() => setDeckOpen(true)}>Puxar carta</button>
-            <button type="button" className={buttonClass} disabled={!equipment.length} aria-expanded={chooser === "wear"}
-              onClick={() => openChooser("wear")}>Desgastar item</button>
-            <button type="button" className={buttonClass} onClick={() => void apply({ kind: "complication" })}>Marcar complicação</button>
+          <div className="pressure-actions">
+            <button type="button" disabled={bank === null || bank >= 10}
+              onClick={() => void apply({ kind: "collapse" })}><Gauge size={16} aria-hidden /> +1 Colapso{bank === 10 && " (cheio)"}</button>
+            <button type="button" disabled={!clocks.length} aria-expanded={chooser === "clock"}
+              onClick={() => openChooser("clock")}><Timer size={16} aria-hidden /> +1 em relógio</button>
+            <button type="button" onClick={() => setDeckOpen(true)}><Layers size={16} aria-hidden /> Puxar carta</button>
+            <button type="button" disabled={!equipment.length} aria-expanded={chooser === "wear"}
+              onClick={() => openChooser("wear")}><Hammer size={16} aria-hidden /> Desgastar item</button>
+            <button type="button" onClick={() => void apply({ kind: "complication" })}><AlertTriangle size={16} aria-hidden /> Marcar complicação</button>
           </div>
           {chooser && (
             <div className="flex flex-wrap items-end gap-2">
