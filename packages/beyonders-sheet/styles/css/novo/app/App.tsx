@@ -1723,14 +1723,14 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
               <span className="text-xs text-zinc-400">Pronto</span></>
             )}
           </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+          {onSecretRollChange && (
+            <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200">
+              <input type="checkbox" checked={secretRoll} onChange={(e) => onSecretRollChange(e.target.checked)} />
+              Rolagem Secreta
+            </label>
+          )}
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 max-sm:w-full max-sm:justify-between">
             {catalogAction}
-            {onSecretRollChange && (
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200">
-                <input type="checkbox" checked={secretRoll} onChange={(e) => onSecretRollChange(e.target.checked)} />
-                Rolagem Secreta
-              </label>
-            )}
             <button
               aria-label="Salvar" title="Salvar ficha"
               onClick={saveNow}
