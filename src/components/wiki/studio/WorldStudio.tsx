@@ -62,7 +62,7 @@ export function WorldStudio({ kind }: {kind: Kind}) {
 }
 
 function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<typeof WorldContext>>}) {
-  const { campaign, isStoryteller:gm }=useCampaign();
+  const { campaign, member, isStoryteller:gm }=useCampaign();
   const { user }=useAuth();
   const { pushToast }=useToast();
   const error=useCallback((err:unknown)=>pushToast({title:"Estúdio de mundo",description:formatFirebaseError(err),variant:"error"}),[pushToast]);
@@ -198,7 +198,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   } : undefined;
   const list = status === "loading" ? <LoadingRows label="Carregando registros…"/> :
     status === "error" ? <p role="alert">Não foi possível carregar os registros.</p> :
-    <WorldIndex kind={kind} world={world} gm={gm} campaignId={campaign.id} screenShareMode={screenShareMode} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
+    <WorldIndex uid={member.uid} kind={kind} world={world} gm={gm} campaignId={campaign.id} screenShareMode={screenShareMode} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
   const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
   const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");
   const records: Article[] = world.articles[kind];

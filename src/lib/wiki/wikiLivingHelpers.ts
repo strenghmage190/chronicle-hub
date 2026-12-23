@@ -152,3 +152,8 @@ export function buildLocationMapHref(
   }
   return `/c/${campaignId}/map?location=${encodedLocation}`;
 }
+
+export function wikiShelf<T extends { id: string }>(visible: T[], ids: string[]): T[] {
+  const byId = new Map(visible.map(item => [item.id, item]));
+  return [...new Set(ids)].flatMap(id => byId.get(id) ?? []);
+}
