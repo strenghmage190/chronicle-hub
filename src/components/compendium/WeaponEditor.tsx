@@ -1,7 +1,11 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Anvil, Minus, Plus, Sparkles } from "lucide-react";
+import {
+  Anvil, BicepsFlexed, Brain, ChevronDown, Crosshair, Droplet, Eye, Feather,
+  Hand, HeartPulse, List, Minus, Pencil, Plus, Ruler, Shield, Sparkles,
+  Swords, Target, Theater, Zap, type LucideIcon,
+} from "lucide-react";
 import {
   ammunitionMods,
   armorMods,
@@ -114,6 +118,70 @@ const NUMERIC_FIELDS = new Set([
   "Cargas",
   "Munição atual",
 ]);
+
+const traitIcons = new Map<string, LucideIcon>(Object.entries({
+  Força: BicepsFlexed, FOR: BicepsFlexed, Potência: BicepsFlexed, Corpo: BicepsFlexed,
+  Destreza: Feather, AGI: Feather, Reação: Zap,
+  Vigor: HeartPulse, VIG: HeartPulse, Perseverança: Shield, Resolução: Shield,
+  Carisma: Sparkles, Manipulação: Theater, Aparência: Theater, Influência: Theater,
+  Autocontrole: Target, Percepção: Eye, Raciocínio: Zap, Sagacidade: Zap,
+  Briga: Hand, Luta: Hand, "Armas Brancas": Swords,
+  "Armas de Fogo": Crosshair, Pontaria: Crosshair, Armas: Swords,
+}));
+
+function ForgeSelect({
+  label, value = "", choices, onChange, icon: Icon, editable = false,
+}: {
+  label: string;
+  value?: string;
+  choices: string[];
+  onChange: (value: string) => void;
+  icon?: LucideIcon;
+  editable?: boolean;
+}) {
+  const [typing, setTyping] = useState(false);
+  return (
+    <div className="forge-choice min-w-0">
+      <label>
+        <span>{label}</span>
+        <span className="forge-control">
+          {Icon && <Icon key={typing ? label : value} aria-hidden size={19} />}
+          {typing ? (
+            <input
+              autoFocus
+              className="input-dark"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          ) : (
+            <select
+              className="input-dark"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            >
+              {!choices.includes(value) && (
+                <option value={value}>{value || "Selecionar…"}</option>
+              )}
+              {choices.map((choice) => (
+                <option key={choice} value={choice}>{choice}</option>
+              ))}
+            </select>
+          )}
+          {!typing && <ChevronDown aria-hidden size={16} />}
+        </span>
+      </label>
+      {editable && (
+        <button
+          type="button"
+          aria-label={typing ? "Mostrar opções de " + label : "Personalizar " + label}
+          onClick={() => setTyping(!typing)}
+        >
+          {typing ? <List size={16} aria-hidden /> : <Pencil size={16} aria-hidden />}
+        </button>
+      )}
+    </div>
+  );
+}
 
 function ChipGroup({
   label,
@@ -705,63 +773,29 @@ export function WeaponEditor({
                       </label>
                     )}
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {sys === "generic" ? (
-                        <label className="min-w-0 space-y-1">
-                          <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                            Atributo
-                          </span>
-                          <input
-                            className="input-dark h-9 w-full text-xs"
-                            value={roll.atributo}
-                            onChange={(e) =>
-                              rollPatch({ atributo: e.target.value })
-                            }
-                          />
-                        </label>
-                      ) : (
-                        <ChipGroup
-                          label="Atributo"
-                          compact
-                          value={roll.atributo}
-                          choices={options(preset.attributes)}
-                          onChange={(atributo) => rollPatch({ atributo })}
-                        />
-                      )}
-
-                      {sys === "generic" || sys === "beyonders" ? (
-                        <label className="min-w-0 space-y-1">
-                          <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                            Perícia
-                          </span>
-                          <input
-                            className="input-dark h-9 w-full text-xs"
-                            value={roll.pericia}
-                            onChange={(e) =>
-                              rollPatch({ pericia: e.target.value })
-                            }
-                          />
-                        </label>
-                      ) : (
-                        <ChipGroup
-                          label={sys === "assimilacao" ? "Prática" : "Perícia"}
-                          compact
-                          value={roll.pericia}
-                          choices={options(
-                            sys.startsWith("vtm")
-                              ? [
-                                  "Briga",
-                                  "Armas Brancas",
-                                  "Armas de Fogo",
-                                  sys === "vtm_v20" ? "Esportes" : "Atletismo",
-                                ]
-                              : sys === "ordem_paranormal"
-                                ? ["Luta", "Pontaria"]
-                                : preset.skills,
-                          )}
-                          onChange={(pericia) => rollPatch({ pericia })}
-                        />
-                      )}
+                    <div className="forge-pair grid gap-3">
+                      <ForgeSelect
+                        label="Atributo"
+                        icon={traitIcons.get(roll.atributo) ?? Brain}
+                        value={roll.atributo}
+                        choices={preset.attributes}
+                        editable={sys === "generic"}
+                        onChange={(atributo) => rollPatch({ atributo })}
+                      />
+                      <ForgeSelect
+                        label={sys === "assimilacao" ? "Prática" : "Perícia"}
+                        icon={traitIcons.get(roll.pericia) ?? Target}
+                        value={roll.pericia}
+                        choices={
+                          sys === "beyonders"
+                            ? ["Briga", "Armas Brancas", "Armas de Fogo"]
+                            : sys === "etmos"
+                              ? ["Armas Brancas", "Armas de Longo Alcance"]
+                              : preset.skills
+                        }
+                        editable={sys === "generic" || sys === "beyonders" || sys === "etmos"}
+                        onChange={(pericia) => rollPatch({ pericia })}
+                      />
                     </div>
 
                     {sys === "generic" && (
@@ -779,42 +813,25 @@ export function WeaponEditor({
                       </label>
                     )}
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {sys === "ordem_paranormal" ? (
-                        <ChipGroup
-                          label="Alcance"
-                          compact
-                          value={draft.alcance}
-                          choices={options([
-                            "Adjacente",
-                            "Curto",
-                            "Médio",
-                            "Longo",
-                            "Extremo",
-                          ])}
-                          onChange={(alcance) => patch({ alcance })}
-                        />
-                      ) : (
-                        <label className="min-w-0 space-y-1">
-                          <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                            Alcance
-                          </span>
-                          <input
-                            className="input-dark h-9 w-full text-xs"
-                            value={draft.alcance}
-                            onChange={(e) => patch({ alcance: e.target.value })}
-                          />
-                        </label>
-                      )}
-
-                      <ChipGroup
-                        label="Tipo de dano"
-                        compact
-                        value={w.tipoDano}
-                        choices={options(preset.damageTypes)}
-                        onChange={(tipoDano) =>
-                          patch({ arma: { ...w, tipoDano } })
+                    <div className="forge-pair grid gap-3">
+                      <ForgeSelect
+                        label="Alcance"
+                        icon={Ruler}
+                        value={draft.alcance}
+                        choices={
+                          sys === "ordem_paranormal"
+                            ? ["Adjacente", "Curto", "Médio", "Longo", "Extremo"]
+                            : ["Corpo a corpo", "À distância"]
                         }
+                        editable={sys !== "ordem_paranormal"}
+                        onChange={(alcance) => patch({ alcance })}
+                      />
+                      <ForgeSelect
+                        label="Tipo de dano"
+                        icon={Droplet}
+                        value={w.tipoDano}
+                        choices={preset.damageTypes}
+                        onChange={(tipoDano) => patch({ arma: { ...w, tipoDano } })}
                       />
                     </div>
                   </div>
@@ -826,11 +843,10 @@ export function WeaponEditor({
                     .filter(([key]) => key !== "Categoria")
                     .map(([key, values]) =>
                       values ? (
-                        <ChipGroup
+                        <ForgeSelect
                           key={key}
                           label={key}
-                          compact
-                          choices={options(values)}
+                          choices={values}
                           value={fields[key]}
                           onChange={(v) => field(key, v)}
                         />
@@ -945,11 +961,10 @@ export function WeaponEditor({
                   <div className="grid gap-3 border-t border-white/[0.06] pt-3 sm:grid-cols-2">
                     {improvementFieldEntries.map(([key, values]) =>
                       values ? (
-                        <ChipGroup
+                        <ForgeSelect
                           key={key}
                           label={key}
-                          compact
-                          choices={options(values)}
+                          choices={values}
                           value={fields[key]}
                           onChange={(v) => field(key, v)}
                         />

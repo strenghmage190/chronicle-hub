@@ -610,7 +610,7 @@
   & .arsenal-header + div > * + * { margin-top: 22px; }
   & .arsenal-header + div .grid { gap: 18px 16px; }
   & .arsenal-header + div .border-t { padding-top: 20px; border-color: #e8be882b; }
-  & .arsenal-header + div :is(label > span, .uppercase) {
+  & .arsenal-header + div :is(label > span:not(.forge-control), .uppercase) {
     display: block;
     color: var(--forge-muted);
     font: 500 13px/1.35 var(--forge-label);
@@ -657,9 +657,59 @@
   & .forge-stepper button:disabled { color: var(--forge-muted, #887c76); opacity: .65; }
   & .forge-stepper input { width: 100%; font: 500 20px var(--forge-label); color: var(--forge-ink); }
 
-  /* Grupos de escolha. Atributos seguem a ordem físico, social e mental da ficha. */
+  /* Grupos de escolha. */
   & .arsenal-header + div .space-y-3 > .grid { grid-template-columns: minmax(0, 1fr); margin: 0; }
   & .arsenal-header + div .space-y-3 > .grid + .grid { margin-top: 20px; }
+  /* Escolhas únicas e campos personalizados da rolagem. */
+  & .arsenal-header + div .space-y-3 > .forge-pair {
+    grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  }
+  & .forge-choice {
+    display: flex;
+    align-items: end;
+    & label { flex: 1; min-width: 0; }
+    & .forge-control {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin: 0;
+      color: var(--forge-gold);
+    }
+    & .input-dark {
+      width: 100%;
+      min-width: 0;
+      height: 46px;
+      text-overflow: ellipsis;
+      border-radius: 2px;
+      font: 500 16px/1.3 var(--forge-label);
+      background-image: none;
+    }
+    & select { appearance: none; cursor: pointer; padding-right: 36px; }
+    & select:open { border-color: var(--forge-gold); }
+    & option { background: var(--forge-base, #141015); color: var(--forge-ink); font: 14px var(--font-inter, sans-serif); }
+    & svg { pointer-events: none; }
+    & .forge-control > svg { position: absolute; z-index: 1; }
+    & svg:first-child { left: 13px; }
+    & svg + .input-dark { padding-left: 44px; }
+    & select + svg { right: 12px; }
+    & button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 46px;
+      background: var(--forge-panel, #231d24);
+      color: var(--forge-gold);
+      border: var(--forge-line);
+      border-left: 0;
+    }
+    & button:is(:hover, :focus-visible) { background: var(--forge-picked, #551827); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & .forge-control svg:first-child { animation: var(--forge-motion, forge-seal) 230ms var(--forge-ease); }
+    & .forge-control select + svg { transition: transform 180ms var(--forge-ease); }
+    & .forge-control select:open + svg { transform: rotate(180deg); }
+  }
+
   & .arsenal-header + div .flex:has(> button[aria-pressed]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
