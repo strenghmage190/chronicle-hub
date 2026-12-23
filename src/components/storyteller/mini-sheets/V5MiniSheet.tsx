@@ -320,7 +320,7 @@ export function V5MiniSheet({
         <button className="codex-filter" type="button" disabled={char.stains>=10-char.humanity} onClick={()=>onAdjustV5("stains",1)}>Causar mancha</button>
         <button className="codex-filter" type="button" onClick={onProject}>Projetar cenário</button></div>
       {/* Fome (gotas clicáveis 0–5 com TrackerSymbol) */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
+      <div className="flex items-center rounded-xl border border-white/[0.08] bg-black/45 px-1 py-2.5 sm:px-2.5">
         <div className="space-y-1">
           <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
             <Droplet className="h-3.5 w-3.5" />
@@ -330,7 +330,7 @@ export function V5MiniSheet({
               <span className="text-[var(--text-muted)]">/5</span>
             </span>
           </p>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-0.5 sm:gap-1">
             {[1, 2, 3, 4, 5].map((level) => {
               const filled = char.hunger >= level;
               const target = char.hunger === level ? level - 1 : level;
@@ -541,7 +541,7 @@ export function V5MiniSheet({
             })}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-1">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1">
           <ResourceAdjust label="Humanidade" current={char.humanity} max={10} onDelta={d=>onAdjustV5("humanity",d)} />
           <ResourceAdjust label="Manchas" current={char.stains} max={Math.max(0,10-char.humanity)} onDelta={d=>onAdjustV5("stains",d)} />
         </div>

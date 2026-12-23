@@ -146,8 +146,8 @@
       border: none;
       summary {
         cursor: pointer;
-        min-height: 0;
-        padding: 4px 0;
+        min-height: 44px;
+        padding: 12px 0;
         font-size: 13px;
         color: var(--street-mint);
       }
@@ -254,6 +254,17 @@
   }
   .br-desk .br-line + p {
     margin-block: 8px;
+  }
+  @media (max-width: 767px), (pointer: coarse) {
+    .br-desk:is([data-panel="class"], [data-panel="student"]) button,
+    .et-studio :is(summary, label:has(input[type="checkbox"])) {
+      min-height: 44px;
+    }
+    .et-studio label:has(input[type="checkbox"]) {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
   }
   .br-desk[data-panel="student"] {
     padding: 0;

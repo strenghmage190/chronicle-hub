@@ -169,7 +169,7 @@
     border: 1px solid #fae7bc61;
     border-radius: 0;
     box-shadow: 3px 3px #060910;
-    min-height: 42px;
+    min-height: 44px;
     padding: 7px 11px;
     text-shadow: none;
     &:is([aria-pressed="true"], .btn-accent) {

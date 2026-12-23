@@ -91,8 +91,8 @@ export function StatPill({
   const valueColor =
     tone === "neutral" ? "text-[var(--text-primary)]" : GAUGE_TEXT_CLASS[tone];
   return (
-    <div className="flex items-center justify-between gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 px-2 py-1">
-      <span className="truncate text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+    <div className="flex flex-wrap items-center justify-between gap-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 px-2 py-1">
+      <span className="min-w-0 [overflow-wrap:anywhere] text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
         {label}
       </span>
       <span className={cn("font-mono-num tabular-nums whitespace-nowrap text-xs font-semibold", valueColor)}>{value}</span>
@@ -215,7 +215,7 @@ export function MiniSheetCardShell({
         </>
       ) : null}
 
-      <div className="relative flex flex-1 flex-col justify-between gap-3 p-4">
+      <div className="relative flex flex-1 flex-col justify-between gap-3 p-4 max-[360px]:px-2">
         <div className="space-y-2.5">
           {character.system && character.system !== "vtm_v5" && <RollBeacon pc={character} system={character.system} />}
           {/* Header */}

@@ -62,7 +62,11 @@
     right: min(var(--menu-end), max(8px, 100vw - 19rem - 8px));
     top: min(var(--menu-top), 42dvh);
     width: min(19rem, 100vw - 16px);
-    max-height: calc(100dvh - min(var(--menu-top), 42dvh) - 12px);
+    --menu-clearance: 12px;
+    @media (width < 48rem) {
+      --menu-clearance: calc(64px + env(safe-area-inset-bottom));
+    }
+    max-height: calc(100dvh - min(var(--menu-top), 42dvh) - var(--menu-clearance));
     margin: 0;
     padding: 0.45rem;
     overflow: auto;
@@ -136,8 +140,13 @@
     flex: auto;
     min-height: 44px;
   }
-  & .combat-topbar > strong {
-    flex: 1;
+  @container (max-width: 26rem) {
+    & .combat-topbar > strong {
+      flex-basis: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & .combat-topbar > button { flex: 1; }
   }
   & [data-shield-tabs]:is([aria-label="Mesa"], [aria-label="Painel lateral"]):not(.ws-segments) {
     min-width: 0;
@@ -176,7 +185,11 @@
       flex: 1;
       width: auto;
     }
-    & [data-shield-tabs][aria-label]:not(.ws-segments) > button {
+    & [data-shield-tabs][aria-label]:not(.ws-segments) > button,
+    & article.session-type :is(button, summary, a),
+    & .scene-tool > :is(summary, button),
+    & .journal-content > button {
+      min-width: 44px;
       min-height: 44px;
     }
     & .night-shield .ns-controls .night-safety {

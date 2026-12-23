@@ -79,7 +79,7 @@ export function V20MiniSheet({
       character={char}
       campaignId={campaignId}
       accentBarClass="from-red-700/85 via-amber-500/40 to-transparent"
-      cardClassName="ring-1 ring-inset ring-amber-500/15"
+      cardClassName="@container ring-1 ring-inset ring-amber-500/15"
       watermark={
         <WodSymbol
           src={clanSymbolSrc}
@@ -126,7 +126,7 @@ export function V20MiniSheet({
         ) : null
       }
       statStrip={
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-2 @[21rem]:grid-cols-4 gap-1">
           <StatPill label="Sg/Tr" value={genRules.bloodPerTurn} tone="rose" />
           <StatPill
             label={v20.virtues.conscienceLabel.slice(0, 4)}
@@ -255,7 +255,7 @@ export function V20MiniSheet({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="grid min-w-0 flex-1 basis-56 grid-cols-7 gap-1">
+          <div className="grid min-w-0 flex-1 basis-[332px] grid-cols-4 @[388px]:grid-cols-7 gap-1">
             {Array.from({ length: 7 }, (_, i) => {
               const dmg = v20.healthBoxes[i] ?? "none";
               const lvl = V20_HEALTH_LEVELS[i];

@@ -50,6 +50,10 @@
   outline: 1px solid color-mix(in srgb, var(--nav-mark, var(--accent-muted)) 75%, transparent);
   outline-offset: -1px;
 }
+@media (min-width: 1024px) {
+  /* Keep the coterie tabs and search below the sticky V5 header when locating a member. */
+  .session-dashboard article.ns-member:has(.roll-beacon) { scroll-margin-block-start: 16rem; }
+}
 .session-dashboard article:has(.roll-beacon[data-located]) {
   outline: 2px solid var(--nav-mark, var(--accent-muted));
   outline-offset: -2px;
