@@ -5,12 +5,13 @@ import { Dices } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import type { QueuedDiceRollRequest } from "@/components/dice/DiceDrawerPanel";
+import type { DiceDrawerPanelProps, QueuedDiceRollRequest } from "@/components/dice/DiceDrawerPanel";
 
-const DiceDrawerPanel = dynamic(
-  () => import("./DiceDrawerPanel").then((m) => m.DiceDrawerPanel),
-  { ssr: false }
-);
+// Keep the resolved component ready so even the first click can render synchronously.
+type TrayPanel = React.ComponentType<DiceDrawerPanelProps>;
+const loadPanel = async () => (await import("./DiceDrawerPanel")).DiceDrawerPanel;
+const loadBeyonders = async () => (await import("./BeyondersDicePanel")).BeyondersDicePanel;
+
 const Dice3DOverlay = dynamic(
   () => import("./Dice3DOverlay").then((m) => m.Dice3DOverlay),
   { ssr: false }
@@ -42,6 +43,30 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
     pathname && /^\/c\/[^/]+\/characters\/[^/]+/.test(pathname)
   );
 
+  // Warm the code only. A closed tray must not subscribe to private data or run effects.
+  const system = campaign.system ?? "vtm_v5";
+  const [standardPanel, setStandardPanel] = useState<TrayPanel>();
+  const [narrativePanel, setNarrativePanel] = useState<TrayPanel>();
+  const prepare = useCallback((narrative = system === "beyonders") => {
+    if (narrative) return loadBeyonders().then(panel => setNarrativePanel(() => panel));
+    if (system === "etmos") void import("../character/etmos/Tray").catch(() => {});
+    return loadPanel().then(panel => setStandardPanel(() => panel));
+  }, [system]);
+  const warm = useCallback(() => {
+    void prepare().catch(() => { /* Retry on open. */ });
+  }, [prepare]);
+
+  useEffect(() => {
+    if (!isCharacterDetail && !pathname?.endsWith("/session")) return;
+    if (pathname?.endsWith("/characters/new")) return;
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(warm, { timeout: 1200 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 0);
+    return () => window.clearTimeout(id);
+  }, [isCharacterDetail, pathname, warm]);
+
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = useCallback(
@@ -61,13 +86,20 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
   useEffect(() => () => { cancelRoll.current?.(); cancelRoll.current = undefined; }, [campaign.id, pathname]);
 
   const [logs, setLogs] = useState<DiceLogEntry[]>([]);
-  const [rollRequest, setRollRequest] = useState<QueuedDiceRollRequest | null>(null);
+  const [rollRequest, setRollRequest] = useState<(QueuedDiceRollRequest & { path: typeof pathname }) | null>(null);
+  const staleRequest = rollRequest !== null && rollRequest.path !== pathname;
+  useEffect(() => {
+    if (staleRequest) {
+      setRollRequest(null);
+      setOpen(false);
+    }
+  }, [staleRequest, setOpen]);
   const [dice3dEntry, setDice3dEntry] = useState<DiceLogEntry | null>(null);
   const [dice3dEnabled] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
     return window.localStorage.getItem("chronicle:dice3d") !== "off";
   });
-  useEffect(() => { if (!open) setRollRequest(null); }, [open]);
+
   const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
   const [live, setLive] = useState(false);
   useEffect(() => {
@@ -133,13 +165,25 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
       cancelRoll.current?.();
       cancelRoll.current = detail.onRollCancel;
       reqSeqRef.current += 1;
-      setRollRequest({ seq: reqSeqRef.current, detail });
+      setRollRequest({ seq: reqSeqRef.current, detail, path: pathname });
       setOpen(true);
     };
     window.addEventListener(DICE_REQUEST_EVENT, onRollRequest);
     return () => window.removeEventListener(DICE_REQUEST_EVENT, onRollRequest);
-  }, [setOpen]);
+  }, [pathname, setOpen]);
 
+  const narrative = system === "beyonders" && !rollRequest?.detail.beyondersPool && !rollRequest?.detail.formulaMode;
+  const Panel = narrative ? narrativePanel : standardPanel;
+  useEffect(() => {
+    if (!open || Panel || staleRequest) return;
+    let active = true;
+    void prepare(narrative).catch(() => {
+      if (!active) return;
+      setOpen(false);
+      pushToast({ title: "Não foi possível abrir os dados. Tente novamente.", variant: "error" });
+    });
+    return () => { active = false; };
+  }, [open, Panel, staleRequest, prepare, narrative, setOpen, pushToast]);
   if (pathname?.endsWith("/characters/new") && (!night || !open)) return null;
 
   return (
@@ -153,6 +197,7 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
           type="button"
           data-night-trigger={night || undefined}
           data-field-trigger={campaign.system === "assimilacao" || undefined}
+          onPointerEnter={warm} onFocus={warm}
           onClick={() => setOpen(true)}
           className="no-print btn-accent fixed right-4 bottom-20 z-[var(--z-fab)] inline-flex h-11 items-center gap-2 rounded-[var(--radius-badge)] px-4 text-xs font-semibold shadow-2xl md:bottom-6"
           aria-label="Abrir Rolador de Dados"
@@ -169,17 +214,23 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
         />
       ) : null}
 
-      {open ? (
-        <DiceDrawerPanel
-          campaign={campaign}
-          member={member}
-          logs={logs}
-          rollRequest={rollRequest}
-          onClose={() => {
-            setRollRequest(null);
-            setOpen(false);
-          }}
-        />
+      {open && !staleRequest ? (
+        !Panel ? (
+          <div className="fixed bottom-20 right-4 z-[var(--z-modal)] flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 shadow-xl">
+            <Dices size={18} aria-hidden />
+            <span role="status" className="max-w-[55vw] truncate text-sm">{rollRequest?.detail.label || "Preparando dados…"}</span>
+            <button type="button" className="min-h-11 px-2 text-sm" onClick={() => setOpen(false)}>Cancelar</button>
+          </div>
+        ) : (
+          <Panel
+            key={narrative ? rollRequest?.seq : undefined}
+            campaign={campaign}
+            member={member}
+            logs={logs}
+            rollRequest={rollRequest}
+            onClose={() => setOpen(false)}
+          />
+        )
       ) : null}
     </>
   );

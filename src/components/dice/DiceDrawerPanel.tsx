@@ -4,9 +4,7 @@ import { V5History } from "./v5/V5History";
 import { V5Judgment } from "./v5/V5Judgment";
 import { evaluateDiceFormula } from "@/lib/dice/formula";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
-import { RollFeed } from "@/components/storyteller/SessionRollFeed";
-import { BeyondersDicePanel } from "./BeyondersDicePanel";
-import { ResonanceOracle } from "./ResonanceOracle";
+import { useRollSheet } from "./useRollSheet";
 import "../character/wizard/blood-ritual.css";
 import "../storyteller/session-tension.css";
 import "./dice-tray-base.css";
@@ -49,7 +47,6 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { AssimilationEventDeck } from "./AssimilationEventDeck";
 import { confirmAssimilation } from "@/lib/firebase/confirmAssimilation";
 import { rollCost, selectionTotals, healthLevel, healthPenalty, type AssimilationTray } from "@/lib/dice/pendingAssimilation";
 import { usePendingAssimilation } from "./usePendingAssimilation";
@@ -79,7 +76,6 @@ import {
   adjustCharacterTracker,
   adjustOrdemResource,
   spendRerollWillpower,
-  subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
@@ -96,6 +92,9 @@ import { cn, safeUuid } from "@/lib/utils";
 import { getBloodPotencyInfo, getV5RemorsePool, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
+const RollFeed = dynamic(() => import("@/components/storyteller/SessionRollFeed").then(m => m.RollFeed));
+const ResonanceOracle = dynamic(() => import("./ResonanceOracle").then(m => m.ResonanceOracle));
+const AssimilationEventDeck = dynamic(() => import("./AssimilationEventDeck").then(m => m.AssimilationEventDeck));
 const EtmosTray = dynamic(()=>import("../character/etmos/Tray"));
 const BeyondersDiceTray = dynamic(() => import("./BeyondersDiceTray"));
 
@@ -140,7 +139,6 @@ type TrayResult =
   | { kind: "generic"; label: string; res: GenericRollResult };
 
 export function DiceDrawerPanel(props: DiceDrawerPanelProps) {
-  if (props.campaign.system === "beyonders" && !props.rollRequest?.detail.beyondersPool && !props.rollRequest?.detail.formulaMode) return <BeyondersDicePanel key={props.campaign.id + ":" + (props.rollRequest?.seq ?? 0)} {...props} />;
   const { campaign, member } = props;
   const scope = [campaign.id, campaign.system, member.uid, isCampaignStoryteller(campaign, member, member.uid),
     !!props.rollRequest?.detail.npcRoll, !!props.rollRequest?.detail.formulaMode];
@@ -156,7 +154,7 @@ function StandardRollAccess(props: DiceDrawerPanelProps) {
   const id = detail?.characterId ?? (detail?.npcRoll ? undefined : route?.characterId ??
     (active?.campaignId === campaign.id ? active.id : undefined));
   if ((campaign.system ?? "vtm_v5") === "vtm_v5" && !(detail?.npcRoll && detail.formulaMode)) {
-    return <GlobalVampDiceTray key={props.rollRequest?.seq} panel={props} initialId={detail?.characterId ?? (detail?.npcRoll || route?.characterId==="new" ? undefined : route?.characterId)}>
+    return <GlobalVampDiceTray key={JSON.stringify([props.rollRequest?.seq,route?.characterId])} panel={props} openSheetId={route?.characterId} initialId={detail?.characterId ?? (detail?.npcRoll || route?.characterId==="new" ? undefined : route?.characterId)}>
       {(sheet, source, original) => <StandardDiceDrawer {...props} key={source.id}
         rollRequest={original || detail?.v5Example ? rollRequest : null} currentSheet={sheet} source={source}/>}
     </GlobalVampDiceTray>;
@@ -169,9 +167,7 @@ function LinkedRoll({ characterId, ...props }: DiceDrawerPanelProps & { characte
   const { campaign, member, onClose } = props;
   const { user } = useAuth();
   const { pushToast } = useToast();
-  const [sheet, setSheet] = useState<CharacterData | null>();
-  useEffect(() => subscribeCharacter(campaign.id, characterId, setSheet, () => setSheet(null)),
-    [campaign.id, characterId]);
+  const sheet = useRollSheet(campaign.id, characterId);
 
   const allowed = sheet && user && !sheet.assimilationMemorialAt &&
     (sheet.userId === user.uid || isCampaignStoryteller(campaign, member, user.uid));
@@ -203,6 +199,7 @@ function StandardDiceDrawer({
   const [secretLogs, setSecretLogs] = useState<DiceLogEntry[]>([]);
 
   const [rolling, setRolling] = useState(false);
+  const [historyVisited, setHistoryVisited] = useState(false);
   const [mobileTab, setMobileTab] = useState<"tray" | "feed">("tray");
 
   // Active character context from sheet
@@ -215,14 +212,14 @@ function StandardDiceDrawer({
   const [live,street]=useState(true);
   const [ignore,ignoreHunger]=useState(false);
   const [sticker,pin]=useState(false);
-  const [v5Label, setV5Label] = useState("Teste de Atributo + Perícia");
-  const [v5Pool, setV5Pool] = useState(5);
+  const [v5Label, setV5Label] = useState(rollRequest?.detail.label ?? "Teste de Atributo + Perícia");
+  const [v5Pool, setV5Pool] = useState(Math.max(1, rollRequest?.detail.v5Pool ?? 5));
   const [v5Mode,setV5Mode]=useState("Padrão");
   const [oracle,setOracle]=useState(false);
 
   const [specialty,setSpecialty]=useState(false);
   const [tribute,setTribute]=useState<"hunger"|"stains"|undefined>();
-  const [v5Hunger, setV5Hunger] = useState(1);
+  const [v5Hunger, setV5Hunger] = useState(currentSheet?.hunger ?? 1);
   const [v5Diff, setV5Diff] = useState(2);
   const [v5BloodSurge, setV5BloodSurge] = useState(false);
 
@@ -341,8 +338,8 @@ function StandardDiceDrawer({
   }, [activeCharacter, campaign.id, sheetId]);
 
   const system = rollRequest?.detail.npcRoll && rollRequest.detail.formulaMode ? "generic" : campaign.system ?? "vtm_v5";
-  const [attributeKey, setAttributeKey] = useState("");
-  const [skillKey, setSkillKey] = useState("");
+  const [attributeKey, setAttributeKey] = useState(rollRequest?.detail.attributeKey ?? "");
+  const [skillKey, setSkillKey] = useState(rollRequest?.detail.skillKey ?? "");
   const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);
   const v20HasWillpower = system === "vtm_v20" && currentSheet && (currentSheet.system ?? campaign.system) === "vtm_v20"
     && normalizeV20Data(currentSheet.systemData, currentSheet.generation).willpowerTemp > 0;
@@ -1030,7 +1027,7 @@ function StandardDiceDrawer({
           }}>{tab}</button>
       ) : <button type="button" aria-current={mobileTab==="tray"&&(system!=="vtm_v5"||!oracle)?"page":undefined} onClick={()=>{setOracle(false);setMobileTab("tray");}}>Bandeja</button>}
       {system==="vtm_v5" && <button type="button" aria-current={mobileTab==="tray"&&oracle?"page":undefined} onClick={()=>{setOracle(true);setMobileTab("tray");}} title="Oráculo de ressonância">{source ? "Oráculo" : "Oráculo de ressonância"}</button>}
-      <button type="button" aria-current={mobileTab==="feed"?"page":undefined} onClick={()=>setMobileTab("feed")}>Histórico ({combinedLogs.length})</button>
+      <button type="button" aria-current={mobileTab==="feed"?"page":undefined} onClick={() => { setHistoryVisited(true); setMobileTab("feed"); }}>Histórico ({combinedLogs.length})</button>
     </nav>
   );
   const panels = <>
@@ -2219,8 +2216,8 @@ function StandardDiceDrawer({
             </div>}
           </div>
 
-          {/* Right Column: Live Table Feed */}
-          <div
+          {/* Mount on first visit, then preserve the selected history filter. */}
+          {historyVisited && <div
             className={cn(
               "flex min-h-0 flex-col overflow-y-auto overscroll-contain border-t border-[var(--border)] bg-[var(--bg-base)]/60 md:border-t-0 md:border-l",
               mobileTab !== "feed" && "hidden"
@@ -2344,7 +2341,7 @@ function StandardDiceDrawer({
               )}
             </div>
             </>}
-          </div>
+          </div>}
         </div>
   </>;
   return (

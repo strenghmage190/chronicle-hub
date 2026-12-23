@@ -7,6 +7,7 @@ import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import type { CharacterData, NpcEnemyStatblock, NpcPublic } from "@/lib/v5/types";
+import { useRollSheet } from "../useRollSheet";
 import type { DiceDrawerPanelProps } from "../DiceDrawerPanel";
 
 export interface VampSource {
@@ -21,10 +22,12 @@ export interface VampSource {
 export function GlobalVampDiceTray({
   panel,
   initialId,
+  openSheetId,
   children,
 }: {
   panel: DiceDrawerPanelProps;
   initialId?: string;
+  openSheetId?: string;
   children: (sheet: CharacterData | null, source: VampSource, original: boolean) => ReactNode;
 }) {
   const { campaign, member } = panel;
@@ -72,7 +75,13 @@ export function GlobalVampDiceTray({
       stopNpc();
     };
   }, [campaign.id, master, member.uid, attempt]);
-  const sheet = sheets?.find((row) => value === "pc:" + row.id);
+  // Opening a skill on the current sheet does not depend on the roster or NPC directory.
+  const direct = initialId && initialId === openSheetId && value === "pc:" + initialId ? initialId : undefined;
+  const linked = useRollSheet(campaign.id, direct);
+  const sheet = direct
+    ? linked && (linked.system ?? "vtm_v5") === "vtm_v5" && !linked.assimilationMemorialAt &&
+        (master || linked.userId === member.uid) ? linked : undefined
+    : sheets?.find((row) => value === "pc:" + row.id);
   const npc = npcs.find((row) => value === "npc:" + row.id);
   const [stats, setStats] = useState<{ id: string; block: NpcEnemyStatblock | null }>();
   useEffect(() => {
@@ -110,6 +119,9 @@ export function GlobalVampDiceTray({
       >
         <option value="">Modo Livre (Manual)</option>
         <optgroup label="Personagem da Mesa (Rápido)">
+          {sheet && !sheets?.some(row => row.id === sheet.id) && (
+            <option value={"pc:" + sheet.id}>{sheet.name} · {sheet.clan}</option>
+          )}
           {sheets?.map((row) => (
             <option key={row.id} value={"pc:" + row.id}>
               {row.name} · {row.clan}
@@ -157,7 +169,7 @@ export function GlobalVampDiceTray({
       <div className="v5-access" role="dialog" aria-label="Origem da rolagem">
         <div className="v5-origin">
           {picker}
-          <p role="status">{sheets ? "Ficha indisponível para rolagem." : "Consultando a mesa…"}</p>
+          <p role="status">{(direct ? linked !== undefined : sheets) ? "Ficha indisponível para rolagem." : "Consultando a mesa…"}</p>
           <button onClick={panel.onClose}>Fechar</button>
         </div>
       </div>
