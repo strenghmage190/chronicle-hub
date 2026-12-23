@@ -4,7 +4,7 @@ import { damageTrack, humanityTrack } from "./vitalTracks";
 it("ordena cruz, risco e espaço livre sem descontar dano duas vezes", () => {
   expect(damageTrack(4, 2, 1)).toEqual({
     boxes: ["aggravated", "superficial", "superficial", "empty"],
-    safeMax: 4, remaining: 1, impaired: false,
+    safeMax: 4, remaining: 1, impaired: false, aggravated: 1, superficial: 2,
   });
   expect(damageTrack(5, 3, 2)).toMatchObject({ remaining: 0, impaired: true });
 });

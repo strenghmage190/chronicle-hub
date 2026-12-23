@@ -70,18 +70,12 @@
 }
 .nv-page > * + *, .nv-fixed > * + *, .nv-identity > * + * { margin-top: 6px; }
 .nv-page[hidden], .nv-duplicate-attributes { display: none; }
-.nv-identity > :is(section,div), .nv-attributes.v5-panel-surface, .nv-skills.v5-panel-surface {
+.nv-identity > section:first-child, .nv-attributes.v5-panel-surface, .nv-skills.v5-panel-surface {
   padding: 6px;
   border-color: var(--engraving);
   box-shadow: none;
   background-color: #171214;
 }
-.nv-identity > div > div { margin-block: 2px; }
-.night-board .nv-identity :has(> .vtm-hum-box) {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0,1fr));
-}
-.nv-identity .vtm-hum-box { width: 100%; }
 .nv-page .nb-quick-rolls {
   display: grid;
   grid-template-columns: repeat(4, minmax(0,1fr));
@@ -313,12 +307,6 @@
 .v5-skill-row:is(:hover,:focus-within) .nv-roll span { opacity: 1; }
 .v5-skill-row:is(:hover,:focus-within)::before { transform: scaleY(1); }
 .nv-attributes [role="group"] button { box-shadow: none; }
-.nv-identity button:has(> .lucide-minus,.lucide-plus) {
-  color: var(--nv-brass);
-  border-color: #795a3c80;
-  background: #110c10;
-}
-.nv-identity button:enabled:is(:hover,:focus-visible) > :is(.lucide-minus,.lucide-plus) { color: #ff826f; }
 .v5-hunger-sheet .night-board .nv-tools { display: none; }
 @media (max-width:1179px) {
   .v5-hunger-sheet .night-board .nv-tools { display: inline-flex; }
@@ -330,7 +318,6 @@
   .nv-roll span { opacity: 1; }
 }
 @media (min-width:1180px) and (pointer:fine) {
-  .nv-identity > div button { min-height: 26px; height: 26px; }
   .nv-skills .v5-chip { min-height: 28px; padding-block: 3px; }
   .nv-attributes [role="group"] { justify-content: start; gap: 0; }
 
@@ -369,10 +356,6 @@
   }
   .nv-surge:enabled:is(:hover,:focus-visible,:active) span::after { animation: nv-wave .47s var(--nv-ink); }
   .night-board .nv-item, .night-board .nb-save-pill[data-state="saved"] { animation: nv-stamp .21s var(--nv-seal); }
-  .night-board .vtm-hum-gold svg :is(circle,path) { stroke-dasharray: 24; animation: nv-gold .35s ease-out; }
-  .night-board .vtm-hum-box:not(.vtm-hum-gold) svg { animation: nv-extinguish .3s ease-out; }
-  .night-board .vtm-tracker-box[data-state="empty"] svg { animation: nv-heal .26s ease-out; }
-  .night-board .vtm-tracker-box[data-state="aggravated"] svg { animation: nv-stamp .21s var(--nv-seal); }
   .v5-hunger-sheet .v5-modal[open]:not([data-closing]) { animation: nv-cut .22s cubic-bezier(.22,1,.36,1); }
 }
 .v5-hunger-sheet .night-board .bw-pulse, .v5-hunger-sheet .night-board .bw-card[data-placeholder="true"] strong::before {
@@ -404,9 +387,6 @@
 @keyframes nv-flame { 25% { transform: skewX(-9deg) scaleY(1.28); } 65% { transform: skewX(7deg) scaleY(1.1); color: #ffd28a; } }
 @keyframes nv-wave { to { transform: translateX(100%); } }
 @keyframes nv-stamp { from { scale: .94; opacity: .52; } 62% { scale: 1.035; } }
-@keyframes nv-gold { from { stroke-dashoffset: 24; stroke: #fff2cb; } }
-@keyframes nv-extinguish { from { opacity: .35; scale: .7; } }
-@keyframes nv-heal { from { scale: .76; opacity: .35; } }
 @keyframes nv-cut { from { clip-path: polygon(0 0,0 0,0 0,0 100%); } to { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); } }
 
 /* A wide viewport can still contain a narrow sheet beside the campaign menu. */
@@ -422,8 +402,6 @@
 .night-board .nv-fixed .nv-identity .v5-polaroid { margin: 2px 4px; }
 .night-board .nv-fixed .nv-identity .v5-polaroid > :is(img,div) { width: 74px; height: 74px; }
 .nv-identity .v5-eclipse-avatar::before { box-shadow: none; }
-.nv-identity .vtm-hum-box svg { width: 18px; height: 18px; }
-.nv-identity .vtm-tracker-box:not([data-state="empty"]) { border-color: currentColor; }
 @container (max-width: 385px) {
   .nv-page .nb-quick-rolls b { display: block; }
   .nv-page .nb-quick-rolls b::before { content: none; }
@@ -443,9 +421,6 @@
 @media (min-width:1180px) and (pointer:fine) {
   .night-board[data-compact="true"] .nb-topbar { padding-block: 2px; }
   .night-board[data-compact="true"] .nb-topbar button { min-height: 33px; padding-block: 4px; }
-  .nv-identity > div > div { margin: 1px 0; }
-  .nv-identity > div { padding-block: 3px; }
-  .nv-identity > div button:has(> .lucide-plus, > .lucide-minus) { width: 26px; }
   .nv-fixed .v5-meta-pill { min-height: 19px; }
   .nv-identity .v5-disclosure > summary, .nv-page .v5-disclosure > summary { min-height: 37px; }
   @container night (max-width: 1190px) {
@@ -483,11 +458,7 @@
     scale: .955;
     transition-duration: 65ms;
   }
-  .night-board .nv-identity button:enabled:is(:hover,:focus-visible) > :is(.lucide-plus,.lucide-minus) {
-    animation: nv-step .23s var(--nv-seal);
-  }
 }
-@keyframes nv-step { 50% { scale: 1.36; rotate: -12deg; } }
 
 /* Keep the touch target independent of the cut stone inside it. */
 .nv-attributes > div[data-group="physical"] { --facet: #cd2139; }
@@ -651,29 +622,6 @@
   .nv-identity > section:has(.v5-polaroid:hover,.nv-edit:focus-visible) > [aria-hidden="true"]::after {
     animation: nv-wave .58s var(--nv-ink);
   }
-  .night-board .vtm-hum-box { position: relative; }
-  .night-board .vtm-hum-box::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: #ffcd86;
-    clip-path: polygon(64% 0,42% 40%,66% 53%,31% 100%,50% 56%,30% 44%);
-    opacity: 0;
-    transition: opacity .32s .12s ease-out;
-  }
-  .night-board .vtm-hum-gold::after {
-    opacity: 1;
-    clip-path: inset(100%);
-    transition: none;
-  }
-  .v5-hunger-sheet .night-board .vtm-box-aggravated svg path:nth-last-child(-n+2) {
-    stroke-dasharray: 20;
-    animation: nv-wound 125ms ease-out backwards;
-  }
-  .v5-hunger-sheet .night-board .vtm-box-aggravated svg path:last-child {
-    animation-delay: 90ms;
-  }
-  @keyframes nv-wound { from { stroke-dashoffset: 20; } }
 }
 @media (prefers-reduced-motion:reduce) {
   .nv-beast { display: none; }

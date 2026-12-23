@@ -7,7 +7,7 @@ export function damageTrack(max: number, superficial: number, aggravated: number
     if (idx < aggravated + superficial) return "superficial" as const;
     return "empty" as const;
   });
-  return { safeMax, impaired, remaining, boxes };
+  return { safeMax, impaired, remaining, boxes, superficial, aggravated };
 }
 
 export function humanityTrack(humanity: number, stains: number, humanityImpaired: boolean) {

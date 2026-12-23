@@ -54,11 +54,10 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { DotRating } from "@/components/ui/DotRating";
-import { HumanityTracker } from "@/components/ui/HumanityTracker";
+import { VitalPanel } from "../v5/VitalPanel";
 import { HungerTracker } from "@/components/ui/HungerTracker";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
-import { ThreeStateTracker } from "@/components/ui/ThreeStateTracker";
 import { useToast } from "@/components/ui/ToastProvider";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
@@ -914,38 +913,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         ) : null}
       </section>
 
-      {/* Vitais */}
-      <ThreeStateTracker
-        label="Vitalidade"
-        variant="health"
-        compact
-        max={character.healthMax}
-        superficial={character.healthSuperficial}
-        aggravated={character.healthAggravated}
+      <VitalPanel
+        character={currentCharacter}
         disabled={!canEdit}
-        onBoxClick={(_idx, state) => handleTrackerBoxClick("health", state)}
-        onQuickDelta={(kind, delta) => handleTrackerQuickDelta("health", kind, delta)}
-      />
-
-      <ThreeStateTracker
-        label="Força de Vontade"
-        variant="willpower"
-        compact
-        max={character.willpowerMax}
-        superficial={character.willpowerSuperficial}
-        aggravated={character.willpowerAggravated}
-        disabled={!canEdit}
-        onBoxClick={(_idx, state) => handleTrackerBoxClick("willpower", state)}
-        onQuickDelta={(kind, delta) => handleTrackerQuickDelta("willpower", kind, delta)}
-      />
-
-      {/* Humanidade & Manchas */}
-      <HumanityTracker
-        humanity={currentCharacter.humanity}
-        stains={currentCharacter.stains}
-        disabled={!canEdit}
-        compact
-        humanityImpaired={currentCharacter.humanityImpaired}
+        onBox={handleTrackerBoxClick}
+        onDamage={handleTrackerQuickDelta}
         onAdjust={(field, delta) => {
           const patch = applyCharacterTrackerField(currentCharacter, field, delta);
           if (Object.keys(patch).length > 0) {
