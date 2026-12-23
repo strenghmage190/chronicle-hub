@@ -8,23 +8,29 @@ export type NightColumn = {
   mark: "mask" | "blood" | "quill";
   title: string;
   fixed?: ReactNode;
+  summary?: ReactNode;
   pages: [string, ReactNode][];
 };
 
-function Column({ title, mark, fixed, pages, current }: NightColumn & { current: boolean }) {
+function Column({ title, mark, fixed, summary, pages, current, editing }: NightColumn & { current: boolean; editing: boolean }) {
   const labels = pages.map(([label]) => label);
   const [active, select] = useSheetTab(title, labels[0], labels);
+  const [expanded, setExpanded] = useState(false);
+  const compact = !!summary && active !== labels[0] && !editing;
   // Keep local drafts and scroll positions, but defer unopened panels.
   const [visited, setVisited] = useState(() => new Set([active]));
   return (
     <article className="nv-column nb-body" data-current={current}>
       <h2><ChapterMark name={mark} />{title}</h2>
-      {fixed && <div className="nv-fixed chronicle-scroll">{fixed}</div>}
+      {compact && <button type="button" className="nv-summary" aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}>{summary}<span aria-hidden="true">⌄</span></button>}
+      {fixed && <div hidden={compact && !expanded} className="nv-fixed chronicle-scroll">{fixed}</div>}
       <nav aria-label={title} className="nv-index">
         {labels.map((label) => (
           <button type="button" key={label} aria-pressed={label === active}
             onClick={() => {
               setVisited((previous) => new Set(previous).add(label));
+              if (active !== label) setExpanded(false);
               select(label);
             }}>
             {label}
@@ -73,6 +79,6 @@ export function NightColumns({ columns, editing }: { columns: NightColumn[]; edi
         </button>
       ))}
     </nav>
-    {columns.map((column, index) => <Column key={column.title} current={current === index} {...column} />)}
+    {columns.map((column, index) => <Column editing={editing && index === 0} key={column.title} current={current === index} {...column} />)}
   </div>;
 }

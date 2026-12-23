@@ -36,37 +36,6 @@
   color: #fff6ea;
 }
 
-.nb-quick-rolls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.nb-quick-rolls > button {
-  flex: 1 1 auto;
-  min-height: 36px;
-  padding: 5px 10px;
-  border: 1px solid rgb(214 203 184 / 22%);
-  border-radius: 2px;
-  background: #140f16;
-  color: var(--v5-paper);
-  font-family: var(--night-label);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
-}
-.nb-quick-rolls > button:hover:not(:disabled) {
-  border-color: var(--v5-brass-soft);
-  background: #1f1723;
-  color: #fff6ea;
-}
-.nb-quick-rolls > button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .nb-seal {
   font: 600 13px var(--night-label);
   letter-spacing: 0.05em;

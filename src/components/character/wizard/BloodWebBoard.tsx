@@ -102,6 +102,7 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
     setCollapsed(false);
     if (playV5Sfx && !motionOff()) setArrivals(previous => previous.includes(id) ? previous : [...previous, id]);
   }
+  const [legendOpen, setLegendOpen] = useState(false);
   const [expandedModal, setExpandedModal] = useState(false);
   const [active, select] = useState(initialSelection),
     [hover, setHover] = useState(""),
@@ -111,7 +112,8 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
   const dossier = useRef<HTMLDivElement>(null);
   useEffect(() => {
     dossier.current?.scrollTo({ top: 0 });
-  }, [active]);
+    if (expandable && active) dossier.current?.closest("aside")?.querySelector(".bw-heading")?.scrollIntoView({ block: "nearest" });
+  }, [active, expandable]);
   const secretsId = useId();
   const detailsId = useId();
   const [detailsFor, setDetailsFor] = useState("");
@@ -444,7 +446,10 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
   return (
     <section className="bw" data-connecting={!!link || undefined} style={clanStyle(clan)} aria-label="Teia de sangue">
       <header>
-        <div className="bw-legend" aria-label="Filtrar fios">
+        {expandable && <button type="button" aria-expanded={legendOpen} onClick={() => setLegendOpen(!legendOpen)}>
+          {pinnedFilter ? threads[pinnedFilter][0] : "Fios"} {legendOpen ? "▴" : "▾"}
+        </button>}
+        <div className="bw-legend" hidden={expandable && !legendOpen} aria-label="Filtrar fios">
           {types.map((t) => (
             <button
               type="button"
@@ -474,7 +479,7 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
           <div>
             {expandable && (
               <button type="button" onClick={() => setExpandedModal(true)}>
-                <Maximize2 /> Expandir Mapa
+                <Maximize2 /> Ampliar
               </button>
             )}
             {playV5Sfx && change && <button type="button" disabled={!node || !!link || !eligibleTargets.size}
@@ -503,6 +508,7 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
                 </button>
                 <button
                   type="button"
+                  title="Reorganizar teia" aria-label="Reorganizar teia"
                   onClick={() =>
                     change({
                       ...web,
@@ -513,7 +519,7 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
                     })
                   }
                 >
-                  <RotateCcw /> Reorganizar teia
+                  <RotateCcw /> {!expandable && "Reorganizar teia"}
                 </button>
               </>
             )}
@@ -632,6 +638,9 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
                 }}
               >
                 <i />
+                {expandable && <span className="nv-pin" aria-hidden="true">
+                  {portraits?.[n.id] ? <img src={portraits[n.id]} alt=""/> : n.name.trim().slice(0, 1).toUpperCase() || "?"}
+                </span>}
                 {portraits?.[n.id] && <img className="bw-print" src={portraits[n.id]} alt="" draggable={false}/>}
                 <small>
                   {n.originLabel} · {{ kindred: "Membro", mortal: "Mortal", threat: "Ameaça" }[n.kind]}
@@ -642,11 +651,11 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
             );
           })}
         </div>
-        {playV5Sfx && <button type="button" className="bw-fold" aria-controls={panelId}
+        {(playV5Sfx || (expandable && node)) && <button type="button" className="bw-fold" aria-controls={panelId}
           aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)}>
           {node ? node.name || "Editar vínculo" : "Vínculos da noite"} {collapsed ? "▸" : "▾"}
         </button>}
-        <aside id={panelId} data-folded={playV5Sfx && collapsed || undefined} className={node ? "is-editing" : undefined}>
+        <aside id={panelId} hidden={expandable && !!node && collapsed} data-folded={playV5Sfx && collapsed || undefined} className={node ? "is-editing" : undefined}>
           {web.nodes.length > 8 && (
             <div className="bw-choices">
               {Array.from({ length: Math.ceil(web.nodes.length / 8) }, (_, i) => (
@@ -905,6 +914,7 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
             name={name}
             clan={clan}
             avatar={avatar}
+            portraits={portraits}
             initialSelection={active}
             onChooseBackground={onChooseBackground}
           />

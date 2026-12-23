@@ -1,4 +1,5 @@
 "use client";
+import { QuickTests } from "../v5/QuickTests";
 import { DockMark, BeastShadow, BloodDrop, PortraitFrame, RiteMark, RollMark } from "../v5/NightMarks";
 import { SheetTabs, useSheetTab } from "./shared/SheetTabs";
 
@@ -194,6 +195,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [rightTab, setRightTab] = useSheetTab<"skills" | "specialties">("perícias", "skills", ["skills", "specialties"]);
+  const [skillQuery, setSkillQuery] = useState("");
   const [skillCatFilter, setSkillCatFilter] = useState<"all" | "physical" | "social" | "mental">("all");
   const [attributeGroup, setAttributeGroup] = useState<"physical" | "social" | "mental">("physical");
   const [selectedAttr, setSelectedAttr] = useState<AttributeKey | null>(null);
@@ -948,11 +950,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
   const bane = <>
       <details className="v5-disclosure">
-        <summary>Perdição · Severidade {bpInfo.baneSeverity}</summary>
+        <summary><span className="nv-insignia"><WodSymbol src={getClanSymbolSrc(character.clan)} alt={character.clan} className="h-6 w-6" />
+          Perdição · Severidade {bpInfo.baneSeverity}</span></summary>
         <div className="v5-disclosure-body">{clanCompendium?.bane}</div>
       </details>
   </>;
-  const biography = <div className="space-y-3">
+  const biography = <div className="nv-biography space-y-3">
+            <header>
+              {character.avatarUrl ? <img src={character.avatarUrl} alt="" /> :
+                <WodSymbol src={getClanSymbolSrc(character.clan)} alt="" className="h-16 w-16" />}
+              <div><h3>{character.name}</h3>{character.clan} · {character.generation}ª geração</div>
+            </header>
             {(character.concept || sect) && (
               <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
                 {[character.concept, sect].filter(Boolean).join(" · ")}
@@ -1493,12 +1501,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const vitals = <>
     {bane}
     <details className="v5-disclosure">
-      <summary>Ambição e desejo</summary>
+      <summary><span className="nv-insignia"><Flame size={20}/>Ambição e desejo</span></summary>
     <FieldInput label="Ambição" value={character.ambition} disabled={!canEdit} onChange={ambition=>queuePatch({ambition})}/>
     <FieldInput label="Desejo" value={character.desire} disabled={!canEdit} onChange={desire=>queuePatch({desire})}/>
     </details>
     <details className="v5-disclosure">
-      <summary>Compulsão · {compulsion || "Nenhuma"}</summary>
+      <summary><span className="nv-insignia"><Eye size={20}/>Compulsão · {compulsion || "Nenhuma"}</span></summary>
     <label>Compulsão ativa<select value={compulsion} disabled={!canEdit} onChange={e=>patchSystemData({compulsion:e.target.value})}>
       <option value="">Nenhuma</option>{["Clã","Fome","Domínio","Dano","Paranoia"].map(v=><option key={v}>{v}</option>)}
     </select></label>
@@ -1515,7 +1523,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     </details>
   </>;
   const web = <>
-    {background(true)}
         <BloodWebBoard
           name={character.name}
           clan={character.clan}
@@ -1524,6 +1531,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           expandable
           change={canEdit ? (bloodWeb) => patchSystemData({ bloodWeb }) : undefined}
         />
+    <details className="v5-disclosure">
+      <summary>Pilares e convicções · {character.touchstones.length}</summary>
+      {background(true)}
+    </details>
 </>;
   const haven=<>
         <HavenTab
@@ -1585,22 +1596,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       ) : null}
 </>;
   const attributes=<>
-    <div className="nb-quick-rolls">
-      {([
-        ["Vontade", willpowerAvailable],
-        ["Iniciativa", character.attributes.dexterity + character.attributes.wits],
-        ["Percepção", character.attributes.wits + character.skills.awareness],
-        ["Humanidade", character.humanity],
-      ] as const).map(([label, n]) => (
-        <button type="button" key={label} disabled={!canEdit || !n}
-          onClick={() => requestDiceRoll({
-            characterId, label, v5Pool: n,
-            v5Hunger: label === "Vontade" || label === "Humanidade" ? 0 : character.hunger,
-          })}>
-          {label} <b>{n}</b>
-        </button>
-      ))}
-    </div>
+    <QuickTests character={character} available={willpowerAvailable} canEdit={canEdit}
+      roll={(label, v5Pool, v5Hunger) => requestDiceRoll({ characterId, label, v5Pool, v5Hunger })} />
       {/* Atributos Compactos */}
       <section className="nv-attributes v5-panel-surface space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
         <div className="flex items-center justify-between">
@@ -1680,6 +1677,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         })}
       </section>
 </>;
+  const query = normalizeSearch(skillQuery);
+  const filteredSkills = SKILLS.filter(skill =>
+    (skillCatFilter === "all" || skill.category === skillCatFilter) &&
+    (!query || normalizeSearch(skill.label).includes(query) ||
+      character.specialties.some(sp => sp.skill === skill.key && normalizeSearch(sp.label).includes(query)))
+  );
   const rightColumn = (
     <section className="nv-skills v5-panel-surface flex flex-col gap-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3.5 lg:h-full">
       <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
@@ -1769,15 +1772,13 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             ))}
           </div>
 
-          <p className="text-xs text-[var(--text-secondary)]" aria-live="polite">
-            {selectedAttrDef
-              ? `Atributo escolhido: ${selectedAttrDef.label}. Toque no nome para preparar a parada ou em Rolar para lançar os dados.`
-              : "Toque no nome para preparar ou no dado para rolar."}
-          </p>
+          <input type="search" className="nv-search" aria-label="Buscar perícia ou especialidade"
+            placeholder="Buscar perícia ou especialidade" value={skillQuery}
+            onChange={event => setSkillQuery(event.target.value)} />
           <div className="chronicle-scroll space-y-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
-            {SKILLS.filter(
-              (s) => skillCatFilter === "all" || s.category === skillCatFilter
-            ).map((skill) => {
+            {!filteredSkills.length && <p role="status">Nenhuma perícia neste filtro.</p>}
+            {filteredSkills.map((skill) => {
+              const specialties = character.specialties.filter(sp => sp.skill === skill.key).map(sp => sp.label).join(", ");
               const skillVal = character.skills[skill.key] ?? 0;
               const activeAttrKey = selectedAttrDef?.key ?? DEFAULT_ATTR_FOR_V5_SKILL[skill.key];
               const activeAttrLabel = ATTRIBUTES.find((attr) => attr.key === activeAttrKey)!.label;
@@ -1821,7 +1822,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     type="button"
                     disabled={!canEdit}
                     onClick={() => roll(false)}
-                    aria-label={`Preparar ${rollLabel}`}
+                    aria-label={`Preparar ${rollLabel}`} aria-description={`${normalDice} normais e ${hungerDice} de Fome. ${specialties}`}
                     className="min-h-11 flex min-w-0 flex-1 items-center gap-1.5 text-left"
                     title={`Preparar ${rollLabel} (${totalPool}d10)`}
                   >
@@ -1832,14 +1833,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       )}
                     >
                       {skill.label}
+                      {specialties && <small className="nv-specialty">{specialties}</small>}
                     </span>
-                    {selectedAttrDef && (
-                      <span className="v5-pool-preview font-mono-num hidden shrink-0 items-center gap-1 rounded-full border border-red-900/60 bg-black/75 px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)] group-hover:inline-flex group-focus-within:inline-flex">
-                        <span>{normalDice}◼</span>
-                        <span className="text-red-400">+{hungerDice} Fome</span>
-                        <span className="text-amber-200">· {totalPool}d10</span>
-                      </span>
-                    )}
+                    {!profileEditorOpen && <span className="nv-pool" title={rollLabel}>
+                      {normalDice} + <b>{hungerDice} Fome</b>
+                    </span>}
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -2021,10 +2019,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           blocks={[<>{identity}{vitals}{biography}</>, <>{vitae}{powers}</>, <>{attributes}{rightColumn}</>, web, <>{haven}{advantages}</>, <>{equipment}{diary}</>]}
           editing={profileEditorOpen}
           columns={[
-            { mark: "mask", title: "O Vampiro", fixed: identity, pages: [
+            { mark: "mask", title: "O Vampiro", fixed: identity,
+              summary: <><b>{character.name}</b>Vitalidade {Math.max(0, character.healthMax - character.healthSuperficial - character.healthAggravated)}/{character.healthMax} · Vontade {willpowerAvailable}/{character.willpowerMax}</>, pages: [
               ["Vitais & Perdição", vitals], ["A Teia", web], ["Biografia", biography],
             ] },
-            { mark: "blood", title: "O Sangue", fixed: vitae, pages: [
+            { mark: "blood", title: "O Sangue", fixed: vitae,
+              summary: <><Droplet size={15}/><b>Fome {character.hunger}/5</b>Potência {character.bloodPotency}</>, pages: [
               ["Disciplinas", powers], ["Refúgio", haven], ["Vantagens", advantages],
             ] },
             { mark: "quill", title: "Habilidades & Pertences", pages: [
@@ -3228,6 +3228,10 @@ const NIGHT_CARRY_CATEGORIES = [
     suggestions: ["Fotografia antiga", "Aliança", "Carta dobrada"],
   },
 ] as const;
+
+function normalizeSearch(value: string) {
+  return value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
 
 function Equipment({
   arsenal,

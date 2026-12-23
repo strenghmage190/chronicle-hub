@@ -113,6 +113,9 @@ export function VitalPanel({ character, disabled, onBox, onDamage, onAdjust, onR
   function adjustments(pool: Pool) {
     const { safeMax: max, superficial, aggravated } = tracks[pool];
     return <>
+      <p>Máximo · {pool === "health"
+        ? `Vigor ${character.attributes.stamina} + 3`
+        : `Autocontrole ${character.attributes.composure} + Perseverança ${character.attributes.resolve}`}</p>
       {marks(pool, true)}
       <p>Toque para marcar dano superficial, toque de novo para agravar e mais uma vez para limpar.</p>
       <Adjustment name="dano superficial" value={superficial} down="Remover" up="Marcar"
