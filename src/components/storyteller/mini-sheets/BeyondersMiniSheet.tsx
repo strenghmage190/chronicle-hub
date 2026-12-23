@@ -83,10 +83,10 @@ export function BeyondersMiniSheetView({
           <span className="grid size-11 shrink-0 place-items-center rounded-full border border-amber-200/40 bg-black/30 text-amber-100"><UserRound size={23}/></span>
         )}
         <div className="min-w-0 flex-1">
-          <h3 title={character.name} className="truncate font-display tracking-wide text-lg leading-5">
+          <h3 title={character.name} className="[overflow-wrap:anywhere] font-display tracking-wide text-lg leading-5">
             {character.name}
           </h3>
-          <p title={character.playerName} className="truncate text-[11px] leading-3 text-zinc-300">
+          <p title={character.playerName} className="[overflow-wrap:anywhere] text-[11px] leading-3 text-zinc-300">
             {character.playerName}
           </p>
         </div>

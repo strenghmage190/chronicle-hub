@@ -10,6 +10,11 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--nav-radius, var(--radius-control));
 }
+.roll-journal .feed-filters { gap: 6px; }
+.roll-journal .feed-filters:has(> button:nth-child(4)) {
+  display: grid;
+  grid-template-columns: auto auto minmax(44px, 1fr) auto;
+}
 .roll-journal .feed-filters button {
   flex: auto;
   min-width: 0;
@@ -54,6 +59,8 @@ button.latest-roll {
   width: 100%;
   gap: 10px;
   padding: 8px;
+  height: auto;
+  white-space: normal;
   border-block: 1px solid color-mix(in srgb, var(--seal) 38%, transparent);
   background: linear-gradient(105deg, color-mix(in srgb, var(--seal) 14%, transparent), transparent);
   color: var(--seal);

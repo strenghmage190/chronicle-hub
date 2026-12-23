@@ -193,6 +193,9 @@
   box-shadow: inset 0 0 0 1px var(--nav-edge), inset 0 0 0 3px var(--nav-ground);
 }
 [data-campaign-shell] {
+  & > :is(header, [data-shell-bottom]) {
+    background-color: var(--bg-base);
+  }
   & :is([data-shell-menu],[data-shell-bottom]) [data-shell-current] {
     color: var(--nav-on);
     background: var(--nav-fill);
@@ -222,6 +225,12 @@
     border-radius: var(--nav-radius);
     font: 600 var(--nav-size)/1.25 var(--nav-face);
     white-space: nowrap;
+  }
+}
+
+@media (width < 48rem) {
+  html:has([data-campaign-shell]) {
+    scroll-padding-block: 72px calc(64px + env(safe-area-inset-bottom));
   }
 }
 

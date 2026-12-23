@@ -2,8 +2,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-  padding-top: 6px;
+  gap: 6px;
+  padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 .session-dashboard .roll-shortcuts :is(a, button) {
@@ -38,7 +38,7 @@
     color: var(--trim);
   }
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (width < 48rem) {
   .session-dashboard .roll-shortcuts :is(a, button) {
     min-height: 44px;
     min-width: 44px;
@@ -46,6 +46,7 @@
 }
 .session-dashboard article:has(.roll-beacon) {
   scroll-margin-block-start: min(23dvh, 170px);
+  @media (width < 48rem) { scroll-margin-block-start: 12px; }
   outline: 1px solid color-mix(in srgb, var(--nav-mark, var(--accent-muted)) 75%, transparent);
   outline-offset: -1px;
 }

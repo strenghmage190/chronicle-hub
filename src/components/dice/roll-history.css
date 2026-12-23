@@ -1,13 +1,15 @@
 .journal-search {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-block: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 8px;
   & label {
     position: relative;
-    flex: 1;
+    flex: 1 1 8.5rem;
     min-width: 0;
   }
+  &:has(button) label { flex-basis: 5rem; }
   & label svg {
     position: absolute;
     left: 8px;
@@ -30,8 +32,8 @@
     padding: 5px 3px 5px 27px;
   }
   & select.input-dark {
-    padding: 5px 2px;
-    max-width: 42%;
+    padding: 5px 6px;
+    max-width: 100%;
     cursor: pointer;
     appearance: auto;
     background-image: none;
@@ -226,7 +228,8 @@
     color: #ff9990;
   }
 }
-@media (max-width: 640px) {
+@media (pointer: coarse), (width < 48rem) {
+  .journal-search button { min-width: 44px; }
   .journal-search :is(input.input-dark, select.input-dark, button) {
     min-height: 44px;
   }

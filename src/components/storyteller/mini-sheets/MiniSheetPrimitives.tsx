@@ -220,7 +220,7 @@ export function MiniSheetCardShell({
           {character.system && character.system !== "vtm_v5" && <RollBeacon pc={character} system={character.system} />}
           {/* Header */}
           <div className="flex flex-wrap items-start justify-between gap-2.5">
-            <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2.5">
+            <div className="flex min-w-0 flex-[1_1_13rem] items-center gap-2.5">
               {avatarSrc ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -240,16 +240,16 @@ export function MiniSheetCardShell({
                 </div>
               )}
               <div className="min-w-0">
-                <h2 title={character.name} className="font-display tracking-wide truncate text-base font-semibold leading-tight text-[var(--text-primary)]">
+                <h2 title={character.name} className="font-display tracking-wide [overflow-wrap:anywhere] text-base font-semibold leading-tight text-[var(--text-primary)]">
                   {character.name}
                 </h2>
-                <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[var(--text-secondary)]">
+                <p className="mt-0.5 flex items-center gap-1.5 [overflow-wrap:anywhere] [&>span]:whitespace-normal text-xs text-[var(--text-secondary)]">
                   {subtitle}
                 </p>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               {extraHeaderActions}
               {onWhisper && <button
                 type="button"

@@ -393,6 +393,7 @@
   display: grid; place-items: center; background: linear-gradient(145deg,#601924,#170e12);
   font: 24px var(--night-display); color: #dfb879;
 }
+.ns-profile .ns-person { overflow-wrap: anywhere; white-space: normal; }
 .ns-profile .ns-person b { font: 20px/1.2 var(--night-label); display: block; }
 .ns-profile .ns-person small { font-size: 13px; }
 .ns-profile[aria-expanded=true] > svg { rotate: 180deg; }
@@ -424,7 +425,7 @@
   .night-shield .ns-desk > aside { order: -1; position: static; }
   .night-shield .ns-desk > aside > div:not([hidden]) { max-height: 36dvh; overflow: auto; }
   .night-shield .ns-desk > aside > div:not([hidden]):has(> .v5-history) { max-height: none; overflow: visible; }
-  .night-shield .ns-desk > aside .v5-history > ol { max-height: min(36dvh, 360px); }
+  .night-shield .ns-desk > aside .v5-history > ol { max-height: min(52dvh, 460px); }
   .night-shield .ns-desk > aside .ns-tabs { margin-bottom: 5px; }
 }
 @media (pointer:coarse),(max-width:767px) {
