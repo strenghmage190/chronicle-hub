@@ -5,7 +5,7 @@ import { Stamp } from "../character/etmos/Stamp";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
-import { Lock, Unlock } from "lucide-react";
+import { Activity, Check, ChevronDown, Lock, Unlock } from "lucide-react";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { SceneFavors } from "@/components/session/SceneFavors";
 import { InspectorTabs } from "./CombatRoster";
@@ -153,9 +153,11 @@ export function InitiativeInspector({
           >
             {system === "etmos" && <Stamp kind="dado" />}Rolar teste
           </button>}
-          <details>
-            <summary className="cursor-pointer text-xs">
-              Condições{entry.conditions.length ? " · " + entry.conditions.join(", ") : ""}
+          <details className="combat-conditions">
+            <summary>
+              <Activity size={16} aria-hidden="true" />
+              <span>Condições{entry.conditions.length ? " · " + entry.conditions.join(", ") : ""}</span>
+              <ChevronDown size={16} aria-hidden="true" />
             </summary>
             <div className="mt-2 flex flex-wrap gap-2">
               {conditions.map((s) => (
@@ -165,7 +167,7 @@ export function InitiativeInspector({
                   className="btn-ghost-glass rounded px-2 py-1 text-xs aria-pressed:text-amber-300"
                   onClick={() => toggle(s)}
                 >
-                  {s}
+                  {entry.conditions.includes(s) && <Check size={14} aria-hidden="true" />}{s}
                 </button>
               ))}
             </div>

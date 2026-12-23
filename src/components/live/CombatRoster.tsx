@@ -34,13 +34,21 @@ export function CombatRoster({
   followTurn?: boolean;
   initialSelection?: string;
   onInspect?(): void;
-  renderPanels?(roster: ReactNode, inspector: ReactNode): ReactNode;
+  renderPanels?(roster: ReactNode, inspector: ReactNode, inspect: (id: string) => void): ReactNode;
 }) {
   const [grouped, setGrouped] = useState(false);
   const [chosen, choose] = useState(initialSelection);
   const inspector = useRef<HTMLDivElement>(null);
   const sorted = [...rows].sort((a, b) => b.initiative - a.initiative);
   const selected = sorted.find((r) => r.id === chosen) ?? sorted.find((r) => r.active) ?? sorted[0];
+  function inspect(id: string) {
+    choose(followTurn && sorted.some(r => r.active && r.id === id) ? "" : id);
+    if (onInspect) onInspect();
+    else if (window.matchMedia("(max-width: 767px)").matches) {
+      inspector.current?.focus({ preventScroll: true });
+      inspector.current?.scrollIntoView({ block: "start" });
+    }
+  }
   function row(r: RosterRow) {
     return (
       <div className="arena-row" key={r.id} data-active={r.active} data-selected={r.id === selected?.id}>
@@ -49,12 +57,7 @@ export function CombatRoster({
           type="button"
           aria-pressed={r.id === selected?.id}
           aria-label={`Inspecionar ${r.name}`}
-          onClick={() => {
-            choose(r.id);
-            if (onInspect) onInspect();
-            else if (window.matchMedia("(max-width: 767px)").matches)
-              inspector.current?.scrollIntoView({ block: "start" });
-          }}
+          onClick={() => inspect(r.id)}
         >
           {r.portrait ? (
             <img src={r.portrait} alt="" />
@@ -134,12 +137,10 @@ export function CombatRoster({
             </button>
           ))}
         </div>
-        {followTurn && chosen && rows.some(r => r.active) && (
-          <button type="button" className="btn-ghost-glass field-follow" onClick={() => {
-            choose("");
-            if (window.matchMedia("(max-width: 767px)").matches)
-              inspector.current?.scrollIntoView({ block: "start" });
-          }}>Voltar a seguir o turno</button>
+        {followTurn && chosen === selected?.id && rows.some(r => r.active) && (
+          <button type="button" className="btn-ghost-glass field-follow" onClick={() => inspect("")}>
+            Voltar a seguir o turno
+          </button>
         )}
         {grouped
           ? [true, false].map((enemy) => (
@@ -158,11 +159,11 @@ export function CombatRoster({
       </section>
   );
   const inspectorPanel = (
-      <div ref={inspector} aria-label="Inspetor tático" className="arena-inspector min-w-0">
+      <div ref={inspector} tabIndex={-1} aria-label="Inspetor tático" className="arena-inspector min-w-0">
         {selected ? children(selected.id) : renderPanels && <p className="p-3 text-sm text-[var(--text-secondary)]">Nenhum combatente para inspecionar.</p>}
       </div>
   );
-  return renderPanels ? renderPanels(rosterPanel, inspectorPanel) : <div className="arena-layout">{rosterPanel}{inspectorPanel}</div>;
+  return renderPanels ? renderPanels(rosterPanel, inspectorPanel, inspect) : <div className="arena-layout">{rosterPanel}{inspectorPanel}</div>;
 }
 
 export function InspectorTabs({ tab, select, etmos, attributeLabel = "Atributos", powerLabel = "Poderes / Rituais" }: { etmos?: boolean; tab: string; select(tab: string): void; attributeLabel?: string; powerLabel?: string }) {
