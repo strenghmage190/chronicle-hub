@@ -397,9 +397,10 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
             if (arriving) playV5Sfx?.("thread-pluck");
             else setNewEdge(current => current === id ? "" : current);
           }} />}
-        {lit && <path d={path} className="bw-pulse" />}
+        {lit && <path key={expandable && active && (active === to || active === from) ? "selected" : "preview"}
+          d={path} className="bw-pulse" />}
         {anchor && middle && (
-          <line
+          <line className="bw-wire-label"
             x1={anchor.x}
             y1={anchor.y}
             x2={middle.x}
@@ -580,6 +581,8 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
                     "--tilt": (n.tilt ?? 0) + "deg",
                   } as CSSProperties
                 }
+                onFocus={() => setHover(n.id)}
+                onBlur={() => setHover("")}
                 onPointerEnter={() => {
                   setHover(n.id);
                   impulse(n.id, 0, 0, 2.2);
@@ -645,7 +648,7 @@ export function BloodWebBoard({ portraits, newPillars, playV5Sfx, web, change, n
                 <small>
                   {n.originLabel} · {{ kindred: "Membro", mortal: "Mortal", threat: "Ameaça" }[n.kind]}
                 </small>
-                <strong>{n.name || "Nomear vínculo"}</strong>
+                <strong>{n.name || (expandable && n.wireLabel) || "Nomear vínculo"}</strong>
                 <span>{n.wireLabel}</span>
               </button>
             );

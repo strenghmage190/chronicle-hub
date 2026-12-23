@@ -637,7 +637,34 @@
 .night-board .bw-legend[hidden], .night-board .bw aside[hidden] { display: none; }
 .nv-page .bw header { padding: 4px; gap: 3px; justify-content: center; }
 .nv-page .bw header > div { gap: 3px; }
-.nv-page .bw header button { padding-inline: 5px; font-size: 11px; gap: 3px; }
+.nv-page .bw header button {
+  padding-inline: 5px;
+  font-size: 11px;
+  gap: 3px;
+  min-width: 34px;
+  min-height: 36px;
+  border-color: transparent;
+  background: transparent;
+  color: #decaad;
+}
+.nv-page .bw header button:enabled:is(:hover,:focus-visible,[aria-pressed=true],[aria-expanded=true]) {
+  background: #4a2029;
+  border-color: var(--engraving);
+  color: #fff0cd;
+}
+.nv-page .bw header button:disabled { opacity: .45; }
+.nv-page .bw header > div:not(.bw-legend) { display: contents; }
+.nv-page .bw .bw-legend { order: 1; }
+.nv-page .bw aside:not(.is-editing) { padding: 8px; }
+.nv-page .bw aside:not(.is-editing) h3 { font-size: 16px; margin: 0; }
+.nv-page .bw aside:not(.is-editing) .bw-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.nv-page .bw .bw-list button { flex: 1 1 100px; }
+.nv-page .bw .bw-district { font-size: 8px; }
+.nv-page .bw .bw-pulse { stroke: #f6c481; stroke-width: 2.5px; animation-duration: .42s; }
+@media (prefers-reduced-motion:no-preference) {
+  .nv-page .bw .nv-pin { transition: scale .18s var(--nv-seal); }
+  .nv-page .bw-card:is(:hover,:focus-visible,[aria-pressed=true]) .nv-pin { scale: 1.1; }
+}
 .nv-page .bw .bw-map { height: clamp(285px,39dvh,430px); }
 .nv-page .bw .bw-fold { width: 100%; justify-content: space-between; color: #e3bc83; }
 .nv-pin { display: none; }
@@ -659,15 +686,11 @@
   .nv-page .bw .bw-card strong { display: block; position: absolute; top: 38px; max-width: 68px; font-size: 10px; background: #120d0fef; padding: 2px; }
   .nv-page .bw .bw-card[aria-pressed=true] .nv-pin { outline: 1px solid #fae6bc; outline-offset: 2px; }
 }
-.nv-page .bw header > div:not(.bw-legend) { display: contents; }
-.nv-page .bw .bw-legend { order: 1; }
-.nv-page .bw header button { min-width: 32px; min-height: 34px; }
-.nv-page .bw header button:last-child { min-width: 34px; }
 .nv-biography header > span { width: 64px; height: 64px; flex-shrink: 0; }
 @media (pointer:coarse) {
-  .nv-page .bw header button, .nv-page .bw header button:last-child, .nv-page .sheet-index-tab { min-width: 44px; min-height: 44px; }
+  .nv-page .bw header button, .nv-page .sheet-index-tab { min-width: 44px; min-height: 44px; }
 }
-.nv-haven { display: grid; gap: 12px; color: #cdbfb0; font-size: 13px; grid-template-columns: minmax(0,1fr); }
+.nv-haven { display: grid; gap: 6px; color: #cdbfb0; font-size: 13px; grid-template-columns: minmax(0,1fr); }
 .nv-haven h3 { font: 18px Georgia,serif; color: #eee0cb; }
 .nv-haven > [role=group] { display: flex; }
 .nv-haven > [role=group] button { flex: 1; min-height: 44px; border-bottom: 1px solid #644b37; }
