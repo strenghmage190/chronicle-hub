@@ -114,7 +114,7 @@
   letter-spacing: 0.01em;
   text-transform: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 150ms ease, border-color 150ms ease;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -129,7 +129,6 @@
   border-color: rgba(235, 208, 137, 0.65);
   background: linear-gradient(180deg, rgba(200, 155, 60, 0.22) 0%, rgba(35, 25, 55, 0.95) 100%);
   color: #ebd089;
-  transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(200, 155, 60, 0.2);
 }
 
@@ -146,8 +145,7 @@
   background: rgba(8, 6, 16, 0.88);
   color: #f3e6c8;
   font-size: 0.82rem;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 150ms ease;
 }
 
 .lotm-arena-scope :where(select:focus, input:focus, textarea:focus) {

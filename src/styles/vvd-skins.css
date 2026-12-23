@@ -537,7 +537,7 @@
 }
 
 .vvd-fx-handwritten {
-  font-family: var(--font-caveat), var(--font-special-elite), cursive, sans-serif;
+  font-family: var(--font-signature), var(--font-typewriter), cursive;
   font-size: 1.12em;
   color: var(--text-primary);
 }
@@ -979,13 +979,22 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  overflow-x: auto;
+  flex-wrap: wrap;
   max-width: 100%;
-  scrollbar-width: none;
 }
 
-.vvd-tab-list::-webkit-scrollbar {
-  display: none;
+.vvd-tab-bar > div:last-child:not(.vvd-tab-list) :is(a, button) {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  .vvd-tab-bar > div { width: 100%; }
+  .vvd-tab-bar :is(.vvd-tab-item, a, button) {
+    flex: 1 1 auto;
+    justify-content: center;
+    white-space: normal;
+  }
 }
 
 .vvd-tab-item {

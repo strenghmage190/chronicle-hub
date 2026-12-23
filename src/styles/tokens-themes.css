@@ -447,7 +447,11 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 .input-dark:focus {
   border-color: var(--accent);
   background-color: rgba(6, 6, 9, 0.82);
-  outline: none;
+}
+
+.input-dark:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
 }
 
 .app-canvas,
