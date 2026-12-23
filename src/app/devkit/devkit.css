@@ -968,7 +968,7 @@
   padding-left: 10px;
 }
 .dk-layer-map li b {
-  font-family: var(--font-mono-num);
+  font-family: var(--font-jetbrains), monospace;
 }
 .dk-layer-map li code {
   display: block;

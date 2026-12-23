@@ -2321,27 +2321,6 @@ export function TerritoryMapHub() {
               }
             }}
           />}
-          {!isPlayerMapView ? (
-            <MapExplorerOverlay
-              campaignId={campaign.id}
-              activeMapId={activeMapId}
-              allPins={allPins}
-              selectedPin={selectedPin}
-              selectedZone={selectedZone}
-              npcs={npcs}
-              factions={factions}
-              locations={locations}
-              isStoryteller={isStoryteller}
-              onSwitchMap={(mapId) => {
-                clearSelections();
-                setActiveMapId(mapId);
-              }}
-              onSelectPin={(pinId) => {
-                clearSelections();
-                setSelectedPinId(pinId);
-              }}
-            />
-          ) : null}
         </div>
 
         {isPlayerMapView && selectedHexTarget && !selectedPin && !selectedZone && !selectedRoute && !selectedLabel ? (
@@ -2401,7 +2380,7 @@ export function TerritoryMapHub() {
               <List className="h-4 w-4" />
             </button>
             {activeMapId === "main" ? (
-              <div className="hidden min-w-0 flex-col sm:flex">
+              <div className="map-atlas-title hidden min-w-0 flex-col sm:flex">
                 <span className="text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                   Atlas Tático
                 </span>
@@ -3012,6 +2991,27 @@ export function TerritoryMapHub() {
               />
             ) : null}
           </div>
+          {!isPlayerMapView ? (
+            <MapExplorerOverlay
+              campaignId={campaign.id}
+              activeMapId={activeMapId}
+              allPins={allPins}
+              selectedPin={selectedPin}
+              selectedZone={selectedZone}
+              npcs={npcs}
+              factions={factions}
+              locations={locations}
+              isStoryteller={isStoryteller}
+              onSwitchMap={(mapId) => {
+                clearSelections();
+                setActiveMapId(mapId);
+              }}
+              onSelectPin={(pinId) => {
+                clearSelections();
+                setSelectedPinId(pinId);
+              }}
+            />
+          ) : null}
         </div>
 
         {/* Collapsible Left Panel (Legend / List / Wiki Dossier + Filters + Manage Layers) */}
@@ -3019,7 +3019,7 @@ export function TerritoryMapHub() {
           id="map-legend-panel"
           hidden={!listOpen}
           className={cn(
-            "pointer-events-auto absolute bottom-28 left-3 z-[490] w-[264px] max-w-[calc(100%-24px)] flex-col map-floating-panel",
+            "pointer-events-auto absolute bottom-28 left-3 z-[510] w-[264px] max-w-[calc(100%-24px)] flex-col map-floating-panel",
             isPlayerMapView && campaign.system === "assimilacao" && groupSheet ? "top-28 sm:top-24" : "top-16",
             listOpen && "flex"
           )}
@@ -3464,7 +3464,7 @@ export function TerritoryMapHub() {
 
         {/* Bottom-Center Icon Dock (Felt + LegendKeeper style) */}
         {isPlayerMapView && placingMode === "pin" ? (
-          <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-1 overflow-x-auto map-floating-panel px-2 py-1 md:bottom-16">
+          <div className="map-tool-options pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-1 overflow-x-auto map-floating-panel px-2 py-1 md:bottom-16">
             <span className="hidden px-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase sm:inline">
               Carimbos
             </span>
@@ -3736,7 +3736,7 @@ export function TerritoryMapHub() {
         )}
 
         {/* Bottom-Left Custom Zoom Pill */}
-        <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center map-floating-panel p-1 sm:flex md:bottom-5">
+        <div className="map-zoom pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center map-floating-panel p-1 sm:flex md:bottom-5">
           <div className="flex items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)]">
             <span className="font-mono-num">
               {Math.round(currentViewport?.zoom ?? config.zoom)}z
@@ -5664,7 +5664,7 @@ export function TerritoryMapHub() {
             {cfgMode === "geo" ? (
               <div className="space-y-3">
                 <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
-                  <label className="text-xs font-medium text-[var(--accent-muted)]">
+                  <label htmlFor="map-city-query" className="text-xs font-medium text-[var(--accent-muted)]">
                     Buscar cidade pelo nome
                   </label>
                   <div className="flex gap-1.5">
@@ -5678,14 +5678,15 @@ export function TerritoryMapHub() {
                           void handleCitySearch();
                         }
                       }}
+                      id="map-city-query"
                       placeholder="Ex.: São Paulo, Londres, Nova Orleans..."
-                      className="input-dark h-8 flex-1 rounded-lg px-2.5 text-xs"
+                      className="input-dark min-h-11 min-w-0 flex-1 rounded-lg px-2.5 text-xs"
                     />
                     <button
                       type="button"
                       disabled={citySearching || cityQuery.trim().length < 2}
                       onClick={() => void handleCitySearch()}
-                      className="btn-ghost-glass h-8 rounded-lg px-3 text-xs font-semibold disabled:opacity-50"
+                      className="btn-ghost-glass min-h-11 rounded-lg px-3 text-xs font-semibold disabled:opacity-50"
                     >
                       {citySearching ? "..." : "Buscar"}
                     </button>

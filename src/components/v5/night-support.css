@@ -361,14 +361,16 @@
 .night-shield .ns-controls h1 { font-size: 23px; }
 .night-shield .night-safety button { font-size: 12px; padding-inline: 10px; }
 .night-shield .ns-alert .nb-tools { gap: 10px; padding-top: 6px; border-top: var(--night-line); }
-.night-shield .ns-alert [role=group] { display: grid; grid-template-columns: repeat(10,1fr); flex: 1 1 240px; }
-.night-shield .ns-alert [role=group] button { padding: 0 1px; height: 34px; background: transparent; }
+.night-shield .ns-alert .nb-tools > button { min-height: 44px; }
+.night-shield .ns-alert [role=group] { display: grid; grid-template-columns: repeat(10,1fr); flex: 1 1 440px; }
+.night-shield .ns-alert [role=group] button { padding: 0 2px; min-height: 44px; background: transparent; }
 .ns-alert [role=group] button span {
-  display: block; height: 13px; transform: skewX(-16deg); background: #251c20;
+  display: grid; place-items: center; height: 26px; transform: skewX(-9deg); background: #251c20;
+  font: 600 13px var(--night-label); color: #ecdac6;
   border: 1px solid #765f55; transform-origin: left;
 }
 .ns-alert [role=group] button[aria-pressed=true] span {
-  background: linear-gradient(175deg,#d65753,#991728 40%,#510d18); border-color: #d46a59;
+  background: linear-gradient(175deg,#d65753,#991728 40%,#510d18); border-color: #d46a59; color: white;
 }
 .ns-alert [role=group] button:is(:hover,:focus-visible) span { border-color: #ffdfa8; }
 .night-shield .ns-desk .ns-tabs { flex-wrap: nowrap; gap: 0; margin: 0 0 12px; border-bottom: var(--night-line); }

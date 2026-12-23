@@ -6,6 +6,27 @@
 .group-sheet :is(input, select, textarea, .rpg-panel) { min-width: 0; }
 .group-sheet input, .group-sheet select { max-width: 100%; }
 .group-sheet :focus-visible { outline: 2px solid var(--accent-muted); outline-offset: 2px; }
+.group-rating > :is(.flex-1, input) { flex-basis: 8rem; }
+.group-rating .dot-rating {
+  max-width: 100%;
+  gap: 0;
+  margin-inline-start: auto;
+}
+.group-rating .dot-rating button {
+  box-sizing: content-box;
+  padding: 13px;
+  background-clip: content-box;
+  border: 1px solid transparent;
+  position: relative;
+  box-shadow: none;
+}
+.group-rating .dot-rating button::after {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  border-radius: 50%;
+  border: 1px solid var(--text-secondary);
+}
 .group-sheet .group-hero {
   position: relative;
   isolation: isolate;
@@ -74,6 +95,8 @@
   color: #eac898;
   opacity: .19;
 }
+.group-toolbar [role="status"]:empty { display: none; }
+.group-toolbar :is(button, a) { min-height: 44px; }
 .group-toolbar {
   align-self: flex-end;
   display: flex;
@@ -142,6 +165,7 @@
 .group-sheet :is([data-stat="defense"], [data-stat="belligerence"]) { --stat-ink: var(--assim-blood); }
 .group-sheet :is([data-stat="mobility"], [data-stat="morale"]) { --stat-ink: var(--accent); }
 .group-sheet[data-theme="assimilacao-overgrown"] h2 { color: var(--accent-muted); }
+.refuge-controls button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
 .refuge-marks { display: flex; flex-wrap: wrap; }
 .refuge-marks button { display: grid; place-items: center; width: 1.5rem; height: 1.65rem; }
 .refuge-marks button::before {
@@ -152,7 +176,7 @@
   transform: rotate(-10deg);
 }
 .refuge-marks [aria-pressed="true"]::before { background: var(--stat-ink); box-shadow: inset 0 0 0 2px #19171255; }
-.group-sheet[data-theme="crimson-gothic"] [role="group"] button[aria-pressed] { border-color: #b19a6a; }
+.group-sheet[data-theme="crimson-gothic"] [role="group"]:not(.dot-rating) button[aria-pressed] { border-color: #b19a6a; }
 .boon-seal {
   --wax: #865133;
   display: inline-block;
@@ -170,6 +194,7 @@
 .boon-seal[data-boon="blood"] { --wax: #97273a; }
 @media (max-width: 479px) {
   .group-sheet .group-toolbar { justify-content: flex-start; }
+  .group-toolbar [data-player-edit] { width: 100%; justify-content: center; }
   .group-sheet .rpg-panel .flex:has(> input) { flex-wrap: wrap; }
   .group-sheet .rpg-panel .flex:has(> .group-emblem) { flex-wrap: wrap; }
   .group-sheet .rpg-panel .flex:has(> .group-emblem) > [role="group"] { margin-left: auto; }

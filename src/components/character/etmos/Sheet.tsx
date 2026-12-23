@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import dynamic from "next/dynamic";
 import { effects } from "./effects";
-import { Dices, LockKeyhole, Users, Check } from "lucide-react";
+import { CalendarDays, HeartPulse, Dices, LockKeyhole, Users, Check } from "lucide-react";
 import { EtmosModal } from "./EtmosModal";
 import { Board, useBoard } from "./Board";
 import { Evolution, rewards } from "./Evolution";
@@ -305,9 +305,9 @@ function CharacterSheet({ id, scope, privacy }: { id: string; scope: string; pri
       />
       {editable && (
         <>
-          <div className="ez-pair">
-            <button onClick={() => show("damage")}>Dano e recuperação</button>
-            <button onClick={() => show("day")}>Dia letivo</button>
+          <div className="ez-pair ez-field-tools">
+            <button onClick={() => show("damage")}><HeartPulse size={19} aria-hidden />Dano e recuperação</button>
+            <button onClick={() => show("day")}><CalendarDays size={19} aria-hidden />Dia letivo</button>
             <Arsenal characterId={id} canEdit={editable} label="Forja e inventário" />
           </div>
         </>

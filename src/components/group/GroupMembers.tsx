@@ -22,6 +22,9 @@ function memberDetails(character: CharacterData, system: CampaignSystem, proezas
     return { detail: data.geracao, state: `Saúde ${remainingGroupHealth(max, data.healthDamage)}/${max}` };
   }
   if (system === "etmos") { const d=normalizeEtmos(character.systemData); return {detail:d.world+" · Nível "+d.level,state:etmosSummary(d,proezas)}; }
+  if (system === "beyonders") {
+    return { detail: character.concept || "Integrante da organização", state: character.playerName };
+  }
   if (system === "generic") {
     const data = normalizeGenericData(character.systemData);
     const resource = data.resources[0];

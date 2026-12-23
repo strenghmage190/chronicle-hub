@@ -1,7 +1,7 @@
 "use client";
 
 import { requestDiceRoll } from "@/lib/dice/dispatch";
-import { Asterisk, AlertOctagon, Droplet, Heart, Minus, Plus, Shield, Sparkles } from "lucide-react";
+import { Asterisk, AlertOctagon, Dices, MessageCircle, Droplet, Heart, Minus, Plus, Shield, Sparkles } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import {
   V20_CLANS,
@@ -21,6 +21,8 @@ import {
   StatPill,
   StatusBadge,
 } from "./MiniSheetPrimitives";
+
+const quickAction = "btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-xs";
 
 function getWorstWoundLabel(boxes: V20HealthDamage[]): string {
   let worstIdx = -1;
@@ -179,13 +181,30 @@ export function V20MiniSheet({
       onSecret={onSecret}
       onAdjustXp={onAdjustXp}
     >
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" disabled={v20.bloodPoolCurrent < 1}
-          onClick={() => onAdjustV20("blood", -1)}>Gastar 1 Sangue</button>
-        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs"
-          onClick={() => requestDiceRoll({ label: "Teste de Frenesi", characterId: char.id, characterName: char.name,
-            v20Pool: v20.virtues.selfControl, v20Diff: 6, v20RollType: "v20_frenzy" })}>Teste de Frenesi</button>
-        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onWhisper}>Sussurrar</button>
+      <div className="flex flex-wrap gap-1">
+        <button
+          type="button"
+          className={quickAction}
+          disabled={v20.bloodPoolCurrent < 1}
+          onClick={() => onAdjustV20("blood", -1)}
+          aria-label="Gastar 1 Sangue"
+        >
+          <Droplet size={16} aria-hidden className="text-rose-300" />−1 Sangue
+        </button>
+        <button
+          type="button"
+          className={quickAction}
+          aria-label="Teste de Frenesi"
+          onClick={() => requestDiceRoll({
+            label: "Teste de Frenesi", characterId: char.id, characterName: char.name,
+            v20Pool: v20.virtues.selfControl, v20Diff: 6, v20RollType: "v20_frenzy",
+          })}
+        >
+          <Dices size={16} aria-hidden /> Frenesi
+        </button>
+        <button type="button" className={quickAction} onClick={onWhisper} title="Sussurrar" aria-label="Sussurrar">
+          <MessageCircle size={16} aria-hidden />
+        </button>
       </div>
       <GaugeResourceRow
         label="Reserva de Sangue"
@@ -220,11 +239,11 @@ export function V20MiniSheet({
               return (
                 <button
                   key={kind}
-                  type="button"
                   aria-pressed={active}
+                  type="button"
                   onClick={() => onSetHealthKind(kind)}
                   className={cn(
-                    "min-h-8 max-sm:min-h-11 max-sm:min-w-11 rounded-md px-2 py-0.5",
+                    "min-h-11 min-w-11 rounded-md px-2 py-0.5",
                     active ? "bg-rose-800 text-white" : "text-[var(--text-muted)]"
                   )}
                 >
@@ -236,7 +255,7 @@ export function V20MiniSheet({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
+          <div className="grid min-w-0 flex-1 basis-56 grid-cols-7 gap-1">
             {Array.from({ length: 7 }, (_, i) => {
               const dmg = v20.healthBoxes[i] ?? "none";
               const lvl = V20_HEALTH_LEVELS[i];
@@ -251,7 +270,7 @@ export function V20MiniSheet({
                   title={`${lvlDesc} — clique para alternar`}
                   aria-label={`Alternar dano em ${lvlDesc}`}
                   className={cn(
-                    "flex h-5 w-5 max-sm:h-11 max-sm:w-8 items-center justify-center rounded border text-[10px] font-bold leading-none transition-colors hover:border-white/40",
+                    "flex min-h-11 items-center justify-center rounded border text-sm font-bold leading-none transition-colors hover:border-white/40",
                     dmg === "aggravated"
                       ? "border-rose-500/80 bg-rose-900/80 text-rose-100"
                       : dmg === "lethal"
@@ -266,18 +285,18 @@ export function V20MiniSheet({
               );
             })}
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => onAdjustV20Health(healthKind, 1)}
-              className="flex h-8 max-sm:h-11 items-center justify-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/60 px-2.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/70"
+              className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/60 px-2.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/70"
             >
               <Minus className="h-3 w-3" /> Dano
             </button>
             <button
               type="button"
               onClick={() => onAdjustV20Health(healthKind, -1)}
-              className="btn-ghost-glass flex h-8 max-sm:h-11 items-center justify-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold text-emerald-300"
+              className="btn-ghost-glass flex min-h-11 items-center justify-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold text-emerald-300"
             >
               <Plus className="h-3 w-3" /> Curar
             </button>

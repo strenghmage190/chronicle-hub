@@ -236,7 +236,7 @@ export function MapExplorerOverlay({
   };
 
   return (
-    <div className="pointer-events-none absolute inset-x-3 top-3 z-[var(--z-sticky)] flex flex-col items-end gap-2">
+    <nav aria-label="Explorar mapa" className="pointer-events-none absolute inset-x-0 top-full mt-1.5 flex flex-col items-end gap-2">
       {/* Compact Explorer Dock */}
       <div className="vvd-map-dock pointer-events-auto flex flex-wrap items-center gap-1.5 p-1.5">
         {(
@@ -249,11 +249,13 @@ export function MapExplorerOverlay({
         ).map(({ id, label, Icon }) => (
           <button
             key={id}
+            aria-label={label}
+            title={label}
             type="button"
             aria-pressed={openDrawer === id}
             onClick={() => toggleDrawer(id)}
             className={cn(
-              "inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
+              "inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
               openDrawer === id
                 ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
                 : "border-transparent text-[var(--text-secondary)] hover:border-[var(--vvd-border-subtle)] hover:text-[var(--text-primary)]"
@@ -266,11 +268,12 @@ export function MapExplorerOverlay({
 
         <button
           type="button"
+          aria-label="Auto-trilha"
           aria-pressed={autoAudio}
           onClick={() => setAutoAudio((v) => !v)}
           title="Tocar trilha automaticamente ao selecionar marcos"
           className={cn(
-            "inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
+            "inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
             autoAudio
               ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
               : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -289,7 +292,7 @@ export function MapExplorerOverlay({
       {openDrawer ? (
         <aside
           aria-label="Gaveta de exploração do mapa"
-          className="vvd-map-drawer pointer-events-auto flex max-h-[65vh] w-full max-w-sm flex-col overflow-hidden"
+          className="vvd-map-drawer pointer-events-auto flex max-h-[clamp(9rem,100dvh_-_19rem,65dvh)] w-full max-w-sm flex-col overflow-hidden"
         >
           <header className="flex items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] px-3.5 py-2.5">
             <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
@@ -513,6 +516,6 @@ export function MapExplorerOverlay({
           </div>
         </aside>
       ) : null}
-    </div>
+    </nav>
   );
 }

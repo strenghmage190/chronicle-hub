@@ -430,19 +430,20 @@ export function InitiativeTracker({
             </button>
           </div>
 
-          {!openBestiary && <div className="flex flex-wrap items-center gap-2">
+          {!openBestiary && <div className="combatant-entry">
             <input
               type="text"
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
               aria-label="Nome do combatente ou perigo" placeholder="Nome do combatente ou perigo"
-              className="input-dark min-w-[180px] flex-1 rounded-xl px-3 py-1.5 text-xs"
+              className="input-dark rounded-xl px-3 py-1.5 text-xs"
             />
             <input
               type="number"
               value={customInit}
               onChange={(e) => setCustomInit(Number(e.target.value) || 0)}
               className="input-dark font-mono-num w-20 rounded-xl px-2.5 py-1.5 text-center text-xs"
+              aria-label="Valor de iniciativa"
               title="Valor de iniciativa"
             />
             <button

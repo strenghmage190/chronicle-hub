@@ -1,4 +1,4 @@
-/* Palette and type are owned by the game, independent of the campaign UI theme. */
+/* Typography is shared. Sheet palettes win regardless of CSS chunk order. */
 .system-surface[data-edition] {
   --edition-title: var(--font-cinzel), Georgia, serif;
   --edition-heading: var(--font-cormorant), Georgia, serif;
@@ -6,6 +6,10 @@
   --edition-control: var(--font-fraunces), Georgia, serif;
   --edition-arch: 6rem;
   --edition-on-accent: #181117;
+  --font-display: var(--edition-heading);
+  color: var(--text-primary);
+}
+:where(.system-surface[data-edition]:not(.generic-sheet-root)) {
   --accent-foreground: #181117;
   --bg-base: #100910;
   --bg-surface: #21121c;
@@ -17,18 +21,18 @@
   --border: color-mix(in srgb, var(--accent) 25%, var(--bg-surface));
   --border-strong: color-mix(in srgb, var(--accent) 55%, var(--bg-surface));
   --accent-muted: color-mix(in srgb, var(--accent) 78%, var(--text-muted));
-  --font-display: var(--edition-heading);
-  color: var(--text-primary);
 }
 .system-surface[data-edition="vtm_v20"] {
+  --edition-title: var(--font-cormorant), Georgia, serif;
+}
+.system-surface[data-edition="vtm_v20"]:not(.v20-codex-sheet) {
   --bg-base: #100d15;
   --bg-surface: #211927;
   --bg-surface-elevated: #352b40;
   --accent: #d8bbce;
   --accent-foreground: #150e1c;
-  --edition-title: var(--font-cormorant), Georgia, serif;
 }
-.system-surface[data-edition="ordem_paranormal"] {
+:where(.system-surface)[data-edition="ordem_paranormal"] {
   --bg-base: #121214;
   --bg-surface: #1b1b1f;
   --bg-surface-elevated: #27272d;
@@ -58,11 +62,11 @@
 }
 
 /* Reatividade Elemental (50%+ NEX) */
-.system-surface[data-edition="ordem_paranormal"][data-affinity] {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity] {
   position: relative;
   isolation: isolate;
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity]::before {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity]::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -74,7 +78,7 @@
   opacity: 0.28;
   mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.92) 85%);
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="sangue"] {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="sangue"] {
   --bg-base: #140a0c;
   --bg-surface: #220e12;
   --bg-surface-elevated: #36151c;
@@ -82,30 +86,30 @@
   --accent-foreground: #fff5f5;
   box-shadow: inset 0 0 80px rgba(185, 28, 28, 0.14);
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="sangue"]::before {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="sangue"]::before {
   background-image: url("/images/ordem/scenes/affinity-sangue.webp");
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="morte"] {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="morte"] {
   --bg-base: #0d0d0f;
   --bg-surface: #18181b;
   --bg-surface-elevated: #27272a;
   --accent: #a1a1aa;
   --accent-foreground: #0d0d0f;
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="morte"]::before {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="morte"]::before {
   background-image: url("/images/ordem/scenes/affinity-morte.webp");
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="conhecimento"] {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="conhecimento"] {
   --bg-base: #110f0a;
   --bg-surface: #1b1811;
   --bg-surface-elevated: #2b2519;
   --accent: #d4af37;
   --accent-foreground: #141008;
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="conhecimento"]::before {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="conhecimento"]::before {
   background-image: url("/images/ordem/scenes/affinity-conhecimento.webp");
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="energia"] {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="energia"] {
   --bg-base: #0c0d16;
   --bg-surface: #141626;
   --bg-surface-elevated: #22253f;
@@ -113,10 +117,10 @@
   --accent-foreground: #061318;
   box-shadow: inset 2px 0 0 rgba(217, 70, 239, 0.16), inset -2px 0 0 rgba(6, 182, 212, 0.18);
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="energia"]::before {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="energia"]::before {
   background-image: url("/images/ordem/scenes/affinity-energia.webp");
 }
-.system-surface[data-edition="ordem_paranormal"][data-affinity="medo"] {
+.system-surface[data-edition="ordem_paranormal"]:not(:where([data-paper="manila"]))[data-affinity="medo"] {
   --bg-base: #070709;
   --bg-surface: #111114;
   --bg-surface-elevated: #1c1c21;
@@ -139,21 +143,13 @@
   --edition-control: var(--font-space-grotesk), sans-serif;
 }
 .system-surface[data-edition="generic"] {
-  --bg-base: #10151d;
-  --bg-surface: #18232e;
-  --bg-surface-elevated: #27394b;
-  --accent: #accee7;
-  --accent-foreground: #0c141d;
-  --text-primary: #edf1f7;
-  --text-secondary: #c2cfdd;
-  --text-muted: #a0afbc;
   --edition-arch: 1rem;
   --edition-title: var(--font-fraunces), Georgia, serif;
   --edition-control: var(--font-inter), sans-serif;
 }
 @media screen {
-  .edition-sheet {
-    background: var(--bg-base);
+  :where(.edition-sheet) {
+    background-color: var(--bg-base);
     color: var(--text-primary);
   }
   .edition-sheet .sheet-cockpit > header,
@@ -174,9 +170,6 @@
   .edition-sheet :is(h1, h2, h3),
   .session-dashboard[data-edition] > header h1 {
     font-family: var(--edition-heading);
-  }
-  .edition-sheet .sheet-cockpit > header button:has(.lucide-dices) {
-    color: var(--accent-foreground);
   }
   .edition-dice[data-edition] {
     background: var(--bg-base);
@@ -293,5 +286,40 @@
         }
       }
     }
+  }
+}
+
+/* Ferramentas auxiliares compartilham a tinta da ficha, sem moldura por ação. */
+@media screen {
+  .sheet-tool:not(.hidden) {
+    display: inline-flex;
+  }
+  .sheet-tool {
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--text-secondary);
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+  .sheet-tool:is(:hover, :focus-visible) {
+    color: var(--text-primary);
+    background: var(--accent-soft);
+  }
+  .sheet-tool:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+  .sheet-tools > .btn-accent {
+    margin-inline-start: 4px;
+    min-height: 44px;
+  }
+  .sheet-cockpit > header > div:first-child {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sheet-cockpit > header > div:first-child > :is(button, a) {
+    min-height: 44px;
   }
 }

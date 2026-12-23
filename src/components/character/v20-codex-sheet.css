@@ -21,7 +21,7 @@
     --accent: #b8913a;
     --accent-muted: var(--v20-gold-bright);
     --accent-soft: rgba(184, 145, 58, 0.16);
-    --accent-foreground: #f5ebd2;
+    --accent-foreground: var(--v20-emerald-deep);
     --border: rgba(201, 162, 77, 0.28);
     --border-strong: rgba(226, 194, 131, 0.48);
     --text-primary: #f3efe2;
@@ -68,7 +68,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    min-height: 38px;
+    min-height: 44px;
     padding: 0.42rem 0.9rem;
     border: 1px solid var(--v20-gold-bright);
     border-radius: 2px;

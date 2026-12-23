@@ -9,6 +9,7 @@ import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
   AlertTriangle,
+  FileText,
   ArrowLeft,
   Backpack,
   BookMarked,
@@ -2235,7 +2236,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     >
     <SheetCockpitLayout
       lockDesktopViewport
-      arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
+      arsenalAction={<Arsenal compact characterId={characterId} canEdit={canEdit}/>}
       backHref={`/c/${campaign.id}/characters`}
       backLabel="Fichas"
       onRetrySave={canEdit && saveState==="error" ? flushPending : undefined}
@@ -2249,8 +2250,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           onClick={togglePaperMode}
           aria-pressed={paperMode === "manila"}
           title="Alternar papel do dossiê entre Ardósia Noturna e Papel Manila"
-          className="btn-ghost-glass ordem-typewriter inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] px-2 text-[10.5px] font-semibold"
+          className="ordem-typewriter inline-flex min-h-11 items-center gap-2 px-2 text-xs font-semibold"
         >
+          <FileText size={17} aria-hidden />
           {paperMode === "manila" ? "Manila" : "Ardósia"}
         </button></>
       }

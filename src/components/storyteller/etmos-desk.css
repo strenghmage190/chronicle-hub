@@ -626,3 +626,25 @@
     }
   }
 }
+
+.br-desk .br-veil {
+  .veil-worlds, .veil-safety {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .veil-safety { margin-inline-start: auto; }
+  .veil-safety button, .veil-worlds button, .br-line > button, select {
+    min-height: 44px;
+  }
+  .veil-safety button:last-child {
+    background: #a7212f;
+    color: #fff5db;
+    border-color: #ff9987;
+  }
+  @media (max-width: 767px) {
+    .veil-worlds, .veil-safety { flex-basis: 100%; }
+    .veil-worlds button, .veil-safety button { flex: 1; justify-content: center; }
+    .veil-safety { padding-top: 6px; border-top: 1px dashed var(--cream); }
+  }
+}

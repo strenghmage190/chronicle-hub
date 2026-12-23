@@ -449,6 +449,63 @@
   --map-emphasis: var(--accent-muted);
 }
 
+.ns-map-bar:has([aria-controls="map-legend-panel"][aria-expanded="true"]) > nav { display: none; }
+@media (max-width: 900px) {
+  .ns-map-bar .vvd-map-dock button span { display: none; }
+}
+
+.chronicle-map > .isolate { container: map-panel / inline-size; }
+@container map-panel (max-width: 48rem) {
+  .chronicle-map .map-zoom { bottom: 5rem; }
+  .chronicle-map .map-tool-options { bottom: 9rem; }
+  .chronicle-map:not([data-night-map]) .ns-map-bar .map-atlas-title { display: none; }
+}
+
+.chronicle-map:not([data-night-map]) .ns-map-bar {
+  container: map-actions / inline-size;
+  grid-template-columns: minmax(48px, 1fr) minmax(0, max-content);
+}
+.chronicle-map:not([data-night-map]) .ns-map-bar > .map-floating-panel {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+@container map-actions (max-width: 40rem) {
+  .ns-map-bar > div:first-child { padding: 0; overflow: hidden; }
+  .ns-map-bar > div:first-child > button { min-width: 44px; min-height: 44px; }
+  .ns-map-bar > div:first-child:has(button + div button),
+  .ns-map-bar > div:first-child:has(button + div button) + .map-floating-panel {
+    grid-column: 1 / -1;
+  }
+  .ns-map-bar > .map-floating-panel > [role=tablist] {
+    width: 100%;
+    min-width: 0;
+  }
+  .ns-map-bar [role=tab] {
+    flex: 1;
+    padding-inline: 2px;
+    white-space: normal;
+  }
+  .ns-map-bar > .map-floating-panel > button,
+  .ns-map-bar [role=tab] { min-height: 44px; min-width: 44px; }
+  .ns-map-bar > .map-floating-panel > .absolute {
+    top: calc(100% + 4px);
+    max-width: calc(100cqi - 2px);
+    max-height: 45dvh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 639px) {
+  .chronicle-map nav.map-floating-panel {
+    max-width: calc(100% - 24px);
+  }
+  .chronicle-map nav.map-floating-panel > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 .chronicle-map[data-theme="assimilacao-overgrown"] {
   --map-control: #3e5938;
   --map-control-hover: #52744b;

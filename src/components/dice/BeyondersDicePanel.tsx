@@ -1,5 +1,7 @@
 "use client";
 
+import "../../../packages/beyonders-sheet/styles/css/novo/styles/index.css";
+
 import { doc, onSnapshot } from "firebase/firestore";
 import { Dices, EyeOff, History, Sparkles } from "lucide-react";
 import { useParams } from "next/navigation";

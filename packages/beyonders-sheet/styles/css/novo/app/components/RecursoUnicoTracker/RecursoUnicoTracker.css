@@ -11,14 +11,19 @@
   --text-title:     #eaddb6;
   --text-body:      #a1a1aa;
   --text-muted:     #71717a;
-  --font-display:   'Cinzel', serif;
-  --font-body:      'Inter', system-ui, sans-serif;
   --radius-xl:      12px;
   --pip-bg:         rgba(212, 175, 55, 0.85);
   --pip-glow:       rgba(212, 175, 55, 0.3);
 }
 
 .recurso-card {
+  --font-display: var(--font-cinzel, 'Cinzel'), serif;
+  --font-body: var(--font-inter, 'Inter'), system-ui, sans-serif;
+  --zinc-100: #f4f4f5;
+  --zinc-200: #e4e4e7;
+  --zinc-400: #a1a1aa;
+  --zinc-500: #94949f;
+  --transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
   position: relative;
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-sheet);
@@ -28,6 +33,13 @@
   font-family: var(--font-body);
   margin-bottom: 16px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recurso-card { --transition: none; }
+}
+[data-fx="off"] .recurso-card, :scope:is([data-fx="off"], [data-fx="off"] *) .recurso-card {
+  --transition: none;
 }
 
 .recurso-header {
@@ -124,7 +136,7 @@
   background: rgba(0, 0, 0, 0.4);
   border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: var(--transition);
 }
 .pip:hover {
   border-color: rgba(255, 255, 255, 0.2);
@@ -553,7 +565,7 @@
   border-radius: 10px;
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid rgba(220, 38, 38, 0.05);
-  transition: all 0.3s ease;
+  transition: var(--transition);
   cursor: pointer;
 }
 .tensao-estado.active {

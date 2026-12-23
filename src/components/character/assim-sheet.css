@@ -206,7 +206,8 @@
   animation: assim-mycelium-pulse 3.6s ease-in-out infinite;
 }
 .assim-det-low-card {
-  animation: assim-lantern-flicker 2.8s ease-in-out infinite;
+  border-color: var(--assim-spore);
+  animation: assim-lantern-flicker 2.8s ease-in-out 2;
 }
 .assim-pulse-burst {
   animation: assim-assimilate-pulse 750ms ease-out 1;
@@ -217,7 +218,7 @@
 .assim-sheet[data-fx="off"] .assim-det-low-card,
 .assim-sheet[data-fx="off"] .assim-pulse-burst,
 [data-fx="off"] .assim-sheet .assim-spore-dot,
-[data-fx="off"] .assim-sheet .assim-mycelium-pulse {
+[data-fx="off"] .assim-sheet :is(.assim-mycelium-pulse, .assim-det-low-card, .assim-pulse-burst) {
   animation: none !important;
 }
 

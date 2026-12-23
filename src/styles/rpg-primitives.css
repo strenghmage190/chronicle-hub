@@ -305,6 +305,21 @@
   border-radius: 16px;
   background: var(--bg-base);
 }
+.world-hero :is(h1, p) { overflow-wrap: anywhere; }
+.world-hero .world-actions {
+  max-width: 100%;
+  min-width: 0;
+}
+.world-actions > :is(button, a) {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .world-hero .world-actions { width: 100%; }
+  .world-actions > :is(button, a) { flex: 1 1 auto; justify-content: center; }
+}
 .world-hero-art {
   position: absolute;
   inset: 0;

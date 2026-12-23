@@ -1,4 +1,5 @@
 import { LiveCardSummary } from "../characterCreation/LiveCardSummary";
+import "../../styles/css/novo/styles/index.css";
 import "./ritual-typography.css";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { BEYONDERS_ART_GALLERY, BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, isPortraitSrc } from "@/lib/systems/beyondersAssets";

@@ -671,7 +671,7 @@
   }
   .v5-hunger-sheet[data-hunger="4"][data-beast-effects="on"] [aria-label="Medidor de Fome"] button[aria-pressed="true"],
   .v5-hunger-sheet[data-hunger="5"][data-beast-effects="on"] [aria-label="Medidor de Fome"] button[aria-pressed="true"] {
-    animation: vtm-blood-drop var(--nv-pulse, 2.2s) ease-in-out infinite;
+    animation: vtm-blood-drop var(--nv-pulse, 2.2s) ease-in-out 2;
   }
   .v5-hunger-sheet[data-beast-effects="on"] .v5-btn-risk:hover:not(:disabled) {
     animation: v5-risk-shudder 180ms ease-in-out;
