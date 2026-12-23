@@ -263,7 +263,8 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
       <Sheet catalogAction={<><SheetVisibility /><Arsenal characterId={characterId}/><SheetReferenceCatalog system="beyonders" entries={referenceEntries} /></>} openCombat={params?.get("aba") === "combate"} openDiceRequested={openDiceRequested} frameDiceRoller={roller => (
-        <BeyondersDiceFrame campaignId={campaign.id} secretRoll={secretRoll} onSecretChange={isMainStoryteller ? setSecretRoll : undefined}
+        <BeyondersDiceFrame campaignId={campaign.id}
+          characters={[{ id: characterId, campaignId: campaign.id, name: agent.character.name, avatarUrl: agent.character.avatarUrl ?? null }]} secretRoll={secretRoll} onSecretChange={isMainStoryteller ? setSecretRoll : undefined}
           identity={<span className="loom-sheet-badge">{agent.character.name}</span>}>{roller}</BeyondersDiceFrame>
       )} commitPotion={commitPotion} payForSync={() => payBeyondersRoll(campaign.id, characterId, true, 0, false)} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}

@@ -41,9 +41,7 @@ import {
   Lock,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
   Swords,
-  Trash2,
   X,
   Zap,
 } from "lucide-react";
@@ -2223,124 +2221,27 @@ function StandardDiceDrawer({
               mobileTab !== "feed" && "hidden"
             )}
           >
-            {source ? (
+            {system === "vtm_v5" ? (
               <V5History campaignId={campaign.id} uid={member.uid} master={isStoryteller}
+                characters={currentSheet ? [currentSheet] : undefined}
                 entries={combinedLogs} onDelete={isStoryteller ? handleDeleteLog : undefined}
-                repeat={!trayResult} onBack={() => { setOracle(false); setMobileTab("tray"); }} />
-            ) : campaign.system === "beyonders" ? (
-              <RollFeed system="beyonders" title="Histórico da Mesa" entries={combinedLogs} limit={combinedLogs.length}
-                onDelete={isStoryteller ? handleDeleteLog : undefined} />
-            ) : <>
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
-              <span className="font-display tracking-wide inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                Histórico da Mesa
-              </span>
-              <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                {combinedLogs.length} registros
-              </span>
-            </div>
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 sm:p-4">
-              {combinedLogs.length === 0 ? (
-                <p className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  Nenhuma rolagem registrada nesta sessão ainda.
-                </p>
-              ) : (
-                combinedLogs.map((entry) => {
-                  const normalDice = Array.isArray(entry.details?.normalDice)
-                    ? (entry.details.normalDice as number[])
-                    : null;
-                  const hungerDice = Array.isArray(entry.details?.hungerDice)
-                    ? (entry.details.hungerDice as number[])
-                    : null;
-                  const v20Dice =
-                    entry.rollType === "v20_pool" && Array.isArray(entry.details?.dice)
-                      ? (entry.details.dice as number[])
-                      : null;
-
+                repeat={!!source && !trayResult} onBack={() => { setOracle(false); setMobileTab("tray"); }} />
+            ) : (
+              <RollFeed system={system} title="Histórico da Mesa" entries={combinedLogs} limit={combinedLogs.length}
+                characters={currentSheet ? [currentSheet] : undefined} secretFilter={isStoryteller}
+                onDelete={isStoryteller ? handleDeleteLog : undefined}
+                renderRollActions={system === "assimilacao" ? entry => {
                   const { adaptations } = spendableAssimilationSymbols(entry);
-                  const isMessy = entry.outcome === "messy_critical";
-                  const isBestial =
-                    entry.outcome === "bestial_failure" || entry.outcome === "botch";
-
-                  return (
-                    <div
-                      key={String(!!entry.isSecret) + entry.id}
-                      data-v5-secret={system==="vtm_v5" && entry.isSecret || undefined}
-                      data-field-roll={system === "assimilacao" ? entry.outcome ?? "normal" : undefined}
-                      className={cn(
-                        "space-y-1.5 rounded-xl border bg-[var(--bg-surface)] p-3",
-                        isMessy || isBestial
-                          ? "border-red-700/70 bg-red-950/20"
-                          : entry.outcome === "critical"
-                            ? "border-amber-500/60"
-                            : "border-[var(--border)]"
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                            <span>{entry.rollerName}</span>
-                            <span className="font-normal text-[var(--text-muted)]">
-                              · {entry.label}
-                            </span>
-                            {entry.isSecret ? (
-                              <span className="roll-private inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
-                                <Lock className="h-2.5 w-2.5" /> Secreta
-                              </span>
-                            ) : null}
-                          </p>
-                          <p className="font-mono-num mt-0.5 text-xs font-medium text-[var(--text-secondary)]">
-                            {(isMessy || isBestial) && (
-                              <Flame className="mr-1 inline h-3.5 w-3.5 text-red-400" />
-                            )}
-                            {entry.summary}
-                          </p>
-                        </div>
-                        {isStoryteller ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteLog(entry)}
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-red-400"
-                            title="Remover do log"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        ) : null}
-                      </div>
-
-                      {adaptations > 0 && (entry.rollerUid === user?.uid ? (
+                  return adaptations > 0 && (entry.rollerUid === user?.uid ? (
                         <AssimilationAdaptationSpend campaignId={campaign.id} rollId={entry.id}
                           secret={entry.isSecret} total={adaptations} spent={entry.adaptationsSpent ?? 0} />
                       ) : (
                         <p className="text-xs text-[var(--text-secondary)]">
                           Adaptações gastas <span className="font-mono-num">{entry.adaptationsSpent ?? 0}/{adaptations}</span>
                         </p>
-                      ))}
-                      {entry.rollType === "v5_rouse" && typeof entry.details?.die === "number" &&
-                        <DiceFace value={entry.details.die} kind="v5-hunger" size="sm" />}
-                      {normalDice || hungerDice ? (
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          {(normalDice ?? []).map((d, i) => (
-                            <DiceFace key={`n-${i}`} value={d} kind="v5-normal" size="sm" />
-                          ))}
-                          {(hungerDice ?? []).map((d, i) => (
-                            <DiceFace key={`h-${i}`} value={d} kind="v5-hunger" size="sm" />
-                          ))}
-                        </div>
-                      ) : v20Dice ? (
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          {v20Dice.map((d, i) => (
-                            <DiceFace key={`v20-${i}`} value={d} kind="v20" size="sm" />
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-            </>}
+                      ));
+                } : undefined} />
+            )}
           </div>}
         </div>
   </>;

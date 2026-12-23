@@ -1,0 +1,316 @@
+.journal-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: 6px;
+  & label {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  & label svg {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--nav-mark, var(--text-secondary));
+    pointer-events: none;
+  }
+  & :is(input, select).input-dark {
+    min-width: 0;
+    min-height: 40px;
+    font: 500 0.8rem var(--font-sans, sans-serif);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--nav-radius, 4px);
+    background-color: var(--bg-base);
+  }
+  & input.input-dark {
+    width: 100%;
+    padding: 5px 3px 5px 27px;
+  }
+  & select.input-dark {
+    padding: 5px 2px;
+    max-width: 42%;
+    cursor: pointer;
+    appearance: auto;
+    background-image: none;
+  }
+  & button {
+    display: grid;
+    place-items: center;
+    color: var(--text-primary);
+    min-width: 32px;
+    min-height: 40px;
+    padding: 0;
+  }
+}
+.journal-row {
+  --trim: var(--nav-mark, var(--accent-muted));
+  --unfold: reveal-free;
+  min-width: 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  &[data-rpg="vtm_v5"] {
+    --trim: #efc780;
+    --unfold: reveal-vitae;
+  }
+  &[data-rpg="vtm_v20"] {
+    --trim: #dec388;
+    --unfold: reveal-vintage;
+  }
+  &[data-rpg="ordem_paranormal"] {
+    --trim: #7fe2ed;
+    --unfold: reveal-signal;
+  }
+  &[data-rpg="assimilacao"] {
+    --trim: #a3dfba;
+    --unfold: reveal-spore;
+  }
+  &[data-rpg="beyonders"] {
+    --trim: #d8b9ff;
+    --unfold: reveal-eye;
+  }
+  &[data-rpg="etmos"] {
+    --trim: #ffcd52;
+    --unfold: reveal-stamp;
+  }
+}
+.v5-history li:has(> .journal-row) {
+  padding: 0 8px;
+}
+.journal-row button.journal-toggle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 10px 3px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  white-space: normal;
+  font: 500 0.82rem/1.35 var(--font-sans, sans-serif);
+  & > svg {
+    color: var(--trim);
+  }
+  &[aria-expanded="true"] > svg {
+    transform: rotate(180deg);
+  }
+}
+.journal-identity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  & > span:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 8px;
+    color: var(--trim);
+  }
+  & time {
+    margin-left: auto;
+    color: inherit;
+    font-size: 0.73rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & strong {
+    font-size: 0.91rem;
+    font-weight: 600;
+  }
+  & small {
+    font-size: 0.77rem;
+  }
+  & .journal-secret {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #bcdfff;
+  }
+}
+.journal-preview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+.journal-preview b {
+  color: var(--trim);
+}
+.journal-row:is(
+    [data-result="failure"],
+    [data-result="botch"],
+    [data-result="fumble"],
+    [data-result="bestial_failure"]
+  )
+  .journal-preview
+  b {
+  color: #ff9990;
+}
+.journal-portrait {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font: 600 0.94rem var(--font-display, serif);
+  color: var(--trim);
+  border: 1px solid currentColor;
+  background: color-mix(in srgb, var(--trim) 9%, transparent);
+  border-radius: var(--nav-radius, 4px);
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+.journal-row:is([data-rpg="beyonders"], [data-rpg="vtm_v20"]) .journal-portrait {
+  border-radius: 50%;
+}
+.journal-row[data-rpg="vtm_v5"] .journal-portrait {
+  border-radius: 50% 50% 4px 4px;
+}
+.journal-row[data-rpg="assimilacao"] .journal-portrait {
+  border-radius: 12px 3px;
+}
+.journal-row[data-rpg="etmos"] .journal-portrait {
+  border-radius: 0;
+  box-shadow: 2px 2px var(--trim);
+}
+.journal-content {
+  display: grid;
+  gap: 8px;
+  padding: 0 4px 10px;
+  min-width: 0;
+  & > * {
+    min-width: 0;
+  }
+  & .journal-remove {
+    justify-self: end;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text-secondary);
+  }
+}
+.ed-history article .journal-row {
+  --trim: #74341c;
+  color: #151623;
+}
+.ed-history article .journal-row .journal-toggle {
+  background: transparent;
+  color: inherit;
+}
+.ed-history article .journal-row :is(.journal-preview, .journal-secret, .journal-preview b) {
+  color: #58251a;
+}
+.ed-history .journal-search button {
+  margin: 0;
+  padding: 0;
+}
+:is(.journal-search, .journal-row) :is(button, input, select):focus-visible {
+  outline: 2px solid var(--trim, var(--nav-mark, var(--text-primary)));
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .journal-row button.journal-toggle:hover {
+    background: color-mix(in srgb, var(--trim) 9%, transparent);
+  }
+  .journal-content .journal-remove:hover {
+    color: #ff9990;
+  }
+}
+@media (max-width: 640px) {
+  .journal-search :is(input.input-dark, select.input-dark, button) {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journal-row:not([data-fx="off"] *, [data-street="off"] *) {
+    & .journal-toggle > svg {
+      transition: transform 180ms ease-out;
+    }
+    & .journal-content[data-revealed] {
+      animation: journal-reveal 200ms ease-out;
+    }
+    & .journal-toggle:has(+ [data-revealed]) .journal-portrait {
+      animation: var(--unfold) 300ms ease-out;
+    }
+  }
+}
+@keyframes journal-reveal {
+  from {
+    opacity: 0.3;
+    transform: translateY(-4px);
+  }
+}
+@keyframes reveal-free {
+  from {
+    transform: rotate(-12deg) scale(0.86);
+  }
+}
+@keyframes reveal-vitae {
+  from {
+    transform: translateY(-4px) scaleY(1.12);
+  }
+  60% {
+    transform: scale(1.08, 0.9);
+  }
+}
+@keyframes reveal-vintage {
+  from {
+    transform: perspective(90px) rotateY(60deg);
+  }
+}
+@keyframes reveal-spore {
+  from {
+    transform: scale(0.78);
+    border-radius: 50%;
+  }
+}
+@keyframes reveal-eye {
+  from {
+    transform: scaleY(0.2);
+  }
+  70% {
+    transform: scaleY(1.1);
+  }
+}
+@keyframes reveal-stamp {
+  from {
+    transform: rotate(-9deg) scale(1.15);
+  }
+  55% {
+    transform: scale(0.92);
+  }
+}
+@keyframes reveal-signal {
+  0%,
+  40% {
+    transform: skewX(10deg) translateX(-2px);
+  }
+  20%,
+  60% {
+    transform: skewX(-6deg) translateX(2px);
+  }
+}
+.ed-history article .journal-identity small {
+  color: #58251a;
+}
+.journal-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The Beyonders sheet applies a 180px minimum to all search fields. */
+.beyonders-sheet .journal-search input[type="search"] {
+  min-width: 0 !important;
+}
+.beyonders-sheet .journal-search select.input-dark {
+  width: 6rem;
+}

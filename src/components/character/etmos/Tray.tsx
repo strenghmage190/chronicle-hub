@@ -1,4 +1,5 @@
 "use client";
+import { RollRow, useHistorySearch } from "../../dice/RollHistory";
 import { useEffect, useState, useRef } from "react";
 import { X, Trash2, RotateCcw, Dices } from "lucide-react";
 import { baseBonus, fatigueInfo, specialResult } from "@/lib/systems/etmosChecks";
@@ -54,7 +55,10 @@ export default function Tray({
   const secret = !!onDelete && privateRoll;
   const [magic, setMagic] = useState(!!request?.etmosMagic);
   const [cast, setCast] = useState(request?.etmosCast);
+  const search = useHistorySearch(sheet ? [sheet] : undefined);
   const entries = trayEntries(logs, campaign, !!onDelete);
+  const [onlySecret, setOnlySecret] = useState(false);
+  const filteredEntries = entries.filter(e => (!onlySecret || e.isSecret) && search.matches(e));
   const scroll = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const sequence = useRef(Date.now());
@@ -708,10 +712,12 @@ export default function Tray({
         )}
         <details className="ed-history">
           <summary>Histórico da mesa · {entries.length}</summary>
-          {!entries.length && <p>Nenhum lançamento ainda.</p>}
-          {entries.map((e) => {
-            const timestamp = e.createdAt as { toDate?: () => Date } | null;
-            const date = typeof timestamp?.toDate === "function" ? timestamp.toDate() : null;
+          {!!entries.length && search.controls}
+          {onDelete && entries.length > 0 && <button type="button" aria-pressed={onlySecret} onClick={() => setOnlySecret(value => !value)}>
+            {onlySecret ? "Mostrar todas" : "Só reservadas"}
+          </button>}
+          {!filteredEntries.length && <p>{entries.length ? "Nenhum resultado neste filtro." : "Nenhum lançamento ainda."}</p>}
+          {filteredEntries.map((e,index) => {
             const setup = replaySetup(e, uid, sheet?.id);
             const canRepeat =
               setup &&
@@ -725,12 +731,7 @@ export default function Tray({
                   [...vocabulary.practice, ...vocabulary.theory, ...skills(d)].includes(setup.kind)));
             return (
               <article key={String(!!e.isSecret) + e.id}>
-                <div>
-                  {date?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}{" "}
-                  {e.isSecret ? "· Reservado · " : " · "}
-                  {e.rollerName}
-                </div>
-                <strong>{e.label}</strong>
+                <RollRow entry={e} latest={index === 0} characters={sheet ? [sheet] : undefined}>
                 <div>{e.summary}</div>
                 {canRepeat && setup && (
                   <button
@@ -762,6 +763,7 @@ export default function Tray({
                     <Trash2 size={16} />
                   </button>
                 )}
+                </RollRow>
               </article>
             );
           })}

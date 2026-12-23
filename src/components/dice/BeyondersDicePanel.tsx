@@ -56,6 +56,7 @@ export function BeyondersDicePanel(props: DiceDrawerPanelProps) {
       {...props}
       rollRequest={selection === undefined ? props.rollRequest : null}
       characterId={characterId}
+      characters={characters}
       secret={secret}
       setSecret={setSecret}
       selector={!sheetId && !request?.challengeId && (
@@ -70,15 +71,17 @@ export function BeyondersDicePanel(props: DiceDrawerPanelProps) {
 }
 
 function BeyondersRoller({
-  campaign, member, logs, rollRequest, onClose, characterId, secret, setSecret, selector,
+  campaign, member, logs, rollRequest, onClose, characterId, characters, secret, setSecret, selector,
 }: DiceDrawerPanelProps & {
   characterId?: string;
+  characters: CharacterData[];
   secret: boolean;
   setSecret: (value: boolean) => void;
   selector: React.ReactNode;
 }) {
   const storyteller = isCampaignStoryteller(campaign, member, member.uid);
   const [agent, setAgent] = useState<SheetProps["agent"] | null>(null);
+  const [linked, setLinked] = useState<CharacterData>();
   const [loading, setLoading] = useState(Boolean(characterId));
   const request = rollRequest?.detail;
 
@@ -88,6 +91,7 @@ function BeyondersRoller({
     const unavailable = () => {
       unsubscribeSheet?.();
       unsubscribeSheet = undefined;
+      setLinked(undefined);
       setAgent(null);
       setLoading(false);
     };
@@ -98,6 +102,7 @@ function BeyondersRoller({
         unavailable();
         return;
       }
+      setLinked(character);
       if (unsubscribeSheet) return;
       const sheetRef = doc(requireFirebaseDb(), "campaigns", campaign.id, "characters", characterId, "beyonders", "sheet");
       unsubscribeSheet = onSnapshot(sheetRef, (snapshot) => {
@@ -173,7 +178,7 @@ function BeyondersRoller({
       data-corruption={corruptionStage}
       style={{ "--cor-tema-jogador": agent?.customization?.highlightColor ?? agent?.character?.pathwayColor } as CSSProperties}
     >
-      <BeyondersDiceFrame campaignId={campaign.id} logs={logs} secretRoll={secretRoll} onSecretChange={storyteller ? setSecret : undefined}
+      <BeyondersDiceFrame characters={linked ? [linked, ...characters] : characters} campaignId={campaign.id} logs={logs} secretRoll={secretRoll} onSecretChange={storyteller ? setSecret : undefined}
         identity={selector || (agent && <span className="loom-sheet-badge">{agent.character.name}</span>)}>
         <NarrativeDiceRoller
           key={loading ? "loading" : "ready"}
@@ -206,8 +211,9 @@ function BeyondersRoller({
   );
 }
 
-export function BeyondersDiceFrame({ campaignId, logs, secretRoll, onSecretChange, identity, children }: {
+export function BeyondersDiceFrame({ campaignId, characters, logs, secretRoll, onSecretChange, identity, children }: {
   campaignId: string;
+  characters?: import("@/lib/dice/rollHistory").HistoryCharacter[];
   logs?: DiceLogEntry[];
   secretRoll: boolean;
   onSecretChange?: (value: boolean) => void;
@@ -264,7 +270,7 @@ export function BeyondersDiceFrame({ campaignId, logs, secretRoll, onSecretChang
   return cloneElement(children, {
     toolbar,
     alternateContent: tab === "tarot" ? <div className="loom-drawer-view"><TarotOracle modal secret={secretRoll} onSecretChange={onSecretChange} /></div> :
-      tab === "history" ? <div className="loom-drawer-view"><RollFeed system="beyonders" modal secretFilter={storyteller} title="Histórico da Mesa" entries={storyteller ? [...publicLogs, ...secretLogs] : publicLogs} /></div> :
+      tab === "history" ? <div className="loom-drawer-view"><RollFeed characters={characters} system="beyonders" modal secretFilter={storyteller} title="Histórico da Mesa" entries={storyteller ? [...publicLogs, ...secretLogs] : publicLogs} /></div> :
       children.props.alternateContent,
   });
 }

@@ -3,7 +3,7 @@ import { Stamp } from "../character/etmos/Stamp";
 
 import { ActingReview } from "@/components/session/ActingReview";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
-import { Fragment, useRef, useEffect, useState, type ReactNode } from "react";
+import { useRef, useEffect, useState, type ReactNode } from "react";
 import { Award, ChevronRight, Trash2 } from "lucide-react";
 import { narrativeFaceSymbols } from "../../../packages/beyonders-sheet/utils/narrativeDice";
 import { NarrativeSymbol } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeSymbol";
@@ -20,7 +20,8 @@ import { requireFirebaseDb } from "@/lib/firebase/config";
 import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { spendableAssimilationSymbols, type AssimilationObjectiveClock } from "@/lib/systems/assimilationRollSymbols";
 import { AssimilationPressureActions } from "./AssimilationPressureActions";
-import { LatestRoll, RollTime } from "../dice/LatestRoll";
+import { RollRow, useHistorySearch } from "../dice/RollHistory";
+import { LatestRoll } from "../dice/LatestRoll";
 import { rollMillis } from "@/lib/dice/v5RollDisplay";
 import { V5History } from "../dice/v5/V5History";
 import { subscribeDiceLogs, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
@@ -185,7 +186,7 @@ function ScopedRollFeed({ campaignId, characters }: { campaignId: string; charac
     }
   }
   if ((campaign.system ?? "vtm_v5") === "vtm_v5") {
-    return <V5History campaignId={campaignId} master={isStoryteller} uid={member.uid}
+    return <V5History characters={characters} campaignId={campaignId} master={isStoryteller} uid={member.uid}
       authors={authors} entries={[...shared, ...(isStoryteller ? secret : [])]} error={error} />;
   }
   return (
@@ -244,7 +245,7 @@ export function RollFeed({
   creditedRollIds?: ReadonlySet<string>;
   renderRollActions?: (entry: DiceLogEntry) => ReactNode;
   onMark?(entry:DiceLogEntry):void;
-  characters?: CharacterData[];
+  characters?: import("@/lib/dice/rollHistory").HistoryCharacter[];
   title: string;
   authors?: Record<string, string>;
   entries: DiceLogEntry[];
@@ -254,11 +255,12 @@ export function RollFeed({
   const [filter, setFilter] = useState("Todas");
   const [preview, setPreview] = useState<TarotDraw | null>(null);
   const list = useRef<HTMLOListElement>(null);
+  const search = useHistorySearch(characters, authors);
   const contextLabel = contextLabels[system];
   const filters = ["Todas", "Dados", ...(contextLabel ? [contextLabel] : []),
     ...(project || secretFilter ? ["Secretas"] : [])];
   const activeFilter = filters.includes(filter) ? filter : "Todas";
-  const rolls = entries
+  const rolls = entries.filter(search.matches)
     .filter(entry => {
       if (activeFilter === "Todas") return true;
       if (activeFilter === "Secretas") return entry.isSecret;
@@ -286,6 +288,7 @@ export function RollFeed({
           ))}
         </div>
       )}
+      {!!entries.length && search.controls}
       {preview && (
         <Modal open title="Carta da tiragem" onClose={() => setPreview(null)}>
           <TarotSpread cards={[preview]} />
@@ -293,11 +296,9 @@ export function RollFeed({
       )}
       {error && <p role="alert">{error}</p>}
       {!rolls.length && !error && <p className="mt-2 text-sm text-zinc-400">{entries.length ? "Nenhum resultado neste filtro." : "As rolagens da mesa aparecerão aqui."}</p>}
-      <LatestRoll key={"latest-" + activeFilter} entry={rolls[0]} system={system} list={list} filtered={activeFilter !== "Todas"} />
-      <ol key={activeFilter} ref={list} tabIndex={-1} className="chronicle-scroll max-h-[460px] overflow-auto divide-y divide-white/10">
-        {rolls.map((r) => {
-          const author = authors ? authors[r.rollerUid] ?? "Ex-membro" : r.rollerName;
-          const actor = typeof r.details?.characterName === "string" && r.details.characterName.trim() || r.rollerName;
+      <LatestRoll key={"latest-" + activeFilter + search.key} entry={rolls[0]} system={system} list={list} filtered={activeFilter !== "Todas" || search.active} />
+      <ol key={activeFilter + search.key} ref={list} tabIndex={-1} className="chronicle-scroll max-h-[460px] overflow-auto divide-y divide-white/10">
+        {rolls.map((r,index) => {
           const cards: TarotDraw[] = Array.isArray(r.details?.cards)
             ? r.details.cards.filter((c) => c && typeof c.id === "string" && typeof c.reversed === "boolean")
             : [];
@@ -321,47 +322,17 @@ export function RollFeed({
           const absorbed = r.system === "beyonders" && !r.isSecret && creditedRollIds?.has(r.id)
             ? rollCorruption({ id: r.id, details: r.details ?? {} })
             : 0;
-          const compactTarot = r.system === "beyonders" && r.rollType === "tarot";
-          const Entry = compactTarot ? "details" : Fragment;
           const narrative =
             r.system === "beyonders" &&
             Object.values(totals).some(value => typeof value === "number");
           return (
             <li
               data-v5-secret={r.system==="vtm_v5" && r.isSecret || undefined} key={String(!!r.isSecret) + r.id}
-              className={
-                ritual
-                  ? "space-y-2 rounded border-l-2 border-amber-300/60 bg-gradient-to-r from-amber-300/10 to-transparent p-3"
-                  : compactTarot ? "py-1.5" : "space-y-2 py-3"
-              }
+              className={ritual ? "border-l-2 border-amber-300/60" : undefined}
             >
-              <Entry>
-              {compactTarot && <summary className="tarot-line cursor-pointer text-sm">
-                <ChevronRight size={14} className="feed-chevron shrink-0" aria-hidden="true" />
-                <span className="min-w-0 wrap-anywhere"><strong>Tarô</strong> · {r.rollerName || "Autor desconhecido"} ·{" "}
-                  <span className="font-mono-num">{cards.length}</span> {cards.length === 1 ? "carta" : "cartas"}{r.isSecret && " · Secreta"}
-                </span>
-              </summary>}
-              <div className="flex flex-wrap items-center gap-2">
-                {ritual &&
-                  (medal ? (
-                    <img src={medal} alt={String(path)} className="size-9 object-contain" />
-                  ) : (
-                    <Award aria-label="Ascensão" className="size-8 text-amber-300" />
-                  ))}
-                <div className="min-w-24 flex-1">
-                  <strong className={ritual ? "font-display tracking-wide text-amber-200" : "feed-roll-label font-semibold"}>{r.label}</strong>
-                  <p className="text-xs text-zinc-400">
-                    {author}
-                    {actor && actor !== author && (
-                      <> · <span className="font-display tracking-wide">{actor}</span></>
-                    )}
-                  </p>
-                </div>
-                <RollTime entry={r} />
-                {onDelete && <button aria-label={`Remover ${r.label} do log`} onClick={() => onDelete(r)}><Trash2 size={14} /></button>}
-                {r.isSecret && <span className="rounded bg-violet-950 px-2 text-xs text-violet-200">{r.system==="vtm_v5" ? "🔒 SECRETA" : "Secreta"}</span>}
-              </div>
+              <RollRow entry={r} characters={characters} authors={authors} latest={index === 0}>
+              {ritual && (medal ? <img src={medal} alt={String(path)} className="size-9 object-contain" /> :
+                <Award aria-label="Ascensão" className="size-8 text-amber-300" />)}
               {cards.length > 0 && <div className="flex flex-wrap gap-2">
                 {cards.map((draw, position) => {
                   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === draw.id);
@@ -469,9 +440,10 @@ export function RollFeed({
                   Projetar na mesa
                 </button>
               )}
-              </Entry>
               {renderRollActions?.(r)}
               {onMark && <button type="button" className="btn-ghost-glass rounded px-2 py-1 text-xs" onClick={()=>onMark(r)}>Marcar atuação</button>}
+              {onDelete && <button type="button" className="journal-remove" aria-label={`Remover ${r.label} do log`} onClick={() => onDelete(r)}><Trash2 size={15} /></button>}
+              </RollRow>
             </li>
           );
         })}
