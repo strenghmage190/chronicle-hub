@@ -1,4 +1,5 @@
 "use client";
+import { ChevronDown, ShieldAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { requireFirebaseDb } from "@/lib/firebase/config";
@@ -72,7 +73,10 @@ export function MasqueradeTension({
   return (
     <section className="ns-alert" data-open={expanded}>
       <button type="button" className="ns-fold" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        Máscara · {points}/10 · {stage} {expanded ? "▴" : "▾"}
+        <span className="flex items-center gap-2">
+          <ShieldAlert size={17} aria-hidden /> Máscara · {points}/10 · {stage}
+          <ChevronDown size={16} aria-hidden className={expanded ? "ml-auto rotate-180" : "ml-auto"} />
+        </span>
       </button>
       <div className="nb-tools">
         <strong>SI / Máscara · {points}/10</strong>
@@ -82,7 +86,7 @@ export function MasqueradeTension({
               aria-label={`Tensão ${n} de 10 · definir em ${points === n ? n - 1 : n}`}
               aria-pressed={points >= n}
               onClick={() => adjust((points === n ? n - 1 : n) - points)}>
-              <span aria-hidden="true"/>
+              <span aria-hidden="true">{n}</span>
             </button>
           ))}
         </div>

@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { safeUuid } from "@/lib/utils";
 import { getOsotArt } from "@/lib/systems/beyondersAssets";
 import { AbyssEyeSeal, OrnamentDivider } from "./BeyondersShieldOrnaments";
-import { Eye, LockKeyhole, Minus, Plus } from "lucide-react";
+import { Eye, ToggleLeft, ToggleRight, LockKeyhole, Minus, Plus } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -101,8 +101,9 @@ export function BeyondersChaosOrb({
       }
     });
   };
+  const AutoIcon = pool.autoEnabled === false ? ToggleLeft : ToggleRight;
   return (
-    <section className={compact ? "lotm-arena-scope ws-chaos" : "lotm-arena-scope"}>
+    <section className={compact ? "lotm-arena-scope ws-chaos" : "lotm-arena-scope chaos-bank"}>
       <div className="lotm-round-banner">
         <span className="flex items-center gap-2">
           <AbyssEyeSeal/>
@@ -128,10 +129,14 @@ export function BeyondersChaosOrb({
             try { await setAutoChaos(campaignId, pool.autoEnabled === false); }
             catch (err) { pushToast({title:String(err), variant:"error"}); }
             finally { setBusy(false); }
-          }}>Auto Corrupção {compact ? <span className="ws-switch-indicator" aria-hidden="true" /> : `· ${pool.autoEnabled === false ? "pausada" : "ativa"}`}</button>
+          }}>
+            {!compact && <AutoIcon size={20} aria-hidden />}
+            Auto Corrupção
+            {compact && <span className="ws-switch-indicator" aria-hidden="true" />}
+          </button>
           <button className={compact ? "btn-ghost-glass ws-abyss" : undefined}
-            title="O Abismo Observa" aria-label="O Abismo Observa" onClick={() => setOpen(true)}>
-            {compact && <Eye className="ws-abyss-icon" size={16} />}
+            title="O Abismo Observa" aria-haspopup="dialog" aria-label="O Abismo Observa" onClick={() => setOpen(true)}>
+            <Eye aria-hidden className={compact ? "ws-abyss-icon" : undefined} size={16} />
             <span>O Abismo Observa</span>
           </button>
         </div>

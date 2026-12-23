@@ -2,6 +2,7 @@
 
 import {
   ChevronRight,
+  RotateCcw,
   Dices,
   Eye,
   EyeOff,
@@ -254,7 +255,7 @@ export default function OrdemDesk({
   return (
     <div className="ordem-desk space-y-4">
       {/* Barra Superior da Central */}
-      <div className="ordem-desk-panel flex flex-wrap items-center justify-between gap-3 p-3">
+      <div className="ordem-desk-panel ordem-command flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="ordem-typewriter text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
             CENTRAL ORDO REALITAS
@@ -263,27 +264,27 @@ export default function OrdemDesk({
             <button
               type="button"
               data-active={state.sceneMode === "investigacao"}
+              aria-pressed={state.sceneMode === "investigacao"}
               onClick={() => patch({ sceneMode: "investigacao" })}
               className="ordem-desk-btn px-2.5 py-1 text-[11px] font-bold uppercase text-[var(--text-secondary)]"
             >
-              Investigação
+              <Search size={15} aria-hidden /> Investigação
             </button>
             <button
               type="button"
               data-active={state.sceneMode === "combate"}
+              aria-pressed={state.sceneMode === "combate"}
               onClick={() => patch({ sceneMode: "combate" })}
               className="ordem-desk-btn px-2.5 py-1 text-[11px] font-bold uppercase text-[var(--text-secondary)]"
             >
-              Combate
+              <Swords size={15} aria-hidden /> Combate
             </button>
           </div>
 
           {state.sceneMode === "investigacao" ? (
-            <div className="flex items-center gap-2 rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1">
-              <span className="ordem-typewriter text-[10px] font-bold uppercase text-[var(--text-muted)]">
-                Urgência
-              </span>
-              <div className="flex items-center gap-1">
+            <div className="ordem-urgency">
+              <span className="ordem-typewriter">Urgência</span>
+              <div role="group" aria-label="Rodada de urgência">
                 {Array.from({ length: state.urgencyMax }, (_, i) => {
                   const filled = i < state.urgencyCurrent;
                   return (
@@ -292,13 +293,10 @@ export default function OrdemDesk({
                       type="button"
                       aria-label={`Rodada de urgência ${i + 1}`}
                       onClick={() => patch({ urgencyCurrent: i + 1 })}
-                      className={cn(
-                        "h-2.5 w-2.5 rounded-full border transition",
-                        filled
-                          ? "border-[var(--accent)] bg-[var(--accent)]"
-                          : "border-[var(--border-strong)] bg-transparent"
-                      )}
-                    />
+                      aria-pressed={filled}
+                    >
+                      {i + 1}
+                    </button>
                   );
                 })}
               </div>
@@ -307,16 +305,16 @@ export default function OrdemDesk({
               </span>
               <button
                 type="button"
-                aria-label="Aumentar limite de urgência"
+                aria-label={state.urgencyMax === 8 ? "Voltar ao limite de 2 rodadas" : "Aumentar limite de urgência"}
                 onClick={() =>
                   patch({
                     urgencyMax: state.urgencyMax >= 8 ? 2 : state.urgencyMax + 1,
                     urgencyCurrent: Math.min(state.urgencyCurrent, state.urgencyMax >= 8 ? 2 : state.urgencyMax + 1),
                   })
                 }
-                className="font-mono-num rounded border border-[var(--border)] px-1 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                title={state.urgencyMax === 8 ? "Voltar a 2 rodadas" : "Aumentar limite de urgência"}
               >
-                Max
+                {state.urgencyMax === 8 ? <RotateCcw size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
               </button>
             </div>
           ) : null}

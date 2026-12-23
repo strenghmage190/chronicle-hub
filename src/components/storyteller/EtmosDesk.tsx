@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeftRight, SkipForward, OctagonPause, Gauge } from "lucide-react";
 import { Stamp } from "../character/etmos/Stamp";
 import { useState } from "react";
 
@@ -16,6 +17,7 @@ import { Reference } from "./EtmosConflict";
 import "../character/etmos/bulletin.css";
 import "./etmos-desk.css";
 
+const safetyIcons = { Troca: ArrowLeftRight, Pula: SkipForward, Pare: OctagonPause };
 const safety = {
   Troca: "Vamos alterar este trecho da cena. Ninguém precisa explicar o motivo.",
   Pula: "Vamos saltar este trecho e retomar depois dele.",
@@ -31,12 +33,14 @@ function Veil({ light, toggle }: { light: boolean; toggle: () => void }) {
       <div className="br-line">
         <h2>Painel do Véu</h2>
         <WallMode light={light} toggle={toggle} />
-        {worlds.map((w) => (
-          <button key={w} aria-pressed={w === world} onClick={() => choose(w)}>
-            <Stamp kind={w === "Mundano" ? "sol" : "lua"} />
-            {w}
-          </button>
-        ))}
+        <div className="veil-worlds" role="group" aria-label="Mundo da cena">
+          {worlds.map((w) => (
+            <button key={w} aria-pressed={w === world} onClick={() => choose(w)}>
+              <Stamp kind={w === "Mundano" ? "sol" : "lua"} />
+              {w}
+            </button>
+          ))}
+        </div>
         {world === worlds[0] && (
           <label>
             Rank{" "}
@@ -52,14 +56,17 @@ function Veil({ light, toggle }: { light: boolean; toggle: () => void }) {
           </label>
         )}
         <button aria-pressed={high} onClick={() => setHigh(!high)}>
-          Tensão {high ? "alta" : "baixa"}
+          <Gauge size={17} aria-hidden /> Tensão {high ? "alta" : "baixa"}
         </button>
-        <div className="br-line">
-          {Object.entries(safety).map(([label, msg]) => (
-            <button key={label} onClick={() => show(msg)}>
-              {label}
-            </button>
-          ))}
+        <div className="veil-safety" role="group" aria-label="Segurança da mesa">
+          {(Object.keys(safety) as (keyof typeof safety)[]).map((label) => {
+            const Icon = safetyIcons[label];
+            return (
+              <button key={label} onClick={() => show(safety[label])} title={safety[label]}>
+                <Icon size={16} aria-hidden /> {label}
+              </button>
+            );
+          })}
         </div>
       </div>
       <p>
