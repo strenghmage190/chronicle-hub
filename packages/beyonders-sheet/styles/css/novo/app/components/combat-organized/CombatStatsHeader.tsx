@@ -143,10 +143,10 @@ export function CombatStatsHeader({
         {guards.map(({ stance, stanceLabel, pool, attributeName, skillName, overrideKey }) => (
           <section key={stance} className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4">
             <button type="button" onClick={() => rollGuard(stance)} className="flex w-full items-center justify-between gap-2 text-left text-teal-300">
-              <strong>{stanceLabel}</strong><span>{pool} dados</span><Dice6 size={18} />
+              <strong>{stanceLabel}</strong><span>{pool} {pool === 1 ? "dado" : "dados"}</span><Dice6 size={18} />
             </button>
             <p className="mt-2 text-xs text-zinc-400">{attributeName} + {skillName}</p>
-            {overrideKey && onUpdateCharacter && <div className="mt-2 flex gap-3 text-xs">
+            {overrideKey && onUpdateCharacter && <div className="mt-2 flex flex-wrap gap-2 text-xs [&>button]:min-h-9 [&>button]:min-w-9 [&>button]:rounded-lg [&>button]:bg-zinc-800/60 [&>button]:px-2 [&>button:hover]:bg-zinc-700">
               <button aria-label={`Diminuir ${stanceLabel}`} onClick={() => onUpdateCharacter({ [overrideKey]: Math.max(0, pool - 1) })}>−</button>
               <button aria-label={`Aumentar ${stanceLabel}`} onClick={() => onUpdateCharacter({ [overrideKey]: pool + 1 })}>+</button>
               {(stance === "esquiva" ? customEsquiva : customBloqueio) != null &&

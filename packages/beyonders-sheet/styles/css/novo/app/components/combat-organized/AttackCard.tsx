@@ -202,20 +202,21 @@ export function AttackCard({
           setOpenAttack(isOpen ? null : atk.id);
         }}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             setOpenAttack(isOpen ? null : atk.id);
           }
         }}
-        className="p-3.5 flex flex-wrap items-center justify-between cursor-pointer hover:bg-zinc-800/30 transition-colors gap-2.5 sm:flex-nowrap sm:gap-3"
+        className="p-3.5 flex flex-wrap items-center justify-between cursor-pointer hover:bg-zinc-800/30 transition-colors gap-2.5 sm:gap-3"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-0 grow basis-40 items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-red-950/40 border border-red-900/40 flex items-center justify-center text-red-400 shrink-0">
             <Target className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-sm text-zinc-100 truncate">{atk.name}</span>
+              <span className="font-semibold text-sm text-zinc-100 wrap-anywhere">{atk.name}</span>
               {atk.inventoryItemId != null && (
                 <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-950/50 border border-emerald-800/50 text-emerald-300 font-medium">
                   Inventário
@@ -242,7 +243,7 @@ export function AttackCard({
           </div>
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 shrink-0 sm:flex-nowrap sm:gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -255,7 +256,7 @@ export function AttackCard({
             <Dice6 className="w-4 h-4" />
           </button>
           {mythicCost && <button type="button" disabled={rolling === atk.id}
-            className="rounded-lg border border-violet-700 px-2 py-1 text-xs text-violet-200"
+            className="order-last min-h-8 max-w-full whitespace-normal rounded-lg border border-violet-700 px-2 py-1 text-xs text-violet-200 sm:order-none"
             onClick={event => { event.stopPropagation(); rollAttack(atk, true); }}>
             Sincronia Mítica · {mythicCost}
           </button>}

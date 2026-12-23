@@ -6,7 +6,19 @@ import { Weapon } from "../../../../../../data/equipment";
 import { WeaponModalProps, AttackDraft, CINZEL_STYLE, ATTRIBUTES } from "./types";
 import { ALL_WEAPONS, weaponToAttack, cap } from "./utils";
 
+const weaponFieldClass =
+  "weapon-modal-input w-full! min-w-0! text-left! text-base! sm:text-sm! placeholder:text-zinc-400";
+
 export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponModalProps) {
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const id = React.useId();
+  React.useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel) return;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
+
   const [form, setForm] = useState<AttackDraft>({ ...initial });
   const [catalogSearch, setCatalogSearch] = useState("");
 
@@ -33,16 +45,19 @@ export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponMo
   };
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3"
+    <dialog
+      ref={dialog}
+      aria-labelledby={id}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-center justify-center bg-transparent p-3 text-zinc-100 open:flex backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-zinc-950 border border-zinc-800/60 rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
+        className="w-full max-w-md bg-zinc-950 border border-zinc-800/60 rounded-2xl overflow-hidden shadow-2xl max-h-full flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800/40">
-          <h3 className="text-sm font-semibold text-zinc-100" style={CINZEL_STYLE}>
+          <h3 id={id} className="text-sm font-semibold text-zinc-100" style={CINZEL_STYLE}>
             {!initial.id
               ? "Nova Arma"
               : initial.inventoryItemId != null
@@ -51,24 +66,26 @@ export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponMo
           </h3>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-lg bg-zinc-800/60 flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors"
+            aria-label="Fechar janela"
+            className="w-9 h-9 rounded-lg bg-zinc-800/60 flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="overflow-y-auto flex-1 px-5 py-4 space-y-3">
+        <div className="min-h-0 overflow-y-auto overscroll-contain flex-1 px-5 py-4 space-y-3">
           {isNew && (
             <div className="space-y-1">
-              <label className="text-[10px] uppercase tracking-wider text-zinc-500 flex items-center gap-1">
+              <label htmlFor={`${id}-catalog`} className="text-[10px] uppercase tracking-wider text-zinc-400 inline-flex! items-center gap-1">
                 <Search className="w-3 h-3" /> Buscar no Catálogo
               </label>
               <input
+                id={`${id}-catalog`}
                 type="text"
                 value={catalogSearch}
                 onChange={(e) => setCatalogSearch(e.target.value)}
-                placeholder="Digite o nome da arma..."
-                className="w-full bg-zinc-900 border border-zinc-700/50 rounded-xl px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-red-700/50"
+                placeholder="Nome da arma"
+                className={weaponFieldClass}
               />
               {catalogResults.length > 0 && (
                 <div className="rounded-xl border border-zinc-800/60 overflow-hidden">
@@ -98,22 +115,24 @@ export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponMo
             ["enhancements", "Aprimoramentos"],
           ] as const).map(([field, label]) => (
             <div key={field} className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{label}</label>
+              <label htmlFor={`${id}-${field}`} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">{label}</label>
               <input
+                id={`${id}-${field}`}
                 type="text"
                 value={form[field] ?? ""}
                 onChange={(e) => setField(field, e.target.value)}
-                className="w-full bg-zinc-900/90 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-red-600/80 transition-all font-sans"
+                className={weaponFieldClass}
               />
             </div>
           ))}
 
           <div className="space-y-1">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Perícia</label>
+            <label htmlFor={`${id}-skill`} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Perícia</label>
             <select
+              id={`${id}-skill`}
               value={form.skill ?? ""}
               onChange={(e) => setField("skill", e.target.value)}
-              className="w-full bg-zinc-900/90 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-600/80 transition-all font-sans cursor-pointer"
+              className={weaponFieldClass}
             >
               <option value="" style={{ background: '#121218' }}>Nenhuma</option>
               {skillsGerais.map((s) => (
@@ -124,13 +143,14 @@ export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponMo
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Atributo Principal</label>
+              <label htmlFor={`${id}-attribute`} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Atributo Principal</label>
               <select
+                id={`${id}-attribute`}
                 value={form.attribute}
                 onChange={(e) => setField("attribute", e.target.value)}
-                className="w-full bg-zinc-900/90 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-600/80 transition-all font-sans cursor-pointer"
+                className={weaponFieldClass}
               >
                 {ATTRIBUTES.map((attr) => (
                   <option key={attr} value={attr} style={{ background: '#121218' }}>
@@ -141,11 +161,12 @@ export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponMo
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Atributo Secundário</label>
+              <label htmlFor={`${id}-secondary`} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Atributo Secundário</label>
               <select
+                id={`${id}-secondary`}
                 value={form.secondaryAttribute ?? ""}
                 onChange={(e) => setField("secondaryAttribute", e.target.value)}
-                className="w-full bg-zinc-900/90 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-600/80 transition-all font-sans cursor-pointer"
+                className={weaponFieldClass}
               >
                 <option value="" style={{ background: '#121218' }}>Nenhum</option>
                 {ATTRIBUTES.map((attr) => (
@@ -157,11 +178,12 @@ export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponMo
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Qualidade / Raridade</label>
+              <label htmlFor={`${id}-quality`} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Qualidade / Raridade</label>
               <select
+                id={`${id}-quality`}
                 value={form.quality}
                 onChange={(e) => setField("quality", e.target.value as Attack["quality"])}
-                className="w-full bg-zinc-900/90 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-sm text-amber-300 font-semibold focus:outline-none focus:border-amber-500/80 transition-all font-sans cursor-pointer"
+                className={weaponFieldClass}
               >
                 <option value="Comum" style={{ background: '#121218' }}>Comum (1 Slot)</option>
                 <option value="Superior" style={{ background: '#121218' }}>Superior (+1) (1 Slot)</option>
@@ -172,35 +194,38 @@ export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponMo
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Bônus de Ataque</label>
+              <label htmlFor={`${id}-bonus`} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Bônus de Ataque</label>
               <input
+                id={`${id}-bonus`}
                 type="number"
                 value={form.bonusAttack}
                 onChange={(e) => setField("bonusAttack", Number(e.target.value))}
-                className="w-full bg-zinc-900/90 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-600/80 transition-all font-sans font-semibold"
+                className={weaponFieldClass}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Munição Atual</label>
+              <label htmlFor={`${id}-ammo`} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Munição Atual</label>
               <input
+                id={`${id}-ammo`}
                 type="number"
                 min={0}
                 value={form.ammo ?? 0}
                 onChange={(e) => setField("ammo", Math.max(0, Number(e.target.value)))}
-                className="w-full bg-zinc-900/90 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-500/80 transition-all font-sans"
+                className={weaponFieldClass}
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Munição Max (Pente)</label>
+              <label htmlFor={`${id}-max-ammo`} className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Munição Max (Pente)</label>
               <input
+                id={`${id}-max-ammo`}
                 type="number"
                 min={0}
                 value={form.maxAmmo ?? 0}
                 onChange={(e) => setField("maxAmmo", Math.max(0, Number(e.target.value)))}
                 placeholder="0 = Sem munição"
-                className="w-full bg-zinc-900/90 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-red-600/80 transition-all font-sans font-semibold"
+                className={weaponFieldClass}
               />
             </div>
           </div>
@@ -224,7 +249,7 @@ export function WeaponModal({ initial, skillsGerais, onSave, onClose }: WeaponMo
           </button>
         </div>
       </div>
-    </div>,
+    </dialog>,
     document.querySelector(".beyonders-sheet") ?? document.body,
   );
 }
