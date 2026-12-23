@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Swords } from "lucide-react";
 
-const ArsenalDialog = dynamic(() => import("./ArsenalDialog"));
+export const ArsenalDialog = dynamic(() => import("./ArsenalDialog"));
 
 export function Arsenal({
   characterId,

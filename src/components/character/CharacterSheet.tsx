@@ -1,9 +1,9 @@
 "use client";
-import { BeastShadow, BloodDrop, PortraitFrame, RiteMark, RollMark } from "../v5/NightMarks";
+import { DockMark, BeastShadow, BloodDrop, PortraitFrame, RiteMark, RollMark } from "../v5/NightMarks";
 import { SheetTabs, useSheetTab } from "./shared/SheetTabs";
 
 import { havenBenefits, readResidents } from "@/lib/v5/havenLedger";
-import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+import { ArsenalDialog, InventoryArsenal } from "@/components/compendium/Arsenal";
 import { HavenDrawing } from "./wizard/HavenBlueprint";
 import { havenPlans, resolveHavenPlan } from "@/lib/v5/havenPlans";
 import "./v5-hunger-sheet.css";
@@ -21,7 +21,10 @@ import {
   BookMarked,
   BookOpen,
   ChevronDown,
-  Dices,
+  Check,
+  FileText,
+  Network,
+  Swords,
   Droplet,
   Eye,
   Flame,
@@ -197,6 +200,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
   const [specLabel, setSpecLabel] = useState("");
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [weaponsOpen, setWeaponsOpen] = useState(false);
   const [pdf,openPdf] = useState(false);
   const [noir,printNoir] = useState(false);
   useEffect(()=>{
@@ -2034,72 +2038,67 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               ["Perícias", <>{attributes}{rightColumn}</>], ["Arsenal & Carga", equipment], ["Diário & Mestre", diary],
             ] },
           ]}
-          leftToolbar={
-            <button type="button" className="v5-btn-ghost" onClick={()=>router.push('/c/'+campaign.id+'/characters')}>
-              ← Fichas
-            </button>
-          }
-          statusBadge={
-            <>
-              <span className="v5-hunger-status" title="Nível atual de Fome">
-                <Droplet className="h-3.5 w-3.5 text-[#b81d30]" aria-hidden="true" />
-                Fome <b>{character.hunger}/5</b>
-              </span>
-              {canEdit && (
-                <button
-                  type="button"
-                  className="nb-save-pill"
-                  data-state={saveState}
-                  disabled={saveState !== "error"}
-                  onClick={() => void flushPending()}
-                >
-                  {saveState === "error" ? "Falha · repetir" : saveState === "saving" ? "Salvando…" : "✓ Salvo"}
-                </button>
-              )}
-            </>
-          }
-          toolbar={<>
-            {canEdit && user && (
-              <div className="nb-group">
-                <NightRituals pc={currentCharacter} uid={user.uid} />
-              </div>
-            )}
-            <div className="nb-group">
-              <button type="button" className="v5-btn-secondary" onClick={()=>setCompendium({open:true,mode:"powers"})}>Compêndio</button>
-              <Arsenal characterId={characterId} canEdit={canEdit} className="v5-btn-secondary" />
-              <button type="button" className="v5-btn-secondary" onClick={()=>router.push('/c/'+campaign.id+'/relations')}>Relações</button>
-            </div>
-            <div className="nb-group">
-              <button type="button" className="v5-btn-primary" onClick={canEdit?openGlobalDice:()=>requestDiceRoll({label:"Teste"})}>
-                <Dices className="h-3.5 w-3.5" aria-hidden="true" /> Dados
+          actions={{
+            back: <button type="button" className="nd-back" onClick={() => router.push('/c/'+campaign.id+'/characters')}>
+              <ArrowLeft size={16} aria-hidden="true" /> Fichas
+            </button>,
+            status: <>
+              <span className="nd-hunger"><Droplet size={15} aria-hidden="true" />Fome {character.hunger}/5</span>
+              {canEdit && (saveState === "error" ? (
+                <button type="button" className="nd-retry" onClick={() => void flushPending()}>Falha · repetir</button>
+              ) : (
+                <span role="status" className="nd-save" data-state={saveState}>
+                  {saveState === "saving" ? "Salvando…" : <><Check size={13} aria-hidden="true" /> Salvo</>}
+                </span>
+              ))}
+            </>,
+            rituals: canEdit && user && <NightRituals pc={currentCharacter} uid={user.uid} />,
+            dice: <button type="button" className="nd-dice"
+              onClick={canEdit ? openGlobalDice : () => requestDiceRoll({ label: "Teste" })}>
+              <DockMark name="dice" /> Dados
+            </button>,
+            compendium: <button type="button" className="nd-book"
+              onClick={() => setCompendium({ open: true, mode: "powers" })}>
+              <DockMark name="book" /> Compêndio
+            </button>,
+            edit: canEdit && <button type="button" className="nd-edit" aria-pressed={profileEditorOpen}
+              onClick={() => setProfileEditorOpen(!profileEditorOpen)}>
+              <DockMark name="edit" />{profileEditorOpen ? "Concluir" : "Editar"}
+            </button>,
+            options: <>
+              <button type="button" onClick={() => setWeaponsOpen(true)}>
+                <Swords size={16} aria-hidden="true" /> Armas e equipamentos
               </button>
-            </div>
-            <div className="nb-group">
-              {canEdit && (
-                <button type="button" className="v5-btn-secondary" aria-pressed={profileEditorOpen} onClick={()=>setProfileEditorOpen(!profileEditorOpen)}>
-                  {profileEditorOpen ? "Concluir" : "Editar"}
-                </button>
-              )}
-              <button type="button" className="v5-btn-secondary" onClick={()=>openPdf(true)}>PDF</button>
-              <button type="button" className="v5-street-toggle" aria-pressed={beastEffects} onClick={toggleBeastEffects}>Rua Viva</button>
-            </div>
-            {pdf && (
-              <VampModal
-                title="Exportar dossiê"
-                subtitle="Escolha o acabamento para impressão ou salvamento em PDF"
-                variant="dossie"
-                size="sm"
-                close={()=>openPdf(false)}
-              >
-                <div className="nb-ritual">
-                  <button type="button" className="v5-btn-primary w-full" onClick={()=>printSheet(true)}>Dossiê Noir (35mm)</button>
-                  <button type="button" className="v5-btn-secondary w-full" onClick={()=>printSheet(false)}>Xerox P&B · Econômico</button>
-                  <p className="text-xs text-[var(--v5-paper-muted)]">Escolha &ldquo;Salvar como PDF&rdquo; na janela de impressão. Notas privadas ficam fora do arquivo.</p>
-                </div>
-              </VampModal>
-            )}
-          </>}
+              <button type="button" onClick={() => router.push('/c/'+campaign.id+'/relations')}>
+                <Network size={16} aria-hidden="true" /> Relações
+              </button>
+              <button type="button" onClick={() => openPdf(true)}>
+                <FileText size={16} aria-hidden="true" /> Exportar PDF
+              </button>
+              <button type="button" data-stay aria-pressed={beastEffects} onClick={toggleBeastEffects}>
+                <Eye size={16} aria-hidden="true" /> Rua Viva
+                <span aria-hidden="true">{beastEffects ? "Ativa" : "Desligada"}</span>
+              </button>
+            </>,
+          }}
         /></TrackerArtwork.Provider>
+        {weaponsOpen && <ArsenalDialog characterId={characterId} canEdit={canEdit}
+          initialTab="compendio" close={() => setWeaponsOpen(false)} />}
+        {pdf && (
+          <VampModal
+            title="Exportar dossiê"
+            subtitle="Escolha o acabamento para impressão ou salvamento em PDF"
+            variant="dossie"
+            size="sm"
+            close={()=>openPdf(false)}
+          >
+            <div className="nb-ritual">
+              <button type="button" className="v5-btn-primary w-full" onClick={()=>printSheet(true)}>Dossiê Noir (35mm)</button>
+              <button type="button" className="v5-btn-secondary w-full" onClick={()=>printSheet(false)}>Xerox P&B · Econômico</button>
+              <p className="text-xs text-[var(--v5-paper-muted)]">Escolha &ldquo;Salvar como PDF&rdquo; na janela de impressão. Notas privadas ficam fora do arquivo.</p>
+            </div>
+          </VampModal>
+        )}
       </div>
 
       {/* Clean 2-Page A4 Print View (Never includes Master Secrets) */}

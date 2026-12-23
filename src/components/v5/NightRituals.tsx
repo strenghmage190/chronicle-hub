@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { DockMark } from "./NightMarks";
 import { VampModal } from "../character/wizard/V5Poster";
 import { huntingPool, resonance } from "@/lib/v5/nightRituals";
 import { getV5RemorsePool } from "@/lib/v5/rules";
@@ -120,13 +121,12 @@ export function NightRituals({ pc, uid }: { pc: CharacterData; uid: string }) {
   }
   return (
     <>
-      {["Despertar", "Caçar", "Remorso"].map((name) => (
+      {(["Despertar", "Caçar", "Remorso"] as const).map((name) => name === "Remorso" && disabled ? null : (
         <button
           type="button"
           key={name}
-          className={name === "Caçar" ? "v5-btn-risk" : "v5-btn-secondary"}
-          disabled={busy || (name === "Remorso" && disabled)}
-          data-stained={(name === "Remorso" && !disabled) || undefined}
+          className="nd-action" data-ritual={name}
+          disabled={busy}
           onClick={() => {
             open(name);
             fail("");
@@ -137,7 +137,7 @@ export function NightRituals({ pc, uid }: { pc: CharacterData; uid: string }) {
             setPool(hunt.pool);
           }}
         >
-          {name}
+          <DockMark name={name} />{name}
         </button>
       ))}
       {ritual && (

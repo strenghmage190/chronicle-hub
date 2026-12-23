@@ -116,22 +116,6 @@
     gap: 8px;
     padding-bottom: 0;
   }
-  .night-board[data-compact="true"] .nb-topbar {
-    position: relative;
-    grid-row: 2;
-    min-height: 46px;
-    padding: 4px;
-    margin: 0;
-    gap: 4px;
-    box-shadow: none;
-  }
-  .night-board[data-compact="true"] .nb-topbar :is(.nb-group,.nb-topbar-right,.nb-topbar-left) { gap: 3px; padding-inline-end: 3px; }
-  .night-board[data-compact="true"] .nb-topbar button {
-    font-size: 11px;
-    letter-spacing: normal;
-    padding-inline: 6px;
-    min-height: 32px;
-  }
   .nv-grid { grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr) minmax(0,1.15fr); }
   .nv-column { display: flex; flex-direction: column; }
   .nv-column > :is(h2,nav) { flex: none; }
@@ -154,7 +138,6 @@
   .nv-skills .v5-skill-row { padding-block: 0; }
 }
 @media screen and (max-width:1179px) {
-  .night-board[data-compact="true"] .nb-topbar { position: static; }
   .nv-page .chronicle-scroll { overflow: visible; }
   .nv-grid { padding-bottom: 90px; }
 }
@@ -245,13 +228,6 @@
   background: linear-gradient(105deg,transparent 25%,#b51c37 52%,#ffe1a688 53%,transparent 54%);
   transform: translateX(-100%);
 }
-.v5-hunger-sheet .night-board .v5-street-toggle[aria-pressed="true"] { border-color: #896337; }
-.v5-hunger-sheet .night-board .v5-street-toggle[aria-pressed="true"]::before {
-  background: var(--nv-brass);
-  box-shadow: none;
-  border-radius: 0;
-  rotate: 45deg;
-}
 .v5-hunger-sheet .night-board [aria-label="Medidor de Fome"] button {
   box-shadow: none;
   border: 0;
@@ -307,13 +283,6 @@
 .v5-skill-row:is(:hover,:focus-within) .nv-roll span { opacity: 1; }
 .v5-skill-row:is(:hover,:focus-within)::before { transform: scaleY(1); }
 .nv-attributes [role="group"] button { box-shadow: none; }
-.v5-hunger-sheet .night-board .nv-tools { display: none; }
-@media (max-width:1179px) {
-  .v5-hunger-sheet .night-board .nv-tools { display: inline-flex; }
-  .night-board[data-compact="true"] .nb-topbar-right[data-open="false"] { display: none; }
-  .night-board[data-compact="true"] .nb-topbar-left { width: 100%; justify-content: space-between; }
-  .night-board[data-compact="true"] .nb-topbar-left > * { font-size: 11px; padding-inline: 5px; }
-}
 @media (pointer: coarse) {
   .nv-roll span { opacity: 1; }
 }
@@ -329,8 +298,7 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   .v5-hunger-sheet .night-board .nv-grid { animation: nv-arrival .4s var(--nv-ink); }
   .nv-index i { transition: transform 240ms var(--nv-ink); }
-  .nv-column details[open] > :not(summary),
-  .nb-topbar-right[data-open="true"] {
+  .nv-column details[open] > :not(summary) {
     animation: nv-page 240ms var(--nv-ink);
   }
   .nv-frame path { stroke-dasharray: 100; animation: nv-draw 650ms var(--nv-ink); }
@@ -355,7 +323,7 @@
     animation: nv-flame .38s steps(5);
   }
   .nv-surge:enabled:is(:hover,:focus-visible,:active) span::after { animation: nv-wave .47s var(--nv-ink); }
-  .night-board .nv-item, .night-board .nb-save-pill[data-state="saved"] { animation: nv-stamp .21s var(--nv-seal); }
+  .night-board .nv-item { animation: nv-stamp .21s var(--nv-seal); }
   .v5-hunger-sheet .v5-modal[open]:not([data-closing]) { animation: nv-cut .22s cubic-bezier(.22,1,.36,1); }
 }
 .v5-hunger-sheet .night-board .bw-pulse, .v5-hunger-sheet .night-board .bw-card[data-placeholder="true"] strong::before {
@@ -391,7 +359,6 @@
 
 /* A wide viewport can still contain a narrow sheet beside the campaign menu. */
 .night-board[data-compact="true"] { container: night / inline-size; }
-.night-board .nv-mode { display: none; }
 .night-board .nv-identity .nv-edit { padding: 0; }
 .nv-page .nb-quick-rolls b { color: var(--nv-brass); font-size: 14px; }
 .nv-page .nb-quick-rolls b::before { content: " · "; }
@@ -419,42 +386,14 @@
   .nv-identity .v5-meta-pill { font-size: 10px; padding-inline: 4px; }
 }
 @media (min-width:1180px) and (pointer:fine) {
-  .night-board[data-compact="true"] .nb-topbar { padding-block: 2px; }
-  .night-board[data-compact="true"] .nb-topbar button { min-height: 33px; padding-block: 4px; }
   .nv-fixed .v5-meta-pill { min-height: 19px; }
   .nv-identity .v5-disclosure > summary, .nv-page .v5-disclosure > summary { min-height: 37px; }
-  @container night (max-width: 1190px) {
-    .night-board[data-compact="true"] .nb-topbar .nb-segment { display: none; }
-    .night-board[data-compact="true"] .nb-topbar .nv-mode {
-      display: block;
-      min-height: 33px;
-      width: 82px;
-      font-size: 11px;
-      padding-inline: 4px;
-    }
-    .night-board[data-compact="true"] .nb-topbar button { padding-inline: 4px; }
-  }
-}
-
-@media (min-width:1180px) and (pointer:fine) {
-  @container night (max-width: 990px) {
-    .night-board[data-compact="true"] .nb-topbar :is(.nb-group,.nb-topbar-right,.nb-topbar-left) {
-      gap: 2px;
-      padding-inline-end: 0;
-    }
-    .night-board[data-compact="true"] .nb-topbar :is(button,.v5-hunger-status) {
-      gap: 2px;
-      padding-inline: 3px;
-      font-size: 10px;
-    }
-    .night-board[data-compact="true"] .nb-topbar .nv-mode { width: 74px; }
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .night-board :is(.nv-rites,.nb-quick-rolls,.nb-topbar,.nv-index) button:enabled {
+  .night-board :is(.nv-rites,.nb-quick-rolls,.nv-index) button:enabled {
     transition: translate 140ms var(--nv-ink), scale 170ms var(--nv-seal), color 150ms, border-color 160ms, background-color 160ms;
   }
-  .night-board :is(.nv-rites,.nb-quick-rolls,.nb-topbar,.nv-index) button:enabled:active {
+  .night-board :is(.nv-rites,.nb-quick-rolls,.nv-index) button:enabled:active {
     scale: .955;
     transition-duration: 65ms;
   }

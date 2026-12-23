@@ -8,20 +8,17 @@ import "@fontsource/special-elite/latin-400.css";
 import "./night-board.css";
 import { NightColumns, type NightColumn } from "./NightColumns";
 import "./night-columns.css";
+import { NightDock, type DockActions } from "./NightDock";
 
 export function NightBoard({
   id,
-  leftToolbar,
-  statusBadge,
-  toolbar,
+  actions,
   editing,
   columns,
   blocks,
 }: {
   id: string;
-  leftToolbar?: ReactNode;
-  statusBadge?: ReactNode;
-  toolbar: ReactNode;
+  actions: DockActions;
   editing: boolean;
   columns: NightColumn[];
   blocks: ReactNode[];
@@ -30,7 +27,6 @@ export function NightBoard({
   const [layout, update] = useState(() => readLayout(null));
   const [active, select] = useState(0);
 
-  const [toolsOpen, setToolsOpen] = useState(false);
   const [failed, fail] = useState(false);
   const tabs = layout.tabs === true;
   const compact = layout.tabs === undefined;
@@ -61,7 +57,7 @@ export function NightBoard({
         e.repeat ||
         e.isComposing ||
         e.defaultPrevented ||
-        document.querySelector("dialog[open],[role=dialog]") ||
+        document.querySelector("dialog[open],[role=dialog],.nd-panel") ||
         (e.target instanceof HTMLElement &&
           (e.target.isContentEditable || e.target.matches("input,select,textarea")))
       )
@@ -73,40 +69,7 @@ export function NightBoard({
   });
   return (
     <div className="night-board" data-compact={compact}>
-      <header className="nb-topbar no-print">
-        <div className="nb-topbar-left">
-          {leftToolbar}
-          {statusBadge}
-          {compact && <button type="button" className="nv-tools v5-btn-secondary"
-            aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}>Ações</button>}
-        </div>
-        <div className="nb-topbar-right" data-open={toolsOpen}>
-          {toolbar}
-          <div className="nb-group">
-            {compact && <select className="nv-mode input-dark" aria-label="Modo de visualização"
-              value="columns" onChange={event => save({ ...layout, tabs: event.target.value === "tabs" })}>
-              <option value="columns">Colunas</option>
-              <option value="board">Mural</option>
-              <option value="tabs">Abas</option>
-            </select>}
-            <div className="nb-segment" role="group" aria-label="Modo de visualização">
-              <button type="button" aria-pressed={compact} onClick={() => save({ ...layout, tabs: undefined })}>
-                Colunas
-              </button>
-              <button type="button" aria-pressed={layout.tabs === false} onClick={() => save({ ...layout, tabs: false })}>
-                Mural
-              </button>
-              <button type="button" aria-pressed={tabs} onClick={() => save({ ...layout, tabs: true })}>
-                Abas
-              </button>
-            </div>
-            {!compact && <button type="button" className="v5-btn-ghost" onClick={() => save(readLayout(null))}>
-              Resetar
-            </button>}
-          </div>
-          {failed && <small className="text-[11px] text-[var(--v5-paper-muted)]">Layout temporário</small>}
-        </div>
-      </header>
+      <NightDock actions={actions} layout={layout} save={save} failed={failed} />
       {tabs && (
         <nav className="nb-tabs no-print" aria-label="Blocos da ficha">
           {titles.map((title, i) => (

@@ -57,3 +57,23 @@ export function BeastShadow() {
     </svg>
   );
 }
+
+const dockPaths = {
+  Despertar: "M16 3a10 10 0 1 0 5 13A9 9 0 0 1 16 3ZM18 5v6m-3-3h6",
+  Caçar: "M2 5Q12 1 22 5L20 10Q18 16 18 21L14 9H10L6 21Q6 15 4 10ZM4 10 10 9M14 9 20 10",
+  Remorso: "M12 14C0 0 24 0 12 14ZM12 13V22M5 14H19",
+  dice: "M12 1 22 9 20 16 12 23 4 16 2 9ZM12 1 6 13 12 16 18 13ZM2 9 6 13 4 16M22 9 18 13 20 16M12 16V23",
+  book: "M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20M5 9 9 10M5 12 9 13M15 10 19 9M15 13 19 12",
+  edit: "M3 21 16 8M6 18Q4 9 21 3L19 10 13 12 17 13Q13 18 6 18ZM10 21H21",
+  more: "M1 12 4 9 7 12 4 15ZM9 12 12 9 15 12 12 15ZM17 12 20 9 23 12 20 15Z",
+};
+
+export function DockMark({ name }: { name: keyof typeof dockPaths }) {
+  return (
+    <svg className="nd-mark" data-mark={name} width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"
+      fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
+      <path d={dockPaths[name]} />
+      {name === "Despertar" && <circle cx="12" cy="12" r="7" fill="#160d10" stroke="none" />}
+    </svg>
+  );
+}
