@@ -135,5 +135,5 @@
 .search kbd { white-space: nowrap; font-size: .72rem; border: 1px solid var(--border-strong); padding: .1rem .3rem; border-radius: .2rem; }
 .body { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
 .footer { flex: none; padding-bottom: env(safe-area-inset-bottom); background: var(--bg-surface); }
-@media (pointer: coarse) { .search kbd { display: none; } }
+@media (pointer: coarse), (max-width: 480px) { .search kbd { display: none; } }
 @media print { .panel[open] { display: none; } .panel::backdrop { background: transparent; } }

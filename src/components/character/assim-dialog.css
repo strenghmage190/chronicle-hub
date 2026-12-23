@@ -183,7 +183,8 @@
   :is(.assim-sheet,.ar-dock) .af-window .af-evolve [aria-live] { padding: 0 0 .7rem; border-top: 0; }
   :is(.assim-sheet,.ar-dock) .af-window-body .ag-editor .af-primary { margin-bottom: .4rem; }
   :is(.assim-sheet,.ar-dock) .af-window-body > label input { margin-top: .5rem; }
-  .assim-sheet dialog .af-catalog-tabs > div:first-child button { flex: 1 1 8rem; }
+  .assim-sheet dialog .af-catalog-tabs > div:first-child { flex-wrap: wrap; }
+  .assim-sheet dialog .af-catalog-tabs > div:first-child button { flex: 1 1 11rem; }
 
   :is(.assim-sheet,.ar-dock) dialog.af-window .ag-editor .ag-list button { text-align: left; }
   :is(.assim-sheet,.ar-dock) :is(button,summary,select,input,textarea):focus-visible,
@@ -241,7 +242,6 @@
       overflow-y: auto;
       padding: .65rem;
     }
-    .assim-sheet dialog[data-system="assimilacao"] .af-catalog-tabs > div:first-child { flex-wrap: wrap; }
     .assim-sheet dialog[data-system="assimilacao"] .af-catalog-tabs button { min-width: min(100%,8rem); }
     .assim-sheet :is(.af-board, .sheet-cockpit > header, .assim-anatomy-frame) button:not([role="switch"]) {
       min-height: 44px;
