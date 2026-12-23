@@ -354,15 +354,16 @@ export function HumanityBar({
           {/* ── Pontos de Vontade ── */}
           <div className="space-y-1">
             {/* Pips row */}
-            <div className="flex items-center gap-0.5">
+            <div className="-mx-1 grid grid-cols-10">
               {Array.from({ length: wp.max }).map((_, i) => (
                 <button
                   key={i}
                   onClick={() => handleSetWillpower(i < willpower ? i : i + 1)}
-                  className={`w-2.5 h-2.5 rounded-sm transition-all hover:scale-125 hover:ring-1 hover:ring-orange-400/60 ${
+                  aria-pressed={i < willpower}
+                  className={`h-8 min-w-0 rounded-md px-1 py-2 bg-clip-content transition-colors hover:ring-1 hover:ring-orange-400/60 ${
                     i < willpower
-                      ? "bg-orange-500 shadow-sm shadow-orange-500/40"
-                      : "bg-zinc-800 border border-zinc-700"
+                      ? "bg-orange-500"
+                      : "bg-zinc-700"
                   }`}
                   title={i < willpower ? `Gastar — definir Vontade: ${i}` : `Recuperar — definir Vontade: ${i + 1}`}
                 />
@@ -389,7 +390,7 @@ export function HumanityBar({
                 </span>
                 <button
                   onClick={() => setWillActionsOpen(!willActionsOpen)}
-                  className="w-5 h-5 rounded-md bg-zinc-800 hover:bg-orange-950/40 flex items-center justify-center border border-zinc-700 hover:border-orange-700/40 transition-colors"
+                  className="size-7 rounded-md bg-zinc-800 hover:bg-orange-950/40 flex items-center justify-center border border-zinc-700 hover:border-orange-700/40 transition-colors"
                   title="Ver usos de Vontade"
                 >
                   <ChevronDown className={`w-3 h-3 text-zinc-500 transition-transform duration-200 ${willActionsOpen ? 'rotate-180' : ''}`} />
