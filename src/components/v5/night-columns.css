@@ -342,7 +342,7 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   .v5-hunger-sheet .night-board .nv-grid { animation: nv-arrival .4s var(--nv-ink); }
   .nv-index i { transition: transform 240ms var(--nv-ink); }
-  .nv-page:not([hidden]), .nv-column details[open] > :not(summary),
+  .nv-column details[open] > :not(summary),
   .nb-topbar-right[data-open="true"] {
     animation: nv-page 240ms var(--nv-ink);
   }
@@ -356,8 +356,8 @@
   }
   .v5-skill-row:is(:hover,:focus-within) .nv-roll svg { transform: rotate(30deg); }
   .nv-roll [data-rolled="true"] { animation: nv-roll .29s var(--nv-ink); }
-  .v5-hunger-sheet .night-board :is(.v5-btn-secondary,.btn-ghost-glass,.v5-btn-risk,.nb-quick-rolls button):enabled:is(:hover,:focus-visible)::before,
-  .v5-hunger-sheet .night-board :is(.v5-btn-secondary,.btn-ghost-glass,.v5-btn-risk,.nb-quick-rolls button):enabled:is(:hover,:focus-visible)::after {
+  .v5-hunger-sheet .night-board :is(.v5-btn-secondary,.btn-ghost-glass,.v5-btn-risk,.nb-quick-rolls button):not(.nv-rites button):enabled:is(:hover,:focus-visible)::before,
+  .v5-hunger-sheet .night-board :is(.v5-btn-secondary,.btn-ghost-glass,.v5-btn-risk,.nb-quick-rolls button):not(.nv-rites button):enabled:is(:hover,:focus-visible)::after {
     animation: nv-engrave .36s var(--nv-ink);
     opacity: 1;
   }
@@ -372,7 +372,7 @@
   .night-board .vtm-hum-gold svg :is(circle,path) { stroke-dasharray: 24; animation: nv-gold .35s ease-out; }
   .night-board .vtm-hum-box:not(.vtm-hum-gold) svg { animation: nv-extinguish .3s ease-out; }
   .night-board .vtm-tracker-box[data-state="empty"] svg { animation: nv-heal .26s ease-out; }
-  .night-board .vtm-tracker-box[data-state="aggravated"] svg { animation: nv-cut .21s var(--nv-ink); }
+  .night-board .vtm-tracker-box[data-state="aggravated"] svg { animation: nv-stamp .21s var(--nv-seal); }
   .v5-hunger-sheet .v5-modal[open]:not([data-closing]) { animation: nv-cut .22s cubic-bezier(.22,1,.36,1); }
 }
 .v5-hunger-sheet .night-board .bw-pulse, .v5-hunger-sheet .night-board .bw-card[data-placeholder="true"] strong::before {
@@ -429,9 +429,10 @@
   .nv-page .nb-quick-rolls b::before { content: none; }
   .nv-page .nb-quick-rolls button { font-size: 10px; }
   .nv-grid .nv-fixed .nv-rites button { font-size: 11px; }
-  .nv-grid .nv-fixed .nv-rites svg { width: 16px; }
+  .nv-grid .nv-fixed .nv-rites svg { width: 20px; height: 20px; }
   .nv-identity .nv-surge-badge { display: none; }
   .nv-identity h1 { font-size: 16px; line-height: 1.12; }
+  .nv-identity .nv-name { min-width: 0; }
   .nv-index button { font-size: 11px; }
   .nv-page .nv-skills .v5-chip { padding-inline: 6px; font-size: 11px; }
 }
@@ -572,9 +573,108 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .nv-attributes [role="group"] button::after { transition: scale 190ms var(--nv-seal); }
-  .nv-page:not([hidden]) { animation-name: nv-ink-turn; }
+  .nv-page:not([hidden]) { animation: nv-ink-turn 210ms var(--nv-ink); }
 }
 @keyframes nv-ink-turn {
   from { opacity: .22; clip-path: polygon(0 0,100% 0,100% 12%,74% 15%,35% 8%,0 19%); }
   to { opacity: 1; clip-path: polygon(0 0,100% 0,100% 100%,74% 100%,35% 100%,0 100%); }
+}
+
+/* Blood rites have their own press plates and a liquid inner edge. */
+.night-board .nv-rites {
+  --cut: 8px;
+  --plate: polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+}
+.v5-hunger-sheet .night-board .nv-rites button {
+  --metal: #ba8760;
+  --enamel: #57101d;
+  overflow: hidden;
+  clip-path: var(--plate);
+  background: linear-gradient(125deg,var(--metal),#41262a 51%,var(--metal));
+  box-shadow: none;
+  border: 0;
+  font-weight: 650;
+  min-height: 46px;
+  color: #fff0d5;
+}
+.v5-hunger-sheet .night-board .nv-rites button:has([data-rite="mend"]) {
+  --plate: polygon(7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%,0 50%);
+  --enamel: #38202b;
+  --metal: #cda986;
+}
+.v5-hunger-sheet .night-board .nv-rites button:has([data-rite="rouse"]) {
+  --plate: polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
+  --enamel: #6d1a18;
+  --metal: #d26c49;
+}
+.v5-hunger-sheet .night-board .nv-rites button::before,
+.v5-hunger-sheet .night-board .nv-rites button::after {
+  inset: 1px;
+  z-index: -1;
+  opacity: 1;
+  rotate: none;
+  clip-path: var(--plate);
+  background: linear-gradient(150deg,var(--enamel),#180f13 78%);
+  animation: none;
+}
+.v5-hunger-sheet .night-board .nv-rites button::after {
+  background: linear-gradient(to top,#751326,#b72a3d 94%,#f4c98b 95%);
+  transform-origin: bottom;
+  transform: scaleY(.05);
+}
+.v5-hunger-sheet .night-board .nv-rites button:enabled:is(:hover,:focus-visible,:active)::after {
+  transform: scaleY(1);
+}
+.v5-hunger-sheet .night-board .nv-rites button[aria-pressed="true"]::after { transform: scaleY(.82); }
+.v5-hunger-sheet .night-board .nv-rites button:disabled { opacity: .68; }
+.night-board .nv-rites [data-rite] { width: 22px; height: 22px; color: #ffd1a5; }
+.night-board .nv-power-edit button { padding-block: 4px; min-height: 30px; font-size: 12px; }
+.nv-power-edit + [aria-label="Árvore de Sangue"] { margin-top: 5px; }
+.nv-identity > section > [aria-hidden="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg,transparent 32%,#eb995955 44%,#ffe8ad66 48%,transparent 56%);
+  transform: translateX(-100%);
+}
+.nv-beast {
+  position: absolute;
+  top: 24%;
+  left: 0;
+  width: clamp(50px,7vw,112px);
+  color: #140207;
+  opacity: .32;
+}
+.nv-beast + .nv-beast { left: auto; right: 0; transform: scaleX(-1); }
+@media (prefers-reduced-motion:no-preference) {
+  .v5-hunger-sheet .night-board .nv-rites button::after { transition: transform .21s var(--nv-ink); }
+  .nv-identity > section:has(.v5-polaroid:hover,.nv-edit:focus-visible) > [aria-hidden="true"]::after {
+    animation: nv-wave .58s var(--nv-ink);
+  }
+  .night-board .vtm-hum-box { position: relative; }
+  .night-board .vtm-hum-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #ffcd86;
+    clip-path: polygon(64% 0,42% 40%,66% 53%,31% 100%,50% 56%,30% 44%);
+    opacity: 0;
+    transition: opacity .32s .12s ease-out;
+  }
+  .night-board .vtm-hum-gold::after {
+    opacity: 1;
+    clip-path: inset(100%);
+    transition: none;
+  }
+  .v5-hunger-sheet .night-board .vtm-box-aggravated svg path:nth-last-child(-n+2) {
+    stroke-dasharray: 20;
+    animation: nv-wound 125ms ease-out backwards;
+  }
+  .v5-hunger-sheet .night-board .vtm-box-aggravated svg path:last-child {
+    animation-delay: 90ms;
+  }
+  @keyframes nv-wound { from { stroke-dashoffset: 20; } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nv-beast { display: none; }
 }

@@ -18,6 +18,7 @@ function Vessels({ name }: {name: string}) {
   const thick = name === "Fortitude" || name === "Potência";
   return <svg viewBox="0 0 68 42" preserveAspectRatio="none" aria-hidden="true" className={styles.vessels}>
     <path d="M0 0C2 24 13 30 32 25S51 16 68 21" strokeWidth={thick ? 5 : 2.5} strokeDasharray={name==="Ofuscação" ? "9 3 2 4" : undefined}/>
+    <path strokeWidth=".9" d="M4 14Q12 19 15 14T28 6M16 15L19 4M38 23Q45 17 46 12T58 3M47 10L57 8M48 20Q55 26 57 33L67 38M57 32L64 29M24 26Q31 38 44 37"/>
     {name==="Auspícios" ? <path d="M20 26Q35 7 53 21Q36 38 20 26Zm14-4a3 3 0 1 0 6-1a3 3 0 1 0-6 1"/> :
       <path d={thick ? "M10 20q5 15 25 12m-6-9 4 6m2-8 4 6m2-9 4 6" : "M12 22q8-2 14-12m-7 11 10-3m11 6q10 1 15 10"}/>}
   </svg>;

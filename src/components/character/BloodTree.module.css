@@ -1,15 +1,15 @@
-.tree {--vein:#b81d30;--paper:#eae2d3;min-width:0;padding:clamp(.75rem,1.6vw,1.15rem);color:#eae2d3;background:radial-gradient(ellipse at 12% 8%,rgba(122,18,32,0.22),transparent 48%),#0b080d;border:1px solid rgb(214 203 184 / 18%);border-radius:2px;}
+.tree {--vein:#b81d30;--paper:#eae2d3;min-width:0;padding:.65rem;color:#eae2d3;background:radial-gradient(ellipse at 12% 8%,rgba(122,18,32,0.22),transparent 48%),#0b080d;border:1px solid rgb(214 203 184 / 18%);border-radius:2px;}
 .heading,.heading>div,.branch h4,.study>strong,.inspector button,.heading button {display:flex;align-items:center;gap:.55rem;}
 .heading {flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid rgba(212,169,98,0.28);padding-bottom:.5rem;}
 .heading h3,.branch h4,.inspector h4 {font-family:var(--font-display);color:var(--paper);}
-.heading h3 {font-size:clamp(1.2rem,1.8vw,1.55rem);}
+.heading h3 {font-size:1.16rem;}
 .heading>div {flex-wrap:wrap;}
 .tree button,.study summary {min-height:38px;cursor:pointer;}
 .heading button,.study button {padding:.3rem .65rem;color:#d6cbb8;font-size:.82rem;border-radius:2px;}
 .heading button:last-child,.study button[aria-pressed=true] {border-bottom:2px solid #d4a962;color:#f6efe4;}
 .tree button:disabled {opacity:.55;cursor:default;}
 .tree :is(button,summary):focus-visible {outline:2px solid #d4a962;outline-offset:2px;}
-.layout {display:grid;gap:.85rem;align-items:start;margin-top:.55rem;}
+.layout {display:grid;gap:.65rem;align-items:start;margin-top:.25rem;}
 .layout[data-wide=true] {grid-template-columns:minmax(195px,.92fr) minmax(230px,1.08fr);}
 .anatomy {--trunk:clamp(18px,4vw,38px);min-width:0;max-height:clamp(300px,50vh,460px);overflow-y:auto;padding:0 .45rem .6rem 0;}
 .heart {width:calc(var(--trunk)*2);height:74px;display:grid;place-items:end center;}
@@ -45,6 +45,8 @@
   .branch[data-lit="true"] { border-inline-start-color: #dc143c; }
   .branch[data-lit="true"] .vessels { stroke: #ef4444; filter: drop-shadow(0 0 6px rgba(220, 20, 60, 0.6)); }
   .branch[data-expanded="true"] .vessels path:first-child { animation: perfusion .65s ease-out; }
+  .branch[data-expanded="true"] .vessels path:nth-child(2) { animation: capillaries .48s .1s ease-out backwards; }
+  @keyframes capillaries { from { stroke-dasharray: 0 40; opacity: 0; } to { stroke-dasharray: 40 40; opacity: 1; } }
   .branch[data-expanded="true"] small { animation: gem .28s ease-out; }
   .tree:is([data-hunger="4"],[data-hunger="5"]) .branch[data-expanded="true"] .vessels path:first-child {
     stroke-dasharray: 8 6;
@@ -63,13 +65,13 @@
   @keyframes vein-flow { to { stroke-dashoffset: -28; } }
   @keyframes perfusion{from{stroke:#f4aca1;stroke-dasharray:1 100;}to{stroke:var(--vein);stroke-dasharray:100 0;}}
 }
-.heart {position:relative;display:block;}
+.heart {position:relative;display:block;height:56px;}
 .heart::after {content:"";position:absolute;left:var(--trunk);bottom:0;height:18px;border-left:2px solid var(--vein);}
-.heart svg {position:absolute;left:calc(var(--trunk) - 32px);bottom:8px;width:64px;height:68px;max-width:none;}
+.heart svg {position:absolute;left:calc(var(--trunk) - 24px);bottom:4px;width:48px;height:52px;max-width:none;}
 
 .heartCentered {margin-inline:auto;width:72px;height:74px;}
 .heartCentered::after {display:none;}
-.heartCentered svg {left:50%;transform:translateX(-50%);bottom:0;}
+.heartCentered svg {width:64px;height:68px;left:50%;transform:translateX(-50%);bottom:0;}
 .emptyState {display:grid;justify-items:center;gap:.75rem;padding:1.5rem 1rem;text-align:center;}
 .emptyState p {max-width:34ch;font-size:.85rem;color:#b8b0a6;line-height:1.45;}
 .emptyActions {display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;}

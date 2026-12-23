@@ -46,3 +46,14 @@ export function PortraitFrame() {
     <path pathLength="100" d="M12 1H60L71 12V60L60 71H12L1 60V12Z" />
   </svg>;
 }
+
+export function BeastShadow() {
+  return (
+    <svg className="nv-beast" aria-hidden="true" viewBox="0 0 120 210" fill="currentColor">
+      <path d="M0 0Q12 26 32 32L20 9Q50 29 59 53L96 71 79 73 109 88 81 86Q78 97 98 105L118 117 108 132 87 137 78 155 76 138 58 135Q51 143 70 155L96 153Q88 170 62 168L42 164 53 184 29 169 32 210 0 188Z"/>
+      <path fill="#b71a2c" d="M31 71Q60 79 72 92L53 89Z"/>
+      <path fill="#f6bb86" d="M52 82 62 87 57 87Z"/>
+      <path fill="none" stroke="#8c1425" strokeWidth="1.5" d="M10 47 39 60 28 45 57 63M0 80 30 90 18 90 47 110M4 143 34 160 25 143"/>
+    </svg>
+  );
+}

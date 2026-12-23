@@ -1,5 +1,5 @@
 "use client";
-import { BloodDrop, PortraitFrame, RiteMark, RollMark } from "../v5/NightMarks";
+import { BeastShadow, BloodDrop, PortraitFrame, RiteMark, RollMark } from "../v5/NightMarks";
 import { SheetTabs, useSheetTab } from "./shared/SheetTabs";
 
 import { havenBenefits, readResidents } from "@/lib/v5/havenLedger";
@@ -1376,7 +1376,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               className="v5-btn-secondary min-h-9 max-sm:min-h-11 px-2 text-[11px]"
             >
               <RiteMark name="blush" />
-              <span className="truncate">{blushOfLife ? "Rubor ✓" : "Rubor"}</span>
+              <span className="truncate">Rubor</span>
             </button>
             <button
               type="button"
@@ -2038,7 +2038,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       data-beast-effects={beastEffects ? "on" : "off"}
       data-ritual-arrival={arrivalFor === characterId || undefined}
       className="system-surface edition-sheet v5-hunger-sheet relative  print:h-auto print:max-w-none print:overflow-visible print:p-0">
-      {beastEffects && <div className="v5-hunger-vignette print:hidden" aria-hidden="true" />}
+      {beastEffects && (
+        <div className="v5-hunger-vignette print:hidden" aria-hidden="true">
+          {character.hunger === 5 && <><BeastShadow /><BeastShadow /></>}
+        </div>
+      )}
       <div className="v5-film-grain print:hidden" aria-hidden="true" />
       <div className="print:hidden">
 
