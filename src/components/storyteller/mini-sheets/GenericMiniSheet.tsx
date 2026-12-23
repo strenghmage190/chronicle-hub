@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertOctagon, Sparkles } from "lucide-react";
+import { AlertOctagon, Brain, Heart, Sparkles, Zap } from "lucide-react";
 import type { GenericResourceColor, GenericSystemData } from "@/lib/systems/generic";
 import { cn } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
@@ -11,6 +11,12 @@ import {
   StatusBadge,
   type MiniSheetColor,
 } from "./MiniSheetPrimitives";
+
+const defaultIcons = new Map([
+  ["hp", Heart],
+  ["energy", Zap],
+  ["sanity", Brain],
+]);
 
 const GENERIC_COLOR_MAP: Record<GenericResourceColor, MiniSheetColor> = {
   red: "rose",
@@ -79,7 +85,7 @@ export function GenericMiniSheet({
       }
       statStrip={
         topAttributes.length > 0 ? (
-          <div className="grid grid-cols-3 gap-1">
+          <div className="grid gap-1 [grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr))]">
             {topAttributes.map((attr) => (
               <StatPill key={attr.id} label={attr.label} value={attr.value} />
             ))}
@@ -135,13 +141,14 @@ export function GenericMiniSheet({
       onAdjustXp={onAdjustXp}
     >
       {generic.resources.map((res) => {
+        const ResourceIcon = defaultIcons.get(res.id) ?? Sparkles;
         const mappedColor = GENERIC_COLOR_MAP[res.color] ?? "accent";
         const iconColor = GENERIC_ICON_COLOR[res.color] ?? "text-[var(--accent-muted)]";
         return (
           <GaugeResourceRow
             key={res.id}
             label={res.label}
-            icon={<Sparkles className={cn("h-3.5 w-3.5", iconColor)} />}
+            icon={<ResourceIcon aria-hidden className={cn("h-3.5 w-3.5", iconColor)} />}
             current={res.current}
             max={res.max}
             color={mappedColor}

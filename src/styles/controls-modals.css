@@ -242,6 +242,10 @@
   outline: 2px solid var(--text-primary);
   outline-offset: -3px;
 }
+.session-dashboard[data-edition="generic"] .resource-step {
+  min-width: 44px;
+  min-height: 44px;
+}
 button.resource-step.btn-ghost-glass {
   background: var(--bg-surface);
   border: 1px solid var(--border);
