@@ -1,4 +1,5 @@
 "use client";
+import { fogRoll } from "@/lib/dice/rollHistory";
 import { RollShortcuts, useShieldRollFeed } from "./RollBridge";
 import { Stamp } from "../character/etmos/Stamp";
 
@@ -118,14 +119,14 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
   );
 }
 
-type FeedProps = { campaignId: string; characters: CharacterData[]; openRoster?: () => void };
+type FeedProps = { masked?: boolean; campaignId: string; characters: CharacterData[]; openRoster?: () => void };
 
 export function SessionRollFeed(props: FeedProps) {
   const { member, isStoryteller } = useCampaign();
   return <ScopedRollFeed key={JSON.stringify([props.campaignId, member.uid, isStoryteller])} {...props} />;
 }
 
-function ScopedRollFeed({ campaignId, characters, openRoster }: FeedProps) {
+function ScopedRollFeed({ campaignId, characters, openRoster, masked }: FeedProps) {
   const [shared, setShared] = useState<DiceLogEntry[]>([]),
     [secret, setSecret] = useState<DiceLogEntry[]>([]);
   const [error, setError] = useState("");
@@ -193,15 +194,17 @@ function ScopedRollFeed({ campaignId, characters, openRoster }: FeedProps) {
     return <V5History renderRollActions={shortcuts} characters={characters} campaignId={campaignId} master={isStoryteller} uid={member.uid}
       authors={authors} entries={[...shared, ...(isStoryteller ? secret : [])]} error={error} />;
   }
+  const entries = [...shared, ...(isStoryteller ? secret : [])].filter(entry => entry.campaignId === campaignId);
   return (
     <>{isBeyonders && <ActingReview campaign={campaignId} characters={characters} source={acting} close={()=>setActing(null)}/>}<RollFeed
       system={campaign.system ?? "vtm_v5"}
-      onMark={isBeyonders?setActing:undefined}
+      onMark={isBeyonders ? roll => setActing(entries.find(e => e.id === roll.id && !!e.isSecret === !!roll.isSecret) ?? null) : undefined}
       project={project}
       characters={characters}
       title="Rolagens da mesa"
-      authors={authors}
-      entries={[...shared, ...(isStoryteller ? secret : [])].filter(entry => entry.campaignId === campaignId)}
+      key={masked ? "fog" : "table"}
+      authors={masked ? undefined : authors}
+      entries={masked ? entries.map(entry => fogRoll(entry, characters, authors)) : entries}
       error={error}
       renderRollActions={canApplyPressure ? (entry) => {
         const { adaptations, pressures } = spendableAssimilationSymbols(entry);

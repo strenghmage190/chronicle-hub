@@ -204,8 +204,10 @@ function SessionWorkspace() {
     "O Julgamento",
     "O Mago",
   ];
-  const maskCharacterName = (name: string, index: number) =>
-    occult && grayFogMeeting ? MAJOR_ARCANA_CODENAMES[index % MAJOR_ARCANA_CODENAMES.length] : name;
+  const roster = occult && grayFogMeeting ? characters.map((pc, index) => ({
+    ...pc, name: MAJOR_ARCANA_CODENAMES[index % MAJOR_ARCANA_CODENAMES.length],
+    avatarUrl: null, playerName: "",
+  })) : characters;
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [rollerOpen, setRollerOpen] = useState(false);
   const [liveControlsOpen, setLiveControlsOpen] = useState(false);
@@ -711,7 +713,7 @@ function SessionWorkspace() {
             select={setSideTab}
           />
           <div hidden={sideTab !== "Rolagens"}>
-            <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
+            <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={roster} masked={occult && grayFogMeeting} />
           </div>
           <div hidden={sideTab !== "Bilhetes"}>
             <VisitedPanel active={sideTab === "Bilhetes"}>
@@ -1084,7 +1086,7 @@ function SessionWorkspace() {
                       <BeyondersMiniSheet
                         onForce={occult && isStoryteller ? () => setDecreeTarget(char) : undefined}
                         key={char.id}
-                        character={grayFogMeeting ? { ...char, name: maskCharacterName(char.name, idx), avatarUrl: null } : char}
+                        character={roster[idx]} masked={grayFogMeeting}
                         campaignId={campaign.id}
                         onWhisper={onWhisper}
                         onSecret={onSecret}

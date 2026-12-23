@@ -41,6 +41,7 @@ const pools = [
 ] as const;
 
 type MiniSheetProps = {
+  masked?: boolean;
   character: CharacterData;
   campaignId: string;
   onWhisper: () => void;
@@ -56,6 +57,7 @@ export function BeyondersMiniSheet(props: MiniSheetProps) {
 }
 
 export function BeyondersMiniSheetView({
+  masked,
   character,
   campaignId,
   onWhisper,
@@ -70,7 +72,7 @@ export function BeyondersMiniSheetView({
 }) {
   const symbol = getPathwaySymbolSrc(stats?.pathway);
   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === stats?.clubCard);
-  const portrait = stats?.avatarUrl || character.avatarUrl;
+  const portrait = masked ? null : stats?.avatarUrl || character.avatarUrl;
   return (
     <article tabIndex={-1} className="@container session-type font-sans min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
       <RollBeacon pc={character} system="beyonders" />

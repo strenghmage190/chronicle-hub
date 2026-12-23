@@ -49,3 +49,16 @@ export function linkedRollCharacter<T extends HistoryCharacter>(entry: DiceLogEn
   return characters.find(pc => pc.id === id && pc.campaignId === entry.campaignId &&
     (pc.system ?? "vtm_v5") === entry.system);
 }
+
+// Presentation only. Keep the stored entry and its ownership intact.
+export function fogRoll(entry: DiceLogEntry, characters: CharacterData[], authors?: Record<string, string>) {
+  const alias = linkedRollCharacter(entry, characters)?.name || "Mesa";
+  const names = [entry.details?.characterName, entry.rollerName, authors?.[entry.rollerUid]]
+    .filter((name): name is string => typeof name === "string" && !!name.trim());
+  const mask = (text: string) => text.split(" · ")
+    .map(part => names.includes(part) ? alias : part).join(" · ");
+  return {
+    ...entry, rollerName: alias, label: mask(entry.label), summary: mask(entry.summary),
+    details: { ...entry.details, characterName: alias },
+  };
+}

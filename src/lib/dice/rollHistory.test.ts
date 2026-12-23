@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
-import { historyFilter, linkedRollCharacter, rollIdentity } from "./rollHistory";
+import { fogRoll, historyFilter, linkedRollCharacter, rollIdentity } from "./rollHistory";
 
 const roll: DiceLogEntry = {
   id: "roll", campaignId: "a", rollerUid: "1", rollerName: "Lucas", system: "vtm_v5",
@@ -63,4 +63,22 @@ describe("identidade usada pelo retrato e pelos atalhos", () => {
     expect(rollIdentity(roll, [v20]).portrait).toBeUndefined();
     expect(historyFilter("lidia", "", [v20])(roll)).toBe(false);
   });
+});
+
+it("usa o codinome no histórico da Névoa sem alterar a rolagem original", () => {
+  const row = { ...roll, system: "beyonders" as const, summary: "Íris · 4 sucessos" };
+  const masked = { ...pc, system: row.system, name: "A Lua", avatarUrl: null };
+  const display = fogRoll(row, [masked]);
+  expect(display.summary).toBe("A Lua · 4 sucessos");
+  expect(historyFilter("iris", "", [masked])(display)).toBe(false);
+  expect(historyFilter("lucas", "", [masked])(display)).toBe(false);
+  expect(rollIdentity(display, [masked])).toMatchObject({ actor: "A Lua", portrait: null });
+  expect(row.details.characterName).toBe("Íris");
+});
+
+it("oculta o autor sem ficha vinculada sem trocar letras do resultado", () => {
+  const row = { ...roll, rollerName: "a", summary: "Força · 2 · a", label: "Mestre · Teste" };
+  const display = fogRoll(row, [], { [row.rollerUid]: "Mestre" });
+  expect(display.summary).toBe("Força · 2 · Mesa");
+  expect(display.label).toBe("Mesa · Teste");
 });
