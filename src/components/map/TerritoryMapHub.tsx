@@ -55,6 +55,7 @@ import {
   Users,
   X,
   ZoomIn,
+  Presentation,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -185,6 +186,55 @@ const LeafletMapCanvas = dynamic(
     ),
   }
 );
+function TableMap({ cid, mapId, pins, close }: {
+  cid: string;
+  mapId: "main" | "player_map";
+  pins: CampaignMapPin[];
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [config, setConfig] = useState<CampaignMapConfig>();
+  const [fog, setFog] = useState<CampaignMapFog>();
+  const [error, fail] = useState("");
+  const [zoom, setZoom] = useState<{ delta: number; seq: number } | null>(null);
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    const onError = () => fail("Não foi possível carregar a visão da mesa.");
+    // Use the players' published background, never the storyteller's working map.
+    const stopConfig = subscribeMapConfig(cid, setConfig, onError, mapId, false);
+    const stopFog = subscribeMapFog(cid, setFog, onError, mapId);
+    return () => {
+      stopConfig();
+      stopFog();
+      node.close();
+    };
+  }, [cid, mapId]);
+  const visible = useMemo(() => {
+    if (!config || !fog) return [];
+    return pins.filter(pin =>
+      pin.campaignId === cid && normalizeMapId(pin.mapId) === mapId &&
+      pin.isVisible && !pin.isSecret && pin.visibilityMode !== "hidden" &&
+      !config.hiddenLayers?.includes(normalizeMapLayer(pin.layer, "general")) &&
+      (pin.visibilityMode === "always_visible" || !fog.enabled ||
+        isPointRevealedByFog(pin.lat, pin.lng, fog, mapId === "player_map" || config.mode === "image")));
+  }, [cid, config, fog, pins, mapId]);
+  return <dialog ref={dialog} className="ns-presentation" aria-label="Mapa para a mesa"
+    onCancel={event => { event.preventDefault(); close(); }} onKeyDown={event => event.stopPropagation()}>
+    {error ? <p role="alert">{error}</p> : !config || !fog ? <p role="status">Abrindo mapa…</p> :
+      <LeafletMapCanvas config={config} fog={fog} pins={visible} zones={[]} blankCanvas={mapId === "player_map"}
+        campaignSystem="vtm_v5" isStoryteller={false} currentUserId={null} placingMode="none" brushRadius={0}
+        selectedPinId={null} focusTarget={null} zoomCommand={zoom}
+        onMapClick={() => {}} onPinMove={() => {}} onSelectPin={() => {}} onSelectZone={() => {}} />}
+    <div className="ns-present-tools">
+      <span>Mapa da mesa</span>
+      {[-1, 1].map(delta => <button type="button" key={delta} aria-label={delta < 0 ? "Afastar" : "Aproximar"}
+        onClick={() => setZoom({ delta, seq: Date.now() })}>{delta < 0 ? <Minus size={18}/> : <Plus size={18}/>}</button>)}
+      <button type="button" onClick={close}>Sair da apresentação</button>
+    </div>
+  </dialog>;
+}
+
 const MapExplorerOverlay = dynamic(
   () => import("./MapExplorerOverlay").then((m) => m.MapExplorerOverlay),
   { ssr: false }
@@ -420,6 +470,7 @@ export function TerritoryMapHub() {
   const [activeMapId, setActiveMapId] = useState<string>(
     !isStoryteller && isPlayerCartographyOnly ? "player_map" : "main"
   );
+  const [presenting, present] = useState<string | null>(null);
   const [masterMapOpen, setMasterMapOpen] = useState(false);
   const isMasterMapView = isStoryteller && masterMapOpen;
   const isPlayerMapView = activeMapId === "player_map";
@@ -820,6 +871,7 @@ export function TerritoryMapHub() {
     if (isMasterMapView) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
+      if (document.querySelector("dialog.ns-presentation[open]")) return;
       const isTyping =
         target &&
         (target.tagName === "INPUT" ||
@@ -2117,6 +2169,8 @@ export function TerritoryMapHub() {
     </div>
   ) : null;
 
+  const presentation = (campaign.system ?? "vtm_v5") === "vtm_v5" && isStoryteller &&
+    (activeMapId === "player_map" || (activeMapId === "main" && !isPlayerCartographyOnly)) ? activeMapId : null;
   if (isMasterMapView) {
     return (
       <MasterMapWorkspace
@@ -2151,6 +2205,7 @@ export function TerritoryMapHub() {
     <div
       className="chronicle-map contents"
       data-campaign-system={campaign.system ?? "generic"}
+      data-night-map={(campaign.system ?? "vtm_v5") === "vtm_v5" || undefined}
       data-theme={campaign.system === "assimilacao" ? "assimilacao-overgrown" : undefined}
     >
       <div
@@ -2337,7 +2392,9 @@ export function TerritoryMapHub() {
           />
         ) : null}
 
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5">
+        {presentation && presenting === campaign.id + "/" + presentation &&
+          <TableMap key={presenting} cid={campaign.id} mapId={presentation} pins={allPins} close={() => present(null)}/>}
+        <div className="ns-map-bar pointer-events-none absolute inset-x-3 top-3 z-[500] grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5">
           <div className="pointer-events-auto flex min-w-0 w-fit max-w-full items-center gap-1.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] py-0.5 pr-2 shadow-lg">
             <button
               type="button"
@@ -2398,6 +2455,8 @@ export function TerritoryMapHub() {
 
           <div className="pointer-events-auto relative ml-auto flex items-center gap-1 map-floating-panel p-1">
             {storytellerTabs}
+            {presentation && <button type="button" aria-label="Apresentar mapa da mesa" title="Apresentar fundo e marcadores públicos"
+              onClick={() => present(campaign.id + "/" + presentation)}><Presentation size={17}/></button>}
             {isStoryteller && isPlayerMapView ? (
               <button
                 type="button"

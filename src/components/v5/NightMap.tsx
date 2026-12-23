@@ -31,6 +31,8 @@ export function NightMap({
   inspect: (m: Member) => void;
   children: ReactNode;
 }) {
+  const [highlight, setHighlight] = useState("");
+  const [scale, setScale] = useState(1);
   const [tree, legacy] = useState(false);
   const [draft, change] = useState<Edge>();
   const [error, fail] = useState("");
@@ -48,6 +50,9 @@ export function NightMap({
       : (edges.find((e) => e.id === m.parentUnionId)?.partnerIds ?? []);
     return source.map((id) => ({ id: id + m.id, partnerIds: [id, m.id], label: "Linhagem" }));
   });
+  const focus = members.some(m => m.id === highlight) ? highlight : "";
+  const wires = [...edges, ...parents];
+  const nearby = new Set(wires.filter(e => e.partnerIds.includes(focus)).flatMap(e => e.partnerIds));
   async function commit(remove = false) {
     if (!draft || busy) return;
     const secrets = new Set(privateEdges);
@@ -105,15 +110,24 @@ export function NightMap({
         <p>Adicione o primeiro nó para iniciar a teia.</p>
       ) : (
         <>
-          <div className="ns-scroll" tabIndex={0}>
-            <div className="ns-web" style={{ width, height }}>
+          <div className="ns-map-scale">
+            <details><summary>Legenda</summary>
+              <div>{["Sangue", "Favor", "Contato", "Pilar"].map(label =>
+                <span key={label} data-kind={threadStyle(label)}>{label}</span>)}</div>
+            </details>
+            <button type="button" disabled={scale <= .5} aria-label="Diminuir teia" onClick={() => setScale(scale - .25)}>−</button>
+            <button type="button" aria-label="Restaurar escala" onClick={() => setScale(1)}>{scale * 100}%</button>
+            <button type="button" disabled={scale >= 1.5} aria-label="Aumentar teia" onClick={() => setScale(scale + .25)}>+</button>
+          </div>
+          <div className="ns-scroll" tabIndex={0} onMouseLeave={() => setHighlight("")}>
+            <div className="ns-web" style={{ width, height, zoom: scale }}>
               <svg width={width} height={height} aria-hidden>
                 <defs>
                   <marker id="ns-arrow" markerWidth="7" markerHeight="7" orient="auto" refX="6" refY="3">
                     <path d="M0 0L6 3L0 6Z" fill="#d4a962" />
                   </marker>
                 </defs>
-                {[...edges, ...parents].map((e) => {
+                {wires.map((e) => {
                   const [a, b] = e.partnerIds.map((id) => points[find(id)]);
                   if (!a || !b) return null;
                   const kind = threadStyle(e.label ?? "");
@@ -123,6 +137,7 @@ export function NightMap({
                     <polyline
                       key={e.id}
                       data-kind={kind}
+                      data-lit={focus ? e.partnerIds.includes(focus) : undefined}
                       markerMid={kind === "favor" ? "url(#ns-arrow)" : undefined}
                       points={[a.x, a.y, x, y, b.x, b.y].join(" ")}
                     />
@@ -144,6 +159,9 @@ export function NightMap({
                     data-kind={kind}
                     data-broken={pillar === "Pilar destruído"}
                     style={{ left: points[i].x, top: points[i].y }}
+                    data-dim={!!focus && focus !== m.id && !nearby.has(m.id)}
+                    onFocus={() => setHighlight(m.id)} onBlur={() => setHighlight("")}
+                    onMouseEnter={() => setHighlight(m.id)}
                     onClick={() => inspect(m)}
                   >
                     <Portrait name={d.name} url={d.avatarUrl} />
@@ -157,7 +175,9 @@ export function NightMap({
               })}
             </div>
           </div>
-          <div className="ns-edges">
+          {!!custom.length && <details className="ns-connections">
+            <summary>Conexões · {custom.length}</summary>
+            <div className="ns-edges">
             {custom.map((e) => (
               <button
                 key={e.id}
@@ -172,7 +192,8 @@ export function NightMap({
                 {title(e.partnerIds[0])} → {title(e.partnerIds[1])} · {e.label}
               </button>
             ))}
-          </div>
+            </div>
+          </details>}
         </>
       )}
       {draft && (

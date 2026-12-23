@@ -462,3 +462,23 @@
 .night-archive .ns-archive-tools { margin-block: 14px; }
 .night-archive .ns-archive-tools input { flex: 1 1 190px; min-width: 0; }
 .night-archive .ns-archive-tools button:last-child:nth-child(4) { background: transparent; color: #dbb578; }
+.night-map .ns-map-scale { display: flex; align-items: start; flex-wrap: wrap; margin: 10px 0; }
+.ns-map-scale details { flex: 1; }
+.ns-map-scale button,.ns-map-scale summary,.ns-connections summary { color: #ebd3ad; min-height: 44px; min-width: 44px; padding: 8px; cursor: pointer; }
+.ns-map-scale button:hover { background: #56212c; }
+.ns-map-scale button:disabled { opacity: .4; }
+.ns-map-scale details div { display: flex; gap: 12px; padding: 8px; flex-wrap: wrap; }
+.ns-map-scale span::before { content: ""; display: inline-block; width: 13px; margin-right: 5px; vertical-align: middle; border-top: 2px solid #b81d30; }
+.ns-map-scale [data-kind=favor]::before { border-color: #d4a962; }
+.ns-map-scale [data-kind=pillar]::before { border-color: #75a6be; border-top-style: dashed; }
+.ns-map-scale [data-kind=contact]::before { border-color: #99b692; }
+.ns-web [data-kind=contact] { stroke: #99b692; }
+.ns-web [data-lit=true] { stroke-width: 4; }
+.ns-web [data-lit=false],.ns-web [data-dim=true] { opacity: .35; }
+.ns-web .ns-node:is(:hover,:focus-visible) { border-color: #ecc789; z-index: 2; transform: translate(-50%,-50%); }
+.night-map .ns-scroll { max-height: 66dvh; }
+@media (prefers-reduced-motion:no-preference) {
+  .ns-web .ns-node { transition: transform .21s ease-out, opacity .15s ease; }
+  .ns-web polyline[data-lit=true] { animation: ns-thread .35s ease-out; }
+  @keyframes ns-thread { from { stroke-dasharray: 1 9; stroke-dashoffset: 24; } to { stroke-dasharray: 10 0; stroke-dashoffset: 0; } }
+}
