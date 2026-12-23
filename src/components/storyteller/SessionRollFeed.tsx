@@ -20,6 +20,7 @@ import { requireFirebaseDb } from "@/lib/firebase/config";
 import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { spendableAssimilationSymbols, type AssimilationObjectiveClock } from "@/lib/systems/assimilationRollSymbols";
 import { AssimilationPressureActions } from "./AssimilationPressureActions";
+import { V5History } from "../dice/v5/V5History";
 import { subscribeDiceLogs, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -114,7 +115,12 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
   );
 }
 
-export function SessionRollFeed({ campaignId, characters }: { campaignId: string; characters: CharacterData[] }) {
+export function SessionRollFeed(props: { campaignId: string; characters: CharacterData[] }) {
+  const { member, isStoryteller } = useCampaign();
+  return <ScopedRollFeed key={JSON.stringify([props.campaignId, member.uid, isStoryteller])} {...props} />;
+}
+
+function ScopedRollFeed({ campaignId, characters }: { campaignId: string; characters: CharacterData[] }) {
   const [shared, setShared] = useState<DiceLogEntry[]>([]),
     [secret, setSecret] = useState<DiceLogEntry[]>([]);
   const [error, setError] = useState("");
@@ -175,6 +181,10 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
     } catch {
       pushToast({ title: "Falha ao projetar a tiragem", variant: "error" });
     }
+  }
+  if ((campaign.system ?? "vtm_v5") === "vtm_v5") {
+    return <V5History campaignId={campaignId} master={isStoryteller} uid={member.uid}
+      authors={authors} entries={[...shared, ...(isStoryteller ? secret : [])]} error={error} />;
   }
   return (
     <>{isBeyonders && <ActingReview campaign={campaignId} characters={characters} source={acting} close={()=>setActing(null)}/>}<RollFeed

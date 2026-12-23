@@ -1,16 +1,10 @@
 import { ATTRIBUTES, SKILLS } from "@/lib/v5/constants";
+import { v5Outcomes } from "./v5RollDisplay";
 import type { V5RollResult } from "./engine";
 
 export function tableVerdict(result: V5RollResult, free: boolean, spent: boolean) {
   const { successes, difficulty, outcome } = result;
-  const labels = {
-    messy_critical: "Crítico bestial",
-    critical: "Crítico",
-    bestial_failure: "Falha bestial",
-    success: "Sucesso",
-    failure: "Falha",
-  };
-  const title = free ? "DT livre" : labels[outcome];
+  const title = v5Outcomes[free ? "free" : outcome].title;
   return {
     title,
     outcome: free ? "free" : outcome,

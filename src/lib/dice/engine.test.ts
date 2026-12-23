@@ -21,6 +21,16 @@ function seqRng(values: number[]) {
 }
 
 describe("Multi-system Dice Engine", () => {
+  it.each([
+    [1, 1, 1, "success"],
+    [2, 4, 4, "critical"],
+    [2, 5, 4, "failure"],
+    [3, 5, 5, "critical"],
+    [4, 8, 8, "critical"],
+  ] as const)("V5 · %i dez(es) contra DT %i", (count, difficulty, successes, outcome) => {
+    expect(rollV5Pool(count, 0, difficulty, () => 0.99)).toMatchObject({ successes, outcome });
+  });
+
   it("detects V5 Messy Critical when a pair of 10s includes a Hunger die", () => {
     // Pool 4, Hunger 2 -> 2 normal + 2 hunger.
     // Normal rolls: 10 (0.99), 6 (0.55) | Hunger rolls: 10 (0.99), 3 (0.25)

@@ -1,6 +1,6 @@
 "use client";
 
-import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { V5History } from "./v5/V5History";
 import { V5Judgment } from "./v5/V5Judgment";
 import { evaluateDiceFormula } from "@/lib/dice/formula";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
@@ -656,6 +656,9 @@ function StandardDiceDrawer({
   }, [rollRequest, options, sheetId, currentSheet?.name, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll, pendingRoll]);
 
   const combinedLogs = useMemo(() => {
+    if (source) return [...logs, ...(isStoryteller ? secretLogs : [])].filter(
+      entry => entry.campaignId === campaign.id && (isStoryteller || !entry.isSecret)
+    );
     if (!isStoryteller || secretLogs.length === 0) return logs;
     const stamp = (v: unknown) => {
       const ts = v as { toMillis?: () => number; seconds?: number } | null | undefined;
@@ -664,7 +667,7 @@ function StandardDiceDrawer({
       return 0;
     };
     return [...logs, ...secretLogs].sort((a, b) => stamp(b.createdAt) - stamp(a.createdAt));
-  }, [logs, secretLogs, isStoryteller]);
+  }, [logs, secretLogs, isStoryteller, campaign.id, source]);
 
   // A ficha pode chegar depois que a bandeja já recebeu o pedido de ataque.
   const appliedWeapon = useRef<number | null>(null);
@@ -2223,14 +2226,18 @@ function StandardDiceDrawer({
               mobileTab !== "feed" && "hidden"
             )}
           >
-            {campaign.system === "beyonders" ? (
+            {source ? (
+              <V5History campaignId={campaign.id} uid={member.uid} master={isStoryteller}
+                entries={combinedLogs} onDelete={isStoryteller ? handleDeleteLog : undefined}
+                repeat={!trayResult} onBack={() => { setOracle(false); setMobileTab("tray"); }} />
+            ) : campaign.system === "beyonders" ? (
               <RollFeed system="beyonders" title="Histórico da Mesa" entries={combinedLogs} limit={combinedLogs.length}
                 onDelete={isStoryteller ? handleDeleteLog : undefined} />
             ) : <>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
               <span className="font-display tracking-wide inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                {source?"Histórico da Noite":"Histórico da Mesa"}
+                Histórico da Mesa
               </span>
               <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                 {combinedLogs.length} registros
@@ -2238,8 +2245,8 @@ function StandardDiceDrawer({
             </div>
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 sm:p-4">
               {combinedLogs.length === 0 ? (
-                <p className={cn("text-center text-xs text-[var(--text-muted)]", source ? "v5-empty-history" : "py-10")}>
-                  {source ? <>Nenhuma rolagem registrada nesta sessão.<button type="button" className="v5-new-roll-btn mx-auto mt-3" onClick={()=>{setOracle(false);setMobileTab("tray")}}>Abrir bandeja</button></> : "Nenhuma rolagem registrada nesta sessão ainda."}
+                <p className="py-10 text-center text-xs text-[var(--text-muted)]">
+                  Nenhuma rolagem registrada nesta sessão ainda.
                 </p>
               ) : (
                 combinedLogs.map((entry) => {
@@ -2313,9 +2320,6 @@ function StandardDiceDrawer({
                           Adaptações gastas <span className="font-mono-num">{entry.adaptationsSpent ?? 0}/{adaptations}</span>
                         </p>
                       ))}
-                      {source&&normalDice&&hungerDice&&!trayResult&&entry.details?.modo!=="Remorso"&&<button type="button" className="nb-repeat" onClick={()=>{
-                        requestDiceRoll({label:entry.label,npcRoll:true,v5Pool:normalDice.length+hungerDice.length,v5Hunger:hungerDice.length,secret:!!entry.isSecret,v5Difficulty:Number(entry.details?.difficulty??2)});
-                      }}>↻ Rolar de novo</button>}
                       {entry.rollType === "v5_rouse" && typeof entry.details?.die === "number" &&
                         <DiceFace value={entry.details.die} kind="v5-hunger" size="sm" />}
                       {normalDice || hungerDice ? (

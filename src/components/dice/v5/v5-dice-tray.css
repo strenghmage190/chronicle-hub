@@ -569,7 +569,6 @@
   & .blood-oracle article img {height:84px;}
   & .blood-oracle h4 {font:16px var(--tray-label);}
   & .blood-oracle p {font-size:13px;}
-  & .v5-empty-history {display:grid;justify-items:center;padding-block:12px;font:15px var(--tray-label);}
   & .v5-special-mode {padding:0;}
   & .v5-special-mode__card {padding:8px 4px;gap:10px;border:0;background:none;}
   & .v5-special-mode__card p {line-height:1.45;}
@@ -642,7 +641,6 @@
   & .v5-tray-body:has(.v5-result) {font:15px var(--tray-label);}
   & .v5-result {background:radial-gradient(ellipse at 50% 35%,#4d232d75,transparent 75%),#100c12;border:var(--rim);padding:14px;}
   & :is(.v5-result button,.v5-new-roll-btn,.nb-repeat) {min-height:44px;}
-  & .nb-repeat {padding:4px 12px;border:var(--rim);color:var(--v5-gold);font:14px var(--tray-label);}
   & [data-stamp] {
     display:flex;align-items:center;gap:12px;position:relative;isolation:isolate;
     color:var(--v5-gold);border-bottom:var(--rim);padding:10px 12px;

@@ -1,17 +1,7 @@
 import type { V5RollResult } from "@/lib/dice/engine";
-import { tableVerdict } from "@/lib/dice/v5Table";
+import { v5Outcomes, v5PairNote } from "@/lib/dice/v5RollDisplay";
 import { pairedDice } from "@/lib/v5/nightRituals";
-import { WOD_DICE_SYMBOLS } from "@/lib/v5/wodAssets";
 import { DiceFace } from "../DiceFace";
-
-const seals = {
-  success: WOD_DICE_SYMBOLS.success,
-  critical: WOD_DICE_SYMBOLS.crit,
-  messy_critical: WOD_DICE_SYMBOLS.messyCrit,
-  bestial_failure: WOD_DICE_SYMBOLS.bestialFail,
-  failure: null,
-  free: null,
-};
 
 interface JudgmentProps {
   result: V5RollResult;
@@ -24,11 +14,10 @@ interface JudgmentProps {
 
 export function V5Judgment({ result, free, rerollNote, selecting, selected, onToggle }: JudgmentProps) {
   const { successes, difficulty, normalDice, hungerDice } = result;
-  const { title } = tableVerdict(result, free, false);
   const outcome = free ? "free" : result.outcome;
-  const seal = seals[outcome];
+  const { title, seal } = v5Outcomes[outcome];
   const groups = pairedDice(normalDice, hungerDice);
-  const pairs = groups.filter(group => group.length === 2).length;
+  const pairNote = v5PairNote(normalDice, hungerDice);
   const margin = successes - difficulty;
 
   return (
@@ -67,9 +56,9 @@ export function V5Judgment({ result, free, rerollNote, selecting, selected, onTo
       </div>
       {outcome === "bestial_failure" ? (
         <p className="v5-verdict-detail">Falha com 1 em dado de Fome</p>
-      ) : pairs > 0 && (
+      ) : pairNote && (
         <p className="v5-verdict-detail">
-          {pairs === 1 ? "1 par de 10" : pairs + " pares de 10"} · +{pairs * 2} sucessos já incluídos
+          {pairNote}
           {outcome === "messy_critical" && " · 10 de Fome"}
         </p>
       )}

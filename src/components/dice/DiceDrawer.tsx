@@ -1,5 +1,6 @@
 "use client";
 
+import { V5RollNotice } from "./v5/V5RollSummary";
 import { Dices } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
@@ -20,19 +21,20 @@ import { DICE_REQUEST_EVENT, type DiceRollRequest } from "@/lib/dice/dispatch";
 import { subscribeDiceLogs } from "@/lib/firebase/dice";
 import type { Campaign, CampaignMember, DiceLogEntry } from "@/lib/v5/types";
 
-export const DiceDrawer = memo(function DiceDrawer({
-  campaign,
-  member,
-  open: controlledOpen,
-  onOpenChange,
-  hideFloatingTrigger = false,
-}: {
+interface DrawerProps {
   campaign: Campaign;
   member: CampaignMember;
   open?: boolean;
   onOpenChange?: (next: boolean) => void;
   hideFloatingTrigger?: boolean;
-}) {
+}
+
+export const DiceDrawer = memo(function DiceDrawer(props: DrawerProps) {
+  const { campaign, member } = props;
+  return <ScopedDrawer key={JSON.stringify([campaign.id, campaign.system, member.uid])} {...props} />;
+});
+
+function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hideFloatingTrigger = false }: DrawerProps) {
   const { user } = useAuth();
   const { pushToast } = useToast();
   const pathname = usePathname();
@@ -67,12 +69,20 @@ export const DiceDrawer = memo(function DiceDrawer({
   });
   useEffect(() => { if (!open) setRollRequest(null); }, [open]);
   const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    if (!night) return;
+    try { setLive(localStorage.getItem("v5-beast-effects") !== "off"); } catch {}
+    const sync = (event: Event) => setLive((event as CustomEvent<boolean>).detail);
+    window.addEventListener("v5-street", sync);
+    return () => window.removeEventListener("v5-street", sync);
+  }, [night]);
   const [notice,show] = useState<DiceLogEntry>();
   const [failed,fail] = useState(false);
   const [attempt,retry] = useState(0);
   useEffect(()=>{
     if (!notice) return;
-    const timer = window.setTimeout(()=>show(undefined),3800);
+    const timer = window.setTimeout(()=>show(undefined),5200);
     return ()=>window.clearTimeout(timer);
   },[notice]);
   const firstLoadRef = useRef(true);
@@ -80,16 +90,19 @@ export const DiceDrawer = memo(function DiceDrawer({
   const reqSeqRef = useRef(0);
 
   useEffect(() => {
+    let active = true;
     const unsub = subscribeDiceLogs(
       campaign.id,
-      (list) => {
+      (rows) => {
+        if (!active) return;
+        const list = night ? rows.filter(r => r.campaignId === campaign.id && !r.isSecret) : rows;
         setLogs(list);
         const top = list[0];
         if (!firstLoadRef.current && top && top.id !== lastTopIdRef.current) {
-          if (dice3dEnabled && (!top.isSecret || top.rollerUid === user?.uid)) {
+          if (!night && dice3dEnabled && (!top.isSecret || top.rollerUid === user?.uid)) {
             setDice3dEntry(top);
           }
-          if (night && top.system==="vtm_v5" && !top.isSecret) {
+          if (night && top.system==="vtm_v5") {
             // Uma exclusão também muda o primeiro item.
             if (!lastTopIdRef.current || list.some(row=>row.id===lastTopIdRef.current)) show(top);
           } else if (!night && top.rollerUid !== user?.uid) {
@@ -108,9 +121,9 @@ export const DiceDrawer = memo(function DiceDrawer({
         lastTopIdRef.current = top?.id ?? null;
         firstLoadRef.current = false;
       },
-      () => { if (night) {setLogs([]);fail(true)} }
+      () => { if (active && night) {setLogs([]);show(undefined);fail(true)} }
     );
-    return () => unsub();
+    return () => { active = false; unsub(); };
   }, [campaign.id, dice3dEnabled, pushToast, user?.uid, night, attempt]);
 
   useEffect(() => {
@@ -132,10 +145,9 @@ export const DiceDrawer = memo(function DiceDrawer({
   return (
     <>
       {failed && <button className="night-toast" onClick={()=>{firstLoadRef.current=true;fail(false);retry(n=>n+1)}}>Histórico indisponível · Reconectar</button>}
-      {notice && <button type="button" className="night-toast" aria-live="polite" onClick={()=>show(undefined)}>
-        <strong>{notice.outcome==="messy_critical" ? "Crítico bestial" : notice.outcome==="bestial_failure" ? "Falha bestial" : notice.label}</strong>
-        <span>{notice.rollerName} · {notice.summary}</span>
-      </button>}
+      {night && <div aria-live="polite" aria-atomic="true" data-street={live ? "on" : "off"}>
+        {notice && <V5RollNotice key={notice.id} entry={notice} showDice={dice3dEnabled} dismiss={() => show(undefined)} />}
+      </div>}
       {!hideFloatingTrigger && !isCharacterDetail ? (
         <button
           type="button"
@@ -171,4 +183,4 @@ export const DiceDrawer = memo(function DiceDrawer({
       ) : null}
     </>
   );
-});
+}

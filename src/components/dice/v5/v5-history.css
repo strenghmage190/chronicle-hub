@@ -1,0 +1,26 @@
+.v5-history {
+  min-width:0;overflow-wrap:anywhere;color:var(--v5-paper,#d6cbb8);background:#100c12;
+  font:15px/1.35 var(--night-label,"Oswald Variable",sans-serif);
+  & ol {margin:0;padding:0;list-style:none;overflow:auto;max-height:min(55dvh,520px);overscroll-behavior:contain;}
+  & li {border-bottom:1px solid #d4a96240;padding:10px 12px;background:#171119;}
+  & li:first-child {background:linear-gradient(120deg,#2e1a24,#160f16);}
+  & li[data-v5-secret] {background:#101d26;}
+  & li > p {margin:2px 0 7px;color:#c4b8aa;}
+  & button {min-height:44px;min-width:44px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#c7bba9;font:14px var(--night-label,sans-serif);}
+  & button:is(:hover,:focus-visible) {color:#fff1cf;background:#d4a96218;}
+  & button:focus-visible {outline:2px solid #d4a962;outline-offset:-2px;}
+  & .v5-history-tabs {display:flex;flex-wrap:wrap;justify-content:space-around;border-bottom:1px solid #d4a96240;}
+  & .v5-history-tabs button {flex:auto;padding:0 3px;font-size:13px;}
+  & .v5-history-tabs [aria-pressed=true] {box-shadow:inset 0 -2px currentColor;color:#ffda88;}
+  & .v5-history-meta {display:flex;align-items:center;gap:7px;}
+  & .v5-history-meta b {flex:1;min-width:0;font-weight:500;font-size:17px;color:#f4e6d1;}
+  & time, & small {font:13px var(--night-label,sans-serif);color:#b8ad9b;}
+  & .v5-history-meta span {display:flex;align-items:center;gap:4px;font-size:13px;color:#a4d5e5;}
+  & .v5-history-actions {display:flex;margin:2px -5px -8px;}
+  & .v5-history-actions [aria-label] {margin-left:auto;}
+  & .v5-history-actions [aria-label]:hover {color:#ff8897;}
+  & .v5-history-empty, & [role=alert] {display:grid;gap:8px;padding:18px 10px;justify-items:center;text-align:center;}
+  & .v5-history-empty button {border:1px solid #d4a96260;}
+}
+[data-night-dock] .v5-history ol {max-height:none;overflow:visible;}
+[data-night-dock] .v5-history-tabs {position:sticky;top:0;z-index:1;background:#100c12;}
