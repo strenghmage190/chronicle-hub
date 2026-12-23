@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
-import { historyFilter, rollIdentity } from "./rollHistory";
+import { historyFilter, linkedRollCharacter, rollIdentity } from "./rollHistory";
 
 const roll: DiceLogEntry = {
   id: "roll", campaignId: "a", rollerUid: "1", rollerName: "Lucas", system: "vtm_v5",
@@ -31,5 +31,22 @@ describe("histórico de rolagens", () => {
   });
   it("não classifica resultados livres como falha", () => {
     expect(historyFilter("", "Falhas")({ ...roll, outcome: "normal", system: "generic" })).toBe(false);
+  });
+});
+
+describe("atalhos de rolagem do Mestre", () => {
+  it("liga pelo ID da ficha, mesmo quando o Mestre rola pelo jogador", () => {
+    const other = { ...pc, id: "outro" };
+    expect(linkedRollCharacter({ ...roll, rollerUid: "mestre" }, [other, pc])).toBe(pc);
+    expect(linkedRollCharacter({ ...roll, isSecret: true }, [pc])).toBe(pc);
+  });
+
+  it("ignora nomes iguais, NPCs e referências de outro sistema ou campanha", () => {
+    expect(linkedRollCharacter({ ...roll, details: { characterName: pc.name } }, [pc])).toBeUndefined();
+    expect(linkedRollCharacter({ ...roll, details: { ...roll.details, npcId: "npc" } }, [pc])).toBeUndefined();
+    expect(linkedRollCharacter({ ...roll, details: { ...roll.details, npcRoll: true } }, [pc])).toBeUndefined();
+    expect(linkedRollCharacter(roll, [{ ...pc, campaignId: "outra" }])).toBeUndefined();
+    expect(linkedRollCharacter(roll, [{ ...pc, system: "generic" }])).toBeUndefined();
+    expect(linkedRollCharacter(roll, [])).toBeUndefined();
   });
 });

@@ -1,0 +1,183 @@
+.session-dashboard .roll-shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.session-dashboard .roll-shortcuts :is(a, button) {
+  display: inline-flex;
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  align-items: center;
+  padding: 0 7px;
+  gap: 6px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--nav-radius, 4px);
+  color: var(--text-secondary);
+  font: 600 0.8rem/1.25 var(--font-sans, sans-serif);
+  background: transparent;
+  cursor: pointer;
+}
+.session-dashboard .roll-shortcuts button:first-child {
+  flex: 1;
+  color: var(--trim);
+  background: color-mix(in srgb, var(--trim) 9%, transparent);
+  border-color: color-mix(in srgb, var(--trim) 36%, transparent);
+}
+.session-dashboard .roll-shortcuts :is(a, button):focus-visible {
+  outline: 2px solid var(--trim);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .session-dashboard .roll-shortcuts :is(a, button):hover {
+    background: color-mix(in srgb, var(--trim) 17%, transparent);
+    color: var(--trim);
+  }
+}
+@media (pointer: coarse) {
+  .session-dashboard .roll-shortcuts :is(a, button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+.session-dashboard article:has(.roll-beacon) {
+  scroll-margin-block-start: min(23dvh, 170px);
+  outline: 1px solid color-mix(in srgb, var(--nav-mark, var(--accent-muted)) 75%, transparent);
+  outline-offset: -1px;
+}
+.session-dashboard article:has(.roll-beacon[data-located]) {
+  outline: 2px solid var(--nav-mark, var(--accent-muted));
+  outline-offset: -2px;
+}
+.session-dashboard .roll-beacon {
+  --mark: var(--nav-mark, var(--accent-muted));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 0.73rem/1.35 var(--font-sans, sans-serif);
+  color: var(--mark);
+  letter-spacing: 0.035em;
+  min-height: 24px;
+  padding: 2px 7px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mark) 12%, transparent), transparent);
+}
+.roll-beacon::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, currentColor, transparent);
+  opacity: 0.45;
+}
+.roll-beacon[data-system="vtm_v5"] {
+  --gesture: pin-vitae;
+}
+.roll-beacon[data-system="vtm_v20"] {
+  --gesture: pin-crest;
+}
+.roll-beacon[data-system="assimilacao"] {
+  --gesture: pin-sprout;
+}
+.roll-beacon[data-system="beyonders"] {
+  --gesture: pin-blink;
+}
+.roll-beacon[data-system="etmos"] {
+  --gesture: pin-thunder;
+}
+.roll-beacon[data-system="ordem_paranormal"] {
+  --gesture: pin-rune;
+}
+.roll-beacon[data-system="generic"] {
+  --gesture: pin-die;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .roll-beacon:not([data-fx="off"] *, [data-street="off"] *) {
+    & svg {
+      animation: var(--gesture) 400ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    &::after {
+      transform-origin: left;
+      animation: pin-line 300ms ease-out;
+    }
+    &[data-system="etmos"] svg {
+      animation-timing-function: steps(5);
+    }
+    &[data-located] {
+      animation: pin-locate 520ms ease-out;
+    }
+  }
+  .session-dashboard .roll-shortcuts:not([data-fx="off"] *, [data-street="off"] *) :active svg {
+    transform: scale(0.86);
+  }
+}
+@keyframes pin-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pin-locate {
+  from {
+    background-color: color-mix(in srgb, var(--mark) 35%, transparent);
+  }
+}
+@keyframes pin-vitae {
+  from {
+    transform: translateY(-5px) scale(0.8, 1.2);
+  }
+  55% {
+    transform: scale(1.2, 0.75);
+  }
+}
+@keyframes pin-crest {
+  from {
+    transform: perspective(60px) rotateY(-85deg);
+  }
+}
+@keyframes pin-sprout {
+  from {
+    transform: scale(0.55) rotate(-32deg);
+  }
+  70% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes pin-blink {
+  from {
+    transform: scaleY(0.1);
+  }
+  65% {
+    transform: scaleY(1.25);
+  }
+}
+@keyframes pin-thunder {
+  from {
+    transform: translate(5px, -6px) rotate(12deg);
+  }
+  60% {
+    transform: translate(-2px, 2px);
+  }
+}
+@keyframes pin-rune {
+  from {
+    transform: rotate(90deg) scale(0.75);
+  }
+  40% {
+    transform: skewX(10deg);
+  }
+}
+@keyframes pin-die {
+  from {
+    transform: rotate(-120deg);
+  }
+  65% {
+    transform: rotate(12deg);
+  }
+}
+
+/* Reserve the space before scrolling while the V5 resource module loads. */
+.ns-member:has(.roll-beacon[data-located]) .ns-resources > [aria-busy="true"] {
+  min-height: 70dvh;
+}

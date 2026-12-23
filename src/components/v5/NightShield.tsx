@@ -374,7 +374,7 @@ export default function NightShield({
             ))}
           </nav>
           <div hidden={side !== 0}>
-            <SessionRollFeed campaignId={cid} characters={characters} />
+            <SessionRollFeed campaignId={cid} characters={characters} openRoster={() => choose(0)} />
           </div>
           <div hidden={side !== 3}>{messages}</div>
           {side === 1 && <Cheat />}

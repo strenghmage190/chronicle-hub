@@ -1,8 +1,8 @@
 "use client";
+import { RollShortcuts, useShieldRollFeed } from "./RollBridge";
 import { Stamp } from "../character/etmos/Stamp";
 
 import { ActingReview } from "@/components/session/ActingReview";
-import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { useRef, useEffect, useState, type ReactNode } from "react";
 import { Award, ChevronRight, Trash2 } from "lucide-react";
 import { narrativeFaceSymbols } from "../../../packages/beyonders-sheet/utils/narrativeDice";
@@ -118,19 +118,23 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
   );
 }
 
-export function SessionRollFeed(props: { campaignId: string; characters: CharacterData[] }) {
+type FeedProps = { campaignId: string; characters: CharacterData[]; openRoster?: () => void };
+
+export function SessionRollFeed(props: FeedProps) {
   const { member, isStoryteller } = useCampaign();
   return <ScopedRollFeed key={JSON.stringify([props.campaignId, member.uid, isStoryteller])} {...props} />;
 }
 
-function ScopedRollFeed({ campaignId, characters }: { campaignId: string; characters: CharacterData[] }) {
+function ScopedRollFeed({ campaignId, characters, openRoster }: FeedProps) {
   const [shared, setShared] = useState<DiceLogEntry[]>([]),
     [secret, setSecret] = useState<DiceLogEntry[]>([]);
   const [error, setError] = useState("");
   const { campaign, member, isStoryteller } = useCampaign();
+  const authors = useShieldRollFeed(shared.find(entry => entry.campaignId === campaignId && !entry.isSecret));
+  const shortcuts = (entry: DiceLogEntry) => isStoryteller && (
+    <RollShortcuts entry={entry} characters={characters} openRoster={openRoster} />
+  );
   const [acting,setActing]=useState<DiceLogEntry|null>(null);
-  const [authors, setAuthors] = useState<Record<string, string>>({});
-  useEffect(() => subscribeCampaignMembers(campaignId, members => setAuthors(Object.fromEntries(members.map(m => [m.uid, m.displayName])))), [campaignId]);
   const isBeyonders = campaign.system === "beyonders";
   const canApplyPressure = campaign.system === "assimilacao" && isStoryteller;
   const [pressureBank, setPressureBank] = useState<number | null>(null);
@@ -162,7 +166,7 @@ function ScopedRollFeed({ campaignId, characters }: { campaignId: string; charac
   }, [campaignId, isBeyonders]);
   useEffect(() => {
     const fail = (e: Error) => setError(e.message);
-    const off = subscribeDiceLogs(campaignId, setShared, fail);
+    const off = subscribeDiceLogs(campaignId, setShared, e => { setShared([]); fail(e); });
     const offSecret = isStoryteller && subscribeSecretDiceLogs(campaignId, setSecret, e=>{
       setSecret([]);
       fail(e);
@@ -186,7 +190,7 @@ function ScopedRollFeed({ campaignId, characters }: { campaignId: string; charac
     }
   }
   if ((campaign.system ?? "vtm_v5") === "vtm_v5") {
-    return <V5History characters={characters} campaignId={campaignId} master={isStoryteller} uid={member.uid}
+    return <V5History renderRollActions={shortcuts} characters={characters} campaignId={campaignId} master={isStoryteller} uid={member.uid}
       authors={authors} entries={[...shared, ...(isStoryteller ? secret : [])]} error={error} />;
   }
   return (
@@ -201,7 +205,7 @@ function ScopedRollFeed({ campaignId, characters }: { campaignId: string; charac
       error={error}
       renderRollActions={canApplyPressure ? (entry) => {
         const { adaptations, pressures } = spendableAssimilationSymbols(entry);
-        if (adaptations === 0 && pressures === 0) return null;
+        if (adaptations === 0 && pressures === 0) return shortcuts(entry);
         const character = pressures > 0 ? characters.find((candidate) =>
           (candidate.system ?? campaign.system) === "assimilacao" && candidate.id === entry.details?.characterId,
         ) : undefined;
@@ -210,6 +214,7 @@ function ScopedRollFeed({ campaignId, characters }: { campaignId: string; charac
           : [];
         return (
           <>
+            {shortcuts(entry)}
             {adaptations > 0 && <p className="text-xs text-[var(--text-secondary)]">
               Adaptações gastas <span className="font-mono-num">{entry.adaptationsSpent ?? 0}/{adaptations}</span>
             </p>}
@@ -217,7 +222,7 @@ function ScopedRollFeed({ campaignId, characters }: { campaignId: string; charac
               bank={pressureBank} clocks={clocks} equipment={equipment} />}
           </>
         );
-      } : undefined}
+      } : shortcuts}
       creditedRollIds={isBeyonders && credits?.campaignId === campaignId ? credits.rollIds : undefined}
     /></>
   );

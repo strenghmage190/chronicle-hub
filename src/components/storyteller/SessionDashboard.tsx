@@ -9,6 +9,7 @@ import { classQueue, classView } from "./etmosClassQueue";
 import { commitClass } from "@/lib/firebase/etmos";
 import { InitiativeProvider } from "../live/useInitiative";
 import { forceRouseCheck } from "@/lib/firebase/dice";
+import { RollBridge } from "./RollBridge";
 import { SessionRollFeed } from "./SessionRollFeed";
 import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -738,6 +739,17 @@ function SessionWorkspace() {
           </div>
         </aside>);
   return (
+    <RollBridge
+      locate={() => {
+        setFullscreen(false);
+        setTableTab("Mesa & jogadores");
+        setCombatPane("Inspetor");
+      }}
+      whisper={openWhisperModal}
+      notes={setSecretTarget}
+      authors={Object.fromEntries(members.map(m => [m.uid, m.displayName]))}
+      masked={occult && grayFogMeeting}
+    >
     <div {...(fieldDesk ? fieldInput : {})} data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       {campaignSystem==="vtm_v5"?<NightShield key={campaign.id} characters={characters} npcs={npcs} loading={loading}
         cards={renderVampire} actions={masterActions}
@@ -1099,7 +1111,7 @@ function SessionWorkspace() {
           </div>
         </section>
         {fieldDesk ? <div hidden={tableTab !== "Apoio"}>
-          <VisitedPanel active={tableTab === "Apoio"}>{echoPanel}</VisitedPanel>
+          <VisitedPanel active={tableTab === "Apoio" || tableTab === "Mesa & jogadores"}>{echoPanel}</VisitedPanel>
         </div> : !(occult && tableTab === "Combate & iniciativa") && echoPanel}
       </div>}
       {/* Character Creation Wizard */}
@@ -1387,6 +1399,7 @@ function SessionWorkspace() {
         />
       </VisitedPanel>
     </div>
+    </RollBridge>
   );
 }
 

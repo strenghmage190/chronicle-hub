@@ -1,3 +1,4 @@
+import { RollBeacon } from "../RollBridge";
 import { ResourceAdjust } from "@/components/ui/ResourceAdjust";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { CrystalMeter } from "../beyonders/BeyondersShieldOrnaments";
@@ -71,7 +72,8 @@ export function BeyondersMiniSheetView({
   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === stats?.clubCard);
   const portrait = stats?.avatarUrl || character.avatarUrl;
   return (
-    <article className="@container session-type font-sans min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
+    <article tabIndex={-1} className="@container session-type font-sans min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
+      <RollBeacon pc={character} system="beyonders" />
       <header className="flex items-center gap-2">
         {portrait ? (
           <img src={portrait} alt="" className="size-11 shrink-0 rounded-full border-2 border-double border-amber-200/50 object-cover" />

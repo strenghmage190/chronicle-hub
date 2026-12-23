@@ -1,4 +1,5 @@
 "use client";
+import { RollBeacon } from "../RollBridge";
 import { ResourceAdjust } from "@/components/ui/ResourceAdjust";
 
 import { ResourceFill } from "@/components/ui/ResourceFill";
@@ -175,6 +176,7 @@ export function MiniSheetCardShell({
 
   return (
     <article
+      tabIndex={-1}
       className={cn(
         "session-type font-sans surface-glass relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)]",
         cardClassName,
@@ -215,6 +217,7 @@ export function MiniSheetCardShell({
 
       <div className="relative flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="space-y-2.5">
+          {character.system && character.system !== "vtm_v5" && <RollBeacon pc={character} system={character.system} />}
           {/* Header */}
           <div className="flex flex-wrap items-start justify-between gap-2.5">
             <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2.5">

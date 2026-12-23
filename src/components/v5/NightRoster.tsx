@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { RollBeacon, useRollTarget } from "../storyteller/RollBridge";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, Dices, Droplet, Eye, Search } from "lucide-react";
 import { VitalEmblem } from "./VitalMarks";
 import { ATTRIBUTES, SKILLS } from "@/lib/v5/constants";
@@ -37,7 +38,8 @@ function Member({ pc, cid, cards }: { pc: CharacterData; cid: string; cards: (pc
   const [view, setView] = useState<"resources" | "tests" | null>(null);
   const health = damageTrack(pc.healthMax, pc.healthSuperficial, pc.healthAggravated);
   const will = damageTrack(pc.willpowerMax, pc.willpowerSuperficial, pc.willpowerAggravated);
-  return <article className="ns-card ns-member" data-danger={pc.hunger >= 4} aria-label={pc.name}>
+  return <article tabIndex={-1} className="ns-card ns-member" data-danger={pc.hunger >= 4} aria-label={pc.name}>
+    <RollBeacon pc={pc} system="vtm_v5" onLocate={view === "resources" ? undefined : () => setView("resources")} />
     <button className="ns-profile" type="button" aria-expanded={view === "resources"}
       onClick={() => setView(view === "resources" ? null : "resources")}>
       {pc.avatarUrl ? <img src={pc.avatarUrl} alt=""/> : <span className="ns-initial">{pc.name.slice(0,1)}</span>}
@@ -68,6 +70,10 @@ export function NightRoster({ characters, cards, cid }: {
 }) {
   const [query, search] = useState("");
   const [critical, filter] = useState(false);
+  const target = useRollTarget();
+  useEffect(() => {
+    if (target) { search(""); filter(false); }
+  }, [target]);
   const visible = characters.filter(pc => (!critical || pc.hunger >= 4) &&
     fold([pc.name, pc.clan, pc.playerName].join(" ")).includes(fold(query)));
   return <>

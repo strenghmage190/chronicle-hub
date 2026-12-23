@@ -42,3 +42,10 @@ export function historyFilter(
     return terms.every((term) => text.includes(term));
   };
 }
+
+export function linkedRollCharacter(entry: DiceLogEntry, characters: CharacterData[]) {
+  const id = entry.details?.characterId;
+  if (typeof id !== "string" || !id || entry.details?.npcId || entry.details?.npcRoll) return;
+  return characters.find(pc => pc.id === id && pc.campaignId === entry.campaignId &&
+    (pc.system ?? "vtm_v5") === entry.system);
+}

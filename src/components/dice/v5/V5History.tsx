@@ -11,6 +11,7 @@ import "./v5-history.css";
 interface HistoryProps {
   entries: DiceLogEntry[];
   characters?: CharacterData[];
+  renderRollActions?: (entry: DiceLogEntry) => React.ReactNode;
   uid: string;
   master: boolean;
   campaignId: string;
@@ -21,7 +22,7 @@ interface HistoryProps {
   error?: string;
 }
 
-export function V5History({ characters, entries, uid, master, campaignId, authors, onDelete, onBack, repeat, error }: HistoryProps) {
+export function V5History({ renderRollActions, characters, entries, uid, master, campaignId, authors, onDelete, onBack, repeat, error }: HistoryProps) {
   const search = useHistorySearch(characters, authors);
   const list = useRef<HTMLOListElement>(null);
   const [filter, setFilter] = useState("Todas");
@@ -58,6 +59,7 @@ export function V5History({ characters, entries, uid, master, campaignId, author
             <li key={String(!!entry.isSecret) + entry.id} data-v5-secret={entry.isSecret || undefined}>
               <RollRow entry={entry} characters={characters} authors={authors} latest={index === 0}>
               <V5RollSummary entry={entry} />
+              {master && renderRollActions?.(entry)}
               {(canRepeat || (master && onDelete)) && <div className="v5-history-actions">
                 {canRepeat && <button type="button" onClick={() => requestDiceRoll({
                   label: entry.label, npcRoll: true, v5Pool: normal.length + hunger.length,
