@@ -456,3 +456,9 @@
   .ns-wound button { min-height: 44px; }
 }
 [data-fx="off"] .night-shield *,[data-fx="off"] .night-shield *::before { animation: none !important; transition: none !important; }
+.night-archive .ns-archive-tabs { border-bottom: var(--night-line); gap: 0; }
+.night-archive .ns-archive-tabs button { flex: 1; border: 0; background: transparent; }
+.night-archive .ns-archive-tabs button[aria-pressed=true] { border-bottom: 2px solid #c59d61; background: linear-gradient(transparent,#581825); }
+.night-archive .ns-archive-tools { margin-block: 14px; }
+.night-archive .ns-archive-tools input { flex: 1 1 190px; min-width: 0; }
+.night-archive .ns-archive-tools button:last-child:nth-child(4) { background: transparent; color: #dbb578; }

@@ -91,12 +91,14 @@ export function NightArchive({
         <small>V5 / {campaign.name}</small>
         <h1>Arquivo da noite</h1>
       </header>
-      <div className="nb-tools">
+      <nav className="nb-tools ns-archive-tabs" aria-label="Acervos">
         {["Coterie", "SPCs / Antagonistas", "Mortais & Carniçais"].map((t, i) => (
           <button key={t} aria-pressed={tab === i} onClick={() => select(i)}>
             {t}
           </button>
         ))}
+      </nav>
+      <div className="nb-tools ns-archive-tools">
         <input
           type="search"
           aria-label="Buscar no arquivo"
@@ -110,11 +112,12 @@ export function NightArchive({
         <button aria-pressed={list} onClick={() => layout(true)}>
           Lista
         </button>
-        <button disabled={exporting} onClick={download}>
+        {tab === 0 && <button disabled={exporting} onClick={download}>
           Exportar minhas fichas
-        </button>
+        </button>}
       </div>
       {error && <p role="alert">{error}</p>}
+      {query && !(tab === 0 ? pcs : others).length && !loading && <p role="status">Nenhum resultado nesta categoria.</p>}
       <div className="ns-archive" data-list={list}>
         {tab === 0 ? (
           <>

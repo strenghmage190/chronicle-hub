@@ -30,7 +30,8 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { NightLinks, NightPin, useNightLinks } from "../v5/NightShortcuts";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { TableSafety } from "@/components/v5/TableSafety";
 import "@/components/v5/night.css";
@@ -379,6 +380,13 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     ];
   }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel]);
 
+  const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
+  const shortcuts = useNightLinks(
+    night ? JSON.stringify([campaign.id, member.uid, isStoryteller]) : "",
+    pathname,
+    navGroups.flatMap(group => group.items.filter((item): item is NavLinkItem => item.type === "link" && item.href !== base)),
+  );
+
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/login");
@@ -439,6 +447,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         data-shell-links
         aria-label="Navegação da campanha"
       >
+        {night && <NightPin shortcuts={shortcuts}/>}
         {navGroups.map((group) => {
           const expanded = openGroups[group.key];
           return (
@@ -487,6 +496,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                             strokeWidth={1.75}
                           />
                           <span className="truncate">{item.label}</span>
+                          {night && item.id === "dice-roller" && <kbd className="ml-auto">D</kbd>}
                         </button>
                       );
                     }
@@ -665,6 +675,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       data-theme={effectiveTheme}
       data-system={resolveHubSystemSkin(campaign.system)}
       data-campaign-shell=""
+      data-night-shell={night || undefined}
       data-assim-shell={campaign.system === "assimilacao" || undefined}
       data-etmos-shell={campaign.system === "etmos" || undefined}
       data-creating={creating || undefined}
@@ -872,7 +883,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           userName={member.displayName || user?.displayName || "Jogador"}
           isStoryteller={isStoryteller}
         />}
-        {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : <Fragment key="campaign-page">{children}</Fragment>}
+        {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : <NightLinks.Provider value={shortcuts.links}>{children}</NightLinks.Provider>}
       </main>
       {splitOpen && !isMapPage && !creating ? (
         <SplitPaneHost

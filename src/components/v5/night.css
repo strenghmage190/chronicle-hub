@@ -157,3 +157,39 @@
   & :is(.font-display,.night-tabs button) {font-family:var(--night-label);}
   & .codex-entry strong {font-size:18px;}
 }
+
+[data-night-shell] [data-shell-links] [data-shell-current] {
+  border-radius: 2px;
+  border-inline-start: 3px solid #c39b61;
+  background: linear-gradient(95deg,#681529a6,transparent);
+}
+[data-night-shell] [data-shell-links] kbd { font: 12px monospace; color: #d2ae7b; }
+.ns-pin-menu { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid #b295653d; }
+.ns-pin-menu > button,.ns-pin-menu summary { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 8px; font-size: 13px; color: #d9b67d; text-align: left; cursor: pointer; }
+.ns-pin-menu summary { display: list-item; color: #ccbfb0; }
+.ns-pin-menu svg { flex: none; }
+.ns-shortcuts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ns-shortcuts span { font: 12px var(--font-jetbrains,monospace); color: #dbb87d; text-transform: uppercase; margin-right: 8px; }
+.ns-shortcuts a { display: inline-flex; align-items: center; border: 1px solid #af895b63; padding: 6px 10px; background: #160f12; font-size: 13px; color: #eadfcf; }
+.ns-shortcuts a:hover,.ns-pin-menu button:hover { color: #fff3d4; background: #54202c; }
+.ns-pin-menu .ns-shortcuts { display: grid; gap: 2px; }
+.ns-pin-menu .ns-shortcuts a { background: transparent; border: none; }
+.night-hub .ns-hour { display: flex; align-items: center; gap: 8px; }
+.night-hub .ns-live { padding: 14px 16px; margin-top: 16px; background: linear-gradient(90deg,#5d101ee6,#160e13bf); border-left: 2px solid #debc84; }
+.ns-live h2 { font: 25px var(--night-label); margin-bottom: 8px; }
+.ns-live div { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.ns-live span { padding: 4px 8px; }
+.ns-live span[aria-current] { color: #190f13; background: #efca93; }
+.night-hub nav > * { position: relative; gap: 16px; min-height: 124px; }
+.night-hub nav small { padding-right: 30px; }
+.night-hub nav svg { position: absolute; top: 14px; right: 14px; opacity: .8; }
+@media (pointer:coarse),(max-width:767px) {
+  .ns-shortcuts a,.ns-pin-menu summary,.ns-pin-menu button,[data-night-shell] [data-shell-links] :is(a,button) { min-height: 44px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-night-shell] [data-shell-links] [data-shell-current],.ns-live span[aria-current] { animation: night-select .19s ease-out; }
+  .night-hub nav :is(a,button,svg),.ns-pin-menu svg { transition: translate .19s ease-out, rotate .19s ease-out, scale .14s ease-out; }
+  .night-hub nav :is(a,button):is(:hover,:focus-visible) svg,.ns-pin-menu button:hover svg { rotate: -10deg; scale: 1.12; }
+  .night-hub nav :is(a,button):active { scale: .98; }
+}
+@keyframes night-select { from { opacity: .5; translate: -5px 0; } }
