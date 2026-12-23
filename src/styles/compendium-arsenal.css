@@ -371,8 +371,8 @@
   transition: none;
 }
 
-/* Forja V5. O formulário também aparece no portal do compêndio, fora da ficha. */
-.rpg-modal-frame:has(> .chronicle-scroll > form[data-system="vtm_v5"] > .forge-preview-pedestal) {
+/* Forja. O formulário também aparece no portal do compêndio, fora da ficha. */
+.rpg-modal-frame:has(> .chronicle-scroll > form[data-system] > .forge-preview-pedestal) {
   --forge-gold: #edc78a;
   --forge-ink: #f1e5d5;
   --forge-muted: #c6b9b1;
@@ -380,14 +380,108 @@
   --forge-label: "Oswald Variable", var(--font-inter, sans-serif);
   --forge-pad: clamp(16px, 2vw, 24px);
   --forge-ease: cubic-bezier(.22, 1, .36, 1);
+  /* A chave vem do próprio editor. A ficha e o compêndio podem usar portais distintos. */
+  &:has(form[data-system="vtm_v20"]) {
+    --forge-base: #101b18;
+    --forge-deep: #091310;
+    --forge-panel: #1c2b26;
+    --forge-tint: #213c31;
+    --forge-picked: #184c3c;
+    --forge-button: #17523e;
+    --forge-accent: #216e51;
+    --forge-light: #8dc8a4;
+    --forge-gold: #e3c084;
+    --forge-motion: forge-imprint;
+    & :is(.rpg-modal-head h2, .arsenal-card h3) { font-family: var(--font-cinzel, serif); }
+    & .arsenal-card .arsenal-card-emblem { outline: 3px double var(--forge-gold); outline-offset: 3px; }
+  }
+  &:has(form[data-system="ordem_paranormal"]) {
+    --forge-base: #151b1e;
+    --forge-deep: #0c1114;
+    --forge-panel: #232d32;
+    --forge-tint: #283c42;
+    --forge-picked: #214951;
+    --forge-button: #16505c;
+    --forge-accent: #196473;
+    --forge-light: #80cdd4;
+    --forge-gold: #f0c37b;
+    --forge-motion: forge-imprint;
+    & :is(.arsenal-metric, .arsenal-header) .uppercase { font-family: monospace; }
+    & .arsenal-card .arsenal-card-emblem { border-radius: 2px; rotate: -5deg; }
+    & .arsenal-card .arsenal-card-emblem::before { rotate: 0deg; border-style: dashed; }
+  }
+  &:has(form[data-system="assimilacao"]) {
+    --forge-base: #191d14;
+    --forge-deep: #11140d;
+    --forge-panel: #2b3022;
+    --forge-tint: #373b24;
+    --forge-picked: #444c28;
+    --forge-button: #74351c;
+    --forge-accent: #924123;
+    --forge-light: #d88b58;
+    --forge-gold: #efd084;
+    --forge-motion: forge-unfold;
+    & .arsenal-card .arsenal-card-emblem::before { border-radius: 50% 0; rotate: 12deg; inset: 0; }
+    & .arsenal-card + div { border-left: 3px solid var(--forge-light); }
+  }
+  &:has(form[data-system="beyonders"]) {
+    --forge-base: #14162a;
+    --forge-deep: #0c0d1d;
+    --forge-panel: #252841;
+    --forge-tint: #302e51;
+    --forge-picked: #40396b;
+    --forge-button: #43377e;
+    --forge-accent: #5a499b;
+    --forge-light: #aaa5ec;
+    --forge-gold: #f0ce8d;
+    --forge-motion: forge-orbit;
+    & .arsenal-card .arsenal-card-emblem::before {
+      border-radius: 50%;
+      inset: 8px -12px;
+      rotate: -30deg;
+      border-color: var(--forge-light);
+      box-shadow: 0 -22px 0 -20px var(--forge-gold), 0 22px 0 -20px var(--forge-gold);
+    }
+  }
+  &:has(form[data-system="etmos"]) {
+    --forge-base: #1c1930;
+    --forge-deep: #111021;
+    --forge-panel: #302948;
+    --forge-tint: #442b46;
+    --forge-picked: #703022;
+    --forge-button: #942d19;
+    --forge-accent: #b5351e;
+    --forge-light: #ff8855;
+    --forge-gold: #ffce42;
+    --forge-entry: steps(3, end);
+    --forge-motion: forge-print;
+    & :is(.arsenal-tab, .rpg-modal-head h2, .arsenal-card h3) { text-transform: uppercase; font-weight: 700; }
+    & .arsenal-card .arsenal-card-emblem { border-radius: 0; rotate: -4deg; box-shadow: 4px 4px var(--forge-gold); }
+    & .arsenal-card .arsenal-card-emblem::before { rotate: 0deg; border-style: dashed; }
+  }
+  &:has(form[data-system="generic"]) {
+    --forge-base: #191a20;
+    --forge-deep: #101116;
+    --forge-panel: #272933;
+    --forge-tint: #303340;
+    --forge-picked: #394563;
+    --forge-button: #334673;
+    --forge-accent: #425b93;
+    --forge-light: #94b1ef;
+    --forge-gold: #c2d4fa;
+    --forge-label: var(--font-inter, sans-serif);
+    --forge-motion: forge-page;
+    & .arsenal-card .arsenal-card-emblem::before { display: none; }
+  }
+
   width: min(1100px, 100%);
   max-width: 1100px;
   height: min(820px, 88dvh);
   max-height: 88dvh;
-  background: #141015;
+  background: var(--forge-base, #141015);
   color: var(--forge-ink);
   border: 1px solid #ae886457;
-  border-top: 2px solid #ad2439;
+  border-top: 2px solid var(--forge-accent, #ad2439);
   border-radius: 2px;
   box-shadow: 0 24px 72px #000c;
   & > .rpg-corner { display: none; }
@@ -395,7 +489,7 @@
   & > .rpg-modal-head {
     align-items: center;
     padding: 7px 12px 7px var(--forge-pad);
-    background: linear-gradient(110deg, #3c1621, #1e1119 65%, #181117);
+    background: linear-gradient(110deg, var(--forge-tint, #3c1621), var(--forge-base, #1e1119) 65%, var(--forge-base, #181117));
     border-bottom: var(--forge-line);
     gap: 14px;
   }
@@ -423,7 +517,7 @@
   /* Categoria e molde. Os ícones são decorativos e seguem a cor do texto. */
   & .arsenal-header {
     padding: 12px var(--forge-pad) 0;
-    background: #161016;
+    background: var(--forge-base, #161016);
     border-bottom: var(--forge-line);
     box-shadow: none;
   }
@@ -464,8 +558,8 @@
     --forge-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 7h18l1 14H2zM8 7V5q0-2 2-2h4q2 0 2 2v2M3 8l7 5m4 0 7-5M12 11l2 2-2 3-2-3z'/%3E%3C/svg%3E");
   }
   & .arsenal-tab[aria-pressed=true] {
-    color: #fff0da;
-    background: linear-gradient(105deg, #802033, #521421);
+    color: var(--forge-ink, #fff0da);
+    background: linear-gradient(105deg, var(--forge-button, #802033), var(--forge-picked, #521421));
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
   }
   & .arsenal-tab[aria-pressed=true]::before { background: var(--forge-gold); }
@@ -487,7 +581,7 @@
     width: calc(100% / 3);
     height: 3px;
     pointer-events: none;
-    background: linear-gradient(90deg, #84132c, #ea4259 49%, #ffbb85 50%, #ea4259 51%, #84132c);
+    background: linear-gradient(90deg, var(--forge-button, #84132c), var(--forge-light, #ea4259) 49%, var(--forge-gold, #ffbb85) 50%, var(--forge-light, #ea4259) 51%, var(--forge-button, #84132c));
   }
   & .arsenal-header > div:last-child:has(:nth-child(2)[aria-pressed=true])::after { transform: translateX(100%); }
   & .arsenal-header > div:last-child:has(:nth-child(3)[aria-pressed=true])::after { transform: translateX(200%); }
@@ -506,7 +600,7 @@
   /* Rolagem só no conteúdo. Os rótulos acompanham os próprios controles. */
   & .arsenal-header + div {
     padding: 20px var(--forge-pad) 28px;
-    scrollbar-color: #856351 #140e14;
+    scrollbar-color: var(--forge-gold, #856351) var(--forge-base, #140e14);
     scrollbar-width: thin;
     scroll-padding-block: 20px;
     overscroll-behavior: contain;
@@ -528,13 +622,13 @@
     min-height: 44px;
     border: 1px solid #d8c3ad42;
     border-radius: 2px;
-    background: #0d0b0e;
+    background: var(--forge-deep, #0d0b0e);
     color: var(--forge-ink);
     font-size: 14px;
     box-shadow: none;
     color-scheme: dark;
   }
-  & .input-dark::placeholder { color: #a59a9a; }
+  & .input-dark::placeholder { color: var(--forge-muted, #a59a9a); }
   & textarea.input-dark { line-height: 1.6; }
   & .arsenal-header + div > .grid:has(.forge-stepper) {
     grid-template-columns: repeat(auto-fit, minmax(min(142px, 100%), 1fr));
@@ -549,7 +643,7 @@
     max-width: 190px;
     border: 0;
     border-bottom: var(--forge-line);
-    background: #0e0b0f;
+    background: var(--forge-deep, #0e0b0f);
     box-shadow: none;
     border-radius: 0;
   }
@@ -560,7 +654,7 @@
     color: var(--forge-gold);
     border: 0;
   }
-  & .forge-stepper button:disabled { color: #887c76; opacity: .65; }
+  & .forge-stepper button:disabled { color: var(--forge-muted, #887c76); opacity: .65; }
   & .forge-stepper input { width: 100%; font: 500 20px var(--forge-label); color: var(--forge-ink); }
 
   /* Grupos de escolha. Atributos seguem a ordem físico, social e mental da ficha. */
@@ -591,14 +685,14 @@
     border: 0;
     border-radius: 2px;
     box-shadow: none;
-    background: #231d24;
-    color: #ded4cd;
+    background: var(--forge-panel, #231d24);
+    color: var(--forge-ink, #ded4cd);
     overflow-wrap: anywhere;
   }
   & .arsenal-header + div button[aria-pressed=true] {
-    color: #fff0da;
-    background: #551827;
-    box-shadow: inset 2px 0 #d9a55b;
+    color: var(--forge-ink, #fff0da);
+    background: var(--forge-picked, #551827);
+    box-shadow: inset 2px 0 var(--forge-gold, #d9a55b);
   }
   & .arsenal-header + div button[aria-pressed=true]::before {
     content: "";
@@ -611,15 +705,38 @@
   & .arsenal-header + div > .grid > div:has(> .flex > button:nth-child(3):last-child) { grid-column: 1 / -1; }
   & .arsenal-header + div > .space-y-4 .flex:has(> button[aria-pressed]) { grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); }
   & .arsenal-header + div > .space-y-3 > label { display: block; margin-bottom: 20px; }
+  & .arsenal-header + div label:has(> input[type=checkbox]) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    height: auto;
+    padding-block: 8px;
+    gap: 10px;
+    accent-color: var(--forge-gold);
+    & > span { margin: 0; color: var(--forge-ink); letter-spacing: .03em; }
+  }
+  & form[data-system="ordem_paranormal"] .arsenal-header + div > .grid:first-child {
+    grid-template-columns: 1fr;
+    & .flex:has(> button[aria-pressed]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    & button[aria-pressed] { padding-inline: 2px; }
+  }
+  @container (min-width: 520px) {
+    & form[data-system="ordem_paranormal"] .arsenal-header + div > .grid:first-child {
+      grid-template-columns: minmax(0, 1fr) 252px;
+    }
+    & form:is([data-system="generic"], [data-system="ordem_paranormal"]) .arsenal-header + div .space-y-3 > .grid:has(> label + label) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 
-  /* Prévia à droite, emblème de la catégorie et mesures en lignes. */
+  /* Prévia à droite, emblema da categoria e medidas em linhas. */
   & .forge-preview-pedestal {
     min-width: 0;
     width: auto;
     padding: var(--forge-pad);
     border: 0;
     border-left: var(--forge-line);
-    background: radial-gradient(ellipse 100% 300px at 50% 12%, #471623a1, transparent), #100c11;
+    background: radial-gradient(ellipse 100% 300px at 50% 12%, color-mix(in srgb, var(--forge-picked, #471623) 62%, transparent), transparent), var(--forge-deep, #100c11);
   }
   & .forge-preview-pedestal > div:first-child { scrollbar-width: thin; overscroll-behavior: contain; }
   & .forge-preview-pedestal > div:first-child > div:first-child {
@@ -659,9 +776,9 @@
     margin-bottom: 12px;
     color: var(--forge-gold);
     border-radius: 50%;
-    background: radial-gradient(circle, #641928, #270f19);
+    background: radial-gradient(circle, var(--forge-picked, #641928), var(--forge-tint, #270f19));
     border: 1px solid #dca46988;
-    box-shadow: inset 0 0 0 4px #190d15, 0 0 26px #b81d302e;
+    box-shadow: inset 0 0 0 4px var(--forge-base, #190d15), 0 0 26px color-mix(in srgb, var(--forge-light, #b81d30) 18%, transparent);
     transform: none;
   }
   & .arsenal-card-emblem::before {
@@ -690,7 +807,7 @@
   & .arsenal-card + div:has(.font-mono-num) {
     margin-top: 16px;
     padding: 10px 14px;
-    background: #2b171e;
+    background: var(--forge-tint, #2b171e);
     border: 0;
     border-left: 2px solid var(--forge-gold);
     border-radius: 0;
@@ -699,17 +816,17 @@
   & .forge-preview-pedestal .rpg-prose { margin-top: 14px; font-size: 14px; }
   & .forge-preview-pedestal > div:last-child { padding-top: 8px; border-top: var(--forge-line); }
   & .forge-preview-pedestal > div:last-child label { margin: 0; min-height: 44px; font-size: 13px; }
-  & .forge-preview-pedestal input[type=checkbox] { accent-color: #a61e36; }
+  & .forge-preview-pedestal input[type=checkbox] { accent-color: var(--forge-accent, #a61e36); }
   & .forge-preview-pedestal button[type=submit] {
     position: relative;
     isolation: isolate;
     overflow: hidden;
     margin-top: 6px;
     min-height: 48px;
-    border: 1px solid #d04451;
+    border: 1px solid var(--forge-light, #d04451);
     border-radius: 0;
-    background: linear-gradient(110deg, #811529, #ab1d32 52%, #821324);
-    color: #fff1e3;
+    background: linear-gradient(110deg, var(--forge-button, #811529), var(--forge-accent, #ab1d32) 52%, var(--forge-button, #821324));
+    color: var(--forge-ink, #fff1e3);
     font: 500 16px/1.35 var(--forge-label);
     letter-spacing: .035em;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
@@ -725,20 +842,22 @@
 
   /* Nome e contadores dividem a primeira linha quando há espaço. */
   @media (min-width: 1020px) {
-    & .arsenal-header + div:has(> .grid .forge-stepper) {
-      display: grid;
-      align-content: start;
-      grid-template-columns: minmax(0, 1fr) minmax(280px, 46%);
-      column-gap: 16px;
-    }
-    & .arsenal-header + div > .grid:has(.forge-stepper) {
-      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-      margin: 0;
-      align-items: start;
-    }
-    & .arsenal-header + div > :nth-child(n + 3) { grid-column: 1 / -1; }
-    & .arsenal-header + div:has(> .grid > :nth-child(3) > .forge-stepper) {
-      grid-template-columns: minmax(0, 1fr) 416px;
+    &:has(form:is([data-system="vtm_v5"], [data-system="vtm_v20"], [data-system="assimilacao"])) {
+      & .arsenal-header + div:has(> .grid .forge-stepper) {
+        display: grid;
+        align-content: start;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 46%);
+        column-gap: 16px;
+      }
+      & .arsenal-header + div > .grid:has(.forge-stepper) {
+        grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+        margin: 0;
+        align-items: start;
+      }
+      & .arsenal-header + div > :nth-child(n + 3) { grid-column: 1 / -1; }
+      & .arsenal-header + div:has(> .grid > :nth-child(3) > .forge-stepper) {
+        grid-template-columns: minmax(0, 1fr) 416px;
+      }
     }
   }
   @container (min-width: 570px) {
@@ -770,7 +889,7 @@
     & .forge-preview-pedestal > div:first-child {
       padding: 16px var(--forge-pad);
       border-top: var(--forge-line);
-      background: linear-gradient(135deg, #2c151e, #100c11 72%);
+      background: linear-gradient(135deg, var(--forge-tint, #2c151e), var(--forge-deep, #100c11) 72%);
       overflow: visible;
     }
     & .forge-preview-pedestal > div:last-child :is(label, [role=alert]) { margin-inline: var(--forge-pad); }
@@ -820,26 +939,26 @@
 
   @media (hover: hover) and (pointer: fine) {
     & :is(.forge-stepper button, .rpg-modal-close, button[aria-pressed=false]):enabled:hover {
-      color: #fff2dc;
-      background-color: #38252d;
+      color: var(--forge-ink, #fff2dc);
+      background-color: var(--forge-tint, #38252d);
     }
-    & button[aria-pressed=true]:hover { color: #fff2dc; }
-    & .forge-stepper button:enabled:hover { background: radial-gradient(circle, #5b2530 38%, transparent 41%); }
-    & .input-dark:hover { border-color: #be9968; }
+    & button[aria-pressed=true]:hover { color: var(--forge-ink, #fff2dc); }
+    & .forge-stepper button:enabled:hover { background: radial-gradient(circle, var(--forge-picked, #5b2530) 38%, transparent 41%); }
+    & .input-dark:hover { border-color: var(--forge-gold, #be9968); }
     & button[type=submit]:enabled:hover { border-color: var(--forge-gold); color: white; }
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: forge-open 240ms var(--forge-ease);
+    animation: forge-open 240ms var(--forge-entry, var(--forge-ease));
     & .arsenal-header > div:last-child::after { transition: transform 230ms var(--forge-ease); }
     & button { transition: color 140ms, background-color 140ms, transform 150ms var(--forge-ease); }
     & button:enabled:active { transform: scale(.96); }
     & .arsenal-tab[aria-pressed=true]::before, & .arsenal-card-emblem svg {
-      animation: forge-seal 260ms var(--forge-ease);
+      animation: var(--forge-motion, forge-seal) 260ms var(--forge-ease);
     }
     & .arsenal-header + div > :first-child { animation: forge-page 190ms var(--forge-ease); }
     & .arsenal-header + div button[aria-pressed=true]::before {
-      animation: forge-seal 220ms var(--forge-ease);
+      animation: var(--forge-motion, forge-seal) 220ms var(--forge-ease);
     }
     & .arsenal-header + div button[aria-pressed=true]::after {
       content: "";
@@ -847,7 +966,7 @@
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      background: linear-gradient(105deg, #a1294066, transparent);
+      background: linear-gradient(105deg, color-mix(in srgb, var(--forge-accent, #a12940) 40%, transparent), transparent);
       transform-origin: left;
       animation: forge-fill 210ms var(--forge-ease);
     }
@@ -867,10 +986,25 @@
       animation: forge-glint 470ms ease-out;
       opacity: 0;
     }
-    & button[type=submit]:enabled:is(:hover, :focus-visible) svg { animation: forge-seal 310ms var(--forge-ease); }
+    & button[type=submit]:enabled:is(:hover, :focus-visible) svg { animation: var(--forge-motion, forge-seal) 310ms var(--forge-ease); }
   }
 }
 
+@keyframes forge-imprint {
+  from { opacity: 0; transform: scale(1.35) rotate(-8deg); }
+  65% { transform: scale(.91); }
+}
+@keyframes forge-unfold {
+  from { opacity: .3; transform: translateY(5px) rotate(16deg); }
+}
+@keyframes forge-orbit {
+  from { opacity: .3; transform: rotate(-55deg) scale(.65); }
+  75% { transform: rotate(6deg); }
+}
+@keyframes forge-print {
+  0% { transform: translate(-3px, 3px) scale(.8); animation-timing-function: step-end; }
+  40% { transform: translate(1px, -1px) scale(1.12); animation-timing-function: step-end; }
+}
 @keyframes forge-open {
   from { opacity: 0; transform: translateY(14px) scale(.985); }
 }
@@ -890,12 +1024,12 @@
 }
 
 /* O portal pode ser irmão da ficha que expõe a preferência Rua Viva. */
-:root:has([data-night-still], [data-beast-effects=off], [data-street=off], [data-fx=off])
-  .rpg-modal-backdrop:has(> .rpg-modal-frame > .chronicle-scroll > form[data-system="vtm_v5"] > .forge-preview-pedestal) {
+:root:has([data-night-still], [data-beast-effects=off], [data-street=off], [data-wall=off], [data-fx=off])
+  .rpg-modal-backdrop:has(> .rpg-modal-frame > .chronicle-scroll > form[data-system] > .forge-preview-pedestal) {
   &, & *, & *::before, & *::after { animation: none !important; transition: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rpg-modal-frame:has(> .chronicle-scroll > form[data-system="vtm_v5"] > .forge-preview-pedestal) {
+  .rpg-modal-frame:has(> .chronicle-scroll > form[data-system] > .forge-preview-pedestal) {
     &, & *, & *::before, & *::after { animation: none !important; transition: none !important; }
   }
 }
