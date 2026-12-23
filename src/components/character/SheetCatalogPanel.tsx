@@ -80,7 +80,7 @@ export function SheetCatalogPanel({
       <label className={styles.search}>
         <Search size={17} aria-hidden="true" />
         <input ref={input} type="search" aria-label="Buscar no compêndio"
-          aria-keyshortcuts="Control+K Meta+K" placeholder={placeholder}
+          aria-keyshortcuts="Control+K Meta+K" placeholder="Buscar no compêndio" title={placeholder}
           value={search} onChange={(event) => onSearch(event.target.value)} />
         <kbd aria-hidden="true">{shortcut}</kbd>
       </label>

@@ -559,18 +559,18 @@ export const MagicTabContent = memo(function MagicTabContent({
       <div className="rounded-xl border border-zinc-800/60 bg-zinc-900/30 overflow-hidden">
 
         {/* Section header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/40 bg-zinc-900/50">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-zinc-800/40 bg-zinc-900/50">
           <div className="flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5 text-purple-400" />
             <h4 className="text-xs tracking-widest uppercase text-red-500" style={{ fontFamily: "'Cinzel', serif" }}>
               Partículas Arcanas
             </h4>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex min-w-0 flex-wrap gap-1.5">
             {sequence <= 4 && (
               <button
                 onClick={() => setIsDeconstructionOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-950/30 border border-amber-800/40 text-amber-400 text-[11px] hover:bg-amber-900/40 hover:border-amber-700/50 transition-all"
+                className="flex min-h-11 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-950/30 border border-amber-800/40 text-amber-400 text-[11px] hover:bg-amber-900/40 hover:border-amber-700/50 transition-colors"
               >
                 <Wand2 className="w-3 h-3" />
                 Desconstrução
@@ -579,6 +579,7 @@ export const MagicTabContent = memo(function MagicTabContent({
             {agentCharacter && onOpenNarrativeDiceRoller && (
               <button
                 id="open-heavy-ritual-btn"
+                className="min-h-11"
                 onClick={() => setIsHeavyRitualOpen(true)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: '6px',
@@ -587,7 +588,6 @@ export const MagicTabContent = memo(function MagicTabContent({
                   border: '1px solid rgba(234,179,8,0.35)',
                   color: '#fbbf24', fontSize: '11px', fontWeight: 600,
                   fontFamily: "'Cinzel', serif", letterSpacing: '0.04em',
-                  transition: 'all 0.15s',
                 }}
                 title="Realizar um Ritual Pesado — canalização massiva de energia arcana"
               >
@@ -596,7 +596,7 @@ export const MagicTabContent = memo(function MagicTabContent({
             )}
             <button
               onClick={() => setIsGrimoireOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/50 text-zinc-400 text-[11px] hover:bg-zinc-700/50 hover:text-zinc-300 transition-all"
+              className="flex min-h-11 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-800/60 border border-zinc-700/50 text-zinc-400 text-[11px] hover:bg-zinc-700/50 hover:text-zinc-300 transition-colors"
             >
               <BookOpen className="w-3 h-3" />
               Grimório

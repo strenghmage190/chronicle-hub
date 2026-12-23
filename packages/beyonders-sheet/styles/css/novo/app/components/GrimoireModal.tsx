@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, Search, BookOpen, Globe, Sparkles, Check } from "lucide-react";
 import { magicData } from "../../../../../data/magic-data";
@@ -119,13 +119,19 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
     }
   }, [isOpen]);
 
-  // close on Escape
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [isOpen, onClose]);
+    const panel = dialog.current;
+    if (!isOpen || !panel) return;
+    const opener = document.activeElement;
+    panel.showModal();
+    return () => {
+      panel.close();
+      if (opener instanceof HTMLElement && opener.isConnected && document.activeElement === document.body) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen]);
 
   const allParticles: Record<TabKey, { nome: string; palavra?: string; desc: string; type: string }[]> = useMemo(() => ({
     "Funções": magicData.funcoes.map(p => ({ ...p, type: "Função" })),
@@ -237,18 +243,21 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
   if (!isOpen) return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/70 backdrop-blur-sm"
-      onClick={onClose}
+    <dialog
+      ref={dialog}
+      aria-label="Grimório de Partículas Arcanas"
+      className="fixed inset-0 m-auto w-[calc(100%-1.5rem)] max-w-2xl max-h-[calc(100dvh-1.5rem)] flex-col bg-zinc-950 text-zinc-100 border border-zinc-800/60 rounded-2xl overflow-hidden shadow-2xl open:flex backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
+      }}
     >
-      <div
-        className="relative w-full max-w-2xl max-h-[92vh] flex flex-col bg-zinc-950 border border-zinc-800/60 rounded-2xl overflow-hidden shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
         {/* ── Header ── */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800/40 flex-shrink-0">
+        <div className="flex items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-4 border-b border-zinc-800/40 flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-amber-900/20 border border-amber-800/30 flex items-center justify-center">
+            <div className="hidden sm:flex w-8 h-8 shrink-0 rounded-lg bg-amber-900/20 border border-amber-800/30 items-center justify-center">
               <BookOpen className="w-4 h-4 text-amber-400" />
             </div>
             <div>
@@ -260,22 +269,25 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-lg bg-zinc-800/60 flex items-center justify-center text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/60 transition-colors"
+            aria-label="Fechar grimório"
+            className="size-11 shrink-0 rounded-lg bg-zinc-800/60 flex items-center justify-center text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700/60 transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
         {/* ── Acquisition method ── */}
         {activeTab !== "Domínios" && (
-          <div className="px-5 pt-4 pb-3 border-b border-zinc-800/40 flex-shrink-0 space-y-3">
+          <div className="px-3 sm:px-5 pt-3 pb-3 border-b border-zinc-800/40 flex-shrink-0 space-y-3">
           <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Método de Aquisição</p>
           <div className="flex gap-2">
             {ACQ_METHODS.map(m => (
               <button
                 key={m.key}
+                aria-pressed={acquisitionMethod === m.key}
                 onClick={() => setAcquisitionMethod(m.key)}
-                className={`flex-1 px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${
+                className={`min-h-11 flex-1 px-1 sm:px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${
                   acquisitionMethod === m.key ? m.selectedColors : m.colors
                 }`}
               >
@@ -292,10 +304,10 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
               </label>
               <input
                 autoFocus
-                type="text"
+                aria-label="Habilidade associada"
                 value={associatedSkill}
                 onChange={e => setAssociatedSkill(e.target.value)}
-                placeholder="Ex: Antropologia, História, Oculto..."
+                placeholder="Ex. Antropologia"
                 className="w-full bg-zinc-900 border border-zinc-700/50 rounded-xl px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-cyan-700/50 transition-colors"
               />
             </div>
@@ -307,10 +319,10 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
               </label>
               <input
                 autoFocus
-                type="text"
+                aria-label="Nome da arcana"
                 value={arcanaName}
                 onChange={e => setArcanaName(e.target.value)}
-                placeholder="Ex: Sacerdotisa, Hierofante..."
+                placeholder="Ex. Sacerdotisa"
                 className="w-full bg-zinc-900 border border-zinc-700/50 rounded-xl px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-violet-700/50 transition-colors"
               />
             </div>
@@ -319,15 +331,16 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
         )}
 
         {/* ── Category tabs ── */}
-        <div className="flex gap-1 px-4 pt-3 pb-1 border-b border-zinc-800/40 flex-shrink-0 overflow-x-auto">
+        <div className="flex flex-wrap gap-1 px-3 pt-3 pb-1 border-b border-zinc-800/40">
           {TABS.map(tab => {
             const t = CAT_TOKENS[tab];
             const isActive = activeTab === tab;
             return (
               <button
                 key={tab}
+                aria-pressed={isActive}
                 onClick={() => setActiveTab(tab)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap font-medium transition-colors ${
+                className={`flex min-h-10 grow items-center justify-center gap-1 px-1.5 py-1 rounded-lg text-xs whitespace-nowrap font-medium transition-colors ${
                   isActive
                     ? `${t.tab} bg-zinc-800/60 border border-current`
                     : "text-zinc-500 hover:text-zinc-300 border border-transparent"
@@ -342,20 +355,21 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
 
         {/* ── Search ── */}
         <div className="px-4 pt-3 pb-2 flex-shrink-0">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600" />
+          <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 focus-within:border-amber-400">
+            <Search className="size-4 shrink-0 text-zinc-400" aria-hidden />
             <input
-              type="text"
+              type="search"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              placeholder={`Buscar em ${tokens.label}...`}
-              className="w-full bg-zinc-900/60 border border-zinc-800/50 rounded-xl pl-8 pr-3 py-2 text-sm text-zinc-300 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600 transition-colors"
+              aria-label={`Buscar em ${tokens.label}`}
+              placeholder="Buscar partícula"
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-zinc-200 placeholder:text-zinc-400 focus:outline-none"
             />
           </div>
         </div>
 
         {/* ── Particle grid ── */}
-        <div className="flex-1 overflow-y-auto px-4 pb-4 min-h-0">
+        <div className="px-4 pb-4">
           {activeTab === "Domínios" ? (
             visibleDomainParticles.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-zinc-600">
@@ -450,8 +464,9 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
           )}
         </div>
 
+        </div>
         {/* ── Footer ── */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-zinc-800/40 flex-shrink-0 bg-zinc-950/80">
+        <div className="flex flex-wrap gap-2 items-center justify-between px-3 py-2 sm:px-5 sm:py-3.5 border-t border-zinc-800/40 flex-shrink-0 bg-zinc-950/80">
           <div className="flex items-center gap-2">
             {selectedCount > 0 ? (
               <>
@@ -466,28 +481,27 @@ export function GrimoireModal({ isOpen, onClose, onAddParticles, domainParticles
                 </button>
               </>
             ) : (
-              <span className="text-xs text-zinc-600">Nenhuma selecionada</span>
+              <span className="hidden sm:inline text-xs text-zinc-400">Nenhuma selecionada</span>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="ml-auto flex items-stretch gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-zinc-700 text-zinc-400 text-xs hover:bg-zinc-800/60 transition-colors"
+              className="min-h-11 px-3 py-2 rounded-xl border border-zinc-700 text-zinc-300 text-xs hover:bg-zinc-800/60 transition-colors"
             >
               Cancelar
             </button>
             <button
               onClick={handleConfirm}
               disabled={!canConfirm}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-900/30 border border-amber-700/50 text-amber-300 text-xs font-medium hover:bg-amber-900/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-1.5 px-2 py-2 rounded-xl bg-amber-900/30 border border-amber-700/50 text-amber-300 text-xs font-medium hover:bg-amber-900/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <BookOpen className="w-3 h-3" />
               Adicionar {selectedCount > 0 ? selectedCount : ""} Partícula{selectedCount !== 1 ? "s" : ""}
             </button>
           </div>
         </div>
-      </div>
-    </div>,
+    </dialog>,
     document.querySelector(".beyonders-sheet") ?? document.body
   );
 }

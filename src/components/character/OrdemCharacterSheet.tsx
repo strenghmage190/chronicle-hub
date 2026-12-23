@@ -1994,11 +1994,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         <span>PERÍCIAS // TREINAMENTO</span>
         <span>{ORDEM_SKILLS.length} REGISTROS</span>
       </div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
           Perícias ({ORDEM_SKILLS.length})
         </h2>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             disabled={!canEdit}
@@ -2006,7 +2006,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             onClick={() => setDirectRollMode((v) => !v)}
             title="Quando ativo, clicar na perícia ou atributo rola imediatamente (Shift+Clique ou ± abre modificadores)"
             className={cn(
-              "inline-flex items-center gap-1 rounded-[var(--radius-control)] border px-2 py-0.5 text-[10px] font-bold transition",
+              "inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-control)] border px-2 py-0.5 text-[10px] font-bold transition",
               directRollMode
                 ? "border-[var(--accent)]/60 bg-[var(--accent)]/18 text-[#e6dfd3]"
                 : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
@@ -2020,7 +2020,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               type="button"
               onClick={() => setSkillFilter("trained")}
               className={cn(
-                "ordem-tactical-btn rounded px-1.5 py-0.5 font-semibold transition",
+                "ordem-tactical-btn min-h-8 rounded px-1.5 py-0.5 font-semibold transition",
                 effectiveSkillFilter === "trained"
                   ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
                   : "text-[var(--text-muted)]"
@@ -2032,7 +2032,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               type="button"
               onClick={() => setSkillFilter("all")}
               className={cn(
-                "ordem-tactical-btn rounded px-1.5 py-0.5 font-semibold transition",
+                "ordem-tactical-btn min-h-8 rounded px-1.5 py-0.5 font-semibold transition",
                 effectiveSkillFilter === "all"
                   ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
                   : "text-[var(--text-muted)]"
@@ -2050,8 +2050,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           type="search"
           value={skillSearch}
           onChange={(e) => setSkillSearch(e.target.value)}
+          aria-label="Buscar perícia"
           placeholder="Buscar perícia..."
-          className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] py-1.5 pr-2.5 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+          className="min-h-10 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] py-1.5 pr-2.5 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
         />
       </div>
 
@@ -2070,8 +2071,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             key={item.key}
             type="button"
             data-active={skillAttrFilter === item.key}
+            aria-pressed={skillAttrFilter === item.key}
             onClick={() => setSkillAttrFilter(item.key)}
-            className="ordem-tactical-btn border border-[var(--border)] bg-[var(--bg-base)] px-1 py-1 text-[9.5px] font-bold uppercase text-[var(--text-secondary)]"
+            className="ordem-tactical-btn min-h-8 border border-[var(--border)] bg-[var(--bg-base)] px-1 py-1 text-[9.5px] font-bold uppercase text-[var(--text-secondary)]"
           >
             {item.label}
           </button>
@@ -2150,10 +2152,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   });
                 }}
                 title={`Rolar ${skill} (${attrKey.toUpperCase()} + ${bonus}) · Shift+Clique para modificadores`}
-                className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-[var(--text-primary)] transition hover:text-[#e6dfd3]"
+                className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left text-xs text-[var(--text-primary)] transition hover:text-[#e6dfd3]"
               >
                 <Dices className="no-print h-3 w-3 shrink-0 text-[var(--text-muted)]" />
-                <span className="truncate">{skill}</span>
+                <span className="font-semibold wrap-anywhere">{skill}</span>
                 <span className="shrink-0 rounded bg-white/5 px-1 py-0.5 text-[9px] font-bold text-[var(--text-muted)] uppercase">
                   {attrKey}
                 </span>
@@ -2176,7 +2178,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         bonus,
                       })
                     }
-                    className="no-print flex h-5 w-5 items-center justify-center rounded border border-[var(--border)] bg-black/30 text-[10px] font-bold text-[#b8b0a2] opacity-70 transition hover:border-[var(--accent)] hover:text-[#ece7de] group-hover:opacity-100"
+                    className="no-print flex size-9 items-center justify-center rounded border border-[var(--border)] bg-black/30 text-sm font-bold text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[#ece7de] group-hover:opacity-100"
                   >
                     ±
                   </button>
@@ -2197,9 +2199,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         true
                       );
                     }}
+                    aria-label={`Treinamento de ${skill}: ${bonus === 0 ? "Destreinado" : "+" + bonus}`}
                     title={canEdit ? "Clique para alternar treinamento (0 → +5 → +10 → +15)" : undefined}
                     className={cn(
-                      "ordem-training-badge font-mono-num inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold transition",
+                      "ordem-training-badge font-mono-num inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold transition",
                       bonus >= 15
                         ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                         : bonus >= 10

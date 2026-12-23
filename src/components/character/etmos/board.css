@@ -468,6 +468,20 @@
   }
 }
 
+.ez-modal .ez-body .compendium {
+  padding: 0;
+  height: auto;
+  min-height: 0;
+  & .compendium-hero {
+    padding: 1rem;
+    & h1 { font-size: 1.5rem; line-height: 1.15; }
+    & button { min-height: 44px; }
+  }
+  @media (max-width: 480px) {
+    & .compendium-emblem { display: none; }
+    & .compendium-hero > div:last-child > button { flex: 1 1 8rem; justify-content: center; }
+  }
+}
 .ez-modal {
   --stripe: var(--zine-key);
   &[data-variant="evolucao"] {
