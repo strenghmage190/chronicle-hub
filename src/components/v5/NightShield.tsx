@@ -16,10 +16,11 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { NightRoster } from "./NightRoster";
 import { NightClock } from "./NightClock";
-import { Dices, Moon, Radio, Wrench } from "lucide-react";
+import { Dices, Moon, Radio } from "lucide-react";
 import { BLOOD_POTENCY_TABLE } from "@/lib/v5/constants";
 import type { CampaignWorldClock, CharacterData, NpcPublic, NpcEnemyStatblock } from "@/lib/v5/types";
 import { spcs, urbanPrey } from "@/lib/v5/nightScene";
+import { navigateShieldTabs, ShieldActions } from "../storyteller/ShieldActions";
 import "./night-board.css";
 import "./night-support.css";
 
@@ -228,49 +229,48 @@ export default function NightShield({
             </button>
           )}
           <button onClick={() => requestDiceRoll({ label: "Mesa" })} className="ns-roll"><Dices size={17}/>Dados V5</button>
+          <ShieldActions label="Ferramentas da mesa">
+            <div className="nb-tools ns-preparation">
+              <button
+                disabled={busy || !characters.length}
+                onClick={() =>
+                  void run(async () => {
+                    for (const [index, c] of characters.entries()) {
+                      say("Despertar · " + (index + 1) + "/" + characters.length + " · " + c.name);
+                      await forceRouseCheck(cid, c.id, member.uid);
+                      if (index + 1 < characters.length) await new Promise((r) => setTimeout(r, 400));
+                    }
+                    say("Despertar registrado · " + characters.length);
+                  })
+                }
+              >
+                <Moon size={16}/>Despertar coterie
+              </button>
+              <button
+                aria-pressed={live}
+                onClick={() => {
+                  toggle(!live);
+                  try {
+                    localStorage.setItem("v5-beast-effects", live ? "off" : "on");
+                  } catch {}
+                  window.dispatchEvent(new CustomEvent("v5-street", { detail: !live }));
+                }}
+              >
+                <Radio size={15}/>Rua Viva
+              </button>
+            </div>
+            {actions}
+            <details><summary>Gerador de cenas</summary>{generator}</details>
+          </ShieldActions>
           <SafetyControls />
         </div>
         <MasqueradeTension campaignId={cid} characters={characters} uid={member.uid} />
         {error && <p role="alert">{error}</p>}
         {report && <p role="status">{report}</p>}
       </header>
-      <details className="ns-toolbox">
-        <summary><Wrench size={15}/> Ferramentas da mesa</summary>
-        <div className="nb-tools ns-preparation">
-          <button
-            disabled={busy || !characters.length}
-            onClick={() =>
-              void run(async () => {
-                for (const [index, c] of characters.entries()) {
-                  say("Despertar · " + (index + 1) + "/" + characters.length + " · " + c.name);
-                  await forceRouseCheck(cid, c.id, member.uid);
-                  if (index + 1 < characters.length) await new Promise((r) => setTimeout(r, 400));
-                }
-                say("Despertar registrado · " + characters.length);
-              })
-            }
-          >
-            <Moon size={16}/>Despertar coterie
-          </button>
-          <button
-            aria-pressed={live}
-            onClick={() => {
-              toggle(!live);
-              try {
-                localStorage.setItem("v5-beast-effects", live ? "off" : "on");
-              } catch {}
-              window.dispatchEvent(new CustomEvent("v5-street", { detail: !live }));
-            }}
-          >
-            <Radio size={15}/>Rua Viva
-          </button>
-        </div>
-        {actions}
-        <details><summary>Gerador de cenas</summary>{generator}</details>
-      </details>
       <div className="ns-desk">
         <main>
-          <nav className="nb-tools ns-tabs" aria-label="Cena">
+          <nav onKeyDown={navigateShieldTabs} className="nb-tools ns-tabs" aria-label="Cena">
             {[
               "Coterie · " + characters.length,
               "Caça · 3h",
@@ -366,7 +366,7 @@ export default function NightShield({
           <button type="button" className="ns-fold" aria-expanded={supportOpen} onClick={() => setSupportOpen(!supportOpen)}>
             Apoio do Mestre · {unread ? `${unread} bilhete(s)` : "Rolagens e notas"} {supportOpen ? "▴" : "▾"}
           </button>
-          <nav className="nb-tools ns-tabs" aria-label="Apoio do Mestre">
+          <nav onKeyDown={navigateShieldTabs} className="nb-tools ns-tabs" aria-label="Apoio do Mestre">
             {["Rolagens", "Cola V5", manual === undefined ? "Notas" : "Notas •", unread ? "Bilhetes (" + unread + ")" : "Bilhetes"].map((t, i) => (
               <button key={i} aria-pressed={side === i} onClick={() => panel(i)}>
                 {t}

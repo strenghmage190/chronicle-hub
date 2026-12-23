@@ -34,30 +34,6 @@
   font-size: 0.83rem;
   color: #c4d2d6;
 }
-.field-shield .combat-actions {
-  position: relative;
-  margin-left: auto;
-}
-.field-shield summary {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  cursor: pointer;
-}
-.field-shield .combat-actions > div {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  z-index: var(--z-popover);
-  background: #0e1d26;
-  padding: 0.6rem;
-  border: 1px solid #426477;
-  width: min(16rem, 75vw);
-}
-.field-shield [data-shield-actions] {
-  display: grid;
-  gap: 0.35rem;
-}
 .field-shield [data-shield-tabs] {
   display: flex;
   flex-wrap: wrap;
@@ -83,7 +59,7 @@
 }
 .session-dashboard[data-edition="assimilacao"] .session-tension > div {
   margin: 0;
-  flex: 1 1 27rem;
+  flex: 1 1 26rem;
 }
 .field-workspace {
   min-width: 0;
@@ -231,39 +207,5 @@
   }
   .field-save button {
     flex: auto;
-  }
-}
-.field-title > button,
-.field-title .combat-actions > summary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.75rem;
-  min-height: 44px;
-}
-@media (max-width: 640px) {
-  .field-title {
-    display: grid;
-    grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr));
-    gap: 0.3rem;
-  }
-  .field-title > div:first-child {
-    grid-column: 1/-1;
-  }
-  .field-title > button,
-  .field-title .combat-actions > summary {
-    width: 100%;
-    padding: 0.35rem 0.15rem;
-    gap: 0.2rem;
-    font-size: 0.79rem;
-    line-height: 1.15;
-  }
-  .field-title .combat-actions {
-    margin: 0;
-    grid-column-end: -1;
-  }
-  .field-title:not(:has(> button:nth-of-type(2))) {
-    grid-template-columns: 1.5fr 1fr;
   }
 }

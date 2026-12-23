@@ -69,7 +69,7 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
   if (system === "ordem_paranormal") {
     const state = membrane[value] ?? membrane[0];
     return (
-      <section aria-label="Estado da Membrana" className="ordem-membrane space-y-2 rounded-xl border p-4" data-state={value}>
+      <section aria-label="Estado da Membrana" className="ordem-membrane rounded-xl border" data-state={value}>
         <div className="ordem-membrane-glass relative overflow-hidden rounded-lg border px-3 py-2.5">
           <img
             src={ORDEM_BRAND_ASSETS.ordoLogo}
@@ -86,10 +86,10 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
           </div>
         </div>
         <fieldset disabled={busy} className="min-w-0 space-y-1.5">
-          <legend className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <legend className="sr-only">
             Integridade do vidro
           </legend>
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+          <div className="membrane-options">
             {membrane.map(({ label }, index) => {
               const active = index === value;
               return (
@@ -113,7 +113,7 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
   }
 
   const assimilation = system === "assimilacao";
-  const label = assimilation ? "Banco de Pressão (Corujas)" : "Domínio e Máscara";
+  const label = assimilation ? "Banco de Pressão" : "Domínio e Máscara";
   return (
     <section aria-label={label} className={"session-tension space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4"}>
       <div className="flex flex-wrap items-center gap-2">
@@ -130,11 +130,13 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
             Complicações
           </button>
         ) : null}
-        <button type="button" className="btn-ghost-glass min-h-11 min-w-11 rounded-md" disabled={busy || value <= 0}
-          onClick={() => adjust(-1)} aria-label={assimilation ? "Gastar 1 Coruja" : "Reduzir tensão do domínio"}>−</button>
-        <strong className="font-mono-num tabular-nums" role="status">{value}/10</strong>
-        <button type="button" className="btn-ghost-glass min-h-11 min-w-11 rounded-md" disabled={busy || value >= 10}
-          onClick={() => adjust(1)} aria-label={assimilation ? "Adicionar 1 Coruja" : "Aumentar tensão do domínio"}>+</button>
+        <div className="tension-control">
+          <button type="button" className="btn-ghost-glass min-h-11 min-w-11 rounded-md" disabled={busy || value <= 0}
+            onClick={() => adjust(-1)} aria-label={assimilation ? "Gastar 1 Coruja" : "Reduzir tensão do domínio"}>−</button>
+          <strong className="font-mono-num tabular-nums" role="status">{value}/10</strong>
+          <button type="button" className="btn-ghost-glass min-h-11 min-w-11 rounded-md" disabled={busy || value >= 10}
+            onClick={() => adjust(1)} aria-label={assimilation ? "Adicionar 1 Coruja" : "Aumentar tensão do domínio"}>+</button>
+        </div>
       </div>
       {assimilation ? (
         <div className="as-owls" role="group" aria-label="Ajustar banco de Pressão">

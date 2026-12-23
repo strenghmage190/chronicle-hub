@@ -346,8 +346,7 @@
 .night-shield :is(.ns-clock,.ns-member-tools,.ns-roster-filter,.ns-tests label,[data-shield-actions]) {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
 }
-:is(.night-shield,.night-archive,.night-map) :is(.nb-tools,.ns-member-tools,.ns-roster-filter,[data-shield-actions]) > :is(button,a),
-.night-shield .ns-toolbox > button {
+:is(.night-shield,.night-archive,.night-map) :is(.nb-tools,.ns-member-tools,.ns-roster-filter,[data-shield-actions]) > :is(button,a) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 6px 10px; min-height: 36px; border: 1px solid #b18b5347;
   background: linear-gradient(140deg,#2d2021,#140f12); color: #e7d7bf;
@@ -372,10 +371,6 @@
   background: linear-gradient(175deg,#d65753,#991728 40%,#510d18); border-color: #d46a59;
 }
 .ns-alert [role=group] button:is(:hover,:focus-visible) span { border-color: #ffdfa8; }
-.night-shield .ns-toolbox summary { cursor: pointer; color: #d9b983; padding: 8px; font: 15px var(--night-label); }
-.ns-toolbox summary svg { display: inline; margin-right: 6px; }
-.ns-toolbox[open] { background: #151013; padding: 8px; border: var(--night-line); }
-.ns-toolbox [data-shield-actions] { margin-top: 8px; }
 .night-shield .ns-desk .ns-tabs { flex-wrap: nowrap; gap: 0; margin: 0 0 12px; border-bottom: var(--night-line); }
 .night-shield .ns-desk .ns-tabs button {
   flex: 1; border: 0; border-bottom: 2px solid transparent; border-radius: 0;

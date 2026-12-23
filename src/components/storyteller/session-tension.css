@@ -41,3 +41,37 @@
 .as-owls button:nth-child(n+8)[aria-pressed=true] {background:#8b2626;color:#ffdedb;border-color:#ce7777}
 .as-owls button:enabled:hover {border-color:#d8d2c5;color:white}
 @media(max-width:650px){.as-owls {grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+.session-dashboard .ordem-membrane {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.5rem;
+  padding:.5rem;
+}
+.ordem-membrane-glass { flex: 1 1 18rem; }
+.ordem-membrane fieldset { flex: 2 1 33rem; }
+.ordem-membrane .membrane-options { display:flex; gap:.25rem; flex-wrap:wrap; }
+.membrane-options .ordem-membrane-step {
+  flex:1 0 auto;
+  min-height:44px;
+  padding-inline:.5rem;
+}
+.tension-control {
+  display:inline-flex;
+  align-items:center;
+  gap:.5rem;
+  margin-inline-start:auto;
+}
+.session-dashboard[data-edition="vtm_v20"] .session-tension {
+  padding:.4rem .75rem .6rem;
+  background:var(--nav-ground);
+  border-color:var(--nav-edge);
+  color:var(--nav-ink);
+}
+.session-dashboard[data-edition="vtm_v20"] .session-tension > div:first-child { margin-bottom:.35rem; }
+@media (prefers-reduced-motion:no-preference) {
+  .ordem-membrane-glass path { animation: membrane-split .23s ease-out; }
+}
+[data-fx="off"] .ordem-membrane-glass path { animation:none; }
+@keyframes membrane-split { from { opacity:0; } }
