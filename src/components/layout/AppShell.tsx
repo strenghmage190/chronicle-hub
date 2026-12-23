@@ -713,11 +713,8 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         )}
       >
         {sidebarCollapsed ? (
-          <div className={cn(
-            "flex h-full flex-col items-center justify-between py-3",
-            campaign.system === "assimilacao" && "chronicle-scroll overflow-y-auto [&>button]:shrink-0"
-          )}>
-            <div className="flex flex-col items-center gap-2">
+          <div className="flex h-full flex-col items-center justify-between py-3 [&>button]:shrink-0">
+            <div className="chronicle-scroll flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto overscroll-contain [scrollbar-width:thin] [&>*]:shrink-0">
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed(false)}
