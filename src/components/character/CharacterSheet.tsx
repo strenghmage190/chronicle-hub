@@ -29,7 +29,9 @@ import {
   Droplet,
   Eye,
   Flame,
-  Home,
+  KeyRound,
+  Contact,
+  Gem,
   Pencil,
   Plus,
   ShieldAlert,
@@ -1564,8 +1566,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         />
   </>;
   const advantages = <>
-{background(false)}
+    {background(false)}
+    <details className="v5-disclosure">
+      <summary><span className="nv-insignia"><Droplet size={18}/> Potência do Sangue · {character.bloodPotency}</span></summary>
     <dl className="nb-table">{Object.entries({"Impulso":bpInfo.bloodSurge,"Cura":bpInfo.mending,"Bônus de poder":bpInfo.powerBonus,"Rerrolar Rouse":bpInfo.rouseReroll,"Severidade":bpInfo.baneSeverity,"Penalidade":bpInfo.feedingPenalty}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </details>
   </>;
   const equipment = (
         <Equipment
@@ -1579,10 +1584,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         />
   );
   const diary=<>
-    <div className="flex items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 py-2 text-xs">
-      <span className="font-semibold uppercase tracking-wider text-[var(--v5-brass-soft)]">Diário compartilhado</span>
-      <span className="text-[11px] text-[var(--text-muted)]">Visível para a mesa</span>
-    </div>
     {user&&<SealedNotes key={user.uid+characterId} uid={user.uid} campaign={campaign.id} id={characterId}/>}
     <Journal personalNotes={character.personalNotes} canEdit={canEdit}
       onNotesChange={(personalNotes) => queuePatch({ personalNotes })} />
@@ -2276,7 +2277,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
           <div className="break-inside-avoid space-y-1.5 text-xs">
             <h2 className="font-display border-b border-zinc-400 pb-0.5 text-sm font-bold uppercase">
-              Inventário & Anotações Pessoais
+              Inventário e diário compartilhado
             </h2>
             {character.inventory.length > 0 ? (
               <ul className="list-disc pl-4">
@@ -3210,18 +3211,21 @@ function AdvantagesAndTouchstonesTab({
 
 const NIGHT_CARRY_CATEGORIES = [
   {
+    icon: KeyRound,
     key: "Sob o Casaco",
     label: "Sob o Casaco",
     hint: "Acesso, iluminação ou defesa discreta",
     suggestions: ["Chave mestra", "Lanterna", "Canivete"],
   },
   {
+    icon: Contact,
     key: "Comunicação & Máscara",
     label: "Comunicação & Máscara",
     hint: "Contato, fachada e disfarce",
     suggestions: ["Celular descartável", "Documentos falsos", "Rádio de bolso"],
   },
   {
+    icon: Gem,
     key: "Relíquia da Vida Mortal",
     label: "Relíquia da Vida Mortal",
     hint: "Lembrança que ancora sua Humanidade",
@@ -3246,6 +3250,7 @@ function Equipment({
   onOpenCompendium?: () => void;
   onInventoryChange: (next: CharacterData["inventory"]) => void;
 }) {
+  const [openSlot, setOpenSlot] = useState<string | null>(null);
   const [showAddItem, setShowAddItem] = useState(false);
   const [itemName, setItemName] = useState("");
   const [itemCategory, setItemCategory] = useState("Equipamento");
@@ -3262,7 +3267,7 @@ function Equipment({
               <section className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
-                    O Que Você Carrega na Noite
+                    Carga da noite
                   </h4>
                   <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                     {nightItems.length}/3 espaços pessoais
@@ -3271,39 +3276,25 @@ function Equipment({
                 <div className="grid gap-2.5">
                   {NIGHT_CARRY_CATEGORIES.map((slot) => {
                     const matched = inventory.find((item) => item.category === slot.key);
+                    const open = openSlot === slot.key;
                     return (
-                      <div
-                        key={slot.key}
-                        className="flex flex-col justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
-                      >
-                        <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-muted)]">
-                            {slot.label}
-                          </p>
-                          {matched ? (
-                            <>
-                              <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-                                {matched.name}
-                              </p>
-                              {matched.notes && (
-                                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                                  {matched.notes}
-                                </p>
-                              )}
-                            </>
-                          ) : (
-                            <p className="mt-1 text-xs italic text-[var(--text-muted)]">{slot.hint}</p>
-                          )}
-                        </div>
-
-                        {canEdit && (
-                          <div className="flex flex-wrap gap-1 border-t border-white/10 pt-2">
+                      <div key={slot.key} className="nv-carry">
+                        <button type="button" aria-expanded={open} disabled={!canEdit && !matched?.notes}
+                          onClick={() => setOpenSlot(open ? null : slot.key)}>
+                          <slot.icon aria-hidden="true" size={22}/>
+                          <span>{slot.label}<strong>{matched?.name || slot.hint}</strong></span>
+                          {(canEdit || matched?.notes) && <ChevronDown aria-hidden="true" size={15}/>}
+                        </button>
+                        {open && matched?.notes && <p>{matched.notes}</p>}
+                        {open && canEdit && (
+                          <div>
                             {matched ? (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  onInventoryChange(inventory.filter((i) => i.id !== matched.id))
-                                }
+                                onClick={() => {
+                                  setOpenSlot(null);
+                                  onInventoryChange(inventory.filter((i) => i.id !== matched.id));
+                                }}
                                 className="text-[11px] text-red-300 hover:underline"
                               >
                                 Remover
@@ -3313,7 +3304,8 @@ function Equipment({
                                 <button
                                   key={sugg}
                                   type="button"
-                                  onClick={() =>
+                                  onClick={() => {
+                                    setOpenSlot(null);
                                     onInventoryChange([
                                       ...inventory,
                                       {
@@ -3323,8 +3315,8 @@ function Equipment({
                                         quantity: 1,
                                         notes: slot.hint,
                                       },
-                                    ])
-                                  }
+                                    ]);
+                                  }}
                                   className="rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
                                 >
                                   + {sugg}
@@ -3481,16 +3473,18 @@ function Journal({ personalNotes, canEdit, onNotesChange }: {
               <div className="flex items-center gap-2">
                 <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
                 <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
-                  Anotações Pessoais do Jogador
+                  Diário compartilhado
                 </h4>
               </div>
+              <p className="nv-audience">Visível para a mesa · incluído na impressão</p>
               {canEdit ? (
                 <textarea
+                  aria-label="Diário compartilhado, visível para a mesa"
                   rows={11}
                   value={personalNotes}
                   onChange={(e) => onNotesChange(e.target.value)}
                   maxLength={20000}
-                  placeholder="Diário pessoal, contatos, dívidas de favores (Boons), pistas..."
+                  placeholder="Registre pistas, contatos e favores para a mesa…"
                   className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
               ) : personalNotes.trim() ? (
@@ -3525,38 +3519,31 @@ function HavenTab({
   onUpdateSystemData: (fields: Record<string, unknown>) => void;
   onAddHaven: (dots: number) => void;
 }) {
+  const [level, setLevel] = useState(1);
   const benefits = havenBenefits(havenDots, character.advantages).filter(
     ([, val]) => !val.startsWith("+0 ")
   );
   const availablePlans = havenPlans.filter((p) => p.base === havenDots);
 
   if (!havenPlan || havenDots <= 0) {
+    const preview = resolveHavenPlan(level, typeof character.systemData?.havenSite === "string" ? character.systemData.havenSite : "");
     return (
-      <div className="space-y-3 rounded-[var(--radius-control)] border border-dashed border-[var(--border)] bg-[var(--bg-base)]/60 p-6 text-center">
-        <Home className="mx-auto h-8 w-8 text-[var(--accent-muted)]" />
-        <div className="space-y-1">
-          <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
-            Sem Refúgio Consagrado
-          </h3>
-          <p className="text-xs text-[var(--text-muted)]">
-            Este vampiro ainda não possui um Refúgio registrado em Antecedentes (ou tem o defeito Sem Refúgio).
-          </p>
-        </div>
-        {canEdit && (
-          <div className="flex flex-wrap justify-center gap-2 pt-2">
-            {[1, 2, 3].map((dots) => (
-              <button
-                key={dots}
-                type="button"
-                onClick={() => onAddHaven(dots)}
-                className="btn-ghost-glass min-h-9 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
-              >
-                + Refúgio ({dots}•)
+      <section className="nv-haven">
+        <h3>Sem refúgio registrado</h3>
+        {canEdit ? <>
+          <div role="group" aria-label="Nível do refúgio">
+            {[1, 2, 3].map(dots => (
+              <button key={dots} type="button" aria-pressed={level === dots} onClick={() => setLevel(dots)}>
+                Nível {dots}
               </button>
             ))}
           </div>
-        )}
-      </div>
+          {preview && <HavenDrawing key={preview.id} plan={preview} purchases={[]} name="" />}
+          <button className="v5-btn-primary" type="button" onClick={() => onAddHaven(level)}>
+            Registrar refúgio de nível {level}
+          </button>
+        </> : <p>O personagem não possui um refúgio nos antecedentes.</p>}
+      </section>
     );
   }
 

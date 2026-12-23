@@ -197,7 +197,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium, on
               const active = activeSelection?.branch===name && activeSelection?.id===power.id && activeSelection?.candidate===candidate;
               return <Fragment key={String(candidate)+power.id}><button type="button" disabled={busy} data-candidate={candidate} aria-expanded={active}
                 onMouseEnter={()=>setHoveredBranch(name)} onMouseLeave={()=>setHoveredBranch(null)}
-                onClick={()=>active ? select(undefined) : selectPower(name,power.id,candidate)}><i/>{power.name}{candidate && <small>Nv. {power.level}</small>}</button>
+                onClick={()=>active ? select(undefined) : selectPower(name,power.id,candidate)}><i/><span>{power.name}</span><small>Nv. {power.level}</small><ChevronDown size={14} aria-hidden="true"/></button>
                 {!wide && active && inspector}</Fragment>;
             })}{!nodes.length && <p>Nenhum poder registrado.</p>}</div>}
           </section>;

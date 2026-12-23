@@ -667,3 +667,26 @@
 @media (pointer:coarse) {
   .nv-page .bw header button, .nv-page .bw header button:last-child, .nv-page .sheet-index-tab { min-width: 44px; min-height: 44px; }
 }
+.nv-haven { display: grid; gap: 12px; color: #cdbfb0; font-size: 13px; grid-template-columns: minmax(0,1fr); }
+.nv-haven h3 { font: 18px Georgia,serif; color: #eee0cb; }
+.nv-haven > [role=group] { display: flex; }
+.nv-haven > [role=group] button { flex: 1; min-height: 44px; border-bottom: 1px solid #644b37; }
+.nv-haven > [role=group] button[aria-pressed=true] { background: linear-gradient(transparent,#561823); border-color: #d8aa67; color: #fff0cd; }
+.nv-haven > button { min-height: 44px; }
+.nv-carry { border-block-start: 1px solid #5e4236; }
+.nv-carry > button { display: flex; text-align: left; align-items: center; width: 100%; gap: 12px; padding: 10px 4px; color: #deba80; }
+.nv-carry > button span { flex: 1; font: 600 14px Georgia,serif; overflow-wrap: anywhere; }
+.nv-carry strong,.nv-carry p,.nv-audience { display: block; font: 12px/1.45 var(--font-inter,sans-serif); color: #c8b9ac; margin-top: 4px; overflow-wrap: anywhere; }
+.nv-carry svg { flex: none; }
+.nv-carry > button[aria-expanded=true] svg:last-child { rotate: 180deg; }
+.nv-carry > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.nv-carry > div button { min-height: 36px; padding-inline: 8px; }
+.nv-carry > button:enabled:is(:hover,:focus-visible,[aria-expanded=true]) { background: linear-gradient(90deg,#6e27353b,transparent); }
+.nv-page [aria-label="Vantagens e humanidade"] button::before { content: "✥"; color: #deba80; margin-right: 5px; font-size: 17px; }
+.nv-page [aria-label="Vantagens e humanidade"] button:last-child::before { content: "✧"; color: #f98987; }
+@media (prefers-reduced-motion:no-preference) {
+  .nv-carry svg { transition: rotate .22s var(--nv-ink); }
+  .nv-carry > button:enabled:hover svg:first-child { rotate: -12deg; }
+  .nv-carry > div,.nv-haven figure,.nv-page .bw aside.is-editing { animation: nv-page .22s var(--nv-ink); }
+}
+@media (pointer:coarse) { .nv-carry > div button { min-height: 44px; } }

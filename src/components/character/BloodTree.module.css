@@ -87,3 +87,27 @@
   animation: none !important;
   transition: none !important;
 }
+
+.nodes > button { min-height: 36px; }
+.nodes > button > span { flex: 1; min-width: 0; }
+.nodes > button > svg { flex: none; color: #d6af71; }
+.nodes > button[aria-expanded=true] > svg { rotate: 180deg; }
+.nodes > button[aria-expanded=true] i { outline: 1px solid #d4a962; outline-offset: 3px; }
+.nodes > button > i { position: relative; }
+.nodes > button > i::before {
+  content: "";
+  position: absolute;
+  height: 1px;
+  width: 17px;
+  background: #8a3542;
+  transform: rotate(-45deg);
+  transform-origin: right;
+  right: 9px;
+  top: 3px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .nodes > button > svg { transition: rotate .2s ease-out; }
+  .nodes > button[aria-expanded=true] i { animation: gem .25s ease-out; }
+  .nodes > button[aria-expanded=true] + .inspector { animation: unfold .2s ease-out; }
+}
+@media (pointer:coarse) { .nodes > button { min-height: 44px; } }
