@@ -6,10 +6,23 @@ export function BloodDrop() {
   const id = useId();
   return (
     <svg aria-hidden="true" className="nv-drop" width="28" height="32" viewBox="0 0 24 24">
-      <defs><clipPath id={id}><path d={dropPath} /></clipPath></defs>
+      <defs>
+        <clipPath id={id}><path d={dropPath} /></clipPath>
+        <linearGradient id={id + "-wine"} x2="0" y2="1">
+          <stop stopColor="#fa7259" />
+          <stop offset=".46" stopColor="#b81d30" />
+          <stop offset=".88" stopColor="#6d0719" />
+          <stop offset="1" stopColor="#d03b36" />
+        </linearGradient>
+      </defs>
       <g clipPath={`url(#${id})`}>
-        <path className="nv-liquid" fill="#b5192e" d="M2 0Q7 2 12 0T22 0V24H2Z" />
-        <path stroke="#ffc7a4" strokeLinecap="round" fill="none" d="M7 15q0 3 2 4" />
+        <path d={dropPath} fill="#150c11" />
+        <g className="nv-liquid">
+          <path fill={`url(#${id}-wine)`} d="M2 0Q7 3 12 0T22 0V24H2Z" />
+          <path d="M2 0Q7 3 12 0T22 0" fill="none" stroke="#ffbe94" />
+        </g>
+        <path stroke="#ffdec0" strokeLinecap="round" fill="none" d="M7 14q0-2 2-4m-2 7 1 1" />
+        <path stroke="#f6a591" opacity=".52" fill="none" d="M12 21q5 0 6-5" />
       </g>
       <path d={dropPath} fill="none" stroke="currentColor" strokeWidth="1.3" />
     </svg>
@@ -35,7 +48,7 @@ export function RollMark({ roll, label }: { roll: () => void; label: string }) {
       <span aria-hidden="true">Rolar</span>
       <svg key={turn} data-rolled={turn > 0} viewBox="0 0 24 24" width="20" height="20"
         stroke="currentColor" fill="none" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 1 22 9 20 16 12 23 4 16 2 9ZM12 1 6 13 12 16 18 13ZM2 9 6 13 4 16M22 9 18 13 20 16M12 16V23" />
+        <path d={dockPaths.dice} />
       </svg>
     </button>
   );
@@ -76,4 +89,16 @@ export function DockMark({ name }: { name: keyof typeof dockPaths }) {
       {name === "Despertar" && <circle cx="12" cy="12" r="7" fill="#160d10" stroke="none" />}
     </svg>
   );
+}
+
+const chapterPaths = {
+  mask: "M2 6Q6 3 12 7Q18 3 22 6L20 15Q16 20 12 15Q8 20 4 15ZM5 9Q9 9 10 13Q6 14 5 9ZM19 9Q15 9 14 13Q18 14 19 9ZM12 1V4M12 18V22",
+  blood: "M12 2Q7 10 7 14A5 5 0 0 0 17 14Q17 10 12 2ZM2 9Q2 17 8 20M22 9Q22 17 16 20M12 19V23M10 15Q10 16 12 17",
+  quill: "M3 21 17 7M6 18Q4 7 21 3L19 10 14 12 17 13Q14 18 6 18ZM11 21H21M3 3V9M1 6H6",
+};
+
+export function ChapterMark({ name }: { name: keyof typeof chapterPaths }) {
+  return <svg className="nv-chapter-mark" data-mark={name} width="23" height="23" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"
+    aria-hidden="true"><path d={chapterPaths[name]} /></svg>;
 }

@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { BookOpen, ChevronDown, Dices, Droplet } from "lucide-react";
+import { BookOpen, ChevronDown, Dices, Droplet, Pencil } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
@@ -30,9 +30,10 @@ interface Props {
   onRoll: (disc: Discipline, name: string, pool: string) => void;
   onRouse?: (label: string) => void;
   onCompendium: () => void;
+  onEdit?: () => void;
 }
 
-export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: Props) {
+export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium, onEdit}: Props) {
   const items = useSheetCompendium("vtm_v5", true);
   const catalog = useMemo(()=>vampireSheetCatalog("vtm_v5",items).powers.flatMap(p=>{
     if (p.private || p.level===null) return [];
@@ -118,7 +119,13 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
         .filter((name) => branchFilter === "all" || name === branchFilter);
   const disciplineChoices = Array.from(new Set([...V5_DISCIPLINES, ...character.disciplines.map(d=>d.name)]));
   return <section className={styles.tree} ref={root} data-hunger={character.hunger} style={{ "--pulse-duration": pulseDuration } as CSSProperties} aria-label="Árvore de Sangue">
-    <header className={styles.heading}><h3>Árvore de Sangue</h3><div>
+    <header className={styles.heading}>
+      <h3>Árvore de Sangue</h3>
+      {canEdit && onEdit && <button type="button" disabled={busy} onClick={onEdit}
+        aria-label="Editar disciplinas e poderes" className={styles.edit}>
+        <Pencil size={14} aria-hidden="true" /> Editar
+      </button>}
+      <div>
       <button type="button" onClick={onCompendium}><BookOpen size={15}/> Compêndio</button>
       {canEdit && <button type="button" disabled={busy} aria-pressed={growth} onClick={()=>{
         if (!growth) setExpanded(branch);

@@ -3,10 +3,13 @@
 .heading {flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid rgba(212,169,98,0.28);padding-bottom:.5rem;}
 .heading h3,.branch h4,.inspector h4 {font-family:var(--font-display);color:var(--paper);}
 .heading h3 {font-size:1.16rem;}
-.heading>div {flex-wrap:wrap;}
+.heading>div {flex-wrap:wrap;gap:.25rem;}
+.heading .edit {color:#e4be83;gap:.3rem;padding-inline:.3rem;}
+.heading .edit:hover {text-decoration:underline;text-underline-offset:4px;}
+.heading {row-gap:.15rem;}
 .tree button,.study summary {min-height:38px;cursor:pointer;}
-.heading button,.study button {padding:.3rem .65rem;color:#d6cbb8;font-size:.82rem;border-radius:2px;}
-.heading button:last-child,.study button[aria-pressed=true] {border-bottom:2px solid #d4a962;color:#f6efe4;}
+.heading button,.study button {padding:.3rem .45rem;color:#d6cbb8;font-size:.82rem;border-radius:2px;}
+.heading>div button:last-child,.study button[aria-pressed=true] {border-bottom:2px solid #d4a962;color:#f6efe4;}
 .tree button:disabled {opacity:.55;cursor:default;}
 .tree :is(button,summary):focus-visible {outline:2px solid #d4a962;outline-offset:2px;}
 .layout {display:grid;gap:.65rem;align-items:start;margin-top:.25rem;}

@@ -1435,21 +1435,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   </>;
   const powers = (
         <div className="space-y-3">
-          {effectiveCanEdit ? (
-            <div className="nv-power-edit flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDisciplinesEditorOpen((v) => !v)}
-                className="btn-ghost-glass inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[11px] font-medium"
-              >
-                <Pencil className="h-3 w-3" />
-                {disciplinesEditorOpen ? "Voltar à Árvore de Sangue" : "Editar disciplinas e poderes"}
-              </button>
-            </div>
-          ) : null}
-
+          {effectiveCanEdit && disciplinesEditorOpen && (
+            <button type="button" className="v5-btn-secondary" onClick={() => setDisciplinesEditorOpen(false)}>
+              <ArrowLeft size={14} aria-hidden="true" /> Voltar à Árvore de Sangue
+            </button>
+          )}
           {!effectiveCanEdit || !disciplinesEditorOpen ? (
             <BloodTree
+              onEdit={() => setDisciplinesEditorOpen(true)}
               character={character}
               canEdit={canEdit}
               onRoll={(disc, name, pool) => rollDisciplinePower(character, disc, name, pool)}
@@ -2028,13 +2021,13 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           blocks={[<>{identity}{vitals}{biography}</>, <>{vitae}{powers}</>, <>{attributes}{rightColumn}</>, web, <>{haven}{advantages}</>, <>{equipment}{diary}</>]}
           editing={profileEditorOpen}
           columns={[
-            { title: "O Vampiro", fixed: identity, pages: [
+            { mark: "mask", title: "O Vampiro", fixed: identity, pages: [
               ["Vitais & Perdição", vitals], ["A Teia", web], ["Biografia", biography],
             ] },
-            { title: "O Sangue", fixed: vitae, pages: [
+            { mark: "blood", title: "O Sangue", fixed: vitae, pages: [
               ["Disciplinas", powers], ["Refúgio", haven], ["Vantagens", advantages],
             ] },
-            { title: "Habilidades & Pertences", pages: [
+            { mark: "quill", title: "Habilidades & Pertences", pages: [
               ["Perícias", <>{attributes}{rightColumn}</>], ["Arsenal & Carga", equipment], ["Diário & Mestre", diary],
             ] },
           ]}

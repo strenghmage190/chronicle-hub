@@ -1,22 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChapterMark } from "./NightMarks";
 import { useSheetTab } from "../character/shared/SheetTabs";
 
 export type NightColumn = {
+  mark: "mask" | "blood" | "quill";
   title: string;
   fixed?: ReactNode;
   pages: [string, ReactNode][];
 };
 
-function Column({ title, fixed, pages, current }: NightColumn & { current: boolean }) {
+function Column({ title, mark, fixed, pages, current }: NightColumn & { current: boolean }) {
   const labels = pages.map(([label]) => label);
   const [active, select] = useSheetTab(title, labels[0], labels);
   // Keep local drafts and scroll positions, but defer unopened panels.
   const [visited, setVisited] = useState(() => new Set([active]));
   return (
     <article className="nv-column nb-body" data-current={current}>
-      <h2>{title}</h2>
+      <h2><ChapterMark name={mark} />{title}</h2>
       {fixed && <div className="nv-fixed chronicle-scroll">{fixed}</div>}
       <nav aria-label={title} className="nv-index">
         {labels.map((label) => (

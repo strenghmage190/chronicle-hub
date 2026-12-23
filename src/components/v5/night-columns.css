@@ -26,7 +26,7 @@
 .nv-column > h2 {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   font: 600 18px/1.25 Georgia, serif;
   letter-spacing: .035em;
   color: var(--ivory);
@@ -91,7 +91,8 @@
 .nv-attributes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  column-gap: clamp(8px,3cqi,16px);
+  row-gap: 5px;
 }
 .nv-attributes > div:first-child { grid-column: 1/-1; }
 .nv-attributes > div { margin: 0; min-width: 0; }
@@ -276,9 +277,25 @@
   min-height: 32px;
   width: 64px;
   font-size: 11px;
-  color: #c3a473;
+  color: #ac9984;
 }
 .nv-roll span { opacity: 0; }
+.nv-roll svg { width: 16px; height: 16px; }
+.nv-chapter-mark { flex: none; color: #d6ab71; }
+.nv-chapter-mark[data-mark="blood"] { color: #ed7d70; }
+.nv-attributes .nv-score { color: #f5e2c3; font-variant-numeric: tabular-nums; }
+@media (min-width:641px) and (pointer:fine) {
+  .nv-attributes [data-group] > div { padding-bottom: 2px; }
+  .nv-attributes [data-group] + [data-group] { position: relative; }
+  .nv-attributes [data-group] + [data-group]::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 clamp(-8px,-1.5cqi,-4px);
+    border-left: 1px solid var(--engraving);
+  }
+  .nv-attributes > [data-group] > div > button { white-space: normal; line-height: 1.2; }
+  .v5-skill-row:is(:hover,:focus-within) .nv-roll svg { scale: 1.15; }
+}
 .v5-skill-row:is(:hover,:focus-within) .nv-roll { color: #ffe9c7; }
 .v5-skill-row:is(:hover,:focus-within) .nv-roll span { opacity: 1; }
 .v5-skill-row:is(:hover,:focus-within)::before { transform: scaleY(1); }
@@ -307,7 +324,7 @@
   .nv-drop { transition: scale .19s var(--nv-seal); }
   button:enabled:is(:hover,:focus-visible) .nv-drop { scale: 1.14; }
   .v5-skill-row::before,.nv-roll span,.nv-roll svg {
-    transition: transform 210ms var(--nv-seal), opacity 160ms ease-out;
+    transition: scale 180ms var(--nv-seal), transform 210ms var(--nv-seal), opacity 160ms ease-out;
   }
   .v5-skill-row:is(:hover,:focus-within) .nv-roll svg { transform: rotate(30deg); }
   .nv-roll [data-rolled="true"] { animation: nv-roll .29s var(--nv-ink); }
@@ -538,8 +555,6 @@
 .v5-hunger-sheet .night-board .nv-rites button[aria-pressed="true"]::after { transform: scaleY(.82); }
 .v5-hunger-sheet .night-board .nv-rites button:disabled { opacity: .68; }
 .night-board .nv-rites [data-rite] { width: 22px; height: 22px; color: #ffd1a5; }
-.night-board .nv-power-edit button { padding-block: 4px; min-height: 30px; font-size: 12px; }
-.nv-power-edit + [aria-label="Árvore de Sangue"] { margin-top: 5px; }
 .nv-identity > section > [aria-hidden="true"]::after {
   content: "";
   position: absolute;
