@@ -1009,18 +1009,21 @@ function StandardDiceDrawer({
     />
   );
 
+  const tabs = (
+    <nav className="edition-dice-tabs shrink-0" aria-label="Painéis de dados">
+      {system === "assimilacao" ? (["Teste","Dano","Assimilação"] as const).map(tab =>
+        <button key={tab} type="button" aria-current={mobileTab==="tray" && activeMode===tab ? "page" : undefined}
+          disabled={rolling} onClick={() => {
+            if (activeMode !== tab) newRoll(tab);
+            else setMobileTab("tray");
+          }}>{tab}</button>
+      ) : <button type="button" aria-current={mobileTab==="tray"&&(system!=="vtm_v5"||!oracle)?"page":undefined} onClick={()=>{setOracle(false);setMobileTab("tray");}}>Bandeja</button>}
+      {system==="vtm_v5" && <button type="button" aria-current={mobileTab==="tray"&&oracle?"page":undefined} onClick={()=>{setOracle(true);setMobileTab("tray");}} title="Oráculo de ressonância">{source ? "Oráculo" : "Oráculo de ressonância"}</button>}
+      <button type="button" aria-current={mobileTab==="feed"?"page":undefined} onClick={()=>setMobileTab("feed")}>Histórico ({combinedLogs.length})</button>
+    </nav>
+  );
   const panels = <>
-        <nav className="edition-dice-tabs shrink-0" aria-label="Painéis de dados">
-          {system === "assimilacao" ? (["Teste","Dano","Assimilação"] as const).map(tab =>
-            <button key={tab} type="button" aria-current={mobileTab==="tray" && activeMode===tab ? "page" : undefined}
-              disabled={rolling} onClick={() => {
-                if (activeMode !== tab) newRoll(tab);
-                else setMobileTab("tray");
-              }}>{tab}</button>
-          ) : <button type="button" aria-current={mobileTab==="tray"&&(system!=="vtm_v5"||!oracle)?"page":undefined} onClick={()=>{setOracle(false);setMobileTab("tray");}}>Bandeja</button>}
-          {system==="vtm_v5" && <button type="button" aria-current={mobileTab==="tray"&&oracle?"page":undefined} onClick={()=>{setOracle(true);setMobileTab("tray");}}>Oráculo de ressonância</button>}
-          <button type="button" aria-current={mobileTab==="feed"?"page":undefined} onClick={()=>setMobileTab("feed")}>Histórico ({combinedLogs.length})</button>
-        </nav>
+        {!source && tabs}
         <div className="grid min-h-0 flex-auto grid-rows-[minmax(0,1fr)] overflow-hidden">
           {/* Left Column: Controls + Visual Dice Tray */}
           <div
@@ -2248,7 +2251,7 @@ function StandardDiceDrawer({
             </div>
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 sm:p-4">
               {combinedLogs.length === 0 ? (
-                <p className="py-10 text-center text-xs text-[var(--text-muted)]">
+                <p className={cn("text-center text-xs text-[var(--text-muted)]", source ? "v5-empty-history" : "py-10")}>
                   {source ? <>Nenhuma rolagem registrada nesta sessão.<button type="button" className="v5-new-roll-btn mx-auto mt-3" onClick={()=>{setOracle(false);setMobileTab("tray")}}>Abrir bandeja</button></> : "Nenhuma rolagem registrada nesta sessão ainda."}
                 </p>
               ) : (
@@ -2391,7 +2394,7 @@ function StandardDiceDrawer({
           <div className="flex min-w-0 items-center gap-2.5">
             {source ? <img className="v5-tray-ankh" alt="" src={WOD_LOGOS.vtmAnkhWhite} />
               : <Dices className="h-5 w-5 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />}
-            <div className="min-w-0">
+            {source && !folded ? tabs : <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
                   {system==="vtm_v5"?"Tecelão do Sangue":system==="assimilacao"?"Rolador de Assimilação":"Bandeja de Dados"}
@@ -2404,7 +2407,7 @@ function StandardDiceDrawer({
                   </span>
                 ) : null}
               </div>
-            </div>
+            </div>}
           </div>
 
           <div className="flex items-center gap-2">
@@ -2441,15 +2444,15 @@ function StandardDiceDrawer({
           </div>
         </header>
 
-        {source && <div className="v5-origin">
+        {source && mobileTab === "tray" && <div className="v5-origin">
           <fieldset disabled={rolling || !!trayResult}>{source.picker}</fieldset>
-          <div role="group" aria-label="Destino da rolagem">
+          {!oracle && <div role="group" aria-label="Destino da rolagem">
             {(["Pública","Secreta","Local"] as const).map(destination =>
               (destination !== "Secreta" || isStoryteller) && <button type="button" key={destination} data-secret={destination === "Secreta" || undefined}
                 disabled={rolling || !!trayResult} aria-pressed={destination === tableDestination(isStoryteller,secretRoll,local)}
                 onClick={()=>source.change(destination)}>{destination === "Secreta" ? "Secreta · Narrador" : destination}</button>)}
-          </div>
-          {local && <small>Sem envio ao histórico.{sheetId && " Rerrolar ainda gasta Vontade na ficha."}</small>}
+          </div>}
+          {!oracle && local && <small>Sem envio ao histórico.{sheetId && " Rerrolar ainda gasta Vontade na ficha."}</small>}
         </div>}
         {panels}
       </section>
