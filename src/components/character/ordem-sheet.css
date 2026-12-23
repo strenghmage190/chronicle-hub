@@ -94,11 +94,11 @@
     background-image: none;
   }
 
-  .ordem-sheet-root[data-mental-critical="true"]:not([data-fx="off"]) {
+  .ordem-sheet-root[data-mental-critical="true"]:not([data-fx="off"], [data-fx="off"] *) {
     box-shadow: inset 0 0 95px rgba(14, 116, 144, 0.16);
   }
 
-  .ordem-sheet-root[data-affinity="sangue"][data-mental-critical="true"]:not([data-fx="off"]) {
+  .ordem-sheet-root[data-affinity="sangue"][data-mental-critical="true"]:not([data-fx="off"], [data-fx="off"] *) {
     box-shadow: inset 0 0 110px rgba(185, 28, 28, 0.28);
   }
 
@@ -123,7 +123,7 @@
   }
 
   /* 5 Assinaturas Atmosféricas dos Elementos (Afinidade NEX 50%+) */
-  .ordem-sheet-root[data-affinity="sangue"]:not([data-fx="off"]) .ordem-sigil-blood-ring {
+  .ordem-sheet-root[data-affinity="sangue"]:not([data-fx="off"], [data-fx="off"] *) .ordem-sigil-blood-ring {
     transform-origin: 140px 140px;
     animation: ordem-blood-lubdub 2.6s ease-in-out infinite;
   }
@@ -155,7 +155,7 @@
     filter: saturate(0.84) contrast(1.06);
   }
 
-  .ordem-sheet-root[data-affinity="morte"]:not([data-fx="off"]) .ordem-death-spiral {
+  .ordem-sheet-root[data-affinity="morte"]:not([data-fx="off"], [data-fx="off"] *) .ordem-death-spiral {
     transform-origin: 140px 140px;
     animation: ordem-death-spin 36s linear infinite;
   }
@@ -173,7 +173,7 @@
     background-repeat: no-repeat;
   }
 
-  .ordem-sheet-root[data-affinity="energia"]:not([data-fx="off"]) .ordem-folder-tab {
+  .ordem-sheet-root[data-affinity="energia"]:not([data-fx="off"], [data-fx="off"] *) .ordem-folder-tab {
     animation: ordem-energy-glitch 5.2s steps(1, end) infinite;
   }
 
@@ -192,7 +192,7 @@
     }
   }
 
-  .ordem-sheet-root[data-affinity="medo"]:not([data-fx="off"])::before {
+  .ordem-sheet-root[data-affinity="medo"]:not([data-fx="off"], [data-fx="off"] *)::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -204,7 +204,7 @@
   }
 
   /* SAN <= 50%: interferência CRT nas bordas e tarja de censura piscando */
-  .ordem-sheet-root[data-san-low="true"]:not([data-fx="off"])::after {
+  .ordem-sheet-root[data-san-low="true"]:not([data-fx="off"], [data-fx="off"] *)::after {
     content: "";
     position: fixed;
     inset: 0;
@@ -238,7 +238,7 @@
     animation: ordem-crit-impact 260ms var(--ordem-ease-out) both;
   }
 
-  .ordem-sheet-root[data-maddening="true"]:not([data-fx="off"]) .ordem-mental-glitch {
+  .ordem-sheet-root[data-maddening="true"]:not([data-fx="off"], [data-fx="off"] *) .ordem-mental-glitch {
     display: inline-block;
     animation: ordem-sheet-glitch 4.4s steps(1, end) infinite;
   }
@@ -654,7 +654,7 @@
   .ordem-sheet-root[data-affinity="sangue"] .ordem-sigil-blood-ring,
   .ordem-sheet-root[data-affinity="morte"] .ordem-death-spiral,
   .ordem-sheet-root[data-affinity="energia"] .ordem-folder-tab {
-    animation: none;
+    animation: none !important;
   }
 
   .ordem-tactical-btn::before {
@@ -662,13 +662,13 @@
   }
 }
 
+[data-fx="off"] .ordem-vitals-panel[data-dying="true"]::after,
 [data-fx="off"] :is(
   .ordem-cast-flash,
   .ordem-crit-stamp,
   .ordem-crit-shake,
   .ordem-badge-slam,
   .ordem-redaction-flicker,
-  .ordem-vitals-panel[data-dying="true"]::after,
   .ordem-mental-glitch,
   .ordem-sigil-blood-ring,
   .ordem-death-spiral,

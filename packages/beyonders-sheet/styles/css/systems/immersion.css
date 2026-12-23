@@ -51,16 +51,14 @@
     radial-gradient(ellipse at 20% 50%, rgba(100, 80, 120, 0.08) 0%, transparent 50%),
     radial-gradient(ellipse at 80% 30%, rgba(80,  60, 100, 0.06) 0%, transparent 50%),
     radial-gradient(ellipse at 50% 80%, rgba(90,  70, 110, 0.07) 0%, transparent 50%);
-  background-size: 200% 200%, 250% 250%, 180% 180%;
-  animation: moverNevoa 70s ease-in-out infinite;
   opacity: 0.14;
 }
 
-@keyframes moverNevoa {
-  0%   { background-position: 0%   0%,   100% 0%,   50%  100%; }
-  33%  { background-position: 100% 50%,   0%  100%, 100%  0%; }
-  66%  { background-position: 50%  100%, 100%  50%,  0%  100%; }
-  100% { background-position: 0%   0%,   100%  0%,  50%  100%; }
+.beyonders-ambient {
+  background:
+    radial-gradient(ellipse 560px 290px at 50% 12%, #450a0a26, transparent),
+    radial-gradient(ellipse 440px 260px at 90% 90%, #3b07641a, transparent),
+    radial-gradient(ellipse 300px 300px at 10% 60%, #451a0314, transparent);
 }
 
 /* ============================================================
@@ -216,18 +214,17 @@
   z-index: 9991;
 }
 
-:scope[data-corruption="3"] button,
-:scope.corrupcao-3 button {
-  animation: metamorfoseTremor 9s ease-in-out infinite;
+:scope[data-corruption="3"] button:active,
+:scope.corrupcao-3 button:active {
+  animation: metamorfoseTremor 180ms ease-out;
 }
 
 @keyframes metamorfoseTremor {
-  0%,  85%, 100% { transform: translate(0, 0); }
-  87%  { transform: translate(-0.6px,  0.6px); }
-  89%  { transform: translate( 0.6px, -0.6px); }
-  91%  { transform: translate(-0.6px, -0.5px); }
-  93%  { transform: translate( 0.5px,  0.6px); }
-  95%  { transform: translate(0, 0); }
+  0%, 100% { transform: translate(0, 0); }
+  20%  { transform: translate(-0.6px,  0.6px); }
+  40%  { transform: translate( 0.6px, -0.6px); }
+  60%  { transform: translate(-0.6px, -0.5px); }
+  80%  { transform: translate( 0.5px,  0.6px); }
 }
 
 :scope[data-corruption="3"] h1,
@@ -318,24 +315,16 @@
   );
   pointer-events: none;
   z-index: 9992;
-  animation: scanLinesScroll 5s linear infinite;
+  top: -4px;
+  animation: scanLinesScroll 250ms linear infinite;
 }
 
 @keyframes scanLinesScroll {
-  0%   { background-position: 0 0;    }
-  100% { background-position: 0 80px; }
+  to { transform: translateY(4px); }
 }
 
-:scope[data-corruption="4"] h1,
-:scope[data-corruption="4"] h2,
-:scope[data-corruption="4"] h3,
-:scope[data-corruption="4"] p,
-:scope[data-corruption="4"] span,
-:scope.corrupcao-4 h1,
-:scope.corrupcao-4 h2,
-:scope.corrupcao-4 h3,
-:scope.corrupcao-4 p {
-  animation: abismoChroma 0.35s step-end infinite;
+:scope:is([data-corruption="4"], .corrupcao-4) :is(h1, h2, h3) {
+  animation: abismoChroma 4s step-end infinite;
 }
 
 @keyframes abismoChroma {
@@ -344,18 +333,6 @@
   65%  { text-shadow: none; }
   70%  { text-shadow:  2px 0 rgba(255, 0, 100,  0.45), -2px 0 rgba(0, 255, 180, 0.45); }
   75%  { text-shadow: none; }
-}
-
-:scope[data-corruption="4"] button,
-:scope.corrupcao-4 button {
-  animation: abismoShake 0.12s linear infinite;
-}
-
-@keyframes abismoShake {
-  0%,  100% { transform: translate(0, 0); }
-  25%        { transform: translate(-1px,  0.5px); }
-  50%        { transform: translate( 1px, -0.5px); }
-  75%        { transform: translate(-0.5px, 1px);  }
 }
 
 /* ============================================================
@@ -590,5 +567,16 @@
   outline: none;
   border-color: #b8860b;
   background: #1a1a20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :scope, :scope::before, :scope::after, :scope :is(h1, h2, h3, button, #root) {
+    animation: none !important;
+  }
+}
+:scope:is([data-fx="off"], [data-fx="off"] *) {
+  &, &::before, &::after, & :is(h1, h2, h3, button, #root) {
+    animation: none !important;
+  }
 }
 }

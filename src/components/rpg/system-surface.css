@@ -171,9 +171,6 @@
   .session-dashboard[data-edition] > header h1 {
     font-family: var(--edition-heading);
   }
-  .edition-sheet .sheet-cockpit > header button:has(.lucide-dices) {
-    color: var(--accent-foreground);
-  }
   .edition-dice[data-edition] {
     background: var(--bg-base);
     color: var(--text-primary);

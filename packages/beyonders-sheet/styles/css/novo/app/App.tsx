@@ -1693,15 +1693,10 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
       {/* Gray Fog Particles */}
       <GrayFogParticles />
 
-      {/* Background Gradient */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-red-950/15 rounded-full blur-[150px]" />
-        <div className="absolute bottom-0 right-0 w-[600px] h-[300px] bg-purple-950/10 rounded-full blur-[120px]" />
-        <div className="absolute top-1/2 left-0 w-[400px] h-[400px] bg-amber-950/8 rounded-full blur-[130px]" />
-      </div>
+      <div aria-hidden className="beyonders-ambient fixed inset-0 pointer-events-none" />
 
       {/* Top Bar */}
-      <header className="no-print sticky top-0 z-50 backdrop-blur-xl bg-zinc-950/80 border-b border-zinc-800/60">
+      <header className="no-print sticky top-0 z-50 bg-zinc-950/95 border-b border-zinc-800/60">
         <div className="max-w-[1600px] mx-auto px-3 min-h-12 flex flex-wrap gap-2 items-center justify-between">
           <button
             aria-label="Voltar" title="Voltar às fichas" onClick={goBackToAgents}

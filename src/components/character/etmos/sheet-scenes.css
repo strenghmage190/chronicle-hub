@@ -269,7 +269,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ez-sheet:not([data-fx="off"]) .ez-panel {
+  .ez-sheet:not([data-fx="off"], [data-fx="off"] *) .ez-panel {
     & .bv-words strong {
       animation: ez-print 0.3s ease-out;
     }
