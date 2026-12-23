@@ -1,6 +1,5 @@
 "use client";
 
-import { V5RollNotice } from "./v5/V5RollSummary";
 import { Dices } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
@@ -16,7 +15,6 @@ const Dice3DOverlay = dynamic(
   () => import("./Dice3DOverlay").then((m) => m.Dice3DOverlay),
   { ssr: false }
 );
-import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { DICE_REQUEST_EVENT, type DiceRollRequest } from "@/lib/dice/dispatch";
 import { subscribeDiceLogs } from "@/lib/firebase/dice";
@@ -36,7 +34,6 @@ export const DiceDrawer = memo(function DiceDrawer(props: DrawerProps) {
 });
 
 function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hideFloatingTrigger = false }: DrawerProps) {
-  const { user } = useAuth();
   const { pushToast } = useToast();
   const pathname = usePathname();
   const isCharacterDetail = Boolean(
@@ -94,7 +91,6 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
       setOpen(false);
     }
   }, [staleRequest, setOpen]);
-  const [dice3dEntry, setDice3dEntry] = useState<DiceLogEntry | null>(null);
   const [dice3dEnabled] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
     return window.localStorage.getItem("chronicle:dice3d") !== "off";
@@ -117,46 +113,35 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
     const timer = window.setTimeout(()=>show(undefined),5200);
     return ()=>window.clearTimeout(timer);
   },[notice]);
-  const firstLoadRef = useRef(true);
-  const lastTopIdRef = useRef<string | null>(null);
   const reqSeqRef = useRef(0);
 
   useEffect(() => {
     let active = true;
+    let previous: DiceLogEntry[] | undefined;
     const unsub = subscribeDiceLogs(
       campaign.id,
       (rows) => {
         if (!active) return;
-        const list = night ? rows.filter(r => r.campaignId === campaign.id && !r.isSecret) : rows;
+        const list = rows.filter(row => row.campaignId === campaign.id && !row.isSecret);
         setLogs(list);
         const top = list[0];
-        if (!firstLoadRef.current && top && top.id !== lastTopIdRef.current) {
-          if (!night && dice3dEnabled && (!top.isSecret || top.rollerUid === user?.uid)) {
-            setDice3dEntry(top);
-          }
-          if (night && top.system==="vtm_v5") {
-            // Uma exclusão também muda o primeiro item.
-            if (!lastTopIdRef.current || list.some(row=>row.id===lastTopIdRef.current)) show(top);
-          } else if (!night && top.rollerUid !== user?.uid) {
-            pushToast({
-              title: `${top.rollerName}: ${top.label}`,
-              description: top.summary,
-              variant:
-                top.outcome === "messy_critical" ||
-                top.outcome === "bestial_failure" ||
-                top.outcome === "botch"
-                  ? "blood"
-                  : "info",
-            });
-          }
+        // Ignore the first snapshot, edits, and the older roll exposed by a deletion.
+        if (previous && top && !previous.some(row => row.id === top.id) && top.system === system) {
+          show(night || dice3dEnabled || top.rollerUid !== member.uid ? top : undefined);
+        } else {
+          show(current => current && list.some(row => row.id === current.id) ? current : undefined);
         }
-        lastTopIdRef.current = top?.id ?? null;
-        firstLoadRef.current = false;
+        previous = list;
       },
-      () => { if (active && night) {setLogs([]);show(undefined);fail(true)} }
+      () => {
+        if (!active) return;
+        setLogs([]);
+        show(undefined);
+        fail(true);
+      }
     );
     return () => { active = false; unsub(); };
-  }, [campaign.id, dice3dEnabled, pushToast, user?.uid, night, attempt]);
+  }, [campaign.id, dice3dEnabled, member.uid, system, night, attempt]);
 
   useEffect(() => {
     const onRollRequest = (ev: Event) => {
@@ -188,10 +173,10 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
 
   return (
     <>
-      {failed && <button className="night-toast" onClick={()=>{firstLoadRef.current=true;fail(false);retry(n=>n+1)}}>Histórico indisponível · Reconectar</button>}
-      {night && <div aria-live="polite" aria-atomic="true" data-street={live ? "on" : "off"}>
-        {notice && <V5RollNotice key={notice.id} entry={notice} showDice={dice3dEnabled} dismiss={() => show(undefined)} />}
-      </div>}
+      {failed && <button className="night-toast" onClick={()=>{fail(false);retry(n=>n+1)}}>Histórico indisponível · Reconectar</button>}
+      <div aria-live="polite" aria-atomic="true" data-street={!night || live ? "on" : "off"}>
+        {notice && <Dice3DOverlay key={notice.id} entry={notice} showDice={dice3dEnabled} onDismiss={() => show(undefined)} />}
+      </div>
       {!hideFloatingTrigger && !isCharacterDetail ? (
         <button
           type="button"
@@ -205,13 +190,6 @@ function ScopedDrawer({ campaign, member, open: controlledOpen, onOpenChange, hi
           {campaign.system === "beyonders" ? <span aria-hidden>◆</span> : <Dices className="h-4 w-4" strokeWidth={1.75} />}
           <span className="hidden sm:inline">Dados</span>
         </button>
-      ) : null}
-
-      {dice3dEntry ? (
-        <Dice3DOverlay
-          entry={dice3dEntry}
-          onDismiss={() => setDice3dEntry(null)}
-        />
       ) : null}
 
       {open && !staleRequest ? (

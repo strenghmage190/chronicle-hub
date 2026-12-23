@@ -37,18 +37,3 @@ export function V5RollSummary({ entry, preview = false, showDice = true }: {
     </span>
   );
 }
-
-export function V5RollNotice({ entry, showDice, dismiss }: {
-  entry: DiceLogEntry;
-  showDice: boolean;
-  dismiss: () => void;
-}) {
-  if (entry.isSecret) return null;
-  return (
-    <button type="button" className="night-toast v5-roll-notice" onClick={dismiss} title="Dispensar resultado">
-      <span className="v5-roll-name">{entry.rollerName} · {entry.label}</span>
-      <V5RollSummary entry={entry} preview showDice={showDice} />
-      <span aria-hidden="true" className="v5-dismiss">×</span>
-    </button>
-  );
-}

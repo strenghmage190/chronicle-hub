@@ -1,0 +1,283 @@
+button.roll-notice {
+  --metal: #f0cb82;
+  --paper: #1c1817;
+  --cast: notice-toss;
+  --ink: var(--metal);
+  position: fixed;
+  z-index: var(--z-toast, 80);
+  left: 50%;
+  translate: -50% 0;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: min(420px, 94vw);
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  overflow-x: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 13px 12px 13px 16px;
+  text-align: left;
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--ink) 12%, transparent), transparent 58%), var(--paper);
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  border-left: 3px solid var(--ink);
+  border-radius: var(--nav-radius, 6px);
+  color: var(--ink);
+  box-shadow: 0 10px 28px #0009;
+  cursor: pointer;
+  font: 500 0.875rem/1.35 var(--font-sans, sans-serif);
+}
+.roll-notice[data-system="vtm_v5"] {
+  --cast: notice-blood;
+  --paper: #1e0f19;
+  --metal: #ecc58a;
+  border-radius: 0;
+}
+.roll-notice[data-system="vtm_v20"] {
+  --cast: notice-crest;
+  --paper: #0e1b1b;
+  --metal: #e6c585;
+}
+.roll-notice[data-system="ordem_paranormal"] {
+  --cast: notice-static;
+  --paper: #09161a;
+  --metal: #74edf2;
+  border-radius: 0;
+}
+.roll-notice[data-system="assimilacao"] {
+  --cast: notice-root;
+  --paper: #0b1d1d;
+  --metal: #a6e3ba;
+  border-radius: 2px 22px 2px 22px;
+}
+.roll-notice[data-system="beyonders"] {
+  --cast: notice-veil;
+  --paper: #141122;
+  --metal: #d5b6ff;
+}
+.roll-notice[data-system="etmos"] {
+  --cast: notice-stamp;
+  --paper: #0c1523;
+  --metal: #ffcb48;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.roll-notice[data-system="etmos"] strong {
+  font: 400 1.2rem/1.15 var(--street-title, sans-serif);
+}
+.roll-notice:is(
+  [data-result="failure"],
+  [data-result="botch"],
+  [data-result="bestial_failure"],
+  [data-result="messy_critical"],
+  [data-result="fumble"],
+  [data-result="pressure"]
+) {
+  --ink: #ff8990;
+}
+.roll-notice:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.roll-notice .notice-copy {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.roll-notice .notice-actor {
+  font-weight: 650;
+}
+.roll-notice .notice-copy > strong {
+  color: #fff6e6;
+  font-size: 1rem;
+}
+.roll-notice :is(.notice-copy > strong, .notice-actor, .notice-summary) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.roll-notice .notice-summary {
+  color: #e2dfda;
+  -webkit-line-clamp: 3;
+}
+.notice-summary b {
+  color: var(--ink);
+}
+.notice-emblem {
+  margin-top: 3px;
+}
+.notice-emblem path {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.notice-emblem circle {
+  transform-origin: center;
+}
+.notice-emblem .notice-rend {
+  fill: #ff647b;
+  stroke: var(--paper);
+  stroke-width: 1;
+}
+.notice-faces {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  perspective: 500px;
+}
+.notice-faces .vvd-die-cube {
+  width: 36px;
+  height: 38px;
+  flex-direction: column;
+  line-height: 1.1;
+  animation-duration: 300ms;
+}
+.notice-faces small {
+  font-size: 0.7rem;
+}
+.roll-notice .v5-roll-line {
+  color: #f8eadb;
+}
+.roll-notice .v5-die > span {
+  font-size: 10px;
+}
+@media (max-width: 767px) {
+  button.roll-notice {
+    bottom: auto;
+    top: max(10px, env(safe-area-inset-top));
+    gap: 8px;
+    padding: 10px;
+  }
+  .roll-notice .notice-emblem {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-street="on"] .roll-notice:not([data-fx="off"] *) {
+    animation: notice-enter 200ms ease-out;
+    & .notice-emblem g path {
+      animation: var(--cast) 400ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    & .notice-emblem circle {
+      animation: notice-orbit 520ms ease-out;
+    }
+    & .notice-rend {
+      animation: notice-rip 300ms 100ms ease-out both;
+    }
+    &[data-system="etmos"] .notice-emblem g path {
+      animation-timing-function: steps(5);
+    }
+    &[data-system="assimilacao"] .notice-emblem g path {
+      stroke-dasharray: 180;
+    }
+    &:is([data-result="critical"], [data-result="messy_critical"])::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        110deg,
+        transparent 30%,
+        color-mix(in srgb, var(--ink) 22%, transparent),
+        transparent 65%
+      );
+      animation: notice-sweep 520ms ease-out both;
+    }
+    & .v5-roll-faces {
+      animation: notice-enter 300ms ease-out;
+    }
+  }
+}
+@keyframes notice-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+@keyframes notice-orbit {
+  from {
+    transform: rotate(-120deg);
+    opacity: 0;
+  }
+}
+@keyframes notice-rip {
+  from {
+    transform: translate(5px, -7px) scaleY(0.3);
+    opacity: 0;
+  }
+}
+@keyframes notice-sweep {
+  from {
+    transform: translateX(-65%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(45%);
+    opacity: 0;
+  }
+}
+@keyframes notice-blood {
+  from {
+    transform: translateY(-8px) scale(0.8, 1.3);
+  }
+  55% {
+    transform: translateY(2px) scale(1.2, 0.7);
+  }
+}
+@keyframes notice-crest {
+  from {
+    transform: perspective(90px) rotateY(85deg) translateY(6px);
+  }
+}
+@keyframes notice-static {
+  0%,
+  40% {
+    transform: translateX(-3px) skewX(20deg);
+    opacity: 0.4;
+  }
+  20%,
+  60% {
+    transform: translateX(3px) skewX(-10deg);
+  }
+}
+@keyframes notice-root {
+  from {
+    stroke-dashoffset: 180;
+    transform: scale(0.6);
+  }
+}
+@keyframes notice-veil {
+  from {
+    transform: scaleY(0.04);
+  }
+  70% {
+    transform: scaleY(1.2);
+  }
+}
+@keyframes notice-stamp {
+  from {
+    transform: rotate(-20deg) scale(1.45);
+  }
+  60% {
+    transform: rotate(6deg) scale(0.8);
+  }
+}
+@keyframes notice-toss {
+  from {
+    transform: rotate(-100deg) scale(0.6);
+  }
+  70% {
+    transform: rotate(10deg);
+  }
+}
+.notice-faces [data-discarded] {
+  opacity: .6;
+  text-decoration: line-through;
+}

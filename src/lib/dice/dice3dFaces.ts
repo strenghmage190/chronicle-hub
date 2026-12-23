@@ -4,6 +4,7 @@ export interface VisualDieFace {
   id: string;
   value: number;
   sides: number;
+  discarded?: boolean;
   tone: "normal" | "hunger" | "crit" | "botch" | "arcane";
 }
 
@@ -12,7 +13,7 @@ function asNumberArray(raw: unknown): number[] {
   return raw.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
 }
 
-export function extractVisualDiceFromLog(entry: DiceLogEntry): VisualDieFace[] {
+export function extractVisualDiceFromLog(entry: DiceLogEntry, limit = 16): VisualDieFace[] {
   const details = entry.details ?? {};
   const faces: VisualDieFace[] = [];
 
@@ -36,7 +37,7 @@ export function extractVisualDiceFromLog(entry: DiceLogEntry): VisualDieFace[] {
         tone: value === 1 ? "botch" : "hunger",
       });
     });
-    return faces.slice(0, 16);
+    return faces.slice(0, limit);
   }
 
   // 2. Beyonders / Assimilação: d6 / d10 / d12 arrays ou dados[]
@@ -53,25 +54,28 @@ export function extractVisualDiceFromLog(entry: DiceLogEntry): VisualDieFace[] {
     d12.forEach((value, idx) =>
       faces.push({ id: `d12-${idx}`, value, sides: 12, tone: "arcane" })
     );
-    return faces.slice(0, 16);
+    return faces.slice(0, limit);
   }
 
-  if (Array.isArray(details.dados)) {
-    details.dados.forEach((item, idx) => {
+  // Narrative dice are stored differently by the sheet and the shared tray.
+  for (const pool of [details.dados, details.dice]) {
+    if (!Array.isArray(pool)) continue;
+    pool.forEach((item, idx) => {
       if (!item || typeof item !== "object") return;
-      const obj = item as Record<string, unknown>;
-      const rawVal = typeof obj.valor === "number" ? obj.valor : typeof obj.value === "number" ? obj.value : null;
-      if (rawVal === null || !Number.isFinite(rawVal)) return;
-      const tipo = typeof obj.tipo === "string" ? obj.tipo : "d10";
-      const sides = tipo === "d12" ? 12 : tipo === "d6" ? 6 : 10;
+      const die = item as Record<string, unknown>;
+      const kind = die.tipo ?? die.dieType;
+      const sides = die.sides ?? (kind === "d12" ? 12 : kind === "d6" ? 6 : 10);
+      const value = die.valorNumerico ?? die.valor ?? die.value ??
+        (entry.system === "assimilacao" && typeof die.faceIndex === "number" ? die.faceIndex + 1 : null);
+      if (typeof value !== "number" || !Number.isInteger(value) || typeof sides !== "number" ||
+          !Number.isInteger(sides) || sides < 2 || sides > 100 || value < 1 || value > sides) return;
       faces.push({
-        id: `b-${idx}`,
-        value: rawVal,
-        sides,
+        id: `b-${idx}`, value, sides,
+        discarded: die.kept === false || die.selecionado === false || die.discarded === true,
         tone: sides === 12 ? "arcane" : "normal",
       });
     });
-    if (faces.length > 0) return faces.slice(0, 16);
+    if (faces.length) return faces.slice(0, limit);
   }
 
   // 3. Genérico / Ordem / V20 / Etmos: dice | rolls
@@ -97,5 +101,5 @@ export function extractVisualDiceFromLog(entry: DiceLogEntry): VisualDieFace[] {
     });
   });
 
-  return faces.slice(0, 16);
+  return faces.slice(0, limit);
 }

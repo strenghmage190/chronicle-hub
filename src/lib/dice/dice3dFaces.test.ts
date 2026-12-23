@@ -63,3 +63,24 @@ describe("extractVisualDiceFromLog", () => {
     ]);
   });
 });
+
+it("reads narrative faces from both Beyonders formats and keeps discarded dice distinct", () => {
+  const faces = extractVisualDiceFromLog(makeEntry({
+    system: "beyonders",
+    details: { dice: [
+      { tipo: "d12", valorNumerico: 11, selecionado: false },
+      { sides: 6, value: 3, kept: true },
+      { sides: 6, value: 9 },
+    ] },
+  }));
+  expect(faces).toMatchObject([
+    { sides: 12, value: 11, discarded: true },
+    { sides: 6, value: 3, discarded: false },
+  ]);
+});
+
+it("converts Assimilação face indices to one-based numbers and reports full pool sizes", () => {
+  const entry = makeEntry({system: "assimilacao", details: {dice: Array(22).fill({dieType:"d6", faceIndex:0})}});
+  expect(extractVisualDiceFromLog(entry, Infinity)).toHaveLength(22);
+  expect(extractVisualDiceFromLog(entry)[0]).toMatchObject({value: 1, sides: 6});
+});
