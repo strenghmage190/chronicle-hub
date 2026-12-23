@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Check, Dices, Lock, Minus, Plus, RotateCcw, Sparkles, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OrdemRollResult } from "@/lib/dice/engine";
 import type { OrdemElement } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
@@ -305,6 +305,16 @@ export function OrdemModifierPopover({
     setSecret(false);
   }, [target]);
 
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!target) return;
+    const trigger = document.activeElement;
+    closeButton.current?.focus({ preventScroll: true });
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [target]);
+
   if (!target) return null;
 
   const baseDice = target.attrVal <= 0 ? 2 : target.attrVal;
@@ -316,8 +326,15 @@ export function OrdemModifierPopover({
   return (
     <div
       role="dialog"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }
+      }}
       aria-label={`Modificadores de ${target.label}`}
-      className="ordem-modifier-popover no-print fixed right-4 bottom-20 z-[var(--z-popover)] w-[256px] rounded-xl border border-[#b08d57]/75 bg-[#141418]/98 p-3 shadow-2xl"
+      className="ordem-modifier-popover no-print fixed right-4 bottom-20 z-[var(--z-popover)] w-72 max-w-[calc(100%-2rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-xl border border-[#b08d57]/75 bg-[#141418]/98 p-3 shadow-2xl"
     >
       <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
         <div className="min-w-0">
@@ -327,8 +344,9 @@ export function OrdemModifierPopover({
         <button
           type="button"
           onClick={onClose}
+          ref={closeButton}
           aria-label="Fechar modificadores"
-          className="flex h-6 w-6 items-center justify-center rounded text-[#938b7f] hover:bg-white/5 hover:text-[#ece7de]"
+          className="flex size-10 shrink-0 items-center justify-center rounded text-[#938b7f] hover:bg-white/5 hover:text-[#ece7de]"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -351,7 +369,7 @@ export function OrdemModifierPopover({
                 aria-pressed={extraDice === opt.val}
                 onClick={() => setExtraDice(opt.val)}
                 className={cn(
-                  "h-8 rounded-lg border text-[11px] font-semibold transition",
+                  "min-h-10 rounded-lg border text-[11px] font-semibold transition",
                   extraDice === opt.val
                     ? "border-[#b08d57] bg-[#b08d57]/25 text-[#ece7de]"
                     : "border-white/12 bg-black/30 text-[#938b7f] hover:text-[#ece7de]"
@@ -370,8 +388,9 @@ export function OrdemModifierPopover({
           <div className="flex items-center gap-1">
             <button
               type="button"
+              aria-label="Diminuir bônus extra"
               onClick={() => setExtraBonus((b) => b - 1)}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-white/12 bg-black/35 text-[#ece7de] hover:border-[#b08d57]"
+              className="flex size-10 items-center justify-center rounded-md border border-white/12 bg-black/35 text-[#ece7de] hover:border-[#b08d57]"
             >
               <Minus className="h-3 w-3" />
             </button>
@@ -380,8 +399,9 @@ export function OrdemModifierPopover({
             </span>
             <button
               type="button"
+              aria-label="Aumentar bônus extra"
               onClick={() => setExtraBonus((b) => b + 1)}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-white/12 bg-black/35 text-[#ece7de] hover:border-[#b08d57]"
+              className="flex size-10 items-center justify-center rounded-md border border-white/12 bg-black/35 text-[#ece7de] hover:border-[#b08d57]"
             >
               <Plus className="h-3 w-3" />
             </button>
@@ -403,7 +423,7 @@ export function OrdemModifierPopover({
         <button
           type="button"
           onClick={() => onRoll({ extraDice, extraBonus, secret })}
-          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#b08d57] text-xs font-bold text-[#111114] transition hover:opacity-90"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-[#b08d57] text-xs font-bold text-[#111114] transition hover:opacity-90"
         >
           <Dices className="h-3.5 w-3.5" />
           Rolar {diceLabel} {bonusLabel}
