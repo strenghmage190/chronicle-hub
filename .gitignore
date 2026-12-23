@@ -7,9 +7,11 @@
 # Next.js
 /.next/
 /.next-build/
+/.next-dev-3001/
 /out/
 
 # Build & TypeScript
+/tmp/
 *.tsbuildinfo
 next-env.d.ts
 
@@ -34,6 +36,7 @@ pdfs/
 .vercel
 
 # Tests & Coverage
+/.vitest/
 coverage/
 
 # Python cache
