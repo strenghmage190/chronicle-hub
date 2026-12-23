@@ -1,0 +1,26 @@
+.v5-die {
+  display:inline-block;
+  position:relative;
+  width:56px;
+  aspect-ratio:309/339;
+  flex:none;
+  vertical-align:middle;
+  user-select:none;
+  & img {width:100%;height:100%;filter:drop-shadow(0 1px 1px #dcccb359) drop-shadow(0 4px 4px #0008);}
+  & > span, & svg {position:absolute;background:#171419;color:#fff2d8;border:1px solid #b6986a;}
+  & > span {right:0;bottom:0;min-width:1.5em;text-align:center;font:600 13px/1.4 var(--night-mono,monospace);border-radius:2px;}
+  & svg {top:0;left:0;padding:2px;width:19px;height:19px;}
+  &[data-hunger] > span, &[data-hunger] svg {background:#510d18;border-color:#de6776;}
+  &[data-small] {width:34px;}
+  &[data-small] > span {font-size:10px;}
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-fx="off"]) .v5-die[data-cast]:not([data-street="off"] *,[data-fx="off"] *) {
+    animation:v5-land .32s cubic-bezier(.2,.7,.27,1) backwards;
+  }
+}
+@keyframes v5-land {
+  from {transform:translateY(-16px) rotate(-50deg) scale(.74);opacity:0;}
+  72% {transform:translateY(2px) rotate(5deg);}
+  to {transform:none;opacity:1;}
+}

@@ -109,7 +109,7 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
       {faces(readDice(entry), kind)}
       {faces(d?.normalDice, "v5-normal")}
       {faces(d?.hungerDice, "v5-hunger")}
-      {typeof d?.die === "number" && <DiceFace kind="v5-normal" value={d.die} size="sm" />}
+      {typeof d?.die === "number" && <DiceFace kind={entry.rollType === "v5_rouse" ? "v5-hunger" : "v5-normal"} value={d.die} size="sm" />}
     </div>
   );
 }

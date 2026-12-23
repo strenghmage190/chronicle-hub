@@ -130,18 +130,6 @@
 .edition-dice.session-dice[data-edition="vtm_v5"] {
   & :is(.font-display,.edition-dice-tabs button) {font-family:var(--night-label);}
   & .night-example {max-width:72ch;line-height:1.5;font-size:14px;color:var(--v5-brass-soft);}
-  & .night-pool {
-    width:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:24px 4px;
-    background:radial-gradient(ellipse,#7a12203b,transparent 70%);
-  }
-  & .night-pool i {
-    width:clamp(25px,7vw,50px);aspect-ratio:5/6;display:grid;place-items:center;
-    background:var(--v5-paper);clip-path:polygon(50% 0,100% 37%,88% 77%,50% 100%,12% 77%,0 37%);
-  }
-  & .night-pool i::before {content:"";width:93%;height:94%;background:linear-gradient(120deg,#302831 42%,#141016 43%);clip-path:inherit;}
-  & .night-pool [data-hunger]::before {background:linear-gradient(120deg,var(--v5-blood-bright) 42%,var(--v5-blood) 43%);}
-  & .night-pool i:nth-child(even) {transform:rotate(7deg);}
-  & .night-pool i:nth-child(odd) {transform:rotate(-6deg);}
   & .v5-table-tools {flex:1;align-content:center;justify-content:center;}
   & .v5-table-tools output {font-family:var(--night-mono);}
   & .v5-tray-body:has(.v5-columns) {min-height:290px;flex:1 1 290px;}

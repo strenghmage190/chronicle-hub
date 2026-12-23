@@ -27,7 +27,8 @@ import { AssimRollHand } from "./assimilacao/AssimRollHand";
 import { RolledDie } from "./assimilacao/AssimDie";
 import { AssimRollForm, type RollMode } from "./assimilacao/AssimRollForm";
 
-import { V5PoolSelector } from "./v5/V5PoolSelector";
+import { V5PoolPreview } from "./v5/V5Die";
+import { WOD_LOGOS, WOD_DICE_SYMBOLS } from "@/lib/v5/wodAssets";
 import { V5TrayStepper } from "./v5/V5TrayStepper";
 import { AssimilationGlyph } from "./AssimilationGlyph";
 import { AssimilationAdaptationSpend } from "./AssimilationAdaptationSpend";
@@ -218,7 +219,7 @@ function StandardDiceDrawer({
   const [v5Pool, setV5Pool] = useState(5);
   const [v5Mode,setV5Mode]=useState("Padrão");
   const [oracle,setOracle]=useState(false);
-  const [v5SkillCat, setV5SkillCat] = useState<"all" | "physical" | "social" | "mental">("all");
+
   const [specialty,setSpecialty]=useState(false);
   const [tribute,setTribute]=useState<"hunger"|"stains"|undefined>();
   const [v5Hunger, setV5Hunger] = useState(1);
@@ -1067,7 +1068,7 @@ function StandardDiceDrawer({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                          {trayResult.kind === "rouse" ? "Despertar o Sangue" : "II · O julgamento da Besta"}
+                          {trayResult.kind === "rouse" ? "Despertar o Sangue" : "Julgamento da Besta"}
                         </p>
                         <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                           {trayResult.kind === "rouse" ? "Teste de Sangue (Rouse Check)" : trayResult.label}
@@ -1088,64 +1089,37 @@ function StandardDiceDrawer({
                       </button>
                     </div>
 
-                    <div
-                      className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
-                      style={{
-                        backgroundImage: "url('/images/dice/tray-texture.png')",
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                      }}
-                    >
+                    <div className="v5-result">
                       <div className="relative z-10 space-y-4">
                         {trayResult.kind === "v5" ? (
                           <>
-                            <div key={"stamp"+rollAnimKey} data-stamp={trayResult.free?"free":trayResult.res.outcome}
-                              className={cn(
-                                "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5",
-                                trayResult.res.outcome === "messy_critical" ||
-                                  trayResult.res.outcome === "bestial_failure"
-                                  ? "vtm-beast-verdict border-red-600/80 bg-red-950/70 text-red-100"
-                                  : trayResult.res.outcome === "critical"
-                                    ? "border-amber-400/70 bg-amber-950/50 text-amber-100"
-                                    : trayResult.res.outcome === "success"
-                                      ? "border-[var(--accent)]/60 bg-[var(--bg-surface-elevated)]/90 text-[var(--text-primary)]"
-                                      : "border-[var(--border)] bg-[var(--bg-surface)]/90 text-[var(--text-secondary)]"
-                              )}
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <span className="font-mono-num text-2xl font-extrabold">
-                                  {trayResult.res.successes}
-                                </span>
-                                <div className="text-xs leading-tight">
-                                  <p className="font-bold">
-                                    {tableVerdict(trayResult.res, !!trayResult.free, false).title}
-                                  </p>
-                                  <p className="text-[11px] opacity-80">
-                                    {trayResult.label} · {trayResult.free ? "Livre" : "DT "+trayResult.res.difficulty}
-                                    {trayResult.rerolled ? (trayResult.sheetId ? " · 1 Vontade" : " · Rerrolado") : ""}
-                                  </p>
-                                </div>
+                            <div key={rollAnimKey + "-stamp"} role="status" data-stamp={trayResult.free ? "free" : trayResult.res.outcome}>
+                              <strong>{trayResult.res.successes}</strong>
+                              <div>
+                                <h3>{tableVerdict(trayResult.res, !!trayResult.free, false).title}</h3>
+                                <p>
+                                  {trayResult.res.successes === 1 ? "1 sucesso" : trayResult.res.successes + " sucessos"}
+                                  {!trayResult.free && <> · DT {trayResult.res.difficulty} · Margem {trayResult.res.successes >= trayResult.res.difficulty ? "+" : ""}{trayResult.res.successes - trayResult.res.difficulty}</>}
+                                  {trayResult.rerolled && (trayResult.sheetId ? " · 1 Vontade" : " · Rerrolado")}
+                                </p>
                               </div>
+                              {!trayResult.free && trayResult.res.outcome !== "failure" && (
+                                <img alt="" src={WOD_DICE_SYMBOLS[trayResult.res.outcome === "critical" ? "crit"
+                                  : trayResult.res.outcome === "messy_critical" ? "messyCrit"
+                                  : trayResult.res.outcome === "bestial_failure" ? "bestialFail" : "success"]} />
+                              )}
                             </div>
-
-                            {!trayResult.free && <div className="edition-verdict">
-                              <span><b>{trayResult.res.successes}</b> sucessos</span>
-                              <span>Besta · {trayResult.res.outcome === "messy_critical" ? "Crítico bestial" : trayResult.res.outcome === "bestial_failure" ? "Falha bestial" : "Calma"}</span>
-                              <span>Margem <b>{trayResult.res.successes>=trayResult.res.difficulty?"+":""}{trayResult.res.successes - trayResult.res.difficulty}</b></span>
-                            </div>}
 
                             <div key={rollAnimKey} className="noir-dice">
                               {pairedDice(trayResult.res.normalDice,trayResult.res.hungerDice).map((group,i)=>
-                                <span key={i} data-pair={group.length===2?(group[0].hunger?"blood":"brass"):undefined}>
-                                  {group.map(({face,index,hunger})=>
-                                    <button type="button" key={String(hunger)+index} data-blood={hunger}
-                                      style={{transform:"rotate("+((index*7+face)%20-9)+"deg)"}}
-                                      aria-label={(hunger?"Fome ":"Normal ")+(index+1)+" · "+face}
-                                      disabled={hunger||!willpowerMode}
-                                      aria-pressed={!hunger&&selectedNormalIndices.includes(index)}
-                                      onClick={()=>toggleSelectNormalDie(index)}>
-                                      <b>{face}</b><i aria-hidden>3<br/>8<br/>5<br/>2<br/>9</i>{hunger&&willpowerMode&&<small>🔒</small>}
-                                    </button>)}
+                                <span key={i} data-pair={group.length === 2 ? (group.some(d => d.hunger) ? "blood" : "brass") : undefined}>
+                                  {group.map(({face,index,hunger}, j) => (
+                                    <DiceFace key={String(hunger)+index} value={face} kind={hunger ? "v5-hunger" : "v5-normal"}
+                                      animate={!willpowerMode} delayMs={Math.min(160, i * 28 + j * 14)}
+                                      selectable={willpowerMode} selected={!hunger && selectedNormalIndices.includes(index)}
+                                      title={hunger && willpowerMode ? "Dados de Fome não podem ser rerrolados" : (hunger ? "Fome " : "Normal ") + (index+1) + " · " + face}
+                                      onToggleSelect={() => toggleSelectNormalDie(index)} />
+                                  ))}
                                 </span>)}
                             </div>
                             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
@@ -1171,7 +1145,7 @@ function StandardDiceDrawer({
                                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-950/40 px-3 text-xs font-semibold text-amber-200 transition hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                   <RotateCcw className="h-3.5 w-3.5" />
-                                  {trayResult.sheetId ? "Gastar 1 Vontade (até 3 dados)" : "Rerrolar normais (até 3)"}
+                                  {trayResult.sheetId ? "Rerrolar até 3 · 1 Vontade" : "Rerrolar normais (até 3)"}
                                 </button>
                               ) : (
                                 <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -1245,7 +1219,7 @@ function StandardDiceDrawer({
                             <button
                               type="button"
                               disabled={rolling || willpowerMode || trayResult.confirmed}
-                              className="btn-accent w-full rounded-lg p-3"
+                              className="v5-cta-primary w-full"
                               onClick={() => void confirmBloodRoll()}
                             >
                               {trayResult.confirmed ? "Destino confirmado" : local ? "Concluir localmente" : "Confirmar destino · "+source?.destination}
@@ -1302,7 +1276,7 @@ function StandardDiceDrawer({
                               aria-pressed={v5Mode === m}
                               onClick={() => setV5Mode(m)}
                             >
-                              {m === "Despertar o Sangue" ? "Rouse 1d10" : m}
+                              {m === "Despertar o Sangue" ? "Despertar" : m}
                             </button>
                           ))}
                         </div>
@@ -1363,20 +1337,10 @@ function StandardDiceDrawer({
                           </div>
                         </div>
                       ) : options ? (
-                        <><div className="noir-traits">
+                        <div className="noir-traits">
                           <select aria-label="Atributo" value={attributeKey} onChange={e=>chooseTraits(e.target.value,skillKey)}><option value="">Atributo</option>{options.attrs.map(a=><option key={a.key} value={a.key}>{a.label} · {a.value}</option>)}</select>
                           <select aria-label="Perícia" value={skillKey} onChange={e=>chooseTraits(attributeKey,e.target.value)}><option value="">Perícia</option>{options.skills.map(a=><option key={a.key} value={a.key}>{a.label} · {a.value}</option>)}</select>
-                        </div><div className="night-pool" aria-hidden="true">
-                          {Array.from({length:effectiveV5Pool},(_,i)=><i key={i} data-hunger={!ignore&&i<v5Hunger || undefined}/>)}
-                        </div><V5PoolSelector
-                          attrs={options.attrs}
-                          skills={options.skills}
-                          attributeKey={attributeKey}
-                          skillKey={skillKey}
-                          skillCategory={v5SkillCat}
-                          onSkillCategory={setV5SkillCat}
-                          onSelect={chooseTraits}
-                        /></>
+                        </div>
                       ) : (
                         <div className="v5-table-tools">
                           {source?.pools && (["physical","social","mental"] as const).map((key,i)=>{
@@ -1387,16 +1351,15 @@ function StandardDiceDrawer({
                           <button type="button" disabled={rolling} onClick={()=>void rollTableDie(10)}>1d10</button>
                           <button type="button" disabled={rolling} onClick={()=>void rollTableDie(100)}>1d100</button>
                           <output>{tableDie}</output>
-                          <div className="night-pool" aria-hidden="true">
-                            {Array.from({length:effectiveV5Pool},(_,i)=><i key={i} data-hunger={!ignore&&i<v5Hunger || undefined}/>)}
-                          </div>
                         </div>
+                      )}
+                      {v5Mode === "Padrão" && !v5NeedsAttribute && (
+                        <V5PoolPreview total={effectiveV5Pool} hunger={ignore ? 0 : Math.min(effectiveV5Pool, v5Hunger)} />
                       )}
                     </div>
 
                     {v5Mode === "Padrão" && (
                       <footer className="v5-tray-footer shrink-0">
-                        {attributeKey&&skillKey&&<output className="nb-combo">{v5Label} · {effectiveV5Pool}d10</output>}
                         <div className="v5-label-and-mods">
                           <input
                             type="text"
@@ -1432,12 +1395,9 @@ function StandardDiceDrawer({
                             >
                               Especialidade (+1d)
                             </button>
+                            <button type="button" className="v5-mod-pill" aria-pressed={ignore} onClick={()=>ignoreHunger(!ignore)}>Ignorar Fome</button>
+                            {resonanceData?.bonus?.startsWith("+1")&&<button type="button" className="v5-mod-pill" aria-pressed={sticker} onClick={()=>pin(!sticker)}>Ressonância +1</button>}
                           </div>
-                        </div>
-
-                        <div className="nb-mods">
-                          <button type="button" aria-pressed={ignore} onClick={()=>ignoreHunger(!ignore)}>Ignorar Fome</button>
-                          {resonanceData?.bonus?.startsWith("+1")&&<button type="button" aria-pressed={sticker} onClick={()=>pin(!sticker)}>Ressonância +1</button>}
                         </div>
                         <div className="v5-steppers-grid">
                           <V5TrayStepper
@@ -1462,7 +1422,7 @@ function StandardDiceDrawer({
                             }}
                           />
                           <V5TrayStepper
-                            label="DT"
+                            label="Dificuldade"
                             tone="diff"
                             min={0}
                             emptyDisplay={v5Diff===0 ? "Livre" : undefined}
@@ -1479,21 +1439,8 @@ function StandardDiceDrawer({
                             onClick={() => void executeV5Roll()}
                             className="v5-cta-primary"
                           >
-                            <Dices className="h-4 w-4 shrink-0" />
-                            <span>
-                              {v5NeedsAttribute
-                                ? "Selecione o atributo do teste"
-                                : `Rolar ${Math.max(0, effectiveV5Pool - (ignore?0:v5Hunger))} normais + ${Math.min(effectiveV5Pool, ignore?0:v5Hunger)} de Fome`}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={rolling}
-                            onClick={handleRouseCheck}
-                            className="v5-cta-secondary"
-                          >
-                            <Droplet className="h-4 w-4 shrink-0" />
-                            <span>Rouse 1d10</span>
+                            <img width="21" height="21" alt="" src={WOD_DICE_SYMBOLS.success} />
+                            <span>{v5NeedsAttribute ? "Selecione o atributo do teste" : `Rolar ${effectiveV5Pool}d10`}</span>
                           </button>
                         </div>
                       </footer>
@@ -2379,6 +2326,8 @@ function StandardDiceDrawer({
                       {source&&normalDice&&hungerDice&&!trayResult&&entry.details?.modo!=="Remorso"&&<button type="button" className="nb-repeat" onClick={()=>{
                         requestDiceRoll({label:entry.label,npcRoll:true,v5Pool:normalDice.length+hungerDice.length,v5Hunger:hungerDice.length,secret:!!entry.isSecret,v5Difficulty:Number(entry.details?.difficulty??2)});
                       }}>↻ Rolar de novo</button>}
+                      {entry.rollType === "v5_rouse" && typeof entry.details?.die === "number" &&
+                        <DiceFace value={entry.details.die} kind="v5-hunger" size="sm" />}
                       {normalDice || hungerDice ? (
                         <div className="flex flex-wrap gap-1 pt-0.5">
                           {(normalDice ?? []).map((d, i) => (
@@ -2440,7 +2389,8 @@ function StandardDiceDrawer({
         {/* Modal Header */}
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Dices className="h-5 w-5 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />
+            {source ? <img className="v5-tray-ankh" alt="" src={WOD_LOGOS.vtmAnkhWhite} />
+              : <Dices className="h-5 w-5 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
@@ -2495,7 +2445,7 @@ function StandardDiceDrawer({
           <fieldset disabled={rolling || !!trayResult}>{source.picker}</fieldset>
           <div role="group" aria-label="Destino da rolagem">
             {(["Pública","Secreta","Local"] as const).map(destination =>
-              (destination !== "Secreta" || isStoryteller) && <button type="button" key={destination}
+              (destination !== "Secreta" || isStoryteller) && <button type="button" key={destination} data-secret={destination === "Secreta" || undefined}
                 disabled={rolling || !!trayResult} aria-pressed={destination === tableDestination(isStoryteller,secretRoll,local)}
                 onClick={()=>source.change(destination)}>{destination === "Secreta" ? "Secreta · Narrador" : destination}</button>)}
           </div>
