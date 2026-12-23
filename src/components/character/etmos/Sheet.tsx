@@ -1,5 +1,6 @@
 "use client";
 import { Arsenal } from "@/components/compendium/Arsenal";
+import { useDialogReturnFocus } from "@/components/ui/useDialogReturnFocus";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -73,6 +74,7 @@ function CharacterSheet({ id, scope, privacy }: { id: string; scope: string; pri
   const view = useBoard("etmos:board:" + scope);
   const [panel, show] = useState("");
   const [reward, choose] = useState<(typeof rewards)[number]>();
+  const compendiumTrigger = useDialogReturnFocus(panel === "compendium");
   const close = () => show("");
   const { campaign, isStoryteller } = useCampaign(),
     { user } = useAuth(),
@@ -605,7 +607,10 @@ function CharacterSheet({ id, scope, privacy }: { id: string; scope: string; pri
           </>
         }
         onOpenTree={() => show("relations")}
-        onOpenCompendium={() => show("compendium")}
+        onOpenCompendium={() => {
+          compendiumTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          show("compendium");
+        }}
         onPrint={() => void exportPdf(char, d)}
         onOpenDice={editable ? () => roll("Corpo") : undefined}
         leftColumn={null}

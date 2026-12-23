@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { useDialogReturnFocus } from "../ui/useDialogReturnFocus";
 import { Swords } from "lucide-react";
 
 export const ArsenalDialog = dynamic(() => import("./ArsenalDialog"));
@@ -22,6 +23,7 @@ export function Arsenal({
   className?: string;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
+  const trigger = useDialogReturnFocus(open);
   const caption = label ?? (characterId ? "Armas" : "Arsenal e forja");
   return (
     <>
@@ -30,7 +32,7 @@ export function Arsenal({
         aria-label={compact ? caption : undefined}
         title={compact ? caption : undefined}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={(event) => { trigger.current = event.currentTarget; setOpen(true); }}
       >
         <Swords aria-hidden size={compact ? 19 : 16} />
         {!compact && caption}

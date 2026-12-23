@@ -4,6 +4,7 @@ import { V5History } from "./v5/V5History";
 import { V5Judgment } from "./v5/V5Judgment";
 import { evaluateDiceFormula } from "@/lib/dice/formula";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
+import { useDialogReturnFocus } from "../ui/useDialogReturnFocus";
 import { useRollSheet } from "./useRollSheet";
 import "../character/wizard/blood-ritual.css";
 import "../storyteller/session-tension.css";
@@ -247,6 +248,7 @@ function StandardDiceDrawer({
   const sheetId = currentSheet?.id;
   const currentRoute = useParams<{ characterId?: string }>();
   const dock = useRef<HTMLElement>(null);
+  useDialogReturnFocus(true);
   useEffect(() => {
     if (campaign.system === "assimilacao" || (campaign.system ?? "vtm_v5")==="vtm_v5") dock.current?.focus({preventScroll:true});
   }, [campaign.system, rollRequest?.seq]);
