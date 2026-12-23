@@ -1,7 +1,7 @@
 "use client";
 
 import { requestDiceRoll } from "@/lib/dice/dispatch";
-import {pairedDice} from "@/lib/v5/nightRituals";
+import { V5Judgment } from "./v5/V5Judgment";
 import { evaluateDiceFormula } from "@/lib/dice/formula";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { RollFeed } from "@/components/storyteller/SessionRollFeed";
@@ -307,6 +307,14 @@ function StandardDiceDrawer({
     startRoll(next);
   }
   const [rollAnimKey, setRollAnimKey] = useState(0);
+  // Only a fresh throw or reroll should play the reveal, even when returning from another tab.
+  const judgment = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    judgment.current?.setAttribute("data-reveal", "");
+  }, [rollAnimKey]);
+  useLayoutEffect(() => {
+    if (folded || !live || mobileTab !== "tray") judgment.current?.removeAttribute("data-reveal");
+  }, [folded, live, mobileTab, rollAnimKey]);
   const bloodBusy=useRef(false);
   const [planWillpower, setPlanWillpower] = useState(false);
   const [willpowerMode, setWillpowerMode] = useState(false);
@@ -1092,40 +1100,19 @@ function StandardDiceDrawer({
                       </button>
                     </div>
 
-                    <div className="v5-result">
+                    <div key={rollAnimKey} ref={judgment} className="v5-result">
                       <div className="relative z-10 space-y-4">
                         {trayResult.kind === "v5" ? (
                           <>
-                            <div key={rollAnimKey + "-stamp"} role="status" data-stamp={trayResult.free ? "free" : trayResult.res.outcome}>
-                              <strong>{trayResult.res.successes}</strong>
-                              <div>
-                                <h3>{tableVerdict(trayResult.res, !!trayResult.free, false).title}</h3>
-                                <p>
-                                  {trayResult.res.successes === 1 ? "1 sucesso" : trayResult.res.successes + " sucessos"}
-                                  {!trayResult.free && <> · DT {trayResult.res.difficulty} · Margem {trayResult.res.successes >= trayResult.res.difficulty ? "+" : ""}{trayResult.res.successes - trayResult.res.difficulty}</>}
-                                  {trayResult.rerolled && (trayResult.sheetId ? " · 1 Vontade" : " · Rerrolado")}
-                                </p>
-                              </div>
-                              {!trayResult.free && trayResult.res.outcome !== "failure" && (
-                                <img alt="" src={WOD_DICE_SYMBOLS[trayResult.res.outcome === "critical" ? "crit"
-                                  : trayResult.res.outcome === "messy_critical" ? "messyCrit"
-                                  : trayResult.res.outcome === "bestial_failure" ? "bestialFail" : "success"]} />
-                              )}
-                            </div>
-
-                            <div key={rollAnimKey} className="noir-dice">
-                              {pairedDice(trayResult.res.normalDice,trayResult.res.hungerDice).map((group,i)=>
-                                <span key={i} data-pair={group.length === 2 ? (group.some(d => d.hunger) ? "blood" : "brass") : undefined}>
-                                  {group.map(({face,index,hunger}, j) => (
-                                    <DiceFace key={String(hunger)+index} value={face} kind={hunger ? "v5-hunger" : "v5-normal"}
-                                      animate={!willpowerMode} delayMs={Math.min(160, i * 28 + j * 14)}
-                                      selectable={willpowerMode} selected={!hunger && selectedNormalIndices.includes(index)}
-                                      title={hunger && willpowerMode ? "Dados de Fome não podem ser rerrolados" : (hunger ? "Fome " : "Normal ") + (index+1) + " · " + face}
-                                      onToggleSelect={() => toggleSelectNormalDie(index)} />
-                                  ))}
-                                </span>)}
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                            <V5Judgment
+                              result={trayResult.res}
+                              free={!!trayResult.free}
+                              rerollNote={trayResult.rerolled ? (trayResult.sheetId ? "1 Vontade" : "Rerrolado") : undefined}
+                              selecting={willpowerMode}
+                              selected={selectedNormalIndices}
+                              onToggle={toggleSelectNormalDie}
+                            />
+                            <div className="v5-result-actions flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
                               {!willpowerMode ? (
                                 <button
                                   type="button"
@@ -1181,7 +1168,7 @@ function StandardDiceDrawer({
 
                               {!trayResult.free && (trayResult.res.outcome === "messy_critical" ||
                                 trayResult.res.outcome === "bestial_failure") && (
-                                <div className="space-y-1.5">
+                                <div className="v5-beast-actions">
                                   <p className="text-xs text-red-200">A Besta exige seu tributo.</p>
                                   {!local && trayResult.sheetId && (
                                     <div className="blood-chips">
