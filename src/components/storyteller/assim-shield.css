@@ -74,17 +74,6 @@
   color: white;
   border-bottom: 2px solid #56c6d6;
 }
-.session-dashboard[data-edition="assimilacao"] .session-tension {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.6rem;
-}
-.session-dashboard[data-edition="assimilacao"] .session-tension > div {
-  margin: 0;
-  flex: 1 1 27rem;
-}
 .field-workspace {
   min-width: 0;
 }

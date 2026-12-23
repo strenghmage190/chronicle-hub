@@ -3,7 +3,7 @@
 import type { AssimilationObjectiveClock } from "@/lib/systems/assimilationRollSymbols";
 import { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
-import { Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Minus, Plus, Timer, Trash2 } from "lucide-react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { Modal } from "@/components/ui/Modal";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
@@ -89,7 +89,7 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
           <legend className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             Integridade do vidro
           </legend>
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+          <div className="membrane-options">
             {membrane.map(({ label }, index) => {
               const active = index === value;
               return (
@@ -98,7 +98,7 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
                   type="button"
                   aria-pressed={active}
                   onClick={() => setValue(index)}
-                  className="ordem-membrane-step btn-ghost-glass flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition"
+                  className="ordem-membrane-step btn-ghost-glass flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition"
                   data-step={index}
                 >
                   <span className="ordem-membrane-pip h-2 w-2 shrink-0 rounded-full" aria-hidden="true" />
@@ -113,48 +113,51 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
   }
 
   const assimilation = system === "assimilacao";
-  const label = assimilation ? "Banco de Pressão (Corujas)" : "Domínio e Máscara";
+  const label = assimilation ? "Banco de Pressão" : "Domínio e Máscara";
   return (
-    <section aria-label={label} className={"session-tension space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4"}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className={`font-display flex items-center gap-2 text-lg ${assimilation ? "" : "flex-auto"}`}>
+    <section aria-label={label} className="session-tension space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
+      <div className="tension-bar">
+        <h2 className="font-display flex items-center gap-2 text-lg">
           {assimilation && <AssimilationGlyph kind="pressao" />}
           {label}
         </h2>
-        {assimilation && onOpenComplications ? (
-          <button
-            type="button"
-            onClick={onOpenComplications}
-            className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs font-semibold text-[var(--text-secondary)]"
-          >
-            Complicações
+        <div className="tension-stepper">
+          <button type="button" disabled={busy || value <= 0} onClick={() => adjust(-1)}
+            aria-label={assimilation ? "Gastar 1 Coruja" : "Reduzir tensão do domínio"}>
+            <Minus size={17} aria-hidden />
           </button>
-        ) : null}
-        <button type="button" className="btn-ghost-glass min-h-11 min-w-11 rounded-md" disabled={busy || value <= 0}
-          onClick={() => adjust(-1)} aria-label={assimilation ? "Gastar 1 Coruja" : "Reduzir tensão do domínio"}>−</button>
-        <strong className="font-mono-num tabular-nums" role="status">{value}/10</strong>
-        <button type="button" className="btn-ghost-glass min-h-11 min-w-11 rounded-md" disabled={busy || value >= 10}
-          onClick={() => adjust(1)} aria-label={assimilation ? "Adicionar 1 Coruja" : "Aumentar tensão do domínio"}>+</button>
-      </div>
-      {assimilation ? (
-        <div className="as-owls" role="group" aria-label="Ajustar banco de Pressão">
-          {Array.from({ length: 10 }, (_, index) => {
-            const next = index + 1 === value ? index : index + 1;
-            return (
-              <button
-                key={index}
-                type="button"
-                disabled={busy}
-                aria-pressed={index < value}
-                aria-label={`Coruja ${index + 1} · definir ${next} de 10`}
-                onClick={() => setValue(next)}
-              >
-                <AssimilationGlyph kind="pressao" />
-              </button>
-            );
-          })}
+          <strong className="font-mono-num tabular-nums" role="status">{value}<span>/10</span></strong>
+          <button type="button" disabled={busy || value >= 10} onClick={() => adjust(1)}
+            aria-label={assimilation ? "Adicionar 1 Coruja" : "Aumentar tensão do domínio"}>
+            <Plus size={17} aria-hidden />
+          </button>
         </div>
-      ) : (
+        {assimilation && onOpenComplications && (
+          <button type="button" onClick={onOpenComplications} className="pressure-events" aria-haspopup="dialog">
+            <AlertTriangle size={16} aria-hidden /> Complicações
+          </button>
+        )}
+        {assimilation && (
+          <div className="as-owls" role="group" aria-label="Ajustar banco de Pressão">
+            {Array.from({ length: 10 }, (_, index) => {
+              const next = index + 1 === value ? index : index + 1;
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={index < value}
+                  aria-label={`Coruja ${index + 1} · definir ${next} de 10`}
+                  onClick={() => setValue(next)}
+                >
+                  <span aria-hidden>{index + 1}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      {!assimilation && (
         <div aria-hidden="true" className="grid grid-cols-10 gap-1">
           {Array.from({ length: 10 }, (_, index) => <span key={index} className="h-1.5 rounded-sm bg-[var(--border)] data-[filled=true]:bg-[var(--accent-muted)]" data-filled={index < value} />)}
         </div>
@@ -273,158 +276,147 @@ export function SessionTension({ campaignId, system }: {
         onOpenComplications={system === "assimilacao" ? () => setComplicationsOpen(true) : undefined}
       >
         {system === "assimilacao" && (
-          <div className="space-y-3 pt-1">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/55 p-3 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Testes de Objetivo (Relógios Coletivos)
-                </h3>
-                <form onSubmit={(e) => void handleAddClock(e)} className="flex flex-wrap items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={newClockTitle}
-                    onChange={(e) => setNewClockTitle(e.target.value)}
-                    placeholder="Ex.: Consertar o Gerador"
-                    className="input-dark h-8 rounded-lg px-2.5 text-xs"
-                  />
-                  <div className="flex items-center gap-1">
-                    {[4, 6, 8].map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        aria-pressed={newClockTarget === t}
-                        onClick={() => setNewClockTarget(t)}
-                        className={`font-mono-num h-8 rounded-lg border px-2 text-[11px] font-semibold ${
-                          newClockTarget === t
-                            ? "border-[var(--assim-moss)] bg-[var(--assim-moss)]/25 text-[var(--text-primary)]"
-                            : "border-[var(--border)] text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={!newClockTitle.trim()}
-                    className="btn-accent inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs disabled:opacity-40"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Relógio
-                  </button>
-                </form>
-              </div>
+          <div className="pressure-clocks space-y-2">
+            <div className="clock-setup">
+              <h3><Timer size={17} aria-hidden /> Relógios coletivos</h3>
+              <form onSubmit={(e) => void handleAddClock(e)}>
+                <input
+                  type="text"
+                  aria-label="Objetivo do grupo"
+                  value={newClockTitle}
+                  onChange={(e) => setNewClockTitle(e.target.value)}
+                  placeholder="Objetivo do grupo"
+                  className="input-dark rounded-lg px-2.5"
+                />
+                <div role="group" aria-label="Sucessos para concluir" title="Sucessos para concluir" className="clock-target">
+                  {[4, 6, 8].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={newClockTarget === t}
+                      onClick={() => setNewClockTarget(t)}
+                      aria-label={`${t} sucessos`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="submit"
+                  disabled={!newClockTitle.trim()}
+                  className="clock-create"
+                >
+                  <Plus size={16} aria-hidden /> Criar
+                </button>
+              </form>
+            </div>
 
-              {clocks.length === 0 ? (
-                <p className="text-[11px] text-[var(--text-muted)]">
-                  Nenhum objetivo ativo. Crie um relógio para acompanhar Joaninhas (sucessos) e Corujas (pressões) do grupo.
-                </p>
-              ) : (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {clocks.map((clock) => {
-                    const done = clock.successes >= clock.target;
-                    return (
-                      <div
-                        key={clock.id}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)]/80 p-2.5 space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-bold text-[var(--text-primary)]">
-                              {clock.title}
-                            </p>
-                            <p className="font-mono-num text-[11px] text-[var(--text-secondary)]">
-                              <span className={done ? "text-lime-300 font-bold" : undefined}>
-                                {clock.successes}/{clock.target} Joaninhas
-                              </span>
-                              {" · "}
-                              <span className="text-rose-300">{clock.pressures} Corujas</span>
-                            </p>
-                          </div>
+            {clocks.length > 0 && (
+              <div className="clock-list">
+                {clocks.map((clock) => {
+                  const done = clock.successes >= clock.target;
+                  return (
+                    <div
+                      key={clock.id}
+                      className="pressure-clock"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-[var(--text-primary)]">
+                            {clock.title}
+                          </p>
+                          <p className="font-mono-num text-xs text-[var(--text-secondary)]">
+                            <span className={done ? "text-lime-300 font-bold" : undefined}>
+                              {clock.successes}/{clock.target} Joaninhas
+                            </span>
+                            {" · "}
+                            <span className="text-rose-300">{clock.pressures} Coruja{clock.pressures === 1 ? "" : "s"}</span>
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Remover relógio ${clock.title}`}
+                          onClick={() => void writeClocks((curr) => curr.filter((c) => c.id !== clock.id))}
+                          className="rounded p-1 text-[var(--text-muted)] hover:text-rose-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${clock.target}, minmax(0, 1fr))` }}>
+                        {Array.from({ length: clock.target }, (_, idx) => (
+                          <span
+                            key={idx}
+                            className={`h-2 rounded-sm ${
+                              idx < clock.successes
+                                ? "bg-[#52b788] shadow-[0_0_6px_rgba(82,183,136,0.45)]"
+                                : "bg-[var(--border)]"
+                            }`}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="clock-controls">
+                        <div>
+                          <AssimilationGlyph kind="sucesso" />
                           <button
                             type="button"
-                            aria-label={`Remover relógio ${clock.title}`}
-                            onClick={() => void writeClocks((curr) => curr.filter((c) => c.id !== clock.id))}
-                            className="rounded p-1 text-[var(--text-muted)] hover:text-rose-300"
+                            disabled={clock.successes <= 0}
+                            onClick={() =>
+                              void writeClocks((curr) =>
+                                curr.map((c) => (c.id === clock.id ? { ...c, successes: Math.max(0, c.successes - 1) } : c))
+                              )
+                            }
+                            aria-label={`Remover 1 Joaninha · ${clock.title}`}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Minus size={16} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={clock.successes >= clock.target}
+                            onClick={() =>
+                              void writeClocks((curr) =>
+                                curr.map((c) => (c.id === clock.id ? { ...c, successes: Math.min(c.target, c.successes + 1) } : c))
+                              )
+                            }
+                            aria-label={`Adicionar 1 Joaninha · ${clock.title}`}
+                          >
+                            <Plus size={16} aria-hidden />
                           </button>
                         </div>
 
-                        <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${clock.target}, minmax(0, 1fr))` }}>
-                          {Array.from({ length: clock.target }, (_, idx) => (
-                            <span
-                              key={idx}
-                              className={`h-2 rounded-sm ${
-                                idx < clock.successes
-                                  ? "bg-[#52b788] shadow-[0_0_6px_rgba(82,183,136,0.45)]"
-                                  : "bg-[var(--border)]"
-                              }`}
-                            />
-                          ))}
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                          <div className="flex items-center gap-1">
-                            <AssimilationGlyph kind="sucesso" />
-                            <button
-                              type="button"
-                              disabled={clock.successes <= 0}
-                              onClick={() =>
-                                void writeClocks((curr) =>
-                                  curr.map((c) => (c.id === clock.id ? { ...c, successes: Math.max(0, c.successes - 1) } : c))
-                                )
-                              }
-                              className="rounded border border-[var(--border)] px-2 py-0.5 disabled:opacity-40"
-                            >
-                              −1
-                            </button>
-                            <button
-                              type="button"
-                              disabled={clock.successes >= clock.target}
-                              onClick={() =>
-                                void writeClocks((curr) =>
-                                  curr.map((c) => (c.id === clock.id ? { ...c, successes: Math.min(c.target, c.successes + 1) } : c))
-                                )
-                              }
-                              className="rounded border border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/20 px-2 py-0.5 font-semibold disabled:opacity-40"
-                            >
-                              +1 Joaninha
-                            </button>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            <AssimilationGlyph kind="pressao" />
-                            <button
-                              type="button"
-                              disabled={clock.pressures <= 0}
-                              onClick={() =>
-                                void writeClocks((curr) =>
-                                  curr.map((c) => (c.id === clock.id ? { ...c, pressures: Math.max(0, c.pressures - 1) } : c))
-                                )
-                              }
-                              className="rounded border border-[var(--border)] px-2 py-0.5 disabled:opacity-40"
-                            >
-                              −1
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void writeClocks((curr) =>
-                                  curr.map((c) => (c.id === clock.id ? { ...c, pressures: c.pressures + 1 } : c))
-                                )
-                              }
-                              className="rounded border border-rose-500/40 bg-rose-950/35 px-2 py-0.5 font-semibold text-rose-200"
-                            >
-                              +1 Coruja
-                            </button>
-                          </div>
+                        <div>
+                          <AssimilationGlyph kind="pressao" />
+                          <button
+                            type="button"
+                            disabled={clock.pressures <= 0}
+                            onClick={() =>
+                              void writeClocks((curr) =>
+                                curr.map((c) => (c.id === clock.id ? { ...c, pressures: Math.max(0, c.pressures - 1) } : c))
+                              )
+                            }
+                            aria-label={`Remover 1 Coruja · ${clock.title}`}
+                          >
+                            <Minus size={16} aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void writeClocks((curr) =>
+                                curr.map((c) => (c.id === clock.id ? { ...c, pressures: c.pressures + 1 } : c))
+                              )
+                            }
+                            aria-label={`Adicionar 1 Coruja · ${clock.title}`}
+                          >
+                            <Plus size={16} aria-hidden />
+                          </button>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </SessionTensionView>
@@ -443,10 +435,10 @@ export function SessionTension({ campaignId, system }: {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/70 p-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-[var(--text-primary)]">
+                  <p className="flex items-center gap-1.5 text-sm font-bold text-[var(--text-primary)]">
                     <AssimilationGlyph kind="pressao" /> {item.cost} Coruja{item.cost > 1 ? "s" : ""} · {item.title}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">{item.desc}</p>
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.desc}</p>
                 </div>
                 <button
                   type="button"
@@ -455,7 +447,7 @@ export function SessionTension({ campaignId, system }: {
                     write((curr) => curr - item.cost);
                     setComplicationsOpen(false);
                   }}
-                  className="btn-danger rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                  className="btn-danger min-h-11 rounded-lg px-3 text-xs font-semibold disabled:opacity-40"
                 >
                   Gastar {item.cost}
                 </button>
