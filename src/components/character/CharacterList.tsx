@@ -9,7 +9,7 @@ import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users,
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge";
@@ -108,15 +108,22 @@ function Roster() {
     return () => unsub();
   }, [campaign.id, pushToast]);
 
-  const active = characters.filter((character) => !character.assimilationMemorialAt);
-  const memorials = characters.filter((character) => character.assimilationMemorialAt);
-  const stats = useMemo(() => {
-    const current = characters.filter((character) => !character.assimilationMemorialAt);
-    const mineCount = current.filter((c) => c.userId === user?.uid).length;
-    return [
-      { value: current.length, label: current.length === 1 ? "Ficha ativa" : "Fichas ativas", accent: true },
-      { value: mineCount, label: mineCount === 1 ? "Sua" : "Suas" },
+  const { active, memorials, stats } = useMemo(() => {
+    const active: CharacterData[] = [];
+    const memorials: CharacterData[] = [];
+    let mine = 0;
+    for (const character of characters) {
+      if (character.assimilationMemorialAt) memorials.push(character);
+      else {
+        active.push(character);
+        if (character.userId === user?.uid) mine++;
+      }
+    }
+    const stats = [
+      { value: active.length, label: active.length === 1 ? "Ficha ativa" : "Fichas ativas", accent: true },
+      { value: mine, label: mine === 1 ? "Sua" : "Suas" },
     ];
+    return { active, memorials, stats };
   }, [characters, user?.uid]);
 
   return <>
@@ -216,7 +223,7 @@ function Roster() {
     </>;
 }
 
-export function CharacterListCard({ char, campaignId, campaignSystem, proezas, isMine, beyondersPathway }: {
+export const CharacterListCard = memo(function CharacterListCard({ char, campaignId, campaignSystem, proezas, isMine, beyondersPathway }: {
   char: CharacterData;
   campaignId: string;
   campaignSystem: CampaignSystem;
@@ -499,4 +506,4 @@ export function CharacterListCard({ char, campaignId, campaignSystem, proezas, i
       </div>
     </Link>
   );
-}
+});

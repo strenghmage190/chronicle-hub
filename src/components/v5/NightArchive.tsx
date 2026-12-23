@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { createCharacter } from "@/lib/firebase/characters";
 import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -50,7 +50,7 @@ export function NightArchive({
         : undefined,
     [campaign.id, isStoryteller, showNpcs],
   );
-  async function duplicate(pc: CharacterData) {
+  const duplicate = useCallback(async (pc: CharacterData) => {
     lock(true);
     fail("");
     try {
@@ -74,7 +74,7 @@ export function NightArchive({
     } finally {
       lock(false);
     }
-  }
+  }, [campaign.id, member.uid, member.displayName, router, base]);
   const matches = (s: string) => s.toLowerCase().includes(query.toLowerCase().trim());
   const pcs = rows.filter((c) => matches(c.name + " " + c.clan + " " + c.playerName));
   const others = npcs.filter(
@@ -126,39 +126,9 @@ export function NightArchive({
                 Consultando dossiês…
               </p>
             ) : (
-              pcs.map((c) => {
-                const path = base + "/characters/" + c.id;
-                return (
-                  <article key={c.id}>
-                    <Portrait name={c.name} url={c.avatarUrl} />
-                    <section>
-                      <small>
-                        {c.clan} · {String(c.systemData?.sealedSect || c.systemData?.sect || "Sem seita")} ·{" "}
-                        {c.generation}ª
-                      </small>
-                      <h2>{c.name}</h2>
-                      <strong data-danger={c.hunger >= 4}>Fome {c.hunger}/5</strong>
-                      <p>
-                        Vitalidade {c.healthMax - c.healthAggravated - c.healthSuperficial}/{c.healthMax} ·
-                        Vontade {c.willpowerMax - c.willpowerAggravated - c.willpowerSuperficial}/
-                        {c.willpowerMax} · Humanidade {c.humanity}
-                      </p>
-                    </section>
-                    <footer>
-                      <Link href={path}>Abrir dossiê</Link>
-                      {(isStoryteller || member.uid === c.userId) && (
-                        <>
-                          <Link href={path + "?editar=1"}>Editar</Link>
-                          <button disabled={busy} onClick={() => void duplicate(c)}>
-                            Duplicar
-                          </button>
-                        </>
-                      )}
-                      <Link href={path + "?pdf=1"}>PDF</Link>
-                    </footer>
-                  </article>
-                );
-              })
+              pcs.map((c) => (
+                <DossierCard key={c.id} c={c} base={base} canEdit={isStoryteller || member.uid === c.userId} busy={busy} duplicate={duplicate} />
+              ))
             )}
             <article className="ns-new">
               {!pcs.length && !loading && (
@@ -193,3 +163,43 @@ export function NightArchive({
     </div>
   );
 }
+
+const DossierCard = memo(function DossierCard({ c, base, canEdit, busy, duplicate }: {
+  c: CharacterData;
+  base: string;
+  canEdit: boolean;
+  busy: boolean;
+  duplicate: (c: CharacterData) => void;
+}) {
+  const path = base + "/characters/" + c.id;
+  return (
+    <article>
+      <Portrait name={c.name} url={c.avatarUrl} />
+      <section>
+        <small>
+          {c.clan} · {String(c.systemData?.sealedSect || c.systemData?.sect || "Sem seita")} ·{" "}
+          {c.generation}ª
+        </small>
+        <h2>{c.name}</h2>
+        <strong data-danger={c.hunger >= 4}>Fome {c.hunger}/5</strong>
+        <p>
+          Vitalidade {c.healthMax - c.healthAggravated - c.healthSuperficial}/{c.healthMax} ·
+          Vontade {c.willpowerMax - c.willpowerAggravated - c.willpowerSuperficial}/
+          {c.willpowerMax} · Humanidade {c.humanity}
+        </p>
+      </section>
+      <footer>
+        <Link href={path}>Abrir dossiê</Link>
+        {(canEdit) && (
+          <>
+            <Link href={path + "?editar=1"}>Editar</Link>
+            <button disabled={busy} onClick={() => void duplicate(c)}>
+              Duplicar
+            </button>
+          </>
+        )}
+        <Link href={path + "?pdf=1"}>PDF</Link>
+      </footer>
+    </article>
+  );
+});

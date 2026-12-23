@@ -12,7 +12,8 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { rosterData } from "./rosterData";
+import { memo, useMemo, useState } from "react";
 import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
@@ -79,6 +80,8 @@ function VitalMiniBar({
   );
 }
 
+const dataFor = rosterData(normalizeOrdemData);
+
 export default function OrdemAgentRoster({
   campaignId,
   uid,
@@ -97,7 +100,7 @@ export default function OrdemAgentRoster({
     const q = query.trim().toLowerCase();
     if (!q) return characters;
     return characters.filter((char) => {
-      const ordem = normalizeOrdemData(char.systemData);
+      const ordem = dataFor(char);
       return (
         char.name.toLowerCase().includes(q) ||
         ordem.classe.toLowerCase().includes(q) ||
@@ -218,181 +221,188 @@ export default function OrdemAgentRoster({
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((char, idx) => {
-            const ordem = normalizeOrdemData(char.systemData);
-            const usePd = Boolean(ordem.optionalRules?.determinationPoints);
-            const pdMax = ordem.pdMax ?? Math.max(1, ordem.peMax);
-            const pdCurrent = ordem.pdCurrent ?? pdMax;
-            const vitals = computeOrdemVitalStatus({
-              pvCurrent: ordem.pvCurrent,
-              pvMax: ordem.pvMax,
-              sanCurrent: ordem.sanCurrent,
-              sanMax: ordem.sanMax,
-              pdCurrent,
-              pdMax,
-              usePd,
-            });
-            const affinityKey =
-              ordem.nex >= 50 ? getOrdemAffinityKey(ordem.affinity) : undefined;
-            const docCode =
-              ordem.dossierMeta?.protocolNumber ||
-              `#${String(idx + 1).padStart(2, "0")}`;
-            const isMine = Boolean(uid && char.userId === uid);
-
-            return (
-              <Link
-                key={char.id}
-                href={`/c/${campaignId}/characters/${char.id}`}
-                data-affinity={affinityKey}
-                onPointerMove={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  e.currentTarget.style.setProperty(
-                    "--spot-x",
-                    `${e.clientX - rect.left}px`
-                  );
-                  e.currentTarget.style.setProperty(
-                    "--spot-y",
-                    `${e.clientY - rect.top}px`
-                  );
-                }}
-                className="ordem-dossier-card group flex min-w-0 flex-col justify-between p-4 shadow-lg"
-              >
-                <div className="space-y-3">
-                  {/* Topo: Protocolo + Patente + Afinidade */}
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-dashed border-[var(--border)] pb-2">
-                    <span className="ordem-typewriter text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                      DOC {docCode}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="ordem-typewriter rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[var(--text-secondary)]">
-                        {ordem.patente}
-                      </span>
-                      {affinityKey && ordem.affinity ? (
-                        <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-[var(--card-accent)]/50 bg-[var(--bg-base)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[var(--text-primary)]">
-                          <OrdemElementSymbol
-                            element={ordem.affinity}
-                            size="sm"
-                            className="h-3 w-3"
-                          />
-                          {ordem.affinity}
-                        </span>
-                      ) : null}
-                      {isMine ? (
-                        <span className="rounded-[2px] border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)]">
-                          Sua
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {/* Identidade: Foto 3x4 + Clipe + Dados */}
-                  <div className="flex items-start gap-3.5 pt-0.5">
-                    <div className="ordem-roster-photo aspect-[3/4] w-16 shrink-0">
-                      <span className="ordem-roster-clip" aria-hidden="true" />
-                      {char.avatarUrl ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={char.avatarUrl}
-                          alt={char.name}
-                          className="h-full w-full rounded-[1px] object-cover"
-                        />
-                      ) : (
-                        <div className="ordem-typewriter flex h-full w-full items-center justify-center bg-gradient-to-br from-[#23201b] to-[#111114] text-xl font-bold text-[var(--accent)]">
-                          {char.name.slice(0, 1).toUpperCase()}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <h2 className="ordem-typewriter truncate text-base font-bold text-[var(--text-primary)] group-hover:text-white">
-                        {char.name}
-                      </h2>
-                      <p className="font-mono-num truncate text-xs font-semibold text-[var(--accent)]">
-                        {ordem.classe} ·{" "}
-                        {ordem.classe === "Sobrevivente"
-                          ? `Estágio ${ordem.survivorStage ?? 1}`
-                          : `NEX ${ordem.nex}%`}
-                      </p>
-                      <p className="truncate text-[11px] text-[var(--text-secondary)]">
-                        Origem: {ordem.origem || "Não definida"}
-                      </p>
-                      <p className="flex items-center gap-1 truncate text-[11px] text-[var(--text-muted)]">
-                        <User className="h-3 w-3 shrink-0" />
-                        {char.playerName || "Sem jogador"}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Alertas vitais automáticos */}
-                  {vitals.isDying || vitals.isBloodied || vitals.isMaddening ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {vitals.isDying ? (
-                        <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-red-500/70 bg-red-950/60 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-red-200">
-                          <AlertTriangle className="h-2.5 w-2.5" /> Morrendo
-                        </span>
-                      ) : vitals.isBloodied ? (
-                        <span className="ordem-typewriter rounded-[2px] border border-rose-500/60 bg-rose-950/45 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-rose-200">
-                          Machucado
-                        </span>
-                      ) : null}
-                      {vitals.isMaddening ? (
-                        <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-indigo-400/70 bg-indigo-950/60 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-indigo-200">
-                          <AlertTriangle className="h-2.5 w-2.5" /> Enlouquecendo
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  {/* Barras Vitais Coloridas */}
-                  <div className="space-y-2 rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)]/70 p-2.5">
-                    <VitalMiniBar
-                      label="PV"
-                      current={ordem.pvCurrent}
-                      max={ordem.pvMax}
-                      fillClass="bg-[#dc2626]"
-                      icon={<Heart className="h-3 w-3 text-rose-400" />}
-                    />
-                    {usePd ? (
-                      <VitalMiniBar
-                        label="PD"
-                        current={pdCurrent}
-                        max={pdMax}
-                        fillClass="bg-[#d4af37]"
-                        icon={<Zap className="h-3 w-3 text-amber-400" />}
-                      />
-                    ) : (
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <VitalMiniBar
-                          label="SAN"
-                          current={ordem.sanCurrent}
-                          max={ordem.sanMax}
-                          fillClass="bg-[#818cf8]"
-                          icon={<Brain className="h-3 w-3 text-indigo-300" />}
-                        />
-                        <VitalMiniBar
-                          label="PE"
-                          current={ordem.peCurrent}
-                          max={ordem.peMax}
-                          fillClass="bg-[#d4af37]"
-                          icon={<Zap className="h-3 w-3 text-amber-400" />}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Rodapé: Código de Barras + Ação */}
-                <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-dashed border-[var(--border)] pt-2.5">
-                  <span className="ordem-roster-barcode" aria-hidden="true" />
-                  <span className="ordem-typewriter inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-muted)] group-hover:text-[var(--text-primary)]">
-                    Abrir dossiê <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
+          {filtered.map((char, idx) => (
+            <AgentCard key={char.id} char={char} idx={idx} campaignId={campaignId} isMine={Boolean(uid && uid === char.userId)} />
+          ))}
         </div>
       )}
     </div>
   );
 }
+
+const AgentCard = memo(function AgentCard({ char, idx, campaignId, isMine }: {
+  char: CharacterData;
+  idx: number;
+  campaignId: string;
+  isMine: boolean;
+}) {
+  const ordem = dataFor(char);
+  const usePd = Boolean(ordem.optionalRules?.determinationPoints);
+  const pdMax = ordem.pdMax ?? Math.max(1, ordem.peMax);
+  const pdCurrent = ordem.pdCurrent ?? pdMax;
+  const vitals = computeOrdemVitalStatus({
+    pvCurrent: ordem.pvCurrent,
+    pvMax: ordem.pvMax,
+    sanCurrent: ordem.sanCurrent,
+    sanMax: ordem.sanMax,
+    pdCurrent,
+    pdMax,
+    usePd,
+  });
+  const affinityKey =
+    ordem.nex >= 50 ? getOrdemAffinityKey(ordem.affinity) : undefined;
+  const docCode =
+    ordem.dossierMeta?.protocolNumber ||
+    `#${String(idx + 1).padStart(2, "0")}`;
+
+  return (
+    <Link
+      href={`/c/${campaignId}/characters/${char.id}`}
+      data-affinity={affinityKey}
+      onPointerMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty(
+          "--spot-x",
+          `${e.clientX - rect.left}px`
+        );
+        e.currentTarget.style.setProperty(
+          "--spot-y",
+          `${e.clientY - rect.top}px`
+        );
+      }}
+      className="ordem-dossier-card group flex min-w-0 flex-col justify-between p-4 shadow-lg"
+    >
+      <div className="space-y-3">
+        {/* Topo: Protocolo + Patente + Afinidade */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-dashed border-[var(--border)] pb-2">
+          <span className="ordem-typewriter text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            DOC {docCode}
+          </span>
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="ordem-typewriter rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[var(--text-secondary)]">
+              {ordem.patente}
+            </span>
+            {affinityKey && ordem.affinity ? (
+              <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-[var(--card-accent)]/50 bg-[var(--bg-base)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[var(--text-primary)]">
+                <OrdemElementSymbol
+                  element={ordem.affinity}
+                  size="sm"
+                  className="h-3 w-3"
+                />
+                {ordem.affinity}
+              </span>
+            ) : null}
+            {isMine ? (
+              <span className="rounded-[2px] border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)]">
+                Sua
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Identidade: Foto 3x4 + Clipe + Dados */}
+        <div className="flex items-start gap-3.5 pt-0.5">
+          <div className="ordem-roster-photo aspect-[3/4] w-16 shrink-0">
+            <span className="ordem-roster-clip" aria-hidden="true" />
+            {char.avatarUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={char.avatarUrl}
+                alt={char.name}
+                className="h-full w-full rounded-[1px] object-cover"
+              />
+            ) : (
+              <div className="ordem-typewriter flex h-full w-full items-center justify-center bg-gradient-to-br from-[#23201b] to-[#111114] text-xl font-bold text-[var(--accent)]">
+                {char.name.slice(0, 1).toUpperCase()}
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <h2 className="ordem-typewriter truncate text-base font-bold text-[var(--text-primary)] group-hover:text-white">
+              {char.name}
+            </h2>
+            <p className="font-mono-num truncate text-xs font-semibold text-[var(--accent)]">
+              {ordem.classe} ·{" "}
+              {ordem.classe === "Sobrevivente"
+                ? `Estágio ${ordem.survivorStage ?? 1}`
+                : `NEX ${ordem.nex}%`}
+            </p>
+            <p className="truncate text-[11px] text-[var(--text-secondary)]">
+              Origem: {ordem.origem || "Não definida"}
+            </p>
+            <p className="flex items-center gap-1 truncate text-[11px] text-[var(--text-muted)]">
+              <User className="h-3 w-3 shrink-0" />
+              {char.playerName || "Sem jogador"}
+            </p>
+          </div>
+        </div>
+
+        {/* Alertas vitais automáticos */}
+        {vitals.isDying || vitals.isBloodied || vitals.isMaddening ? (
+          <div className="flex flex-wrap gap-1.5">
+            {vitals.isDying ? (
+              <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-red-500/70 bg-red-950/60 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-red-200">
+                <AlertTriangle className="h-2.5 w-2.5" /> Morrendo
+              </span>
+            ) : vitals.isBloodied ? (
+              <span className="ordem-typewriter rounded-[2px] border border-rose-500/60 bg-rose-950/45 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-rose-200">
+                Machucado
+              </span>
+            ) : null}
+            {vitals.isMaddening ? (
+              <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-indigo-400/70 bg-indigo-950/60 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-indigo-200">
+                <AlertTriangle className="h-2.5 w-2.5" /> Enlouquecendo
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Barras Vitais Coloridas */}
+        <div className="space-y-2 rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)]/70 p-2.5">
+          <VitalMiniBar
+            label="PV"
+            current={ordem.pvCurrent}
+            max={ordem.pvMax}
+            fillClass="bg-[#dc2626]"
+            icon={<Heart className="h-3 w-3 text-rose-400" />}
+          />
+          {usePd ? (
+            <VitalMiniBar
+              label="PD"
+              current={pdCurrent}
+              max={pdMax}
+              fillClass="bg-[#d4af37]"
+              icon={<Zap className="h-3 w-3 text-amber-400" />}
+            />
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5">
+              <VitalMiniBar
+                label="SAN"
+                current={ordem.sanCurrent}
+                max={ordem.sanMax}
+                fillClass="bg-[#818cf8]"
+                icon={<Brain className="h-3 w-3 text-indigo-300" />}
+              />
+              <VitalMiniBar
+                label="PE"
+                current={ordem.peCurrent}
+                max={ordem.peMax}
+                fillClass="bg-[#d4af37]"
+                icon={<Zap className="h-3 w-3 text-amber-400" />}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Rodapé: Código de Barras + Ação */}
+      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-dashed border-[var(--border)] pt-2.5">
+        <span className="ordem-roster-barcode" aria-hidden="true" />
+        <span className="ordem-typewriter inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-muted)] group-hover:text-[var(--text-primary)]">
+          Abrir dossiê <ArrowRight className="h-3.5 w-3.5" />
+        </span>
+      </div>
+    </Link>
+  );
+});
