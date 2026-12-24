@@ -658,6 +658,13 @@ export interface CampaignMapPoint {
   lng: number;
 }
 
+export interface MapHexOverlay {
+  mode: "geo" | "image";
+  originLat: number;
+  originLng: number;
+  spacingMeters: number;
+}
+
 export interface CampaignMapConfig {
   mode: "geo" | "image";
   imageUrl: string | null;
@@ -671,6 +678,7 @@ export interface CampaignMapConfig {
   showRoads?: boolean;
   bounds?: CampaignMapBounds | null;
   pixelsPerMeter?: number | null;
+  hexOverlay?: MapHexOverlay | null;
   hiddenLayers?: MapLayerId[];
   updatedAt?: unknown;
 }

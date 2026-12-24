@@ -224,7 +224,7 @@ export function PlayerMapToolbar({
   return (
     <>
       {toolTab === "draw" && placingMode !== "pin" ? (
-        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto map-floating-panel px-3 py-1.5 md:bottom-16">
+        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[500] flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto map-floating-panel px-3 py-1.5 md:bottom-16">
           <div className="flex items-center gap-1">
             {SKETCH_COLORS.map((item) => (
               <button
@@ -313,7 +313,7 @@ export function PlayerMapToolbar({
       <nav
         aria-label={isMasterMap ? "Ferramentas do mapa do mestre" : "Ferramentas do mapa dos jogadores"}
         className={cn(
-          "pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 map-floating-panel p-1 md:bottom-5",
+          "pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 map-floating-panel p-1 md:bottom-5",
           toolTab === "draw" && "chronicle-scroll overflow-x-auto"
         )}
       >

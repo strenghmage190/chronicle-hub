@@ -1,3 +1,5 @@
+import { normalizeHexOverlay } from "@/lib/map/hexOverlay";
+import type { MapHexOverlay } from "@/lib/v5/types";
 import { isAllowedAudioUrl } from "@/lib/audio/ambientEngine";
 import { refugeSheetId } from "@/lib/map/refugeMap";
 import { clampTerrainFactor, normalizeTravelMode } from "@/lib/map/travelTime";
@@ -486,6 +488,7 @@ export function buildMapConfigData(config: Partial<CampaignMapConfig>): Record<s
     showRoads: merged.showRoads !== false,
     bounds: sanitizeBounds(config.bounds !== undefined ? config.bounds : merged.bounds),
     pixelsPerMeter: sanitizePixelsPerMeter(merged.pixelsPerMeter),
+    hexOverlay: normalizeHexOverlay(merged.hexOverlay, merged.mode),
     hiddenLayers: sanitizeHiddenLayers(merged.hiddenLayers),
     updatedAt: serverTimestamp(),
   };
@@ -553,6 +556,36 @@ export async function saveMapConfig(
   mapId = "main"
 ): Promise<void> {
   await publishMap(campaignId, mapId, config, undefined);
+}
+
+/** Changes only the overlay and keeps the public raster and fog intact. */
+export async function saveMapHexOverlay(campaignId: string, mapId: string, overlay: MapHexOverlay) {
+  const db = requireFirebaseDb();
+  const id = normalizeMapId(mapId);
+  const grid = normalizeHexOverlay(overlay, overlay.mode);
+  if (id === "player_map" || !grid) {
+    throw new Error("Grade inválida para este mapa.");
+  }
+  const source = doc(db, "campaigns", campaignId, "mapConfig", id);
+  const shared = doc(db, "campaigns", campaignId, "playerMaps", id);
+  await runTransaction(db, async tx => {
+    const [master, players] = await Promise.all([tx.get(source), tx.get(shared)]);
+    const current = master.data() ?? DEFAULT_MAP_CONFIG;
+    const published = players.data();
+    if (current.mode !== overlay.mode || (published && published.mode !== overlay.mode)) {
+      throw new Error("O tipo de mapa mudou. Abra a configuração da grade novamente.");
+    }
+    if (grid.mode === "image" && (
+      !sanitizePixelsPerMeter(current.pixelsPerMeter) || !published?.imageUrl ||
+      current.pixelsPerMeter !== published.pixelsPerMeter ||
+      current.imageWidth !== published.imageWidth || current.imageHeight !== published.imageHeight
+    )) {
+      throw new Error("Calibre e publique o mapa de imagem antes de configurar a grade.");
+    }
+    const patch = { hexOverlay: grid, updatedAt: serverTimestamp() };
+    tx.set(source, master.exists() ? patch : { ...buildMapConfigData(DEFAULT_MAP_CONFIG), ...patch }, { merge: true });
+    tx.set(shared, players.exists() ? patch : { ...buildMapConfigData(current), imageUrl: null, ...patch }, { merge: true });
+  });
 }
 
 /**
@@ -789,6 +822,7 @@ export function subscribeMapConfig(
             showRoads: data.showRoads !== false,
             bounds: sanitizeBounds(data.bounds as CampaignMapBounds | null | undefined),
             pixelsPerMeter: sanitizePixelsPerMeter(data.pixelsPerMeter),
+            hexOverlay: normalizeHexOverlay(data.hexOverlay, data.mode === "image" ? "image" : "geo"),
             hiddenLayers: sanitizeHiddenLayers(data.hiddenLayers),
             updatedAt: data.updatedAt,
           });
@@ -968,7 +1002,18 @@ async function publishMap(campaignId: string, mapId: string, config?: Partial<Ca
   const shared = doc(campaign, "playerMaps", map);
   await runTransaction(db, async tx => {
     const [current, currentFog] = await Promise.all([tx.get(source), tx.get(mask)]);
-    const next = buildMapConfigData(config ?? current.data() ?? DEFAULT_MAP_CONFIG);
+    const previous = current.data() as CampaignMapConfig | undefined;
+    const next = buildMapConfigData(config ?? previous ?? DEFAULT_MAP_CONFIG);
+    if (config && previous && next.mode === previous.mode &&
+        next.imageUrl === previous.imageUrl && next.imageWidth === previous.imageWidth &&
+        next.imageHeight === previous.imageHeight) {
+      next.hexOverlay = normalizeHexOverlay(previous.hexOverlay, previous.mode);
+      if (config.pixelsPerMeter === undefined) {
+        next.pixelsPerMeter = sanitizePixelsPerMeter(previous.pixelsPerMeter);
+      }
+    } else if (config && previous) {
+      next.hexOverlay = null;
+    }
     const nextFog = normalizeMapFogData(fog ?? currentFog.data() ?? DEFAULT_MAP_FOG);
     const raster = next.mode === "image" && typeof next.imageUrl === "string"
       ? await renderPlayerMap(next.imageUrl, Number(next.imageWidth), Number(next.imageHeight), nextFog) : null;

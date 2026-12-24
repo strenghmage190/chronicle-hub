@@ -29,6 +29,9 @@ import {
   publishMasterMapDrawing,
   saveMapHexBiome,
   savePlayerMapAttachment,
+  saveMapHexOverlay,
+  saveMapConfig,
+  DEFAULT_MAP_CONFIG,
   updateMapRoute,
   upsertMapHex,
 } from "./map";
@@ -469,3 +472,49 @@ it.skipIf(!host)("mantém o rascunho do mestre privado e publica apenas o item e
   expect(updatedCopy.get("text")).toBe("Ruína mapeada");
   expect(updatedCopy.get("createdAt")).toEqual(firstCopy.get("createdAt"));
 }, 30_000);
+
+it.skipIf(!host)("publica a grade sem conceder escrita ao jogador nem sobrescrever a vista", async () => {
+  const gm = client("overlay-owner");
+  const player = client("overlay-player");
+  db = gm.connection;
+  const { id, inviteCode } = await createCampaign(gm.user, { name: "Cidade", system: "vtm_v5", theme: "obsidian" });
+  db = player.connection;
+  await joinCampaignByCode(player.user, inviteCode);
+  db = gm.connection;
+  const grid = { mode: "geo" as const, originLat: 0, originLng: -46, spacingMeters: 250 };
+  await saveMapHexOverlay(id, "main", grid);
+  const readPublic = () => getDocFromServer(doc(db, "campaigns", id, "playerMaps", "main"));
+  const before = (await readPublic()).data();
+  expect(before?.hexOverlay).toEqual(grid);
+  await saveMapHexOverlay(id, "main", { ...grid, spacingMeters: 500 });
+  const after = (await readPublic()).data();
+  expect(after?.hexOverlay.spacingMeters).toBe(500);
+  for (const key of ["centerLat", "centerLng", "zoom", "imageUrl", "bounds"]) {
+    expect(after?.[key]).toEqual(before?.[key]);
+  }
+  await expect(updateDoc(doc(db, "campaigns", id, "playerMaps", "main"), {
+    "hexOverlay.spacingMeters": 0,
+  })).rejects.toMatchObject({ code: "permission-denied" });
+  await saveMapConfig(id, { ...DEFAULT_MAP_CONFIG, zoom: 14 });
+  expect((await readPublic()).get("hexOverlay.spacingMeters")).toBe(500);
+  db = player.connection;
+  expect((await readPublic()).get("hexOverlay.spacingMeters")).toBe(500);
+  await expect(saveMapHexOverlay(id, "main", grid)).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(updateDoc(doc(db, "campaigns", id, "playerMaps", "main"), {
+    hexOverlay: grid,
+  })).rejects.toMatchObject({ code: "permission-denied" });
+  db = gm.connection;
+  const image = buildMapConfigData({ mode: "image", pixelsPerMeter: 10 });
+  const raster = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=";
+  await setDoc(doc(db, "campaigns", id, "mapConfig", "main"), image);
+  const shared = doc(db, "campaigns", id, "playerMaps", "main");
+  await setDoc(shared, { ...image, imageUrl: raster, pixelsPerMeter: 20 });
+  const imageGrid = { mode: "image" as const, originLat: 200, originLng: 350, spacingMeters: 4 };
+  await expect(saveMapHexOverlay(id, "main", imageGrid)).rejects.toThrow(/Calibre e publique/);
+  await updateDoc(shared, { pixelsPerMeter: 10 });
+  await saveMapHexOverlay(id, "main", imageGrid);
+  const publicImage = await readPublic();
+  expect(publicImage.get("imageUrl")).toBe(raster);
+  expect(publicImage.get("pixelsPerMeter")).toBe(10);
+  expect(publicImage.get("hexOverlay")).toEqual(imageGrid);
+}, 20000);

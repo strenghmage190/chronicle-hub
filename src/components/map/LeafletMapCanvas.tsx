@@ -2,6 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
+import { hexOverlayCell, hexOverlayCells, hexOverlaySteps } from "@/lib/map/hexOverlay";
 import { buildShapeSketchPoints } from "@/lib/map/sketchGeometry";
 import { computeZoneCentroid } from "@/lib/map/campaignMapSkin";
 import { createPortal } from "react-dom";
@@ -49,6 +50,7 @@ export type MapPlacingMode =
   | "sketch-erase"
   | "ruler"
   | "calibrate"
+  | "hex-origin"
   | "party"
   | "fog-reveal"
   | "fog-hide";
@@ -156,6 +158,9 @@ interface LeafletMapCanvasProps {
   sketches?: CampaignMapSketch[];
   hexes?: CampaignMapHex[];
   showHexGrid?: boolean;
+  showHexOverlay?: boolean;
+  showHexParty?: boolean;
+  previewHexOverlay?: CampaignMapConfig["hexOverlay"];
   selectedHexId?: string | null;
   highlightedResource?: MapHexResourceKey | null;
   refugeName?: string;
@@ -401,6 +406,9 @@ export function LeafletMapCanvas({
   sketches = EMPTY_SKETCHES,
   hexes = [],
   showHexGrid = false,
+  showHexOverlay = false,
+  showHexParty = true,
+  previewHexOverlay,
   selectedHexId = null,
   highlightedResource = null,
   refugeName = "Refúgio",
@@ -470,7 +478,8 @@ export function LeafletMapCanvas({
   const isErasingSketchRef = useRef(false);
   const erasedSketchIdsRef = useRef<Set<string>>(new Set());
   const [eraserCursor, setEraserCursor] = useState<{ x: number; y: number } | null>(null);
-  const isRulerDraggingRef = useRef(false);
+  const rulerDragStart = useRef<CampaignMapPoint | null>(null);
+  const rulerDragEnd = useRef<CampaignMapPoint | null>(null);
   const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; pxRadius: number } | null>(
     null
   );
@@ -848,6 +857,9 @@ export function LeafletMapCanvas({
         }
         if (mode === "ruler") {
           const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
+          const dragEnd = rulerDragEnd.current;
+          rulerDragEnd.current = null;
+          if (dragEnd?.lat === pt.lat && dragEnd.lng === pt.lng) return;
           setRulerPoints((prev) => {
             if (!prev || prev.locked) {
               return { start: pt, end: pt, locked: false };
@@ -913,22 +925,19 @@ export function LeafletMapCanvas({
 
       map.on("mousedown", (ev: LType.LeafletMouseEvent) => {
         if (callbacksRef.current.placingMode === "ruler" && ev.originalEvent.button === 0) {
-          isRulerDraggingRef.current = true;
-          const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
-          setRulerPoints({ start: pt, end: pt, locked: false });
+          rulerDragEnd.current = null;
+          rulerDragStart.current = { lat: ev.latlng.lat, lng: ev.latlng.lng };
         }
       });
 
       map.on("mouseup", (ev: LType.LeafletMouseEvent) => {
-        if (callbacksRef.current.placingMode === "ruler" && isRulerDraggingRef.current) {
-          isRulerDraggingRef.current = false;
-          const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
-          setRulerPoints((prev) => {
-            if (!prev) return null;
-            const moved = Math.hypot(pt.lat - prev.start.lat, pt.lng - prev.start.lng) > 1e-6;
-            return moved ? { start: prev.start, end: pt, locked: true } : prev;
-          });
-        }
+        const start = rulerDragStart.current;
+        rulerDragStart.current = null;
+        if (callbacksRef.current.placingMode !== "ruler" || !start) return;
+        if (map.latLngToContainerPoint(start).distanceTo(ev.containerPoint) < 3) return;
+        const end = { lat: ev.latlng.lat, lng: ev.latlng.lng };
+        rulerDragEnd.current = end;
+        setRulerPoints({ start, end, locked: true });
       });
 
       map.on("mousemove", (ev: LType.LeafletMouseEvent) => {
@@ -937,6 +946,11 @@ export function LeafletMapCanvas({
           setDraftCursor({ lat: ev.latlng.lat, lng: ev.latlng.lng });
         } else if (mode === "ruler") {
           const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
+          const start = rulerDragStart.current;
+          if (start && map.latLngToContainerPoint(start).distanceTo(ev.containerPoint) >= 3) {
+            setRulerPoints({ start, end: pt, locked: false });
+            return;
+          }
           setRulerPoints((prev) => {
             if (!prev || prev.locked) return prev;
             return { start: prev.start, end: pt, locked: false };
@@ -1089,7 +1103,8 @@ export function LeafletMapCanvas({
     }
     if (placingMode !== "polygon" && placingMode !== "route") setDraftCursor(null);
     if (placingMode !== "ruler") {
-      isRulerDraggingRef.current = false;
+      rulerDragStart.current = null;
+      rulerDragEnd.current = null;
       setRulerPoints(null);
     }
     if (placingMode !== "calibrate") {
@@ -1665,6 +1680,74 @@ export function LeafletMapCanvas({
     return () => { group.remove(); };
   }, [mapReadySeq, placingMode, draftPolygonPoints, draftRoutePoints, draftCursor]);
 
+  const grid = previewHexOverlay ?? config.hexOverlay;
+  const gridScale = config.pixelsPerMeter;
+  const party = showHexParty ? fog.partyToken : null;
+  const [gridNeedsZoom, setGridNeedsZoom] = useState(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!map || !L || !grid || !showHexOverlay || blankCanvas || grid.mode !== config.mode) {
+      setGridNeedsZoom(false);
+      return;
+    }
+    const outline = L.polygon([], {
+      className: "chronicle-hex-overlay",
+      pane: "referencePane",
+      interactive: false,
+      fill: false,
+      color: "#edc488",
+      opacity: 0.46,
+      weight: 1,
+    }).addTo(map);
+    const point = previewHexOverlay ? { lat: grid.originLat, lng: grid.originLng } : party?.enabled ? party : null;
+    const active = point && hexOverlayCell(grid, point, gridScale);
+    const highlight = active ? L.polygon(active.vertices.map(({ lat, lng }) => [lat, lng] as LType.LatLngTuple), {
+      className: "chronicle-hex-origin",
+      pane: "referencePane",
+      interactive: false,
+      color: "#ffe2a8",
+      weight: 2,
+      fillColor: "#ac6335",
+      fillOpacity: 0.18,
+    }) : null;
+    const coordinate = active && point ? L.marker([point.lat, point.lng], {
+      interactive: false,
+      keyboard: false,
+      icon: L.divIcon({
+        className: "chronicle-hex-coordinate",
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+        html: `<span>${previewHexOverlay ? "Origem" : "Grupo"} · Q ${active.q} · R ${active.r}</span>`,
+      }),
+    }) : null;
+    const redraw = () => {
+      if (mapRef.current !== map) return;
+      const bounds = map.getBounds();
+      const cells = hexOverlayCells(grid, {
+        south: bounds.getSouth(), west: bounds.getWest(),
+        north: bounds.getNorth(), east: bounds.getEast(),
+      }, gridScale);
+      outline.setLatLngs(cells.map(cell => cell.map(point => [point.lat, point.lng] as LType.LatLngTuple)));
+      if (cells.length) {
+        highlight?.addTo(map);
+        coordinate?.addTo(map);
+      } else {
+        highlight?.remove();
+        coordinate?.remove();
+      }
+      setGridNeedsZoom(cells.length === 0);
+    };
+    redraw();
+    map.on("moveend resize", redraw);
+    return () => {
+      map.off("moveend resize", redraw);
+      outline.remove();
+      highlight?.remove();
+      coordinate?.remove();
+    };
+  }, [grid, gridScale, config.mode, showHexOverlay, blankCanvas, mapReadySeq, party, previewHexOverlay]);
+
   // Render Hexcrawl layer on blankCanvas (always beneath pins/routes/sketches)
   useEffect(() => {
     const L = leafletRef.current;
@@ -1915,13 +1998,16 @@ export function LeafletMapCanvas({
         interactive: false,
       }).addTo(rulerGroup);
 
+      const steps = showHexOverlay && grid && !blankCanvas
+        ? hexOverlaySteps(grid, start, end, config.pixelsPerMeter)
+        : null;
       const html = formatRulerTooltipHtml(start, end, map, isImg, {
         rulerShape,
         pixelsPerMeter: config.pixelsPerMeter,
         campaignSystem,
       });
       line
-        .bindTooltip(html, {
+        .bindTooltip(html + (steps === null ? "" : `<div class="chronicle-hex-steps">${steps} ${steps === 1 ? "passo" : "passos"} pela grade</div>`), {
           permanent: true,
           direction: "top",
           offset: [0, -8],
@@ -1938,6 +2024,7 @@ export function LeafletMapCanvas({
     config.imageUrl,
     config.pixelsPerMeter,
     campaignSystem,
+    showHexOverlay, grid, blankCanvas,
   ]);
 
   // Render real-time tactical ping ("Olhem aqui!") + off-screen edge indicator, auto-expire after 4.5s
@@ -2268,6 +2355,9 @@ export function LeafletMapCanvas({
         setBrushCursor(null);
       }}
     >
+      {showHexOverlay && gridNeedsZoom && (
+        <p role="status" className="chronicle-hex-notice">Aproxime o mapa para ver os hexágonos.</p>
+      )}
       <div
         ref={containerRef}
         className={cn(

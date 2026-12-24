@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(8px, 1vw, 18px);
-  padding: clamp(24px, 6vh, 80px) 0;
+  padding: 6px 0;
 }
 .gallery::before {
   content: "";
@@ -47,8 +47,17 @@
 }
 .gallery button:is(:hover, :focus-visible) .poster {
   border-color: var(--ink);
-  transform: translateY(-6px) scale(1.04);
+  transform: translateY(-2px);
 }
+.gallery .poster {
+  min-height: clamp(218px, 34dvh, 320px);
+}
+
+.gallery button:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
 @media (max-width: 1099px) {
   .gallery {
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -62,6 +71,19 @@
   .gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .gallery .poster {
+    min-height: 116px;
+    padding: 10px;
+  }
+
+  .gallery .poster strong {
+    font-size: 16px;
+  }
+
+  .gallery .poster span {
+    display: none;
+  }
+
   .summary .poster {
     min-height: 0;
     display: grid;
@@ -232,18 +254,11 @@
 }
 .gallery button {
   min-width: 0;
-  transition: opacity 200ms;
 }
 .gallery button:focus-visible .poster::before {
   transform: scale(1.08);
 }
-.gallery:has(button:focus-visible):not(:hover) button:not(:focus-visible) {
-  opacity: 0.55;
-}
 @media (hover: hover) {
-  .gallery:has(button:hover) button:not(:hover) {
-    opacity: 0.55;
-  }
   .gallery button:hover .poster::before {
     transform: scale(1.08);
   }

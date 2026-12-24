@@ -209,11 +209,8 @@ dialog.ns-presentation {
 }
 .ns-presentation > p { padding: 90px 24px; }
 .ns-present-tools button { min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 6px; }
-.ns-present-tools button:hover { background: #5d1826; }
-@media (max-width:1050px) {
-  [data-night-map] .ns-map-bar { grid-template-columns: minmax(0,1fr); justify-items: start; }
-  [data-night-map] .ns-map-bar > .map-floating-panel { margin: 0; justify-content: start; }
-}
+.ns-present-tools button:is(:hover, [aria-pressed="true"]) { background: #5d1826; }
+.ns-present-tools button[aria-pressed="true"] { box-shadow: inset 0 -2px #d7ad6f; }
 @media (max-width: 767px),(pointer:coarse) {
   [data-night-map] .ns-map-bar button,[data-night-map] .ns-map-bar > .map-floating-panel > button,
   [data-night-map] .map-floating-panel button[aria-label$="zoom"] { min-height: 44px; min-width: 44px; }

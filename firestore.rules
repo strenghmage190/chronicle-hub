@@ -1419,6 +1419,7 @@ service cloud.firestore {
         'labelsVisibility',
         'showRoads',
         'pixelsPerMeter',
+        'hexOverlay',
         'hiddenLayers',
         'updatedAt'
       ];
@@ -1458,8 +1459,19 @@ service cloud.firestore {
         (!('labelsVisibility' in data) || (data.labelsVisibility is string && data.labelsVisibility in ['off', 'gm_only', 'all'])) &&
         (!('showRoads' in data) || data.showRoads is bool) &&
         (!('pixelsPerMeter' in data) || data.pixelsPerMeter == null || (data.pixelsPerMeter is number && data.pixelsPerMeter >= 0.1 && data.pixelsPerMeter <= 5000)) &&
+        (!('hexOverlay' in data) || data.hexOverlay == null || isValidHexOverlay(data.hexOverlay, data.mode)) &&
         (!('hiddenLayers' in data) || (data.hiddenLayers is list && data.hiddenLayers.size() <= 5)) &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidHexOverlay(grid, mode) {
+      return grid is map && grid.keys().hasOnly(['mode', 'originLat', 'originLng', 'spacingMeters']) &&
+        grid.mode == mode && grid.originLat is number && grid.originLng is number &&
+        grid.spacingMeters is number && grid.spacingMeters >= 0.5 && grid.spacingMeters <= 100000 &&
+        ((mode == 'geo' && grid.originLat >= -85 && grid.originLat <= 85 &&
+          grid.originLng >= -180 && grid.originLng <= 180) ||
+         (mode == 'image' && grid.originLat >= 0 && grid.originLat <= 20000 &&
+          grid.originLng >= 0 && grid.originLng <= 20000));
     }
 
     function isValidMapConfig(data) {

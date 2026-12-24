@@ -440,6 +440,11 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
+select.input-dark :is(option, optgroup) {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
 .input-dark::placeholder {
   color: var(--text-muted);
 }

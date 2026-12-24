@@ -11,10 +11,10 @@ const RefugeMapView = dynamic(() => import("./RefugeMapView").then((module) => m
 });
 
 export function CampaignMapView() {
-  const { campaign } = useCampaign();
+  const { campaign, member, isStoryteller } = useCampaign();
   const searchParams = useSearchParams();
   const sheetId = campaign.system === "assimilacao" ? refugeSheetId(searchParams?.get("map")) : null;
   return sheetId
     ? <RefugeMapView key={`${campaign.id}:${sheetId}`} sheetId={sheetId} />
-    : <TerritoryMapHub />;
+    : <TerritoryMapHub key={JSON.stringify([campaign.id, campaign.system, member.uid, isStoryteller])} />;
 }
