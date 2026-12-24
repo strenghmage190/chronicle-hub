@@ -23,34 +23,24 @@ function SheetLoadingSkeleton() {
   );
 }
 
-const CharacterSheet = dynamic(
-  () => import("@/components/character/CharacterSheet").then((m) => m.CharacterSheet),
-  { loading: () => <SheetLoadingSkeleton /> }
-);
-const BeyondersCharacterSheet = dynamic(
-  () => import("./BeyondersCharacterSheet").then((m) => m.BeyondersCharacterSheet),
-  { ssr: false, loading: () => <SheetLoadingSkeleton /> }
-);
-const V20CharacterSheet = dynamic(
-  () => import("@/components/character/V20CharacterSheet").then((m) => m.V20CharacterSheet),
-  { loading: () => <SheetLoadingSkeleton /> }
-);
-const OrdemCharacterSheet = dynamic(
-  () => import("@/components/character/OrdemCharacterSheet").then((m) => m.OrdemCharacterSheet),
-  { loading: () => <SheetLoadingSkeleton /> }
-);
-const AssimilacaoCharacterSheet = dynamic(
-  () =>
-    import("@/components/character/AssimilacaoCharacterSheet").then(
-      (m) => m.AssimilacaoCharacterSheet
-    ),
-  { loading: () => <SheetLoadingSkeleton /> }
-);
-const EtmosSheet = dynamic(() => import("./etmos/Sheet"), {loading: SheetLoadingSkeleton});
-const GenericCharacterSheet = dynamic(
-  () => import("@/components/character/GenericCharacterSheet").then((m) => m.GenericCharacterSheet),
-  { loading: () => <SheetLoadingSkeleton /> }
-);
+const loadSheet = {
+  vtm_v5: () => import("./CharacterSheet").then((m) => m.CharacterSheet),
+  beyonders: () => import("./BeyondersCharacterSheet").then((m) => m.BeyondersCharacterSheet),
+  vtm_v20: () => import("./V20CharacterSheet").then((m) => m.V20CharacterSheet),
+  ordem_paranormal: () => import("./OrdemCharacterSheet").then((m) => m.OrdemCharacterSheet),
+  assimilacao: () => import("./AssimilacaoCharacterSheet").then((m) => m.AssimilacaoCharacterSheet),
+  etmos: () => import("./etmos/Sheet"),
+  generic: () => import("./GenericCharacterSheet").then((m) => m.GenericCharacterSheet),
+};
+
+const loading = SheetLoadingSkeleton;
+const CharacterSheet = dynamic(loadSheet.vtm_v5, { loading });
+const BeyondersCharacterSheet = dynamic(loadSheet.beyonders, { ssr: false, loading });
+const V20CharacterSheet = dynamic(loadSheet.vtm_v20, { loading });
+const OrdemCharacterSheet = dynamic(loadSheet.ordem_paranormal, { loading });
+const AssimilacaoCharacterSheet = dynamic(loadSheet.assimilacao, { loading });
+const EtmosSheet = dynamic(loadSheet.etmos, { loading });
+const GenericCharacterSheet = dynamic(loadSheet.generic, { loading });
 
 export function SystemCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, member, isStoryteller } = useCampaign();
@@ -63,7 +53,13 @@ function ScopedSheet({characterId}:{characterId:string}) {
   const { pushToast } = useToast();
   const [sheet, setSheet] = useState<CharacterData | null>();
   const [saving, setSaving] = useState(false);
-  useEffect(() => subscribeCharacter(campaign.id, characterId, setSheet), [campaign.id, characterId]);
+  const system = campaign.system ?? "vtm_v5";
+  useEffect(() => {
+    // Start downloading the sheet code while Firestore confirms access.
+    const load = Object.hasOwn(loadSheet, system) ? loadSheet[system] : loadSheet.vtm_v5;
+    void load().catch(() => {});
+    return subscribeCharacter(campaign.id, characterId, setSheet);
+  }, [campaign.id, characterId, system]);
 
   const reportName = useContext(WorkspaceTitle);
   const name = sheet?.name;

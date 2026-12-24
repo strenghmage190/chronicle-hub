@@ -69,7 +69,6 @@ import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeChara
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useCharacterAutoSave } from "./useCharacterAutoSave";
-import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   deleteCharacter,
   subscribeCharacter,
@@ -97,7 +96,6 @@ import {
 import type {
   AdvantageType,
   AttributeKey,
-  CampaignMember,
   CharacterData,
   Discipline,
   DisciplinePower,
@@ -194,7 +192,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const { pushToast } = useToast();
 
   const [character, setCharacter] = useState<CharacterData | null>(null);
-  const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [rightTab, setRightTab] = useSheetTab<"skills" | "specialties">("perícias", "skills", ["skills", "specialties"]);
   const [skillQuery, setSkillQuery] = useState("");
@@ -313,14 +310,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       }
     );
 
-    const unsubMembers = isStoryteller
-      ? subscribeCampaignMembers(campaign.id, setMembers)
-      : () => {};
-
-    return () => {
-      unsub();
-      unsubMembers();
-    };
+    return unsub;
   }, [campaign.id, characterId, isStoryteller, pushToast, overlay, discard, user?.uid]);
 
   const [arrivalFor, setArrivalFor] = useState<string>();
