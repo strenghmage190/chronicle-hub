@@ -1,4 +1,5 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "..";
 @source "../../packages/beyonders-sheet";
 @import "../styles/tokens-themes.css";
 @import "../styles/vvd-skins.css";
