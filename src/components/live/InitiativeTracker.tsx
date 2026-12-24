@@ -16,6 +16,7 @@ import { nextDeadline, markDue } from "@/lib/systems/conditionTurns";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { TurnSeal } from "./TurnSeal";
 import { CombatRoster } from "./CombatRoster";
+import { InitiativeBadge, useInitiativeCharacterLookup } from "./InitiativeBadge";
 import { InitiativeInspector } from "./InitiativeInspector";
 import {
   ArrowDownWideNarrow,
@@ -28,21 +29,13 @@ import {
 } from "lucide-react";
 import { useInitiative } from "./useInitiative";
 import { useMemo, useState, type ReactNode } from "react";
-import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge";
-import { RpgPanel } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   DEFAULT_INITIATIVE_STATE,
   saveInitiativeState,
 } from "@/lib/firebase/live";
-import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
-import { etmosSummary, normalizeEtmos } from "@/lib/systems/etmos";
-import { normalizeGenericData } from "@/lib/systems/generic";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
 import type { CampaignSystem } from "@/lib/systems/types";
-import { normalizeV20Data } from "@/lib/systems/v20";
-import { cn } from "@/lib/utils";
 import type {
   CampaignInitiativeState,
   CharacterData,
@@ -74,48 +67,6 @@ const QUICK_CONDITIONS_BY_SYSTEM: Record<CampaignSystem, string[]> = {
   generic: ["Ferido", "Sangrando", "Atordoado", "Vulnerável", "Caído", "Incapacitado"],
 };
 
-function getCharacterLiveBadge(char: CharacterData, sys: CampaignSystem, proezas=false): string | null {
-  if (sys === "vtm_v5") {
-    const vit = Math.max(0, char.healthMax - char.healthSuperficial - char.healthAggravated);
-    return `Vit ${vit}/${char.healthMax} · FdV ${Math.max(0,char.willpowerMax-char.willpowerAggravated-char.willpowerSuperficial)} · Fome ${char.hunger}`;
-  }
-  if (sys === "vtm_v20") {
-    const v20 = normalizeV20Data(char.systemData, char.generation);
-    const free = v20.healthBoxes.filter((b) => b === "none").length;
-    return `Vit ${free}/7 · FdV ${v20.willpowerTemp} · Sangue ${v20.bloodPoolCurrent}/${v20.bloodPoolMax}`;
-  }
-  if (sys === "ordem_paranormal") {
-    const ordem = normalizeOrdemData(char.systemData);
-    return `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax} · PE ${ordem.peCurrent}`;
-  }
-  if (sys === "assimilacao") {
-    const assim = normalizeAssimilacaoData(char.systemData);
-    const total = getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao);
-    const cur = Math.max(0, total - assim.healthDamage);
-    return `Saúde ${cur}/${total} · Det ${assim.determinationPoints} · Assim ${assim.assimilationPoints}`;
-  }
-  if (sys === "etmos") return etmosSummary(normalizeEtmos(char.systemData),proezas);
-  const gen = normalizeGenericData(char.systemData);
-  const first = gen.resources[0];
-  return first ? `${first.label} ${first.current}/${first.max}` : null;
-}
-
-function InitiativeBadge({ character, campaignId, system, proezas, className }: {
-  proezas?: boolean;
-  character?: CharacterData;
-  campaignId: string;
-  system: CampaignSystem;
-  className: string;
-}) {
-  if (!character) return null;
-  if ((character.system ?? system) === "beyonders") {
-    return <BeyondersSheetBadge campaignId={campaignId} characterId={character.id}
-      ownerId={character.userId} field="vitality" className={className} />;
-  }
-  const label = getCharacterLiveBadge(character, character.system ?? system,proezas);
-  return label ? <span className={className}>{label}</span> : null;
-}
-
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -127,7 +78,6 @@ export function InitiativeTracker({
   proezas,
   characters = [],
   npcs = [],
-  compact = false,
   renderSheet,
   openBestiary,
   initialSelection,
@@ -138,7 +88,6 @@ export function InitiativeTracker({
   proezas?: boolean;
   characters?: CharacterData[];
   npcs?: NpcPublic[];
-  compact?: boolean;
   renderSheet?: (char: CharacterData) => ReactNode;
   openBestiary?: () => void;
   initialSelection?: string;
@@ -146,22 +95,9 @@ export function InitiativeTracker({
   const { pushToast } = useToast();
   const quickConditions = QUICK_CONDITIONS_BY_SYSTEM[system] ?? QUICK_CONDITIONS_BY_SYSTEM.generic;
 
-  const { charactersById, charactersByName } = useMemo(() => {
-    const charactersById = new Map<string, CharacterData>();
-    const charactersByName = new Map<string, CharacterData>();
-    for (const character of characters) {
-      const name = character.name.toLowerCase();
-      charactersById.set(character.id, character);
-      if (!charactersByName.has(name)) charactersByName.set(name, character);
-    }
-    return { charactersById, charactersByName };
-  }, [characters]);
+  const findLinkedCharacter = useInitiativeCharacterLookup(characters);
   const npcsById = useMemo(() => new Map(npcs.map(npc => [npc.id, npc])), [npcs]);
 
-  const findLinkedCharacter = (entry: InitiativeEntry): CharacterData | undefined => {
-    const byId = entry.characterId ? charactersById.get(entry.characterId) : undefined;
-    return byId ?? (entry.kind === "pc" ? charactersByName.get(entry.name.toLowerCase()) : undefined);
-  };
   const {scene,saving,save:persist}=useInitiative(campaignId)
   const [draftName,setDraftName]=useState<string>()
   const state=scene??DEFAULT_INITIATIVE_STATE
@@ -179,60 +115,6 @@ export function InitiativeTracker({
   const next = current && order.length > 1 ? order[wraps ? 0 : position] : undefined;
   const nextLabel = wraps ? `Rodada ${state.round + 1}` : "A seguir";
   const cue = `${state.round}-${current?.id}`;
-
-  // Compact read-only banner for Player Chronicle Home
-  if (compact) {
-    if (!state.active || state.entries.length === 0) return null;
-
-    return (
-      <RpgPanel className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
-            <TurnSeal system={system} key={cue} />
-            <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
-              {state.sceneName || "Cena em Andamento"}
-            </h3>
-            <span className="font-mono-num rounded-full border border-[var(--border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-muted)]">
-              Rodada {state.round}
-            </span>
-          </div>
-          {current ? (
-            <span className="min-w-0 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]" aria-live="polite">
-              Em turno · <strong className="text-[var(--text-primary)]">{current.name}</strong>
-              {next && <span className="block">{nextLabel} · {next.name}</span>}
-            </span>
-          ) : null}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {order.map(entry => {
-            const isTurn = entry.id === current?.id;
-            const linkedChar = findLinkedCharacter(entry);
-            return (
-              <div
-                key={entry.id}
-                aria-current={isTurn ? "step" : undefined}
-                className={cn(
-                  "min-w-0 break-words rounded-xl border px-3 py-1.5 text-xs",
-                  isTurn
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                    : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)]"
-                )}
-              >
-                <span className="font-mono-num mr-1.5 font-semibold">{entry.initiative}</span>
-                <span className="font-medium">{entry.name}</span>
-                <InitiativeBadge proezas={proezas} character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]" />
-                {entry.conditions.length > 0 ? (
-                  <span className="ml-1.5 text-[10px] text-amber-300">
-                    ({entry.conditions.join(", ")})
-                  </span>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </RpgPanel>
-    );
-  }
 
   if (!isStoryteller) return null;
 
