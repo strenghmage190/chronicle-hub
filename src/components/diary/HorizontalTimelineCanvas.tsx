@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   computeEraSpans,
   formatWorldDate,
@@ -213,7 +213,7 @@ export function HorizontalTimelineCanvas({
               onClick={() => setEraFilter("all")}
               aria-pressed={eraFilter === "all"}
               className={cn(
-                "min-h-[40px] rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
+                "min-h-11 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
                 eraFilter === "all"
                   ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
                   : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]"
@@ -231,7 +231,7 @@ export function HorizontalTimelineCanvas({
                   onClick={() => setEraFilter(active ? "all" : span.era)}
                   aria-pressed={active}
                   className={cn(
-                    "inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-medium transition",
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-medium transition",
                     active
                       ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
                       : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]"
@@ -314,6 +314,7 @@ export function HorizontalTimelineCanvas({
                     key={item.id}
                     type="button"
                     data-selected={selected || undefined}
+                    aria-pressed={selected}
                     onClick={() => setSelectedId(selected ? null : item.id)}
                     style={{
                       left: `${left}px`,
@@ -321,7 +322,7 @@ export function HorizontalTimelineCanvas({
                       width: `${width}px`,
                     }}
                     className={cn(
-                      "vvd-event-pill absolute flex min-h-[42px] items-center gap-2 px-2.5 py-1.5 text-left",
+                      "vvd-event-pill absolute flex min-h-11 items-center gap-2 px-2.5 py-1.5 text-left",
                       !item.isVisible && "border-dashed opacity-85"
                     )}
                   >
@@ -338,7 +339,7 @@ export function HorizontalTimelineCanvas({
             </div>
 
             {/* Era Bands Rail */}
-            <div className="relative mt-4 h-12 border-t border-[var(--vvd-border-subtle)] pt-3">
+            <div className="relative mt-4 h-16 border-t border-[var(--vvd-border-subtle)] pt-3">
               {eraSpans.length > 0 ? (
                 eraSpans.map((span) => {
                   const left = (span.minIndex - minIndex) * pxPerUnit + 12;
@@ -354,23 +355,19 @@ export function HorizontalTimelineCanvas({
                       onClick={() =>
                         setEraFilter((prev) => (prev === span.era ? "all" : span.era))
                       }
-                      style={{
-                        left: `${left}px`,
-                        width: `${width}px`,
-                        backgroundColor: bg,
-                        color: "#0b0908",
-                      }}
-                      className="vvd-era-band absolute top-3 flex h-8 items-center justify-between gap-2 px-3 text-xs font-bold"
+                      aria-pressed={eraFilter === span.era}
+                      style={{ left, width, "--timeline-era-color": bg } as CSSProperties}
+                      className="vvd-era-band absolute top-3 flex min-h-11 items-center justify-between gap-2 px-3 text-xs font-bold"
                     >
                       <span className="truncate">{span.era}</span>
-                      <span className="font-mono-num shrink-0 rounded bg-black/20 px-1.5 py-0.5 text-[10px] text-white">
+                      <span className="font-mono-num shrink-0 text-xs">
                         {span.count}
                       </span>
                     </button>
                   );
                 })
               ) : (
-                <div className="vvd-era-band flex h-8 items-center bg-[var(--vvd-era-1)] px-3 text-xs font-bold text-[#0b0908]">
+                <div className="vvd-era-band flex min-h-11 items-center px-3 text-xs font-bold">
                   Linha do Tempo da Campanha
                 </div>
               )}
@@ -381,7 +378,7 @@ export function HorizontalTimelineCanvas({
 
       {/* Selected Event / Session Preview Card */}
       {selectedItem ? (
-        <article className="vvd-popover-card overflow-hidden p-4 sm:p-5">
+        <article className="vvd-popover-card overflow-hidden p-4 [overflow-wrap:anywhere] sm:p-5">
           <div className="flex flex-col gap-4 sm:flex-row">
             {selectedItem.kind === "event" && selectedItem.event.coverUrl ? (
               <div className="h-40 w-full shrink-0 overflow-hidden rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] sm:h-36 sm:w-52">
@@ -441,7 +438,7 @@ export function HorizontalTimelineCanvas({
                 </button>
               </div>
 
-              <p className="rpg-prose line-clamp-4 whitespace-pre-wrap text-sm text-[var(--text-secondary)]">
+              <p className="rpg-prose max-w-prose whitespace-pre-wrap text-sm text-[var(--text-secondary)]">
                 {selectedItem.kind === "session"
                   ? selectedItem.session.summary || "Sem resumo registrado."
                   : selectedItem.event.summary || "Sem descrição registrada."}
@@ -450,7 +447,7 @@ export function HorizontalTimelineCanvas({
               {/* Linked Wiki Chips */}
               {selectedItem.kind === "event" ? (
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {selectedItem.event.linkedNpcIds.map((id) => {
+                  {(selectedItem.event.linkedNpcIds ?? []).map((id) => {
                     const npc = npcMap.get(id);
                     if (!npc) return null;
                     return (
@@ -464,7 +461,7 @@ export function HorizontalTimelineCanvas({
                       </Link>
                     );
                   })}
-                  {selectedItem.event.linkedFactionIds.map((id) => {
+                  {(selectedItem.event.linkedFactionIds ?? []).map((id) => {
                     const f = factionMap.get(id);
                     if (!f) return null;
                     return (
@@ -478,7 +475,7 @@ export function HorizontalTimelineCanvas({
                       </Link>
                     );
                   })}
-                  {selectedItem.event.linkedLocationIds.map((id) => {
+                  {(selectedItem.event.linkedLocationIds ?? []).map((id) => {
                     const loc = locationMap.get(id);
                     if (!loc) return null;
                     return (
@@ -503,7 +500,7 @@ export function HorizontalTimelineCanvas({
                       <button
                         type="button"
                         onClick={() => onEditEvent(selectedItem.event)}
-                        className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
+                        className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         Editar
@@ -511,7 +508,7 @@ export function HorizontalTimelineCanvas({
                       <button
                         type="button"
                         onClick={() => onToggleEventVisibility(selectedItem.event)}
-                        className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
+                        className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
                       >
                         {selectedItem.event.isVisible ? (
                           <>
@@ -526,7 +523,7 @@ export function HorizontalTimelineCanvas({
                       <button
                         type="button"
                         onClick={() => onDeleteEvent(selectedItem.event)}
-                        className="btn-danger inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
+                        className="btn-danger inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Excluir
@@ -536,7 +533,7 @@ export function HorizontalTimelineCanvas({
                     <button
                       type="button"
                       onClick={() => onEditSession(selectedItem.session)}
-                      className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
+                      className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       Editar Sessão

@@ -274,7 +274,7 @@ export function CampaignMoodboardCanvas() {
                 aria-pressed={active}
                 onClick={() => setActiveBoardId(b.id)}
                 className={cn(
-                  "inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-3 text-xs font-semibold transition",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-3 text-xs font-semibold transition",
                   active
                     ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
                     : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]"
@@ -289,7 +289,7 @@ export function CampaignMoodboardCanvas() {
             <button
               type="button"
               onClick={() => void handleCreateBoard()}
-              className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
             >
               <Plus className="h-3.5 w-3.5" />
               Novo Quadro
@@ -302,7 +302,7 @@ export function CampaignMoodboardCanvas() {
             <button
               type="button"
               onClick={() => setNoteOpen(true)}
-              className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
             >
               <StickyNote className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
               Nota / Imagem
@@ -310,7 +310,7 @@ export function CampaignMoodboardCanvas() {
             <button
               type="button"
               onClick={() => setWikiPickOpen(true)}
-              className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
             >
               <BookOpen className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
               Puxar da Wiki
@@ -322,7 +322,7 @@ export function CampaignMoodboardCanvas() {
                   isVisible: !activeBoard.isVisible,
                 })
               }
-              className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
             >
               {activeBoard.isVisible ? (
                 <>
@@ -338,7 +338,7 @@ export function CampaignMoodboardCanvas() {
               type="button"
               disabled={!dirty || saving}
               onClick={() => void handleSaveBoard()}
-              className="btn-accent inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold disabled:opacity-50"
+              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "Salvando..." : dirty ? "Salvar quadro" : "Salvo"}
@@ -351,7 +351,7 @@ export function CampaignMoodboardCanvas() {
                 }
               }}
               aria-label="Excluir quadro"
-              className="btn-danger flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--vvd-radius-sm)]"
+              className="btn-danger flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)]"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -385,7 +385,7 @@ export function CampaignMoodboardCanvas() {
           onPointerMove={handleStagePointerMove}
           onPointerUp={stopDrag}
           onPointerLeave={stopDrag}
-          className="vvd-canvas-stage h-[560px] w-full cursor-grab select-none active:cursor-grabbing"
+          className="vvd-canvas-stage vvd-canvas-interactive w-full cursor-grab select-none active:cursor-grabbing"
         >
           <div
             style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}
@@ -513,14 +513,14 @@ export function CampaignMoodboardCanvas() {
               <button
                 type="button"
                 onClick={() => setNoteOpen(false)}
-                className="btn-ghost-glass min-h-[40px] rounded-[var(--vvd-radius-sm)] px-4 text-xs"
+                className="btn-ghost-glass min-h-11 rounded-[var(--vvd-radius-sm)] px-4 text-xs"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleAddNoteOrImage}
-                className="btn-accent min-h-[40px] rounded-[var(--vvd-radius-sm)] px-4 text-xs font-semibold"
+                className="btn-accent min-h-11 rounded-[var(--vvd-radius-sm)] px-4 text-xs font-semibold"
               >
                 Adicionar ao Quadro
               </button>

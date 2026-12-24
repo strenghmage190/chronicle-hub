@@ -84,14 +84,14 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
 
   return (
     <div data-system={skin} className="min-h-screen bg-[var(--vvd-bg)] text-[var(--text-primary)]">
-      <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 [overflow-wrap:anywhere] sm:px-6">
         <header className="vvd-surface flex flex-col items-center gap-6 rounded-[var(--vvd-radius)] border border-[var(--vvd-border)] bg-[var(--vvd-surface)] p-6 md:flex-row md:items-start">
           <BookCover3DMockup
             campaignName={chronicle.campaign.name}
             system={system}
             cover={record.cover}
           />
-          <div className="flex-1 space-y-3 text-center md:text-left">
+          <div className="min-w-0 flex-1 space-y-3 text-center md:text-left">
             <span className="inline-block rounded border border-[var(--vvd-border)] bg-[var(--vvd-accent-soft)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[var(--vvd-accent)]">
               Portal Público da Crônica
             </span>
@@ -104,14 +104,14 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
                 type="button"
                 disabled={downloadingPdf}
                 onClick={() => void handleDownloadPdf()}
-                className="btn-accent inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-4 text-xs font-semibold"
+                className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-4 text-xs font-semibold"
               >
                 <Download className="h-4 w-4" />
                 {downloadingPdf ? "Gerando PDF..." : "Baixar PDF Editorial"}
               </button>
               <Link
                 href="/"
-                className="btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3.5 text-xs font-medium"
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3.5 text-xs font-medium"
               >
                 Chronicle Hub
               </Link>
@@ -136,9 +136,10 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-xs font-semibold ${
+                aria-pressed={tab === item.id}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-xs font-semibold ${
                   tab === item.id
-                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent)] text-[var(--accent-foreground)]"
+                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
                     : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] text-[var(--text-secondary)]"
                 }`}
               >

@@ -197,7 +197,7 @@ export function WorldGraphCanvas({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar nós do mundo..."
-              className="input-dark min-h-[40px] w-full rounded-[var(--vvd-radius-sm)] pr-3 pl-8 text-xs"
+              className="input-dark min-h-11 w-full rounded-[var(--vvd-radius-sm)] pr-3 pl-8 text-xs"
             />
           </div>
 
@@ -216,7 +216,7 @@ export function WorldGraphCanvas({
               aria-pressed={kindFilter === id}
               onClick={() => setKindFilter(id)}
               className={cn(
-                "min-h-[40px] rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
+                "min-h-11 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
                 kindFilter === id
                   ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
                   : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]"
@@ -235,7 +235,7 @@ export function WorldGraphCanvas({
             type="button"
             onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))}
             aria-label="Diminuir zoom"
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)]"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)]"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -243,7 +243,7 @@ export function WorldGraphCanvas({
             type="button"
             onClick={() => setZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))}
             aria-label="Aumentar zoom"
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)]"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)]"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -255,7 +255,7 @@ export function WorldGraphCanvas({
             }}
             title="Centralizar"
             aria-label="Centralizar grafo"
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)]"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)]"
           >
             <Maximize2 className="h-4 w-4" />
           </button>
@@ -264,7 +264,7 @@ export function WorldGraphCanvas({
             onClick={() => setPositions({})}
             title="Resetar posições"
             aria-label="Resetar posições"
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)]"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)]"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -277,7 +277,7 @@ export function WorldGraphCanvas({
         onPointerMove={handleStagePointerMove}
         onPointerUp={stopDrag}
         onPointerLeave={stopDrag}
-        className="vvd-canvas-stage h-[540px] w-full cursor-grab select-none active:cursor-grabbing"
+        className="vvd-canvas-stage vvd-canvas-interactive w-full cursor-grab select-none active:cursor-grabbing"
       >
         <div
           style={{
@@ -390,13 +390,13 @@ export function WorldGraphCanvas({
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--vvd-accent)]">
               {KIND_META[selectedNode.kind].label} · {selectedNode.subtitle}
             </p>
-            <h4 className="font-display truncate text-base font-bold text-[var(--text-primary)]">
+            <h4 className="font-display [overflow-wrap:anywhere] text-base font-bold text-[var(--text-primary)]">
               {selectedNode.label}
             </h4>
           </div>
           <Link
             href={selectedNode.href}
-            className="btn-accent inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold"
+            className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold"
           >
             Abrir registro <ArrowUpRight className="h-4 w-4" />
           </Link>

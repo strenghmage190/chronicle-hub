@@ -81,7 +81,7 @@ export function VvdStageFrame({
             onClick={toggleFullscreen}
             aria-pressed={isFullscreen}
             className={cn(
-              "btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold",
+              "btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold",
               isFullscreen && "border-[var(--vvd-accent)] text-[var(--text-primary)]"
             )}
           >

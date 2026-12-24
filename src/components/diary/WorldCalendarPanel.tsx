@@ -13,7 +13,6 @@ import {
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import type { CampaignSystem } from "@/lib/systems/types";
-import { cn } from "@/lib/utils";
 import type { TimelineEvent, WorldCalendarConfig } from "@/lib/v5/types";
 
 interface WorldCalendarPanelProps {
@@ -117,7 +116,7 @@ export function WorldCalendarPanel({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <section className="vvd-surface min-w-0 p-4 sm:p-5">
+      <section className="vvd-surface min-w-0 p-2 sm:p-5">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -169,52 +168,54 @@ export function WorldCalendarPanel({
           </div>
         </header>
 
-        {/* Weekdays Header */}
-        <div className="vvd-calendar-grid mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          {calendar.weekDays.slice(0, 7).map((dayLabel, i) => (
-            <div key={`${dayLabel}-${i}`} className="truncate py-1">
-              {dayLabel}
-            </div>
-          ))}
-        </div>
+        <div className="chronicle-scroll overflow-x-auto p-1">
+          {/* Weekdays Header */}
+          <div className="vvd-calendar-grid mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            {calendar.weekDays.slice(0, 7).map((dayLabel, i) => (
+              <div key={`${dayLabel}-${i}`} className="truncate py-1" title={dayLabel}>
+                {dayLabel}
+              </div>
+            ))}
+          </div>
 
-        {/* Days Grid */}
-        <div className="vvd-calendar-grid">
-          {Array.from({ length: monthDays }, (_, index) => {
-            const day = index + 1;
-            const dayEvents = eventsByDay.get(day) ?? [];
-            const isToday =
-              viewYear === calendar.currentYear &&
-              viewMonth === calendar.currentMonth &&
-              day === calendar.currentDay;
-            const isSelected = day === Math.min(selectedDay, monthDays);
+          {/* Days Grid */}
+          <div className="vvd-calendar-grid">
+            {Array.from({ length: monthDays }, (_, index) => {
+              const day = index + 1;
+              const dayEvents = eventsByDay.get(day) ?? [];
+              const isToday =
+                viewYear === calendar.currentYear &&
+                viewMonth === calendar.currentMonth &&
+                day === calendar.currentDay;
+              const isSelected = day === Math.min(selectedDay, monthDays);
 
-            return (
-              <button
-                key={day}
-                type="button"
-                data-selected={isSelected || undefined}
-                onClick={() => setSelectedDay(day)}
-                className={cn(
-                  "vvd-calendar-cell flex min-h-[54px] flex-col items-start justify-between p-1.5 text-left sm:min-h-[68px] sm:p-2",
-                  isToday && "ring-1 ring-[var(--vvd-accent)]"
-                )}
-              >
-                <span className="font-mono-num flex w-full items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
-                  <span>{day}</span>
-                  {isToday ? (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--vvd-accent)]" title="Data atual da campanha" />
-                  ) : null}
-                </span>
-
-                {dayEvents.length > 0 ? (
-                  <span className="font-mono-num mt-1 inline-flex items-center gap-1 rounded bg-[var(--vvd-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-primary)]">
-                    {dayEvents.length} {dayEvents.length === 1 ? "marco" : "marcos"}
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  data-selected={isSelected || undefined}
+                  aria-pressed={isSelected}
+                  aria-current={isToday ? "date" : undefined}
+                  aria-label={dayEvents.length > 0 ? `${day} · ${dayEvents.length} ${dayEvents.length === 1 ? "marco" : "marcos"}` : String(day)}
+                  onClick={() => setSelectedDay(day)}
+                  className="vvd-calendar-cell flex min-h-[54px] flex-col items-start justify-between p-1.5 text-left sm:min-h-[68px] sm:p-2"
+                >
+                  <span className="font-mono-num flex w-full items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+                    <span>{day}</span>
+                    {isToday ? (
+                      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" title="Data atual da campanha" />
+                    ) : null}
                   </span>
-                ) : null}
-              </button>
-            );
-          })}
+
+                  {dayEvents.length > 0 ? (
+                    <span className="font-mono-num mt-1 inline-flex items-center gap-1 rounded bg-[var(--vvd-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-primary)]">
+                      {dayEvents.length}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -419,7 +420,7 @@ export function WorldCalendarPanel({
                       months: [...draft.months, { name: `Mês ${draft.months.length + 1}`, days: 30 }],
                     })
                   }
-                  className="btn-ghost-glass inline-flex min-h-[36px] items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs"
+                  className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Adicionar mês
@@ -459,7 +460,7 @@ export function WorldCalendarPanel({
                         setDraft({ ...draft, months: next });
                       }}
                       aria-label={`Remover mês ${m.name}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:text-rose-300 disabled:opacity-40"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:text-rose-300 disabled:opacity-40"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

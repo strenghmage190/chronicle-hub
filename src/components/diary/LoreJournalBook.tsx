@@ -17,7 +17,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -110,8 +110,9 @@ export function LoreJournalBook({
     [campaign.id, npcs, factions, locations]
   );
 
-  const [spreadIndex, setSpreadIndex] = useState(0);
-  const [singlePageOffset, setSinglePageOffset] = useState<0 | 1>(0);
+  const bookRef = useRef<HTMLDivElement>(null);
+  const [twoPages, setTwoPages] = useState(false);
+  const [pageIndex, setPageIndex] = useState(0);
   const [annotationsByPage, setAnnotationsByPage] = useState<Record<string, JournalInkStroke[]>>({});
   const [draftByPage, setDraftByPage] = useState<Record<string, JournalInkStroke[]>>({});
   const [toolMode, setToolMode] = useState<InkToolMode>("read");
@@ -127,43 +128,49 @@ export function LoreJournalBook({
     return () => unsub();
   }, [campaign.id]);
 
-  const maxSpread = Math.max(0, Math.ceil(pages.length / 2) - 1);
-  const clampedSpread = Math.min(spreadIndex, maxSpread);
-  const leftPage = pages[clampedSpread * 2] ?? pages[0];
-  const rightPage = pages[clampedSpread * 2 + 1] ?? null;
+  useEffect(() => {
+    const book = bookRef.current;
+    if (!book) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setTwoPages(entry.contentRect.width >= 640);
+    });
+    observer.observe(book);
+    return () => observer.disconnect();
+  }, []);
+
+  const lastPageIndex = pages.length - 1;
+  const currentPageIndex = Math.min(pageIndex, lastPageIndex);
+  const firstVisibleIndex = twoPages ? currentPageIndex - (currentPageIndex % 2) : currentPageIndex;
+  const firstPage = pages[firstVisibleIndex];
+  const nextPage = twoPages ? pages[firstVisibleIndex + 1] : undefined;
+  const pageStep = twoPages ? 2 : 1;
+  const canGoBack = firstVisibleIndex > 0;
+  const canGoForward = firstVisibleIndex + pageStep <= lastPageIndex;
 
   const coverConfig: JournalCoverConfig = useMemo(
     () => campaign.journalCover ?? getDefaultJournalCover(campaign.name, campaign.system),
     [campaign.journalCover, campaign.name, campaign.system]
   );
 
-  const goPrev = useCallback(() => {
-    setSpreadIndex((idx) => Math.max(0, idx - 1));
-    setSinglePageOffset(0);
-  }, []);
+  const turnPage = (direction: -1 | 1) => {
+    setPageIndex((index) => {
+      const current = Math.min(index, lastPageIndex);
+      const start = twoPages ? current - (current % 2) : current;
+      const next = start + direction * pageStep;
+      return next >= 0 && next <= lastPageIndex ? next : current;
+    });
+  };
 
-  const goNext = useCallback(() => {
-    setSpreadIndex((idx) => Math.min(maxSpread, idx + 1));
-    setSinglePageOffset(0);
-  }, [maxSpread]);
+  const handleBookKeyDown = (ev: KeyboardEvent<HTMLElement>) => {
+    const target = ev.target as Element;
+    if (!ev.currentTarget.contains(target) || target.closest("input, textarea, select, [contenteditable], [role='dialog']")) return;
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    ev.preventDefault();
+    turnPage(ev.key === "ArrowLeft" ? -1 : 1);
+  };
 
-  useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => {
-      const target = ev.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
-        return;
-      }
-      if (ev.key === "ArrowLeft") goPrev();
-      if (ev.key === "ArrowRight") goNext();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [goPrev, goNext]);
-
-  const jumpToPage = (pageIndex: number) => {
-    const safeIdx = Math.max(0, Math.min(pages.length - 1, pageIndex));
-    setSpreadIndex(Math.floor(safeIdx / 2));
-    setSinglePageOffset((safeIdx % 2) as 0 | 1);
+  const jumpToPage = (index: number) => {
+    setPageIndex(Math.max(0, Math.min(lastPageIndex, index)));
   };
 
   const jumpToSection = (section: JournalPageSection) => {
@@ -272,6 +279,7 @@ export function LoreJournalBook({
     if (page.section === "cover") {
       return (
         <div
+          key={page.pageKey}
           className="vvd-book-cover-card"
           data-material={coverConfig.material}
           style={{
@@ -324,7 +332,7 @@ export function LoreJournalBook({
     }
 
     return (
-      <article className="vvd-book-page flex flex-col justify-between" data-side={side}>
+      <article key={page.pageKey} className="vvd-book-page flex flex-col justify-between" data-side={side}>
         <JournalInkLayer
           strokes={getPageStrokes(page.pageKey)}
           visible={showInk}
@@ -368,12 +376,12 @@ export function LoreJournalBook({
                   <button
                     type="button"
                     onClick={() => jumpToPage(i + 2)}
-                    className="flex w-full items-baseline justify-between gap-2 border-b border-dotted border-black/20 py-1 text-left hover:opacity-75"
+                    className="flex min-h-11 w-full items-baseline justify-between gap-2 border-b border-dotted border-black/20 py-1 text-left hover:opacity-75"
                   >
-                    <span className="truncate font-semibold">
+                    <span className="min-w-0 font-semibold">
                       {entry.sectionLabel}: {entry.title}
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] opacity-70">
+                    <span className="font-mono-num shrink-0 text-[11px] opacity-70">
                       {entry.pageNumber}
                     </span>
                   </button>
@@ -454,10 +462,8 @@ export function LoreJournalBook({
     );
   };
 
-  const activeSinglePage = (singlePageOffset === 1 && rightPage ? rightPage : leftPage) ?? leftPage;
-
   return (
-    <section className="space-y-4" aria-label="Diário de Lore em Livro">
+    <section className="space-y-4" aria-label="Diário de Lore em Livro" onKeyDown={handleBookKeyDown}>
       {/* Barra de Ferramentas do Livro & Caneta */}
       <div className="vvd-surface flex flex-wrap items-center justify-between gap-2 rounded-[var(--vvd-radius)] border border-[var(--vvd-border)] bg-[var(--vvd-surface)] p-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -477,9 +483,9 @@ export function LoreJournalBook({
                 aria-pressed={toolMode === t.id}
                 onClick={() => setToolMode(t.id)}
                 className={cn(
-                  "inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 text-xs font-semibold",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 text-xs font-semibold",
                   toolMode === t.id
-                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent)] text-[var(--accent-foreground)]"
+                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
                     : "border-[var(--vvd-border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
                 )}
               >
@@ -496,13 +502,15 @@ export function LoreJournalBook({
                   key={c.value}
                   type="button"
                   aria-label={c.label}
+                  aria-pressed={inkColor === c.value}
                   onClick={() => setInkColor(c.value)}
                   className={cn(
-                    "h-6 w-6 rounded-full border-2",
-                    inkColor === c.value ? "scale-110 border-white" : "border-black/40 opacity-80"
+                    "grid size-11 place-items-center rounded-[var(--radius-control)] border",
+                    inkColor === c.value ? "border-current" : "border-transparent"
                   )}
-                  style={{ backgroundColor: c.value }}
-                />
+                >
+                  <span aria-hidden="true" className="size-5 rounded-full border border-current" style={{ backgroundColor: c.value }} />
+                </button>
               ))}
             </div>
           ) : null}
@@ -512,7 +520,8 @@ export function LoreJournalBook({
           <button
             type="button"
             onClick={() => setShowInk((v) => !v)}
-            className="btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            aria-pressed={showInk}
+            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
           >
             {showInk ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
             {showInk ? "Tinta visível" : "Tinta oculta"}
@@ -523,7 +532,7 @@ export function LoreJournalBook({
               type="button"
               disabled={savingInk}
               onClick={() => void handleSaveInk()}
-              className="btn-accent inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
             >
               <Save className="h-3.5 w-3.5" />
               {savingInk ? "Salvando..." : `Salvar Tinta (${dirtyPageKeys.length})`}
@@ -536,7 +545,7 @@ export function LoreJournalBook({
               aria-pressed={playerPreview}
               onClick={() => setPlayerPreview((v) => !v)}
               className={cn(
-                "btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium",
+                "btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium",
                 playerPreview && "border-[var(--vvd-accent)] text-[var(--vvd-accent)]"
               )}
             >
@@ -549,7 +558,7 @@ export function LoreJournalBook({
             type="button"
             aria-pressed={railOpen}
             onClick={() => setRailOpen((v) => !v)}
-            className="btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
           >
             <UserCheck className="h-3.5 w-3.5" />
             Ficha Lateral
@@ -559,7 +568,7 @@ export function LoreJournalBook({
             type="button"
             disabled={exportingPdf}
             onClick={() => void handleDownloadBookPdf()}
-            className="btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold disabled:opacity-45"
+            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold disabled:opacity-45"
           >
             <Download className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
             {exportingPdf ? "Gerando PDF..." : "Baixar PDF"}
@@ -567,92 +576,61 @@ export function LoreJournalBook({
         </div>
       </div>
 
-      {/* Área Principal: Livro + Abas Laterais + Mini-Ficha Opcional */}
-      <div className={cn("grid grid-cols-1 gap-4", railOpen && "xl:grid-cols-[1fr_280px]")}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-          <div className="vvd-book-shell flex-1 p-2 sm:p-3">
-            {/* Desktop 2 páginas */}
-            <div className="hidden lg:block">
-              <div className="vvd-book-spread">
-                {renderPageContent(leftPage, "left")}
-                {rightPage ? (
-                  renderPageContent(rightPage, "right")
-                ) : (
-                  <div className="vvd-book-page flex items-center justify-center text-xs opacity-50" data-side="right">
-                    Fim do volume registrado até aqui.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Mobile / Tablet 1 página (375px safe) */}
-            <div className="lg:hidden">
-              <div className="vvd-book-spread">
-                {renderPageContent(activeSinglePage, "left")}
-              </div>
-            </div>
-
-            {/* Paginação */}
-            <div className="mt-3 flex items-center justify-between gap-2 px-1">
-              <button
-                type="button"
-                onClick={() => {
-                  if (singlePageOffset === 1) {
-                    setSinglePageOffset(0);
-                  } else {
-                    goPrev();
-                  }
-                }}
-                disabled={clampedSpread === 0 && singlePageOffset === 0}
-                className="btn-ghost-glass inline-flex min-h-10 items-center gap-1 rounded-[var(--radius-control)] px-3 text-xs font-semibold disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Anterior
-              </button>
-
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Folha {clampedSpread + 1} de {maxSpread + 1}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (singlePageOffset === 0 && rightPage && window.innerWidth < 1024) {
-                    setSinglePageOffset(1);
-                  } else {
-                    goNext();
-                  }
-                }}
-                disabled={clampedSpread >= maxSpread && (!rightPage || singlePageOffset === 1)}
-                className="btn-ghost-glass inline-flex min-h-10 items-center gap-1 rounded-[var(--radius-control)] px-3 text-xs font-semibold disabled:opacity-40"
-              >
-                Próxima
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Abas físicas coloridas na borda */}
+      <div className={cn("grid grid-cols-1 gap-4", railOpen && "xl:grid-cols-[minmax(0,1fr)_280px]")}>
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
           <nav
             aria-label="Capítulos do Livro"
-            className="flex flex-wrap gap-1.5 sm:w-28 sm:flex-col sm:justify-start"
+            className="flex flex-wrap gap-1.5 sm:w-28 sm:shrink-0 sm:flex-col"
           >
             {SECTION_TABS.map((tab) => {
-              const isActive =
-                leftPage.section === tab.id || rightPage?.section === tab.id;
+              const isActive = firstPage.section === tab.id || nextPage?.section === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   data-active={isActive ? "true" : undefined}
                   onClick={() => jumpToSection(tab.id)}
-                  className="vvd-book-tab min-h-10 px-3 py-2 text-left text-xs font-semibold"
+                  className="vvd-book-tab min-h-11 px-3 py-2 text-left text-xs font-semibold"
                 >
                   {tab.label}
                 </button>
               );
             })}
           </nav>
+
+          <div ref={bookRef} className="vvd-book-shell min-w-0 flex-1 p-2 sm:p-3">
+            <div className="vvd-book-spread" data-spread={twoPages ? "double" : "single"}>
+              {renderPageContent(firstPage, "left")}
+              {nextPage && renderPageContent(nextPage, "right")}
+              {twoPages && !nextPage && <div className="vvd-book-page" data-side="right" aria-hidden />}
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => turnPage(-1)}
+                disabled={!canGoBack}
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2 text-xs font-semibold disabled:opacity-40 sm:px-3"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Anterior
+              </button>
+
+              <span aria-live="polite" className="font-mono-num text-center text-xs text-[var(--text-secondary)]">
+                {nextPage ? `${firstPage.pageNumber}–${nextPage.pageNumber}` : firstPage.pageNumber} / {pages.length}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => turnPage(1)}
+                disabled={!canGoForward}
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2 text-xs font-semibold disabled:opacity-40 sm:px-3"
+              >
+                Próxima
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
         </div>
 
         {railOpen ? (

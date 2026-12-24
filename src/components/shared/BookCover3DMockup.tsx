@@ -70,7 +70,7 @@ export function BookCover3DMockup({
         </div>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap justify-center gap-1">
         {(
           [
             { id: "front", label: "Frontal" },
@@ -83,9 +83,9 @@ export function BookCover3DMockup({
             type="button"
             aria-pressed={angle === opt.id}
             onClick={() => setAngle(opt.id)}
-            className={`rounded-[var(--radius-control)] border px-2 py-1 text-[10px] font-semibold ${
+            className={`min-h-11 min-w-11 rounded-[var(--radius-control)] border px-2 py-1 text-xs font-semibold ${
               angle === opt.id
-                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent)] text-[var(--accent-foreground)]"
+                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
                 : "border-[var(--vvd-border-subtle)] bg-[var(--bg-base)] text-[var(--text-muted)]"
             }`}
           >

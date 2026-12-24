@@ -262,7 +262,7 @@ export function MapExplorerOverlay({
             )}
           >
             <Icon className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-            <span className="hidden sm:inline">{label}</span>
+            <span className={cn(openDrawer !== id && "hidden sm:inline")}>{label}</span>
           </button>
         ))}
 
@@ -284,7 +284,7 @@ export function MapExplorerOverlay({
           ) : (
             <VolumeX className="h-3.5 w-3.5" />
           )}
-          <span className="hidden md:inline">Auto-trilha</span>
+          <span className={cn(!autoAudio && "hidden md:inline")}>Auto-trilha</span>
         </button>
       </div>
 
@@ -431,7 +431,7 @@ export function MapExplorerOverlay({
                           resolvedEntity.audioLabel
                         )
                       }
-                      className="btn-accent inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+                      className="btn-accent inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
                     >
                       <Music2 className="h-4 w-4" />
                       Ouvir trilha: {resolvedEntity.audioLabel}
@@ -449,7 +449,7 @@ export function MapExplorerOverlay({
                       <button
                         type="button"
                         onClick={() => onSwitchMap(resolvedEntity.subMapId!)}
-                        className="btn-ghost-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+                        className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
                       >
                         <Compass className="h-3.5 w-3.5" />
                         Entrar no Sub-mapa
@@ -458,7 +458,7 @@ export function MapExplorerOverlay({
                     {resolvedEntity.href ? (
                       <Link
                         href={resolvedEntity.href}
-                        className="btn-ghost-glass inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+                        className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
                       >
                         Abrir na Wiki <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
@@ -498,7 +498,7 @@ export function MapExplorerOverlay({
                             node.onClick();
                             setOpenDrawer("wiki");
                           }}
-                          className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/60 px-3 py-2 text-left text-xs hover:border-[var(--vvd-accent)]"
+                          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/60 px-3 py-2 text-left text-xs hover:border-[var(--vvd-accent)]"
                         >
                           <span className="truncate font-semibold text-[var(--text-primary)]">
                             {node.label}

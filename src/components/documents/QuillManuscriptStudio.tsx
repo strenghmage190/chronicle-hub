@@ -113,7 +113,7 @@ export function QuillManuscriptStudio({
       {/* Barra superior do Estúdio */}
       <div className="vvd-surface flex flex-wrap items-center justify-between gap-2 rounded-[var(--vvd-radius)] border border-[var(--vvd-border)] bg-[var(--vvd-surface)] p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Feather className="h-4 w-4 text-[var(--vvd-accent)]" />
+          <Feather className="h-4 w-4 shrink-0" />
           <select
             aria-label="Selecionar manuscrito"
             value={selectedDoc?.id ?? ""}
@@ -133,7 +133,7 @@ export function QuillManuscriptStudio({
           <button
             type="button"
             onClick={handleCreateBlank}
-            className="btn-ghost-glass inline-flex min-h-10 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
           >
             <Plus className="h-3.5 w-3.5" />
             Novo
@@ -144,7 +144,7 @@ export function QuillManuscriptStudio({
           <button
             type="button"
             onClick={() => setPaperMode((p) => (p === "dark" ? "paper" : "dark"))}
-            className="btn-ghost-glass inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
           >
             {paperMode === "paper" ? "Folha Clara" : "Folha Noturna"}
           </button>
@@ -154,9 +154,9 @@ export function QuillManuscriptStudio({
               type="button"
               onClick={() => setMode("read")}
               className={cn(
-                "inline-flex min-h-9 items-center gap-1 rounded px-2.5 text-xs font-semibold",
+                "inline-flex min-h-11 items-center gap-1 rounded px-2.5 text-xs font-semibold",
                 mode === "read"
-                  ? "bg-[var(--vvd-accent)] text-[var(--accent-foreground)]"
+                  ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
                   : "text-[var(--text-muted)]"
               )}
             >
@@ -167,9 +167,9 @@ export function QuillManuscriptStudio({
               type="button"
               onClick={() => setMode("write")}
               className={cn(
-                "inline-flex min-h-9 items-center gap-1 rounded px-2.5 text-xs font-semibold",
+                "inline-flex min-h-11 items-center gap-1 rounded px-2.5 text-xs font-semibold",
                 mode === "write"
-                  ? "bg-[var(--vvd-accent)] text-[var(--accent-foreground)]"
+                  ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
                   : "text-[var(--text-muted)]"
               )}
             >
@@ -183,7 +183,7 @@ export function QuillManuscriptStudio({
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="btn-accent inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "Salvando..." : "Salvar"}
@@ -193,9 +193,9 @@ export function QuillManuscriptStudio({
       </div>
 
       {/* Área principal: Folha Quill + Mockup 3D & Métricas */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_250px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_250px]">
         <div
-          className="vvd-quill-sheet p-5 sm:p-7"
+          className="vvd-quill-sheet min-w-0 p-4 sm:p-7"
           data-paper-mode={paperMode}
         >
           {mode === "write" ? (
@@ -206,7 +206,7 @@ export function QuillManuscriptStudio({
                   onClick={() =>
                     insertSnippet("[audio: https://exemplo.com/trilha.mp3 | Trilha Ambiente]")
                   }
-                  className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded px-2.5 text-[11px] font-semibold"
+                  className="vvd-quill-field inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold"
                 >
                   <Music className="h-3.5 w-3.5" />+ Trilha
                 </button>
@@ -215,7 +215,7 @@ export function QuillManuscriptStudio({
                   onClick={() =>
                     insertSnippet("[sfx: /audio/efeito.mp3 | Efeito Sonoro]")
                   }
-                  className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded px-2.5 text-[11px] font-semibold"
+                  className="vvd-quill-field inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold"
                 >
                   <Volume2 className="h-3.5 w-3.5" />+ SFX
                 </button>
@@ -224,7 +224,7 @@ export function QuillManuscriptStudio({
                   onClick={() =>
                     insertSnippet("[3d: https://cdn.exemplo.com/artefato.glb | Artefato 3D]")
                   }
-                  className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded px-2.5 text-[11px] font-semibold"
+                  className="vvd-quill-field inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold"
                 >
                   <Box className="h-3.5 w-3.5" />+ Modelo 3D
                 </button>
@@ -235,7 +235,7 @@ export function QuillManuscriptStudio({
                 value={titleDraft}
                 onChange={(e) => setTitleDraft(e.target.value)}
                 placeholder="Título do manuscrito"
-                className="w-full rounded-[var(--radius-control)] border border-current/20 bg-black/15 px-3 py-2 font-display text-lg font-bold"
+                className="vvd-quill-field min-h-11 w-full rounded-[var(--radius-control)] px-3 py-2 font-display text-lg font-bold"
               />
 
               <textarea
@@ -243,11 +243,11 @@ export function QuillManuscriptStudio({
                 value={bodyDraft}
                 onChange={(e) => setBodyDraft(e.target.value)}
                 placeholder="Escreva em Markdown simples ou use [audio: ...], [sfx: ...] e [3d: ...]"
-                className="w-full rounded-[var(--radius-control)] border border-current/20 bg-black/15 p-3 text-sm leading-relaxed"
+                className="vvd-quill-field w-full rounded-[var(--radius-control)] p-3 text-base leading-relaxed sm:text-sm"
               />
             </div>
           ) : (
-            <article className="mx-auto max-w-2xl space-y-4">
+            <article className="rpg-prose mx-auto max-w-2xl space-y-4 [overflow-wrap:anywhere]">
               <header className="border-b border-current/15 pb-3">
                 <h2 className="font-display text-2xl font-bold">{titleDraft}</h2>
               </header>
@@ -272,13 +272,13 @@ export function QuillManuscriptStudio({
                         className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--vvd-accent)]/45 bg-[var(--vvd-accent-soft)] px-3 py-2.5 text-xs"
                       >
                         <span className="inline-flex items-center gap-2 font-semibold">
-                          <Music className="h-4 w-4 text-[var(--vvd-accent)]" />
+                          <Music className="h-4 w-4 shrink-0" />
                           {block.label}
                         </span>
                         <button
                           type="button"
                           onClick={() => void ambientEngine.playAmbient(block.url, block.label)}
-                          className="btn-accent inline-flex min-h-9 items-center gap-1 rounded px-3 text-[11px] font-semibold"
+                          className="btn-accent inline-flex min-h-11 items-center gap-1 rounded px-3 text-[11px] font-semibold"
                         >
                           <Play className="h-3 w-3" />
                           Tocar Trilha
@@ -290,7 +290,7 @@ export function QuillManuscriptStudio({
                     return (
                       <div
                         key={idx}
-                        className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-current/20 bg-black/10 px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-current/20 bg-black/10 px-3 py-2 text-xs"
                       >
                         <span className="inline-flex items-center gap-2 font-medium">
                           <Sparkles className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
@@ -299,7 +299,7 @@ export function QuillManuscriptStudio({
                         <button
                           type="button"
                           onClick={() => void ambientEngine.playSfx(block.url)}
-                          className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded px-2.5 text-[11px] font-semibold"
+                          className="vvd-quill-field inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold"
                         >
                           <Volume2 className="h-3 w-3" />
                           Disparar
