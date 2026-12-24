@@ -14,6 +14,7 @@ import { ConditionDuration } from "./ConditionDuration";
 import type { SceneRecord } from "@/lib/firebase/sceneJournal";
 import { nextDeadline, markDue } from "@/lib/systems/conditionTurns";
 import { getSystemMeta } from "@/lib/systems/catalog";
+import { TurnSeal } from "./TurnSeal";
 import { CombatRoster } from "./CombatRoster";
 import { InitiativeInspector } from "./InitiativeInspector";
 import {
@@ -21,7 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Swords,
+  Eye,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -170,15 +171,24 @@ export function InitiativeTracker({
   const [importing, setImporting] = useState(false);
   const [customInit, setCustomInit] = useState(10);
 
+  const sorted = (entries: InitiativeEntry[]) => [...entries].sort(system === "etmos" ? compareInitiative : (a,b) => b.initiative-a.initiative);
+  const current = state.entries[state.turnIndex];
+  const order = sorted(state.entries);
+  const position = order.findIndex(entry => entry.id === current?.id) + 1;
+  const wraps = position === order.length;
+  const next = current && order.length > 1 ? order[wraps ? 0 : position] : undefined;
+  const nextLabel = wraps ? `Rodada ${state.round + 1}` : "A seguir";
+  const cue = `${state.round}-${current?.id}`;
+
   // Compact read-only banner for Player Chronicle Home
   if (compact) {
     if (!state.active || state.entries.length === 0) return null;
-    const current = state.entries[state.turnIndex];
+
     return (
       <RpgPanel className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Swords className="h-4 w-4 text-[var(--accent-muted)]" />
+          <div className="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
+            <TurnSeal system={system} key={cue} />
             <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
               {state.sceneName || "Cena em Andamento"}
             </h3>
@@ -187,20 +197,22 @@ export function InitiativeTracker({
             </span>
           </div>
           {current ? (
-            <span className="text-xs text-[var(--text-secondary)]">
-              Turno atual: <strong className="text-[var(--text-primary)]">{current.name}</strong>
+            <span className="min-w-0 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]" aria-live="polite">
+              Em turno · <strong className="text-[var(--text-primary)]">{current.name}</strong>
+              {next && <span className="block">{nextLabel} · {next.name}</span>}
             </span>
           ) : null}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {state.entries.map((entry, idx) => {
-            const isTurn = idx === state.turnIndex;
+          {order.map(entry => {
+            const isTurn = entry.id === current?.id;
             const linkedChar = findLinkedCharacter(entry);
             return (
               <div
                 key={entry.id}
+                aria-current={isTurn ? "step" : undefined}
                 className={cn(
-                  "rounded-xl border px-3 py-1.5 text-xs",
+                  "min-w-0 break-words rounded-xl border px-3 py-1.5 text-xs",
                   isTurn
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
                     : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)]"
@@ -317,7 +329,6 @@ export function InitiativeTracker({
     });
   };
 
-  const sorted = (entries: InitiativeEntry[]) => [...entries].sort(system === "etmos" ? compareInitiative : (a,b) => b.initiative-a.initiative);
   const replaceEntries = (entries: InitiativeEntry[]) => {
     const ordered = sorted(entries);
     const current = state.entries[state.turnIndex]?.id;
@@ -352,28 +363,17 @@ export function InitiativeTracker({
     void persist({ ...state, entries });
   };
 
-  const current = state.entries[state.turnIndex];
-  const order = sorted(state.entries);
-  const next = order.length > 1 && order[(order.findIndex(entry => entry.id === current?.id) + 1) % order.length];
   const live = state.active && current;
   const field = system === "assimilacao";
   const endScene = () => setJournal({
     title: state.sceneName, round: state.round,
     names: state.entries.map(e => e.name), revision: state.updatedAt,
   });
-  return (
-    <section className="encounter" data-system={system} aria-label="Gerenciamento de combate">
-      {saving && <span role="status" className="sr-only">Salvando iniciativa…</span>}
-      <fieldset disabled={!scene} aria-busy={saving} className="contents">
-      {prep && field && <AssimSceneSetup source={prep.source} characters={characters} npcs={npcs}
-        close={() => setPrep(null)} save={next => saveInitiativeState(campaignId, next, prep.source)}/>}
-      {prep && !field && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
-        save={async entries=>{const source=prep.source;const previous=source.active?source.entries[source.turnIndex]?.id:undefined;
-          await saveInitiativeState(campaignId,{...source,entries,turnIndex:Math.max(0,entries.findIndex(e=>e.id===previous))},source);}}/>}
-      {journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)} />}
+  const sceneControls = (inspect: (id: string) => void) => (
+    <>
       <header className="encounter-scene">
         <div className="encounter-scene-line">
-          <span>{field ? (live ? "Ao vivo" : "Preparação") : getSystemMeta(system).shortName}</span>
+          {system !== "etmos" && <span className="scene-system"><TurnSeal key={cue} system={system} />{field ? (live ? "Ao vivo" : "Preparação") : getSystemMeta(system).shortName}</span>}
           <button className="btn-ghost-glass encounter-broadcast" type="button" disabled={field && (!current || saving)} aria-pressed={state.active}
             title="Alternar a visibilidade da iniciativa para os jogadores"
             onClick={() => void persist({ ...state, active: !state.active })}>
@@ -383,16 +383,23 @@ export function InitiativeTracker({
         </div>
         <h2>{field && !current ? "Preparar iniciativa" : state.sceneName || "Cena em andamento"}</h2>
         {(!field || current) && <div className="encounter-turn">
-          <div className="encounter-round"><small>Rodada</small><strong className="font-mono-num">{state.round}</strong></div>
+          <div className="encounter-round">{system === "etmos" && <TurnSeal key={cue} system={system} />}<small>Rodada</small><strong className="font-mono-num">{state.round}</strong></div>
           <div className="encounter-actor" aria-live="polite">
-            <small>{live ? "Em turno" : current ? "Iniciativa preparada" : "Ordem de iniciativa"}</small>
-            <strong>{current?.name || "Aguardando combatentes"}</strong>
-            {next && <span>A seguir · {next.name}</span>}
+            <small>{live ? "Em turno" : current ? "Iniciativa preparada" : "Ordem de iniciativa"}{current && ` · ${position} de ${order.length}`}</small>
+            {current ? <button type="button" className="actor-link" onClick={() => inspect(current.id)} aria-label={`Abrir turno de ${current.name}`}>
+              <strong>{current.name}</strong><Eye size={15} aria-hidden="true" />
+            </button> : <strong>Aguardando combatentes</strong>}
+            {next && <button type="button" className="actor-link actor-next" onClick={() => inspect(next.id)}>
+              {nextLabel} · {next.name}<ChevronRight size={14} aria-hidden="true"/>
+            </button>}
           </div>
           {current && <div className="encounter-step">
-            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" disabled={field && (!live || saving)} onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
+            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" disabled={(field && (!live || saving)) || (state.round <= 1 && position === 1)} onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
             <button type="button" className="btn-accent" disabled={field && (!live || saving)} onClick={() => stepTurn(1)}>Próximo turno <ChevronRight size={16}/></button>
           </div>}
+        </div>}
+        {current && <div className="turn-track" aria-hidden="true">
+          {order.map((entry, i) => <i key={entry.id} data-state={i + 1 === position ? "now" : i < position ? "past" : "future"} />)}
         </div>}
         {field && !current && <p>Escolha os Infectados, NPCs e perigos. Confira quem começa antes de mostrar a cena.</p>}
       </header>
@@ -474,18 +481,31 @@ export function InitiativeTracker({
         <button className="btn-ghost-glass" onClick={()=>toggleCondition(e.id,d.label)}>Encerrar condição</button>
         <button className="btn-ghost-glass" onClick={()=>void persist({...state,entries:state.entries.map(row=>row.id===e.id?{...row,deadlines:row.deadlines?.filter(x=>x.label!==d.label)}:row)})}>Manter sem prazo</button>
       </div>))}
-      {state.entries.length > 0 ? (
-        <div className="encounter-body">
-          <CombatRoster followTurn={field} etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector) => (
+    </>
+  );
+  return (
+    <section className="encounter" data-system={system} aria-label="Gerenciamento de combate">
+      {saving && <span role="status" className="sr-only">Salvando iniciativa…</span>}
+      <fieldset disabled={!scene} aria-busy={saving} className="contents">
+      {prep && field && <AssimSceneSetup source={prep.source} characters={characters} npcs={npcs}
+        close={() => setPrep(null)} save={next => saveInitiativeState(campaignId, next, prep.source)}/>}
+      {prep && !field && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
+        save={async entries=>{const source=prep.source;const previous=source.active?source.entries[source.turnIndex]?.id:undefined;
+          await saveInitiativeState(campaignId,{...source,entries,turnIndex:Math.max(0,entries.findIndex(e=>e.id===previous))},source);}}/>}
+      {journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)} />}
+      <CombatRoster followTurn etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector, inspect) => <>
+          {sceneControls(inspect)}
+          {order.length > 0 && <div className="encounter-body">
             <div className="encounter-columns">
               <section className="encounter-order"><h3>{system === "etmos" && <Stamp kind="raio" />}Ordem de iniciativa <span className="font-mono-num">{state.entries.length}</span></h3>{roster}</section>
               {inspector}
             </div>
-          )} rows={state.entries.map((entry, idx) => {
+          </div>}
+        </>} rows={order.map(entry => {
             const char = findLinkedCharacter(entry);
             const npc = entry.npcId ? npcsById.get(entry.npcId) : undefined;
             const name = system === "assimilacao" && npc?.visibilityState === "hidden" ? npc.name : entry.name;
-            return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
+            return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && entry.id === current?.id,
               portrait: char?.avatarUrl ?? npc?.avatarUrl,
               summary: <>
                 {system === "etmos" && <Stats entry={entry} char={char} />}
@@ -525,9 +545,7 @@ export function InitiativeTracker({
                     ...(e.deadlines??[]).filter(d=>d.label!==label), ...(anchor ? [nextDeadline(label,anchor,state.round,order.map(e=>e.id),current?.id??"")]:[])]})})}/>}
                 renderSheet={renderSheet} conditions={quickConditions} toggle={label => toggleCondition(id,label)}/>;
             }}
-          </CombatRoster>
-        </div>
-      ) : null}
+      </CombatRoster>
       </fieldset>
     </section>
   );

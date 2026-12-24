@@ -3,6 +3,7 @@ import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { SceneJournal } from "@/components/live/SceneJournal";
 import type { SceneRecord } from "@/lib/firebase/sceneJournal";
 import { ShieldWorkspace } from "./ShieldWorkspace";
+import { TurnSeal } from "@/components/live/TurnSeal";
 import { CombatRoster } from "@/components/live/CombatRoster";
 import { getOsotArt } from "@/lib/systems/beyondersAssets";
 import { createEmptyBeyondersEnemy } from "@/lib/systems/beyondersEnemy";
@@ -272,7 +273,7 @@ export default function BeyondersCombatArena({
       {session && (
         <div key={session.id} className="grid gap-4">
 
-          <CombatRoster renderPanels={(roster, inspector) => <ShieldWorkspace
+          <CombatRoster renderPanels={(roster, inspector, inspect) => <ShieldWorkspace
             toolbar={organize => <>
               <div className="shield-round">
                 <fieldset disabled={session.status !== "active" || busy} className="ws-turn-controls">
@@ -300,7 +301,7 @@ export default function BeyondersCombatArena({
                       </>
                     ) : (
                       <>
-                        <strong className="ws-turn-label">
+                        <strong className="ws-turn-label" aria-live="polite">
                           Rodada <span className="font-mono-num">{session.round}</span> ·{" "}
                           <span className="ws-turn-prefix">{session.activePhase === "beyonders" ? "Turno dos " : "Turno do "}</span>
                           {session.activePhase === "beyonders" ? "Beyonders" : "Narrador"}
@@ -396,9 +397,13 @@ export default function BeyondersCombatArena({
                 <strong>Revisar {d.label} · {c.name}</strong><div className="scene-actions">{["Encerrar condição","Manter sem prazo"].map((label,i)=><button key={label}
                   disabled={busy || session.status!=="active"} onClick={()=>run(()=>change(s=>({...s,combatants:s.combatants.map(row=>row.internalId===c.internalId?{...row,
                     conditions:i?row.conditions:row.conditions.filter(x=>x!==d.label),deadlines:(row.deadlines??[]).filter(x=>x.label!==d.label)}:row)})))}>{label}</button>)}</div></div>))}
-              {phaseActors.length > 0 && <div className="ws-phase-progress">
+              <div className="ws-phase-progress">
+                <TurnSeal system="beyonders" key={session.round + session.activePhase} />
+                {phaseActors.length === 0 ? (
+                  <span>{session.activePhase === "idle" ? "Escolha quem inicia o conflito." : "Sem participantes nesta fase."}</span>
+                ) : (
                 <div className="grid gap-1">
-                  <span>Agiram nesta fase <strong>{acted} / {phaseActors.length}</strong></span>
+                  <span role="status">{acted === phaseActors.length ? "Todos agiram" : "Agiram nesta fase"} <strong>{acted} / {phaseActors.length}</strong></span>
                   <div
                     role="progressbar"
                     aria-label="Agiram nesta fase"
@@ -413,7 +418,17 @@ export default function BeyondersCombatArena({
                     />
                   </div>
                 </div>
-              </div>}
+                )}
+              </div>
+              {acted < phaseActors.length && (
+                <div className="phase-pending" role="group" aria-label="Ainda podem agir">
+                  <span>Ainda podem agir</span>
+                  {phaseActors.filter(c => !c.actedThisPhase).map(c =>
+                    <button type="button" key={c.internalId} onClick={() => inspect(c.internalId)}
+                      aria-label={`Abrir inspetor de ${c.name}`}>{c.name}</button>
+                  )}
+                </div>
+              )}
               {roster}
             </>} inspector={inspector} echo={echoPanel} echoRequest={echoRequest}
             combatantCount={session.combatants.length}

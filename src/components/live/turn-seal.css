@@ -1,0 +1,25 @@
+.turn-seal {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  color: var(--scene-ink, var(--accent-muted));
+}
+.turn-seal[data-system=beyonders] { color: #edcc90; }
+@media (prefers-reduced-motion: no-preference) {
+  .turn-seal g { transform-origin: center; animation: turn-roll 310ms ease-out; }
+  .turn-seal[data-system=vtm_v5] g { animation-name: turn-drop; }
+  .turn-seal[data-system=vtm_v20] g { animation-name: turn-engrave; }
+  .turn-seal[data-system=ordem_paranormal] g { animation: turn-lock 260ms steps(5); }
+  .turn-seal[data-system=assimilacao] g { animation-name: turn-grow; transform-origin: 50% 90%; }
+  .turn-seal[data-system=etmos] g { animation: turn-strike 240ms steps(3); }
+  .turn-seal[data-system=beyonders] g { animation-name: turn-awaken; }
+  .turn-seal[data-system=beyonders] > path { transform-origin: center; animation: turn-roll 350ms ease-out; }
+}
+[data-fx=off] .turn-seal, [data-street=off] .turn-seal[data-system=etmos] { display: none; }
+@keyframes turn-roll { from { opacity: .35; transform: rotate(-60deg) scale(.8); } }
+@keyframes turn-drop { from { opacity: .2; transform: translateY(-18%); } 65% { transform: translateY(4%) scaleY(.92); } }
+@keyframes turn-engrave { from { opacity: .25; transform: scaleX(.3); } }
+@keyframes turn-lock { from { transform: rotate(55deg) scale(1.25); } 75% { transform: rotate(-5deg); } }
+@keyframes turn-grow { from { opacity: .3; transform: scale(.6) rotate(-9deg); } 70% { transform: scale(1.05); } }
+@keyframes turn-strike { from { transform: scale(1.3) rotate(-12deg); } 65% { transform: scale(.9) rotate(4deg); } }
+@keyframes turn-awaken { from { transform: scaleY(.08); } }
