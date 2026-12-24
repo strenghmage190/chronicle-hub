@@ -22,7 +22,7 @@
 }
 .compendium-emblem[data-size="lg"] { width: 4rem; height: 4rem; }
 .compendium-emblem .assim-glyph { width: 72%; height: 72%; color: inherit; }
-.codex-entry { display: flex; align-items: center; width: 100%; gap: .8rem; text-align: left; padding: .75rem; border-bottom: 1px solid var(--border); }
+.codex-entry { display: flex; align-items: center; width: 100%; gap: .8rem; text-align: left; padding: .75rem; border-bottom: 1px solid var(--border); content-visibility: auto; contain-intrinsic-size: auto 64px; }
 .codex-filter, .codex-actions button, .codex-tag {
   display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .6rem;
   border: 1px solid var(--border); border-radius: .35rem; font-size: .75rem;

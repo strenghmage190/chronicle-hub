@@ -2,7 +2,7 @@
 
 import { MutationCard } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
-import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
+import { Check, Dna, Plus, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
   type AssimilacaoMutationCatalogEntry,
