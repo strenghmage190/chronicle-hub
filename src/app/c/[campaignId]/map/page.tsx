@@ -1,3 +1,4 @@
+import "@/styles/leaflet-map.css";
 import { Suspense } from "react";
 import { CampaignMapView } from "@/components/map/CampaignMapView";
 
