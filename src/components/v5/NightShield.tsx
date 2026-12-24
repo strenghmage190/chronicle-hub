@@ -143,7 +143,8 @@ export default function NightShield({
   const { campaign, member } = useCampaign(),
     cid = campaign.id;
   const { scene, saving } = useInitiative(cid);
-  const active = npcs.filter((n) => scene?.entries.some((e) => e.npcId === n.id));
+  const activeNpcIds = new Set(scene?.entries.map(entry => entry.npcId));
+  const active = npcs.filter(npc => activeNpcIds.has(npc.id));
   const [tab, choose] = useState(0),
     [side, panel] = useState(0);
   const [supportOpen, setSupportOpen] = useState(false);

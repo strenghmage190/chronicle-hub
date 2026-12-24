@@ -26,7 +26,7 @@ import {
   Users,
 } from "lucide-react";
 import { useInitiative } from "./useInitiative";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge";
 import { RpgPanel } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -145,15 +145,21 @@ export function InitiativeTracker({
   const { pushToast } = useToast();
   const quickConditions = QUICK_CONDITIONS_BY_SYSTEM[system] ?? QUICK_CONDITIONS_BY_SYSTEM.generic;
 
+  const { charactersById, charactersByName } = useMemo(() => {
+    const charactersById = new Map<string, CharacterData>();
+    const charactersByName = new Map<string, CharacterData>();
+    for (const character of characters) {
+      const name = character.name.toLowerCase();
+      charactersById.set(character.id, character);
+      if (!charactersByName.has(name)) charactersByName.set(name, character);
+    }
+    return { charactersById, charactersByName };
+  }, [characters]);
+  const npcsById = useMemo(() => new Map(npcs.map(npc => [npc.id, npc])), [npcs]);
+
   const findLinkedCharacter = (entry: InitiativeEntry): CharacterData | undefined => {
-    if (entry.characterId) {
-      const byId = characters.find((c) => c.id === entry.characterId);
-      if (byId) return byId;
-    }
-    if (entry.kind === "pc") {
-      return characters.find((c) => c.name.toLowerCase() === entry.name.toLowerCase());
-    }
-    return undefined;
+    const byId = entry.characterId ? charactersById.get(entry.characterId) : undefined;
+    return byId ?? (entry.kind === "pc" ? charactersByName.get(entry.name.toLowerCase()) : undefined);
   };
   const {scene,saving,save:persist}=useInitiative(campaignId)
   const [draftName,setDraftName]=useState<string>()
@@ -477,7 +483,7 @@ export function InitiativeTracker({
             </div>
           )} rows={state.entries.map((entry, idx) => {
             const char = findLinkedCharacter(entry);
-            const npc = npcs.find((candidate) => candidate.id === entry.npcId);
+            const npc = entry.npcId ? npcsById.get(entry.npcId) : undefined;
             const name = system === "assimilacao" && npc?.visibilityState === "hidden" ? npc.name : entry.name;
             return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
               portrait: char?.avatarUrl ?? npc?.avatarUrl,
@@ -490,7 +496,7 @@ export function InitiativeTracker({
             remove={id => replaceEntries(state.entries.filter(e => e.id !== id))}>
             {id => {
               const entry = state.entries.find(e => e.id === id)!;
-              const npc = npcs.find((candidate) => candidate.id === entry.npcId);
+              const npc = entry.npcId ? npcsById.get(entry.npcId) : undefined;
               const inspected = system === "assimilacao" && npc?.visibilityState === "hidden" ? { ...entry, name: npc.name } : entry;
               const linked = findLinkedCharacter(entry);
               const reserves=entry.sceneResources;
