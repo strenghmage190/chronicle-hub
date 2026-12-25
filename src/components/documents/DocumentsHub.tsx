@@ -356,7 +356,7 @@ export function DocumentsHub({
       ) : (
         <>
       {/* Filters */}
-      <div className="surface-glass flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center">
+      <div className="surface-glass flex flex-col gap-3 rounded-[var(--radius-card)] p-3.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
@@ -405,11 +405,11 @@ export function DocumentsHub({
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="surface-glass h-64 animate-pulse rounded-2xl" />
+            <div key={i} className="surface-glass h-64 animate-pulse rounded-[var(--radius-card)]" />
           ))}
         </div>
       ) : filteredDocs.length === 0 ? (
-        <div className="surface-glass rounded-2xl p-10 text-center">
+        <div className="surface-glass rounded-[var(--radius-card)] p-10 text-center">
           <FolderArchive className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
           <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
             Nenhum documento descoberto ainda
@@ -434,7 +434,7 @@ export function DocumentsHub({
               <article
                 key={doc.id}
                 className={cn(
-                  "cv-card surface-glass-interactive group flex flex-col justify-between overflow-hidden rounded-2xl",
+                  "cv-card surface-glass-interactive group flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)]",
                   campaign.system === "ordem_paranormal" && "ordem-dossier-surface",
                   !doc.isVisible && "border-dashed border-amber-500/45 opacity-80"
                 )}

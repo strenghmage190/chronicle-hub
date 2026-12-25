@@ -73,7 +73,7 @@ export function InvestigationBoard() {
 
   return (
     <section
-      className="scene-tool scene-form investigation-board space-y-4 rounded-2xl border border-[var(--border)] bg-cover bg-center p-4"
+      className="scene-tool scene-form investigation-board space-y-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-cover bg-center p-4"
       style={{
         backgroundImage: `linear-gradient(rgba(17, 16, 18, 0.72), rgba(17, 16, 18, 0.86)), url(${ORDEM_SCENES.desk})`,
       }}
@@ -336,7 +336,7 @@ export function InvestigationBoard() {
               value={scene}
               onChange={(e) => setScene(e.target.value)}
               list="investigation-scenes"
-              className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5"
+              className="input-dark w-full rounded-[var(--radius-control)] px-2.5 py-1.5"
             />
           </label>
           <datalist id="investigation-scenes">
@@ -352,7 +352,7 @@ export function InvestigationBoard() {
               maxLength={160}
               name="title"
               defaultValue={edit?.title}
-              className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5"
+              className="input-dark w-full rounded-[var(--radius-control)] px-2.5 py-1.5"
             />
           </label>
 
@@ -362,7 +362,7 @@ export function InvestigationBoard() {
               name="object"
               maxLength={160}
               defaultValue={parseClueFormat(edit?.evidenceObject).cleanObject}
-              className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5"
+              className="input-dark w-full rounded-[var(--radius-control)] px-2.5 py-1.5"
             />
           </label>
 
@@ -372,7 +372,7 @@ export function InvestigationBoard() {
               name="summary"
               maxLength={10000}
               defaultValue={edit?.summary}
-              className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5"
+              className="input-dark w-full rounded-[var(--radius-control)] px-2.5 py-1.5"
             />
           </label>
 

@@ -150,7 +150,7 @@ export function SecretNotesView({
   onSave: () => void;
 }) {
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
+    <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Lock className="h-4 w-4 text-[var(--accent-muted)]" />

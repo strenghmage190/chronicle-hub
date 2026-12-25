@@ -115,7 +115,7 @@ export function AssimilationTugOfWarCard({
       data-det-low={detLow ? "true" : undefined}
       data-det-zero={detZero ? "true" : undefined}
       className={cn(
-        "assim-paper-surface rounded-2xl border border-[var(--border)] p-3 transition-shadow duration-500",
+        "assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-3 transition-shadow duration-500",
         detLow && "assim-det-low-card",
         detZero && "border-[var(--assim-moss)]/55",
         pulseBurst && "assim-pulse-burst",
