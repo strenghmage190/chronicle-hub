@@ -118,9 +118,9 @@ export function EcdiseBoardBridge() {
   if (!hasValidUrl) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <div className="space-y-4 rounded-2xl border border-[#2a2a2e] bg-[#161618]/90 p-6 sm:p-8">
+        <div className="space-y-4 rounded-[var(--radius-card)] border border-[#2a2a2e] bg-[#161618]/90 p-6 sm:p-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-800/50 bg-cyan-950/40">
+            <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-control)] border border-cyan-800/50 bg-cyan-950/40">
               <FileSearch className="h-6 w-6 text-cyan-400" />
             </div>
             <div>

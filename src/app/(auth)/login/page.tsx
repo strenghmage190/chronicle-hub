@@ -125,7 +125,7 @@ function LoginContent() {
 
         {!isConfigured ? <FirebaseSetupBanner /> : null}
 
-        <div className="rounded-2xl border border-white/10 bg-[#101016]/85 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-7">
+        <div className="rounded-[var(--radius-card)] border border-white/10 bg-[#101016]/85 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-7">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="email" className="block text-xs font-medium text-zinc-300">

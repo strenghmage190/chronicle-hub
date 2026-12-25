@@ -1114,7 +1114,21 @@
 
 @media (max-width: 480px) {
   .vvd-tab-bar > div { width: 100%; }
-  .vvd-tab-bar :is(.vvd-tab-item, a, button) {
+  .vvd-tab-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .vvd-tab-item {
+    min-height: 44px;
+    padding: 0.45rem 0.35rem;
+    font-size: 0.7rem;
+    flex-direction: column;
+    gap: 0.2rem;
+    text-align: center;
+    white-space: normal;
+  }
+  .vvd-tab-bar > div:last-child:not(.vvd-tab-list) :is(a, button) {
     flex: 1 1 auto;
     justify-content: center;
     white-space: normal;

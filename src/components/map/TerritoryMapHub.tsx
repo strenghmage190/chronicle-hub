@@ -3721,8 +3721,8 @@ export function TerritoryMapHub() {
         )}
 
         {/* Bottom-Left Custom Zoom Pill */}
-        <div className="map-zoom pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center map-floating-panel p-1 sm:flex md:bottom-5">
-          <div className="flex items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)]">
+        <div className="map-zoom pointer-events-auto absolute bottom-36 left-2 z-[500] flex items-center map-floating-panel p-1 sm:bottom-20 sm:left-3 md:bottom-5">
+          <div className="hidden items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)] sm:flex">
             <span className="font-mono-num">
               {Math.round(currentViewport?.zoom ?? config.zoom)}z
             </span>
@@ -3748,12 +3748,12 @@ export function TerritoryMapHub() {
                     })()}
             </span>
           </div>
-          <div className="flex items-center border-l border-[var(--border)] pl-1">
+          <div className="flex items-center sm:border-l sm:border-[var(--border)] sm:pl-1">
             <button
               type="button"
               onClick={() => setZoomCommand({ delta: -1, seq: Date.now() })}
               aria-label="Diminuir zoom"
-              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+              className="grid h-11 w-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white sm:h-8 sm:w-8"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -3761,7 +3761,7 @@ export function TerritoryMapHub() {
               type="button"
               onClick={() => setZoomCommand({ delta: 1, seq: Date.now() })}
               aria-label="Aumentar zoom"
-              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+              className="grid h-11 w-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white sm:h-8 sm:w-8"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -3777,7 +3777,7 @@ export function TerritoryMapHub() {
               }
               aria-label="Centralizar mapa"
               title="Centralizar mapa"
-              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+              className="grid h-11 w-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white sm:h-8 sm:w-8"
             >
               <Crosshair className="h-3.5 w-3.5" />
             </button>

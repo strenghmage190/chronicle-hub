@@ -802,12 +802,12 @@ export function DiaryHub({
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]"
+              className="h-44 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]"
             />
           ))}
         </div>
       ) : combinedTimeline.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
+        <div className="rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
           <BookOpen className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" />
           <p className="font-display text-lg text-[var(--text-primary)]">
             Nenhum registro na Linha do Tempo ainda

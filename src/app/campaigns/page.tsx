@@ -612,12 +612,12 @@ function CampaignsLobbyContent() {
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-72 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]"
+                  className="h-72 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]"
                 />
               ))}
             </div>
           ) : campaigns.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#101016] flex flex-col items-center px-6 py-14 text-center">
+            <div className="rounded-[var(--radius-card)] border border-white/10 bg-[#101016] flex flex-col items-center px-6 py-14 text-center">
               <BookOpenCheck className="mb-3 h-10 w-10 text-[#d4a359]" strokeWidth={1.5} />
               <p className="landing-heading text-2xl font-semibold text-white">Sua estante está vazia</p>
               <p className="mt-1 max-w-md text-sm text-zinc-400">
@@ -635,7 +635,7 @@ function CampaignsLobbyContent() {
               </div>
             </div>
           ) : visible.length === 0 ? (
-            <p className="rounded-2xl border border-white/10 bg-[#101016] px-6 py-10 text-center text-sm text-zinc-400">
+            <p className="rounded-[var(--radius-card)] border border-white/10 bg-[#101016] px-6 py-10 text-center text-sm text-zinc-400">
               Nenhuma crônica corresponde ao filtro. Ajuste os filtros ou limpe a busca.
             </p>
           ) : (
