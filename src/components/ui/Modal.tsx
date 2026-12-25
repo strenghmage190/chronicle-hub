@@ -47,11 +47,24 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if ((e.key !== "Escape" && e.key !== "Tab") || e.defaultPrevented || e.isComposing) return;
       const dialogs = document.querySelectorAll(
         '[role="dialog"][aria-modal="true"]',
       );
       if (dialogs[dialogs.length - 1] !== frame.current) return;
+      if (e.key === "Tab") {
+        const targets = Array.from(frame.current?.querySelectorAll<HTMLElement>(
+          'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]'
+        ) ?? []).filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length);
+        const first = targets[0], last = targets.at(-1);
+        if (!first || !last) return;
+        if (!frame.current?.contains(document.activeElement) ||
+            document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+        return;
+      }
       e.preventDefault();
       onClose();
     };
@@ -74,7 +87,7 @@ export function Modal({
     >
       <div
         className={cn(
-          "rpg-modal-frame flex max-h-[90vh] w-full flex-col overflow-hidden",
+          "rpg-modal-frame flex max-h-[90dvh] w-full flex-col overflow-hidden",
           maxWidthClass,
           frameClassName,
         )}
@@ -110,7 +123,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="rpg-modal-close h-11 w-11 shrink-0 sm:h-9 sm:w-9"
+            className="rpg-modal-close h-11 w-11 shrink-0"
             ref={closeButton}
             aria-label="Fechar janela"
           >

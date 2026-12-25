@@ -539,11 +539,12 @@ function CampaignsLobbyContent() {
               <Link
                 href={isHost ? `/c/${spotlight.id}/session` : `/c/${spotlight.id}`}
                 onClick={() => rememberCampaign(spotlight.id)}
+                data-action-signature=""
+                data-signature-system={spotlight.system ?? "vtm_v5"}
                 className={lobby.primary}
               >
                 {isHost ? <Shield size={16} /> : <Play size={15} fill="currentColor" />}
                 {isHost ? "Abrir escudo" : "Entrar na mesa"}
-                <Flourish />
               </Link>
               <Link href={`/c/${spotlight.id}/characters`} onClick={() => rememberCampaign(spotlight.id)}>
                 <ScrollText size={16} />

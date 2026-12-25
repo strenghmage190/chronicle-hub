@@ -55,3 +55,29 @@
 :is([data-fx="off"], [data-street="off"], [data-night-still]) :is(.btn-accent,.lotm-btn-gold,.landing-cta-primary,[data-action-signature])::after {
   animation: none;
 }
+
+/* Feedback local sem deslocar as colunas nem interferir nos gestos da ficha. */
+@layer base {
+  :where(button, [role="button"], a[href]) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: var(--accent-soft);
+  }
+  :where(button, [role="button"]):not(:disabled, [aria-disabled="true"]):active {
+    background-color: var(--accent-soft);
+  }
+  :where(input, textarea, select):focus-visible {
+    outline: 2px solid var(--accent-muted);
+    outline-offset: 2px;
+  }
+}
+.rpg-modal-frame { max-height: min(90dvh, calc(100dvh - env(safe-area-inset-bottom))); }
+.rpg-modal-head :where(h2, p) { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .rpg-modal-close, [data-shell-search] { min-height: 44px; }
+  .rpg-modal-close { min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn-accent, .btn-ghost-glass, .btn-danger, .lotm-btn-gold):active:not(:disabled) {
+    translate: none;
+  }
+}
