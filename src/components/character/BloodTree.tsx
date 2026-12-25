@@ -122,12 +122,12 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium, on
     <header className={styles.heading}>
       <h3>Árvore de Sangue</h3>
       {canEdit && onEdit && <button type="button" disabled={busy} onClick={onEdit}
-        aria-label="Editar disciplinas e poderes" className={styles.edit}>
+        aria-label="Editar disciplinas e poderes" className={`btn-ghost-glass ${styles.edit}`}>
         <Pencil size={14} aria-hidden="true" /> Editar
       </button>}
       <div>
-      <button type="button" onClick={onCompendium}><BookOpen size={15}/> Compêndio</button>
-      {canEdit && <button type="button" disabled={busy} aria-pressed={growth} onClick={()=>{
+      <button type="button" className="btn-ghost-glass" onClick={onCompendium}><BookOpen size={15}/> Compêndio</button>
+      {canEdit && <button type="button" className={growth ? "btn-ghost-glass" : "btn-accent"} disabled={busy} aria-pressed={growth} onClick={()=>{
         if (!growth) setExpanded(branch);
         setEvolving(!growth);select(undefined);setLearned("");setMessage("");
       }}>{growth ? "Voltar à ficha" : "Evoluir com XP"}</button>}

@@ -136,7 +136,7 @@ export function DomainPanel({ canBuy = () => true, haven, setHaven, purchases, s
         <div className={styles.chips}>{space && compatible(space,tool) && (!owned || placementTarget(owned,plan.id)!==space.name) &&
           <button className="btn-accent" type="button" disabled={!canBuy(tool,dots)} onClick={()=>install(tool,dots,space)}>Instalar aqui</button>}
           {owned && <><button type="button" className="btn-ghost-glass" onClick={()=>move(true)}>Mover</button>
-          <button type="button" className="btn-ghost-glass" onClick={()=>{setModule(tool,0);reset();}}>Remover</button></>}
+          <button type="button" className="btn-danger" onClick={()=>{setModule(tool,0);reset();}}>Remover</button></>}
           {(moving || space) && <button type="button" className="btn-ghost-glass" onClick={reset}>Limpar seleção</button>}</div>
       </fieldset>}
       {havenFamilies.map(group=>{

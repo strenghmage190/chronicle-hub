@@ -94,7 +94,7 @@ export function ShieldWorkspace({
         <label><input type="checkbox" checked={!collapsed} onChange={()=>collapsed?reopen():change({collapsed:true})}/> Eco da Névoa</label>
         <label><input type="checkbox" checked={prefs.objectives} onChange={e=>change({objectives:e.target.checked})}/> Objetivos de Conflito</label>
         <label><input type="checkbox" checked={prefs.library} onChange={e=>change({library:e.target.checked})}/> Biblioteca de Ameaças</label>
-        <button onClick={()=>set({...initial})}>Restaurar padrão</button>
+        <button type="button" className="btn-ghost-glass mt-1" onClick={()=>set({...initial})}>Restaurar padrão</button>
       </div></details>;
   const objectivesActive = prefs.objectives && showObjectives;
   const CollapseIcon = prefs.layout === "cris" ? PanelLeftClose : PanelRightClose;

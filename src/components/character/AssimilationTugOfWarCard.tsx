@@ -186,35 +186,39 @@ export function AssimilationTugOfWarCard({
               <div className="af-options af-row no-print">
                 {human ? (
                   <>
-                    <button
-                      disabled={!dp}
-                      onClick={() => run(() => set(dp - 1))}
-                      title="Ignorar uma penalidade nesta ação"
-                    >
-                      Perseverança −1
-                    </button>
-                    <button disabled={!dp} onClick={() => run(onEffort)}>
-                      Empenho −1
-                    </button>
-                    <button
-                      disabled={dp >= det}
-                      onClick={() => run(() => set(dp + 1))}
-                      title="Recuperar um ponto ao agir pelo Propósito"
-                    >
-                      Propósito +1
-                    </button>
-                    <button onClick={() => run(onClarity)}>Clareza de Propósito</button>
-                  </>
-                ) : (
-                  <>
-                    <button aria-pressed={wild} disabled={!wild && !ap && dp < 2} onClick={() => run(onInstinct)}>
-                      {wild ? "Sair do Instinto" : "Agir por Instinto"}
-                    </button>
-                    <button disabled={!assim} onClick={() => run(onRollAssimilationTest)}>
-                      Teste de Assimilação
-                    </button>
-                  </>
-                )}
+                      <button
+                        type="button"
+                        className="btn-ghost-glass"
+                        disabled={!dp}
+                        onClick={() => run(() => set(dp - 1))}
+                        title="Ignorar uma penalidade nesta ação"
+                      >
+                        Perseverança −1
+                      </button>
+                      <button type="button" className="btn-ghost-glass" disabled={!dp} onClick={() => run(onEffort)}>
+                        Empenho −1
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost-glass"
+                        disabled={dp >= det}
+                        onClick={() => run(() => set(dp + 1))}
+                        title="Recuperar um ponto ao agir pelo Propósito"
+                      >
+                        Propósito +1
+                      </button>
+                      <button type="button" className="btn-ghost-glass" onClick={() => run(onClarity)}>Clareza de Propósito</button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="btn-ghost-glass" aria-pressed={wild} disabled={!wild && !ap && dp < 2} onClick={() => run(onInstinct)}>
+                        {wild ? "Sair do Instinto" : "Agir por Instinto"}
+                      </button>
+                      <button type="button" className="btn-accent" disabled={!assim} onClick={() => run(onRollAssimilationTest)}>
+                        Teste de Assimilação
+                      </button>
+                    </>
+                  )}
               </div>
             )}
           </div>
@@ -222,9 +226,9 @@ export function AssimilationTugOfWarCard({
       })}
       {/* Gatilho Cinematográfico quando Determinação Atual zera */}
       {detZero && data.determinationLevel > 0 ? (
-        <div className="mt-2.5 rounded-xl border border-[#7fc2bd]/55 bg-[#0f1d14] p-2.5 text-[11px] text-[var(--text-primary)] space-y-2">
+        <div className="mt-2.5 rounded-xl border border-[var(--accent)]/60 bg-[var(--bg-surface-elevated)] p-2.5 text-[11px] text-[var(--text-primary)] space-y-2">
           <div className="flex items-start gap-1.5">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
             <span>
               <strong>Estado suscetível.</strong> Sem pontos de Determinação. A próxima perda reduz o nível e
               inicia um Teste de Assimilação.
@@ -234,9 +238,9 @@ export function AssimilationTugOfWarCard({
             <button
               type="button"
               onClick={handleAssimilateClick}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#7fc2bd]/70 bg-[#2c9cb0]/25 px-3 py-1.5 text-xs font-bold text-[#e6dfcc] shadow-[0_0_16px_rgba(132,204,22,0.22)] transition hover:bg-[#2c9cb0]/35"
+              className="btn-accent flex min-h-10 max-sm:min-h-11 w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold"
             >
-              <Sprout className="h-4 w-4 text-[#7fc2bd]" />
+              <Sprout className="h-4 w-4" />
               ASSIMILAR (-1 Teto Det. · +1 Assimilação)
             </button>
           ) : null}
@@ -253,7 +257,7 @@ export function AssimilationTugOfWarCard({
             <button
               type="button"
               onClick={onRevertLost}
-              className="rounded border border-rose-300/40 px-2 py-0.5 text-[10px] hover:bg-rose-900/60"
+              className="min-h-8 max-sm:min-h-11 rounded border border-rose-300/40 px-2 py-0.5 text-[10px] hover:bg-rose-900/60"
             >
               Reverter (Mestre)
             </button>

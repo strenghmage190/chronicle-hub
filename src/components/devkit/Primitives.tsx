@@ -58,13 +58,13 @@ export function Primitives() {
           <button
             key={v}
             aria-pressed={seal === v}
-            className={["btn-ghost-glass", "btn-accent", "lotm-btn-gold"][i]}
+            className={i === 2 ? "btn-accent" : "btn-ghost-glass"}
             onClick={() => setSeal(v)}
           >
             {["Ocultar", "Revelar parte", "Revelar"][i]}
           </button>
         ))}
-        <button className="btn-accent" disabled>
+        <button className="btn-ghost-glass" disabled>
           Indisponível
         </button>
         <button
@@ -78,7 +78,7 @@ export function Primitives() {
         </button>
       </div>
       <button
-        className="btn-accent justify-self-start rounded-md px-4 py-2"
+        className="btn-ghost-glass justify-self-start rounded-md px-4 py-2"
         onClick={(e) =>
           setModalHost(
             e.currentTarget.closest<HTMLElement>(".dk") ?? document.body,
