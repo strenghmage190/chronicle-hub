@@ -2,7 +2,7 @@
 @import "../../../packages/beyonders-sheet/components/characterCreation/steps/bloodline-gallery.css";
 @import "../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
 .dk {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg-base);
   color: var(--text-primary);
   font:
