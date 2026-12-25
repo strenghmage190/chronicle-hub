@@ -163,10 +163,20 @@ export async function createNpc(
   input: CreateNpcInput,
   enemy?: NpcEnemyStatblock,
   initiative = false,
+  secret?: { content: string; uid: string },
 ): Promise<string> {
   const db = requireFirebaseDb();
   const npcRef = doc(collection(db, "campaigns", campaignId, "npcs"));
-  const writeNpc = prepareNpcWrite(npcRef, campaignId, input, enemy);
+  const writePublicAndStats = prepareNpcWrite(npcRef, campaignId, input, enemy);
+  function writeNpc(writer: Parameters<typeof writePublicAndStats>[0]) {
+    writePublicAndStats(writer);
+    if (secret?.content.trim()) {
+      writer.set(doc(db, "campaigns", campaignId, "secrets", "npc_" + npcRef.id), {
+        entityType: "npc", entityId: npcRef.id, content: secret.content.trim(),
+        updatedBy: secret.uid, updatedAt: serverTimestamp(),
+      });
+    }
+  }
   if (initiative) {
     await runTransaction(db, async tx => {
       await appendEnemies(tx,campaignId,[enemyEntry(npcRef.id,input.visibilityState==="hidden" ? "Ameaça desconhecida" : input.name)]);

@@ -98,7 +98,10 @@ it.skipIf(!host).each(["generic", "beyonders", "assimilacao"] as const)(
         createNpc(campaign, input, { ...block, hpMax: 0 }, true),
       ).rejects.toMatchObject({ code: "permission-denied" });
       expect(await read(gm, "liveState", "initiative")).toBeUndefined();
-      const id = await createNpc(campaign, input, block, true);
+      const id = await createNpc(campaign, input, block, true, {uid:"gm",content:"pista privada"});
+      expect((await read(gm, "secrets", "npc_"+id))?.content).toBe("pista privada");
+      await expect(read(player,"secrets","npc_"+id)).rejects.toMatchObject({code:"permission-denied"});
+      expect(JSON.stringify(await read(player,"npcDetails",id))).not.toContain("pista privada");
       expect(
         (await read(player, "npcDetails", id))?.quickStats,
       ).toBeUndefined();

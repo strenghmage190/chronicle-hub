@@ -24,6 +24,7 @@ const NpcEnemyStatblockPanel = dynamic(() =>
   import("./NpcEnemyStatblockPanel").then(m => m.NpcEnemyStatblockPanel));
 const SecretNotesPanel = dynamic(() =>
   import("@/components/character/SecretNotesPanel").then(m => m.SecretNotesPanel));
+const NpcDraftDialog = dynamic(() => import("./NpcDraftDialog"), {ssr:false});
 const EnemyForgeWizard = dynamic(
   () => import("./EnemyForgeWizard").then((m) => m.EnemyForgeWizard),
   { ssr: false }
@@ -72,6 +73,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const selected=params?.get("selected") ?? null;
   const [editor,setEditor]=useState<{id:string; patch:Partial<Article>}|null>(()=>gm && selected && params?.get("edit")==="1" ? {id:selected,patch:{}} : null);
   const [busy,setBusy]=useState(false);
+  const [generating,setGenerating]=useState(false);
   const [forge,setForge]=useState<ForgeSeed | true | null>(null);
   const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate}|null>(null);
   const [screenShareMode, setScreenShareMode] = useState(false);
@@ -354,10 +356,12 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
             {system === "vtm_v5" ? "Visão da mesa" : screenShareMode ? "Modo Tela Compartilhada: ON" : "Ocultar Segredos"}
           </button>
         )}
+        {gm && !screenShareMode && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setGenerating(true);}}>Gerar NPC</button>}
         {gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}
         {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}
       </div>
     </header>
+    {gm && generating && <NpcDraftDialog close={()=>setGenerating(false)} saved={id=>{setGenerating(false);navigate(id)}}/>}
     {gm && forge && <EnemyForgeWizard seed={forge===true?undefined:forge} campaign={campaign.id} system={system} onClose={()=>setForge(null)} onSaved={id=>{setForge(null);if(kind==="npc"){navigate(id);}else router.push(base+"/npcs?selected="+id);}}/>}
     {gm && creation && <WorldCreateModal initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}
       world={world} onForge={seed=>{setCreation(null);setForge(seed);}} onClose={()=>setCreation(null)} onCreate={create}/>}
