@@ -217,3 +217,50 @@
   :root:not([data-fx=off]) .combat-conditions summary svg:last-child { transition: transform 160ms ease-out; }
 }
 @keyframes turn-arrival { from { transform: scaleX(.18); opacity: .4; } }
+
+.encounter-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.encounter-empty-enemy,
+.enemy-info-box {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-inline-start: 2px solid var(--scene-ink, var(--accent));
+  border-radius: var(--radius-control, 6px);
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  font-size: 0.82rem;
+}
+
+.encounter-empty-enemy strong,
+.enemy-info-box h4 {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--scene-ink, var(--accent-muted));
+}
+
+.encounter-empty-enemy p,
+.enemy-info-box p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.enemy-info-empty {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-control, 6px);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}

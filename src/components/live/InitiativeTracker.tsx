@@ -305,21 +305,21 @@ export function InitiativeTracker({
               type="button"
               onClick={() => void importPcs()}
               disabled={importing || saving}
-              className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
+              className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-medium"
             >
               <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Preparar iniciativa e importar PCs"}
             </button>
             <button
               type="button"
               onClick={importVisibleNpcs}
-              className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
+              className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-medium"
             >
               <Users className="h-3.5 w-3.5" /> Importar NPCs
             </button></>}
             <button
               type="button"
               onClick={sortEntries}
-              className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
+              className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-medium"
             >
               <ArrowDownWideNarrow className="h-3.5 w-3.5" /> Ordenar
             </button>
@@ -331,13 +331,13 @@ export function InitiativeTracker({
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
               aria-label="Nome do combatente ou perigo" placeholder="Nome do combatente ou perigo"
-              className="input-dark rounded-xl px-3 py-1.5 text-xs"
+              className="input-dark rounded-[var(--radius-control)] px-3 py-1.5 text-xs"
             />
             <input
               type="number"
               value={customInit}
               onChange={(e) => setCustomInit(Number(e.target.value) || 0)}
-              className="input-dark font-mono-num w-20 rounded-xl px-2.5 py-1.5 text-center text-xs"
+              className="input-dark font-mono-num w-20 rounded-[var(--radius-control)] px-2.5 py-1.5 text-center text-xs"
               aria-label="Valor de iniciativa"
               title="Valor de iniciativa"
             />
@@ -420,7 +420,7 @@ export function InitiativeTracker({
                     adjust={d=>void changeReserves((reserves??[]).map(item=>item.id===r.id?{...item,current:Math.max(0,Math.min(item.max,item.current+d))}:item))}/>)}
                   <details><summary>Adicionar reserva da cena</summary><form className="scene-form" onSubmit={ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);
                     const label=String(f.get("label")).trim(), max=Number(f.get("max"));if(label && max>0)void changeReserves([...(reserves??[]),{id:safeUuid(),label,current:max,max}]);}}>
-                    <label>Reserva<input name="label" required maxLength={64}/></label><label>Capacidade<input name="max" type="number" min={1} max={999} required defaultValue={10}/></label><button>Adicionar</button></form></details>
+                    <label>Reserva<input name="label" required maxLength={64}/></label><label>Capacidade<input name="max" type="number" min={1} max={999} required defaultValue={10}/></label><button type="submit" className="btn-accent">Adicionar</button></form></details>
                 </div>:undefined}
                 duration={<ConditionDuration labels={entry.conditions} deadlines={entry.deadlines} anchors={order.map(e=>({id:e.id,name:e.name}))}
                   change={(label,anchor)=>void persist({...state,entries:state.entries.map(e=>e.id!==id?e:{...e,deadlines:[

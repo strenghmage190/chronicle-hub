@@ -1,0 +1,380 @@
+/* Mini-ficha de inimigo, formulários da forja e inspetor de combate */
+.enemy-card {
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 8px);
+  background: linear-gradient(180deg, var(--bg-surface-elevated), var(--bg-surface));
+  padding: 0.9rem;
+  color: var(--text-primary);
+  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.75);
+}
+
+.enemy-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.enemy-card-head h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.enemy-card-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.enemy-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-badge, 4px);
+  background: var(--accent-soft);
+  color: var(--accent-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.enemy-secret-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-badge, 4px);
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.enemy-secret-toggle input {
+  accent-color: var(--accent);
+}
+
+.enemy-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+  gap: 0.4rem;
+}
+
+.enemy-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control, 6px);
+  background: color-mix(in srgb, var(--bg-base) 72%, transparent);
+  font-size: 0.75rem;
+  min-width: 0;
+}
+
+.enemy-stat-label {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.enemy-stat-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.enemy-track {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control, 6px);
+  background: color-mix(in srgb, var(--bg-base) 65%, transparent);
+}
+
+.enemy-track-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.enemy-track-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.enemy-track-label span {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-muted);
+}
+
+.enemy-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control, 6px);
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+.enemy-stepper button {
+  min-width: 34px;
+  min-height: 32px;
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.enemy-stepper button:first-child {
+  border-inline-start: 0;
+}
+
+.enemy-stepper button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.enemy-stepper button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.enemy-stepper button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.enemy-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.enemy-fact {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-inline-start: 2px solid var(--accent);
+  border-radius: var(--radius-control, 6px);
+  background: color-mix(in srgb, var(--bg-base) 58%, transparent);
+  min-width: 0;
+}
+
+.enemy-fact dt {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-muted);
+  margin-bottom: 0.15rem;
+}
+
+.enemy-fact dd {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.enemy-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.enemy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-badge, 4px);
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+.enemy-attacks {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.enemy-attack {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control, 6px);
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+}
+
+.enemy-attack-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.enemy-attack-head strong {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.enemy-attack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.enemy-attack small {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+/* Formulários do inimigo (Wiki e Escudo do Mestre) */
+.enemy-form label:has(> input:not([type="checkbox"], [type="radio"], [type="file"])),
+.enemy-form label:has(> select),
+.enemy-form label:has(> textarea) {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.enemy-form :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0.42rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control, 6px);
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.enemy-form select option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.enemy-form :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+/* Mini-ficha integrada ao Inspetor de Combate */
+.enemy-mini-sheet {
+  margin-top: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 8px);
+  background: color-mix(in srgb, var(--bg-base) 55%, transparent);
+  padding: 0.45rem 0.6rem;
+}
+
+.enemy-mini-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 36px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.enemy-mini-summary::-webkit-details-marker {
+  display: none;
+}
+
+.enemy-mini-summary-meta {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-muted);
+}
+
+.enemy-mini-sheet[open] > .enemy-mini-summary {
+  margin-bottom: 0.55rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.enemy-mini-sheet fieldset {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .enemy-stepper button,
+  .enemy-secret-toggle,
+  .enemy-mini-summary,
+  .enemy-form :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select) {
+    min-height: 44px;
+  }
+  .enemy-stepper button {
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enemy-stepper button,
+  .enemy-form :where(input, select, textarea) {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .enemy-stepper button,
+[data-fx="off"] .enemy-form :where(input, select, textarea) {
+  transition: none;
+}
