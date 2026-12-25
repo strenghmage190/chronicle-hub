@@ -370,7 +370,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         ],
       },
     ];
-  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel]);
+  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel, sysMeta.groupSheetLabel]);
 
   const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
   const [motionOff, setMotionOff] = useState(false);
@@ -951,7 +951,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {isStoryteller && tool==="preview" && <PlayerPerspective key={JSON.stringify([campaign.id,member.uid])} onClose={closeTool}/>}
       {tool==="history" && <HistoryDialog onClose={closeTool}/>}
       {isStoryteller && tvMounted && <TvManager key={JSON.stringify([campaign.id,member.uid])} campaignId={campaign.id} open={tool==="tv"} onClose={closeTool}/>}
-      {isCharacterSheetRoute && tool==="pocket" && <PocketDialog key={pathname} id={pathname.split("/").at(-1)!} close={closeTool} dice={handleOpenDice}/>}
+      {isCharacterSheetRoute && tool==="pocket" && <PocketDialog key={JSON.stringify([pathname, member.uid])} id={pathname.split("/").at(-1)!} close={closeTool} dice={handleOpenDice}/>}
       {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
       {searchOpen ? (
         <QuickSearchModal

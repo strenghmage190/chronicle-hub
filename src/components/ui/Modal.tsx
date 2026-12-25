@@ -54,7 +54,7 @@ export function Modal({
       if (dialogs[dialogs.length - 1] !== frame.current) return;
       if (e.key === "Tab") {
         const targets = Array.from(frame.current?.querySelectorAll<HTMLElement>(
-          'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]'
+          'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]'
         ) ?? []).filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length);
         const first = targets[0], last = targets.at(-1);
         if (!first || !last) return;

@@ -262,6 +262,15 @@ export function QuickSearchModal({
     return () => {
       active = false;
       for (const unsub of unsubs) unsub();
+      // Discard labels while this tab has no subscription to access changes.
+      setCharacters([]);
+      setNpcs([]);
+      setFactions([]);
+      setLocations([]);
+      setDocuments([]);
+      setSessions([]);
+      setFamilyTrees([]);
+      setHomebrewItems([]);
     };
   }, [needsEntities, campaign.id, isStoryteller, user, pushToast]);
 
@@ -552,18 +561,19 @@ export function QuickSearchModal({
   useEffect(() => {
     setSelectedIndex(0);
   }, [queryText, tab]);
+  const activeIndex = selectedIndex < items.length ? selectedIndex : 0;
   const results = useRef<HTMLDivElement>(null);
   function navigate(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || !items.length) return;
-    if (event.key === "Enter" && items[selectedIndex]) {
+    if (event.key === "Enter" && items[activeIndex]) {
       event.preventDefault();
-      choose(items[selectedIndex]);
+      choose(items[activeIndex]);
       return;
     }
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
     const index =
-      (selectedIndex + (event.key === "ArrowUp" ? -1 : 1) + items.length) %
+      (activeIndex + (event.key === "ArrowUp" ? -1 : 1) + items.length) %
       items.length;
     setSelectedIndex(index);
     results.current?.children[index]?.scrollIntoView({ block: "nearest" });
@@ -657,7 +667,7 @@ export function QuickSearchModal({
                   key={item.id}
                   className={cn(
                     "flex items-center",
-                    selectedIndex === index && "bg-[var(--accent-soft)]",
+                    activeIndex === index && "bg-[var(--accent-soft)]",
                   )}
                 >
                   <button
@@ -676,7 +686,7 @@ export function QuickSearchModal({
                   </button>
                   <button
                     type="button"
-                    className="grid size-11 place-items-center"
+                    className="grid size-11 shrink-0 place-items-center"
                     aria-label={"Favorito · " + item.label}
                     aria-pressed={pinned}
                     onClick={() =>
@@ -702,6 +712,9 @@ export function QuickSearchModal({
               </p>
             )}
           </div>
+          <span className="sr-only" role="status">
+            {items.length > 0 && `${activeIndex + 1} de ${items.length} · ${items[activeIndex].label}`}
+          </span>
           <p className="mt-3 text-xs">↑↓ navegar · Enter abrir · Esc fechar</p>
         </>
       )}

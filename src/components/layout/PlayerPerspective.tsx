@@ -34,6 +34,7 @@ export default function PlayerPerspective({
   const { campaign, member } = useCampaign();
   const [category, setCategory] = useState("npcs");
   const [player, setPlayer] = useState("");
+  const [focusId, setFocusId] = useState("");
   const [cursors, setCursors] = useState<string[]>([]);
   const [refresh, reload] = useState(0);
   const [result, setResult] = useState<{
@@ -54,6 +55,7 @@ export default function PlayerPerspective({
   const page = current?.page;
   useEffect(() => {
     let active = true;
+    setResult(undefined);
     async function fetchPage() {
       const app = getFirebaseApp();
       if (!app || getFirebaseAuth()?.currentUser?.uid !== member.uid)
@@ -92,14 +94,15 @@ export default function PlayerPerspective({
           : "Inspecione o acesso de cada registro ou escolha uma perspectiva."
       }
     >
-      <div className="flex flex-wrap gap-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid min-w-0 flex-1 gap-1 text-xs">
           Perspectiva
           <select
-            className="input-dark min-h-11"
+            className="input-dark min-h-11 min-w-0 w-full"
             disabled={!current}
             value={player}
             onChange={(e) => {
+              setFocusId("");
               setCursors([]);
               setPlayer(e.target.value);
             }}
@@ -118,9 +121,10 @@ export default function PlayerPerspective({
         <label className="grid min-w-0 flex-1 gap-1 text-xs">
           Seção
           <select
-            className="input-dark min-h-11"
+            className="input-dark min-h-11 min-w-0 w-full"
             value={category}
             onChange={(e) => {
+              setFocusId("");
               setCursors([]);
               setCategory(e.target.value);
             }}
@@ -133,7 +137,15 @@ export default function PlayerPerspective({
           </select>
         </label>
       </div>
-      <div className="my-4 divide-y divide-[var(--border)]" key={scope}>
+      {player && (
+        <button className={button + " mt-3"} onClick={() => setPlayer("")}>
+          Voltar à inspeção
+        </button>
+      )}
+      <div
+        className="my-4 divide-y divide-[var(--border)] [overflow-wrap:anywhere]"
+        key={scope}
+      >
         {!current ? (
           <p role="status">Consultando permissões…</p>
         ) : !page ? (
@@ -143,30 +155,43 @@ export default function PlayerPerspective({
         ) : !page.rows.length ? (
           <p>Nenhum registro visível nesta página.</p>
         ) : (
-          page.rows.map((row) => (
-            <details key={row.id}>
-              <summary className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-                <Eye size={16} aria-hidden />
-                {row.title}
+          [...page.rows]
+            .sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId))
+            .map((row) => (
+              <details key={row.id} open={row.id === focusId}>
+                <summary className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
+                  <Eye size={16} aria-hidden className="shrink-0" />
+                  <span className="min-w-0">{row.title}</span>
+                  {!player && (
+                    <span className="ml-auto shrink-0 text-xs">
+                      {row.audience.length} com acesso
+                    </span>
+                  )}
+                </summary>
                 {!player && (
-                  <span className="ml-auto text-xs">
-                    {row.audience.length} com acesso
-                  </span>
+                  <div className="mb-2 flex flex-wrap gap-2 text-sm">
+                    {row.audience.length === 0 && <p>Nenhum jogador</p>}
+                    {page.members
+                      .filter((m) => row.audience.includes(m.uid))
+                      .map((m) => (
+                        <button
+                          key={m.uid}
+                          className={button + " max-w-full whitespace-normal"}
+                          onClick={() => {
+                            setFocusId(row.id);
+                            setPlayer(m.uid);
+                          }}
+                        >
+                          Ver como {m.name}
+                        </button>
+                      ))}
+                  </div>
                 )}
-              </summary>
-              {!player && (
-                <p className="mb-2 text-sm text-[var(--accent-muted)]">
-                  {page.members
-                    .filter((m) => row.audience.includes(m.uid))
-                    .map((m) => m.name)
-                    .join(", ") || "Nenhum jogador"}
+                <p className="whitespace-pre-wrap break-words pb-3 text-sm">
+                  {row.body || "Sem detalhes adicionais."}
                 </p>
-              )}
-              <p className="whitespace-pre-wrap break-words pb-3 text-sm">
-                {row.body || "Sem detalhes adicionais."}
-              </p>
-            </details>
-          ))
+              </details>
+            ))
         )}
       </div>
       <div className="flex flex-wrap gap-2">
