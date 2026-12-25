@@ -430,8 +430,9 @@ export function subscribeSoundtrack(
   }
   return onSnapshot(
     doc(db, "campaigns", campaignId, "liveState", "soundtrack"),
+    { includeMetadataChanges: true },
     (snap) => {
-      if (!snap.exists()) {
+      if (!snap.exists() || snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
         onData(null);
         return;
       }
@@ -444,7 +445,10 @@ export function subscribeSoundtrack(
         updatedAt: d.updatedAt,
       });
     },
-    (err) => onError?.(err)
+    (err) => {
+      onData(null);
+      onError?.(err);
+    }
   );
 }
 

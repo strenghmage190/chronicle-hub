@@ -92,7 +92,7 @@ it.skipIf(!host)("separa preparação, projeção e decisão privada com confirm
   await expect(updateDoc(records.docs[0].ref,{day:0})).rejects.toMatchObject(denied);
   const lost = await saveScene(id,draft);
   await updateDoc(ref("scenePlans",lost),{revision:2,npcIds:["removed"],updatedAt:serverTimestamp()});
-  await expect(startScene(id,{...scene,id:lost,revision:2},gm.user.uid)).rejects.toThrow(/removido/);
+  await expect(startScene(id,{...scene,id:lost,revision:2},gm.user.uid,false,spotlight.get("updatedAt"))).rejects.toThrow(/removido/);
 
   db = player.connection;
   await expect(getDocFromServer(ref("sessions",sessions.docs[0].id))).rejects.toMatchObject(denied);

@@ -120,11 +120,21 @@ export function LiveWorldBar({
     if (!el) return;
     el.volume = muted ? 0 : volume;
     if (audioEnabled && soundtrack?.playing && soundtrack.url && !ytVideoId) {
-      void el.play().catch(() => {});
+      let current = true;
+      void el.play().catch(() => {
+        if (!current) return;
+        setAudioEnabled(false);
+        pushToast({
+          title: "A cena continua sem som",
+          description: "O navegador bloqueou o áudio ou a trilha está indisponível. Tente ativar novamente.",
+          variant: "error",
+        });
+      });
+      return () => { current = false; };
     } else {
       el.pause();
     }
-  }, [audioEnabled, muted, volume, soundtrack?.playing, soundtrack?.url, ytVideoId]);
+  }, [audioEnabled, muted, volume, soundtrack?.playing, soundtrack?.url, ytVideoId, pushToast]);
 
   const handleSendWhisper = async (e: FormEvent) => {
     e.preventDefault();
@@ -251,6 +261,7 @@ export function LiveWorldBar({
       {/* Audio / YouTube hidden playback after user gesture */}
       {!ytVideoId ? (
         <audio
+          key={soundtrack?.url}
           ref={audioRef}
           src={soundtrack?.url || undefined}
           loop

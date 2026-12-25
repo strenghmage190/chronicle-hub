@@ -107,6 +107,9 @@ const BeyondersMissions = dynamic(() => import("./BeyondersMissions").then(m => 
 const SystemRulesShield = dynamic(() => import("@/components/storyteller/SystemRulesShield").then(m => m.SystemRulesShield));
 const SceneProjectionDialog = dynamic(() => import("./SceneProjectionDialog").then(m => m.SceneProjectionDialog));
 const LiveTableControlsModal = dynamic(() => import("./LiveTableControlsModal").then(m => m.LiveTableControlsModal));
+import type { GeneratedScene } from "@/lib/systems/sceneGenerator";
+const ScenePlanner = dynamic(() => import("./ScenePlanner"));
+const DueScenes = dynamic(() => import("./DueScenes"));
 const QuickSceneGenerator = dynamic(() => import("./QuickSceneGenerator").then(m => m.QuickSceneGenerator));
 const PlayerWhispersPanel = dynamic(() => import("./PlayerWhispersPanel").then(m => m.PlayerWhispersPanel));
 const SecretNotesPanel = dynamic(() => import("@/components/character/SecretNotesPanel").then(m => m.SecretNotesPanel));
@@ -233,6 +236,7 @@ function SessionWorkspace() {
   // Bulk XP Modal
   const [xpModalOpen, setXpModalOpen] = useState(false);
   const sideRef = useRef<HTMLElement>(null);
+  const [planner, setPlanner] = useState<true | GeneratedScene | string | null>(null);
   const [sceneSpotlightOpen, setSceneSpotlightOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [xpAmount, setXpAmount] = useState(3);
@@ -667,6 +671,9 @@ function SessionWorkspace() {
               Projetar cenário
             </button>
           )}
+          <button onClick={() => setPlanner(true)}>
+            <ShieldSealIcon kind="scene" /> Preparar sessão
+          </button>
           <button onClick={() => setLiveControlsOpen(true)}>
             <Clock size={15} />
             {etmos ? "Relógio" : "Relógio & Som"}
@@ -727,7 +734,7 @@ function SessionWorkspace() {
           </div>
           <div hidden={sideTab !== "Gerador"}>
             <VisitedPanel active={sideTab === "Gerador"}>
-              <QuickSceneGenerator
+              <QuickSceneGenerator prepare={setPlanner}
                 campaignId={campaign.id}
                 system={campaignSystem}
                 userId={member.uid}
@@ -761,10 +768,11 @@ function SessionWorkspace() {
       masked={occult && grayFogMeeting}
     >
     <div {...(fieldDesk ? fieldInput : {})} data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
+      {!planner && <DueScenes onOpen={() => setPlanner(true)}/>}
       {campaignSystem==="vtm_v5"?<NightShield key={campaign.id} characters={characters} npcs={npcs} loading={loading}
         cards={renderVampire} actions={masterActions}
         unread={unreadWhispers} messages={<PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers}/>}
-        generator={<QuickSceneGenerator campaignId={campaign.id} system={campaignSystem} userId={member.uid}/>}
+        generator={<QuickSceneGenerator prepare={setPlanner} campaignId={campaign.id} system={campaignSystem} userId={member.uid}/>}
         combat={<InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs} renderSheet={renderCombatResources}/>}/>
       :fieldDesk ? <header className="field-shield">
         <div className="field-title" style={{backgroundImage: `linear-gradient(90deg,#09151bf2,#0b1a20a6),url(${JSON.stringify(backdrop)})`}}>
@@ -1395,6 +1403,7 @@ function SessionWorkspace() {
         </Modal>
       ) : null}
 
+      {planner && <ScenePlanner seed={planner === true ? undefined : planner} npcs={npcs} close={() => setPlanner(null)}/>}
       {sceneSpotlightOpen ? (
         <SceneProjectionDialog open={sceneSpotlightOpen} system={campaignSystem}
           onClose={() => setSceneSpotlightOpen(false)} onSelect={projectScene} />
@@ -1402,6 +1411,7 @@ function SessionWorkspace() {
 
       <VisitedPanel active={liveControlsOpen}>
         <LiveTableControlsModal
+          prepareTrack={url=>{setLiveControlsOpen(false);setPlanner(url);}}
           open={liveControlsOpen}
           onClose={() => setLiveControlsOpen(false)}
           campaignId={campaign.id}

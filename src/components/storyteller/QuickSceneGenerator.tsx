@@ -17,6 +17,7 @@ interface QuickSceneGeneratorProps {
   campaignId: string;
   system: CampaignSystem;
   userId: string;
+  prepare?: (scene: GeneratedScene) => void;
 }
 
 type CustomEventEntry = Omit<GeneratedScene, "id" | "weather">;
@@ -25,6 +26,7 @@ export function QuickSceneGenerator({
   campaignId,
   system,
   userId,
+  prepare,
 }: QuickSceneGeneratorProps) {
   const { pushToast } = useToast();
   const storageKey = `chronicle:custom-scenes:${campaignId}`;
@@ -254,6 +256,8 @@ export function QuickSceneGenerator({
               <Projector className="h-3.5 w-3.5 text-amber-300" />
               Projetar no Spotlight
             </button>
+            {prepare && <button className="btn-ghost-glass min-h-11 px-3" type="button"
+              onClick={()=>prepare(scene)}>Preparar em privado</button>}
           </div>
         </div>
       ) : null}

@@ -1,12 +1,12 @@
 import {
   collection, doc, getDocsFromServer, limit, onSnapshot, or, orderBy, query, runTransaction,
-  serverTimestamp, where, type Transaction,
+  serverTimestamp, Timestamp, where, type Transaction,
 } from "firebase/firestore";
 import { formatWorldDate, getAbsoluteDay, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 import type { Campaign } from "@/lib/v5/types";
-import type { EncounterTemplate } from "@/lib/systems/encounterTemplates";
+import { instantiateEncounter, type EncounterTemplate } from "@/lib/systems/encounterTemplates";
 import { requireFirebaseDb } from "./config";
-import { normalizeWorldClock, sanitizeSoundtrackUrl } from "./live";
+import { initiativeData, normalizeWorldClock, sanitizeSoundtrackUrl } from "./live";
 
 export type SceneDraft = {
   title: string;
@@ -164,10 +164,47 @@ async function today(tx: Transaction, cid: string, basis: SceneDraft["basis"]) {
   return { day, label: "Dia " + day };
 }
 
-export function startScene(cid: string, expected: ScenePlan, uid: string, silent = false) {
+async function checkPresentation(tx: Transaction, cid: string, expected: unknown) {
+  const snap = await tx.get(live(cid, "spotlight"));
+  const stamp = snap.data()?.updatedAt;
+  if (stamp instanceof Timestamp ? !(expected instanceof Timestamp && stamp.isEqual(expected)) : stamp !== expected)
+    throw new Error("A projeção mudou. Confira a cena em exibição.");
+}
+
+export function revealSceneClue(cid: string, expected: ScenePlan, uid: string, stamp: unknown) {
+  return runTransaction(requireFirebaseDb(), async tx => {
+    const {plan} = await requirePlan(tx, cid, expected);
+    await checkPresentation(tx, cid, stamp);
+    if (!plan.clue.trim()) throw new Error("Pista vazia.");
+    tx.set(live(cid, "spotlight"), {
+      kind:"document", title:"Pista", subtitle:"", body:plan.clue, imageUrl:null,
+      active:true, triggeredBy:uid, updatedAt:serverTimestamp(),
+    });
+  });
+}
+
+export function prepareSceneEncounter(cid: string, expected: ScenePlan, template: EncounterTemplate) {
+  const payload = initiativeData({
+    sceneName: template.name, entries: instantiateEncounter(template),
+    round:1, turnIndex:0, active:false,
+  });
+  return runTransaction(requireFirebaseDb(), async tx => {
+    const { plan } = await requirePlan(tx, cid, expected);
+    if (plan.encounterId !== template.id) throw new Error("Revise o encontro vinculado.");
+    await checkLinks(tx, cid, plan);
+    const ref = live(cid, "initiative");
+    const current = (await tx.get(ref)).data();
+    if (current?.active || current?.entries?.length)
+      throw new Error("Encerre a iniciativa atual antes de preparar o encontro.");
+    tx.set(ref, {...payload,updatedAt:serverTimestamp()});
+  });
+}
+
+export function startScene(cid: string, expected: ScenePlan, uid: string, silent = false, stamp?: unknown) {
   return runTransaction(requireFirebaseDb(), async tx => {
     const {ref, plan} = await requirePlan(tx, cid, expected);
     if (plan.status !== "draft") throw new Error("Cena já iniciada.");
+    await checkPresentation(tx, cid, stamp);
     await checkLinks(tx, cid, plan);
     const { day } = await today(tx, cid, plan.basis);
     const updatedAt = serverTimestamp();

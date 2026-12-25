@@ -5,8 +5,9 @@ import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import type { CampaignSystem } from "@/lib/systems/types";
 
-export function SceneProjectionDialog({ open, system, onClose, onSelect }: {
+export function SceneProjectionDialog({ open, system, onClose, onSelect, title }: {
   open: boolean;
+  title?: string;
   system: CampaignSystem;
   onClose: () => void;
   onSelect: (src: string, title: string) => void;
@@ -16,7 +17,7 @@ export function SceneProjectionDialog({ open, system, onClose, onSelect }: {
       open={open}
       onClose={onClose}
       maxWidthClass={system === "beyonders" ? "max-w-lg shield-dialog" : undefined}
-      title="Projetar Cenário (Spotlight)"
+      title={title ?? "Projetar Cenário (Spotlight)"}
     >
       {system === "beyonders" ? (
         <BeyondersGallery onSelect={onSelect} />
@@ -26,7 +27,7 @@ export function SceneProjectionDialog({ open, system, onClose, onSelect }: {
       ) : (
         <>
           <p className="mb-3 text-xs text-[var(--text-secondary)]">
-            Selecione uma das 45 artes para exibir em tela cheia para toda a mesa.
+            Selecione a imagem do cenário.
           </p>
           <div className="grid max-h-[60vh] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
             {ASSIMILACAO_ART_GALLERY.filter((a) => a.category === "artes").map((asset) => (

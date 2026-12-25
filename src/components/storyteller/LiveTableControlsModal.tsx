@@ -59,6 +59,7 @@ const WEATHER_LABELS: Record<WorldClockWeather, string> = {
 interface LiveTableControlsModalProps {
   open: boolean;
   onClose: () => void;
+  prepareTrack?: (url: string) => void;
   campaignId: string;
   system: string;
 }
@@ -66,6 +67,7 @@ interface LiveTableControlsModalProps {
 export function LiveTableControlsModal({
   open,
   onClose,
+  prepareTrack,
   campaignId,
   system,
 }: LiveTableControlsModalProps) {
@@ -444,7 +446,7 @@ export function LiveTableControlsModal({
                   return (
                     <div
                       key={track.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-black/25 px-3 py-2"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-black/25 px-3 py-2"
                     >
                       <div className="min-w-0">
                         <span className="text-[10px] text-amber-300">{track.sceneTag}</span>
@@ -452,7 +454,9 @@ export function LiveTableControlsModal({
                           {track.title}
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {prepareTrack && <button type="button" className="btn-ghost-glass min-h-11 px-2"
+                          disabled={saving} onClick={()=>prepareTrack(track.url)}>Usar em cena</button>}
                         <button
                           type="button"
                           disabled={saving}
