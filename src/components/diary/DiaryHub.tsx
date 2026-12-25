@@ -587,7 +587,7 @@ export function DiaryHub({
 
   if (activeView === "moments") {
     return (
-      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6">
+      <div className="w-full space-y-5 px-4 py-4 pb-24 sm:px-6 lg:px-8">
         {navigation}
         <DiaryMoments campaignId={campaign.id} member={member} archived={campaign.archived} sessions={sessions} loading={loading} />
       </div>
@@ -595,12 +595,7 @@ export function DiaryHub({
   }
 
   return (
-    <div
-      className={cn(
-        "mx-auto space-y-4 px-4 py-5 pb-24 sm:px-6",
-        isImmersiveView ? "max-w-[1440px]" : "max-w-5xl space-y-6 py-6"
-      )}
-    >
+    <div className="w-full space-y-5 px-4 py-4 pb-24 sm:px-6 lg:px-8">
       {navigation}
       {events.length === eventLimit && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>}
       {!isImmersiveView ? (
@@ -619,7 +614,7 @@ export function DiaryHub({
                 <button
                   type="button"
                   onClick={() => setRecapOpen(true)}
-                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
+                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
                 >
                   <Play className="h-3.5 w-3.5 text-[var(--hub-accent,var(--accent))]" />
                   Recap da Última Sessão
@@ -630,7 +625,7 @@ export function DiaryHub({
                   <button
                     type="button"
                     onClick={() => openCreateEvent()}
-                    className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+                    className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3.5 text-xs font-medium"
                   >
                     <Clock className="h-4 w-4 text-amber-400" />
                     Novo Evento In-Game
@@ -638,7 +633,7 @@ export function DiaryHub({
                   <button
                     type="button"
                     onClick={openCreateSession}
-                    className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+                    className="btn-accent inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] px-4 text-xs font-semibold"
                   >
                     <Plus className="h-4 w-4" />
                     Nova Sessão
@@ -726,7 +721,7 @@ export function DiaryHub({
       {activeView === "timeline" ? (
         <>
           {/* Filters & Facets */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
+          <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
@@ -735,14 +730,14 @@ export function DiaryHub({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por #sessão, era, evento, resumo ou pista..."
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2 pr-3 pl-9 text-sm text-[var(--text-primary)]"
+              className="input-dark w-full rounded-[var(--radius-control)] py-2 pr-3 pl-9 text-sm"
             />
           </div>
 
           <select
             value={eraFilter}
             onChange={(e) => setEraFilter(e.target.value)}
-            className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            className="input-dark rounded-[var(--radius-control)] px-3 py-2 text-xs"
           >
             <option value="all">Todas as Eras / Capítulos</option>
             {allEras.map((era) => (

@@ -288,7 +288,7 @@ export function DocumentsHub({
     <div
       className={cn(
         "mx-auto space-y-5 px-4 py-5 pb-24 sm:px-6",
-        activeDocView === "quill" ? "max-w-[1440px]" : "max-w-6xl space-y-6 sm:py-7"
+        activeDocView === "quill" ? "w-full max-w-none lg:px-8" : "max-w-6xl space-y-6 sm:py-7"
       )}
     >
       {standaloneView ? null : (
