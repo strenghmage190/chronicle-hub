@@ -1,7 +1,8 @@
 "use client";
 
-import { Building2, MapPin, Plus, Terminal, Users } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, MapPin, Plus, Terminal, Users } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { WorldTemplate } from "./worldTemplates";
 import type { Kind, WorldData } from "./worldData";
 
@@ -81,6 +82,15 @@ export function WikiBentoHome({
             imageUrl: l.coverUrl || l.imageUrl,
           }));
 
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
+
+  useEffect(() => {
+    setSpotlightIndex(0);
+  }, [activeKind, featured.length]);
+
+  const safeSpotlightIndex = featured.length > 0 ? spotlightIndex % featured.length : 0;
+  const spotlightItem = featured[safeSpotlightIndex] ?? null;
+
   return (
     <div className="space-y-5">
       {/* Hero Summary */}
@@ -106,6 +116,70 @@ export function WikiBentoHome({
           Modo Terminal
         </button>
       </section>
+
+      {/* Featured Spotlight Carousel */}
+      {spotlightItem ? (
+        <section className="vvd-wiki-spotlight" aria-label="Destaque do acervo">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            {spotlightItem.imageUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={spotlightItem.imageUrl}
+                alt=""
+                loading="lazy"
+                className="h-24 w-full shrink-0 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] object-cover sm:h-28 sm:w-28"
+              />
+            ) : (
+              <div className="font-display flex h-24 w-24 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-2xl font-bold text-[var(--vvd-accent)] sm:h-28 sm:w-28">
+                {spotlightItem.name.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display truncate text-xl font-bold text-[var(--text-primary)]">
+                  {spotlightItem.name}
+                </h3>
+                {featured.length > 1 ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSpotlightIndex((prev) => (prev - 1 + featured.length) % featured.length)
+                      }
+                      aria-label="Destaque anterior"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden />
+                    </button>
+                    <span className="font-mono-num min-w-[2.5rem] text-center text-xs text-[var(--text-muted)]">
+                      {safeSpotlightIndex + 1}/{featured.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSpotlightIndex((prev) => (prev + 1) % featured.length)}
+                      aria-label="Próximo destaque"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
+                    >
+                      <ChevronRight className="h-4 w-4" aria-hidden />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
+              <p className="text-sm text-[var(--text-secondary)]">{spotlightItem.subtitle}</p>
+
+              <button
+                type="button"
+                onClick={() => onSelectArticle(spotlightItem.id)}
+                className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold"
+              >
+                Abrir verbete
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Bento 3 Pillars */}
       <section className="vvd-bento-grid" aria-label="Pilares da Wiki">

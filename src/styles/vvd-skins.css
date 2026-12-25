@@ -1285,3 +1285,282 @@
 [data-fx="off"] .vvd-tab-item {
   transition: none;
 }
+
+/* ==========================================================================
+   Fase 7 · Estúdio Quill 3-Pane, Dock Flutuante da Timeline & Rail da Wiki
+   ========================================================================== */
+
+/* Quill 3-Pane Collapsible Grid */
+.vvd-quill-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .vvd-quill-studio {
+    grid-template-columns: 15.5rem minmax(0, 1fr) 17.5rem;
+    transition: grid-template-columns 180ms ease;
+  }
+
+  .vvd-quill-studio[data-chapters-collapsed="true"] {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 17.5rem;
+  }
+
+  .vvd-quill-studio[data-inspector-collapsed="true"] {
+    grid-template-columns: 15.5rem minmax(0, 1fr) 3.25rem;
+  }
+
+  .vvd-quill-studio[data-chapters-collapsed="true"][data-inspector-collapsed="true"] {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 3.25rem;
+  }
+
+  .vvd-quill-studio[data-focus="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vvd-quill-studio[data-focus="true"] .vvd-quill-chapters,
+.vvd-quill-studio[data-focus="true"] .vvd-quill-inspector {
+  display: none;
+}
+
+.vvd-quill-chapters,
+.vvd-quill-inspector {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .vvd-quill-chapters,
+  .vvd-quill-inspector {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100dvh - 10rem);
+    overflow-y: auto;
+  }
+}
+
+.vvd-quill-chapter-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--vvd-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.vvd-quill-chapter-btn:hover {
+  background: color-mix(in srgb, var(--vvd-elevated) 75%, transparent);
+  color: var(--text-primary);
+}
+
+.vvd-quill-chapter-btn[data-active="true"] {
+  background: var(--vvd-accent-soft);
+  border-color: var(--vvd-accent);
+  color: var(--text-primary);
+}
+
+.vvd-quill-chapter-btn:focus-visible {
+  outline: 2px solid var(--vvd-accent);
+  outline-offset: -2px;
+}
+
+.vvd-quill-dock {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: var(--z-sticky, 20);
+  margin: 1rem auto 0;
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--vvd-shadow);
+  color: var(--text-primary);
+}
+
+.vvd-quill-mention-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.65rem;
+  min-height: 44px;
+  border-radius: var(--vvd-radius-sm);
+  border: 1px solid var(--vvd-border-subtle);
+  background: var(--vvd-bg);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.vvd-quill-mention-card:hover {
+  border-color: var(--vvd-accent);
+  background: var(--vvd-elevated);
+}
+
+.vvd-quill-mention-card:focus-visible {
+  outline: 2px solid var(--vvd-accent);
+  outline-offset: 1px;
+}
+
+/* Timeline Spatial Dot-Grid, Vertical Zoom Rail & Bottom Floating Dock */
+.vvd-timeline-grid {
+  background-color: var(--vvd-bg);
+  background-image: radial-gradient(var(--vvd-border-subtle) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.vvd-timeline-zoom-rail {
+  z-index: var(--z-sticky, 20);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: var(--vvd-radius-sm);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--vvd-shadow);
+}
+
+@media (min-width: 640px) {
+  .vvd-timeline-zoom-rail {
+    position: absolute;
+    top: 4.5rem;
+    right: 0.85rem;
+    flex-direction: column;
+  }
+}
+
+.vvd-timeline-dock {
+  z-index: var(--z-sticky, 20);
+  margin: 0.75rem auto;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: color-mix(in srgb, var(--vvd-surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--vvd-shadow);
+}
+
+.vvd-timeline-ruler {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-top: 0.45rem;
+  margin-bottom: 0.65rem;
+  border-top: 1px solid var(--vvd-border-subtle);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+.vvd-timeline-ruler-tick {
+  position: relative;
+  padding-top: 0.35rem;
+  white-space: nowrap;
+}
+
+.vvd-timeline-ruler-tick::before {
+  content: "";
+  position: absolute;
+  top: -0.45rem;
+  left: 0;
+  width: 1px;
+  height: 0.4rem;
+  background: var(--vvd-border-subtle);
+}
+
+/* Wiki Collapsible Split Rail & Spotlight Carousel */
+.vvd-split-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@container (min-width: 54rem) {
+  .vvd-split-grid {
+    grid-template-columns: minmax(14rem, 28%) minmax(0, 1fr);
+    transition: grid-template-columns 180ms ease;
+  }
+
+  .vvd-split-grid[data-collapsed="true"] {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+}
+
+.vvd-wiki-spotlight {
+  border-radius: var(--vvd-radius);
+  border: var(--vvd-border-width) solid var(--vvd-border);
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow);
+  padding: 1rem;
+}
+
+/* Etmos brutalist hard-offset overrides */
+[data-system="etmos"] .vvd-quill-chapters,
+[data-system="etmos"] .vvd-quill-inspector,
+[data-system="etmos"] .vvd-quill-dock,
+[data-system="etmos"] .vvd-timeline-zoom-rail,
+[data-system="etmos"] .vvd-timeline-dock,
+[data-system="etmos"] .vvd-wiki-spotlight {
+  border-color: #070709;
+  box-shadow: 4px 4px 0 #070709;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vvd-quill-studio,
+  .vvd-quill-chapter-btn,
+  .vvd-quill-mention-card,
+  .vvd-split-grid {
+    transition: none;
+  }
+}
+
+[data-fx="off"] .vvd-quill-studio,
+[data-fx="off"] .vvd-quill-chapter-btn,
+[data-fx="off"] .vvd-quill-mention-card,
+[data-fx="off"] .vvd-split-grid {
+  transition: none;
+}
+
+[data-fx="off"] .vvd-timeline-grid {
+  background-image: none;
+}
+
+[data-fx="off"] .vvd-quill-dock,
+[data-fx="off"] .vvd-timeline-zoom-rail,
+[data-fx="off"] .vvd-timeline-dock {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
