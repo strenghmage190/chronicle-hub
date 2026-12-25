@@ -249,7 +249,7 @@ export function PlayerMapToolbar({
                 type="button"
                 onClick={() => onChangeSketchWeight(w)}
                 className={cn(
-                  "font-mono-num rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition",
+                  "font-mono-num rounded-[var(--radius-control)] px-1.5 py-0.5 text-[10px] font-semibold transition",
                   sketchWeight === w
                     ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                     : "text-[var(--text-secondary)] hover:bg-white/5"
@@ -272,7 +272,7 @@ export function PlayerMapToolbar({
                 type="button"
                 onClick={() => onChangeSketchStyle(st.id)}
                 className={cn(
-                  "rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition",
+                  "rounded-[var(--radius-control)] px-1.5 py-0.5 text-[10px] font-semibold transition",
                   sketchStyle === st.id
                     ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                     : "text-[var(--text-secondary)] hover:bg-white/5"
@@ -287,7 +287,7 @@ export function PlayerMapToolbar({
             type="button"
             onClick={onUndoLastSketch}
             disabled={!canUndoSketch}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)] disabled:opacity-35"
+            className="inline-flex items-center gap-1 rounded-[var(--radius-control)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)] disabled:opacity-35"
             title="Desfazer meu último traço"
           >
             <Undo2 className="h-3 w-3" />
@@ -297,7 +297,7 @@ export function PlayerMapToolbar({
             type="button"
             onClick={onToggleSketches}
             className={cn(
-              "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition",
+              "inline-flex items-center gap-1 rounded-[var(--radius-control)] px-1.5 py-0.5 text-[10px] font-semibold transition",
               showSketches
                 ? "text-[var(--text-secondary)] hover:bg-white/5"
                 : "bg-amber-500/20 text-amber-200"
@@ -318,7 +318,7 @@ export function PlayerMapToolbar({
         )}
       >
         <div
-          className="flex shrink-0 items-center rounded-lg border border-[var(--border)] bg-black/40 p-0.5"
+          className="flex shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-black/40 p-0.5"
           role="tablist"
           aria-label="Modo de edição"
         >
