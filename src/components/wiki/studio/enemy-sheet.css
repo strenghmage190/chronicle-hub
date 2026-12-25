@@ -194,7 +194,6 @@
 .enemy-fact {
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
-  border-inline-start: 2px solid var(--accent);
   border-radius: var(--radius-control, 6px);
   background: color-mix(in srgb, var(--bg-base) 58%, transparent);
   min-width: 0;

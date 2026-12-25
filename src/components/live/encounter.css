@@ -231,7 +231,6 @@
   gap: 0.35rem;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--border);
-  border-inline-start: 2px solid var(--scene-ink, var(--accent));
   border-radius: var(--radius-control, 6px);
   background: color-mix(in srgb, var(--bg-base) 70%, transparent);
   font-size: 0.82rem;
