@@ -579,7 +579,7 @@ function CampaignsLobbyContent() {
               </div>
               <select
                 aria-label="Filtrar por sistema"
-                className="input-dark h-11 px-3 py-0 text-sm leading-normal"
+                className="input-dark min-h-11 px-3 py-2.5 text-sm"
                 value={systemFilter}
                 onChange={(e) => setSystemFilter(e.target.value)}
               >

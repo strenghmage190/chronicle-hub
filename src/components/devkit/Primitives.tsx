@@ -78,7 +78,7 @@ export function Primitives() {
         </button>
       </div>
       <button
-        className="btn-ghost-glass justify-self-start rounded-md px-4 py-2"
+        className="btn-ghost-glass min-h-10 max-sm:min-h-11 justify-self-start rounded-md px-4 py-2"
         onClick={(e) =>
           setModalHost(
             e.currentTarget.closest<HTMLElement>(".dk") ?? document.body,

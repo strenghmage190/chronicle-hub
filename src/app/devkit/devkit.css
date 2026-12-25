@@ -694,6 +694,10 @@
   }
   .dk-layout nav button {
     white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dk select {
+    min-height: 44px;
   }
   .dk-top {
     gap: 10px;

@@ -456,8 +456,8 @@
 
 .chronicle-map > .isolate { container: map-panel / inline-size; }
 @container map-panel (max-width: 48rem) {
-  .chronicle-map .map-zoom { bottom: 5rem; }
-  .chronicle-map .map-tool-options { bottom: 9rem; }
+  .chronicle-map .map-zoom { bottom: 9rem; }
+  .chronicle-map .map-tool-options { bottom: 13rem; }
   .chronicle-map .ns-map-bar .map-atlas-title { display: none; }
 }
 

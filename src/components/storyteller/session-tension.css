@@ -81,11 +81,11 @@
 .clock-controls button:enabled:hover,
 .clock-target button:hover { background: var(--border); }
 .session-dashboard[data-edition="assimilacao"] .session-tension {
-  --signal: #81d9d7;
+  --signal: var(--assim-moss, #77b279);
   --warning: #ff9985;
-  background: #0d1b20;
+  background: #121814;
   color: #eee9de;
-  border-color: #36545e;
+  border-color: #384738;
   padding: .75rem 1rem;
   border-radius: .25rem;
 }
@@ -116,13 +116,13 @@
   gap: .3rem;
   padding: 0 2px;
   font: 600 .75rem/1 monospace;
-  color: #afc4c9;
+  color: #b9c2b2;
 }
 .as-owls button::before {
   content: "";
   width: 100%;
   height: .65rem;
-  background: #30464d;
+  background: #2a362b;
   border-radius: 2px;
 }
 .as-owls button:nth-child(n+8) { --mark: var(--warning); }
@@ -130,7 +130,7 @@
 .as-owls button[aria-pressed="true"] span { color: var(--mark); }
 .as-owls button:enabled:hover::before { outline: 1px solid var(--mark); outline-offset: 1px; }
 .pressure-clocks {
-  border-top: 1px solid #36545e;
+  border-top: 1px solid #384738;
   padding-top: .625rem;
 }
 .clock-setup h3,
@@ -149,20 +149,20 @@
   padding-inline: .875rem;
   gap: .35rem;
   border-radius: .375rem;
-  color: #07181b;
+  color: #0d120e;
   background: var(--signal);
   font-size: .875rem;
   font-weight: 600;
 }
-.clock-create:enabled:hover { background: #bcf4ee; }
+.clock-create:enabled:hover { background: #95cc97; }
 .clock-target button { font: 600 .875rem monospace; border-radius: .375rem; }
-.clock-target button[aria-pressed="true"] { background: #205055; color: #b8ffff; box-shadow: inset 0 0 0 1px var(--signal); }
+.clock-target button[aria-pressed="true"] { background: #253827; color: #eae4d7; box-shadow: inset 0 0 0 1px var(--signal); }
 .clock-list { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit,minmax(min(100%, 20rem),1fr)); }
 .pressure-clock {
   display: grid;
   gap: .5rem;
-  background: #101e21;
-  border: 1px solid #36545e;
+  background: #101612;
+  border: 1px solid #384738;
   border-radius: .375rem;
   padding: .625rem;
   grid-template-columns: minmax(0, 1fr);
