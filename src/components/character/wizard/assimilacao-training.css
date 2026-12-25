@@ -194,7 +194,7 @@
     height: .65rem;
     border: 1px solid #aca789;
     transform: skewX(-14deg);
-    &[data-free="true"] { background: #7ad6db; border-color: #7ad6db; }
+    &[data-free="true"] { background: var(--assim-moss, #77b279); border-color: var(--assim-moss, #77b279); }
   }
 }
 .ritual-studio[data-edition="assimilacao"] .ak-row button:disabled:not([aria-pressed="true"]) {

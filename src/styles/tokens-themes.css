@@ -522,6 +522,10 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   }
 }
 
+[data-fx="off"] :is(.animate-hunger-pulse, .animate-damage-flash, .animate-xp-glow) {
+  animation: none;
+}
+
 [data-theme="etmos-mural"], [data-edition="etmos"] {
   --bg-base:#12151c;
   --bg-base-rgb:18,21,28;

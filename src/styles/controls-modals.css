@@ -466,6 +466,26 @@
   }
 }
 
+[data-fx="off"] :is(
+  .rpg-modal-backdrop,
+  .rpg-modal-frame,
+  .btn-accent::after,
+  .lotm-btn-gold::after
+) {
+  animation: none !important;
+}
+
+[data-fx="off"] :is(
+  .btn-accent,
+  .lotm-btn-gold,
+  .btn-ghost-glass,
+  .btn-danger,
+  .lotm-btn-danger,
+  .rpg-modal-close svg
+) {
+  transition: none !important;
+}
+
 /* Keep campaign navigation available until the full-screen wizard is ready. */
 [data-creating]:has([data-creation-scene]) > :is(aside, header, nav) {
   display: none;
