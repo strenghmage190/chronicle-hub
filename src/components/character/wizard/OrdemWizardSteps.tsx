@@ -625,73 +625,73 @@ export function OrdemWizardSteps({
   const credentialCard = (
     <div className="ordem-credential-badge rounded-md p-4">
       <div className="ordem-brass-clip mx-auto -mt-6 mb-2" aria-hidden="true" />
-      <div className="flex items-center justify-between border-b border-dashed border-[#141311]/30 pb-2">
+      <div className="flex items-center justify-between border-b border-dashed border-[var(--dossier-ink)]/30 pb-2">
         <div>
-          <p className="ordem-typewriter text-[10px] uppercase tracking-widest text-[#8f131b]">
+          <p className="ordem-typewriter text-[10px] uppercase tracking-widest text-[var(--dossier-crimson)]">
             Credencial do Agente
           </p>
-          <p className="ordem-typewriter text-sm font-bold text-[#141311]">
+          <p className="ordem-typewriter text-sm font-bold text-[var(--dossier-ink)]">
             {name.trim() || "Agente Não Identificado"}
           </p>
         </div>
-        <span className="ordem-typewriter rounded bg-[#141311] px-2 py-0.5 text-[10px] font-bold text-[#e3dac9]">
+        <span className="ordem-typewriter rounded bg-[var(--dossier-ink)] px-2 py-0.5 text-[10px] font-bold text-[var(--dossier-paper-light)]">
           {classe === "Sobrevivente" ? `EST. ${survivorStage}` : `${nex}%`}
         </span>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
-          <span className="ordem-typewriter block text-[10px] text-[#4b453b]">PV</span>
-          <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.pvMax}</strong>
+        <div className="rounded border border-[var(--dossier-ink)]/20 bg-[var(--dossier-paper)]/60 p-2">
+          <span className="ordem-typewriter block text-[10px] text-[var(--dossier-ink-muted)]">PV</span>
+          <strong className="font-mono-num text-sm text-[var(--dossier-ink)]">{derivedStats.pvMax}</strong>
         </div>
         {usePd ? (
-          <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
-            <span className="ordem-typewriter block text-[10px] text-[#8f131b]">PD</span>
-            <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.pdMax}</strong>
+          <div className="rounded border border-[var(--dossier-ink)]/20 bg-[var(--dossier-paper)]/60 p-2">
+            <span className="ordem-typewriter block text-[10px] text-[var(--dossier-crimson)]">PD</span>
+            <strong className="font-mono-num text-sm text-[var(--dossier-ink)]">{derivedStats.pdMax}</strong>
           </div>
         ) : (
           <>
-            <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
-              <span className="ordem-typewriter block text-[10px] text-[#4b453b]">SAN</span>
-              <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.sanMax}</strong>
+            <div className="rounded border border-[var(--dossier-ink)]/20 bg-[var(--dossier-paper)]/60 p-2">
+              <span className="ordem-typewriter block text-[10px] text-[var(--dossier-ink-muted)]">SAN</span>
+              <strong className="font-mono-num text-sm text-[var(--dossier-ink)]">{derivedStats.sanMax}</strong>
             </div>
-            <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
-              <span className="ordem-typewriter block text-[10px] text-[#4b453b]">PE</span>
-              <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.peMax}</strong>
+            <div className="rounded border border-[var(--dossier-ink)]/20 bg-[var(--dossier-paper)]/60 p-2">
+              <span className="ordem-typewriter block text-[10px] text-[var(--dossier-ink-muted)]">PE</span>
+              <strong className="font-mono-num text-sm text-[var(--dossier-ink)]">{derivedStats.peMax}</strong>
             </div>
           </>
         )}
-        <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
-          <span className="ordem-typewriter block text-[10px] text-[#4b453b]">Limite PE</span>
-          <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.peLimit}/turno</strong>
+        <div className="rounded border border-[var(--dossier-ink)]/20 bg-[var(--dossier-paper)]/60 p-2">
+          <span className="ordem-typewriter block text-[10px] text-[var(--dossier-ink-muted)]">Limite PE</span>
+          <strong className="font-mono-num text-sm text-[var(--dossier-ink)]">{derivedStats.peLimit}/turno</strong>
         </div>
-        <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
-          <span className="ordem-typewriter block text-[10px] text-[#4b453b]">Defesa</span>
-          <strong className="font-mono-num text-sm text-[#141311]">{10 + attributes.agi}</strong>
+        <div className="rounded border border-[var(--dossier-ink)]/20 bg-[var(--dossier-paper)]/60 p-2">
+          <span className="ordem-typewriter block text-[10px] text-[var(--dossier-ink-muted)]">Defesa</span>
+          <strong className="font-mono-num text-sm text-[var(--dossier-ink)]">{10 + attributes.agi}</strong>
         </div>
-        <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
-          <span className="ordem-typewriter block text-[10px] text-[#4b453b]">Carga</span>
-          <strong className="font-mono-num text-sm text-[#141311]">
+        <div className="rounded border border-[var(--dossier-ink)]/20 bg-[var(--dossier-paper)]/60 p-2">
+          <span className="ordem-typewriter block text-[10px] text-[var(--dossier-ink-muted)]">Carga</span>
+          <strong className="font-mono-num text-sm text-[var(--dossier-ink)]">
             {usedLoad}/{maxLoad}
           </strong>
         </div>
       </div>
 
-      <div className="mt-3 border-t border-dashed border-[#141311]/25 pt-2.5 text-[11px]">
-        <p className="ordem-typewriter text-[#4b453b]">
-          Origem: <strong className="text-[#141311]">{origem || "—"}</strong>
+      <div className="mt-3 border-t border-dashed border-[var(--dossier-ink)]/25 pt-2.5 text-[11px]">
+        <p className="ordem-typewriter text-[var(--dossier-ink-muted)]">
+          Origem: <strong className="text-[var(--dossier-ink)]">{origem || "—"}</strong>
         </p>
-        <p className="ordem-typewriter mt-0.5 text-[#4b453b]">
-          Classe: <strong className="text-[#141311]">{classe}{trilha ? ` · ${trilha}` : ""}</strong>
+        <p className="ordem-typewriter mt-0.5 text-[var(--dossier-ink-muted)]">
+          Classe: <strong className="text-[var(--dossier-ink)]">{classe}{trilha ? ` · ${trilha}` : ""}</strong>
         </p>
         {originSkills.length > 0 ? (
-          <p className="mt-1 text-[#4b453b]">
-            Perícias Origem: <strong className="text-[#141311]">{originSkills.join(", ")}</strong>
+          <p className="mt-1 text-[var(--dossier-ink-muted)]">
+            Perícias Origem: <strong className="text-[var(--dossier-ink)]">{originSkills.join(", ")}</strong>
           </p>
         ) : null}
       </div>
 
-      <ul className="mt-3 space-y-1 border-t border-dashed border-[#141311]/25 pt-2.5 text-[11px]">
+      <ul className="mt-3 space-y-1 border-t border-dashed border-[var(--dossier-ink)]/25 pt-2.5 text-[11px]">
         {DOSSIER_STEPS.map((st, idx) => {
           const hasErr = strict && (stepErrorsByIndex[idx]?.length ?? 0) > 0;
           const done = idx < stepIndex && !hasErr;
@@ -701,12 +701,12 @@ export function OrdemWizardSteps({
               <span
                 className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${
                   hasErr
-                    ? "bg-[#8f131b]/15 text-[#8f131b] ring-1 ring-[#8f131b]"
+                    ? "bg-[var(--dossier-crimson)]/15 text-[var(--dossier-crimson)] ring-1 ring-[var(--dossier-crimson)]"
                     : done
-                      ? "bg-[#141311] text-[#e3dac9]"
+                      ? "bg-[var(--dossier-ink)] text-[var(--dossier-paper-light)]"
                       : active
-                        ? "bg-[#8f131b] text-[#f8f3eb]"
-                        : "border border-[#141311]/35 text-[#4b453b]"
+                        ? "bg-[var(--dossier-crimson)] text-[var(--dossier-paper-bright)]"
+                        : "border border-[var(--dossier-ink)]/35 text-[var(--dossier-ink-muted)]"
                 }`}
               >
                 {hasErr ? "!" : done ? <Check className="h-2.5 w-2.5" /> : idx + 1}
@@ -717,10 +717,10 @@ export function OrdemWizardSteps({
                 onClick={() => goToStep(idx)}
                 className={`ordem-typewriter text-left disabled:cursor-not-allowed disabled:opacity-45 ${
                   active
-                    ? "font-bold text-[#8f131b]"
+                    ? "font-bold text-[var(--dossier-crimson)]"
                     : hasErr
-                      ? "font-semibold text-[#8f131b] hover:underline"
-                      : "text-[#4b453b] hover:text-[#141311]"
+                      ? "font-semibold text-[var(--dossier-crimson)] hover:underline"
+                      : "text-[var(--dossier-ink-muted)] hover:text-[var(--dossier-ink)]"
                 }`}
               >
                 {st.label}
@@ -747,7 +747,7 @@ export function OrdemWizardSteps({
           className="ordem-dossier-sheet flex min-h-0 flex-1 flex-col overflow-hidden rounded-md"
         >
           {/* Cabeçalho Oficial */}
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#141311]/25 bg-[#cfc3ad]/55 px-4 py-3 sm:px-6">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--dossier-ink)]/25 bg-[var(--dossier-paper-aged)]/55 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <img
                 src={ORDEM_BRAND_ASSETS.ordoLogo}
@@ -756,17 +756,17 @@ export function OrdemWizardSteps({
               />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="ordem-typewriter truncate text-xs font-bold tracking-[0.2em] text-[#141311]">
+                  <p className="ordem-typewriter truncate text-xs font-bold tracking-[0.2em] text-[var(--dossier-ink)]">
                     ORDO REALITAS
                   </p>
                   {nexTier === "high" ? (
-                    <span className="ordem-typewriter inline-flex items-center gap-1 rounded bg-[#8f131b] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#f8f3eb]">
+                    <span className="ordem-typewriter inline-flex items-center gap-1 rounded bg-[var(--dossier-crimson)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[var(--dossier-paper-bright)]">
                       <AlertTriangle className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       EXPOSIÇÃO ELEVADA
                     </span>
                   ) : null}
                 </div>
-                <p className="ordem-typewriter truncate text-[11px] text-[#8f131b]">
+                <p className="ordem-typewriter truncate text-[11px] text-[var(--dossier-crimson)]">
                   <span className="ordem-doc-glitch" data-nex-tier={nexTier}>
                     Documento oficial nº {protocolNumber}
                   </span>{" "}
@@ -788,7 +788,7 @@ export function OrdemWizardSteps({
                 type="button"
                 aria-label="Fechar Dossiê"
                 onClick={onClose}
-                className="flex h-10 w-10 items-center justify-center rounded border border-[#141311]/30 text-[#141311] hover:bg-[#141311]/10"
+                className="flex h-10 w-10 items-center justify-center rounded border border-[var(--dossier-ink)]/30 text-[var(--dossier-ink)] hover:bg-[var(--dossier-ink)]/10"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -798,7 +798,7 @@ export function OrdemWizardSteps({
           {/* Barra Horizontal de 6 Etapas */}
           <nav
             aria-label="Etapas do Dossiê"
-            className="flex gap-1 overflow-x-auto border-b border-dashed border-[#141311]/30 bg-[#ddd3c0]/80 px-4 py-2 sm:px-6"
+            className="flex gap-1 overflow-x-auto border-b border-dashed border-[var(--dossier-ink)]/30 bg-[var(--dossier-paper)]/80 px-4 py-2 sm:px-6"
           >
             {DOSSIER_STEPS.map((st, idx) => {
               const active = idx === stepIndex;
@@ -809,10 +809,10 @@ export function OrdemWizardSteps({
                   onClick={() => goToStep(idx)}
                   className={`ordem-typewriter shrink-0 whitespace-nowrap rounded px-3 py-1.5 text-xs font-bold transition ${
                     active
-                      ? "bg-[#8f131b] text-[#f8f3eb]"
+                      ? "bg-[var(--dossier-crimson)] text-[var(--dossier-paper-bright)]"
                       : idx < stepIndex
-                        ? "bg-[#141311]/12 text-[#141311]"
-                        : "text-[#4b453b] hover:bg-[#141311]/8"
+                        ? "bg-[var(--dossier-ink)]/12 text-[var(--dossier-ink)]"
+                        : "text-[var(--dossier-ink-muted)] hover:bg-[var(--dossier-ink)]/8"
                   }`}
                 >
                   {idx + 1}. {st.label}
@@ -939,9 +939,9 @@ export function OrdemWizardSteps({
                 {pendingItems.length > 0 ? (
                   <div
                     role="alert"
-                    className="rounded border border-[#8f131b]/45 bg-[#8f131b]/10 p-3 text-xs text-[#141311]"
+                    className="rounded border border-[var(--dossier-crimson)]/45 bg-[var(--dossier-crimson)]/10 p-3 text-xs text-[var(--dossier-ink)]"
                   >
-                    <div className="flex items-center gap-1.5 font-bold text-[#8f131b]">
+                    <div className="flex items-center gap-1.5 font-bold text-[var(--dossier-crimson)]">
                       <AlertTriangle className="h-4 w-4 shrink-0" />
                       <span>Pendências para autenticar o dossiê:</span>
                     </div>
@@ -949,13 +949,13 @@ export function OrdemWizardSteps({
                       {pendingItems.map((item, idx) => (
                         <li
                           key={idx}
-                          className="flex flex-wrap items-center justify-between gap-2 border-t border-[#8f131b]/15 pt-1.5"
+                          className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--dossier-crimson)]/15 pt-1.5"
                         >
                           <span>{item.text}</span>
                           <button
                             type="button"
                             onClick={() => goToStep(item.step)}
-                            className="ordem-typewriter shrink-0 rounded border border-[#8f131b]/40 bg-[#f8f3eb] px-2 py-0.5 text-[11px] font-bold text-[#8f131b] hover:bg-[#8f131b] hover:text-[#f8f3eb]"
+                            className="ordem-typewriter shrink-0 rounded border border-[var(--dossier-crimson)]/40 bg-[var(--dossier-paper-bright)] px-2 py-0.5 text-[11px] font-bold text-[var(--dossier-crimson)] hover:bg-[var(--dossier-crimson)] hover:text-[var(--dossier-paper-bright)]"
                           >
                             Corrigir ({idx === 0 && item.step === 0 ? "Etapa 1" : `Etapa ${item.step + 1}`})
                           </button>
@@ -963,7 +963,7 @@ export function OrdemWizardSteps({
                       ))}
                     </ul>
                     {isStoryteller ? (
-                      <p className="mt-2 text-[11px] text-[#4b453b]">
+                      <p className="mt-2 text-[11px] text-[var(--dossier-ink-muted)]">
                         Como Mestre, você também pode ativar o <strong>Modo Mestre</strong> abaixo para liberar o arquivamento com regras da casa.
                       </p>
                     ) : null}
@@ -976,7 +976,7 @@ export function OrdemWizardSteps({
 
           {/* Drawer Mobile de Credencial (sem sobrepor navegação) */}
           {mobileCredentialOpen ? (
-            <div className="border-t border-[#141311]/25 bg-[#cfc3ad] p-3 lg:hidden">
+            <div className="border-t border-[var(--dossier-ink)]/25 bg-[var(--dossier-paper-aged)] p-3 lg:hidden">
               {credentialCard}
             </div>
           ) : null}
@@ -985,12 +985,12 @@ export function OrdemWizardSteps({
           {currentStepErrors.length > 0 && stepIndex < DOSSIER_STEPS.length - 1 ? (
             <div
               role="status"
-              className="border-t border-[#8f131b]/30 bg-[#8f131b]/10 px-4 py-2 text-xs font-medium text-[#8f131b] sm:px-6"
+              className="border-t border-[var(--dossier-crimson)]/30 bg-[var(--dossier-crimson)]/10 px-4 py-2 text-xs font-medium text-[var(--dossier-crimson)] sm:px-6"
             >
               <strong>Pendência para avançar:</strong> {currentStepErrors[0]}
             </div>
           ) : null}
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#141311]/25 bg-[#cfc3ad]/75 px-4 py-3 sm:px-6">
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[var(--dossier-ink)]/25 bg-[var(--dossier-paper-aged)]/75 px-4 py-3 sm:px-6">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -1007,7 +1007,7 @@ export function OrdemWizardSteps({
                 onClick={() => setMobileCredentialOpen((v) => !v)}
                 className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold lg:hidden"
               >
-                <FileText className="h-3.5 w-3.5 text-[#8f131b]" />
+                <FileText className="h-3.5 w-3.5 text-[var(--dossier-crimson)]" />
                 {mobileCredentialOpen ? "Ocultar Credencial" : "Credencial"}
               </button>
             </div>
@@ -1030,7 +1030,7 @@ export function OrdemWizardSteps({
                   type="button"
                   disabled={currentStepErrors.length > 0}
                   onClick={() => goToStep(stepIndex + 1)}
-                  className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1 rounded bg-[#141311] px-4 py-1.5 text-xs font-bold text-[#e3dac9] hover:bg-[#8f131b] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1 rounded bg-[var(--dossier-ink)] px-4 py-1.5 text-xs font-bold text-[var(--dossier-paper-light)] hover:bg-[var(--dossier-crimson)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Próxima Etapa
                   <ChevronRight className="h-4 w-4" />
@@ -1040,7 +1040,7 @@ export function OrdemWizardSteps({
                   type="button"
                   disabled={submitting || !canProceed}
                   onClick={() => void handleSubmit(true)}
-                  className="ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded bg-[#8f131b] px-4 py-2 text-xs font-bold text-[#f8f3eb] shadow-md transition hover:bg-[#991b1b] disabled:opacity-45"
+                  className="ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded bg-[var(--dossier-crimson)] px-4 py-2 text-xs font-bold text-[var(--dossier-paper-bright)] shadow-md transition hover:bg-[var(--dossier-crimson-blood)] disabled:opacity-45"
                 >
                   <Sparkles className="h-4 w-4" />
                   {submitting ? "Arquivando..." : "Autenticar e Arquivar Dossiê"}

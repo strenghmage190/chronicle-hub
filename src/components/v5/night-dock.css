@@ -188,3 +188,10 @@
 @keyframes nd-eclipse { 45% { translate: -8px 0; } }
 @keyframes nd-bite { 50% { transform: scaleY(.62); } }
 @keyframes nd-read { from { transform: scaleX(.42); } }
+[data-fx="off"] .nd-bar *,
+[data-fx="off"] .nd-bar *::before,
+[data-fx="off"] .nd-bar *::after,
+[data-fx="off"] .nd-panel {
+  animation: none !important;
+  transition: none !important;
+}

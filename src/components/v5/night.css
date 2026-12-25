@@ -61,7 +61,7 @@
   & button {width:100%;background:white;}
 }
 .night-stop::backdrop {background:#070509eb;}
-[data-v5-secret] {border:1px dashed var(--v5-slate-bright)!important;padding:12px;}
+[data-v5-secret] {border:1px dashed var(--v5-slate-bright);padding:12px;}
 [data-v5-secret] :is(.roll-private,.bg-violet-950) {color:var(--v5-paper);background:#1a3c4a;text-transform:uppercase;}
 [data-night-empty],[data-night-loading] > div {border:var(--night-line);border-radius:0;background:var(--v5-night-surface);color:var(--v5-paper);}
 [data-night-loading] > div {animation:none; background:linear-gradient(#41313d,#41313d) 16px 24px / 45% 14px no-repeat,

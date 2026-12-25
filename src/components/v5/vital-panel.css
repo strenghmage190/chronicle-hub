@@ -189,3 +189,9 @@
   .vv-panel:has([role="status"]) .vv-row { padding-block: 3px; }
   .vv-row > [role="status"] { margin: 1px 0; }
 }
+[data-fx="off"] .vv-panel *,
+[data-fx="off"] .vv-panel *::before,
+[data-fx="off"] .vv-panel *::after {
+  animation: none !important;
+  transition: none !important;
+}

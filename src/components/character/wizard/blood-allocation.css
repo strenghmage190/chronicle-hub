@@ -183,3 +183,9 @@
 }
 .press-board[data-wave] .press-stamps b {animation:press-pop 260ms var(--spring)}
 @keyframes press-wave {from{transform:translateX(-100%) skewX(-18deg)}to{transform:translateX(100%) skewX(-18deg)}}
+[data-fx="off"] .press-board *,
+[data-fx="off"] .press-board *::before,
+[data-fx="off"] .press-board *::after {
+  animation: none !important;
+  transition: none !important;
+}

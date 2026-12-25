@@ -137,3 +137,8 @@
 .footer { flex: none; padding-bottom: env(safe-area-inset-bottom); background: var(--bg-surface); }
 @media (pointer: coarse), (max-width: 480px) { .search kbd { display: none; } }
 @media print { .panel[open] { display: none; } .panel::backdrop { background: transparent; } }
+:global([data-fx="off"]) .panel[open],
+:global([data-fx="off"]) .panel[open] .header button svg {
+  animation: none !important;
+  transition: none !important;
+}

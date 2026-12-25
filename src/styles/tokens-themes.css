@@ -34,6 +34,28 @@
   --blood-primary: #9b2c3b;
   --blood-bright: #e11d48;
   --occult-purple: #6d28d9;
+
+  /* V5 Vital & Humanity Trackers */
+  --v5-track-brass: #d4a962;
+  --v5-track-brass-deep: #b8863b;
+  --v5-track-brass-bright: #e2c283;
+  --v5-track-brass-soft: #f0d8a8;
+  --v5-track-brass-bg: #2a1f10;
+  --v5-track-brass-bg-hover: #3a2b14;
+  --v5-track-brass-fill: #2f2311;
+  --v5-track-stain: #96365e;
+  --v5-track-stain-light: #d97fa5;
+  --v5-track-stain-ink: #f5dce6;
+  --v5-track-stain-bg: #361124;
+  --v5-track-stain-bg-hover: #5c1d3a;
+  --v5-track-aggr: #b81d30;
+  --v5-track-aggr-light: #e88a96;
+  --v5-track-aggr-bright: #ef6375;
+  --v5-track-aggr-ink: #ffd4d6;
+  --v5-track-aggr-bg: #3a0b14;
+  --v5-track-aggr-bg-deep: #4a0c16;
+  --v5-track-aggr-bg-btn: #440c15;
+  --v5-track-aggr-bg-hover: #5e111d;
 }
 
 [data-theme="obsidian"],
