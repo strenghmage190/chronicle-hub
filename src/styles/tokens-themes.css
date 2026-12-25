@@ -401,69 +401,71 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 }
 
 
-.surface-glass {
-  background-color: rgba(11, 11, 15, 0.82);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 24px 48px -24px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
+@layer components {
+  .surface-glass {
+    background-color: rgba(11, 11, 15, 0.82);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      0 24px 48px -24px rgba(0, 0, 0, 0.78),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
 
-.surface-glass-interactive {
-  background-color: rgba(11, 11, 15, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 20px 40px -22px rgba(0, 0, 0, 0.76),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
-}
+  .surface-glass-interactive {
+    background-color: rgba(11, 11, 15, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      0 20px 40px -22px rgba(0, 0, 0, 0.76),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
 
-.surface-glass-interactive:hover {
-  border-color: var(--border-strong);
-  background-color: rgba(16, 16, 22, 0.92);
-  box-shadow:
-    0 24px 48px -20px rgba(0, 0, 0, 0.85),
-    0 0 0 1px var(--accent-soft),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
+  .surface-glass-interactive:hover {
+    border-color: var(--border-strong);
+    background-color: rgba(16, 16, 22, 0.92);
+    box-shadow:
+      0 24px 48px -20px rgba(0, 0, 0, 0.85),
+      0 0 0 1px var(--accent-soft),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
 
-.cv-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 220px;
-}
+  .cv-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
 
-.input-dark {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: rgba(6, 6, 9, 0.65);
-  color: var(--text-primary);
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
+  .input-dark {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: rgba(6, 6, 9, 0.65);
+    color: var(--text-primary);
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
 
-select.input-dark :is(option, optgroup) {
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-}
+  select.input-dark :is(option, optgroup) {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+  }
 
-.input-dark::placeholder {
-  color: var(--text-muted);
-}
+  .input-dark::placeholder {
+    color: var(--text-muted);
+  }
 
-.input-dark:focus {
-  border-color: var(--accent);
-  background-color: rgba(6, 6, 9, 0.82);
-}
+  .input-dark:focus {
+    border-color: var(--accent);
+    background-color: rgba(6, 6, 9, 0.82);
+  }
 
-.input-dark:focus-visible {
-  outline: 2px solid var(--text-primary);
-  outline-offset: 2px;
-}
+  .input-dark:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
 
-.app-canvas,
-.campaign-canvas,
-.gothic-backdrop {
-  background-color: var(--bg-base);
-  background-image: var(--bg-pattern);
+  .app-canvas,
+  .campaign-canvas,
+  .gothic-backdrop {
+    background-color: var(--bg-base);
+    background-image: var(--bg-pattern);
+  }
 }
 
 @keyframes hungerPulse {

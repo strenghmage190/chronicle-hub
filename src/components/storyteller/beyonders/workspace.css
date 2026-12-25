@@ -234,8 +234,8 @@
 .ws-inspector .arena-meter {
   grid-template-columns: minmax(28px, 2.25rem) minmax(28px, 2.25rem) minmax(0, 1fr) minmax(28px, 2.25rem) minmax(28px, 2.25rem);
   background-image:
-    linear-gradient(to right, var(--resource-color) var(--resource-fill), transparent 0),
-    linear-gradient(to right, color-mix(in srgb, var(--resource-color) 30%, var(--bg-surface)) var(--resource-fill), var(--bg-surface) 0);
+    linear-gradient(to right, var(--resource-color, var(--accent)) var(--resource-fill, 100%), transparent 0),
+    linear-gradient(to right, color-mix(in srgb, var(--resource-color, var(--accent)) 30%, var(--bg-surface)) var(--resource-fill, 100%), var(--bg-surface) 0);
   background-size: 100% 4px, 100% 100%;
   background-position: bottom, center;
   padding-bottom: 0;
