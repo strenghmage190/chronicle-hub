@@ -202,13 +202,13 @@
   --bg-surface: #121613;
   --bg-surface-elevated: #1a201b;
   --bg-sidebar: rgb(9 14 11 / 94%);
-  --accent: #70cbd3;
-  --accent-hover: #99dce1;
-  --accent-foreground: #111615;
-  --accent-muted: #a6dfe1;
-  --accent-soft: rgb(38 148 166 / 18%);
-  --border: rgb(156 187 184 / 14%);
-  --border-strong: rgb(156 187 184 / 32%);
+  --accent: #c47a44;
+  --accent-hover: #d88f58;
+  --accent-foreground: #12100d;
+  --accent-muted: #dfb074;
+  --accent-soft: rgb(196 122 68 / 20%);
+  --border: rgb(180 199 137 / 16%);
+  --border-strong: rgb(196 122 68 / 38%);
   --text-primary: #eae4d7;
   --text-secondary: #c4c7b4;
   --text-muted: #929c86;
@@ -217,7 +217,7 @@
   --radius-card: 4px 12px 6px 10px;
   --radius-control: 3px 8px 4px 6px;
   --radius-badge: 3px 8px 4px 6px;
-  --bg-pattern: radial-gradient(ellipse at 50% 22%, rgb(38 148 166 / 6%), transparent 60%);
+  --bg-pattern: radial-gradient(ellipse at 50% 22%, rgb(119 178 121 / 7%), transparent 60%);
 }
 
 [data-theme="assimilacao-overgrown"],
@@ -231,8 +231,8 @@
   --assim-bone: #d8d2c5;
   --assim-moss: #77b279;
   --assim-spore: #b4c789;
-  --assim-amber: #70cbd3;
-  --assim-rust: #c65959;
+  --assim-amber: #d49a52;
+  --assim-rust: #b86b3a;
   --assim-blood: #c65959;
   --assim-teal: #2896a6;
 }
@@ -645,13 +645,13 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 }
 
 [data-system="vampiro-v20"] {
-  --hub-bg: #0c080a;
-  --hub-surface: #181113;
-  --hub-border: rgba(212, 175, 55, 0.32);
-  --hub-accent: #9e1b32;
-  --hub-accent-2: #d4af37;
+  --hub-bg: #06130f;
+  --hub-surface: #0b2019;
+  --hub-border: rgba(201, 162, 77, 0.32);
+  --hub-accent: #b8913a;
+  --hub-accent-2: #d8b563;
   --hub-radius: 3px;
-  --hub-texture: radial-gradient(ellipse at 50% 10%, rgba(212, 175, 55, 0.09), transparent 68%);
+  --hub-texture: radial-gradient(ellipse at 50% 10%, rgba(201, 162, 77, 0.09), transparent 68%);
 }
 
 [data-system="tokyo-ghoul"] {

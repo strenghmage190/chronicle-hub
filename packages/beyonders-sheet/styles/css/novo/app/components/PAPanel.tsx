@@ -102,7 +102,7 @@ function BoonEconomySection({ characterData, onUpdateCharacter }: { characterDat
       {/* Confirm Pact Modal */}
       {showConfirm && (
         <Portal>
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
+          <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
             <div className="relative w-full max-w-sm bg-zinc-950 border border-purple-900/60 rounded-2xl p-5 text-zinc-100 shadow-[0_0_50px_rgba(168,85,247,0.25)] ring-1 ring-purple-500/20 overflow-hidden">
               <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-purple-900/10 blur-3xl pointer-events-none" />
               <div className="absolute -bottom-24 -right-24 w-48 h-48 rounded-full bg-purple-950/20 blur-3xl pointer-events-none" />
@@ -184,7 +184,7 @@ function BoonEconomySection({ characterData, onUpdateCharacter }: { characterDat
       {/* Success Modal */}
       {showSuccess && (
         <Portal>
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
+          <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
             <div className="relative w-full max-w-sm bg-zinc-950 border border-purple-900/60 rounded-2xl p-5 text-zinc-100 shadow-[0_0_50px_rgba(168,85,247,0.25)] ring-1 ring-purple-500/20 overflow-hidden">
               <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-purple-900/10 blur-3xl pointer-events-none" />
 
@@ -227,7 +227,7 @@ function BoonEconomySection({ characterData, onUpdateCharacter }: { characterDat
       {/* Error Modal */}
       {showError && (
         <Portal>
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
+          <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-[fadeIn_0.2s_ease-out]">
             <div className="relative w-full max-w-sm bg-zinc-950 border border-red-900/60 rounded-2xl p-5 text-zinc-100 shadow-[0_0_50px_rgba(239,68,68,0.25)] ring-1 ring-red-500/20 overflow-hidden">
               <div className="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-red-900/10 blur-3xl pointer-events-none" />
 

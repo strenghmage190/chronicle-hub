@@ -55,7 +55,7 @@ export function PathwayManager({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] bg-zinc-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[var(--z-modal)] bg-zinc-950/90 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div

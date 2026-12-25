@@ -2247,7 +2247,7 @@ export function TerritoryMapHub() {
           "isolate overflow-hidden bg-[var(--bg-base)]",
           isFullscreen
             ? "fixed inset-0 z-40 h-dvh w-screen"
-            : "relative z-0 h-full w-full"
+            : "relative isolate z-0 h-full w-full"
         )}
       >
         <div className="absolute inset-0 z-0">

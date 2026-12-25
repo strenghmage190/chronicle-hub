@@ -203,7 +203,7 @@ dialog.ns-presentation {
 }
 .ns-presentation::backdrop { background: #100c0d; }
 .ns-present-tools {
-  position: absolute; z-index: 1100; left: 50%; translate: -50%; top: 12px;
+  position: absolute; z-index: var(--z-popover); left: 50%; translate: -50%; top: 12px;
   display: flex; align-items: center; padding: 4px 8px; gap: 4px;
   background: #140e11ef; border: 1px solid #b99560; white-space: nowrap; font-size: 13px;
 }

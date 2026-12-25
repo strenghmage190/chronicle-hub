@@ -2295,7 +2295,7 @@ export function LeafletMapCanvas({
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-[#09090d]"
+      className="relative isolate h-full w-full overflow-hidden bg-[#09090d]"
       onPointerDown={(e) => {
         if (isSketchEraseMode && e.button === 0) {
           e.preventDefault();

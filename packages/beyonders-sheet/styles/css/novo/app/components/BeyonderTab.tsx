@@ -1503,7 +1503,7 @@ export const BeyonderTab = memo(function BeyonderTab({
             </div>
           ) : isAddingAspect === 'custom' ? (
             createPortal(
-              <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4 md:p-6 overflow-y-auto">
+              <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/90 p-4 md:p-6 overflow-y-auto">
                 <div className="relative w-full max-w-5xl bg-zinc-950 rounded-2xl border border-red-900/40 shadow-[0_0_50px_rgba(0,0,0,0.85)] max-h-[92vh] overflow-y-auto p-4 md:p-6">
                   <AbyssModularBuilder
                       sequence={effectiveSequence}
