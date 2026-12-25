@@ -367,7 +367,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                     true,
                   );
                 }}
-                className="min-w-0 max-w-full truncate bg-transparent font-medium text-[var(--text-primary)] focus:outline-none"
+                className="min-w-0 max-w-full truncate rounded bg-transparent font-medium text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               >
                 {members.map((m) => (
                   <option key={m.uid} value={m.uid} className="bg-zinc-900">

@@ -76,17 +76,17 @@ export function FinalCtaFooter() {
             <span className="landing-heading font-medium">Chronicle Hub</span>
           </div>
 
-          <div className="flex items-center gap-6">
-            <a href="#recursos" className="transition hover:text-slate-300">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="#recursos" className="inline-flex min-h-11 items-center px-2 transition hover:text-slate-300">
               Recursos
             </a>
-            <a href="#casos-de-uso" className="transition hover:text-slate-300">
+            <a href="#casos-de-uso" className="inline-flex min-h-11 items-center px-2 transition hover:text-slate-300">
               Sistemas
             </a>
-            <Link href="/login" className="transition hover:text-slate-300">
+            <Link href="/login" className="inline-flex min-h-11 items-center px-2 transition hover:text-slate-300">
               Entrar
             </Link>
-            <Link href="/register" className="transition hover:text-slate-300">
+            <Link href="/register" className="inline-flex min-h-11 items-center px-2 transition hover:text-slate-300">
               Criar conta
             </Link>
           </div>

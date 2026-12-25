@@ -3249,7 +3249,7 @@ export function TerritoryMapHub() {
                 </div>
               ) : (
                 <>
-                  <div className="relative mx-2.5 mt-1.5 flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-black/40 px-2.5 py-1.5">
+                  <div className="relative mx-2.5 mt-1.5 flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-black/40 px-2.5 py-1.5 focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)]">
                     <Search className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                     <input
                       type="text"
@@ -3264,7 +3264,7 @@ export function TerritoryMapHub() {
                       onClick={() => setFiltersOpen((v) => !v)}
                       aria-label="Abrir filtros"
                       className={cn(
-                        "grid h-6 w-6 place-items-center rounded-md transition",
+                        "grid h-11 w-11 place-items-center rounded-[var(--radius-control)] transition sm:h-7 sm:w-7",
                         filtersOpen || selectedCategories.length > 0
                           ? "bg-[var(--accent-soft)] text-[var(--text-primary)]"
                           : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -4658,7 +4658,7 @@ export function TerritoryMapHub() {
                           clearSelections();
                         }}
                         aria-label="Excluir pin"
-                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)]"
+                        className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)] sm:h-8 sm:w-8"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -4719,7 +4719,9 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                    aria-label="Fechar inspetor"
+                    title="Fechar"
+                    className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-white sm:h-8 sm:w-8"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -5057,7 +5059,8 @@ export function TerritoryMapHub() {
                           await deleteMapZone(campaign.id, selectedZone.id);
                           clearSelections();
                         }}
-                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)]"
+                        aria-label="Excluir zona"
+                        className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)] sm:h-8 sm:w-8"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -5108,7 +5111,9 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                    aria-label="Fechar inspetor"
+                    title="Fechar"
+                    className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-white sm:h-8 sm:w-8"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -5373,7 +5378,8 @@ export function TerritoryMapHub() {
                           await deleteMapRoute(campaign.id, selectedRoute.id);
                           clearSelections();
                         }}
-                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)]"
+                        aria-label="Excluir zona"
+                        className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)] sm:h-8 sm:w-8"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -5408,7 +5414,9 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                    aria-label="Fechar inspetor"
+                    title="Fechar"
+                    className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-white sm:h-8 sm:w-8"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

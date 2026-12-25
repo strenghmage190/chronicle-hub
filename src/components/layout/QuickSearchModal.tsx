@@ -426,7 +426,7 @@ export function QuickSearchModal({
       }}
     >
       <div className="w-full max-w-xl overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3">
+        <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[var(--accent)]">
           <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
           <input
             ref={inputRef}
@@ -439,7 +439,7 @@ export function QuickSearchModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
+            className="grid min-h-11 min-w-11 place-items-center rounded-[var(--radius-control)] p-1 text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)] sm:min-h-8 sm:min-w-8"
             aria-label="Fechar busca"
           >
             <X className="h-4 w-4" />

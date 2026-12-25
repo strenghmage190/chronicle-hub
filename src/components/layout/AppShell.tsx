@@ -384,7 +384,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
 
   const renderSidebarBody = (isMobileDrawer = false) => (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* Top: Campaign Switcher */}
       <div data-shell-masthead className="space-y-2.5 border-b border-[var(--border)] p-3.5">
         <div className="flex items-center justify-between gap-2">
@@ -430,7 +430,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
       {/* Collapsible Navigation Groups */}
       <nav
-        className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5"
+        className="chronicle-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3.5"
         data-shell-links
         aria-label="Navegação da campanha"
       >
@@ -518,7 +518,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       </nav>
 
       {/* Footer: Campaign Appearance (GM) + User Profile */}
-      <div className="space-y-2 border-t border-[var(--border)] p-3">
+      <div className="shrink-0 space-y-2 border-t border-[var(--border)] bg-[var(--bg-sidebar)] p-3">
         {isStoryteller ? (
           <button
             type="button"
@@ -739,7 +739,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             </button>
           </div>
         ) : (
-          <div className="relative flex h-full flex-col">
+          <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
             <button
               type="button"
               onClick={() => setSidebarCollapsed(true)}

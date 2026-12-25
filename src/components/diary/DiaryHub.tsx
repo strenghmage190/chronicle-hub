@@ -724,20 +724,20 @@ export function DiaryHub({
           <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
+            <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por #sessão, era, evento, resumo ou pista..."
-              className="input-dark w-full rounded-[var(--radius-control)] py-2 pr-3 pl-9 text-sm"
+              className="input-dark min-h-11 w-full rounded-[var(--radius-control)] py-2 pr-3 pl-9 text-sm"
             />
           </div>
 
           <select
             value={eraFilter}
             onChange={(e) => setEraFilter(e.target.value)}
-            className="input-dark rounded-[var(--radius-control)] px-3 py-2 text-xs"
+            className="input-dark min-h-11 rounded-[var(--radius-control)] px-3 py-2 text-xs"
           >
             <option value="all">Todas as Eras / Capítulos</option>
             {allEras.map((era) => (
@@ -763,7 +763,7 @@ export function DiaryHub({
                 type="button"
                 onClick={() => setKindFilter(k.id)}
                 className={cn(
-                  "rounded-lg border px-2.5 py-1 text-xs font-medium",
+                  "min-h-11 rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-medium sm:min-h-9",
                   kindFilter === k.id
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
                     : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
@@ -776,7 +776,7 @@ export function DiaryHub({
               type="button"
               onClick={() => setOnlyActiveQuests((v) => !v)}
               className={cn(
-                "rounded-lg border px-2.5 py-1 text-xs font-medium",
+                "min-h-11 rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-medium sm:min-h-9",
                 onlyActiveQuests
                   ? "border-amber-600 bg-amber-950/50 text-amber-200"
                   : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
@@ -789,7 +789,7 @@ export function DiaryHub({
           <button
             type="button"
             onClick={() => setSortNewestFirst((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1 text-xs text-[var(--text-secondary)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs text-[var(--text-secondary)] sm:min-h-9"
           >
             <ArrowDownUp className="h-3.5 w-3.5" />
             {sortNewestFirst ? "Mais recentes primeiro" : "Ordem cronológica"}
