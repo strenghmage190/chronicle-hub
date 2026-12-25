@@ -38,3 +38,16 @@ it("preserva alterações remotas e distingue zero de remoção", () => {
   expect(() => npcChanges(base, draft, { ...current, assimilationRatings: { armas: 2 } }))
     .toThrow("Este campo mudou");
 });
+
+it("aguarda o NPC correto antes de recuperar", async () => {
+  const queue = new NpcSaveQueue();
+  let finish!: () => void;
+  queue.enqueue("A",{preview:v => v,write:() => new Promise(resolve => { finish = resolve; }),onError:vi.fn()});
+  const done = vi.fn();
+  const waiting = queue.settled("A").then(done);
+  await queue.settled("B");
+  expect(done).not.toHaveBeenCalled();
+  finish();
+  await waiting;
+  expect(done).toHaveBeenCalledOnce();
+});

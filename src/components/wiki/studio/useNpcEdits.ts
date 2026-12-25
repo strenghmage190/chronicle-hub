@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { registerHistoryEditor } from "@/lib/firebase/pendingHistoryWrites";
+import { useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -16,6 +17,7 @@ export function useNpcEdits(campaign: string, npc: string, snapshot: Block | nul
   const uid = useAuth().user?.uid;
   const { pushToast } = useToast();
   const key = JSON.stringify([uid, campaign, npc]);
+  useEffect(() => registerHistoryEditor(campaign, () => saves.settled(key)), [campaign, key]);
   const pending = useSyncExternalStore(saves.subscribe, () => saves.pending(key), () => saves.empty);
   const block = pending.reduce<Block | null>((value, job) => job.preview(value), snapshot ?? null);
 

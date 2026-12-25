@@ -22,6 +22,17 @@ export class NpcSaveQueue {
     return this.queues.get(key) ?? this.empty;
   }
 
+  settled(key: string) {
+    return new Promise<void>(resolve => {
+      if (!this.pending(key).length) return resolve();
+      const stop = this.subscribe(() => {
+        if (this.pending(key).length) return;
+        stop();
+        resolve();
+      });
+    });
+  }
+
   private publish(key: string, jobs: readonly NpcSave[]) {
     if (jobs.length) this.queues.set(key, jobs);
     else this.queues.delete(key);

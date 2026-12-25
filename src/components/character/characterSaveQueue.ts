@@ -76,6 +76,18 @@ export function createPatchQueue<T extends object>(
 
   return {
     flush,
+    settled() {
+      return new Promise<void>((resolve, reject) => {
+        function check() {
+          if (state === "saving") return;
+          listeners.delete(check);
+          if (state === "error") reject(new Error("Não foi possível salvar a ficha."));
+          else resolve();
+        }
+        listeners.add(check);
+        check();
+      });
+    },
     discard() {
       generation++;
       pending = undefined;

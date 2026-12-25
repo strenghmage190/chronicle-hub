@@ -3,6 +3,7 @@ import { type Patch, createCharacterSaveQueue } from "./characterSaveQueue";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { updateCharacter } from "@/lib/firebase/characters";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
+import { registerHistoryEditor } from "@/lib/firebase/pendingHistoryWrites";
 import type { CharacterData } from "@/lib/v5/types";
 
 interface ToastPayload {
@@ -111,6 +112,11 @@ export function useCharacterWrites(
       flushPending();
     };
   }, [flushPending]);
+
+  useEffect(() => registerHistoryEditor(campaignId, async () => {
+    flushPending();
+    await queue.settled();
+  }), [campaignId, flushPending, queue]);
 
   const enqueue = useCallback(
     (patch: Patch, immediate = false) => {

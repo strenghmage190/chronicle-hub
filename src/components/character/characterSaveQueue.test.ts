@@ -100,3 +100,20 @@ it("não reenvia edições após o memorial ou revogação de acesso", async () 
   expect(write).toHaveBeenCalledOnce();
   expect(queue.getState()).toBe("idle");
 });
+
+it("aguarda a confirmação antes de recuperar e bloqueia rascunho com erro", async () => {
+  const saved = vi.fn();
+  let finish!: () => void;
+  const queue = createCharacterSaveQueue(() => new Promise<void>(resolve => { finish = resolve; }));
+  queue.add({ hunger: 0 });
+  void queue.flush();
+  const waiting = queue.settled().then(saved);
+  expect(saved).not.toHaveBeenCalled();
+  finish();
+  await waiting;
+  expect(saved).toHaveBeenCalledOnce();
+  const broken = createCharacterSaveQueue(async () => { throw new Error(); });
+  broken.add({ hunger: 0 });
+  await broken.flush();
+  await expect(broken.settled()).rejects.toThrow("salvar");
+});
