@@ -146,15 +146,32 @@ test(
     ]);
     assert.equal((await view("gm", "documents", "q")).rows[0].title, "Carta");
     assert.doesNotMatch(JSON.stringify(await view("gm", "npcs")), /proibido/);
-    await c
-      .collection("relations")
-      .doc("r")
-      .set({
-        label: "segredo",
-        sourceNodeId: "a",
-        targetNodeId: "b",
-        isVisible: true,
-      });
+    await c.collection("npcs").doc("n").update({ visibilityState: "revealed" });
+    const detail = c.collection("npcDetails").doc("n");
+    for (const legacy of [
+      { quickStats: "1d10" },
+      { systemProfile: { "VD ou NEX": "50" } },
+      { systemProfile: null },
+    ]) {
+      await detail.set({ publicBio: "proibido", ...legacy });
+      assert.doesNotMatch(JSON.stringify(await view("gm", "npcs")), /proibido/);
+      assert.doesNotMatch(
+        JSON.stringify(await view("gm", "npcs", "")),
+        /proibido/,
+      );
+    }
+    await detail.set({
+      publicBio: "Apresentação",
+      quickStats: "",
+      systemProfile: {},
+    });
+    assert.equal((await view("gm", "npcs")).rows[0].body, "Apresentação");
+    await c.collection("relations").doc("r").set({
+      label: "segredo",
+      sourceNodeId: "a",
+      targetNodeId: "b",
+      isVisible: true,
+    });
     const node = c.collection("relationNodes");
     await node
       .doc("a")

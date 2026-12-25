@@ -74,6 +74,34 @@ async function relationFilter(tx, ref, docs, base) {
     });
 }
 
+// Mirror the npcDetails read rule, including legacy records with combat data.
+async function publicDetails(tx, ref, docs) {
+  const refs = docs
+    .filter((d) => d.get("visibilityState") === "revealed")
+    .map((d) => ref.collection("npcDetails").doc(d.id));
+  const result = new Map();
+  if (refs.length)
+    for (const snap of await tx.getAll(...refs)) {
+      if (!snap.exists) continue;
+      const {
+        quickStats = "",
+        systemProfile = {},
+        roleTitle,
+        publicBio,
+      } = snap.data();
+      if (
+        quickStats !== "" ||
+        !systemProfile ||
+        Object.getPrototypeOf(systemProfile) !== Object.prototype
+      )
+        continue;
+      const { "VD ou NEX": rating = "" } = systemProfile;
+      if (rating === "")
+        result.set(snap.id, [text(roleTitle), text(publicBio)]);
+    }
+  return result;
+}
+
 function text(value) {
   if (typeof value !== "string") return "";
   // Exclude embedded Wiki blocks and unresolved references from a plain-text preview.
@@ -115,6 +143,8 @@ export async function perspective(db, uid, input) {
         category === "relations"
           ? await relationFilter(tx, ref, docs, base)
           : null;
+      const details =
+        category === "npcs" ? await publicDetails(tx, ref, docs) : null;
       const rows = [];
       for (const doc of docs) {
         const data = doc.data();
@@ -128,15 +158,7 @@ export async function perspective(db, uid, input) {
         if (player && !audience.includes(player)) continue;
         const [title, ...rest] = fields[category];
         const body = rest.map((k) => text(data[k])).filter(Boolean);
-        if (category === "npcs" && data.visibilityState === "revealed") {
-          const details = await tx.get(
-            ref.collection("npcDetails").doc(doc.id),
-          );
-          body.push(
-            text(details.get("roleTitle")),
-            text(details.get("publicBio")),
-          );
-        }
+        if (details?.has(doc.id)) body.push(...details.get(doc.id));
         rows.push({
           id: doc.id,
           title: text(data[title]) || "Sem título",
