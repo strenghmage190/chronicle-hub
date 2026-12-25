@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/clientApp";
@@ -19,6 +20,11 @@ const AuthContext = createContext<AuthContextValue>({
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  if (usePathname() === "/tv") return <>{children}</>;
+  return <AccountSession>{children}</AccountSession>;
+}
+
+function AccountSession({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
   const prevUidRef = useRef<string | null>(null);
