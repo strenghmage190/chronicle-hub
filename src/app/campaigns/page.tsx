@@ -2,7 +2,6 @@
 
 import {
   Play,
-  BookOpenCheck,
   Crown,
   Dices,
   KeyRound,
@@ -23,7 +22,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Cover, Poster, WorldPicker, worldStyle, worlds } from "@/components/worlds/Worlds";
 import lobby from "./lobby.module.css";
 import styles from "@/components/worlds/worlds.module.css";
-import { CopyCode } from "@/components/rpg";
+import { ChronicleCrestSvg, CopyCode } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
 
 import { Modal } from "@/components/ui/Modal";
@@ -618,7 +617,7 @@ function CampaignsLobbyContent() {
             </div>
           ) : campaigns.length === 0 ? (
             <div className="rounded-[var(--radius-card)] border border-white/10 bg-[#101016] flex flex-col items-center px-6 py-14 text-center">
-              <BookOpenCheck className="mb-3 h-10 w-10 text-[#d4a359]" strokeWidth={1.5} />
+              <ChronicleCrestSvg variant="codex" size={60} className="mb-3 text-[var(--accent)]" />
               <p className="landing-heading text-2xl font-semibold text-white">Sua estante está vazia</p>
               <p className="mt-1 max-w-md text-sm text-zinc-400">
                 Comece uma crônica como Mestre ou entre na mesa de um amigo com o código de convite.

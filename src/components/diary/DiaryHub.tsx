@@ -24,6 +24,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { ChronicleCrestSvg } from "@/components/rpg";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -808,7 +809,7 @@ export function DiaryHub({
         </div>
       ) : combinedTimeline.length === 0 ? (
         <div className="rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
-          <BookOpen className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" />
+          <ChronicleCrestSvg variant="compass" size={56} className="mx-auto mb-3 text-[var(--accent-muted)]" />
           <p className="font-display text-lg text-[var(--text-primary)]">
             Nenhum registro na Linha do Tempo ainda
           </p>

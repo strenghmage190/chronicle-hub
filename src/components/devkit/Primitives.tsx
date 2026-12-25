@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Modal } from "@/components/ui/Modal";
 import { useState } from "react";
 import {
+  ChronicleCrestSvg,
   RpgPanel,
   FogSeal,
   OrnamentDivider,
@@ -31,6 +32,12 @@ export function Primitives() {
         <FogSeal state={seal} />
         {seal === "revealed" && label && <p>{label}</p>}
       </section>
+      <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 px-4 py-3 text-[var(--accent)]" aria-label="Brasões e selos SVG animados">
+        <ChronicleCrestSvg variant="astrolabe" size={44} />
+        <ChronicleCrestSvg variant="compass" size={44} />
+        <ChronicleCrestSvg variant="codex" size={44} />
+        <ChronicleCrestSvg variant="seal" size={44} />
+      </div>
       <OrnamentDivider />
       <label>
         Nome do segredo
