@@ -922,6 +922,7 @@
 }
 
 .vvd-quill-sheet {
+  min-height: max(28rem, calc(100dvh - 15rem));
   border-radius: var(--vvd-radius);
   border: var(--vvd-border-width) solid var(--vvd-border);
   background: var(--vvd-surface);
@@ -930,7 +931,13 @@
 }
 
 .vvd-quill-sheet[data-paper-mode="paper"] {
-  background: var(--vvd-paper);
+  background-color: var(--vvd-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    var(--vvd-paper-lines) 32px
+  );
   color: var(--vvd-ink);
 }
 
@@ -952,6 +959,96 @@
 .vvd-quill-field:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+.vvd-quill-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  padding-bottom: 0.75rem;
+}
+
+.vvd-quill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: var(--vvd-radius-sm);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.vvd-quill-pill:hover {
+  border-color: var(--vvd-accent);
+  background: color-mix(in srgb, var(--vvd-accent) 16%, transparent);
+}
+
+.vvd-quill-pill:focus-visible {
+  outline: 2px solid var(--vvd-accent);
+  outline-offset: 1px;
+}
+
+.vvd-quill-title {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.4rem 0 0.65rem;
+  color: inherit;
+  transition: border-color 150ms ease;
+}
+
+.vvd-quill-title::placeholder {
+  color: inherit;
+  opacity: 0.55;
+}
+
+.vvd-quill-title:focus {
+  outline: none;
+  border-bottom-color: var(--vvd-accent);
+}
+
+.vvd-quill-editor {
+  width: 100%;
+  min-height: max(22rem, 52dvh);
+  resize: vertical;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: var(--vvd-radius-sm);
+  background: color-mix(in srgb, var(--vvd-bg) 45%, transparent);
+  padding: 1.15rem 1.25rem;
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.vvd-quill-sheet[data-paper-mode="paper"] .vvd-quill-editor {
+  background: color-mix(in srgb, var(--vvd-paper) 75%, white);
+  color: var(--vvd-ink);
+}
+
+.vvd-quill-editor::placeholder {
+  color: inherit;
+  opacity: 0.58;
+}
+
+.vvd-quill-editor:focus {
+  outline: none;
+  border-color: var(--vvd-accent);
+}
+
+@media (max-width: 767px) {
+  .vvd-quill-pill {
+    min-height: 44px;
+  }
 }
 
 .vvd-model3d-stage {

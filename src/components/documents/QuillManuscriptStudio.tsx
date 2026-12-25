@@ -118,7 +118,7 @@ export function QuillManuscriptStudio({
             aria-label="Selecionar manuscrito"
             value={selectedDoc?.id ?? ""}
             onChange={(e) => setSelectedDocId(e.target.value)}
-            className="max-w-[230px] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-xs text-[var(--text-primary)]"
+            className="input-dark max-w-[230px] rounded-[var(--radius-control)] px-2.5 py-2 text-xs"
           >
             {documents.length === 0 ? (
               <option value="">Sem documentos ainda</option>
@@ -199,14 +199,14 @@ export function QuillManuscriptStudio({
           data-paper-mode={paperMode}
         >
           {mode === "write" ? (
-            <div className="space-y-3">
-              <div className="flex flex-wrap gap-1.5 border-b border-current/15 pb-3">
+            <div className="mx-auto max-w-3xl space-y-4">
+              <div className="vvd-quill-toolbar">
                 <button
                   type="button"
                   onClick={() =>
                     insertSnippet("[audio: https://exemplo.com/trilha.mp3 | Trilha Ambiente]")
                   }
-                  className="vvd-quill-field inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold"
+                  className="vvd-quill-pill"
                 >
                   <Music className="h-3.5 w-3.5" />+ Trilha
                 </button>
@@ -215,7 +215,7 @@ export function QuillManuscriptStudio({
                   onClick={() =>
                     insertSnippet("[sfx: /audio/efeito.mp3 | Efeito Sonoro]")
                   }
-                  className="vvd-quill-field inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold"
+                  className="vvd-quill-pill"
                 >
                   <Volume2 className="h-3.5 w-3.5" />+ SFX
                 </button>
@@ -224,7 +224,7 @@ export function QuillManuscriptStudio({
                   onClick={() =>
                     insertSnippet("[3d: https://cdn.exemplo.com/artefato.glb | Artefato 3D]")
                   }
-                  className="vvd-quill-field inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold"
+                  className="vvd-quill-pill"
                 >
                   <Box className="h-3.5 w-3.5" />+ Modelo 3D
                 </button>
@@ -235,7 +235,7 @@ export function QuillManuscriptStudio({
                 value={titleDraft}
                 onChange={(e) => setTitleDraft(e.target.value)}
                 placeholder="Título do manuscrito"
-                className="vvd-quill-field min-h-11 w-full rounded-[var(--radius-control)] px-3 py-2 font-display text-lg font-bold"
+                className="vvd-quill-title font-display text-2xl font-bold"
               />
 
               <textarea
@@ -243,7 +243,7 @@ export function QuillManuscriptStudio({
                 value={bodyDraft}
                 onChange={(e) => setBodyDraft(e.target.value)}
                 placeholder="Escreva em Markdown simples ou use [audio: ...], [sfx: ...] e [3d: ...]"
-                className="vvd-quill-field w-full rounded-[var(--radius-control)] p-3 text-base leading-relaxed sm:text-sm"
+                className="vvd-quill-editor rpg-prose"
               />
             </div>
           ) : (
@@ -299,7 +299,7 @@ export function QuillManuscriptStudio({
                         <button
                           type="button"
                           onClick={() => void ambientEngine.playSfx(block.url)}
-                          className="vvd-quill-field inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold"
+                          className="vvd-quill-pill"
                         >
                           <Volume2 className="h-3 w-3" />
                           Disparar
