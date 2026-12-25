@@ -1,1 +1,16 @@
-{"name":"chronicle-history","private":true,"engines":{"node":"22"},"type":"module","main":"index.js","scripts":{"test":"node --test *.test.js"},"dependencies":{"firebase-admin":"^13.10.0","firebase-functions":"^7.4.1"}}
+{
+  "name": "chronicle-history",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test *.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.10.0",
+    "firebase-functions": "^7.4.1"
+  }
+}

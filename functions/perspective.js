@@ -36,6 +36,44 @@ function visible(category, row, uid, base) {
   }
 }
 
+// Resolve both ends in the same snapshot. A visible edge can outlive its source.
+async function relationFilter(tx, ref, docs, base) {
+  const types = new Map([
+    ["character", "characters"],
+    ["npc", "npcs"],
+    ["faction", "factions"],
+  ]);
+  const valid = (id) => typeof id === "string" && /^[\w-]{1,128}$/.test(id);
+  const ids = new Set(
+    docs
+      .flatMap((d) => [d.get("sourceNodeId"), d.get("targetNodeId")])
+      .filter(valid),
+  );
+  if (!ids.size) return () => false;
+  const nodes = await tx.getAll(
+    ...Array.from(ids, (id) => ref.collection("relationNodes").doc(id)),
+  );
+  const targets = new Map();
+  for (const node of nodes) {
+    const type = types.get(node.get("entityType"));
+    const id = node.get("entityId");
+    if (node.get("isVisible") === true && type && valid(id))
+      targets.set(node.id, ref.collection(type).doc(id));
+  }
+  if (!targets.size) return () => false;
+  const entities = new Map(
+    (await tx.getAll(...targets.values())).map((d) => [d.ref.path, d]),
+  );
+  return (row, uid) =>
+    [row.sourceNodeId, row.targetNodeId].every((id) => {
+      const entity = entities.get(targets.get(id)?.path);
+      return (
+        entity?.exists &&
+        visible(entity.ref.parent.id, entity.data(), uid, base)
+      );
+    });
+}
+
 function text(value) {
   if (typeof value !== "string") return "";
   // Exclude embedded Wiki blocks and unresolved references from a plain-text preview.
@@ -73,11 +111,19 @@ export async function perspective(db, uid, input) {
       let query = ref.collection(category).orderBy("__name__");
       if (input.cursor) query = query.startAfter(segment(input.cursor));
       const docs = (await tx.get(query.limit(30))).docs;
+      const linked =
+        category === "relations"
+          ? await relationFilter(tx, ref, docs, base)
+          : null;
       const rows = [];
       for (const doc of docs) {
         const data = doc.data();
         const audience = members
-          .filter((m) => visible(category, data, m.uid, base))
+          .filter(
+            (m) =>
+              visible(category, data, m.uid, base) &&
+              (!linked || linked(data, m.uid)),
+          )
           .map((m) => m.uid);
         if (player && !audience.includes(player)) continue;
         const [title, ...rest] = fields[category];
