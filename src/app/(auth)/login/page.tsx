@@ -44,7 +44,6 @@ function LoginContent() {
     setSubmitting(true);
     try {
       await loginWithEmail(email, password);
-      router.replace(targetAfterAuth);
     } catch (err) {
       setError(formatFirebaseError(err));
     } finally {
@@ -82,7 +81,7 @@ function LoginContent() {
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/landing/assets/hero-bg.png"
+          src="/landing/assets/hero-bg.webp"
           alt=""
           className="h-full w-full object-cover opacity-20"
         />

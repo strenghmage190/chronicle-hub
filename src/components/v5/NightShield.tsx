@@ -3,7 +3,8 @@ import { useState, useEffect, type ReactNode } from "react";
 import { useCampaign } from "../providers/CampaignProvider";
 import { useInitiative } from "../live/useInitiative";
 import { SafetyControls } from "./TableSafety";
-import { SessionRollFeed } from "../storyteller/SessionRollFeed";
+import dynamic from "next/dynamic";
+import { LoadingRows } from "@/components/layout/SectionLoading";
 import { MasqueradeTension } from "../storyteller/MasqueradeTension";
 import { SecretNotesView } from "../character/SecretNotesPanel";
 import { saveStorytellerSecret, subscribeStorytellerSecret } from "@/lib/firebase/characters";
@@ -23,6 +24,10 @@ import { spcs, urbanPrey } from "@/lib/v5/nightScene";
 import { navigateShieldTabs, ShieldActions } from "../storyteller/ShieldActions";
 import "./night-board.css";
 import "./night-support.css";
+
+const SessionRollFeed = dynamic(() => import("../storyteller/SessionRollFeed").then((m) => m.SessionRollFeed), {
+  loading: () => <LoadingRows label="Carregando rolagens…" />,
+});
 
 function Cheat() {
   const [tab, choose] = useState(0);

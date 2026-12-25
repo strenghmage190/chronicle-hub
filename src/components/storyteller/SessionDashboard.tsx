@@ -10,7 +10,6 @@ import { commitClass } from "@/lib/firebase/etmos";
 import { InitiativeProvider } from "../live/useInitiative";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { RollBridge } from "./RollBridge";
-import { SessionRollFeed } from "./SessionRollFeed";
 import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -19,8 +18,14 @@ import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
+import { LoadingRows, SectionLoading } from "@/components/layout/SectionLoading";
 
-const NightShield=dynamic(()=>import("../v5/NightShield"));
+const NightShield = dynamic(() => import("../v5/NightShield"), {
+  loading: () => <SectionLoading title="Abrindo o Escudo do Mestre…" />,
+});
+const SessionRollFeed = dynamic(() => import("./SessionRollFeed").then((m) => m.SessionRollFeed), {
+  loading: () => <LoadingRows label="Carregando rolagens…" />,
+});
 const EtmosDesk = dynamic(()=>import("./EtmosDesk"));
 const SceneCount = dynamic(() => import("./EtmosConflict").then(m => m.SceneCount));
 const SceneCreatures = dynamic(() => import("./EtmosConflict").then(m => m.SceneCreatures));

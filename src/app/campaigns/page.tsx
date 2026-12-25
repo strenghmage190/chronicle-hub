@@ -26,7 +26,6 @@ import styles from "@/components/worlds/worlds.module.css";
 import { CopyCode } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
 
-import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
@@ -41,6 +40,14 @@ import type { Campaign } from "@/lib/v5/types";
 const UserProfileModal = dynamic(
   () => import("@/components/ui/UserProfileModal").then((m) => m.UserProfileModal),
   { ssr: false },
+);
+
+const ImageUpload = dynamic(
+  () => import("@/components/ui/ImageUpload").then((m) => m.ImageUpload),
+  {
+    ssr: false,
+    loading: () => <p role="status" className="min-h-11 text-xs text-[var(--text-secondary)]">Carregando opções de capa…</p>,
+  },
 );
 
 const LAST_CAMPAIGN_KEY = "chronicle-hub:last-campaign";

@@ -14,7 +14,7 @@ import {
 import { NightHub } from "@/components/v5/NightHub";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { InitiativeTracker } from "@/components/live/InitiativeTracker";
+import { InitiativeBanner } from "@/components/live/InitiativeBanner";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { VitalSigns } from "@/components/character/VitalSigns";
@@ -146,7 +146,11 @@ export function PlayerChronicleHome() {
       />}
 
       {/* Live Initiative Banner when Storyteller activates a scene */}
-      <InitiativeTracker campaignId={campaign.id} isStoryteller={false} system={campaign.system} characters={campaign.system === "beyonders" ? characters : undefined} compact />
+      <InitiativeBanner
+        campaignId={campaign.id}
+        system={campaign.system}
+        characters={campaign.system === "beyonders" ? characters : undefined}
+      />
 
       {/* Player's own characters */}
       {myCharacters.length > 0 ? (

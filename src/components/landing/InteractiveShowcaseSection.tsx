@@ -246,6 +246,8 @@ export function InteractiveShowcaseSection() {
                   key={activeItem.id}
                   src={activeItem.screenshot}
                   alt={activeItem.title}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-top"
                 />
 

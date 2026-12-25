@@ -97,6 +97,8 @@ export function ScrollytellingSection() {
                 <img
                   src={stage.image}
                   alt={stage.cardTag}
+                  loading="lazy"
+                  decoding="async"
                   className="mt-4 aspect-[16/10] w-full rounded-md object-cover object-top lg:hidden"
                 />
               </li>
@@ -111,6 +113,8 @@ export function ScrollytellingSection() {
               key={current.step}
               src={current.image}
               alt={current.cardTag}
+              loading="lazy"
+              decoding="async"
               className="aspect-[16/10] w-full object-cover object-top"
             />
             <figcaption aria-live="polite" className="border-t border-white/10 px-5 py-4 text-sm text-zinc-300">

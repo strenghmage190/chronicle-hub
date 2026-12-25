@@ -21,7 +21,14 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "bottom-left" },
   compress: true,
   async headers() {
-    return [{ source: "/:path*", headers: [
+    return [
+      {
+        source: "/assets/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      { source: "/:path*", headers: [
       { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" },
       ...(process.env.NODE_ENV === "production"
         ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]

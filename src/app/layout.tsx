@@ -103,6 +103,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// The CSP middleware issues a fresh script nonce for every document.
 export const dynamic = "force-dynamic";
 
 export default function RootLayout({
