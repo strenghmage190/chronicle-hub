@@ -2804,6 +2804,46 @@ service cloud.firestore {
           && d.roundStarter in ['beyonders','narrador'] && d.combatants is list && d.combatants.size() <= 80
           && d.objectives is list && d.objectives.size() <= 60 && d.updatedAt == request.time;
       }
+      // Preparador privado do Escudo. A apresentação usa somente liveState.
+      match /scenePlans/{planId} {
+        function validPlan(d) {
+          return d.keys().hasOnly(['title','order','scenario','body','imageUrl','trackUrl','npcIds',
+            'clue','encounterId','conditions','hook','delay','sessionNumber','basis','revision',
+            'updatedAt','status','startedDay','dueDay','dueCalendar']) &&
+            isValidString(d.title,1,160) && isValidIntRange(d.order,1,9999) &&
+            isValidString(d.scenario,1,160) && isValidString(d.body,0,5000) &&
+            validImage(d,'imageUrl',1500) && isValidString(d.trackUrl,0,600) &&
+            (d.trackUrl == '' || d.trackUrl.matches('^https://[^ ]+$')) &&
+            d.npcIds is list && d.npcIds.size() <= 30 &&
+            isValidString(d.clue,0,5000) && isValidString(d.encounterId,0,128) &&
+            isValidString(d.conditions,0,2000) && isValidString(d.hook,0,2000) &&
+            isValidIntRange(d.delay,1,9999) && isValidIntRange(d.sessionNumber,1,9999) &&
+            d.basis in ['clock','calendar'] && d.updatedAt == request.time &&
+            d.revision is int && d.startedDay is int &&
+            d.status in ['draft','pending','confirmed','discarded','played'] &&
+            (d.status == 'pending'
+              ? (d.basis == 'clock' ? d.dueDay is int && d.dueCalendar == null : d.dueCalendar is int && d.dueDay == null)
+              : d.dueDay == null && d.dueCalendar == null);
+        }
+        allow read: if isStoryteller(campaignId);
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.revision == 1 && request.resource.data.status == 'draft' && validPlan(request.resource.data);
+        allow update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.revision == resource.data.revision + 1 && validPlan(request.resource.data);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId) && resource.data.status != 'pending';
+      }
+
+      match /sceneDecisions/{decisionId} {
+        allow read: if isStoryteller(campaignId);
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['planId','title','revision','actor','decision','day','createdAt','sessionId']) &&
+          isValidString(request.resource.data.planId,1,128) && isValidString(request.resource.data.title,1,160) &&
+          request.resource.data.revision is int && request.resource.data.actor == request.auth.uid &&
+          request.resource.data.decision in ['confirmed','deferred','discarded'] &&
+          request.resource.data.day is int && request.resource.data.createdAt == request.time &&
+          isValidString(request.resource.data.sessionId,0,128);
+      }
+
       match /encounterTemplates/{templateId} {
         allow read: if isStoryteller(campaignId);
         allow create: if canWriteCampaign() && (isStoryteller(campaignId) && request.resource.data.keys().hasOnly(['name','entries','createdAt'])
