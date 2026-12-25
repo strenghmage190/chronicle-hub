@@ -2,7 +2,7 @@
 
 import {
   ChevronDown,
-  History, Tv, Eye, GraduationCap,
+  History, Tv, Eye, GraduationCap, NotebookTabs,
   LogOut,
   Menu,
   Palette,
@@ -27,6 +27,7 @@ import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
 import { NavigationGlyph } from "./NavigationGlyph";
 import { WorkspaceTabsBar } from "@/components/layout/WorkspaceTabsBar";
 
+const PocketDialog = dynamic(() => import("@/components/character/PocketDialog"), {ssr:false});
 const PlayerPerspective = dynamic(() => import("./PlayerPerspective"), {ssr:false});
 const HistoryDialog = dynamic(() => import("@/components/history/HistoryDialog"), {ssr:false});
 const TvManager = dynamic(() => import("@/components/live/TvManager"), {ssr:false});
@@ -107,7 +108,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const { user } = useAuth();
 
   const [diceOpen, setDiceOpen] = useState(false);
-  const [tool,setTool] = useState<"history"|"tv"|"preview"|"tutorial"|null>(null);
+  const [tool,setTool] = useState<"history"|"tv"|"preview"|"tutorial"|"pocket"|null>(null);
   const [tvMounted,setTvMounted] = useState(false);
   const closeTool = useCallback(()=>setTool(null),[]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -197,6 +198,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   useEffect(() => {
     setMobileMenuOpen(false);
     setPendingHref(null);
+    setTool(null);
   }, [pathname]);
 
   useEffect(() => {
@@ -785,6 +787,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         </div>
 
         <div className="flex items-center gap-1.5">
+          {isCharacterSheetRoute && <button className="btn-ghost-glass grid size-11 place-items-center" type="button" onClick={()=>setTool("pocket")} aria-label="Ficha de bolso" title="Modo compacto"><NotebookTabs size={18}/></button>}
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
@@ -944,6 +947,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {isStoryteller && tool==="preview" && <PlayerPerspective key={JSON.stringify([campaign.id,member.uid])} onClose={closeTool}/>}
       {tool==="history" && <HistoryDialog onClose={closeTool}/>}
       {isStoryteller && tvMounted && <TvManager key={JSON.stringify([campaign.id,member.uid])} campaignId={campaign.id} open={tool==="tv"} onClose={closeTool}/>}
+      {isCharacterSheetRoute && tool==="pocket" && <PocketDialog key={pathname} id={pathname.split("/").at(-1)!} close={closeTool} dice={handleOpenDice}/>}
       {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
       {searchOpen ? (
         <QuickSearchModal
