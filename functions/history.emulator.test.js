@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { getFirestore,Timestamp } from "firebase-admin/firestore";
+import { campaignHistory, captureRevision } from "./index.js";
+
+const project = "demo-history";
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+const local = /^127\.0\.0\.1:\d+$/.test(host) && process.env.GCLOUD_PROJECT === project;
+
+test("captura, autorização, comparação, conflito, revisão, lixeira e ponto", {skip:!local}, async () => {
+  const db = getFirestore();
+  const campaignId = db.collection("campaigns").doc().id;
+  const campaign = db.doc("campaigns/" + campaignId);
+  const call = (uid, op, params = {}) => {
+    const token = ["{\"alg\":\"none\"}",JSON.stringify({
+      sub:uid,user_id:uid,aud:project,iss:"https://securetoken.google.com/"+project,iat:1,exp:4102444800,
+    }),""].map(s=>Buffer.from(s).toString("base64url")).join(".");
+    return campaignHistory.run({auth:{uid}, data:{campaignId,op,...params},
+      rawRequest:{get:k=>k==="authorization"?"Bearer "+token:undefined}});
+  };
+  await campaign.set({memberIds:["gm","co","p"],storytellerId:"gm"});
+  await campaign.collection("members").doc("co").set({role:"storyteller"});
+  const npc = campaign.collection("npcs").doc("one");
+  const when = Timestamp.now();
+  await npc.set({campaignId,name:"Antigo",visibilityState:"hidden",relationship:"ally",status:"alive",createdAt:when,updatedAt:when});
+  const before = await npc.get();
+  await npc.update({name:"Depois"});
+  const after = await npc.get();
+  const event = {id:"test", time:new Date().toISOString(),authType:"unknown",authId:"gm",data:{before,after}};
+  await captureRevision.run(event);
+  await captureRevision.run(event);
+  const rows = (await call("gm","list")).rows;
+  assert.equal(rows.length,1);
+  assert.deepEqual((await call("p","list")).rows,[]);
+  const id = rows[0].id;
+  await assert.rejects(call("p","compare",{id}));
+  await assert.rejects(call("co","checkpoint"));
+  await assert.rejects(call("outsider","list"));
+  const compare = await call("gm","compare",{id});
+  assert.equal(compare.fields[0].after,"Antigo");
+  const selection = [{id,version:compare.version,fields:[0]}];
+  await assert.rejects(call("co","restore",{selection:[...selection,...selection]}));
+  await npc.update({status:"dead"});
+  await assert.rejects(call("gm","restore",{selection}));
+  selection[0].version = (await call("gm","compare",{id})).version;
+  await call("gm","restore",{selection});
+  const restored = await npc.get();
+  assert.equal(restored.get("status"),"dead");
+  assert.equal(restored.get("name"),"Antigo");
+  await call("gm","checkpoint");
+  const points = (await call("gm","list",{tab:"points"})).rows;
+  assert.equal(points.length,1);
+  assert.equal((await call("gm","list",{point:points[0].id})).rows.length,1);
+  await npc.delete();
+  await captureRevision.run({...event,id:"delete",data:{before:restored,after:await npc.get()}});
+  const trash = (await call("gm","list",{tab:"trash"})).rows[0];
+  const fromTrash = {id:trash.id,version:(await call("gm","compare",{id:trash.id})).version,fields:[0]};
+  await call("gm","restore",{selection:[fromTrash]});
+  assert.equal((await npc.get()).get("visibilityState"),"hidden");
+  await assert.rejects(call("gm","restore",{selection:[fromTrash]}));
+  await campaign.update({archived:true});
+  await assert.rejects(call("gm","checkpoint"));
+  await campaign.update({memberIds:["gm"]});
+  await assert.rejects(call("co","list"));
+});

@@ -7,5 +7,14 @@
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
+  },
+  "functions": {
+    "source": "functions",
+    "codebase": "history",
+    "ignore": [
+      "node_modules",
+      "*.test.js",
+      ".gitignore"
+    ]
   }
 }
