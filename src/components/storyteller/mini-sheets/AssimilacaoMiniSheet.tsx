@@ -251,7 +251,7 @@ export function AssimilacaoMiniSheet({
               type="button"
               onClick={() => onAdjustAssimilacao("determinationLevel", 1)}
               disabled={assim.determinationLevel >= 10}
-              className="resource-step btn-ghost-glass flex h-8 max-sm:min-h-11 items-center rounded-lg px-2 text-[11px] font-semibold text-emerald-300 disabled:opacity-35"
+              className="resource-step btn-ghost-glass flex h-8 max-sm:min-h-11 items-center rounded-lg px-2 text-[11px] font-semibold text-[var(--assim-moss,#77b279)] disabled:opacity-35"
             >
               +Det
             </button>
@@ -274,7 +274,7 @@ export function AssimilacaoMiniSheet({
                 key={i}
                 className={cn(
                   "h-2 rounded-sm transition-colors",
-                  isDet ? "bg-emerald-400/85" : "bg-amber-500/85"
+                  isDet ? "bg-[var(--assim-moss,#77b279)]/85" : "bg-amber-500/85"
                 )}
               />
             );
