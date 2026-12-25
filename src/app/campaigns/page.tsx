@@ -509,6 +509,7 @@ function CampaignsLobbyContent() {
             {greeting}, {firstName}
           </h1>
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link href="/tutorial" prefetch={false} className={lobby.navAction}><BookOpenCheck size={16}/> Tutorial</Link>
             <button type="button" onClick={openCreate} className={lobby.newButton}>
               <Plus className="h-4 w-4" strokeWidth={2} />
               Nova campanha
@@ -625,6 +626,7 @@ function CampaignsLobbyContent() {
                 Comece uma crônica como Mestre ou entre na mesa de um amigo com o código de convite.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link href="/tutorial" prefetch={false} className={lobby.navAction}><BookOpenCheck size={16}/> Tutorial</Link>
                 <button type="button" onClick={openCreate} className={lobby.newButton}>
                   <Plus className="h-4 w-4" strokeWidth={2} /> Nova campanha
                   <Flourish />

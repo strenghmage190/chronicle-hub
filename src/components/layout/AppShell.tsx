@@ -108,7 +108,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const { user } = useAuth();
 
   const [diceOpen, setDiceOpen] = useState(false);
-  const [tool,setTool] = useState<"history"|"tv"|"preview"|"tutorial"|"pocket"|null>(null);
+  const [tool,setTool] = useState<"history"|"tv"|"preview"|"pocket"|null>(null);
   const [tvMounted,setTvMounted] = useState(false);
   const closeTool = useCallback(()=>setTool(null),[]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -280,6 +280,10 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           },
           {
             type: "action",
+            id:"tutorial",label:"Tutorial interativo",onClick:()=>{setMobileMenuOpen(false);window.open("/tutorial","_blank","noopener,noreferrer")},
+          },
+          {
+            type:"action",
             id:"history",label:"Histórico e lixeira",onClick:()=>{setMobileMenuOpen(false);setTool("history")},
           },
           ...(isStoryteller ? [

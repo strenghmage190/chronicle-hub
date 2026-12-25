@@ -20,7 +20,8 @@ const AuthContext = createContext<AuthContextValue>({
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  if (usePathname() === "/tv") return <>{children}</>;
+  const path = usePathname();
+  if (path === "/tv" || path === "/tutorial") return <>{children}</>;
   return <AccountSession>{children}</AccountSession>;
 }
 

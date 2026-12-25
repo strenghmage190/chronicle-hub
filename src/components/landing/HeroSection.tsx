@@ -85,6 +85,9 @@ export function HeroSection() {
               <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="#recursos">
                 Ver recursos
               </Link>
+              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" prefetch={false} href="/tutorial">
+                Experimentar uma sessão
+              </Link>
             </div>
           </div>
           <ExampleSheet id={id} />
