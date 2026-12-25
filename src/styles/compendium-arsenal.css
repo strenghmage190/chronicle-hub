@@ -24,8 +24,8 @@
 .compendium-emblem .assim-glyph { width: 72%; height: 72%; color: inherit; }
 .codex-entry { display: flex; align-items: center; width: 100%; gap: .8rem; text-align: left; padding: .75rem; border-bottom: 1px solid var(--border); content-visibility: auto; contain-intrinsic-size: auto 64px; }
 .codex-filter, .codex-actions button, .codex-tag {
-  display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .6rem;
-  border: 1px solid var(--border); border-radius: .35rem; font-size: .75rem;
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: .4rem .65rem;
+  border: 1px solid var(--border); border-radius: var(--radius-control, .35rem); font-size: .75rem;
 }
 .compendium-filter-fields label {
   display: grid;
@@ -51,8 +51,27 @@
 }
 .codex-filter .compendium-emblem { width: 1rem; height: 1rem; border: 0; background: transparent; }
 .codex-filter .compendium-emblem svg, .codex-filter .compendium-emblem img { max-width: 100%; max-height: 100%; }
-.codex-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.codex-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .codex-actions svg { width: 1rem; height: 1rem; }
+.codex-more { position: relative; }
+.codex-more > summary {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: .4rem .65rem;
+  border: 1px solid var(--border); border-radius: var(--radius-control, .35rem); font-size: .75rem;
+  cursor: pointer; list-style: none;
+}
+.codex-more > summary::-webkit-details-marker { display: none; }
+.codex-more > summary:hover, .codex-more[open] > summary { background-color: var(--bg-surface-elevated); border-color: var(--border-strong); }
+.codex-more-menu {
+  position: absolute; right: 0; top: calc(100% + .35rem); z-index: var(--z-popover, 70);
+  display: grid; gap: .2rem; min-width: 13rem; padding: .35rem;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-card, 8px);
+  background: var(--bg-surface-elevated); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+}
+.codex-more-menu button { width: 100%; justify-content: flex-start; border-color: transparent; }
+.codex-more-menu button[data-danger="true"] { color: #fda4af; }
+@media (max-width: 767px) {
+  .codex-filter, .codex-actions button, .codex-more > summary { min-height: 44px; }
+}
 .codex-entry:hover, .codex-filter:hover, .codex-actions button:hover { background-color: var(--bg-surface-elevated); }
 .codex-entry[aria-pressed="true"], .codex-filter[aria-pressed="true"] { background: color-mix(in srgb, var(--accent-muted) 16%, transparent); box-shadow: inset 2px 0 var(--accent-muted); }
 .refuge-balance {
