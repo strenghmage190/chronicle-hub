@@ -1132,7 +1132,7 @@ function StandardDiceDrawer({
                                         ? "Sem Força de Vontade disponível"
                                         : "Selecionar até 3 dados normais para re-rolar"
                                   }
-                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-950/40 px-3 text-xs font-semibold text-amber-200 transition hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-40"
+                                  className="inline-flex min-h-[40px] max-sm:min-h-11 items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-950/40 px-3 text-xs font-semibold text-amber-200 transition hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                   <RotateCcw className="h-3.5 w-3.5" />
                                   {trayResult.sheetId ? "Rerrolar até 3 · 1 Vontade" : "Rerrolar normais (até 3)"}
@@ -1157,7 +1157,7 @@ function StandardDiceDrawer({
                                       type="button"
                                       disabled={rolling || selectedNormalIndices.length === 0}
                                       onClick={() => void handleConfirmWillpowerReroll()}
-                                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-amber-500 px-3 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                                      className="inline-flex min-h-[38px] max-sm:min-h-11 items-center gap-1 rounded-lg bg-amber-500 px-3 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-50"
                                     >
                                       <Check className="h-3.5 w-3.5" />
                                       {trayResult.sheetId ? "Confirmar (+1 superficial)" : "Confirmar rerrolagem"}
@@ -1197,7 +1197,7 @@ function StandardDiceDrawer({
                                         handleDrawCompulsion();
                                       }catch(error){pushToast({title:"Compulsão não aplicada",description:formatFirebaseError(error),variant:"error"})}
                                     }}
-                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/60 bg-red-950/60 px-3 text-xs font-semibold text-red-200 hover:bg-red-900/70"
+                                    className="inline-flex min-h-[40px] max-sm:min-h-11 items-center gap-1.5 rounded-xl border border-red-600/60 bg-red-950/60 px-3 text-xs font-semibold text-red-200 hover:bg-red-900/70"
                                   >
                                     <ShieldAlert className="h-3.5 w-3.5" />
                                     {sheetId&&!local?"Ativar compulsão do clã":"Sortear compulsão"}
@@ -1240,7 +1240,7 @@ function StandardDiceDrawer({
                                 type="button"
                                 disabled={rolling || trayResult.hungerApplied}
                                 onClick={() => void handleApplyRouseHunger()}
-                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/70 bg-red-700 px-4 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-60"
+                                className="inline-flex min-h-[40px] max-sm:min-h-11 items-center gap-1.5 rounded-xl border border-red-600/70 bg-red-700 px-4 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-60"
                               >
                                 <Flame className="h-4 w-4" />
                                 {trayResult.hungerApplied
@@ -1551,12 +1551,12 @@ function StandardDiceDrawer({
                   </div>
 
                   {/* Stepper inline compacto */}
-                  <div className="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-1.5">
+                  <div className="flex h-9 max-sm:h-auto shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-1.5">
                     <button
                       type="button"
                       aria-label="Menos 1 dado"
                       onClick={() => setOrdemAttr((v) => Math.max(0, v - 1))}
-                      className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold text-[var(--text-secondary)] hover:bg-white/5"
+                      className="flex h-6 w-6 max-sm:h-11 max-sm:w-11 items-center justify-center rounded text-xs font-bold text-[var(--text-secondary)] hover:bg-white/5"
                     >
                       −
                     </button>
@@ -1567,7 +1567,7 @@ function StandardDiceDrawer({
                       type="button"
                       aria-label="Mais 1 dado"
                       onClick={() => setOrdemAttr((v) => Math.min(8, v + 1))}
-                      className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold text-[var(--text-secondary)] hover:bg-white/5"
+                      className="flex h-6 w-6 max-sm:h-11 max-sm:w-11 items-center justify-center rounded text-xs font-bold text-[var(--text-secondary)] hover:bg-white/5"
                     >
                       +
                     </button>
@@ -1675,14 +1675,14 @@ function StandardDiceDrawer({
                       <button
                         type="button"
                         onClick={() => setOrdemExtraBonus((b) => b - 1)}
-                        className="h-8 w-7 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold text-[var(--text-secondary)]"
+                        className="h-8 w-7 max-sm:min-h-11 max-sm:min-w-11 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold text-[var(--text-secondary)]"
                       >
                         −
                       </button>
                       <button
                         type="button"
                         onClick={() => setOrdemExtraBonus((b) => b + 1)}
-                        className="h-8 w-7 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold text-[var(--text-secondary)]"
+                        className="h-8 w-7 max-sm:min-h-11 max-sm:min-w-11 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold text-[var(--text-secondary)]"
                       >
                         +
                       </button>
@@ -1710,7 +1710,7 @@ function StandardDiceDrawer({
                         ordemAttackMode ? ordemThreatRange : 20
                       );
                     }}
-                    className="btn-accent ordem-tactical-btn min-h-9 flex-1 px-3 text-xs font-bold"
+                    className="btn-accent ordem-tactical-btn min-h-9 max-sm:min-h-11 flex-1 px-3 text-xs font-bold"
                   >
                     Rolar {Math.max(1, (ordemAttr <= 0 ? 2 : ordemAttr) + ordemExtraDice) + (ordemAttr <= 0 ? "d20↓" : "d20")} {ordemBonus + ordemExtraBonus >= 0 ? `+ ${ordemBonus + ordemExtraBonus}` : `− ${Math.abs(ordemBonus + ordemExtraBonus)}`}
                   </button>
@@ -1718,7 +1718,7 @@ function StandardDiceDrawer({
                   {currentSheet && (
                     <button
                       type="button"
-                      className="btn-ghost-glass inline-flex h-9 items-center gap-1 px-2.5 text-xs"
+                      className="btn-ghost-glass inline-flex h-9 max-sm:min-h-11 items-center gap-1 px-2.5 text-xs"
                       disabled={ordemPeSpent || rolling}
                       onClick={async () => {
                         if (payingRequest.current) return;
@@ -1807,7 +1807,7 @@ function StandardDiceDrawer({
                       type="button"
                       disabled={rolling}
                       onClick={() => handleRollGeneric(1, s, 0, `Dano / Rolagem 1d${s}`)}
-                      className="font-mono-num h-8 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-[11px] font-semibold text-[var(--text-secondary)] hover:border-[var(--accent)]"
+                      className="font-mono-num h-8 max-sm:min-h-11 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-[11px] font-semibold text-[var(--text-secondary)] hover:border-[var(--accent)]"
                     >
                       1d{s}
                     </button>

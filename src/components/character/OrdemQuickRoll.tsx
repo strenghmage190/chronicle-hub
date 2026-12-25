@@ -112,7 +112,7 @@ export function OrdemDirectRollToast({
             type="button"
             onClick={() => onReroll(roll)}
             title="Rolar novamente"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-[#b8b0a2] hover:border-[#b08d57] hover:text-[#ece7de]"
+            className="flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-md border border-white/10 text-[#b8b0a2] hover:border-[#b08d57] hover:text-[#ece7de]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -120,7 +120,7 @@ export function OrdemDirectRollToast({
             type="button"
             onClick={onClose}
             aria-label="Fechar resultado"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[#938b7f] hover:bg-white/5 hover:text-[#ece7de]"
+            className="flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-md text-[#938b7f] hover:bg-white/5 hover:text-[#ece7de]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -228,7 +228,7 @@ export function OrdemDirectRollToast({
                     onApplyParanormalLoss(ritualCast.sanLossOnFail, ritualCast.severeFail);
                     setAppliedLossId(roll.id);
                   }}
-                  className="rounded border border-rose-500/60 bg-rose-900/60 px-2 py-0.5 text-[10.5px] font-bold text-white hover:bg-rose-800/80"
+                  className="min-h-8 max-sm:min-h-11 rounded border border-rose-500/60 bg-rose-900/60 px-2 py-1 text-[10.5px] font-bold text-white hover:bg-rose-800/80"
                 >
                   Aplicar perda
                 </button>

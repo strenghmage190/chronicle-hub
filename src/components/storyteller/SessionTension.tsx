@@ -147,7 +147,7 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
                   type="button"
                   disabled={busy}
                   aria-pressed={index < value}
-                  aria-label={`Coruja ${index + 1} · definir ${next} de 10`}
+                  aria-label={`Coruja ${index + 1} · ${index + 1 === value ? "reduzir para" : "definir"} ${next} de 10`}
                   onClick={() => setValue(next)}
                 >
                   <span aria-hidden>{index + 1}</span>

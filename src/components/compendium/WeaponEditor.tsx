@@ -303,7 +303,7 @@ function StepperField({
         </button>
         <input
           aria-label={label}
-          className="font-mono-num w-12 min-w-0 bg-transparent text-center text-xs font-bold text-[var(--text-primary)] focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="font-mono-num w-12 min-w-0 bg-transparent text-center text-xs font-bold text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           type="number"
           min={min}
           max={max}

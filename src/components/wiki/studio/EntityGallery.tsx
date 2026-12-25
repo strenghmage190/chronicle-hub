@@ -67,7 +67,7 @@ export function EntityGallery({
                   type="button"
                   onClick={() => onChange(images.filter((i) => i.id !== img.id))}
                   title="Remover imagem"
-                  className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-red-400 hover:bg-black"
+                  className="absolute top-1.5 right-1.5 flex h-7 w-7 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full bg-black/75 text-red-400 hover:bg-black"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -77,7 +77,7 @@ export function EntityGallery({
                   type="button"
                   onClick={() => onSpotlightImage(img.url, img.caption)}
                   title="Projetar na mesa"
-                  className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-[var(--accent)] opacity-90 hover:bg-black"
+                  className="absolute top-1.5 right-1.5 flex h-7 w-7 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full bg-black/75 text-[var(--accent)] opacity-90 hover:bg-black"
                 >
                   <Radio className="h-3.5 w-3.5" />
                 </button>
@@ -108,7 +108,7 @@ export function EntityGallery({
               <button
                 type="button"
                 onClick={handleAdd}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-foreground)]"
+                className="inline-flex min-h-[38px] max-sm:min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-foreground)]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Adicionar
@@ -130,7 +130,7 @@ export function EntityGallery({
             <button
               type="button"
               onClick={() => setLightbox(null)}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
             >
               <X className="h-4 w-4" />
             </button>
@@ -151,7 +151,7 @@ export function EntityGallery({
                       onSpotlightImage(lightbox.url, lightbox.caption);
                       setLightbox(null);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)]"
+                    className="inline-flex max-sm:min-h-11 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)]"
                   >
                     <Radio className="h-3.5 w-3.5" />
                     Projetar na Mesa
