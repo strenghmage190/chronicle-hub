@@ -1,5 +1,6 @@
 import type { BeyondersCombatSession } from "@/lib/systems/beyondersArena";
 import { doc, getDocFromServer, runTransaction, serverTimestamp, type DocumentData } from "firebase/firestore";
+import { registerHistoryEditor } from "./pendingHistoryWrites";
 import { requireFirebaseDb } from "./config";
 import type { CharacterData } from "@/lib/v5/types";
 import type { ShieldAgent } from "@/lib/systems/beyondersShield";
@@ -11,6 +12,9 @@ type Pending<T> = {
   edits: Edit<T>[];
   timer?: ReturnType<typeof setTimeout>;
   saving: boolean;
+  unregister?: () => void;
+  error?: unknown;
+  waiters: Array<() => void>;
   fail: (error: unknown) => void;
 };
 
@@ -44,10 +48,18 @@ export class SessionResources<T extends object> {
   }
 
   add(path: string, snapshot: T, edit: Edit<T>, fail: Pending<T>["fail"]) {
-    const batch: Pending<T> = this.pending.get(path) ?? { snapshot, view: snapshot, edits: [], saving: false, fail };
+    const batch: Pending<T> = this.pending.get(path) ?? { snapshot, view: snapshot, edits: [], saving: false, fail, waiters: [] };
     batch.edits.push(edit);
     batch.view = { ...batch.view, ...edit(batch.view) };
     this.pending.set(path, batch);
+    // Keep the barrier alive after the pocket or dashboard unmounts.
+    const campaign = path.split("/")[1];
+    if (campaign && !batch.unregister) {
+      batch.unregister = registerHistoryEditor(campaign, () => new Promise<void>((resolve, reject) => {
+        batch.waiters.push(() => batch.error ? reject(batch.error) : resolve());
+        this.flush(path);
+      }));
+    }
     clearTimeout(batch.timer);
     batch.timer = setTimeout(() => this.flush(path), 250);
     this.notify();
@@ -63,11 +75,17 @@ export class SessionResources<T extends object> {
     const edits = batch.edits.splice(0);
     void this.commit(path, edits).then(
       saved => { batch.snapshot = saved; },
-      error => batch.fail(error),
+      error => {
+        batch.error = error ?? new Error("Falha ao salvar os recursos.");
+        batch.fail(error);
+      },
     ).finally(() => {
       batch.saving = false;
-      if (!batch.edits.length) this.pending.delete(path);
-      else {
+      if (!batch.edits.length) {
+        this.pending.delete(path);
+        batch.unregister?.();
+        batch.waiters.forEach(finish => finish());
+      } else {
         batch.view = applyEdits(batch.snapshot, batch.edits);
         if (!batch.timer) this.flush(path);
       }
