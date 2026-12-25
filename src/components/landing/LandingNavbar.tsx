@@ -27,7 +27,9 @@ export function LandingNavbar() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 motion-safe:transition-colors ${
-        scrolled ? "bg-[#090a0d]/90 shadow-lg backdrop-blur-xl" : "bg-transparent"
+        scrolled
+          ? "border-b border-white/10 bg-[#090a0d]/95 shadow-lg backdrop-blur-xl"
+          : "bg-[#090a0d]/80 backdrop-blur-md"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">

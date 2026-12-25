@@ -50,14 +50,14 @@
   flex-basis: 190px;
 }
 .as-row .chronicle-progress {
-  accent-color: #62bec7;
+  accent-color: var(--assim-amber, #d49a52);
   height: 12px;
   max-width: 140px;
 }
 .as-controls {
   padding: 10px;
   background: #101817;
-  border-left: 3px solid #2896a6;
+  border-left: 3px solid var(--assim-rust, #b86b3a);
   margin: 0 0 14px;
 }
 .as-controls small {
@@ -85,14 +85,14 @@
 }
 .as-desk summary:not(:where(.ai-pocket *)):before {
   content: "▸";
-  color: #8fd6df;
+  color: var(--assim-amber, #d49a52);
 }
 .as-desk details[open] > summary:not(:where(.ai-pocket *)):before {
   content: "▾";
 }
 .as-desk button:not(.assim-die, .arcana-cover, :where(.ai-pocket *)):is(:hover, [aria-pressed="true"]) {
-  background: #154450;
-  border-color: #65bbcd;
+  background: color-mix(in srgb, var(--assim-rust, #b86b3a) 26%, #14201f);
+  border-color: var(--assim-amber, #d49a52);
 }
 .as-desk button:not(.assim-die, .arcana-cover):disabled {
   opacity: 0.62;
@@ -414,12 +414,23 @@
 }
 @media (max-width: 700px) {
   .as-desk .as-quick :is(button:not(.assim-die, .arcana-cover), select),
-  .as-desk .as-card button:not(.assim-die, .arcana-cover) {
+  .as-desk .as-card button:not(.assim-die, .arcana-cover),
+  .as-desk .as-head button:not(.assim-die, .arcana-cover),
+  .as-desk .as-row a {
     min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
   }
   .as-card {
     padding: 3px;
   }
+}
+.as-quick-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 .as-desk .as-score-title select { min-width:min(158px,100%) }
 .as-desk .as-score-title button:last-child { gap:2px }

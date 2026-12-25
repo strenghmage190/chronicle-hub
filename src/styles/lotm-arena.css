@@ -425,3 +425,7 @@ div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-
   .lotm-chip-row button[aria-pressed] { grid-column: 1; }
   .lotm-chip-row button[aria-haspopup] { grid-column: 2 / -1; }
 }
+[data-fx="off"] .lotm-arena-scope * {
+  animation: none !important;
+  transition: none !important;
+}

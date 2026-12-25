@@ -92,7 +92,7 @@ const labels: Record<string, string> = {
   Ritual: "Rituais",
 };
 const selectStyle =
-  "input-dark min-h-11 lg:min-h-9 min-w-0 w-full rounded-[var(--radius-control)] px-1.5 text-sm lg:text-[13px] focus-visible:outline-2 focus-visible:outline-[var(--accent)]";
+  "input-dark h-11 lg:h-9 py-0 min-w-0 w-full rounded-[var(--radius-control)] px-2 text-sm lg:text-[13px] leading-normal focus-visible:outline-2 focus-visible:outline-[var(--accent)]";
 type Props = {
   query: string;
   category: string;
