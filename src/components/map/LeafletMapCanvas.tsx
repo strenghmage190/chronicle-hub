@@ -809,13 +809,17 @@ export function LeafletMapCanvas({
       mapRef.current = map;
 
       const emitViewport = () => {
+        const z = map.getZoom();
+        if (containerRef.current) {
+          containerRef.current.dataset.hexZoom = z <= -2 ? "tiny" : z < 0 ? "compact" : "full";
+        }
         if (!callbacksRef.current.onViewportChange) return;
         const c = map.getCenter();
         const b = map.getBounds();
         callbacksRef.current.onViewportChange({
           lat: c.lat,
           lng: c.lng,
-          zoom: map.getZoom(),
+          zoom: z,
           bounds: {
             south: b.getSouth(),
             west: b.getWest(),
@@ -1813,6 +1817,11 @@ export function LeafletMapCanvas({
           key,
           isFrontier: false,
         });
+      });
+
+      poly.bindTooltip(tooltipText(hex.name || meta.shortLabel), {
+        direction: "top",
+        sticky: true,
       });
 
       poly.addTo(hexGroup);

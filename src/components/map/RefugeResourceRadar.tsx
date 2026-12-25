@@ -49,7 +49,7 @@ export function RefugeResourceRadar({
   return (
     <details className="group/radar pointer-events-auto relative w-fit max-w-full">
       <summary
-        className="btn-ghost-glass flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 shadow-lg sm:min-h-8"
+        className="map-floating-panel flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-xs text-[var(--text-primary)] transition hover:border-[var(--accent)]/60 sm:min-h-9"
         title={groupSheet.name || "Refúgio"}
       >
         <Tent className="h-4 w-4 shrink-0 text-[var(--accent)]" />
@@ -79,13 +79,13 @@ export function RefugeResourceRadar({
         <ChevronDown className="h-3.5 w-3.5 shrink-0 group-open/radar:rotate-180" />
       </summary>
 
-      <div className="absolute left-0 top-full z-[var(--z-popover)] mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-2 shadow-xl">
+      <div className="map-floating-panel absolute left-0 top-full z-[var(--z-popover)] mt-1.5 w-72 max-w-[calc(100vw-2rem)] space-y-2.5 p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold">Destacar no mapa</span>
+          <span className="text-[11px] font-semibold text-[var(--text-secondary)]">Destacar no mapa</span>
           <button
             type="button"
             onClick={onCycleHoursPerHex}
-            className="btn-ghost-glass font-mono-num min-h-11 rounded-[var(--radius-control)] px-2 text-[10px] sm:min-h-7"
+            className="map-bar-btn font-mono-num min-h-11 rounded-[var(--radius-control)] border border-[var(--border)] px-2 text-[10px] sm:min-h-7"
             title="Tempo de viagem por hexágono"
           >
             1 hex = {hoursPerHex}h
@@ -106,8 +106,10 @@ export function RefugeResourceRadar({
                 aria-label={label}
                 title={label}
                 className={cn(
-                  "btn-ghost-glass grid min-h-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] sm:min-h-8",
-                  active && "border-[var(--accent)]! bg-[var(--accent-soft)]!"
+                  "grid min-h-11 place-items-center rounded-[var(--radius-control)] border transition sm:min-h-8",
+                  active
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                    : "border-[var(--border)] bg-black/25 hover:border-[var(--accent)]/50 hover:bg-white/5"
                 )}
               >
                 <Icon className="h-4 w-4" style={{ color: meta.color }} />
@@ -123,7 +125,7 @@ export function RefugeResourceRadar({
             <button
               type="button"
               onClick={() => onToggleResource(null)}
-              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] px-2 sm:min-h-7"
+              className="map-bar-btn inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border)] px-2 text-[11px] sm:min-h-7"
             >
               <FilterX className="h-3 w-3" />
               Limpar
@@ -133,7 +135,7 @@ export function RefugeResourceRadar({
         <button
           type="button"
           onClick={onOpenExpeditions}
-          className="btn-ghost-glass inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] text-xs sm:min-h-8"
+          className="map-bar-btn inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] text-xs sm:min-h-8"
         >
           <Compass className="h-3.5 w-3.5" />
           Expedições{awayCount > 0 ? ` · ${awayCount} em campo` : ""}
