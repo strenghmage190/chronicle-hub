@@ -19,7 +19,7 @@ export function BoardWorkspaceHub() {
   const [tab, setTab] = useState<"moodboard" | "ecdise">("moodboard");
 
   return (
-    <div className="mx-auto max-w-[1520px] space-y-4 px-4 py-5 pb-24 sm:px-6">
+    <div className="w-full space-y-4 px-4 py-4 pb-24 sm:px-6 lg:px-8">
       <VvdTabBar
         ariaLabel="Modo do Quadro"
         activeId={tab}

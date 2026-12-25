@@ -172,7 +172,7 @@ export function EcdiseBoardBridge() {
         "flex flex-col",
         expanded
           ? "fixed inset-0 z-50 bg-[#0d0d0d]"
-          : "h-[calc(100vh-4.5rem)] md:h-screen"
+          : "h-[calc(100dvh-4.5rem)] md:h-dvh"
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2a2a2e] bg-[#121214] px-4 py-2.5">

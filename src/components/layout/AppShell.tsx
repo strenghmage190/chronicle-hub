@@ -641,7 +641,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       data-assim-shell={campaign.system === "assimilacao" || undefined}
       data-etmos-shell={campaign.system === "etmos" || undefined}
       data-creating={creating || undefined}
-      className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"
+      className="relative flex min-h-dvh flex-col text-[var(--text-primary)] md:flex-row"
     >
       {pendingHref ? (
         <div
@@ -661,7 +661,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {/* Desktop Sidebar */}
       <aside data-shell-menu
         className={cn(
-          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
+          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-dvh md:flex-col",
           // The fixed Assimilação scenery covers the viewport, including the icon rail.
           campaign.system === "assimilacao" && isCharacterSheetRoute && "md:z-[var(--z-sticky)]",
           sidebarCollapsed ? "w-16" : "w-[264px]"
@@ -821,7 +821,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         className={cn(
           "min-w-0 flex-1",
           isMapPage
-            ? "flex h-[calc(100dvh-124px)] flex-none flex-col overflow-hidden p-0 md:h-screen md:flex-1"
+            ? "flex h-[calc(100dvh-124px)] flex-none flex-col overflow-hidden p-0 md:h-dvh md:flex-1"
             : pathname === `${base}/compendium` || /^\/c\/[^/]+\/characters\/[^/]+$/.test(pathname)
               ? "pb-24 md:pb-10 lg:pb-0"
               : "pb-24 md:pb-10"

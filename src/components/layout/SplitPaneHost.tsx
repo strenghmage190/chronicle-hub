@@ -101,7 +101,7 @@ export function SplitPaneHost({
   return (
     <aside
       aria-label="Painel lateral de referência"
-      className="no-print vvd-split-pane hidden h-screen w-[360px] shrink-0 flex-col xl:sticky xl:top-0 xl:flex"
+      className="no-print vvd-split-pane hidden h-dvh w-[360px] shrink-0 flex-col xl:sticky xl:top-0 xl:flex"
     >
       <header className="flex items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] px-3.5 py-2.5">
         <span className="font-display text-sm font-bold text-[var(--text-primary)]">
