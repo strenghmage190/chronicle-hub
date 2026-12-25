@@ -2567,7 +2567,7 @@ service cloud.firestore {
             data.disciplinesOrPowers is list && data.resources is list && data.attacks is list &&
             data.attacks.size() <= 40 && data.standardPools is map &&
             isValidIntRange(data.standardPools.physical,1,99) &&
-            isValidIntRange(data.standardPools.social,1,99) && isValidIntRange(data.standardPools.mental,1,99);
+            isValidIntRange(data.standardPools.social,data.system == "etmos" ? 0 : 1,99) && isValidIntRange(data.standardPools.mental,data.system == "etmos" ? 0 : 1,99);
         }
         allow read: if isStoryteller(campaignId);
         allow delete: if canWriteCampaign() && (isStoryteller(campaignId));

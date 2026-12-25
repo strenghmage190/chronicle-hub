@@ -23,6 +23,7 @@ export type Draft = {
 };
 export type Lock =
   | keyof Draft
+  | `mutation:${string}`
   | "hpCurrent"
   | "hpMax"
   | "attacks"
@@ -48,6 +49,7 @@ export function rollDraft(
   previous?: Draft,
   locks: Lock[] = [],
   random = Math.random,
+  mutationLimit?: number,
 ): Draft {
   const pick = <T>(pool: readonly T[]) =>
     pool[Math.floor(random() * pool.length)];
@@ -59,11 +61,25 @@ export function rollDraft(
       : pick<EnemyTier>(["minion", "standard", "elite", "boss"]);
   const archetype =
     old && keep("archetype") ? old.archetype : pick(archetypes[system]);
+  function mutations() {
+    const pinned =
+      old?.assimilationMutationCodes?.filter((code) =>
+        keep(`mutation:${code}`),
+      ) ?? [];
+    const count = mutationLimit ?? Math.max(pinned.length, pick([1, 2, 3]));
+    if (!keep("block") && pinned.length > count)
+      throw new Error(
+        `Há ${pinned.length} mutações fixadas. Aumente o limite ou solte uma trava antes de sortear.`,
+      );
+    return [
+      ...new Set([...pinned, ...drawInfectedMutations(count, random)]),
+    ].slice(0, count);
+  }
   const block =
     system === "assimilacao"
       ? infectedStatblock(
           INFECTED_SIZES.find((size) => size.tier === tier)!,
-          drawInfectedMutations(pick([1, 2, 3]), random),
+          mutations(),
         )
       : enemyPreset(
           system,

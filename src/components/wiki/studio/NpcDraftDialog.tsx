@@ -5,6 +5,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { Modal } from "@/components/ui/Modal";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createNpc } from "@/lib/firebase/wiki";
+import { mutationByCode } from "@/lib/compendium/assimilacao";
 import { tiers } from "@/lib/wiki/enemies";
 import { rollDraft, validateDraft, type Lock } from "@/lib/wiki/npcDraft";
 import { EnemyActions, EnemyNumbers, validateEnemy } from "./EnemySheet";
@@ -43,6 +44,7 @@ export default function NpcDraftDialog({
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [includeStats, setIncludeStats] = useState(true);
+  const [limit, setLimit] = useState(0);
   const [manual, setManual] = useState(false);
   const saving = useRef(false);
   const { block } = draft;
@@ -60,17 +62,30 @@ export default function NpcDraftDialog({
         }
       >
         {locked ? <LockKeyhole size={16} /> : <LockKeyholeOpen size={16} />}
-        {key in mechanics ? label : null}
+        {key in mechanics || key.startsWith("mutation:") ? label : null}
       </button>
     );
   }
   function reroll() {
-    const next = rollDraft(system, roles, draft, locks);
+    let next;
+    try {
+      next = rollDraft(
+        system,
+        roles,
+        draft,
+        locks,
+        Math.random,
+        includeStats ? limit || undefined : undefined,
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Confira as travas.");
+      return;
+    }
     const issue = includeStats ? validateDraft(next) : "";
     setNotice(issue);
     if (!issue) {
       setDraft(next);
-      if (!locks.includes("block")) setManual(false);
+      if (!locks.some((key) => key in mechanics)) setManual(false);
     }
   }
   async function save(scene: boolean) {
@@ -229,6 +244,36 @@ export default function NpcDraftDialog({
                   <span key={key}>{lock(key, mechanics[key])}</span>
                 ))}
             </div>
+            {system === "assimilacao" && (
+              <div className="flex flex-wrap items-center gap-2">
+                <label>
+                  Mutações no próximo sorteio
+                  <select
+                    className="input"
+                    value={limit}
+                    disabled={locks.includes("block")}
+                    onChange={(e) => setLimit(Number(e.target.value))}
+                  >
+                    <option value={0}>Aleatório</option>
+                    {[1, 2, 3].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+                {block.assimilationMutationCodes?.map((code) => (
+                  <span key={code}>
+                    {lock(
+                      `mutation:${code}`,
+                      mutationByCode.get(code)?.name ?? code,
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="text-sm">
+              Confira o modelo de combate com as regras da sua mesa antes de
+              salvar. Ajustes manuais ficam registrados na ficha.
+            </p>
             <EnemyNumbers
               block={block}
               change={(block) => {
