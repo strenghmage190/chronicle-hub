@@ -13,6 +13,7 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import {defaultKeys,keyLabel,readKeys,shortcutCommand,type Keys} from "./searchPreferences";
 import { NightLinks, NightPin, useNightLinks } from "../v5/NightShortcuts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
@@ -169,30 +170,21 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     });
   };
 
-  // Global Ctrl+K / Cmd+K quick search & 'R' dice shortcut
+  const [keys, setKeys] = useState<Keys>(defaultKeys);
+  useEffect(() => setKeys(readKeys(member.uid)), [member.uid]);
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const nightDice = (campaign.system ?? "vtm_v5")==="vtm_v5" && e.key.toLowerCase()==="d";
-      if (!nightDice && document.querySelector("[data-creation-scene]")) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSearchOpen((prev) => !prev);
-        return;
-      }
-      if (nightDice && (e.repeat || e.isComposing || e.defaultPrevented || document.querySelector("dialog[open]"))) return;
-      if ((e.key.toLowerCase() === "r" || nightDice) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const target = e.target as HTMLElement | null;
-        const tag = target?.tagName?.toLowerCase();
-        if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
-          return;
-        }
-        e.preventDefault();
-        setDiceOpen((prev) => !prev);
-      }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector('[data-creation-scene],dialog[open],[aria-modal="true"]')) return;
+      if(event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,textarea,select,[role=textbox]"))) return;
+      const command = shortcutCommand(event, keys, (campaign.system ?? "vtm_v5") === "vtm_v5");
+      if (!command) return;
+      event.preventDefault();
+      if(command === "search") setSearchOpen(true);
+      else setDiceOpen(prev => !prev);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [campaign.system]);
+  }, [campaign.system, keys]);
 
   // Close mobile drawer and clear pending route indicator on route change
   useEffect(() => {
@@ -422,7 +414,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             <span>Busca rápida...</span>
           </span>
           <kbd className="font-mono-num hidden rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)] sm:inline-block">
-            Ctrl+K
+            {keyLabel(keys.search)}
           </kbd>
         </button>
         <OrnamentDivider className="pt-1" />
@@ -938,6 +930,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {searchOpen ? (
         <QuickSearchModal
           key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
+          keys={keys} onKeys={setKeys}
           open={searchOpen}
           onClose={handleCloseSearch}
           campaign={campaign}

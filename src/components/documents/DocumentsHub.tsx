@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 
 import {
   Check,
@@ -83,7 +84,14 @@ export function DocumentsHub({
   const [importing, setImporting] = useState(false);
 
   // Detail / Lightbox Modal
-  const [detailDoc, setDetailDoc] = useState<DiscoveredDocument | null>(null);
+  const selected = useSearchParams()?.get("selected");
+  const detailDoc = documents.find(doc => doc.id === selected);
+  function setDetailDoc(doc: DiscoveredDocument | null) {
+    const url = new URL(window.location.href);
+    if(doc) url.searchParams.set("selected",doc.id);
+    else url.searchParams.delete("selected");
+    window.history[doc ? "pushState" : "replaceState"](null,"",url);
+  }
   const [copiedDocId, setCopiedDocId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -759,6 +767,7 @@ export function DocumentsHub({
         </Modal>
       ) : null}
 
+      {selected && !loading && !detailDoc && <p role="status">Documento indisponível.</p>}
       {/* Detail Lightbox Modal */}
       {detailDoc ? (
         <Modal

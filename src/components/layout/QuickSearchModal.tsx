@@ -15,8 +15,22 @@ import {
   Search,
   Shield,
   Users,
-  X,
+  Star,
 } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
+import { TurnSeal } from "@/components/live/TurnSeal";
+import { wikiSearchKey } from "@/lib/wiki/mentions";
+import {
+  defaultKeys,
+  keyLabel,
+  readShelf,
+  remember,
+  saveShelf,
+  shelfKey,
+  visibleShelf,
+  type Shelf,
+  type Keys,
+} from "./searchPreferences";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -26,7 +40,10 @@ import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";
 import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
 import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
-import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
+import {
+  subscribeHomebrewItems,
+  type StoredHomebrewItem,
+} from "@/lib/firebase/homebrew";
 import {
   subscribeCampaignFactions,
   subscribeCampaignLocations,
@@ -59,6 +76,8 @@ interface SearchResultItem {
 }
 
 interface QuickSearchModalProps {
+  keys: Keys;
+  onKeys: (keys: Keys) => void;
   open: boolean;
   onClose: () => void;
   campaign: Campaign;
@@ -68,6 +87,8 @@ interface QuickSearchModalProps {
 }
 
 export function QuickSearchModal({
+  keys,
+  onKeys,
   open,
   onClose,
   campaign,
@@ -94,33 +115,152 @@ export function QuickSearchModal({
 
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const campaignSystem = campaign.system ?? "vtm_v5";
-  const needsEntities = open && Boolean(queryText.trim());
-  const officialItems = useOfficialCompendiumItems(campaignSystem, needsEntities);
+  const [tab, setTab] = useState<"Tudo" | "Favoritos" | "Recentes" | "Atalhos">(
+    "Tudo",
+  );
+  const [shelf, setShelf] = useState(() =>
+    readShelf(campaign.id, member.uid, isStoryteller),
+  );
+  const [temporary, setTemporary] = useState(false);
+  function updateShelf(next: Shelf, toggle?: string) {
+    setShelf(next);
+    try {
+      saveShelf(shelfKey(campaign.id, member.uid, isStoryteller), next, toggle);
+    } catch {
+      setTemporary(true);
+    }
+  }
+  function configure(next: Keys) {
+    onKeys(next);
+    try {
+      localStorage.setItem(
+        "chronicle:keys:" + member.uid,
+        JSON.stringify(next),
+      );
+    } catch {
+      setTemporary(true);
+    }
+  }
+  const needsEntities =
+    open &&
+    (tab === "Favoritos" ||
+      tab === "Recentes" ||
+      (tab === "Tudo" && Boolean(queryText.trim())));
+  const officialItems = useOfficialCompendiumItems(
+    campaignSystem,
+    needsEntities,
+  );
   const sysMeta = getSystemMeta(campaignSystem);
   const base = `/c/${campaign.id}`;
 
   // The empty palette offers local navigation without starting data subscriptions.
   useEffect(() => {
     if (!needsEntities || !user) return;
-    let reported = false;
+    let reported = false,
+      active = true;
     const report = (error: unknown) => {
-      if (reported) return;
+      if (reported || !active) return;
       reported = true;
-      pushToast({ title: "Busca incompleta", description: formatFirebaseError(error), variant: "error" });
+      pushToast({
+        title: "Busca incompleta",
+        description: formatFirebaseError(error),
+        variant: "error",
+      });
     };
 
     const unsubs = [
-      subscribeCampaignCharacters(campaign.id, setCharacters, report),
-      subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs, report),
-      subscribeCampaignFactions(campaign.id, isStoryteller, setFactions, report),
-      subscribeCampaignLocations(campaign.id, isStoryteller, setLocations, report),
-      subscribeCampaignDocuments(campaign.id, isStoryteller, user.uid, setDocuments, report),
-      subscribeCampaignSessions(campaign.id, isStoryteller, setSessions, report),
-      subscribeFamilyTrees(campaign.id, isStoryteller, user.uid, setFamilyTrees, report),
-      subscribeHomebrewItems(campaign.id, setHomebrewItems, report),
+      subscribeCampaignCharacters(
+        campaign.id,
+        (list) => {
+          if (active) setCharacters(list);
+        },
+        (error) => {
+          if (active) setCharacters([]);
+          report(error);
+        },
+      ),
+      subscribeCampaignNpcs(
+        campaign.id,
+        isStoryteller,
+        (list) => {
+          if (active) setNpcs(list);
+        },
+        (error) => {
+          if (active) setNpcs([]);
+          report(error);
+        },
+      ),
+      subscribeCampaignFactions(
+        campaign.id,
+        isStoryteller,
+        (list) => {
+          if (active) setFactions(list);
+        },
+        (error) => {
+          if (active) setFactions([]);
+          report(error);
+        },
+      ),
+      subscribeCampaignLocations(
+        campaign.id,
+        isStoryteller,
+        (list) => {
+          if (active) setLocations(list);
+        },
+        (error) => {
+          if (active) setLocations([]);
+          report(error);
+        },
+      ),
+      subscribeCampaignDocuments(
+        campaign.id,
+        isStoryteller,
+        user.uid,
+        (list) => {
+          if (active) setDocuments(list);
+        },
+        (error) => {
+          if (active) setDocuments([]);
+          report(error);
+        },
+      ),
+      subscribeCampaignSessions(
+        campaign.id,
+        isStoryteller,
+        (list) => {
+          if (active) setSessions(list);
+        },
+        (error) => {
+          if (active) setSessions([]);
+          report(error);
+        },
+      ),
+      subscribeFamilyTrees(
+        campaign.id,
+        isStoryteller,
+        user.uid,
+        (list) => {
+          if (active) setFamilyTrees(list);
+        },
+        (error) => {
+          if (active) setFamilyTrees([]);
+          report(error);
+        },
+      ),
+      subscribeHomebrewItems(
+        campaign.id,
+        (list) => {
+          if (active) setHomebrewItems(list);
+        },
+        (error) => {
+          if (active) setHomebrewItems([]);
+          report(error);
+        },
+      ),
     ];
 
     return () => {
+      active = false;
       for (const unsub of unsubs) unsub();
     };
   }, [needsEntities, campaign.id, isStoryteller, user, pushToast]);
@@ -260,7 +400,10 @@ export function QuickSearchModal({
                     variant: "success",
                   });
                 } catch {
-                  pushToast({ title: `Código: ${campaign.inviteCode}`, variant: "info" });
+                  pushToast({
+                    title: `Código: ${campaign.inviteCode}`,
+                    variant: "info",
+                  });
                 }
                 onClose();
               },
@@ -277,7 +420,7 @@ export function QuickSearchModal({
       },
     ];
 
-    if (!needsEntities) return navAndActions.slice(0, 12);
+    if (!needsEntities) return navAndActions;
 
     const entityItems: SearchResultItem[] = [
       ...characters.map((ch) => ({
@@ -292,9 +435,13 @@ export function QuickSearchModal({
         id: `npc-${npc.id}`,
         label: npc.name,
         category: "NPC",
-        subtitle: npc.details?.roleTitle || npc.details?.affiliation || "Acervo de NPCs",
+        subtitle:
+          npc.details?.roleTitle ||
+          npc.details?.affiliation ||
+          "Acervo de NPCs",
         icon: Users,
-        onSelect: () => go(`${base}/npcs`),
+        onSelect: () =>
+          go(`${base}/npcs?selected=${encodeURIComponent(npc.id)}`),
       })),
       ...factions.map((fac) => ({
         id: `fac-${fac.id}`,
@@ -302,7 +449,8 @@ export function QuickSearchModal({
         category: "Facção",
         subtitle: fac.leaderName ? `Líder: ${fac.leaderName}` : "Organização",
         icon: Building2,
-        onSelect: () => go(`${base}/factions`),
+        onSelect: () =>
+          go(`${base}/factions?selected=${encodeURIComponent(fac.id)}`),
       })),
       ...locations.map((loc) => ({
         id: `loc-${loc.id}`,
@@ -310,7 +458,8 @@ export function QuickSearchModal({
         category: "Local",
         subtitle: loc.district || "Território",
         icon: MapPin,
-        onSelect: () => go(`${base}/locations`),
+        onSelect: () =>
+          go(`${base}/locations?selected=${encodeURIComponent(loc.id)}`),
       })),
       ...documents.map((docItem) => ({
         id: `doc-${docItem.id}`,
@@ -318,7 +467,8 @@ export function QuickSearchModal({
         category: "Documento",
         subtitle: docItem.tags.slice(0, 3).join(", ") || "Pista descoberta",
         icon: FolderArchive,
-        onSelect: () => go(`${base}/documents`),
+        onSelect: () =>
+          go(`${base}/documents?selected=${encodeURIComponent(docItem.id)}`),
       })),
       ...sessions.map((sess) => ({
         id: `sess-${sess.id}`,
@@ -326,7 +476,8 @@ export function QuickSearchModal({
         category: "Sessão",
         subtitle: sess.inGameDate || sess.realDate || "Timeline",
         icon: BookOpen,
-        onSelect: () => go(`${base}/diary`),
+        onSelect: () =>
+          go(`${base}/diary?selected=${encodeURIComponent(sess.id)}`),
       })),
       ...familyTrees.map((tree) => ({
         id: `tree-${tree.id}`,
@@ -334,18 +485,22 @@ export function QuickSearchModal({
         category: "Árvore / Linhagem",
         subtitle: `${tree.members.length} membros`,
         icon: Network,
-        onSelect: () => go(`${base}/relations`),
+        onSelect: () =>
+          go(`${base}/relations?tree=${encodeURIComponent(tree.id)}`),
       })),
       ...mergeCompendiumItems(
         officialItems,
-        homebrewItems.filter((item) => item.sistema === campaignSystem)
+        homebrewItems.filter((item) => item.sistema === campaignSystem),
       ).map((item) => ({
         id: `comp-${item.id}`,
         label: item.nome,
         category: item.origem === "homebrew" ? "Homebrew" : "Compêndio",
-        subtitle: [item.categoria, item.nivelOuCirculo].filter(Boolean).join(" · "),
+        subtitle: [item.categoria, item.nivelOuCirculo]
+          .filter(Boolean)
+          .join(" · "),
         icon: BookOpen,
-        onSelect: () => go(`${base}/compendium?q=${encodeURIComponent(item.nome)}`),
+        onSelect: () =>
+          go(`${base}/compendium?q=${encodeURIComponent(item.nome)}`),
       })),
     ];
 
@@ -375,130 +530,181 @@ export function QuickSearchModal({
   ]);
 
   const items = useMemo(() => {
-    const normalized = queryText.trim().toLowerCase();
-    if (!normalized) return choices;
-    const matches: SearchResultItem[] = [];
-    for (const item of choices) {
-      const hay = `${item.label} ${item.category} ${item.subtitle ?? ""}`.toLowerCase();
-      if (hay.includes(normalized)) matches.push(item);
-      if (matches.length === 14) break;
-    }
-    return matches;
-  }, [choices, queryText]);
+    const list =
+      tab === "Favoritos"
+        ? visibleShelf(shelf.pins, choices)
+        : tab === "Recentes"
+          ? visibleShelf(shelf.recent, choices)
+          : choices;
+    const query = wikiSearchKey(queryText.trim());
+    if (!query) return list;
+    return list.filter((item) =>
+      wikiSearchKey(
+        [item.label, item.category, item.subtitle].join(" "),
+      ).includes(query),
+    );
+  }, [choices, queryText, tab, shelf]);
 
+  function choose(item: SearchResultItem) {
+    updateShelf({ ...shelf, recent: remember(shelf.recent, item.id) });
+    item.onSelect();
+  }
   useEffect(() => {
     setSelectedIndex(0);
-  }, [queryText]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setSelectedIndex((prev) => (items.length === 0 ? 0 : (prev + 1) % items.length));
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setSelectedIndex((prev) =>
-          items.length === 0 ? 0 : (prev - 1 + items.length) % items.length
-        );
-      } else if (e.key === "Enter" && items[selectedIndex]) {
-        e.preventDefault();
-        items[selectedIndex].onSelect();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, items, selectedIndex, onClose]);
-
-  if (!open) return null;
+  }, [queryText, tab]);
+  const results = useRef<HTMLDivElement>(null);
+  function navigate(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || !items.length) return;
+    if (event.key === "Enter" && items[selectedIndex]) {
+      event.preventDefault();
+      choose(items[selectedIndex]);
+      return;
+    }
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const index =
+      (selectedIndex + (event.key === "ArrowUp" ? -1 : 1) + items.length) %
+      items.length;
+    setSelectedIndex(index);
+    results.current?.children[index]?.scrollIntoView({ block: "nearest" });
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-4 pt-16 backdrop-blur-md sm:pt-24"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Busca rápida na campanha"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Busca rápida"
+      emblem={<TurnSeal system={campaignSystem} />}
+      maxWidthClass="max-w-xl"
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
-          <input
-            ref={inputRef}
-            type="text"
-            value={queryText}
-            onChange={(e) => setQueryText(e.target.value)}
-            placeholder="Ir para seção, personagem, NPC, local ou documento..."
-            className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-          />
+      <div className="flex flex-wrap gap-1 mb-3">
+        {(["Tudo", "Favoritos", "Recentes", "Atalhos"] as const).map((name) => (
           <button
+            key={name}
             type="button"
-            onClick={onClose}
-            className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
-            aria-label="Fechar busca"
+            aria-pressed={tab === name}
+            className="btn-ghost-glass min-h-11 px-2 text-xs aria-pressed:underline"
+            onClick={() => {
+              setQueryText("");
+              setTab(name);
+            }}
           >
-            <X className="h-4 w-4" />
+            {name}
+          </button>
+        ))}
+      </div>
+      {temporary && (
+        <p role="status">Alterações disponíveis apenas nesta janela.</p>
+      )}
+      {tab === "Atalhos" ? (
+        <div className="grid gap-4">
+          <label>
+            Busca{" "}
+            <select
+              className="input-dark min-h-11"
+              value={keys.search}
+              onChange={(e) => configure({ ...keys, search: e.target.value })}
+            >
+              {["k", "/", "f2"].map((k) => (
+                <option key={k} value={k}>
+                  {keyLabel(k).toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Dados{" "}
+            <select
+              className="input-dark min-h-11"
+              value={keys.dice}
+              onChange={(e) => configure({ ...keys, dice: e.target.value })}
+            >
+              {["r", "f4", "f8", "off"].map((k) => (
+                <option key={k} value={k}>
+                  {k === "off"
+                    ? "Desligado"
+                    : k === "r" && campaignSystem === "vtm_v5"
+                      ? "R ou D"
+                      : k.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="btn-ghost-glass min-h-11"
+            onClick={() => configure(defaultKeys)}
+          >
+            Restaurar padrões
           </button>
         </div>
-
-        <div className="max-h-80 overflow-y-auto p-2">
-          {items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
-              Nenhum resultado encontrado para &ldquo;{queryText}&rdquo;.
-            </p>
-          ) : (
-            items.map((item, idx) => {
-              const Icon = item.icon;
-              const active = idx === selectedIndex;
+      ) : (
+        <>
+          <input
+            ref={inputRef}
+            className="input-dark w-full min-h-11"
+            value={queryText}
+            aria-label="Buscar na campanha"
+            onKeyDown={navigate}
+            onChange={(e) => setQueryText(e.target.value)}
+            placeholder="Buscar por nome, categoria ou descrição"
+          />
+          <div className="mt-2 max-h-[46dvh] overflow-auto" ref={results}>
+            {items.map((item, index) => {
+              const pinned = shelf.pins.includes(item.id),
+                Icon = item.icon;
               return (
-                <button
+                <div
                   key={item.id}
-                  type="button"
-                  onMouseEnter={() => setSelectedIndex(idx)}
-                  onClick={item.onSelect}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition",
-                    active
-                      ? "bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                      : "text-[var(--text-secondary)] hover:bg-white/5"
+                    "flex items-center",
+                    selectedIndex === index && "bg-[var(--accent-soft)]",
                   )}
                 >
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      active ? "text-[var(--accent-muted)]" : "text-[var(--text-muted)]"
-                    )}
-                    strokeWidth={1.75}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                  <button
+                    type="button"
+                    onClick={() => choose(item)}
+                    onMouseEnter={() => setSelectedIndex(index)}
+                    className="flex min-w-0 flex-1 items-center gap-3 min-h-11 p-2 text-left text-sm"
+                  >
+                    <Icon size={17} className="shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1 break-words">
                       {item.label}
-                    </p>
-                    {item.subtitle ? (
-                      <p className="truncate text-[11px] text-[var(--text-muted)]">
-                        {item.subtitle}
-                      </p>
-                    ) : null}
-                  </div>
-                  <span className="shrink-0 rounded-md border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
-                    {item.category}
-                  </span>
-                </button>
+                      <small className="block text-[var(--text-secondary)]">
+                        {item.category} · {item.subtitle}
+                      </small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="grid size-11 place-items-center"
+                    aria-label={"Favorito · " + item.label}
+                    aria-pressed={pinned}
+                    onClick={() =>
+                      updateShelf(
+                        {
+                          ...shelf,
+                          pins: pinned
+                            ? shelf.pins.filter((id) => id !== item.id)
+                            : [item.id, ...shelf.pins],
+                        },
+                        item.id,
+                      )
+                    }
+                  >
+                    <Star size={17} fill={pinned ? "currentColor" : "none"} />
+                  </button>
+                </div>
               );
-            })
-          )}
-        </div>
-
-        <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--bg-base)]/60 px-4 py-2 text-[11px] text-[var(--text-muted)]">
-          <span>↑↓ navegar · Enter abrir</span>
-          <span>Esc fechar</span>
-        </div>
-      </div>
-    </div>
+            })}
+            {!items.length && (
+              <p className="py-5 text-sm" role="status">
+                Nenhum item disponível.
+              </p>
+            )}
+          </div>
+          <p className="mt-3 text-xs">↑↓ navegar · Enter abrir · Esc fechar</p>
+        </>
+      )}
+    </Modal>
   );
 }

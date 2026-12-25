@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 
 import {
   ArrowDownUp,
@@ -249,6 +250,22 @@ export function DiaryHub({
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [sessions, events]);
+
+  const selected = useSearchParams()?.get("selected");
+  const focusedSession = sessions.find(entry => entry.id === selected);
+  useEffect(() => {
+    if(!selected || standaloneView) return;
+    setView("timeline");
+    setSearch("");
+    setEraFilter("all");
+    setOnlyActiveQuests(false);
+    setKindFilter("all");
+  }, [selected,standaloneView]);
+  useEffect(()=>{
+    if(!loading && focusedSession && view==="timeline" && !standaloneView){
+      document.getElementById("session-"+focusedSession.id)?.focus();
+    }
+  },[loading,focusedSession?.id,view,standaloneView]);
 
   const combinedTimeline = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -723,6 +740,7 @@ export function DiaryHub({
         </VvdStageFrame>
       ) : null}
 
+      {selected && !loading && !focusedSession && <p role="status">Sessão indisponível.</p>}
       {activeView === "timeline" ? (
         <>
           {/* Filters & Facets */}
@@ -886,7 +904,7 @@ export function DiaryHub({
               );
 
               return (
-                <div key={`session-${entry.id}`} className="cv-card space-y-4">
+                <div key={`session-${entry.id}`} id={"session-"+entry.id} tabIndex={-1} className="cv-card space-y-4 scroll-mt-24 focus:outline-2 focus:outline-[var(--accent)]">
                   {showEraBanner ? <EraBanner era={item.era} /> : null}
                   <TimelineHead
                     variant={nodeMeta.variant}
