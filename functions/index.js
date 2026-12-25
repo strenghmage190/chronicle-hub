@@ -181,3 +181,10 @@ export const campaignHistory = onCall({timeoutSeconds:180,memory:"512MiB"},async
   if (input.op === "restore") return restore(campaign,actor,input,request);
   deny();
 });
+
+import { perspective } from "./perspective.js";
+export const campaignPerspective = onCall(async request => {
+  if (!request.auth) deny();
+  await quota(request.auth.uid,false);
+  return perspective(db,request.auth.uid,request.data);
+});

@@ -63,3 +63,22 @@ test("captura, autorização, comparação, conflito, revisão, lixeira e ponto"
   await campaign.update({memberIds:["gm"]});
   await assert.rejects(call("co","list"));
 });
+
+test("prévia e inspeção só entregam a interseção autorizada", {skip:!local}, async () => {
+ const {campaignPerspective}=await import("./index.js");
+ const c=getFirestore().collection("campaigns").doc();
+ await c.set({storytellerId:"gm",memberIds:["gm","p","q"]});
+ for(const uid of ["p","q"])await c.collection("members").doc(uid).set({role:"player",displayName:uid});
+ const view=(uid,category,player="p")=>campaignPerspective.run({auth:{uid},data:{campaignId:c.id,category,player}});
+ await c.collection("documents").doc("x").set({title:"Carta",submittedBy:"q",isVisible:false});
+ await c.collection("npcs").doc("n").set({name:"Luz",visibilityState:"partial",secret:"proibido"});
+ await c.collection("npcDetails").doc("n").set({publicBio:"proibido"});
+ await assert.rejects(view("p","documents"));
+ await assert.rejects(view("gm","secrets"));
+ assert.deepEqual((await view("gm","documents")).rows,[]);
+ assert.deepEqual((await view("gm","documents","")).rows[0].audience,["q"]);
+ assert.equal((await view("gm","documents","q")).rows[0].title,"Carta");
+ assert.doesNotMatch(JSON.stringify(await view("gm","npcs")),/proibido/);
+ await c.update({memberIds:["gm","q"]});
+ await assert.rejects(view("gm","documents"));
+});

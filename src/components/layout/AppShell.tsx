@@ -27,6 +27,7 @@ import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
 import { NavigationGlyph } from "./NavigationGlyph";
 import { WorkspaceTabsBar } from "@/components/layout/WorkspaceTabsBar";
 
+const PlayerPerspective = dynamic(() => import("./PlayerPerspective"), {ssr:false});
 const HistoryDialog = dynamic(() => import("@/components/history/HistoryDialog"), {ssr:false});
 const TvManager = dynamic(() => import("@/components/live/TvManager"), {ssr:false});
 const SplitPaneHost = dynamic(
@@ -280,6 +281,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             id:"history",label:"Histórico e lixeira",onClick:()=>{setMobileMenuOpen(false);setTool("history")},
           },
           ...(isStoryteller ? [
+            {type:"action" as const,id:"preview",label:"Visão do jogador",onClick:()=>{setMobileMenuOpen(false);setTool("preview")}},
             {type:"action" as const,id:"tv",label:"Tela para TV",onClick:()=>{setMobileMenuOpen(false);setTvMounted(true);setTool("tv")}},
           ] : []),
           {
@@ -939,6 +941,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         </button>
       </nav>
 
+      {isStoryteller && tool==="preview" && <PlayerPerspective key={JSON.stringify([campaign.id,member.uid])} onClose={closeTool}/>}
       {tool==="history" && <HistoryDialog onClose={closeTool}/>}
       {isStoryteller && tvMounted && <TvManager key={JSON.stringify([campaign.id,member.uid])} campaignId={campaign.id} open={tool==="tv"} onClose={closeTool}/>}
       {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
