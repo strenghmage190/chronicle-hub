@@ -2,6 +2,7 @@
 
 import {
   ChevronDown,
+  History, Tv, Eye, GraduationCap,
   LogOut,
   Menu,
   Palette,
@@ -26,6 +27,8 @@ import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
 import { NavigationGlyph } from "./NavigationGlyph";
 import { WorkspaceTabsBar } from "@/components/layout/WorkspaceTabsBar";
 
+const HistoryDialog = dynamic(() => import("@/components/history/HistoryDialog"), {ssr:false});
+const TvManager = dynamic(() => import("@/components/live/TvManager"), {ssr:false});
 const SplitPaneHost = dynamic(
   () => import("@/components/layout/SplitPaneHost").then((m) => m.SplitPaneHost),
   { ssr: false }
@@ -103,6 +106,9 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const { user } = useAuth();
 
   const [diceOpen, setDiceOpen] = useState(false);
+  const [tool,setTool] = useState<"history"|"tv"|"preview"|"tutorial"|null>(null);
+  const [tvMounted,setTvMounted] = useState(false);
+  const closeTool = useCallback(()=>setTool(null),[]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
@@ -271,6 +277,13 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           },
           {
             type: "action",
+            id:"history",label:"Histórico e lixeira",onClick:()=>{setMobileMenuOpen(false);setTool("history")},
+          },
+          ...(isStoryteller ? [
+            {type:"action" as const,id:"tv",label:"Tela para TV",onClick:()=>{setMobileMenuOpen(false);setTvMounted(true);setTool("tv")}},
+          ] : []),
+          {
+            type:"action",
             id: "dice-roller",
             label: "Rolador / Feed",
             active: diceOpen,
@@ -464,9 +477,9 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                               : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
                           )}
                         >
-                          <NavigationGlyph destination="dice" />
+                          {item.id==="history"?<History size={17}/>:item.id==="tv"?<Tv size={17}/>:item.id==="preview"?<Eye size={17}/>:item.id==="tutorial"?<GraduationCap size={17}/>:<NavigationGlyph destination="dice" />}
                           <span className="truncate">{item.label}</span>
-                          {night && item.id === "dice-roller" && <kbd className="ml-auto">D</kbd>}
+                          {item.id === "dice-roller" && keys.dice!=="off" && <kbd className="ml-auto">{night && keys.dice==="r"?"D":keys.dice.toUpperCase()}</kbd>}
                         </button>
                       );
                     }
@@ -926,6 +939,8 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         </button>
       </nav>
 
+      {tool==="history" && <HistoryDialog onClose={closeTool}/>}
+      {isStoryteller && tvMounted && <TvManager key={JSON.stringify([campaign.id,member.uid])} campaignId={campaign.id} open={tool==="tv"} onClose={closeTool}/>}
       {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
       {searchOpen ? (
         <QuickSearchModal
