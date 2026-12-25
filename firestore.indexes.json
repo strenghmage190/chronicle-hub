@@ -61,6 +61,8 @@
     }
   ],
   "fieldOverrides": [
+    {"collectionGroup": "tvDevices", "fieldPath": "expires", "ttl": true, "indexes": []},
+    {"collectionGroup": "tvAttempts", "fieldPath": "expires", "ttl": true, "indexes": []},
     {"collectionGroup": "historyPoints", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
     {"collectionGroup": "historyPayloads", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
     {"collectionGroup": "historyEntries", "fieldPath": "expiresAt", "ttl": true, "indexes": []},

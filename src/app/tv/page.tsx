@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { SpotlightView } from "@/components/live/SpotlightOverlay";
 import { tvRequest, TvRejected } from "@/lib/tv/client";
 import type { TvFrame } from "@/lib/tv/projection";
+import { resolveHubSystemSkin } from "@/lib/systems/hubSkin";
 
 type Link = { local: string } | { id: string; token: string; pin: string };
 
@@ -15,7 +16,8 @@ function Screen({ frame }: { frame: TvFrame }) {
   return (
     <main
       data-theme={frame.theme}
-      data-system={frame.system}
+      data-edition={frame.system}
+      data-system={resolveHubSystemSkin(frame.system)}
       className="grid min-h-dvh place-items-center bg-[var(--bg-base)] p-6 text-center text-[var(--text-primary)] [overflow-wrap:anywhere]"
     >
       <div className="grid w-full max-w-5xl gap-8">

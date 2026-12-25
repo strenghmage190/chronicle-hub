@@ -173,7 +173,7 @@ export default function Tutorial() {
                     {i < step ? (
                       <Check size={18} />
                     ) : (
-                      String(i + 1).padStart(2, "0")
+                      <span>{String(i + 1).padStart(2, "0")}</span>
                     )}
                     {label}
                   </button>
