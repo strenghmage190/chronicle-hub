@@ -135,7 +135,7 @@ export function GenericResources({
                 )}
               </div>
               {canEdit && (
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     className="btn-ghost-glass grid size-11 place-items-center rounded-md"

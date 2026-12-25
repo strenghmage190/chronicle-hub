@@ -741,7 +741,7 @@ export function RefugeHexBlueprint({
                     <span className="chronicle-progress-fill" style={{ width: `${100 * selectedProject.current / selectedProject.max}%` }} />
                   </div>
                   {canEdit ? (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         disabled={selectedProject.current <= 0}

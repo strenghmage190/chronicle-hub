@@ -925,7 +925,7 @@ export function DiaryHub({
                       </div>
 
                       {isStoryteller ? (
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           <button
                             type="button"
                             onClick={() =>
@@ -933,7 +933,8 @@ export function DiaryHub({
                                 isPublished: !entry.isPublished,
                               })
                             }
-                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5"
+                            aria-label={entry.isPublished ? "Ocultar sessão" : "Publicar sessão"}
+                            className="btn-ghost-glass rounded-[var(--radius-control)] p-1.5"
                             title={entry.isPublished ? "Publicada" : "Rascunho"}
                           >
                             {entry.isPublished ? (
@@ -951,14 +952,14 @@ export function DiaryHub({
                                 title: `Sessão #${entry.sessionNumber}`,
                               })
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-violet-800/50 bg-violet-950/40 px-2.5 py-1.5 text-violet-200"
+                            className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-2.5 py-1.5"
                           >
-                            <Lock className="h-3 w-3" /> Segredos
+                            <Lock className="h-3 w-3 text-[var(--accent-muted)]" /> Segredos
                           </button>
                           <button
                             type="button"
                             onClick={() => openEditSession(entry)}
-                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                            className="btn-ghost-glass rounded-[var(--radius-control)] px-2.5 py-1.5"
                           >
                             Editar
                           </button>
@@ -969,7 +970,8 @@ export function DiaryHub({
                                 await deleteSessionEntry(campaign.id, entry.id);
                               }
                             }}
-                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
+                            aria-label={`Excluir Sessão #${entry.sessionNumber}`}
+                            className="btn-danger rounded-[var(--radius-control)] p-1.5"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1118,7 +1120,7 @@ export function DiaryHub({
                     </div>
 
                     {isStoryteller ? (
-                      <div className="flex items-center gap-1.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         <button
                           type="button"
                           onClick={() =>
@@ -1126,7 +1128,8 @@ export function DiaryHub({
                               isVisible: !ev.isVisible,
                             })
                           }
-                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5"
+                          aria-label={ev.isVisible ? "Ocultar evento" : "Mostrar evento"}
+                          className="btn-ghost-glass rounded-[var(--radius-control)] p-1.5"
                         >
                           {ev.isVisible ? (
                             <Eye className="h-3.5 w-3.5 text-emerald-400" />
@@ -1143,14 +1146,14 @@ export function DiaryHub({
                               title: ev.title,
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-violet-800/50 bg-violet-950/40 px-2.5 py-1.5 text-violet-200"
+                          className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-2.5 py-1.5"
                         >
-                          <Lock className="h-3 w-3" /> Segredos
+                          <Lock className="h-3 w-3 text-[var(--accent-muted)]" /> Segredos
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditEvent(ev)}
-                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                          className="btn-ghost-glass rounded-[var(--radius-control)] px-2.5 py-1.5"
                         >
                           Editar
                         </button>
@@ -1161,7 +1164,8 @@ export function DiaryHub({
                               await deleteTimelineEvent(campaign.id, ev.id);
                             }
                           }}
-                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
+                          aria-label={`Excluir evento ${ev.title}`}
+                          className="btn-danger rounded-[var(--radius-control)] p-1.5"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

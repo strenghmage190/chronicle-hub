@@ -3881,7 +3881,7 @@ export function TerritoryMapHub() {
                 <span>
                   Régua ({rulerShape === "radius" ? "Raio" : "Linha"}): arraste ou clique em dois pontos
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setRulerShape((s) => (s === "line" ? "radius" : "line"))}
@@ -4647,8 +4647,8 @@ export function TerritoryMapHub() {
                   </p>
                 )}
 
-                <div className="flex items-center justify-between gap-1.5 pt-1">
-                  <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {isStoryteller || selectedPin.createdBy === user?.uid ? (
                       <button
                         type="button"
@@ -5047,8 +5047,8 @@ export function TerritoryMapHub() {
                       </div>
                     ) : null}
 
-                    <div className="flex items-center justify-between gap-1.5 pt-1">
-                  <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {canDeleteOnCurrentMap(selectedZone.createdBy) ? (
                       <button
                         type="button"
@@ -5363,8 +5363,8 @@ export function TerritoryMapHub() {
                   <p className="text-xs text-[var(--text-secondary)]">{selectedRoute.notes}</p>
                 ) : null}
 
-                <div className="flex items-center justify-between gap-1.5 pt-1">
-                  <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {canDeleteOnCurrentMap(selectedRoute.createdBy) ? (
                       <button
                         type="button"
