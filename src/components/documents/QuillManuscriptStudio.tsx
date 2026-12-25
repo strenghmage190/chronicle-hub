@@ -762,9 +762,9 @@ export function QuillManuscriptStudio({
           </button>
         </div>
 
-        <div className={cn("space-y-4", inspectorCollapsed && "lg:hidden")}>
+        <div className={cn("space-y-3", inspectorCollapsed && "lg:hidden")}>
           {/* Live "Neste capítulo" Mentions */}
-          <section className="space-y-2 border-t border-[var(--vvd-border-subtle)] pt-3">
+          <section className="vvd-quill-inspector-card space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-[var(--text-primary)]">Neste capítulo</p>
               <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
@@ -814,7 +814,7 @@ export function QuillManuscriptStudio({
           </section>
 
           {/* Chapter Quick Notes */}
-          <section className="space-y-2 border-t border-[var(--vvd-border-subtle)] pt-3">
+          <section className="vvd-quill-inspector-card space-y-2">
             <label
               htmlFor="quill-chapter-notes"
               className="block text-xs font-bold text-[var(--text-primary)]"
@@ -832,7 +832,7 @@ export function QuillManuscriptStudio({
           </section>
 
           {/* Manuscript Metrics */}
-          <section className="space-y-1.5 border-t border-[var(--vvd-border-subtle)] pt-3 text-xs">
+          <section className="vvd-quill-inspector-card space-y-1.5 text-xs">
             <p className="font-bold text-[var(--text-primary)]">Métricas</p>
             <div className="flex justify-between">
               <span className="text-[var(--text-muted)]">Palavras</span>
@@ -855,7 +855,7 @@ export function QuillManuscriptStudio({
           </section>
 
           {/* Collapsible 3D Book Cover Mockup */}
-          <details className="border-t border-[var(--vvd-border-subtle)] pt-3">
+          <details className="vvd-quill-inspector-card">
             <summary className="cursor-pointer text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
               Edição da Crônica (Capa 3D)
             </summary>
