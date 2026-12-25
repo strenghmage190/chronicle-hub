@@ -425,13 +425,13 @@ export function QuillManuscriptStudio({
 
       {/* Center Manuscript Canvas */}
       <div
-        className="vvd-quill-sheet flex min-w-0 flex-col p-4 sm:p-7"
+        className="vvd-quill-sheet flex min-w-0 flex-col px-4 py-4 sm:px-8 sm:py-5"
         data-paper-mode={paperMode}
       >
         {/* Sheet Top Bar */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-current/15 pb-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="font-mono-num rounded-[var(--vvd-radius-sm)] border border-current/20 px-2 py-0.5 text-[11px] font-semibold">
+            <span className="font-mono-num text-[11px] font-semibold opacity-70">
               {chapterLabel}
             </span>
             {/* Mobile compact chapter picker */}
@@ -485,7 +485,18 @@ export function QuillManuscriptStudio({
 
         <div className="flex-1">
           {mode === "write" ? (
-            <div className="mx-auto max-w-3xl space-y-4">
+            <div className="mx-auto max-w-2xl space-y-4">
+              <div className="space-y-2 pt-1 text-center">
+                <input
+                  type="text"
+                  value={titleDraft}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  placeholder="Título do manuscrito"
+                  className="vvd-quill-title font-display text-3xl font-bold"
+                />
+                <OrnamentDivider className="mx-auto max-w-[12rem] opacity-55" />
+              </div>
+
               <div className="vvd-quill-toolbar" role="toolbar" aria-label="Formatação e gatilhos">
                 <button
                   type="button"
@@ -548,7 +559,8 @@ export function QuillManuscriptStudio({
                   }
                   className="vvd-quill-pill"
                 >
-                  <Music className="h-3.5 w-3.5" aria-hidden />+ Trilha
+                  <Music className="h-3.5 w-3.5" aria-hidden />
+                  Trilha
                 </button>
                 <button
                   type="button"
@@ -557,7 +569,8 @@ export function QuillManuscriptStudio({
                   }
                   className="vvd-quill-pill"
                 >
-                  <Volume2 className="h-3.5 w-3.5" aria-hidden />+ SFX
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden />
+                  SFX
                 </button>
                 <button
                   type="button"
@@ -566,12 +579,13 @@ export function QuillManuscriptStudio({
                   }
                   className="vvd-quill-pill"
                 >
-                  <Box className="h-3.5 w-3.5" aria-hidden />+ 3D
+                  <Box className="h-3.5 w-3.5" aria-hidden />
+                  3D
                 </button>
               </div>
 
               {mentionPickerOpen && mentionTargets.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 rounded-[var(--vvd-radius-sm)] border border-current/20 p-2">
+                <div className="flex flex-wrap justify-center gap-1.5 rounded-[var(--vvd-radius-sm)] border border-current/15 p-2">
                   {mentionTargets.slice(0, 12).map((target) => (
                     <button
                       key={target.id}
@@ -589,28 +603,20 @@ export function QuillManuscriptStudio({
                 </div>
               ) : null}
 
-              <input
-                type="text"
-                value={titleDraft}
-                onChange={(e) => setTitleDraft(e.target.value)}
-                placeholder="Título do manuscrito"
-                className="vvd-quill-title font-display text-2xl font-bold"
-              />
-
               <textarea
                 ref={textareaRef}
                 rows={16}
                 value={bodyDraft}
                 onChange={(e) => setBodyDraft(e.target.value)}
-                placeholder="Escreva em Markdown simples, cite entidades com @Nome ou use [audio: ...], [sfx: ...] e [3d: ...]"
+                placeholder="Comece a escrever seu capítulo... Cite entidades com @Nome ou use [audio: ...], [sfx: ...] e [3d: ...]"
                 className="vvd-quill-editor rpg-prose"
               />
             </div>
           ) : (
-            <article className="rpg-prose mx-auto max-w-2xl space-y-4 [overflow-wrap:anywhere]">
-              <header className="space-y-3 pb-2 text-center">
+            <article className="rpg-prose mx-auto max-w-2xl space-y-4 pt-1 [overflow-wrap:anywhere]">
+              <header className="space-y-2 pb-3 text-center">
                 <h2 className="font-display text-3xl font-bold">{titleDraft}</h2>
-                <OrnamentDivider className="mx-auto max-w-[14rem] opacity-70" />
+                <OrnamentDivider className="mx-auto max-w-[12rem] opacity-55" />
               </header>
 
               {blocks.length === 0 ? (
@@ -688,51 +694,39 @@ export function QuillManuscriptStudio({
 
         {/* Floating Bottom Controls Dock */}
         <div className="vvd-quill-dock" role="toolbar" aria-label="Controles do capítulo">
-          <div className="flex rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] p-0.5">
-            <button
-              type="button"
-              onClick={() => setMode("read")}
-              aria-pressed={mode === "read"}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold",
-                mode === "read"
-                  ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
-                  : "text-[var(--text-secondary)]"
-              )}
-            >
-              <BookOpen className="h-3.5 w-3.5" aria-hidden />
-              Leitura
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("write")}
-              aria-pressed={mode === "write"}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold",
-                mode === "write"
-                  ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
-                  : "text-[var(--text-secondary)]"
-              )}
-            >
-              <Feather className="h-3.5 w-3.5" aria-hidden />
-              Escrita
-            </button>
-          </div>
-
+          <button
+            type="button"
+            onClick={() => setMode("read")}
+            aria-pressed={mode === "read"}
+            className="vvd-quill-dock-btn"
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden />
+            Leitura
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("write")}
+            aria-pressed={mode === "write"}
+            className="vvd-quill-dock-btn"
+          >
+            <Feather className="h-3.5 w-3.5" aria-hidden />
+            Escrita
+          </button>
           <button
             type="button"
             onClick={() => setPaperMode((p) => (p === "dark" ? "paper" : "dark"))}
-            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+            aria-pressed={paperMode === "paper"}
+            className="vvd-quill-dock-btn"
           >
             {paperMode === "paper" ? "Folha Clara" : "Folha Noturna"}
           </button>
-
           {mode === "write" ? (
             <button
               type="button"
               disabled={saving}
+              data-primary="true"
               onClick={() => void handleSave()}
-              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+              className="vvd-quill-dock-btn"
             >
               <Save className="h-3.5 w-3.5" aria-hidden />
               {saving ? "Salvando..." : "Salvar"}
@@ -742,7 +736,7 @@ export function QuillManuscriptStudio({
       </div>
 
       {/* Right Contextual Inspector */}
-      <aside className="vvd-quill-inspector space-y-3 p-3" aria-label="Inspetor do capítulo">
+      <aside className="vvd-quill-inspector space-y-4 p-3.5" aria-label="Inspetor do capítulo">
         <div
           className={cn(
             "flex items-center gap-2",
@@ -768,9 +762,9 @@ export function QuillManuscriptStudio({
           </button>
         </div>
 
-        <div className={cn("space-y-3", inspectorCollapsed && "lg:hidden")}>
-          {/* Live "Neste capítulo" Mentions Card */}
-          <div className="space-y-2 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/50 p-3">
+        <div className={cn("space-y-4", inspectorCollapsed && "lg:hidden")}>
+          {/* Live "Neste capítulo" Mentions */}
+          <section className="space-y-2 border-t border-[var(--vvd-border-subtle)] pt-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-[var(--text-primary)]">Neste capítulo</p>
               <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
@@ -810,17 +804,17 @@ export function QuillManuscriptStudio({
                     key={t.id}
                     type="button"
                     onClick={() => insertAtCursor(`@${t.name} `)}
-                    className="rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
+                    className="rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
                   >
                     +{t.name}
                   </button>
                 ))}
               </div>
             ) : null}
-          </div>
+          </section>
 
           {/* Chapter Quick Notes */}
-          <div className="space-y-2 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/50 p-3">
+          <section className="space-y-2 border-t border-[var(--vvd-border-subtle)] pt-3">
             <label
               htmlFor="quill-chapter-notes"
               className="block text-xs font-bold text-[var(--text-primary)]"
@@ -832,14 +826,14 @@ export function QuillManuscriptStudio({
               rows={3}
               value={chapterNote}
               onChange={(e) => handleNoteChange(e.target.value)}
-              placeholder="Anotações rápidas desta cena (salvo neste navegador)..."
+              placeholder="Anotações rápidas desta cena..."
               className="input-dark w-full resize-y rounded-[var(--vvd-radius-sm)] p-2 text-xs"
             />
-          </div>
+          </section>
 
           {/* Manuscript Metrics */}
-          <div className="space-y-2 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/50 p-3 text-xs">
-            <p className="font-bold text-[var(--text-primary)]">Métricas do Manuscrito</p>
+          <section className="space-y-1.5 border-t border-[var(--vvd-border-subtle)] pt-3 text-xs">
+            <p className="font-bold text-[var(--text-primary)]">Métricas</p>
             <div className="flex justify-between">
               <span className="text-[var(--text-muted)]">Palavras</span>
               <span className="font-mono-num font-semibold text-[var(--text-primary)]">
@@ -847,35 +841,33 @@ export function QuillManuscriptStudio({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Leitura estimada</span>
+              <span className="text-[var(--text-muted)]">Leitura</span>
               <span className="font-mono-num font-semibold text-[var(--text-primary)]">
                 ~{stats.readingMinutes} min
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Áudio / SFX</span>
+              <span className="text-[var(--text-muted)]">Áudio / 3D</span>
               <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {stats.audioTriggers} / {stats.sfxTriggers}
+                {stats.audioTriggers + stats.sfxTriggers} / {stats.models3d}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Artefatos 3D</span>
-              <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {stats.models3d}
-              </span>
-            </div>
-          </div>
+          </section>
 
-          {/* 3D Book Cover Mockup */}
-          <div className="rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/50 p-3">
-            <p className="mb-2 text-xs font-bold text-[var(--text-primary)]">Edição da Crônica</p>
-            <BookCover3DMockup
-              campaignName={campaign.name}
-              system={campaign.system}
-              cover={campaign.journalCover}
-              compact
-            />
-          </div>
+          {/* Collapsible 3D Book Cover Mockup */}
+          <details className="border-t border-[var(--vvd-border-subtle)] pt-3">
+            <summary className="cursor-pointer text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              Edição da Crônica (Capa 3D)
+            </summary>
+            <div className="pt-3">
+              <BookCover3DMockup
+                campaignName={campaign.name}
+                system={campaign.system}
+                cover={campaign.journalCover}
+                compact
+              />
+            </div>
+          </details>
         </div>
       </aside>
     </section>

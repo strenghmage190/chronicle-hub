@@ -922,12 +922,11 @@
 }
 
 .vvd-quill-sheet {
-  min-height: max(28rem, calc(100dvh - 15rem));
+  min-height: max(28rem, calc(100dvh - 8.5rem));
   border-radius: var(--vvd-radius);
-  border: var(--vvd-border-width) solid var(--vvd-border);
+  border: 1px solid var(--vvd-border-subtle);
   background: var(--vvd-surface);
   color: var(--text-primary);
-  box-shadow: var(--vvd-shadow);
 }
 
 .vvd-quill-sheet[data-paper-mode="paper"] {
@@ -965,29 +964,37 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  padding-bottom: 0.75rem;
+  justify-content: center;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  border: 1px solid var(--vvd-border-subtle);
+  border-radius: var(--vvd-radius);
+  background: color-mix(in srgb, var(--vvd-elevated) 65%, transparent);
+  padding: 0.25rem 0.45rem;
 }
 
 .vvd-quill-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 36px;
-  padding: 0.3rem 0.65rem;
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  min-height: 32px;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid transparent;
   border-radius: var(--vvd-radius-sm);
-  background: color-mix(in srgb, currentColor 6%, transparent);
+  background: transparent;
   color: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.85;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
 }
 
 .vvd-quill-pill:hover {
-  border-color: var(--vvd-accent);
-  background: color-mix(in srgb, var(--vvd-accent) 16%, transparent);
+  opacity: 1;
+  border-color: var(--vvd-border-subtle);
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .vvd-quill-pill:focus-visible {
@@ -998,51 +1005,47 @@
 .vvd-quill-title {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   border-radius: 0;
   background: transparent;
-  padding: 0.4rem 0 0.65rem;
+  padding: 0.25rem 0;
+  text-align: center;
   color: inherit;
-  transition: border-color 150ms ease;
 }
 
 .vvd-quill-title::placeholder {
   color: inherit;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .vvd-quill-title:focus {
   outline: none;
-  border-bottom-color: var(--vvd-accent);
 }
 
 .vvd-quill-editor {
   width: 100%;
-  min-height: max(22rem, 52dvh);
-  resize: vertical;
-  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  border-radius: var(--vvd-radius-sm);
-  background: color-mix(in srgb, var(--vvd-bg) 45%, transparent);
-  padding: 1.15rem 1.25rem;
+  min-height: max(22rem, 54dvh);
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.25rem 0;
   color: inherit;
-  font-size: 0.95rem;
-  line-height: 1.8;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  font-size: 1rem;
+  line-height: 1.85;
 }
 
 .vvd-quill-sheet[data-paper-mode="paper"] .vvd-quill-editor {
-  background: color-mix(in srgb, var(--vvd-paper) 75%, white);
+  background: transparent;
   color: var(--vvd-ink);
 }
 
 .vvd-quill-editor::placeholder {
   color: inherit;
-  opacity: 0.58;
+  opacity: 0.52;
 }
 
 .vvd-quill-editor:focus {
   outline: none;
-  border-color: var(--vvd-accent);
 }
 
 @media (max-width: 767px) {
@@ -1294,23 +1297,24 @@
 .vvd-quill-studio {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.85rem;
-  align-items: start;
+  gap: 0.625rem;
+  align-items: stretch;
   min-width: 0;
 }
 
 @media (min-width: 1024px) {
   .vvd-quill-studio {
-    grid-template-columns: 15.5rem minmax(0, 1fr) 17.5rem;
+    grid-template-columns: 14.5rem minmax(0, 1fr) 16.5rem;
+    min-height: calc(100dvh - 8.5rem);
     transition: grid-template-columns 180ms ease;
   }
 
   .vvd-quill-studio[data-chapters-collapsed="true"] {
-    grid-template-columns: 3.25rem minmax(0, 1fr) 17.5rem;
+    grid-template-columns: 3.25rem minmax(0, 1fr) 16.5rem;
   }
 
   .vvd-quill-studio[data-inspector-collapsed="true"] {
-    grid-template-columns: 15.5rem minmax(0, 1fr) 3.25rem;
+    grid-template-columns: 14.5rem minmax(0, 1fr) 3.25rem;
   }
 
   .vvd-quill-studio[data-chapters-collapsed="true"][data-inspector-collapsed="true"] {
@@ -1330,9 +1334,8 @@
 .vvd-quill-chapters,
 .vvd-quill-inspector {
   border-radius: var(--vvd-radius);
-  border: var(--vvd-border-width) solid var(--vvd-border-subtle);
+  border: 1px solid var(--vvd-border-subtle);
   background: var(--vvd-surface);
-  box-shadow: var(--vvd-shadow);
   min-width: 0;
 }
 
@@ -1340,8 +1343,8 @@
   .vvd-quill-chapters,
   .vvd-quill-inspector {
     position: sticky;
-    top: 1rem;
-    max-height: calc(100dvh - 10rem);
+    top: 0.75rem;
+    height: calc(100dvh - 8.5rem);
     overflow-y: auto;
   }
 }
@@ -1389,15 +1392,53 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.5rem;
+  gap: 0.25rem;
+  padding: 0.25rem 0.4rem;
   border-radius: var(--vvd-radius);
-  border: var(--vvd-border-width) solid var(--vvd-border);
-  background: color-mix(in srgb, var(--vvd-surface) 94%, transparent);
+  border: 1px solid var(--vvd-border-subtle);
+  background: color-mix(in srgb, var(--vvd-bg) 88%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: var(--vvd-shadow);
   color: var(--text-primary);
+}
+
+.vvd-quill-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--vvd-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.vvd-quill-dock-btn:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--vvd-elevated) 75%, transparent);
+}
+
+.vvd-quill-dock-btn[aria-pressed="true"] {
+  background: var(--vvd-elevated);
+  border-color: var(--vvd-border-subtle);
+  color: var(--text-primary);
+}
+
+.vvd-quill-dock-btn[data-primary="true"] {
+  background: var(--vvd-accent);
+  color: var(--vvd-accent-ink);
+}
+
+@media (max-width: 767px) {
+  .vvd-quill-dock-btn {
+    min-height: 44px;
+  }
 }
 
 .vvd-quill-mention-card {
