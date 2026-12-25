@@ -138,7 +138,7 @@ export function AssimRollForm({
     <div className="ar-setup">
       {test && gear && !wild && !manual && <div className="flex flex-wrap items-center gap-2 text-sm">
         <strong>{gear.name} · {gear.range}</strong>
-        {gear.tags.map(t => <span key={t} className="border border-cyan-600 bg-cyan-950 px-2 py-1 text-cyan-100">{t}</span>)}
+        {gear.tags.map(t => <span key={t} className="border border-[var(--assim-moss,#77b279)]/60 bg-[var(--bg-surface-elevated)] px-2 py-1 text-[var(--text-primary)]">{t}</span>)}
       </div>}
       <div className="ar-reserve">
         <strong>{test ? "Montar teste" : damage ? "Somar símbolos" : "Ritual de assimilação"}</strong>

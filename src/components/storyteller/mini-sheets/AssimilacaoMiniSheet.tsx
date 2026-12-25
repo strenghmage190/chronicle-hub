@@ -241,7 +241,7 @@ export function AssimilacaoMiniSheet({
               Cabo de Guerra
             </p>
             <p className="font-mono-num text-[11px] text-[var(--text-muted)]">
-              <span className="text-cyan-300">Det {assim.determinationLevel}</span>
+              <span className="text-[var(--assim-moss,#77b279)]">Det {assim.determinationLevel}</span>
               {" ▷◁ "}
               <span className="text-amber-300">Assim {assim.assimilationLevel}</span>
             </p>

@@ -698,6 +698,8 @@
   }
   .dk select {
     min-height: 44px;
+    padding: 10px 9px;
+    line-height: normal;
   }
   .dk-top {
     gap: 10px;

@@ -48,7 +48,7 @@ function getBiologicalStage(assimilationLevel: number) {
     return {
       badge: "Estágio III · Simbiose",
       symptom: "Micélio ativo. O parasita negocia cada decisão.",
-      tone: "border-[#7fc2bd]/55 bg-[#152612] text-[#d9f99d]",
+      tone: "border-[var(--assim-moss,#77b279)]/55 bg-[#152612] text-[#d9f99d]",
     };
   }
   if (assimilationLevel === 9) {
