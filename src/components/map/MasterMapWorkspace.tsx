@@ -290,10 +290,10 @@ export function MasterMapWorkspace({
         />
       </div>
 
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-center justify-end gap-2 sm:justify-between">
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-[530] flex items-center justify-end gap-2 sm:justify-between">
         <span className="hidden items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-2 text-xs text-[var(--text-secondary)] sm:inline-flex">
           <Lock className="h-3.5 w-3.5" />
-          Visível aos mestres da campanha
+          Só Mestres · Jogadores veem: {playerCartographyEnabled ? "Caderno Jogadores" : "Mapa da Mesa"}
         </span>
         <div className="pointer-events-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 shadow-xl">
           {navigation}
@@ -316,7 +316,7 @@ export function MasterMapWorkspace({
       </div>
 
       {toolTab === "explore" && showHexGrid ? (
-        <label className="absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 pl-2 text-xs md:bottom-16">
+        <label className="absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 pl-2 text-xs md:bottom-20">
           Pincel de terreno
           <select
             className="input-dark min-h-9 min-w-0 rounded-[var(--radius-control)] px-1"

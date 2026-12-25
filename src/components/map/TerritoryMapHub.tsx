@@ -2168,6 +2168,11 @@ export function TerritoryMapHub() {
       ? npcMap.get(linkedLocation.controllerNpcId)
       : undefined;
 
+  const defaultBaseName =
+    campaign.system === "assimilacao"
+      ? groupSheet?.name || "Refúgio"
+      : groupSheet?.name || "Base / Origem";
+
   const storytellerTabs = isStoryteller ? (
     <div
       className="flex shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-black/40 p-0.5"
@@ -2175,14 +2180,30 @@ export function TerritoryMapHub() {
       aria-label="Visão do mapa"
     >
       {([
-        { id: "real", label: "Mapa Real", active: !isMasterMapView && !isPlayerMapView },
-        { id: "master", label: "Mapa do Mestre", active: isMasterMapView },
-        { id: "player_map", label: "Jogadores", active: !isMasterMapView && isPlayerMapView },
-      ] as const).map(({ id, label, active }) => (
+        {
+          id: "real",
+          label: "Mapa da Mesa",
+          title: "Mapa principal da campanha (cidade ou imagem). Por padrão, é o mapa que os jogadores veem.",
+          active: !isMasterMapView && !isPlayerMapView,
+        },
+        {
+          id: "master",
+          label: "Rascunho GM",
+          title: "Mapa hexagonal privado apenas dos Mestres. Jogadores nunca veem esta aba.",
+          active: isMasterMapView,
+        },
+        {
+          id: "player_map",
+          label: "Caderno Jogadores",
+          title: "Caderno colaborativo onde jogadores desenham e mapeiam quando o Modo Exploração está ativo.",
+          active: !isMasterMapView && isPlayerMapView,
+        },
+      ] as const).map(({ id, label, title, active }) => (
         <button
           key={id}
           type="button"
           role="tab"
+          title={title}
           aria-selected={active}
           onClick={() => handleSwitchStorytellerView(id)}
           className={cn(
@@ -2212,7 +2233,7 @@ export function TerritoryMapHub() {
         key={campaign.id}
         campaignId={campaign.id}
         campaignSystem={campaign.system ?? "generic"}
-        refugeName={groupSheet?.name || "Refúgio"}
+        refugeName={defaultBaseName}
         author={{
           createdBy: user?.uid ?? null,
           createdByName: user?.displayName || user?.email?.split("@")[0] || "Mestre",
@@ -2267,7 +2288,7 @@ export function TerritoryMapHub() {
             previewHexOverlay={pickingHex ? hexDraft : null}
             selectedHexId={isPlayerMapView ? selectedHexTarget?.key ?? null : null}
             highlightedResource={isPlayerMapView ? highlightedResource : null}
-            refugeName={groupSheet?.name || "Refúgio"}
+            refugeName={defaultBaseName}
             refuges={placedRefuges}
             home={home ?? undefined}
             viewportKey={isPlayerMapView && user ? `player-map-view:${campaign.id}:${user.uid}` : undefined}
@@ -2393,7 +2414,7 @@ export function TerritoryMapHub() {
             hex={hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key) ?? null}
             isFrontier={selectedHexTarget.isFrontier && !selectedIsRefuge}
             coords={{ q: selectedHexTarget.q, r: selectedHexTarget.r }}
-            refugeName={basesHere?.map((base) => base.name).join(" / ") || "Refúgio"}
+            refugeName={basesHere?.map((base) => base.name).join(" / ") || defaultBaseName}
             hoursPerHex={hoursPerHex}
             canDelete={canDeleteOnCurrentMap(
               hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key)?.createdBy
@@ -2438,18 +2459,71 @@ export function TerritoryMapHub() {
               <List className="h-4 w-4" />
             </button>
             {activeMapId === "main" ? (
-              <div className="map-atlas-title hidden min-w-0 flex-col sm:flex">
-                <span className="text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                  Atlas Tático
-                </span>
-                <strong className="font-display truncate text-xs text-[var(--text-primary)]">
-                  {campaign.name}
-                </strong>
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="map-atlas-title hidden min-w-0 flex-col sm:flex">
+                  <span className="text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Atlas Tático
+                  </span>
+                  <strong className="font-display truncate text-xs text-[var(--text-primary)]">
+                    {campaign.name}
+                  </strong>
+                </div>
+                {isStoryteller ? (
+                  <span
+                    className={cn(
+                      "hidden items-center gap-1 rounded-[var(--radius-badge)] border px-2 py-0.5 text-[10px] font-semibold md:inline-flex",
+                      isPlayerCartographyOnly
+                        ? "border-amber-500/40 bg-amber-950/50 text-amber-200"
+                        : "border-[var(--border)] bg-[var(--bg-base)]/80 text-[var(--text-secondary)]"
+                    )}
+                    title={
+                      isPlayerCartographyOnly
+                        ? "Modo Exploração ativo: jogadores estão restritos ao Caderno Jogadores."
+                        : "Jogadores veem este Mapa da Mesa (respeitando a Névoa de Guerra)."
+                    }
+                  >
+                    {isPlayerCartographyOnly ? (
+                      <>
+                        <Lock className="h-3 w-3 shrink-0" />
+                        Oculto · Jogadores veem Caderno
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-3 w-3 shrink-0 text-[var(--accent-muted)]" />
+                        Visível aos jogadores
+                      </>
+                    )}
+                  </span>
+                ) : null}
               </div>
             ) : isPlayerMapView ? (
-              <h2 className="font-display truncate text-xs" title="Caderno de Exploração">
-                Caderno de Exploração
-              </h2>
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className="font-display truncate text-xs" title="Caderno de Exploração">
+                  Caderno de Exploração
+                </h2>
+                {isStoryteller ? (
+                  isPlayerCartographyOnly ? (
+                    <span className="hidden items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-muted)] md:inline-flex">
+                      <Eye className="h-3 w-3 shrink-0" />
+                      Ativo p/ jogadores
+                    </span>
+                  ) : (
+                    <div className="hidden items-center gap-1.5 md:flex">
+                      <span className="text-[10px] text-[var(--text-muted)]">
+                        Jogadores veem Mapa da Mesa
+                      </span>
+                      <button
+                        type="button"
+                        disabled={togglingCartography}
+                        onClick={() => void handleTogglePlayerCartographyMode(true)}
+                        className="btn-ghost-glass rounded-[var(--radius-control)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-muted)]"
+                      >
+                        Mostrar p/ jogadores
+                      </button>
+                    </div>
+                  )
+                ) : null}
+              </div>
             ) : (
               <div className="flex min-w-0 items-center gap-1.5 text-xs">
                 <DoorOpen className="h-3.5 w-3.5 shrink-0 text-amber-400" />
@@ -2483,7 +2557,7 @@ export function TerritoryMapHub() {
             )}
           </div>
 
-          <div className="pointer-events-auto relative ml-auto flex items-center gap-1 map-floating-panel p-1">
+          <div className="pointer-events-auto relative z-[530] ml-auto flex items-center gap-1 map-floating-panel p-1">
             {storytellerTabs}
             {!isPlayerMapView && config.mode === "geo" ? (
               <button
@@ -2581,17 +2655,26 @@ export function TerritoryMapHub() {
                         {config.imageUrl ? "Alterar mapa anexo" : "Anexar mapa aos jogadores"}
                       </button>
                     ) : null}
-                    {isPlayerCartographyOnly ? (
+                    {isStoryteller ? (
                       <button
                         type="button"
                         disabled={togglingCartography}
                         onClick={() => {
                           setMapMenuOpen(false);
-                          void handleTogglePlayerCartographyMode(false);
+                          void handleTogglePlayerCartographyMode(!isPlayerCartographyOnly);
                         }}
                       >
-                        <Unlock className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                        Liberar Mapa Real
+                        {isPlayerCartographyOnly ? (
+                          <>
+                            <Unlock className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                            Liberar Mapa da Mesa p/ jogadores
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
+                            Restringir jogadores ao Caderno
+                          </>
+                        )}
                       </button>
                     ) : null}
                   </div>
@@ -3594,6 +3677,42 @@ export function TerritoryMapHub() {
           </div>
         ) : null}
 
+        {isPlayerMapView &&
+        !showHexGrid &&
+        !config.imageUrl &&
+        filteredPins.length === 0 &&
+        sketches.length === 0 &&
+        hexes.length === 0 ? (
+          <div className="pointer-events-none absolute inset-0 z-[410] flex items-center justify-center p-4">
+            <div className="pointer-events-auto max-w-sm space-y-2.5 map-floating-panel p-4 text-center">
+              <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                Caderno colaborativo em branco
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                Desenhe livremente, marque locais, ative a grade hexagonal ou anexe uma imagem de fundo.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowHexGrid(true)}
+                  className="btn-accent min-h-9 px-3 text-xs"
+                >
+                  Ativar grade hexagonal
+                </button>
+                {isStoryteller ? (
+                  <button
+                    type="button"
+                    onClick={() => setPlayerMapAttachOpen(true)}
+                    className="btn-ghost-glass min-h-9 px-3 text-xs"
+                  >
+                    Anexar imagem
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {isPlayerMapView ? (
           <PlayerMapToolbar
             toolTab={playerMapToolTab}
@@ -3632,7 +3751,7 @@ export function TerritoryMapHub() {
                 const label =
                   existingHex?.name ||
                   (selectedIsRefuge
-                    ? basesHere?.[0]?.name || "Refúgio"
+                    ? basesHere?.[0]?.name || defaultBaseName
                     : `Setor (${selectedHexTarget.q}, ${selectedHexTarget.r})`);
                 setPointcrawlOrigin({ label, lat: center.lat, lng: center.lng });
               }

@@ -236,7 +236,7 @@ export function MapExplorerOverlay({
   };
 
   return (
-    <nav aria-label="Explorar mapa" className="pointer-events-none absolute inset-x-0 top-full mt-1.5 flex flex-col items-end gap-2">
+    <nav aria-label="Explorar mapa" className="pointer-events-none absolute inset-x-0 top-full z-[510] mt-1.5 flex flex-col items-end gap-2">
       {/* Compact Explorer Dock */}
       <div className="vvd-map-dock pointer-events-auto flex flex-wrap items-center gap-1.5 p-1.5">
         {(

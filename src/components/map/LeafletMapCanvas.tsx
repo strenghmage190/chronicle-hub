@@ -2368,7 +2368,7 @@ export function LeafletMapCanvas({
           backgroundColor: blankCanvas ? "var(--bg-base, #12100e)" : "#09090d",
           backgroundImage: blankCanvas
             ? showBlankGrid
-              ? "radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent, #d4a359) 8%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--border, #3f3f46) 35%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--border, #3f3f46) 35%, transparent) 1px, transparent 1px)"
+              ? "radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent, #d4a359) 8%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--border-strong, #52525b) 50%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--border-strong, #52525b) 50%, transparent) 1px, transparent 1px)"
               : "radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent, #d4a359) 8%, transparent) 0%, transparent 65%)"
             : undefined,
           backgroundSize: blankCanvas && showBlankGrid ? "100% 100%, 48px 48px, 48px 48px" : undefined,

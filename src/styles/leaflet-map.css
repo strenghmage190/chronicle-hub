@@ -7,12 +7,12 @@
 }
 
 .leaflet-container {
-  background: #09090d !important;
+  background-color: #09090d;
   font-family: inherit;
 }
 
 .chronicle-blank-map-canvas.leaflet-container {
-  background-color: var(--bg-base, #12100e) !important;
+  background-color: var(--bg-base, #12100e);
 }
 
 .leaflet-control-zoom a {
@@ -678,7 +678,7 @@
   position: absolute;
   top: calc(100% + 0.45rem);
   right: 0;
-  z-index: var(--z-popover, 70);
+  z-index: 540;
   display: grid;
   gap: 0.2rem;
   width: min(14.5rem, calc(100vw - 24px));
