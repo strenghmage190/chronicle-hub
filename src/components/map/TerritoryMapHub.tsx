@@ -2448,15 +2448,21 @@ export function TerritoryMapHub() {
         {presentation && presenting === campaign.id + "/" + presentation &&
           <TableMap key={presenting} cid={campaign.id} mapId={presentation} pins={allPins} close={() => present(null)}/>}
         <div className="ns-map-bar pointer-events-none absolute inset-x-3 top-3 z-[500] grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5">
-          <div className="pointer-events-auto flex min-w-0 w-fit max-w-full items-center gap-1.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] py-0.5 pr-2 shadow-lg">
+          <div className="map-left-bar map-floating-panel pointer-events-auto flex min-w-0 w-fit max-w-full items-center gap-1.5 p-1 pr-2.5">
             <button
               type="button"
-              onClick={() => setListOpen((open) => !open)}
+              onClick={() => {
+                setListOpen((open) => {
+                  const next = !open;
+                  if (next) setExplorerOpen(false);
+                  return next;
+                });
+              }}
               aria-label={listOpen ? "Recolher painel do mapa" : "Abrir painel do mapa"}
               aria-expanded={listOpen}
               aria-controls="map-legend-panel"
               title={listOpen ? "Recolher painel do mapa" : "Abrir lista e legenda"}
-              className="btn-ghost-glass grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-control)] sm:h-8 sm:w-8"
+              className="map-bar-btn shrink-0"
             >
               <List className="h-4 w-4" />
             </button>
@@ -2559,7 +2565,7 @@ export function TerritoryMapHub() {
             )}
           </div>
 
-          <div className="pointer-events-auto relative z-[530] ml-auto flex items-center gap-1 map-floating-panel p-1">
+          <div className="map-right-bar pointer-events-auto relative z-[530] ml-auto flex items-center gap-1 map-floating-panel p-1">
             {storytellerTabs}
             {!isPlayerMapView ? (
               <button
@@ -2579,7 +2585,7 @@ export function TerritoryMapHub() {
                 aria-label="Explorar mapa"
               >
                 <Compass className="h-4 w-4 text-[var(--accent-muted)]" />
-                <span className="hidden sm:inline">Explorar</span>
+                <span>Explorar</span>
               </button>
             ) : null}
             {(isStoryteller || (!isPlayerMapView && config.mode === "geo")) ? (
@@ -2610,28 +2616,34 @@ export function TerritoryMapHub() {
                   aria-label="Opções do mapa"
                 >
                   <Settings2 className="h-4 w-4" />
-                  <span className="hidden md:inline">Opções</span>
+                  <span>Opções</span>
                 </button>
                 {mapMenuOpen ? (
                   <div className="map-options-menu map-floating-panel">
                     {!isPlayerMapView && config.mode === "geo" ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMapMenuOpen(false);
-                          setCityPopoverOpen(true);
-                        }}
-                      >
-                        {config.bounds ? (
-                          <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                        ) : (
-                          <Navigation className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
-                        )}
-                        {config.bounds ? "Área limitada / Cidade" : isStoryteller ? "Escolher cidade" : "Ir para cidade"}
-                      </button>
+                      <>
+                        <p className="map-options-heading">Navegação</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMapMenuOpen(false);
+                            setCityPopoverOpen(true);
+                          }}
+                        >
+                          {config.bounds ? (
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          ) : (
+                            <Navigation className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
+                          )}
+                          <span className="whitespace-nowrap">
+                            {config.bounds ? "Área limitada / Cidade" : isStoryteller ? "Escolher cidade" : "Ir para cidade"}
+                          </span>
+                        </button>
+                      </>
                     ) : null}
                     {isStoryteller ? (
                       <>
+                        <p className="map-options-heading">Mesa &amp; Visão</p>
                         <button
                           type="button"
                           onClick={() => {
@@ -2640,7 +2652,7 @@ export function TerritoryMapHub() {
                           }}
                         >
                           <Eye className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
-                          Puxar câmera da mesa
+                          <span className="whitespace-nowrap">Puxar câmera da mesa</span>
                         </button>
                         <button
                           type="button"
@@ -2650,7 +2662,7 @@ export function TerritoryMapHub() {
                           }}
                         >
                           <Settings2 className="h-3.5 w-3.5 shrink-0" />
-                          Configurar mapa e limites
+                          <span className="whitespace-nowrap">Configurar mapa e limites</span>
                         </button>
                         {presentation ? (
                           <button
@@ -2661,7 +2673,7 @@ export function TerritoryMapHub() {
                             }}
                           >
                             <Presentation className="h-3.5 w-3.5 shrink-0" />
-                            Apresentar mapa da mesa
+                            <span className="whitespace-nowrap">Apresentar mapa da mesa</span>
                           </button>
                         ) : null}
                         {isPlayerMapView ? (
@@ -2673,7 +2685,9 @@ export function TerritoryMapHub() {
                             }}
                           >
                             <FileText className="h-3.5 w-3.5 shrink-0" />
-                            {config.imageUrl ? "Alterar mapa anexo" : "Anexar mapa aos jogadores"}
+                            <span className="whitespace-nowrap">
+                              {config.imageUrl ? "Alterar mapa anexo" : "Anexar mapa aos jogadores"}
+                            </span>
                           </button>
                         ) : null}
                         <hr className="my-1 border-[var(--border)]" />
@@ -2688,12 +2702,12 @@ export function TerritoryMapHub() {
                           {isPlayerCartographyOnly ? (
                             <>
                               <Unlock className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                              Liberar Mapa da Mesa p/ jogadores
+                              <span className="whitespace-nowrap">Liberar Mapa da Mesa p/ jogadores</span>
                             </>
                           ) : (
                             <>
                               <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
-                              Restringir jogadores ao Caderno
+                              <span className="whitespace-nowrap">Restringir jogadores ao Caderno</span>
                             </>
                           )}
                         </button>
@@ -3232,7 +3246,7 @@ export function TerritoryMapHub() {
                     type="button"
                     onClick={() => setLeftTab("legend")}
                     className={cn(
-                      "h-7 rounded-[var(--radius-control)] text-[11px] font-semibold transition",
+                      "min-h-9 max-sm:min-h-11 rounded-[var(--radius-control)] text-[11px] font-semibold transition",
                       leftTab === "legend"
                         ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -3244,7 +3258,7 @@ export function TerritoryMapHub() {
                     type="button"
                     onClick={() => setLeftTab("list")}
                     className={cn(
-                      "h-7 rounded-[var(--radius-control)] text-[11px] font-semibold transition",
+                      "min-h-9 max-sm:min-h-11 rounded-[var(--radius-control)] text-[11px] font-semibold transition",
                       leftTab === "list"
                         ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -3257,7 +3271,7 @@ export function TerritoryMapHub() {
                   type="button"
                   onClick={() => setListOpen(false)}
                   aria-label="Recolher painel"
-                  className="grid h-7 w-7 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                  className="grid h-9 w-9 max-sm:h-11 max-sm:w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -3842,7 +3856,7 @@ export function TerritoryMapHub() {
                   <span className="hidden lg:inline text-[11px] font-medium">Mais</span>
                 </button>
                 {createMenuOpen && (
-                  <div className="absolute right-0 bottom-full mb-2 grid w-44 gap-1 map-floating-panel p-1">
+                  <div className="absolute right-0 bottom-full mb-2 grid w-52 gap-1 map-floating-panel p-1.5">
                     {[
                       { label: "Rótulo (T)", Icon: Type, pressed: placingMode === "label", select: () => setPlacingMode(mode => mode === "label" ? "none" : "label") },
                       { label: "Névoa de guerra (F)", Icon: CloudFog, pressed: fogPanelOpen || placingMode === "fog-reveal" || placingMode === "fog-hide", select: () => setFogPanelOpen(open => !open) },

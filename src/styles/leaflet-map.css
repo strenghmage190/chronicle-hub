@@ -25,6 +25,12 @@
   background: var(--map-key-hover, rgba(34, 32, 40, 0.98)) !important;
 }
 
+@media (max-width: 767px) {
+  .leaflet-control-attribution {
+    margin-right: 0 !important;
+  }
+}
+
 .leaflet-control-attribution {
   background: rgba(18, 16, 20, 0.65) !important;
   color: rgba(255, 255, 255, 0.45) !important;
@@ -477,17 +483,41 @@
   .ns-map-bar > div:first-child:has(button + div button) + .map-floating-panel {
     grid-column: 1 / -1;
   }
+  .ns-map-bar > .map-right-bar {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.35rem;
+  }
   .ns-map-bar .map-actions-divider { display: none; }
   .ns-map-bar > .map-floating-panel > [role=tablist] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
     min-width: 0;
   }
   .ns-map-bar [role=tab] {
-    flex: 1;
-    padding-inline: 2px;
+    padding-inline: 4px;
     white-space: normal;
   }
+  .ns-map-bar > .map-right-bar > button,
+  .ns-map-bar > .map-right-bar > .relative {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .ns-map-bar > .map-right-bar > .relative {
+    position: static;
+  }
+  .ns-map-bar > .map-right-bar > .relative > .map-options-menu {
+    left: 0;
+    right: 0;
+    width: 100%;
+  }
+  .ns-map-bar > .map-right-bar > .relative > button {
+    width: 100%;
+  }
   .ns-map-bar > .map-floating-panel > button,
+  .ns-map-bar > .map-floating-panel > .relative > button,
   .ns-map-bar [role=tab] { min-height: 44px; min-width: 44px; }
   .ns-map-bar > .map-floating-panel > .absolute {
     top: calc(100% + 4px);
@@ -508,9 +538,6 @@
 }
 
 .chronicle-map[data-theme="assimilacao-overgrown"] {
-  --map-control: #3e5938;
-  --map-control-hover: #52744b;
-  --map-control-ink: var(--text-primary);
   --map-resource-glow: color-mix(in srgb, var(--assim-moss) 55%, transparent);
 }
 
@@ -681,8 +708,25 @@
   z-index: 540;
   display: grid;
   gap: 0.2rem;
-  width: min(14.5rem, calc(100vw - 24px));
-  padding: 0.35rem;
+  width: min(17.5rem, calc(100vw - 24px));
+  padding: 0.4rem;
+}
+
+.map-options-heading {
+  padding: 0.35rem 0.6rem 0.15rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.chronicle-map .vvd-map-drawer {
+  background: var(--map-panel-bg, color-mix(in srgb, var(--bg-surface) 94%, transparent));
+  border: 1px solid var(--map-panel-border, var(--border));
+  border-radius: var(--map-panel-radius, var(--radius-card));
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), 0 12px 30px -8px rgb(0 0 0 / 72%);
 }
 
 .map-options-menu button {
@@ -866,6 +910,7 @@
 .territory-map-tool[aria-pressed="true"] {
   background: var(--map-control, var(--accent));
   color: var(--map-control-ink, var(--accent-foreground));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--map-control, var(--accent)) 32%, transparent);
 }
 
 .territory-map-tool:focus-visible {

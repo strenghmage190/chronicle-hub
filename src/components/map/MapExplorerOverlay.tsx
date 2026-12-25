@@ -298,10 +298,10 @@ export function MapExplorerOverlay({
                 aria-selected={active}
                 onClick={() => setOpenDrawer(id)}
                 className={cn(
-                  "flex min-h-10 max-sm:min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--vvd-radius-sm)] border px-1 py-1 text-[10px] font-semibold transition",
+                  "flex min-h-10 max-sm:min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--vvd-radius-sm)] border px-2 py-1.5 text-[10.5px] font-semibold transition",
                   active
-                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                    : "border-transparent text-[var(--text-secondary)] hover:border-[var(--vvd-border-subtle)] hover:text-[var(--text-primary)]"
+                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)] shadow-sm"
+                    : "border-transparent text-[var(--text-secondary)] hover:border-[var(--vvd-border-subtle)] hover:bg-white/[0.03] hover:text-[var(--text-primary)]"
                 )}
               >
                 <Icon className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
