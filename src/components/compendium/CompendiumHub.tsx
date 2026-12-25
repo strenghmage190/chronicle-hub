@@ -467,15 +467,26 @@ function CampaignCompendium() {
               resistanceSummary: null, costsSummary: null,
             })}/>}
             <div className="codex-actions">
-              {night && (example || selectedItem.rolagem.exigeTeste) && <button type="button" onClick={()=>{
+              {night && (example || selectedItem.rolagem.exigeTeste) && <button type="button" className="btn-accent" onClick={()=>{
                 setSelectedItem(null);
                 requestDiceRoll({label:[selectedItem.nome,example?.label].filter(Boolean).join(" · "),v5Pool:example?.v5Pool,v5Example:example?.label || selectedItem.rolagem.formulaDados,v5Hunger:0});
               }}><Dices/>Rolar na Bandeja</button>}
-              {(!night || !!selectedItem.instanciasDanoCura.length) && !selectedItem.arma && (selectedItem.rolagem.exigeTeste || selectedItem.instanciasDanoCura.length > 0) && <button onClick={() => publishRoll(selectedItem, executeCompendiumItemRoll(selectedItem))}><Dices/>Rolar na mesa</button>}
-              {isStoryteller && <button disabled={projecting} onClick={() => project(selectedItem)}><Radio/>{projecting ? "Projetando…" : "Projetar no Spotlight"}</button>}
-              <button onClick={() => handleDuplicateAsHomebrew(selectedItem)}><Copy/>Duplicar para Homebrew</button>
-              <button onClick={() => handleExportSingle(selectedItem)}><Download/>Exportar</button>
-              {canModifyHomebrew(selectedItem) && <><button onClick={() => {setEditingItem(selectedItem); setEditorOpen(true);}}><Edit3/>Editar</button><button onClick={() => setDeleteTarget(selectedItem)}><Trash2/>Apagar</button></>}
+              {(!night || !!selectedItem.instanciasDanoCura.length) && !selectedItem.arma && (selectedItem.rolagem.exigeTeste || selectedItem.instanciasDanoCura.length > 0) && <button type="button" className="btn-accent" onClick={() => publishRoll(selectedItem, executeCompendiumItemRoll(selectedItem))}><Dices/>Rolar na mesa</button>}
+              {isStoryteller && <button type="button" className="btn-ghost-glass" disabled={projecting} onClick={() => project(selectedItem)}><Radio/>{projecting ? "Projetando…" : "Projetar no Spotlight"}</button>}
+              <details className="codex-more">
+                <summary>Mais ações</summary>
+                <div className="codex-more-menu" onClick={(e) => {
+                  const details = e.currentTarget.closest("details");
+                  if (details && (e.target as Element).closest("button")) details.open = false;
+                }}>
+                  <button type="button" onClick={() => handleDuplicateAsHomebrew(selectedItem)}><Copy/>Duplicar para Homebrew</button>
+                  <button type="button" onClick={() => handleExportSingle(selectedItem)}><Download/>Exportar</button>
+                  {canModifyHomebrew(selectedItem) && <>
+                    <button type="button" onClick={() => {setEditingItem(selectedItem); setEditorOpen(true);}}><Edit3/>Editar</button>
+                    <button type="button" data-danger="true" onClick={() => setDeleteTarget(selectedItem)}><Trash2/>Apagar</button>
+                  </>}
+                </div>
+              </details>
             </div>
             <CompendiumMechanics item={selectedItem}/>
             <OrnamentDivider/>
@@ -483,7 +494,7 @@ function CampaignCompendium() {
             {selectedItem.habilidadesAssimilacao ? <MutationAbilities levels={selectedItem.habilidadesAssimilacao}/> : selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
   </>;
   return (
-    <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:h-dvh lg:min-h-[40rem]">
+    <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium flex w-full max-w-none flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:h-dvh lg:min-h-[40rem] lg:px-8">
       <header className={cn("compendium-hero rpg-panel", ordem && "ordem-dossier-surface")} style={{backgroundImage: `linear-gradient(90deg, #090b0eed, #090b0e70 65%, #090b0ed9), url("${backdrop}")`}}>
         {campaignSystem === "assimilacao" && <Mycelium />}
         <div className="flex items-center gap-4">

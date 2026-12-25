@@ -136,7 +136,7 @@ button:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"])
     display: none;
   }
   .steps li {
-    background: none !important;
+    background: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

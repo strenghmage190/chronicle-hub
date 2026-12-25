@@ -723,3 +723,9 @@
   30% { transform:translate(2px,-1px); }
   65% { transform:translate(-1px,1px); }
 }
+[data-fx="off"] .ritual-studio *,
+[data-fx="off"] .ritual-studio *::before,
+[data-fx="off"] .ritual-studio *::after {
+  animation: none !important;
+  transition: none !important;
+}

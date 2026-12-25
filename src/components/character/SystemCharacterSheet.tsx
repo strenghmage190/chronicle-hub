@@ -14,10 +14,10 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 function SheetLoadingSkeleton() {
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
-      <div className="h-32 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/70" />
+      <div className="h-32 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/70" />
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="h-64 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/70" />
-        <div className="h-64 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/70 lg:col-span-2" />
+        <div className="h-64 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/70" />
+        <div className="h-64 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/70 lg:col-span-2" />
       </div>
     </div>
   );

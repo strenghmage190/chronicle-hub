@@ -211,11 +211,11 @@
   min-height: 44px;
   text-align: left;
   font-size: .8rem;
-  border-bottom: 1px solid #36545e;
+  border-bottom: 1px solid #384738;
   color: #e3edef;
 }
-.pressure-actions svg { flex-shrink: 0; color: #81d9d7; }
+.pressure-actions svg { flex-shrink: 0; color: var(--assim-moss, #77b279); }
 .pressure-actions button:disabled { opacity: .5; }
 .pressure-actions button:enabled:hover,
-.pressure-actions button[aria-expanded="true"] { background: #205055; }
-.pressure-actions button:focus-visible { outline: 2px solid #81d9d7; }
+.pressure-actions button[aria-expanded="true"] { background: #253827; }
+.pressure-actions button:focus-visible { outline: 2px solid var(--assim-moss, #77b279); }

@@ -27,14 +27,16 @@ export function LandingNavbar() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 motion-safe:transition-colors ${
-        scrolled ? "bg-[#090a0d]/90 shadow-lg backdrop-blur-xl" : "bg-transparent"
+        scrolled
+          ? "border-b border-white/10 bg-[#090a0d]/95 shadow-lg backdrop-blur-xl"
+          : "bg-[#090a0d]/80 backdrop-blur-md"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-8">
           <Link
             href="/"
-            className="landing-nav-link flex items-center gap-2.5 text-white transition-opacity hover:opacity-90"
+            className="landing-nav-link flex min-h-11 items-center gap-2.5 text-white transition-opacity hover:opacity-90"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icon.svg" alt="Chronicle Hub" className="h-7 w-7 rounded-lg ring-1 ring-[#d4a359]/25" />
@@ -67,7 +69,7 @@ export function LandingNavbar() {
             <>
               <Link
                 href="/login"
-                className="landing-nav-link inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-zinc-300 hover:text-white sm:text-sm"
+                className="landing-nav-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2.5 text-xs font-medium text-zinc-300 hover:text-white sm:text-sm"
               >
                 Entrar
               </Link>

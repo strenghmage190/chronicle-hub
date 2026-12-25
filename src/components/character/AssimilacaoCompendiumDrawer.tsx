@@ -236,11 +236,11 @@ export function AssimilacaoCompendiumDrawer({
                         <span className="text-xs font-bold text-[var(--text-primary)]">
                           {trait.name}
                         </span>
-                        <span className="rounded-md border border-cyan-500/40 bg-cyan-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+                        <span className="rounded-md border border-[var(--assim-moss,#77b279)]/40 bg-[var(--bg-surface-elevated)]/85 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--assim-spore,#b4c789)]">
                           {trait.cost} XP
                         </span>
                         {trait.isHomebrew ? (
-                          <span className="rounded-md border border-cyan-500/40 bg-cyan-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">
+                          <span className="rounded-md border border-[var(--assim-moss,#77b279)]/40 bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--assim-spore,#b4c789)]">
                             Homebrew
                           </span>
                         ) : null}

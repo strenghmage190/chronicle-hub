@@ -158,9 +158,15 @@ export function FieldBoard({
             ))}
           </ol>
           <div className="af-decision">
-            <button disabled={layout.order.join() === order.join() && !layout.folded.length}
-              onClick={() => update({ order, folded: [] })}>Restaurar painéis</button>
-            <button className="af-primary" onClick={() => settings.current?.close()}>Concluir</button>
+            <button
+              type="button"
+              className="btn-ghost-glass"
+              disabled={layout.order.join() === order.join() && !layout.folded.length}
+              onClick={() => update({ order, folded: [] })}
+            >
+              Restaurar painéis
+            </button>
+            <button type="button" className="af-primary" onClick={() => settings.current?.close()}>Concluir</button>
           </div>
         </div>
       </FieldDialog>

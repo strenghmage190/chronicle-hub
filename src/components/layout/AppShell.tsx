@@ -397,7 +397,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
 
   const renderSidebarBody = (isMobileDrawer = false) => (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* Top: Campaign Switcher */}
       <div data-shell-masthead className="space-y-2.5 border-b border-[var(--border)] p-3.5">
         <div className="flex items-center justify-between gap-2">
@@ -443,7 +443,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
       {/* Collapsible Navigation Groups */}
       <nav
-        className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5"
+        className="chronicle-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-3.5"
         data-shell-links
         aria-label="Navegação da campanha"
       >
@@ -531,7 +531,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       </nav>
 
       {/* Footer: Campaign Appearance (GM) + User Profile */}
-      <div className="space-y-2 border-t border-[var(--border)] p-3">
+      <div className="shrink-0 space-y-2 border-t border-[var(--border)] bg-[var(--bg-sidebar)] p-3">
         {isStoryteller ? (
           <button
             type="button"
@@ -655,7 +655,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       data-assim-shell={campaign.system === "assimilacao" || undefined}
       data-etmos-shell={campaign.system === "etmos" || undefined}
       data-creating={creating || undefined}
-      className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"
+      className="relative flex min-h-dvh flex-col text-[var(--text-primary)] md:flex-row"
     >
       {pendingHref ? (
         <div
@@ -675,7 +675,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {/* Desktop Sidebar */}
       <aside data-shell-menu
         className={cn(
-          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
+          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-dvh md:flex-col",
           // The fixed Assimilação scenery covers the viewport, including the icon rail.
           campaign.system === "assimilacao" && isCharacterSheetRoute && "md:z-[var(--z-sticky)]",
           sidebarCollapsed ? "w-16" : "w-[264px]"
@@ -753,7 +753,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             </button>
           </div>
         ) : (
-          <div className="relative flex h-full flex-col">
+          <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
             <button
               type="button"
               onClick={() => setSidebarCollapsed(true)}
@@ -836,7 +836,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         className={cn(
           "min-w-0 flex-1",
           isMapPage
-            ? "flex h-[calc(100dvh-124px)] flex-none flex-col overflow-hidden p-0 md:h-screen md:flex-1"
+            ? "flex h-[calc(100dvh-124px)] flex-none flex-col overflow-hidden p-0 md:h-dvh md:flex-1"
             : pathname === `${base}/compendium` || /^\/c\/[^/]+\/characters\/[^/]+$/.test(pathname)
               ? "pb-24 md:pb-10 lg:pb-0"
               : "pb-24 md:pb-10"

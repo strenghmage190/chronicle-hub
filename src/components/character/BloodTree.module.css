@@ -111,3 +111,4 @@
   .nodes > button[aria-expanded=true] + .inspector { animation: unfold .2s ease-out; }
 }
 @media (pointer:coarse) { .nodes > button { min-height: 44px; } }
+@media (max-width: 640px) { .studyChips button { min-height: 44px; } }

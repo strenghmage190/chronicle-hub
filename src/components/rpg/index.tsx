@@ -313,6 +313,8 @@ export function WorldHero({
 }
 
 /** Theme-aware hero that reads the current campaign. For wiki and storyteller pages. */
+export { ChronicleCrestSvg, type ChronicleCrestVariant } from "./ChronicleCrestSvg";
+
 export function CampaignHero({
   fieldCover,
   title,

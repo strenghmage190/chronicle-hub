@@ -1,5 +1,6 @@
 "use client";
 
+import "./enemy-sheet.css";
 import { useEffect, useRef, useState } from "react";
 import { useNpcEdits } from "./useNpcEdits";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -72,10 +73,10 @@ export function NpcEnemyStatblockPanel({
   return (
     <fieldset
       disabled={busy}
-      className="space-y-3 rounded-xl border border-[var(--border)] p-4"
+      className="enemy-form space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] p-4"
     >
       <legend className="font-display text-xl">Ficha de inimigo · Só o Mestre</legend>
-      {onAddToScene && <button type="button" disabled={!block || pending > 0} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
+      {onAddToScene && <button type="button" className={enemyButton} disabled={!block || pending > 0} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
       {pending > 0 && <small role="status">Salvando… ({pending})</small>}
       {legacy && !block && (
         <p className="text-sm">
@@ -146,6 +147,7 @@ export function NpcEnemyStatblockPanel({
               <label>
                 Participantes
                 <select
+                  className="input-dark"
                   value={quantity}
                   onChange={(e) => setQuantity(Number(e.target.value))}
                 >
@@ -226,13 +228,16 @@ export function EnemyInitiativeBadge({
   );
   return (
     block && (
-      <details className="mt-1 text-xs text-[var(--text-secondary)]">
-        <summary className="cursor-pointer">
-          {block.system.startsWith("vtm") || block.system === "beyonders" ? "Vitalidade" : "PV"}{" "}
-          {block.hpCurrent}/{block.hpMax}
-          {(block.system === "generic" ||
-            block.system === "beyonders" || block.system === "ordem_paranormal") &&
-            " · Defesa " + block.defense}
+      <details open className="enemy-mini-sheet">
+        <summary className="enemy-mini-summary">
+          <span>Ficha de inimigo</span>
+          <span className="enemy-mini-summary-meta">
+            {block.system.startsWith("vtm") || block.system === "beyonders" ? "Vitalidade" : "PV"}{" "}
+            {block.hpCurrent}/{block.hpMax}
+            {(block.system === "generic" ||
+              block.system === "beyonders" || block.system === "ordem_paranormal") &&
+              " · Defesa " + block.defense}
+          </span>
         </summary>
         <fieldset disabled={pending}>
           <EnemyCard

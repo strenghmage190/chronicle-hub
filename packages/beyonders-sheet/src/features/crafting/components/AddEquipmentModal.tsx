@@ -236,7 +236,7 @@ export const AddEquipmentModal: React.FC<AddEquipmentModalProps> = ({ isOpen, on
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] overflow-y-auto bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-modal)] overflow-y-auto bg-black/80 backdrop-blur-sm"
       onClick={handleClose}
     >
       <div className="flex min-h-full items-center justify-center p-3">

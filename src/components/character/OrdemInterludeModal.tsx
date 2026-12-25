@@ -194,9 +194,10 @@ export function OrdemInterludeModal({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
+                    aria-label="Diminuir companheiros"
                     disabled={companions <= 0}
                     onClick={() => setCompanions((c) => Math.max(0, c - 1))}
-                    className="h-7 w-7 rounded border border-[var(--border)] bg-[var(--bg-surface)] font-bold disabled:opacity-35"
+                    className="h-8 w-8 max-sm:h-11 max-sm:w-11 rounded border border-[var(--border)] bg-[var(--bg-surface)] font-bold disabled:opacity-35"
                   >
                     −
                   </button>
@@ -205,9 +206,10 @@ export function OrdemInterludeModal({
                   </span>
                   <button
                     type="button"
+                    aria-label="Aumentar companheiros"
                     disabled={companions >= 6}
                     onClick={() => setCompanions((c) => Math.min(6, c + 1))}
-                    className="h-7 w-7 rounded border border-[var(--border)] bg-[var(--bg-surface)] font-bold disabled:opacity-35"
+                    className="h-8 w-8 max-sm:h-11 max-sm:w-11 rounded border border-[var(--border)] bg-[var(--bg-surface)] font-bold disabled:opacity-35"
                   >
                     +
                   </button>

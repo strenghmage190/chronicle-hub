@@ -575,6 +575,8 @@ export function TerritoryMapHub() {
   const [placingMode, setPlacingMode] = useState<MapPlacingMode>("none");
   const [rulerShape, setRulerShape] = useState<"line" | "radius">("line");
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [mapMenuOpen, setMapMenuOpen] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(false);
   const [layersPopoverOpen, setLayersPopoverOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<"legend" | "list" | "dossier">("legend");
@@ -1825,6 +1827,7 @@ export function TerritoryMapHub() {
     clearSelections();
     setPlacingMode("none");
     setFogPanelOpen(false);
+    setExplorerOpen(false);
     setHexSettings(null);
     setHexDraft(null);
     setMasterMapOpen(target === "master");
@@ -2167,6 +2170,11 @@ export function TerritoryMapHub() {
       ? npcMap.get(linkedLocation.controllerNpcId)
       : undefined;
 
+  const defaultBaseName =
+    campaign.system === "assimilacao"
+      ? groupSheet?.name || "Refúgio"
+      : groupSheet?.name || "Base / Origem";
+
   const storytellerTabs = isStoryteller ? (
     <div
       className="flex shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-black/40 p-0.5"
@@ -2174,14 +2182,30 @@ export function TerritoryMapHub() {
       aria-label="Visão do mapa"
     >
       {([
-        { id: "real", label: "Mapa Real", active: !isMasterMapView && !isPlayerMapView },
-        { id: "master", label: "Mapa do Mestre", active: isMasterMapView },
-        { id: "player_map", label: "Jogadores", active: !isMasterMapView && isPlayerMapView },
-      ] as const).map(({ id, label, active }) => (
+        {
+          id: "real",
+          label: "Mapa da Mesa",
+          title: "Mapa principal da campanha (cidade ou imagem). Por padrão, é o mapa que os jogadores veem.",
+          active: !isMasterMapView && !isPlayerMapView,
+        },
+        {
+          id: "master",
+          label: "Rascunho GM",
+          title: "Mapa hexagonal privado apenas dos Mestres. Jogadores nunca veem esta aba.",
+          active: isMasterMapView,
+        },
+        {
+          id: "player_map",
+          label: "Caderno Jogadores",
+          title: "Caderno colaborativo onde jogadores desenham e mapeiam quando o Modo Exploração está ativo.",
+          active: !isMasterMapView && isPlayerMapView,
+        },
+      ] as const).map(({ id, label, title, active }) => (
         <button
           key={id}
           type="button"
           role="tab"
+          title={title}
           aria-selected={active}
           onClick={() => handleSwitchStorytellerView(id)}
           className={cn(
@@ -2211,7 +2235,7 @@ export function TerritoryMapHub() {
         key={campaign.id}
         campaignId={campaign.id}
         campaignSystem={campaign.system ?? "generic"}
-        refugeName={groupSheet?.name || "Refúgio"}
+        refugeName={defaultBaseName}
         author={{
           createdBy: user?.uid ?? null,
           createdByName: user?.displayName || user?.email?.split("@")[0] || "Mestre",
@@ -2247,7 +2271,7 @@ export function TerritoryMapHub() {
           "isolate overflow-hidden bg-[var(--bg-base)]",
           isFullscreen
             ? "fixed inset-0 z-40 h-dvh w-screen"
-            : "relative z-0 h-full w-full"
+            : "relative isolate z-0 h-full w-full"
         )}
       >
         <div className="absolute inset-0 z-0">
@@ -2266,7 +2290,7 @@ export function TerritoryMapHub() {
             previewHexOverlay={pickingHex ? hexDraft : null}
             selectedHexId={isPlayerMapView ? selectedHexTarget?.key ?? null : null}
             highlightedResource={isPlayerMapView ? highlightedResource : null}
-            refugeName={groupSheet?.name || "Refúgio"}
+            refugeName={defaultBaseName}
             refuges={placedRefuges}
             home={home ?? undefined}
             viewportKey={isPlayerMapView && user ? `player-map-view:${campaign.id}:${user.uid}` : undefined}
@@ -2392,7 +2416,7 @@ export function TerritoryMapHub() {
             hex={hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key) ?? null}
             isFrontier={selectedHexTarget.isFrontier && !selectedIsRefuge}
             coords={{ q: selectedHexTarget.q, r: selectedHexTarget.r }}
-            refugeName={basesHere?.map((base) => base.name).join(" / ") || "Refúgio"}
+            refugeName={basesHere?.map((base) => base.name).join(" / ") || defaultBaseName}
             hoursPerHex={hoursPerHex}
             canDelete={canDeleteOnCurrentMap(
               hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key)?.createdBy
@@ -2424,31 +2448,90 @@ export function TerritoryMapHub() {
         {presentation && presenting === campaign.id + "/" + presentation &&
           <TableMap key={presenting} cid={campaign.id} mapId={presentation} pins={allPins} close={() => present(null)}/>}
         <div className="ns-map-bar pointer-events-none absolute inset-x-3 top-3 z-[500] grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5">
-          <div className="pointer-events-auto flex min-w-0 w-fit max-w-full items-center gap-1.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] py-0.5 pr-2 shadow-lg">
+          <div className="map-left-bar map-floating-panel pointer-events-auto flex min-w-0 w-fit max-w-full items-center gap-1.5 p-1 pr-2.5">
             <button
               type="button"
-              onClick={() => setListOpen((open) => !open)}
+              onClick={() => {
+                setListOpen((open) => {
+                  const next = !open;
+                  if (next) setExplorerOpen(false);
+                  return next;
+                });
+              }}
               aria-label={listOpen ? "Recolher painel do mapa" : "Abrir painel do mapa"}
               aria-expanded={listOpen}
               aria-controls="map-legend-panel"
               title={listOpen ? "Recolher painel do mapa" : "Abrir lista e legenda"}
-              className="btn-ghost-glass grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-control)] sm:h-8 sm:w-8"
+              className="map-bar-btn shrink-0"
             >
               <List className="h-4 w-4" />
             </button>
             {activeMapId === "main" ? (
-              <div className="map-atlas-title hidden min-w-0 flex-col sm:flex">
-                <span className="text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                  Atlas Tático
-                </span>
-                <strong className="font-display truncate text-xs text-[var(--text-primary)]">
-                  {campaign.name}
-                </strong>
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="map-atlas-title hidden min-w-0 flex-col sm:flex">
+                  <span className="text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Atlas Tático
+                  </span>
+                  <strong className="font-display truncate text-xs text-[var(--text-primary)]">
+                    {campaign.name}
+                  </strong>
+                </div>
+                {isStoryteller ? (
+                  <span
+                    className={cn(
+                      "hidden items-center gap-1 rounded-[var(--radius-badge)] border px-2 py-0.5 text-[10px] font-semibold md:inline-flex",
+                      isPlayerCartographyOnly
+                        ? "border-amber-500/40 bg-amber-950/50 text-amber-200"
+                        : "border-[var(--border)] bg-[var(--bg-base)]/80 text-[var(--text-secondary)]"
+                    )}
+                    title={
+                      isPlayerCartographyOnly
+                        ? "Modo Exploração ativo: jogadores estão restritos ao Caderno Jogadores."
+                        : "Jogadores veem este Mapa da Mesa (respeitando a Névoa de Guerra)."
+                    }
+                  >
+                    {isPlayerCartographyOnly ? (
+                      <>
+                        <Lock className="h-3 w-3 shrink-0" />
+                        Oculto · Jogadores veem Caderno
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-3 w-3 shrink-0 text-[var(--accent-muted)]" />
+                        Visível aos jogadores
+                      </>
+                    )}
+                  </span>
+                ) : null}
               </div>
             ) : isPlayerMapView ? (
-              <h2 className="font-display truncate text-xs" title="Caderno de Exploração">
-                Caderno de Exploração
-              </h2>
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className="font-display truncate text-xs" title="Caderno de Exploração">
+                  Caderno de Exploração
+                </h2>
+                {isStoryteller ? (
+                  isPlayerCartographyOnly ? (
+                    <span className="hidden items-center gap-1 rounded-[var(--radius-badge)] border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-muted)] md:inline-flex">
+                      <Eye className="h-3 w-3 shrink-0" />
+                      Ativo p/ jogadores
+                    </span>
+                  ) : (
+                    <div className="hidden items-center gap-1.5 md:flex">
+                      <span className="text-[10px] text-[var(--text-muted)]">
+                        Jogadores veem Mapa da Mesa
+                      </span>
+                      <button
+                        type="button"
+                        disabled={togglingCartography}
+                        onClick={() => void handleTogglePlayerCartographyMode(true)}
+                        className="btn-ghost-glass rounded-[var(--radius-control)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-muted)]"
+                      >
+                        Mostrar p/ jogadores
+                      </button>
+                    </div>
+                  )
+                ) : null}
+              </div>
             ) : (
               <div className="flex min-w-0 items-center gap-1.5 text-xs">
                 <DoorOpen className="h-3.5 w-3.5 shrink-0 text-amber-400" />
@@ -2482,90 +2565,162 @@ export function TerritoryMapHub() {
             )}
           </div>
 
-          <div className="pointer-events-auto relative ml-auto flex items-center gap-1 map-floating-panel p-1">
+          <div className="map-right-bar pointer-events-auto relative z-[530] ml-auto flex items-center gap-1 map-floating-panel p-1">
             {storytellerTabs}
-            {presentation && <button type="button" aria-label="Apresentar mapa da mesa" title="Apresentar fundo e marcadores públicos"
-              onClick={() => present(campaign.id + "/" + presentation)}><Presentation size={17}/></button>}
-            {isStoryteller && isPlayerMapView ? (
+            {!isPlayerMapView ? (
               <button
                 type="button"
-                onClick={() => setPlayerMapAttachOpen(true)}
+                onClick={() => {
+                  setMapMenuOpen(false);
+                  setCityPopoverOpen(false);
+                  setFogPanelOpen(false);
+                  setExplorerOpen((v) => !v);
+                }}
                 className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition",
-                  config.imageUrl
-                    ? "bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
-                    : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                  "map-bar-btn",
+                  explorerOpen && "border-[var(--accent)]/60 bg-[var(--accent-soft)] text-[var(--text-primary)]"
                 )}
-                title="Entregar um mapa/fragmento encontrado como imagem de fundo para os jogadores"
+                aria-expanded={explorerOpen}
+                title="Explorar mapas, personagens, verbete e conexões"
+                aria-label="Explorar mapa"
               >
-                <FileText className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">
-                  {config.imageUrl ? "Mapa Anexo" : "Anexar Mapa"}
-                </span>
+                <Compass className="h-4 w-4 text-[var(--accent-muted)]" />
+                <span>Explorar</span>
               </button>
             ) : null}
-            {isStoryteller && isPlayerCartographyOnly ? (
-              <button
-                type="button"
-                disabled={togglingCartography}
-                onClick={() => void handleTogglePlayerCartographyMode(false)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
-                title="Liberar o Mapa Real para os jogadores"
+            {(isStoryteller || (!isPlayerMapView && config.mode === "geo")) ? (
+              <div
+                className="relative"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) setMapMenuOpen(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && mapMenuOpen) {
+                    e.stopPropagation();
+                    setMapMenuOpen(false);
+                    e.currentTarget.querySelector("button")?.focus();
+                  }
+                }}
               >
-                <Unlock className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">Liberar Mapa Real</span>
-              </button>
-            ) : null}
-            {!isPlayerMapView && config.mode === "geo" ? (
-              <button
-                type="button"
-                onClick={() => setCityPopoverOpen((v) => !v)}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]",
-                  cityPopoverOpen && "bg-white/10 text-[var(--text-primary)]"
-                )}
-                title="Escolher cidade ou limitar área"
-              >
-                {config.bounds ? (
-                  <Lock className="h-3 w-3 text-amber-400" />
-                ) : (
-                  <Navigation className="h-3 w-3 text-[var(--accent-muted)]" />
-                )}
-                <span className="hidden sm:inline">
-                  {config.bounds ? "Área limitada" : isStoryteller ? "Cidade" : "Ir para"}
-                </span>
-              </button>
-            ) : null}
-            {isStoryteller ? (
-              <>
-                <div aria-hidden className="map-actions-divider h-4 w-px bg-[var(--border)]" />
                 <button
                   type="button"
-                  onClick={openConfigModal}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
-                  title="Configurar mapa, imagem ou limite"
-                  aria-label="Configurar mapa"
+                  onClick={() => {
+                    setCityPopoverOpen(false);
+                    setExplorerOpen(false);
+                    setFogPanelOpen(false);
+                    setMapMenuOpen((open) => !open);
+                  }}
+                  className="map-bar-btn"
+                  aria-expanded={mapMenuOpen}
+                  title="Opções do mapa"
+                  aria-label="Opções do mapa"
                 >
                   <Settings2 className="h-4 w-4" />
+                  <span>Opções</span>
                 </button>
-              </>
-            ) : null}
-
-            {isStoryteller ? (
-              <button
-                type="button"
-                onClick={() => void handlePullTableGaze()}
-                className="btn-ghost-glass grid h-8 w-8 place-items-center rounded-[var(--radius-control)] text-[var(--accent)]"
-                title="Puxar olhar da mesa (sincronizar câmera)"
-                aria-label="Puxar câmera da mesa"
-              >
-                <Eye className="h-4 w-4" />
-              </button>
+                {mapMenuOpen ? (
+                  <div className="map-options-menu map-floating-panel">
+                    {!isPlayerMapView && config.mode === "geo" ? (
+                      <>
+                        <p className="map-options-heading">Navegação</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMapMenuOpen(false);
+                            setCityPopoverOpen(true);
+                          }}
+                        >
+                          {config.bounds ? (
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          ) : (
+                            <Navigation className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
+                          )}
+                          <span className="whitespace-nowrap">
+                            {config.bounds ? "Área limitada / Cidade" : isStoryteller ? "Escolher cidade" : "Ir para cidade"}
+                          </span>
+                        </button>
+                      </>
+                    ) : null}
+                    {isStoryteller ? (
+                      <>
+                        <p className="map-options-heading">Mesa &amp; Visão</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMapMenuOpen(false);
+                            void handlePullTableGaze();
+                          }}
+                        >
+                          <Eye className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
+                          <span className="whitespace-nowrap">Puxar câmera da mesa</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMapMenuOpen(false);
+                            openConfigModal();
+                          }}
+                        >
+                          <Settings2 className="h-3.5 w-3.5 shrink-0" />
+                          <span className="whitespace-nowrap">Configurar mapa e limites</span>
+                        </button>
+                        {presentation ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMapMenuOpen(false);
+                              present(campaign.id + "/" + presentation);
+                            }}
+                          >
+                            <Presentation className="h-3.5 w-3.5 shrink-0" />
+                            <span className="whitespace-nowrap">Apresentar mapa da mesa</span>
+                          </button>
+                        ) : null}
+                        {isPlayerMapView ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMapMenuOpen(false);
+                              setPlayerMapAttachOpen(true);
+                            }}
+                          >
+                            <FileText className="h-3.5 w-3.5 shrink-0" />
+                            <span className="whitespace-nowrap">
+                              {config.imageUrl ? "Alterar mapa anexo" : "Anexar mapa aos jogadores"}
+                            </span>
+                          </button>
+                        ) : null}
+                        <hr className="my-1 border-[var(--border)]" />
+                        <button
+                          type="button"
+                          disabled={togglingCartography}
+                          onClick={() => {
+                            setMapMenuOpen(false);
+                            void handleTogglePlayerCartographyMode(!isPlayerCartographyOnly);
+                          }}
+                        >
+                          {isPlayerCartographyOnly ? (
+                            <>
+                              <Unlock className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                              <span className="whitespace-nowrap">Liberar Mapa da Mesa p/ jogadores</span>
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
+                              <span className="whitespace-nowrap">Restringir jogadores ao Caderno</span>
+                            </>
+                          )}
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             ) : null}
             <button
               type="button"
               onClick={() => setIsFullscreen((prev) => !prev)}
-              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
+              className="map-bar-btn"
               title={isFullscreen ? "Sair da tela cheia (Esc)" : "Expandir em tela cheia"}
               aria-label="Tela cheia"
             >
@@ -3050,6 +3205,8 @@ export function TerritoryMapHub() {
           </div>
           {!isPlayerMapView ? (
             <MapExplorerOverlay
+              open={explorerOpen}
+              onClose={() => setExplorerOpen(false)}
               campaignId={campaign.id}
               activeMapId={activeMapId}
               allPins={allPins}
@@ -3084,12 +3241,12 @@ export function TerritoryMapHub() {
           {listOpen ? (
             <>
               <div className="flex items-center gap-1.5 px-2.5 pt-2.5 pb-1">
-                <div className="grid flex-1 grid-cols-2 rounded-lg bg-white/[0.04] p-0.5">
+                <div className="grid flex-1 grid-cols-2 rounded-[var(--radius-control)] bg-white/[0.04] p-0.5">
                   <button
                     type="button"
                     onClick={() => setLeftTab("legend")}
                     className={cn(
-                      "h-7 rounded-md text-[11px] font-semibold transition",
+                      "min-h-9 max-sm:min-h-11 rounded-[var(--radius-control)] text-[11px] font-semibold transition",
                       leftTab === "legend"
                         ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -3101,7 +3258,7 @@ export function TerritoryMapHub() {
                     type="button"
                     onClick={() => setLeftTab("list")}
                     className={cn(
-                      "h-7 rounded-md text-[11px] font-semibold transition",
+                      "min-h-9 max-sm:min-h-11 rounded-[var(--radius-control)] text-[11px] font-semibold transition",
                       leftTab === "list"
                         ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -3114,7 +3271,7 @@ export function TerritoryMapHub() {
                   type="button"
                   onClick={() => setListOpen(false)}
                   aria-label="Recolher painel"
-                  className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                  className="grid h-9 w-9 max-sm:h-11 max-sm:w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -3213,7 +3370,7 @@ export function TerritoryMapHub() {
                 </div>
               ) : (
                 <>
-                  <div className="relative mx-2.5 mt-1.5 flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-black/40 px-2.5 py-1.5">
+                  <div className="relative mx-2.5 mt-1.5 flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-black/40 px-2.5 py-1.5 focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)]">
                     <Search className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                     <input
                       type="text"
@@ -3228,7 +3385,7 @@ export function TerritoryMapHub() {
                       onClick={() => setFiltersOpen((v) => !v)}
                       aria-label="Abrir filtros"
                       className={cn(
-                        "grid h-6 w-6 place-items-center rounded-md transition",
+                        "grid h-11 w-11 place-items-center rounded-[var(--radius-control)] transition sm:h-7 sm:w-7",
                         filtersOpen || selectedCategories.length > 0
                           ? "bg-[var(--accent-soft)] text-[var(--text-primary)]"
                           : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -3558,6 +3715,42 @@ export function TerritoryMapHub() {
           </div>
         ) : null}
 
+        {isPlayerMapView &&
+        !showHexGrid &&
+        !config.imageUrl &&
+        filteredPins.length === 0 &&
+        sketches.length === 0 &&
+        hexes.length === 0 ? (
+          <div className="pointer-events-none absolute inset-0 z-[410] flex items-center justify-center p-4">
+            <div className="pointer-events-auto max-w-sm space-y-2.5 map-floating-panel p-4 text-center">
+              <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                Caderno colaborativo em branco
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                Desenhe livremente, marque locais, ative a grade hexagonal ou anexe uma imagem de fundo.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowHexGrid(true)}
+                  className="btn-accent min-h-9 px-3 text-xs"
+                >
+                  Ativar grade hexagonal
+                </button>
+                {isStoryteller ? (
+                  <button
+                    type="button"
+                    onClick={() => setPlayerMapAttachOpen(true)}
+                    className="btn-ghost-glass min-h-9 px-3 text-xs"
+                  >
+                    Anexar imagem
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {isPlayerMapView ? (
           <PlayerMapToolbar
             toolTab={playerMapToolTab}
@@ -3596,7 +3789,7 @@ export function TerritoryMapHub() {
                 const label =
                   existingHex?.name ||
                   (selectedIsRefuge
-                    ? basesHere?.[0]?.name || "Refúgio"
+                    ? basesHere?.[0]?.name || defaultBaseName
                     : `Setor (${selectedHexTarget.q}, ${selectedHexTarget.r})`);
                 setPointcrawlOrigin({ label, lat: center.lat, lng: center.lng });
               }
@@ -3613,27 +3806,37 @@ export function TerritoryMapHub() {
         ) : !pickingHex && (
           <nav
             aria-label="Ferramentas do mapa"
-            className="territory-map-tools pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap justify-center gap-0.5 map-floating-panel p-1 md:bottom-5"
+            className="territory-map-tools pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 map-floating-panel p-1 md:bottom-5"
           >
             {[
-              { label: "Navegar (V)", Icon: MousePointer2, pressed: placingMode === "none", select: () => setPlacingMode("none") },
-              { label: "Novo marco (P)", Icon: MapPin, pressed: placingMode === "pin", select: () => setPlacingMode(mode => mode === "pin" ? "none" : "pin") },
+              { label: "Navegar (V)", shortLabel: "Navegar", Icon: MousePointer2, pressed: placingMode === "none", select: () => setPlacingMode("none") },
+              { label: "Régua (M)", shortLabel: "Régua", Icon: Ruler, pressed: placingMode === "ruler" || placingMode === "calibrate", select: () => setPlacingMode(mode => mode === "ruler" ? "none" : "ruler") },
+              ...(gridAvailable ? [{ label: "Grade hexagonal", shortLabel: "Grade", Icon: Hexagon, pressed: gridVisible, select: () => setHexView(gridVisible ? null : activeMapId) }] : []),
+            ].map(({ label, shortLabel, Icon, pressed, select }) => (
+              <button key={label} type="button" title={label} aria-label={label} aria-pressed={pressed}
+                onClick={select} className="territory-map-tool">
+                <Icon size={16} aria-hidden />
+                <span className="hidden lg:inline text-[11px] font-medium">{shortLabel}</span>
+              </button>
+            ))}
+            <span aria-hidden="true" className="map-tool-divider" />
+            {[
+              { label: "Novo marco (P)", shortLabel: "Marco", Icon: MapPin, pressed: placingMode === "pin", select: () => setPlacingMode(mode => mode === "pin" ? "none" : "pin") },
               ...(canEditCurrentMap ? [
-                { label: "Território (R)", Icon: Layers, pressed: placingMode === "polygon" || placingMode === "zone", select: () => {
+                { label: "Território (R)", shortLabel: "Território", Icon: Layers, pressed: placingMode === "polygon" || placingMode === "zone", select: () => {
                   setDraftPolygonPoints([]);
                   setPlacingMode(mode => mode === "polygon" ? "none" : "polygon");
                 } },
-                { label: "Rota (L)", Icon: Spline, pressed: placingMode === "route", select: () => {
+                { label: "Rota (L)", shortLabel: "Rota", Icon: Spline, pressed: placingMode === "route", select: () => {
                   setDraftRoutePoints([]);
                   setPlacingMode(mode => mode === "route" ? "none" : "route");
                 } },
               ] : []),
-              { label: "Régua (M)", Icon: Ruler, pressed: placingMode === "ruler" || placingMode === "calibrate", select: () => setPlacingMode(mode => mode === "ruler" ? "none" : "ruler") },
-              ...(gridAvailable ? [{ label: "Grade hexagonal", Icon: Hexagon, pressed: gridVisible, select: () => setHexView(gridVisible ? null : activeMapId) }] : []),
-            ].map(({ label, Icon, pressed, select }) => (
+            ].map(({ label, shortLabel, Icon, pressed, select }) => (
               <button key={label} type="button" title={label} aria-label={label} aria-pressed={pressed}
                 onClick={select} className="territory-map-tool">
                 <Icon size={16} aria-hidden />
+                <span className="hidden lg:inline text-[11px] font-medium">{shortLabel}</span>
               </button>
             ))}
             {isStoryteller && (
@@ -3650,9 +3853,10 @@ export function TerritoryMapHub() {
                   title="Mais ferramentas" aria-label="Mais ferramentas"
                   onClick={() => setCreateMenuOpen(open => !open)}>
                   <Plus size={16} aria-hidden />
+                  <span className="hidden lg:inline text-[11px] font-medium">Mais</span>
                 </button>
                 {createMenuOpen && (
-                  <div className="absolute right-0 bottom-full mb-2 grid w-44 gap-1 map-floating-panel p-1">
+                  <div className="absolute right-0 bottom-full mb-2 grid w-52 gap-1 map-floating-panel p-1.5">
                     {[
                       { label: "Rótulo (T)", Icon: Type, pressed: placingMode === "label", select: () => setPlacingMode(mode => mode === "label" ? "none" : "label") },
                       { label: "Névoa de guerra (F)", Icon: CloudFog, pressed: fogPanelOpen || placingMode === "fog-reveal" || placingMode === "fog-hide", select: () => setFogPanelOpen(open => !open) },
@@ -3677,8 +3881,8 @@ export function TerritoryMapHub() {
         )}
 
         {/* Bottom-Left Custom Zoom Pill */}
-        <div className="map-zoom pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center map-floating-panel p-1 sm:flex md:bottom-5">
-          <div className="flex items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)]">
+        <div className="map-zoom pointer-events-auto absolute bottom-36 left-2 z-[500] flex items-center map-floating-panel p-1 sm:bottom-20 sm:left-3 md:bottom-5">
+          <div className="hidden items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)] sm:flex">
             <span className="font-mono-num">
               {Math.round(currentViewport?.zoom ?? config.zoom)}z
             </span>
@@ -3704,12 +3908,12 @@ export function TerritoryMapHub() {
                     })()}
             </span>
           </div>
-          <div className="flex items-center border-l border-[var(--border)] pl-1">
+          <div className="flex items-center sm:border-l sm:border-[var(--border)] sm:pl-1">
             <button
               type="button"
               onClick={() => setZoomCommand({ delta: -1, seq: Date.now() })}
               aria-label="Diminuir zoom"
-              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+              className="grid h-11 w-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white sm:h-8 sm:w-8"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -3717,7 +3921,7 @@ export function TerritoryMapHub() {
               type="button"
               onClick={() => setZoomCommand({ delta: 1, seq: Date.now() })}
               aria-label="Aumentar zoom"
-              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+              className="grid h-11 w-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white sm:h-8 sm:w-8"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -3733,7 +3937,7 @@ export function TerritoryMapHub() {
               }
               aria-label="Centralizar mapa"
               title="Centralizar mapa"
-              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+              className="grid h-11 w-11 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white sm:h-8 sm:w-8"
             >
               <Crosshair className="h-3.5 w-3.5" />
             </button>
@@ -3837,7 +4041,7 @@ export function TerritoryMapHub() {
                 <span>
                   Régua ({rulerShape === "radius" ? "Raio" : "Linha"}): arraste ou clique em dois pontos
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setRulerShape((s) => (s === "line" ? "radius" : "line"))}
@@ -4603,8 +4807,8 @@ export function TerritoryMapHub() {
                   </p>
                 )}
 
-                <div className="flex items-center justify-between gap-1.5 pt-1">
-                  <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {isStoryteller || selectedPin.createdBy === user?.uid ? (
                       <button
                         type="button"
@@ -4614,7 +4818,7 @@ export function TerritoryMapHub() {
                           clearSelections();
                         }}
                         aria-label="Excluir pin"
-                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)]"
+                        className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)] sm:h-8 sm:w-8"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -4675,7 +4879,9 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                    aria-label="Fechar inspetor"
+                    title="Fechar"
+                    className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-white sm:h-8 sm:w-8"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -5003,8 +5209,8 @@ export function TerritoryMapHub() {
                       </div>
                     ) : null}
 
-                    <div className="flex items-center justify-between gap-1.5 pt-1">
-                  <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {canDeleteOnCurrentMap(selectedZone.createdBy) ? (
                       <button
                         type="button"
@@ -5013,7 +5219,8 @@ export function TerritoryMapHub() {
                           await deleteMapZone(campaign.id, selectedZone.id);
                           clearSelections();
                         }}
-                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)]"
+                        aria-label="Excluir zona"
+                        className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)] sm:h-8 sm:w-8"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -5064,7 +5271,9 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                    aria-label="Fechar inspetor"
+                    title="Fechar"
+                    className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-white sm:h-8 sm:w-8"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -5319,8 +5528,8 @@ export function TerritoryMapHub() {
                   <p className="text-xs text-[var(--text-secondary)]">{selectedRoute.notes}</p>
                 ) : null}
 
-                <div className="flex items-center justify-between gap-1.5 pt-1">
-                  <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {canDeleteOnCurrentMap(selectedRoute.createdBy) ? (
                       <button
                         type="button"
@@ -5329,7 +5538,8 @@ export function TerritoryMapHub() {
                           await deleteMapRoute(campaign.id, selectedRoute.id);
                           clearSelections();
                         }}
-                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)]"
+                        aria-label="Excluir zona"
+                        className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--accent-muted)] sm:h-8 sm:w-8"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -5364,7 +5574,9 @@ export function TerritoryMapHub() {
                   <button
                     type="button"
                     onClick={clearSelections}
-                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                    aria-label="Fechar inspetor"
+                    title="Fechar"
+                    className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-white sm:h-8 sm:w-8"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

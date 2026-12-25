@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
+import { ChronicleCrestSvg } from "@/components/rpg";
 
 export default function CampaignError({
   error,
@@ -17,10 +18,8 @@ export default function CampaignError({
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center px-4 py-10">
-      <div className="surface-glass w-full space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-6 text-center shadow-2xl">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-500/40 bg-rose-950/50 text-rose-300">
-          <AlertTriangle className="h-6 w-6" />
-        </div>
+      <div className="surface-glass w-full space-y-5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-6 text-center shadow-2xl">
+        <ChronicleCrestSvg variant="seal" size={56} className="mx-auto text-rose-300" />
 
         <div className="space-y-2">
           <h1 className="font-display text-xl font-bold text-[var(--text-primary)]">

@@ -205,7 +205,7 @@ export function RedoSkillsModal({ isOpen, onClose, agent, onSave }: RedoSkillsMo
   if (!isOpen || !agent) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-zinc-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[var(--z-modal)] bg-zinc-950/90 backdrop-blur-md flex items-center justify-center p-4">
       <div
         className="w-full max-w-6xl max-h-[92vh] bg-zinc-900 border border-amber-900/35 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}

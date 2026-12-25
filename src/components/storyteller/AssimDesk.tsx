@@ -28,26 +28,30 @@ function Survivor({ char, cid, edit }: { char: CharacterData; cid: string; edit:
       </div>
       <VitalSigns data={d} />
       <div className="as-row as-quick">
-        <button onClick={() => edit(char.id, (x) => damage(x, x.healthDamage + 1))}>+ Dano</button>
-        <button
-          disabled={!d.determinationPoints}
-          onClick={() =>
-            edit(char.id, (x) => ({ ...x, determinationPoints: Math.max(0, x.determinationPoints - 1) }))
-          }
-        >
-          −1 Det.
-        </button>
-        <select aria-label={"XP para " + char.name} value={xp} onChange={(e) => set(+e.target.value)}>
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-        <button onClick={() => edit(char.id, (x) => ({ ...x, xpDisponivel: x.xpDisponivel + xp }))}>
-          + XP
-        </button>
-        <button aria-label="Clareza de Propósito" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-          ✦ Clareza
-        </button>
+        <div className="as-quick-group">
+          <button onClick={() => edit(char.id, (x) => damage(x, x.healthDamage + 1))}>+ Dano</button>
+          <button
+            disabled={!d.determinationPoints}
+            onClick={() =>
+              edit(char.id, (x) => ({ ...x, determinationPoints: Math.max(0, x.determinationPoints - 1) }))
+            }
+          >
+            −1 Det.
+          </button>
+        </div>
+        <div className="as-quick-group">
+          <select aria-label={"XP para " + char.name} value={xp} onChange={(e) => set(+e.target.value)}>
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+          <button onClick={() => edit(char.id, (x) => ({ ...x, xpDisponivel: x.xpDisponivel + xp }))}>
+            + XP
+          </button>
+          <button aria-label="Clareza de Propósito" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+            ✦ Clareza
+          </button>
+        </div>
       </div>
       <FieldPocket char={char} data={d}/>
       <div className="as-page" hidden={!expanded}>

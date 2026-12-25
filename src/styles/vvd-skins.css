@@ -60,9 +60,9 @@
 
 /* Vampiro: A Máscara V20 · Códice Clássico (Ouro Antigo & Esmeralda — sem carmesim V5) */
 [data-system="vampiro-v20"] {
-  --vvd-bg: #0c080a;
-  --vvd-surface: #181113;
-  --vvd-elevated: #23191c;
+  --vvd-bg: #06130f;
+  --vvd-surface: #0b2019;
+  --vvd-elevated: #112b22;
   --vvd-paper: #dfd4be;
   --vvd-ink: #1a1412;
   --vvd-ink-muted: #5b4d42;
@@ -157,17 +157,17 @@
   --vvd-paper: #d8d2c5;
   --vvd-ink: #161b14;
   --vvd-ink-muted: #4b5444;
-  --vvd-border: rgba(156, 187, 184, 0.32);
-  --vvd-border-subtle: rgba(156, 187, 184, 0.16);
+  --vvd-border: rgba(180, 199, 137, 0.28);
+  --vvd-border-subtle: rgba(180, 199, 137, 0.14);
   --vvd-border-width: 1px;
   --vvd-radius: 4px 12px 6px 10px;
   --vvd-radius-sm: 3px 8px 4px 6px;
   --vvd-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.82);
-  --vvd-accent: #70cbd3;
-  --vvd-accent-ink: #111615;
-  --vvd-accent-soft: rgba(40, 150, 166, 0.2);
+  --vvd-accent: #c47a44;
+  --vvd-accent-ink: #12100d;
+  --vvd-accent-soft: rgba(196, 122, 68, 0.2);
   --vvd-era-1: #77b279;
-  --vvd-era-2: #2896a6;
+  --vvd-era-2: #d49a52;
   --vvd-era-3: #c65959;
   --vvd-era-4: #b4c789;
   --vvd-era-5: #5e6648;
@@ -922,6 +922,7 @@
 }
 
 .vvd-quill-sheet {
+  min-height: max(28rem, calc(100dvh - 15rem));
   border-radius: var(--vvd-radius);
   border: var(--vvd-border-width) solid var(--vvd-border);
   background: var(--vvd-surface);
@@ -930,7 +931,13 @@
 }
 
 .vvd-quill-sheet[data-paper-mode="paper"] {
-  background: var(--vvd-paper);
+  background-color: var(--vvd-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    var(--vvd-paper-lines) 32px
+  );
   color: var(--vvd-ink);
 }
 
@@ -952,6 +959,96 @@
 .vvd-quill-field:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+.vvd-quill-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  padding-bottom: 0.75rem;
+}
+
+.vvd-quill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: var(--vvd-radius-sm);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.vvd-quill-pill:hover {
+  border-color: var(--vvd-accent);
+  background: color-mix(in srgb, var(--vvd-accent) 16%, transparent);
+}
+
+.vvd-quill-pill:focus-visible {
+  outline: 2px solid var(--vvd-accent);
+  outline-offset: 1px;
+}
+
+.vvd-quill-title {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.4rem 0 0.65rem;
+  color: inherit;
+  transition: border-color 150ms ease;
+}
+
+.vvd-quill-title::placeholder {
+  color: inherit;
+  opacity: 0.55;
+}
+
+.vvd-quill-title:focus {
+  outline: none;
+  border-bottom-color: var(--vvd-accent);
+}
+
+.vvd-quill-editor {
+  width: 100%;
+  min-height: max(22rem, 52dvh);
+  resize: vertical;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: var(--vvd-radius-sm);
+  background: color-mix(in srgb, var(--vvd-bg) 45%, transparent);
+  padding: 1.15rem 1.25rem;
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.vvd-quill-sheet[data-paper-mode="paper"] .vvd-quill-editor {
+  background: color-mix(in srgb, var(--vvd-paper) 75%, white);
+  color: var(--vvd-ink);
+}
+
+.vvd-quill-editor::placeholder {
+  color: inherit;
+  opacity: 0.58;
+}
+
+.vvd-quill-editor:focus {
+  outline: none;
+  border-color: var(--vvd-accent);
+}
+
+@media (max-width: 767px) {
+  .vvd-quill-pill {
+    min-height: 44px;
+  }
 }
 
 .vvd-model3d-stage {
@@ -1017,7 +1114,21 @@
 
 @media (max-width: 480px) {
   .vvd-tab-bar > div { width: 100%; }
-  .vvd-tab-bar :is(.vvd-tab-item, a, button) {
+  .vvd-tab-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .vvd-tab-item {
+    min-height: 44px;
+    padding: 0.45rem 0.35rem;
+    font-size: 0.7rem;
+    flex-direction: column;
+    gap: 0.2rem;
+    text-align: center;
+    white-space: normal;
+  }
+  .vvd-tab-bar > div:last-child:not(.vvd-tab-list) :is(a, button) {
     flex: 1 1 auto;
     justify-content: center;
     white-space: normal;
@@ -1105,7 +1216,9 @@
 .vvd-stage-frame {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .vvd-stage-frame.vvd-stage-fullscreen {
@@ -1124,6 +1237,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--vvd-border-subtle);
+  background: transparent;
+  border-radius: 0;
+  padding: 0.25rem 0 0.65rem;
+}
+
+.vvd-stage-fullscreen .vvd-stage-bar {
   border-radius: var(--vvd-radius);
   border: var(--vvd-border-width) solid var(--vvd-border-subtle);
   background: var(--vvd-surface);
@@ -1132,6 +1253,7 @@
 
 .vvd-stage-body {
   min-width: 0;
+  width: 100%;
 }
 
 .vvd-stage-fullscreen .vvd-stage-body {

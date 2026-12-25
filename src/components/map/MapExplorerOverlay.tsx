@@ -27,9 +27,11 @@ import type {
 } from "@/lib/v5/types";
 import { buildCampaignMentionTargets } from "@/lib/wiki/mentions";
 
-type DrawerKey = "atlas" | "npcs" | "wiki" | "graph" | null;
+type ExplorerTab = "atlas" | "npcs" | "wiki" | "graph";
 
 interface MapExplorerOverlayProps {
+  open: boolean;
+  onClose: () => void;
   campaignId: string;
   activeMapId: string;
   allPins: CampaignMapPin[];
@@ -44,6 +46,8 @@ interface MapExplorerOverlayProps {
 }
 
 export function MapExplorerOverlay({
+  open,
+  onClose,
   campaignId,
   activeMapId,
   allPins,
@@ -56,7 +60,7 @@ export function MapExplorerOverlay({
   onSwitchMap,
   onSelectPin,
 }: MapExplorerOverlayProps) {
-  const [openDrawer, setOpenDrawer] = useState<DrawerKey>(null);
+  const [openDrawer, setOpenDrawer] = useState<ExplorerTab>("atlas");
   const [autoAudio, setAutoAudio] = useState(false);
   const [focusedNpcId, setFocusedNpcId] = useState<string | null>(null);
 
@@ -231,88 +235,81 @@ export function MapExplorerOverlay({
     return nodes;
   }, [resolvedEntity, factions, locations, npcs, isStoryteller, allPins, onSelectPin]);
 
-  const toggleDrawer = (key: Exclude<DrawerKey, null>) => {
-    setOpenDrawer((prev) => (prev === key ? null : key));
-  };
+  if (!open) return null;
 
   return (
-    <nav aria-label="Explorar mapa" className="pointer-events-none absolute inset-x-0 top-full mt-1.5 flex flex-col items-end gap-2">
-      {/* Compact Explorer Dock */}
-      <div className="vvd-map-dock pointer-events-auto flex flex-wrap items-center gap-1.5 p-1.5">
-        {(
-          [
-            { id: "atlas", label: "Atlas", Icon: Layers },
-            { id: "npcs", label: "Personagens", Icon: Users },
-            { id: "wiki", label: "Verbete", Icon: BookOpen },
-            { id: "graph", label: "Conexões", Icon: Network },
-          ] as const
-        ).map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            aria-label={label}
-            title={label}
-            type="button"
-            aria-pressed={openDrawer === id}
-            onClick={() => toggleDrawer(id)}
-            className={cn(
-              "inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
-              openDrawer === id
-                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                : "border-transparent text-[var(--text-secondary)] hover:border-[var(--vvd-border-subtle)] hover:text-[var(--text-primary)]"
-            )}
-          >
-            <Icon className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-            <span className={cn(openDrawer !== id && "hidden sm:inline")}>{label}</span>
-          </button>
-        ))}
-
-        <button
-          type="button"
-          aria-label="Auto-trilha"
-          aria-pressed={autoAudio}
-          onClick={() => setAutoAudio((v) => !v)}
-          title="Tocar trilha automaticamente ao selecionar marcos"
-          className={cn(
-            "inline-flex min-h-11 min-w-11 justify-center items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
-            autoAudio
-              ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-              : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-          )}
-        >
-          {autoAudio ? (
-            <Volume2 className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-          ) : (
-            <VolumeX className="h-3.5 w-3.5" />
-          )}
-          <span className={cn(!autoAudio && "hidden md:inline")}>Auto-trilha</span>
-        </button>
-      </div>
-
+    <nav aria-label="Explorar mapa" className="pointer-events-none absolute inset-x-0 top-full z-[510] mt-2 flex flex-col items-end">
       {/* Floating Explorer Drawer */}
-      {openDrawer ? (
-        <aside
-          aria-label="Gaveta de exploração do mapa"
-          className="vvd-map-drawer pointer-events-auto flex max-h-[clamp(9rem,100dvh_-_19rem,65dvh)] w-full max-w-sm flex-col overflow-hidden"
-        >
-          <header className="flex items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] px-3.5 py-2.5">
-            <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-              {openDrawer === "atlas"
-                ? "Atlas de Mapas"
-                : openDrawer === "npcs"
-                  ? "Personagens na Cena"
-                  : openDrawer === "wiki"
-                    ? "Verbete & Trilha"
-                    : "Conexões do Marco"}
-            </h3>
+      <aside
+        aria-label="Gaveta de exploração do mapa"
+        className="vvd-map-drawer pointer-events-auto flex max-h-[clamp(12rem,100dvh_-_15rem,68dvh)] w-full max-w-sm flex-col overflow-hidden"
+      >
+        <header className="flex items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] px-3.5 py-2">
+          <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
+            Explorar mapa
+          </h3>
+          <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setOpenDrawer(null)}
+              aria-label="Auto-trilha"
+              aria-pressed={autoAudio}
+              onClick={() => setAutoAudio((v) => !v)}
+              title="Tocar trilha automaticamente ao selecionar marcos"
+              className={cn(
+                "inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2 text-[11px] font-semibold transition",
+                autoAudio
+                  ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                  : "border-transparent text-[var(--text-muted)] hover:border-[var(--vvd-border-subtle)] hover:text-[var(--text-primary)]"
+              )}
+            >
+              {autoAudio ? (
+                <Volume2 className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+              <span>Auto-trilha</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
               aria-label="Fechar gaveta"
               className="flex h-9 w-9 items-center justify-center rounded-[var(--vvd-radius-sm)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               <X className="h-4 w-4" />
             </button>
-          </header>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-4 gap-1 border-b border-[var(--vvd-border-subtle)] bg-black/20 p-1.5" role="tablist" aria-label="Abas de exploração">
+          {(
+            [
+              { id: "atlas", label: "Atlas", Icon: Layers },
+              { id: "npcs", label: "Cena", Icon: Users },
+              { id: "wiki", label: "Verbete", Icon: BookOpen },
+              { id: "graph", label: "Conexões", Icon: Network },
+            ] as const
+          ).map(({ id, label, Icon }) => {
+            const active = openDrawer === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setOpenDrawer(id)}
+                className={cn(
+                  "flex min-h-10 max-sm:min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--vvd-radius-sm)] border px-2 py-1.5 text-[10.5px] font-semibold transition",
+                  active
+                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)] shadow-sm"
+                    : "border-transparent text-[var(--text-secondary)] hover:border-[var(--vvd-border-subtle)] hover:bg-white/[0.03] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Icon className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
+                <span className="truncate">{label}</span>
+              </button>
+            );
+          })}
+        </div>
 
           <div className="chronicle-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
             {openDrawer === "atlas" ? (
@@ -515,7 +512,6 @@ export function MapExplorerOverlay({
             ) : null}
           </div>
         </aside>
-      ) : null}
     </nav>
   );
 }

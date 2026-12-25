@@ -215,7 +215,7 @@ export function AssimilacaoGroupSheet({
                 </div>
 
                 <div className="refuge-controls flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] text-[var(--text-muted)]">Atual</span>
                     <button
                       type="button"
@@ -425,7 +425,7 @@ export function AssimilacaoGroupSheet({
                       />
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       disabled={!canEdit || proj.current <= 0}

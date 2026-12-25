@@ -34,16 +34,16 @@ export function HumanityTracker({
       data-degenerating={degenerating || undefined}
       className={cn(
         "rounded-[var(--radius-card)] border bg-[var(--bg-surface)]/90",
-        degenerating ? "v5-humanity-degenerating border-[#b81d30]/80" : "border-[var(--border)]",
+        degenerating ? "v5-humanity-degenerating border-[var(--v5-track-aggr)]/80" : "border-[var(--border)]",
         compact ? "space-y-1.5 p-2.5" : "space-y-2.5 p-3"
       )}
     >
       {/* Cabeçalho estilo Humanidade X ◆ Y Manchas */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold">
-          <span className="uppercase tracking-wider text-[#d4a962]">Humanidade {humanity}</span>
+          <span className="uppercase tracking-wider text-[var(--v5-track-brass)]">Humanidade {humanity}</span>
           <span className="text-[var(--text-muted)]">◆</span>
-          <span className="uppercase tracking-wider text-[#d97fa5]">{stains} Manchas</span>
+          <span className="uppercase tracking-wider text-[var(--v5-track-stain-light)]">{stains} Manchas</span>
         </div>
 
         {(stains > 0 || degenerating) && onRollRemorse ? (
@@ -51,7 +51,7 @@ export function HumanityTracker({
             type="button"
             onClick={onRollRemorse}
             disabled={disabled}
-            className="font-mono-num inline-flex min-h-8 max-sm:min-h-11 items-center gap-1 rounded-[var(--radius-control)] border border-[#96365e]/75 bg-[#361124]/80 px-2.5 text-[11px] font-semibold text-[#f5dce6] transition hover:border-[#d4a962] hover:bg-[#5c1d3a] disabled:opacity-50"
+            className="font-mono-num inline-flex min-h-8 max-sm:min-h-11 items-center gap-1 rounded-[var(--radius-control)] border border-[var(--v5-track-stain)]/75 bg-[var(--v5-track-stain-bg)]/80 px-2.5 text-[11px] font-semibold text-[var(--v5-track-stain-ink)] transition hover:border-[var(--v5-track-brass)] hover:bg-[var(--v5-track-stain-bg-hover)] disabled:opacity-50"
           >
             Teste de Remorso ({remorsePool}d10)
           </button>
@@ -61,12 +61,12 @@ export function HumanityTracker({
       {/* Barra dupla latão/vinho */}
       <div className="flex h-1.5 w-full overflow-hidden rounded-[2px] bg-black/60">
         <div
-          className="bg-gradient-to-r from-[#b8863b] to-[#e2c283] transition-all"
+          className="bg-gradient-to-r from-[var(--v5-track-brass-deep)] to-[var(--v5-track-brass-bright)] transition-all"
           style={{ width: `${humanity * 10}%` }}
         />
         <div className="flex-1" />
         <div
-          className="bg-gradient-to-l from-[#96365e] to-[#5c1d3a] transition-all"
+          className="bg-gradient-to-l from-[var(--v5-track-stain)] to-[var(--v5-track-stain-bg-hover)] transition-all"
           style={{ width: `${stains * 10}%` }}
         />
       </div>
@@ -86,11 +86,11 @@ export function HumanityTracker({
                 "vtm-hum-box flex items-center justify-center rounded-[var(--radius-control)] border",
                 compact ? "h-6 w-6" : "h-7 w-7",
                 box.isCollision
-                  ? "vtm-hum-collision border-[#b81d30] bg-[#4a0c16]/85"
+                  ? "vtm-hum-collision border-[var(--v5-track-aggr)] bg-[var(--v5-track-aggr-bg-deep)]/85"
                   : box.isHumanity
-                    ? "vtm-hum-gold border-[#b8863b]/55 bg-[#2a1f10]/55"
+                    ? "vtm-hum-gold border-[var(--v5-track-brass-deep)]/55 bg-[var(--v5-track-brass-bg)]/55"
                     : box.isStained
-                      ? "vtm-hum-stain border-[#96365e]/75 bg-[#361124]/75"
+                      ? "vtm-hum-stain border-[var(--v5-track-stain)]/75 bg-[var(--v5-track-stain-bg)]/75"
                       : "border-white/15 bg-black/45"
               )}
             >
@@ -101,7 +101,7 @@ export function HumanityTracker({
       </div>
 
       {degenerating && (
-        <div className="space-y-1 text-xs text-[#ffd4d6]" role="status">
+        <div className="space-y-1 text-xs text-[var(--v5-track-aggr-ink)]" role="status">
           <p className="font-semibold">Degeneração · Humanidade + Manchas ultrapassou 10 (−2 dados até resolver o Remorso).</p>
           {!disabled && onAdjust && (
             <button type="button" className="btn-ghost-glass min-h-9 max-sm:min-h-11 px-2.5 text-xs" onClick={() => onAdjust("renounce_humanity", 0)}>
@@ -119,7 +119,7 @@ export function HumanityTracker({
               type="button"
               onClick={() => onAdjust("humanity", -1)}
               disabled={humanity === 0}
-              className="flex h-8 w-8 max-sm:min-h-11 max-sm:min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[#d4a962]"
+              className="flex h-8 w-8 max-sm:min-h-11 max-sm:min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--v5-track-brass)]"
               aria-label="Diminuir Humanidade"
             >
               <Minus className="h-3 w-3" />
@@ -128,7 +128,7 @@ export function HumanityTracker({
               type="button"
               onClick={() => onAdjust("humanity", 1)}
               disabled={humanity === 10}
-              className="flex h-8 w-8 max-sm:min-h-11 max-sm:min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-[#b8863b]/55 bg-[#2a1f10]/65 text-[#f0d8a8] hover:border-[#d4a962] hover:bg-[#3a2b14]"
+              className="flex h-8 w-8 max-sm:min-h-11 max-sm:min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--v5-track-brass-deep)]/55 bg-[var(--v5-track-brass-bg)]/65 text-[var(--v5-track-brass-soft)] hover:border-[var(--v5-track-brass)] hover:bg-[var(--v5-track-brass-bg-hover)]"
               aria-label="Aumentar Humanidade"
             >
               <Plus className="h-3 w-3" />
@@ -141,7 +141,7 @@ export function HumanityTracker({
               type="button"
               onClick={() => onAdjust("stains", -1)}
               disabled={stains === 0}
-              className="flex h-8 w-8 max-sm:min-h-11 max-sm:min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[#d4a962]"
+              className="flex h-8 w-8 max-sm:min-h-11 max-sm:min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--v5-track-brass)]"
               aria-label="Remover Mancha"
             >
               <Minus className="h-3 w-3" />
@@ -149,7 +149,7 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => onAdjust("stains", 1)}
-              className="flex h-8 w-8 max-sm:min-h-11 max-sm:min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-[#96365e]/75 bg-[#361124]/75 text-[#f5dce6] hover:border-[#d4a962] hover:bg-[#5c1d3a]"
+              className="flex h-8 w-8 max-sm:min-h-11 max-sm:min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--v5-track-stain)]/75 bg-[var(--v5-track-stain-bg)]/75 text-[var(--v5-track-stain-ink)] hover:border-[var(--v5-track-brass)] hover:bg-[var(--v5-track-stain-bg-hover)]"
               aria-label="Adicionar Mancha"
             >
               <Plus className="h-3 w-3" />

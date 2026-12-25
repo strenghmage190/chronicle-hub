@@ -863,3 +863,17 @@
     font-size: 13px;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  [data-street] *,
+  [data-street] *::before,
+  [data-street] *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+[data-fx="off"] [data-street] *,
+[data-fx="off"] [data-street] *::before,
+[data-fx="off"] [data-street] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}

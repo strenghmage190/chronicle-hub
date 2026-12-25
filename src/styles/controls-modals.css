@@ -96,144 +96,169 @@
   --btn-radius: 2px;
   --modal-aura: #16485455;
 }
-.btn-accent,
-.btn-ghost-glass,
-.btn-danger,
-.lotm-btn-danger,
-.lotm-btn-gold {
-  border: 1px solid var(--btn-rim);
-  border-radius: var(--btn-radius);
-  transition:
-    background-color 180ms,
-    border-color 180ms,
-    box-shadow 180ms,
-    translate 180ms;
-}
 @layer components {
+  .btn-accent,
+  .btn-ghost-glass,
+  .btn-danger,
+  .lotm-btn-danger,
+  .lotm-btn-gold {
+    border: 1px solid var(--btn-rim);
+    border-radius: var(--btn-radius);
+    transition:
+      background-color 180ms,
+      border-color 180ms,
+      box-shadow 180ms,
+      translate 180ms;
+  }
   .btn-accent,
   .lotm-btn-gold {
     position: relative;
-  }
-}
-.btn-accent,
-.lotm-btn-gold {
-  isolation: isolate;
-  overflow: hidden;
-  color: var(--btn-ink);
-  background: linear-gradient(180deg, var(--btn-top), var(--btn-bottom));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    inset 0 0 0 1px var(--btn-rim),
-    0 4px 14px rgb(0 0 0 / 0.45);
-}
-.lotm-btn-gold {
-  --btn-top: #ead098;
-  --btn-bottom: #ac823c;
-  --btn-ink: #281c0e;
-  --btn-rim: #ffe1a066;
-  font-weight: 700;
-}
-[data-theme="victorian-occult"] .btn-accent {
-  letter-spacing: 0.06em;
-}
-:is([data-theme="terminal-ecdise"], [data-theme="cyber-noir"]) .btn-accent {
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 7px),
-    calc(100% - 7px) 100%,
-    0 100%
-  );
-  text-transform: uppercase;
-}
-:is([data-theme="assimilacao-overgrown"], [data-assim-shell]) .btn-accent {
-  clip-path: none;
-  background-image:
-    repeating-linear-gradient(112deg, transparent 0 4px, #18222009 4px 5px),
-    linear-gradient(var(--btn-top), var(--btn-bottom));
-  box-shadow: -2px -1px var(--assim-rust, #99442c), 2px 2px var(--assim-moss, #536043);
-}
-.btn-ghost-glass {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
-  background:
-    linear-gradient(rgb(255 255 255 / 0.05), rgb(0 0 0 / 0.12)),
-    var(--bg-surface);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
-}
-.btn-danger,
-.lotm-btn-danger {
-  border-color: rgba(244, 63, 94, 0.38);
-  color: #fda4af;
-  background: linear-gradient(180deg, #702037b3, #471224bf);
-  box-shadow: inset 0 1px 0 #fda4af26;
-}
-@media (hover: hover) {
-  :is(.btn-accent, .lotm-btn-gold):not(:disabled):hover {
+    isolation: isolate;
+    overflow: hidden;
+    color: var(--btn-ink);
+    background: linear-gradient(180deg, var(--btn-top), var(--btn-bottom));
     box-shadow:
-      inset 0 1px 0 var(--btn-rim),
-      0 3px 13px var(--btn-halo);
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      inset 0 0 0 1px var(--btn-rim),
+      0 4px 14px rgb(0 0 0 / 0.45);
   }
-  .btn-ghost-glass:hover:not(:disabled) {
-    border-color: var(--accent);
-    background-color: var(--bg-surface-elevated);
+  .lotm-btn-gold {
+    --btn-top: #ead098;
+    --btn-bottom: #ac823c;
+    --btn-ink: #281c0e;
+    --btn-rim: #ffe1a066;
+    font-weight: 700;
   }
-  :is(.btn-danger, .lotm-btn-danger):hover:not(:disabled) {
-    box-shadow: 0 2px 10px #a321404d;
-    border-color: #dc7187;
+  [data-theme="victorian-occult"] .btn-accent {
+    letter-spacing: 0.06em;
   }
-}
-:is(
+  :is([data-theme="terminal-ecdise"], [data-theme="cyber-noir"]) .btn-accent {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 7px),
+      calc(100% - 7px) 100%,
+      0 100%
+    );
+    text-transform: uppercase;
+  }
+  :is([data-theme="assimilacao-overgrown"], [data-assim-shell]) .btn-accent {
+    clip-path: none;
+    background-image:
+      repeating-linear-gradient(112deg, transparent 0 4px, #18222009 4px 5px),
+      linear-gradient(var(--btn-top), var(--btn-bottom));
+    box-shadow:
+      -2px -1px var(--assim-rust, #99442c),
+      2px 2px var(--assim-moss, #536043);
+  }
+  .btn-ghost-glass {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+    background:
+      linear-gradient(rgb(255 255 255 / 0.05), rgb(0 0 0 / 0.12)),
+      var(--bg-surface);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  }
+  .btn-danger,
+  .lotm-btn-danger {
+    border-color: rgba(244, 63, 94, 0.38);
+    color: #fda4af;
+    background: linear-gradient(180deg, #702037b3, #471224bf);
+    box-shadow: inset 0 1px 0 #fda4af26;
+  }
+  @media (hover: hover) {
+    :is(.btn-accent, .lotm-btn-gold):not(:disabled):hover {
+      box-shadow:
+        inset 0 1px 0 var(--btn-rim),
+        0 3px 13px var(--btn-halo);
+    }
+    .btn-ghost-glass:hover:not(:disabled) {
+      border-color: var(--accent);
+      background-color: var(--bg-surface-elevated);
+    }
+    :is(.btn-danger, .lotm-btn-danger):hover:not(:disabled) {
+      box-shadow: 0 2px 10px #a321404d;
+      border-color: #dc7187;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :is(.btn-accent, .lotm-btn-gold):hover:not(:disabled)::after {
+      position: absolute;
+      content: "";
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        110deg,
+        transparent 30%,
+        #fff6 48%,
+        transparent 65%
+      );
+      animation: button-sheen 460ms ease-out both;
+    }
+    :is([data-theme="assimilacao-overgrown"], [data-assim-shell]) .btn-accent:hover::after {
+      content: none;
+    }
+  }
+  :is(
     .btn-accent,
     .lotm-btn-gold,
     .btn-danger,
     .lotm-btn-danger,
     .btn-ghost-glass
   ):active:not(:disabled) {
-  translate: 0 1px;
+    translate: 0 1px;
+  }
+  :is(
+    .btn-accent,
+    .lotm-btn-gold,
+    .btn-danger,
+    .lotm-btn-danger,
+    .btn-ghost-glass
+  ):disabled {
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    border-color: var(--border);
+    opacity: 1;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  :is(
+    .btn-accent,
+    .lotm-btn-gold,
+    .btn-danger,
+    .lotm-btn-danger,
+    .btn-ghost-glass
+  ):focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -3px;
+  }
+  .session-dashboard[data-edition="generic"] .resource-step {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  button.resource-step.btn-ghost-glass {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    box-shadow: none;
+    color: var(--text-secondary);
+  }
+  button.resource-step.btn-ghost-glass:is(:hover, :focus-visible):enabled {
+    background: var(--bg-surface-elevated);
+    border-color: var(--assim-moss, var(--accent));
+    color: var(--text-primary);
+  }
+  button.resource-step.btn-ghost-glass:disabled {
+    color: var(--text-muted);
+    background: var(--bg-base);
+  }
 }
-:is(
-  .btn-accent,
-  .lotm-btn-gold,
-  .btn-danger,
-  .lotm-btn-danger,
-  .btn-ghost-glass
-):disabled {
-  background: var(--bg-surface);
-  color: var(--text-muted);
-  border-color: var(--border);
-  opacity: 1;
-  box-shadow: none;
-  cursor: not-allowed;
-}
-:is(
-  .btn-accent,
-  .lotm-btn-gold,
-  .btn-danger,
-  .lotm-btn-danger,
-  .btn-ghost-glass
-):focus-visible {
-  outline: 2px solid var(--text-primary);
-  outline-offset: -3px;
-}
-.session-dashboard[data-edition="generic"] .resource-step {
-  min-width: 44px;
-  min-height: 44px;
-}
-button.resource-step.btn-ghost-glass {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  box-shadow: none;
-  color: var(--text-secondary);
-}
-button.resource-step.btn-ghost-glass:is(:hover, :focus-visible):enabled {
-  background: var(--bg-surface-elevated);
-  border-color: var(--assim-moss, var(--accent));
-  color: var(--text-primary);
-}
-button.resource-step.btn-ghost-glass:disabled {
-  color: var(--text-muted);
-  background: var(--bg-base);
+@keyframes button-sheen {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
 }
 .rpg-modal-backdrop {
   background:
@@ -441,6 +466,26 @@ button.resource-step.btn-ghost-glass:disabled {
     ):active:not(:disabled) {
     translate: none;
   }
+}
+
+[data-fx="off"] :is(
+  .rpg-modal-backdrop,
+  .rpg-modal-frame,
+  .btn-accent::after,
+  .lotm-btn-gold::after
+) {
+  animation: none !important;
+}
+
+[data-fx="off"] :is(
+  .btn-accent,
+  .lotm-btn-gold,
+  .btn-ghost-glass,
+  .btn-danger,
+  .lotm-btn-danger,
+  .rpg-modal-close svg
+) {
+  transition: none !important;
 }
 
 /* Keep campaign navigation available until the full-screen wizard is ready. */

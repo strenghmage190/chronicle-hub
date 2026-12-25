@@ -22,12 +22,13 @@ export function ShieldSealIcon({ kind }: { kind: keyof typeof seals }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 40 40"
-      className="size-8 shrink-0 text-[var(--accent-muted)]"
+      className="shield-seal-icon size-8 shrink-0 text-[var(--accent-muted)]"
       fill="none"
       stroke="currentColor"
     >
       <path d="M20 1 37 11v18L20 39 3 29V11Z" opacity=".55" />
       <circle
+        className="shield-seal-ring"
         cx="20"
         cy="20"
         r="14.5"

@@ -13,17 +13,17 @@
   align-items: start;
 }
 .as-grid > section {
-  background: linear-gradient(130deg, #222e2d, #101918);
-  border: 1px solid #50605e;
+  background: linear-gradient(130deg, #1a241b, #101611);
+  border: 1px solid #3e4d3f;
   min-width: 0;
   overflow-wrap: anywhere;
-  --strip: #154450;
+  --strip: #2f452d;
 }
 .as-grid > section[data-block="0"] {
   --strip: #80272b;
 }
 .as-grid > section[data-block="2"] {
-  --strip: #17394b;
+  --strip: #3b4a2f;
 }
 .as-head,
 .as-row,
@@ -50,14 +50,14 @@
   flex-basis: 190px;
 }
 .as-row .chronicle-progress {
-  accent-color: #62bec7;
+  accent-color: var(--assim-amber, #d49a52);
   height: 12px;
   max-width: 140px;
 }
 .as-controls {
   padding: 10px;
-  background: #101817;
-  border-left: 3px solid #2896a6;
+  background: #101611;
+  border-left: 3px solid var(--assim-rust, #b86b3a);
   margin: 0 0 14px;
 }
 .as-controls small {
@@ -69,10 +69,10 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  background: #14201f;
+  background: #151e16;
   color: inherit;
   font: inherit;
-  border: 1px solid #526360;
+  border: 1px solid #445345;
   min-height: 38px;
   max-width: 100%;
   padding: 6px 9px;
@@ -85,14 +85,14 @@
 }
 .as-desk summary:not(:where(.ai-pocket *)):before {
   content: "▸";
-  color: #8fd6df;
+  color: var(--assim-amber, #d49a52);
 }
 .as-desk details[open] > summary:not(:where(.ai-pocket *)):before {
   content: "▾";
 }
 .as-desk button:not(.assim-die, .arcana-cover, :where(.ai-pocket *)):is(:hover, [aria-pressed="true"]) {
-  background: #154450;
-  border-color: #65bbcd;
+  background: color-mix(in srgb, var(--assim-rust, #b86b3a) 26%, #151e16);
+  border-color: var(--assim-amber, #d49a52);
 }
 .as-desk button:not(.assim-die, .arcana-cover):disabled {
   opacity: 0.62;
@@ -146,7 +146,7 @@
 .as-sub,
 .as-survivor {
   padding: 10px;
-  background: #0d161699;
+  background: #0d140e99;
   border-left: 2px solid var(--strip);
 }
 .as-desk h4 {
@@ -154,7 +154,7 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 12px;
-  color: #a7dbdc;
+  color: #b4c789;
 }
 .as-survivor img {
   width: 46px;
@@ -164,7 +164,7 @@
 .as-desk a {
   font-size: 16px;
   font-weight: bold;
-  color: #ade2e6;
+  color: #dfb074;
 }
 .as-alert:not(:empty) {
   padding: 6px;
@@ -179,7 +179,7 @@
 .as-stats > * {
   justify-content: space-between;
   padding: 6px;
-  background: #111b1b;
+  background: #121913;
   flex-wrap: wrap;
 }
 .as-desk .assim-result-dice .assim-die {
@@ -226,16 +226,16 @@
   flex-basis: 180px;
 }
 .as-desk .chronicle-progress-fill {
-  background: #2896a6;
+  background: #77b279;
 }
 .as-desk .arcana-grid {
   align-items: start;
 }
 .as-desk .arcana[data-system="assimilacao"] {
-  --ink: #a7e1e6;
-  --ground: #154450;
+  --ink: #b4c789;
+  --ground: #2f452d;
   --suit-ink: #d8d2c5;
-  background: #111918;
+  background: #121913;
 }
 .as-desk .arcana:is([data-suit="hearts"], [data-suit="diamonds"]) {
   --ground: #621e25;
@@ -278,7 +278,7 @@
   border-color: #df8686;
 }
 .as-desk .as-quick button:last-child {
-  background: #164854;
+  background: #273a28;
 }
 .as-desk .as-quick select {
   max-width: 44px;
@@ -346,12 +346,12 @@
   content: "♦";
 }
 .as-desk [data-die-type="d12"] {
-  background: #164854;
-  border: 1px solid #2896a6;
+  background: #273a28;
+  border: 1px solid #77b279;
 }
 .as-desk [data-die-type="d12"]::before {
   content: "⬟";
-  color: #8fe2f1;
+  color: #b4c789;
 }
 .as-desk [data-die-type] input[type="number"] {
   width: 42px;
@@ -377,8 +377,8 @@
   display: grid;
   align-content: space-between;
   text-align: center;
-  background: #152629;
-  border: 1px solid #63919b;
+  background: #182219;
+  border: 1px solid #5e7356;
   font-size: 13px;
   line-height: 1.2;
 }
@@ -402,24 +402,35 @@
 .as-card-back {
   place-content: center;
   background:
-    repeating-linear-gradient(42deg, transparent 0 6px, #76b6bd21 6px 7px), radial-gradient(#164854, #0b1413);
-  outline: 1px solid #63919b;
+    repeating-linear-gradient(42deg, transparent 0 6px, #77b27921 6px 7px), radial-gradient(#273a28, #0b1413);
+  outline: 1px solid #5e7356;
   outline-offset: -6px;
 }
 .as-card-back span {
   font: 700 36px var(--font-display);
   text-shadow:
     -3px -1px #9e2a2b,
-    3px 1px #2694a6;
+    3px 1px #77b279;
 }
 @media (max-width: 700px) {
   .as-desk .as-quick :is(button:not(.assim-die, .arcana-cover), select),
-  .as-desk .as-card button:not(.assim-die, .arcana-cover) {
+  .as-desk .as-card button:not(.assim-die, .arcana-cover),
+  .as-desk .as-head button:not(.assim-die, .arcana-cover),
+  .as-desk .as-row a {
     min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
   }
   .as-card {
     padding: 3px;
   }
+}
+.as-quick-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 .as-desk .as-score-title select { min-width:min(158px,100%) }
 .as-desk .as-score-title button:last-child { gap:2px }
@@ -428,7 +439,7 @@
   .as-turn-label {display:none}
 }
 .as-desk .ar-caption { white-space:nowrap }
-.as-desk .as-quick {container-type:inline-size}
+.as-desk .as-quick {container-type:inline-size; display:flex; flex-direction:column; align-items:stretch; gap:8px;}
 @container (max-width:310px) {
   .as-desk .as-quick :is(button:not(.assim-die,.arcana-cover),select) {padding-inline:3px}
 }

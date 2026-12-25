@@ -5,6 +5,19 @@
 @media screen {
   .ordem-sheet-root {
     --ordem-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ordem-ink: #e6dfd3;
+    --ordem-ink-bright: #ece7de;
+    --ordem-ink-soft: #c9c1b4;
+    --ordem-ink-muted: #b8b0a2;
+    --ordem-ink-subtle: #938b7f;
+    --ordem-brass: #b08d57;
+    --ordem-gold: #d4af37;
+    --ordem-gold-bright: #f3d478;
+    --ordem-gold-muted: #c5a059;
+    --ordem-crimson: #c81d25;
+    --ordem-surface-deep: #141418;
+    --ordem-surface-ink: #111114;
+    --ordem-surface-warm: #23201b;
     position: relative;
     background-image:
       radial-gradient(ellipse 80% 50% at 50% 18%, rgba(28, 22, 18, 0.35), transparent 68%),
@@ -466,6 +479,19 @@
     --accent-foreground: #f8f3eb;
     --accent-muted: #7f1d1d;
     --accent-soft: rgba(143, 19, 27, 0.14);
+    --ordem-ink: #141311;
+    --ordem-ink-bright: #141311;
+    --ordem-ink-soft: #2e2922;
+    --ordem-ink-muted: #4b453b;
+    --ordem-ink-subtle: #5c5347;
+    --ordem-brass: #85580b;
+    --ordem-gold: #8f131b;
+    --ordem-gold-bright: #8f131b;
+    --ordem-gold-muted: #7f1d1d;
+    --ordem-crimson: #8f131b;
+    --ordem-surface-deep: #e8e0cf;
+    --ordem-surface-ink: #f8f3eb;
+    --ordem-surface-warm: #d4c8b2;
     color: #141311;
   }
 
@@ -487,16 +513,7 @@
   .ordem-sheet-root[data-paper="manila"] .ordem-status-stamp[data-tone="mental"] { color: #3730a3; background: rgba(55, 48, 163, 0.1); }
   .ordem-sheet-root[data-paper="manila"] .ordem-status-stamp[data-tone="load"] { color: #92400e; background: rgba(146, 64, 14, 0.1); }
 
-  /* Overrides de contraste para classes legadas escuras quando em Papel Manila */
-  .ordem-sheet-root[data-paper="manila"] :is(.text-\[\#e6dfd3\], .text-\[\#ece7de\]) {
-    color: #141311 !important;
-  }
-  .ordem-sheet-root[data-paper="manila"] .text-\[\#b8b0a2\] {
-    color: #4b453b !important;
-  }
-  .ordem-sheet-root[data-paper="manila"] :is(.text-\[\#d4af37\], .text-\[\#f3d478\]) {
-    color: #8f131b !important;
-  }
+  /* Overrides de contraste para superfícies legadas escuras quando em Papel Manila */
   .ordem-sheet-root[data-paper="manila"] :is(.bg-black\/30, .bg-black\/35) {
     background-color: rgba(20, 19, 17, 0.08) !important;
   }
@@ -594,7 +611,7 @@
     }
 
     & [data-training]:not([data-training="0"]) .ordem-training-badge {
-      color: var(--accent) !important;
+      color: var(--accent);
       background: var(--accent-soft);
       border-color: var(--accent);
     }

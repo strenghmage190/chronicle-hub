@@ -163,7 +163,7 @@ export function DiceFace({
       <button
         type="button"
         onClick={onToggleSelect}
-        className="focus:outline-none"
+        className="focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         aria-pressed={selected}
         aria-label={`Selecionar dado ${value} para re-rolar`}
       >

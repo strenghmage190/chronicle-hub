@@ -25,6 +25,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { ChronicleCrestSvg } from "@/components/rpg";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -604,7 +605,7 @@ export function DiaryHub({
 
   if (activeView === "moments") {
     return (
-      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6">
+      <div className="w-full space-y-5 px-4 py-4 pb-24 sm:px-6 lg:px-8">
         {navigation}
         <DiaryMoments campaignId={campaign.id} member={member} archived={campaign.archived} sessions={sessions} loading={loading} />
       </div>
@@ -612,12 +613,7 @@ export function DiaryHub({
   }
 
   return (
-    <div
-      className={cn(
-        "mx-auto space-y-4 px-4 py-5 pb-24 sm:px-6",
-        isImmersiveView ? "max-w-[1440px]" : "max-w-5xl space-y-6 py-6"
-      )}
-    >
+    <div className="w-full space-y-5 px-4 py-4 pb-24 sm:px-6 lg:px-8">
       {navigation}
       {events.length === eventLimit && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>}
       {!isImmersiveView ? (
@@ -636,7 +632,7 @@ export function DiaryHub({
                 <button
                   type="button"
                   onClick={() => setRecapOpen(true)}
-                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
+                  className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
                 >
                   <Play className="h-3.5 w-3.5 text-[var(--hub-accent,var(--accent))]" />
                   Recap da Última Sessão
@@ -647,7 +643,7 @@ export function DiaryHub({
                   <button
                     type="button"
                     onClick={() => openCreateEvent()}
-                    className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+                    className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3.5 text-xs font-medium"
                   >
                     <Clock className="h-4 w-4 text-amber-400" />
                     Novo Evento In-Game
@@ -655,7 +651,7 @@ export function DiaryHub({
                   <button
                     type="button"
                     onClick={openCreateSession}
-                    className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+                    className="btn-accent inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] px-4 text-xs font-semibold"
                   >
                     <Plus className="h-4 w-4" />
                     Nova Sessão
@@ -744,23 +740,23 @@ export function DiaryHub({
       {activeView === "timeline" ? (
         <>
           {/* Filters & Facets */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
+          <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
+            <Search className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por #sessão, era, evento, resumo ou pista..."
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2 pr-3 pl-9 text-sm text-[var(--text-primary)]"
+              className="input-dark min-h-11 w-full rounded-[var(--radius-control)] py-2 pr-3 pl-9 text-sm"
             />
           </div>
 
           <select
             value={eraFilter}
             onChange={(e) => setEraFilter(e.target.value)}
-            className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            className="input-dark min-h-11 rounded-[var(--radius-control)] px-3 py-2 text-xs"
           >
             <option value="all">Todas as Eras / Capítulos</option>
             {allEras.map((era) => (
@@ -786,7 +782,7 @@ export function DiaryHub({
                 type="button"
                 onClick={() => setKindFilter(k.id)}
                 className={cn(
-                  "rounded-lg border px-2.5 py-1 text-xs font-medium",
+                  "min-h-11 rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-medium sm:min-h-9",
                   kindFilter === k.id
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
                     : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
@@ -799,7 +795,7 @@ export function DiaryHub({
               type="button"
               onClick={() => setOnlyActiveQuests((v) => !v)}
               className={cn(
-                "rounded-lg border px-2.5 py-1 text-xs font-medium",
+                "min-h-11 rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-medium sm:min-h-9",
                 onlyActiveQuests
                   ? "border-amber-600 bg-amber-950/50 text-amber-200"
                   : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
@@ -812,7 +808,7 @@ export function DiaryHub({
           <button
             type="button"
             onClick={() => setSortNewestFirst((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1 text-xs text-[var(--text-secondary)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs text-[var(--text-secondary)] sm:min-h-9"
           >
             <ArrowDownUp className="h-3.5 w-3.5" />
             {sortNewestFirst ? "Mais recentes primeiro" : "Ordem cronológica"}
@@ -825,13 +821,13 @@ export function DiaryHub({
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]"
+              className="h-44 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]"
             />
           ))}
         </div>
       ) : combinedTimeline.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
-          <BookOpen className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" />
+        <div className="rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
+          <ChronicleCrestSvg variant="compass" size={56} className="mx-auto mb-3 text-[var(--accent-muted)]" />
           <p className="font-display text-lg text-[var(--text-primary)]">
             Nenhum registro na Linha do Tempo ainda
           </p>
@@ -948,7 +944,7 @@ export function DiaryHub({
                       </div>
 
                       {isStoryteller ? (
-                        <div className="flex items-center gap-1.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           <button
                             type="button"
                             onClick={() =>
@@ -956,7 +952,8 @@ export function DiaryHub({
                                 isPublished: !entry.isPublished,
                               })
                             }
-                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5"
+                            aria-label={entry.isPublished ? "Ocultar sessão" : "Publicar sessão"}
+                            className="btn-ghost-glass rounded-[var(--radius-control)] p-1.5"
                             title={entry.isPublished ? "Publicada" : "Rascunho"}
                           >
                             {entry.isPublished ? (
@@ -974,14 +971,14 @@ export function DiaryHub({
                                 title: `Sessão #${entry.sessionNumber}`,
                               })
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-violet-800/50 bg-violet-950/40 px-2.5 py-1.5 text-violet-200"
+                            className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-2.5 py-1.5"
                           >
-                            <Lock className="h-3 w-3" /> Segredos
+                            <Lock className="h-3 w-3 text-[var(--accent-muted)]" /> Segredos
                           </button>
                           <button
                             type="button"
                             onClick={() => openEditSession(entry)}
-                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                            className="btn-ghost-glass rounded-[var(--radius-control)] px-2.5 py-1.5"
                           >
                             Editar
                           </button>
@@ -992,7 +989,8 @@ export function DiaryHub({
                                 await deleteSessionEntry(campaign.id, entry.id);
                               }
                             }}
-                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
+                            aria-label={`Excluir Sessão #${entry.sessionNumber}`}
+                            className="btn-danger rounded-[var(--radius-control)] p-1.5"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1141,7 +1139,7 @@ export function DiaryHub({
                     </div>
 
                     {isStoryteller ? (
-                      <div className="flex items-center gap-1.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         <button
                           type="button"
                           onClick={() =>
@@ -1149,7 +1147,8 @@ export function DiaryHub({
                               isVisible: !ev.isVisible,
                             })
                           }
-                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5"
+                          aria-label={ev.isVisible ? "Ocultar evento" : "Mostrar evento"}
+                          className="btn-ghost-glass rounded-[var(--radius-control)] p-1.5"
                         >
                           {ev.isVisible ? (
                             <Eye className="h-3.5 w-3.5 text-emerald-400" />
@@ -1166,14 +1165,14 @@ export function DiaryHub({
                               title: ev.title,
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-violet-800/50 bg-violet-950/40 px-2.5 py-1.5 text-violet-200"
+                          className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-2.5 py-1.5"
                         >
-                          <Lock className="h-3 w-3" /> Segredos
+                          <Lock className="h-3 w-3 text-[var(--accent-muted)]" /> Segredos
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditEvent(ev)}
-                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                          className="btn-ghost-glass rounded-[var(--radius-control)] px-2.5 py-1.5"
                         >
                           Editar
                         </button>
@@ -1184,7 +1183,8 @@ export function DiaryHub({
                               await deleteTimelineEvent(campaign.id, ev.id);
                             }
                           }}
-                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
+                          aria-label={`Excluir evento ${ev.title}`}
+                          className="btn-danger rounded-[var(--radius-control)] p-1.5"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1259,13 +1259,13 @@ export function DiaryHub({
             ? `Editar Sessão #${editingSession.sessionNumber}`
             : "Nova Entrada no Diário"
         }
-        maxWidthClass="max-w-2xl"
+        maxWidthClass="max-w-3xl"
         footer={
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setSessionEditorOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-sm font-medium"
+              className="btn-ghost-glass rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium"
             >
               Cancelar
             </button>
@@ -1273,7 +1273,7 @@ export function DiaryHub({
               type="submit"
               form="session-editor-form"
               disabled={savingSession || !sessionTitle.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+              className="btn-accent rounded-[var(--radius-control)] px-5 py-2 text-sm font-semibold disabled:opacity-50"
             >
               {savingSession ? "Salvando..." : "Salvar Sessão"}
             </button>
@@ -1291,7 +1291,7 @@ export function DiaryHub({
                 required
                 value={sessionNumber}
                 onChange={(e) => setSessionNumber(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="input-dark font-mono-num w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
@@ -1303,7 +1303,7 @@ export function DiaryHub({
                 value={sessionEra}
                 onChange={(e) => setSessionEra(e.target.value)}
                 placeholder="Ex.: Ato I — A Névoa de Sangue"
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
               <datalist id="timeline-eras-list">
                 {allEras.map((era) => (
@@ -1322,7 +1322,7 @@ export function DiaryHub({
               value={sessionTitle}
               onChange={(e) => setSessionTitle(e.target.value)}
               placeholder="Ex.: O Despertar na Mansão"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
             />
           </div>
 
@@ -1333,7 +1333,7 @@ export function DiaryHub({
                 type="date"
                 value={realDate}
                 onChange={(e) => setRealDate(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -1343,7 +1343,7 @@ export function DiaryHub({
                 value={inGameDate}
                 onChange={(e) => setInGameDate(e.target.value)}
                 placeholder="Ex.: 14 de Outubro — 23:40"
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -1363,7 +1363,7 @@ export function DiaryHub({
           {npcs.length > 0 || locations.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2">
               {npcs.length > 0 ? (
-                <div className="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2.5">
+                <div className="space-y-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-2.5">
                   <span className="text-[11px] font-semibold text-[var(--text-muted)]">NPCs presentes:</span>
                   <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
                     {npcs.map((n) => (
@@ -1372,9 +1372,9 @@ export function DiaryHub({
                         type="button"
                         onClick={() => toggleIdIn(n.id, sessionNpcIds, setSessionNpcIds)}
                         className={cn(
-                          "rounded px-2 py-0.5 text-[11px]",
+                          "rounded-[var(--radius-badge)] px-2 py-0.5 text-[11px]",
                           sessionNpcIds.includes(n.id)
-                            ? "bg-violet-700 text-white"
+                            ? "bg-[var(--accent)] font-semibold text-[var(--accent-foreground)]"
                             : "bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]"
                         )}
                       >
@@ -1385,7 +1385,7 @@ export function DiaryHub({
                 </div>
               ) : null}
               {locations.length > 0 ? (
-                <div className="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2.5">
+                <div className="space-y-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-2.5">
                   <span className="text-[11px] font-semibold text-[var(--text-muted)]">Locais visitados:</span>
                   <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
                     {locations.map((l) => (
@@ -1394,9 +1394,9 @@ export function DiaryHub({
                         type="button"
                         onClick={() => toggleIdIn(l.id, sessionLocationIds, setSessionLocationIds)}
                         className={cn(
-                          "rounded px-2 py-0.5 text-[11px]",
+                          "rounded-[var(--radius-badge)] px-2 py-0.5 text-[11px]",
                           sessionLocationIds.includes(l.id)
-                            ? "bg-cyan-700 text-white"
+                            ? "bg-[var(--accent)] font-semibold text-[var(--accent-foreground)]"
                             : "bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]"
                         )}
                       >
@@ -1467,13 +1467,13 @@ export function DiaryHub({
           open={eventEditorOpen}
         onClose={() => setEventEditorOpen(false)}
         title={editingEvent ? `Editar Evento` : "Novo Evento In-Game"}
-        maxWidthClass="max-w-2xl"
+        maxWidthClass="max-w-3xl"
         footer={
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setEventEditorOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-sm font-medium"
+              className="btn-ghost-glass rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium"
             >
               Cancelar
             </button>
@@ -1481,7 +1481,7 @@ export function DiaryHub({
               type="submit"
               form="event-editor-form"
               disabled={savingEvent || !eventTitle.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+              className="btn-accent rounded-[var(--radius-control)] px-5 py-2 text-sm font-semibold disabled:opacity-50"
             >
               {savingEvent ? "Salvando..." : "Salvar Evento"}
             </button>
@@ -1499,7 +1499,7 @@ export function DiaryHub({
                 maxLength={100}
                 value={eventEra}
                 onChange={(e) => setEventEra(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -1511,7 +1511,7 @@ export function DiaryHub({
                 required
                 value={eventOrderIndex}
                 onChange={(e) => setEventOrderIndex(Math.max(0, Number(e.target.value) || 0))}
-                className="font-mono-num w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="input-dark font-mono-num w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -1526,7 +1526,7 @@ export function DiaryHub({
                 value={eventTitle}
                 onChange={(e) => setEventTitle(e.target.value)}
                 placeholder="Ex.: O Pacto de Berlim / Incidente no Cais"
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -1534,7 +1534,7 @@ export function DiaryHub({
               <select
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value as TimelineEventType)}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               >
                 {(Object.keys(EVENT_TYPE_META) as TimelineEventType[]).map((k) => (
                   <option key={k} value={k}>
@@ -1553,7 +1553,7 @@ export function DiaryHub({
               value={eventInGameDate}
               onChange={(e) => setEventInGameDate(e.target.value)}
               placeholder="Ex.: Inverno de 1998 / 12 de Outubro"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
             />
           </div>
 

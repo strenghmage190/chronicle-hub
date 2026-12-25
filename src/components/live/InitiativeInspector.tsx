@@ -139,20 +139,35 @@ export function InitiativeInspector({
               <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{block.fearEnigma}</p>
             </div>
           )}
+          {!threat && !char && !entry.npcId && !beast && !sceneReserves && (
+            <div className="encounter-empty-enemy">
+              <strong>Participante de cena · Iniciativa {entry.initiative}</strong>
+              <p>
+                {entry.notes?.trim()
+                  ? entry.notes
+                  : "Combatente avulso sem ficha vinculada. Use a rolagem abaixo ou vincule um NPC na Wiki."}
+              </p>
+            </div>
+          )}
           {!threat && entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
-          {!threat && <button
-            className="btn-accent rounded-lg px-3 py-2 text-xs"
-            onClick={() =>
-              requestDiceRoll({
-                label: "Teste de combate",
-                characterId: char?.id,
-                characterName: entry.name,
-                npcRoll: !char,
-              })
-            }
-          >
-            {system === "etmos" && <Stamp kind="dado" />}Rolar teste
-          </button>}
+          {!threat && (
+            <div className="encounter-inspector-actions">
+              <button
+                type="button"
+                className="btn-accent rounded-[var(--radius-control)] px-3 py-2 text-xs font-semibold"
+                onClick={() =>
+                  requestDiceRoll({
+                    label: "Teste de combate",
+                    characterId: char?.id,
+                    characterName: entry.name,
+                    npcRoll: !char,
+                  })
+                }
+              >
+                {system === "etmos" && <Stamp kind="dado" />}Rolar teste
+              </button>
+            </div>
+          )}
           <details className="combat-conditions">
             <summary>
               <Activity size={16} aria-hidden="true" />
@@ -198,17 +213,53 @@ export function InitiativeInspector({
             <p>Escolha um atributo para abrir a bandeja com o bônus da criatura.</p>
             <BeastStats beast={beast} roller={entry.name} />
           </div>}
-          {!beast && !attrs.length && <p className="text-sm">{block?.attributes || "Sem atributos registrados."}</p>}
+          {!beast && !attrs.length && (
+            block?.attributes ? (
+              <div className="enemy-info-box w-full">
+                <h4>Atributos</h4>
+                {(() => {
+                  const parts = block.attributes.split(/[;,]/).map((s) => s.trim()).filter(Boolean);
+                  const pairs = parts.map((p) => p.split(/[:·]/).map((x) => x.trim()));
+                  if (pairs.length > 1 && pairs.every((kv) => kv.length === 2 && kv[0] && kv[1])) {
+                    return (
+                      <div className="enemy-stat-strip">
+                        {pairs.map(([k, v]) => (
+                          <div className="enemy-stat" key={k}>
+                            <span className="enemy-stat-label">{k}</span>
+                            <span className="enemy-stat-value">{v}</span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  }
+                  return <p>{block.attributes}</p>;
+                })()}
+              </div>
+            ) : (
+              <p className="enemy-info-empty w-full">Sem atributos registrados para este participante.</p>
+            )
+          )}
         </div>
       )}
       {!assim && !threat && tab === "Poderes / Rituais" && (
-        <div className="space-y-1 text-sm">
-          {powers.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-          {block?.tactics && <p>{block.tactics}</p>}
+        <div className="space-y-3 text-sm">
+          {powers.length > 0 && (
+            <div className="enemy-chips">
+              {powers.map((p, i) => (
+                <span className="enemy-chip" key={`${p}-${i}`}>{p}</span>
+              ))}
+            </div>
+          )}
+          {block?.tactics && (
+            <div className="enemy-info-box">
+              <h4>Táticas</h4>
+              <p>{block.tactics}</p>
+            </div>
+          )}
           {beast && <BeastAbilities beast={beast} entry={entry} combat={() => select("Combate")} />}
-          {!beast && !powers.length && !block?.tactics && "Sem poderes registrados."}
+          {!beast && !powers.length && !block?.tactics && (
+            <p className="enemy-info-empty">Sem poderes ou táticas registrados.</p>
+          )}
         </div>
       )}
     </article>

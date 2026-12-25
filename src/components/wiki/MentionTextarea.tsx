@@ -171,7 +171,7 @@ export function MentionTextarea({
           }
         }}
         className={cn(
-          "w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none",
+          "input-dark w-full rounded-[var(--radius-control)] p-3 text-sm leading-relaxed",
           className,
         )}
       />
@@ -188,7 +188,7 @@ export function MentionTextarea({
       )}
       {full && <p role="alert">Sem espaço para o vínculo. Encurte o texto.</p>}
       {(suggestions.length > 0 || canCreate) && !disabled ? (
-        <div className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-1 shadow-2xl">
+        <div className="mt-1 max-h-56 overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-1 shadow-2xl">
           <p className="px-2 py-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
             Mencionar Entidade (@)
           </p>

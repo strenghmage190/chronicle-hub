@@ -518,7 +518,7 @@ export function HumanityBar({
 
       {/* Feedback modal após o teste */}
       {testResult && createPortal(
-        <div className="fixed inset-0 z-[10001] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setTestResult(null)} />
           <div className={`relative w-full max-w-sm rounded-2xl border shadow-2xl overflow-hidden ${testResult.passed ? 'bg-zinc-900 border-emerald-800/50' : 'bg-zinc-900 border-red-800/50'}`}>
             {/* Header */}

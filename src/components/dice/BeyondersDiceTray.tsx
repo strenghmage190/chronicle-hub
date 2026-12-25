@@ -23,8 +23,6 @@ type Props = {
   saveRoll: (input: Parameters<typeof logDiceRoll>[1]) => Promise<string>;
 };
 
-const button = "rounded-lg border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--accent)] disabled:opacity-40";
-
 
 export default function BeyondersDiceTray({ campaignId, sheetId, request, rollerUid, rollerName, saveRoll, onCommitted }: Props) {
   const pool = request?.beyondersPool;
@@ -115,20 +113,26 @@ export default function BeyondersDiceTray({ campaignId, sheetId, request, roller
       {roller.fase === "tecelao" && <>
         <p>Atuação disponível: {remaining}</p>
         <div className="flex flex-wrap gap-2">
-          <button className={button} disabled={remaining < 2} onClick={roller.handleAdicionarSucessoTecelao}>Adicionar sucesso (2)</button>
-          <button className={button} disabled={remaining < 1 || totals.corrupcao < 1} onClick={roller.handleMitigarTecelao}>Mitigar corrupção (1)</button>
+          <button className="btn-ghost-glass min-h-10 max-sm:min-h-11 px-3 text-sm" disabled={remaining < 2} onClick={roller.handleAdicionarSucessoTecelao}>Adicionar sucesso (2)</button>
+          <button className="btn-ghost-glass min-h-10 max-sm:min-h-11 px-3 text-sm" disabled={remaining < 1 || totals.corrupcao < 1} onClick={roller.handleMitigarTecelao}>Mitigar corrupção (1)</button>
         </div>
         <input aria-label="Vantagem narrativa" placeholder="Vantagem narrativa" className="input-dark w-full" maxLength={160}
           value={roller.novaVantagem} onChange={e => roller.setNovaVantagem(e.target.value)} />
-        <button className={button} disabled={remaining < 1 || !roller.novaVantagem.trim()} onClick={roller.handleAdicionarVantagemTecelao}>Criar vantagem (1)</button>
-        {roller.vantagensNarrativas.map((name, i) => <button className={button} key={i} onClick={() => roller.handleRemoverVantagem(i)}>Remover {name}</button>)}
-        <button className={button} onClick={roller.finalizarAcao}>Concluir Tecelão</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-ghost-glass min-h-10 max-sm:min-h-11 px-3 text-sm" disabled={remaining < 1 || !roller.novaVantagem.trim()} onClick={roller.handleAdicionarVantagemTecelao}>Criar vantagem (1)</button>
+          <button className="btn-accent min-h-10 max-sm:min-h-11 px-4 text-sm" onClick={roller.finalizarAcao}>Concluir Tecelão</button>
+        </div>
+        {roller.vantagensNarrativas.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {roller.vantagensNarrativas.map((name, i) => <button className="btn-ghost-glass min-h-9 max-sm:min-h-11 px-2.5 text-xs" key={i} onClick={() => roller.handleRemoverVantagem(i)}>Remover {name}</button>)}
+          </div>
+        )}
       </>}
       <p aria-live="polite">{summarizeBeyondersRoll(totals)}</p>
       {roller.fase === "finalizado" && (saved ? <>
         <p role="status">Resultado salvo no histórico.</p>
-        <button className={button} onClick={() => { setSaved(false); setRollSequence(undefined); roller.handleResetar(); }}>Nova rolagem</button>
-      </> : <button className={button} disabled={busy} onClick={roller.handleConfirmarRolagem}>{busy ? "Salvando…" : "Salvar resultado"}</button>)}
+        <button className="btn-accent min-h-10 max-sm:min-h-11 px-4 text-sm" onClick={() => { setSaved(false); setRollSequence(undefined); roller.handleResetar(); }}>Nova rolagem</button>
+      </> : <button className="btn-accent min-h-10 max-sm:min-h-11 px-4 text-sm" disabled={busy} onClick={roller.handleConfirmarRolagem}>{busy ? "Salvando…" : "Salvar resultado"}</button>)}
     </>}
     {(error || roller.errorMessage) && <p role="alert">{error || roller.errorMessage}</p>}
   </section>;

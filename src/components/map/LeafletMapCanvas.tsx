@@ -809,13 +809,17 @@ export function LeafletMapCanvas({
       mapRef.current = map;
 
       const emitViewport = () => {
+        const z = map.getZoom();
+        if (containerRef.current) {
+          containerRef.current.dataset.hexZoom = z <= -2 ? "tiny" : z < 0 ? "compact" : "full";
+        }
         if (!callbacksRef.current.onViewportChange) return;
         const c = map.getCenter();
         const b = map.getBounds();
         callbacksRef.current.onViewportChange({
           lat: c.lat,
           lng: c.lng,
-          zoom: map.getZoom(),
+          zoom: z,
           bounds: {
             south: b.getSouth(),
             west: b.getWest(),
@@ -1815,6 +1819,11 @@ export function LeafletMapCanvas({
         });
       });
 
+      poly.bindTooltip(tooltipText(hex.name || meta.shortLabel), {
+        direction: "top",
+        sticky: true,
+      });
+
       poly.addTo(hexGroup);
 
       const center = axialToLatLng(hex.q, hex.r, HEX_RADIUS);
@@ -2295,7 +2304,7 @@ export function LeafletMapCanvas({
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-[#09090d]"
+      className="relative isolate h-full w-full overflow-hidden bg-[#09090d]"
       onPointerDown={(e) => {
         if (isSketchEraseMode && e.button === 0) {
           e.preventDefault();
@@ -2368,7 +2377,7 @@ export function LeafletMapCanvas({
           backgroundColor: blankCanvas ? "var(--bg-base, #12100e)" : "#09090d",
           backgroundImage: blankCanvas
             ? showBlankGrid
-              ? "radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent, #d4a359) 8%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--border, #3f3f46) 35%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--border, #3f3f46) 35%, transparent) 1px, transparent 1px)"
+              ? "radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent, #d4a359) 8%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--border-strong, #52525b) 50%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--border-strong, #52525b) 50%, transparent) 1px, transparent 1px)"
               : "radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent, #d4a359) 8%, transparent) 0%, transparent 65%)"
             : undefined,
           backgroundSize: blankCanvas && showBlankGrid ? "100% 100%, 48px 48px, 48px 48px" : undefined,

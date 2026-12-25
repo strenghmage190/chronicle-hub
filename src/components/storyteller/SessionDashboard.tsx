@@ -776,7 +776,7 @@ function SessionWorkspace() {
         <div className="field-title" style={{backgroundImage: `linear-gradient(90deg,#09151bf2,#0b1a20a6),url(${JSON.stringify(backdrop)})`}}>
           <div>
             <h1 className="font-display">Escudo do Assimilador</h1>
-            <p>{campaign.name} · {members.length} participantes</p>
+            <p>{campaign.name} · {members.length} {members.length === 1 ? "participante" : "participantes"}</p>
           </div>
           {tableTab === "Mesa de campo" ? invite : openTrayAction}
           <ShieldActions>{masterActions}</ShieldActions>

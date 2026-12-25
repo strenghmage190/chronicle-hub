@@ -183,8 +183,8 @@ export function PlayerMapToolbar({
     },
   ];
 
-  const toolButton = "btn-ghost-glass grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-control)] sm:h-8 sm:w-8";
-  const activeTool = "bg-[var(--accent)]! text-[var(--accent-foreground)]!";
+  const toolButton = "territory-map-tool shrink-0";
+  const activeTool = "bg-[var(--map-control,var(--accent))] text-[var(--map-control-ink,var(--accent-foreground))] shadow-sm";
   const extraTools = [
     {
       label: "Expandir Pointcrawl",
@@ -249,7 +249,7 @@ export function PlayerMapToolbar({
                 type="button"
                 onClick={() => onChangeSketchWeight(w)}
                 className={cn(
-                  "font-mono-num rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition",
+                  "font-mono-num rounded-[var(--radius-control)] px-1.5 py-0.5 text-[10px] font-semibold transition",
                   sketchWeight === w
                     ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                     : "text-[var(--text-secondary)] hover:bg-white/5"
@@ -272,7 +272,7 @@ export function PlayerMapToolbar({
                 type="button"
                 onClick={() => onChangeSketchStyle(st.id)}
                 className={cn(
-                  "rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition",
+                  "rounded-[var(--radius-control)] px-1.5 py-0.5 text-[10px] font-semibold transition",
                   sketchStyle === st.id
                     ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                     : "text-[var(--text-secondary)] hover:bg-white/5"
@@ -287,7 +287,7 @@ export function PlayerMapToolbar({
             type="button"
             onClick={onUndoLastSketch}
             disabled={!canUndoSketch}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)] disabled:opacity-35"
+            className="inline-flex items-center gap-1 rounded-[var(--radius-control)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)] disabled:opacity-35"
             title="Desfazer meu último traço"
           >
             <Undo2 className="h-3 w-3" />
@@ -297,7 +297,7 @@ export function PlayerMapToolbar({
             type="button"
             onClick={onToggleSketches}
             className={cn(
-              "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition",
+              "inline-flex items-center gap-1 rounded-[var(--radius-control)] px-1.5 py-0.5 text-[10px] font-semibold transition",
               showSketches
                 ? "text-[var(--text-secondary)] hover:bg-white/5"
                 : "bg-amber-500/20 text-amber-200"
@@ -318,7 +318,7 @@ export function PlayerMapToolbar({
         )}
       >
         <div
-          className="flex shrink-0 items-center rounded-lg border border-[var(--border)] bg-black/40 p-0.5"
+          className="flex shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-black/40 p-0.5"
           role="tablist"
           aria-label="Modo de edição"
         >
@@ -330,10 +330,10 @@ export function PlayerMapToolbar({
             title="Exploração"
             onClick={() => switchTab("explore")}
             className={cn(
-              "btn-ghost-glass inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--radius-control)] px-1 text-[11px] font-semibold sm:h-8 sm:min-w-8 sm:px-2",
+              "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold transition sm:min-h-8 sm:min-w-8",
               toolTab === "explore"
                 ? activeTool
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
             )}
           >
             <Compass className="h-3.5 w-3.5" />
@@ -347,10 +347,10 @@ export function PlayerMapToolbar({
             title="Desenho"
             onClick={() => switchTab("draw")}
             className={cn(
-              "btn-ghost-glass inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-[var(--radius-control)] px-1 text-[11px] font-semibold sm:h-8 sm:min-w-8 sm:px-2",
+              "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[11px] font-semibold transition sm:min-h-8 sm:min-w-8",
               toolTab === "draw"
                 ? activeTool
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
             )}
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -358,19 +358,20 @@ export function PlayerMapToolbar({
           </button>
         </div>
 
-        <span className="h-5 w-px shrink-0 bg-[var(--border)]" />
+        <span aria-hidden="true" className="map-tool-divider" />
 
         {toolTab === "explore" ? (
           <div className="flex items-center gap-0.5">
             <button
               type="button"
               onClick={() => onChangePlacingMode("none")}
-              className={cn(toolButton, placingMode === "none" && activeTool)}
+              className={toolButton}
               title="Selecionar / Explorar Hex (V)"
               aria-label="Selecionar / Explorar Hex"
               aria-pressed={placingMode === "none"}
             >
               <MousePointer2 className="h-4 w-4" />
+              <span className="hidden lg:inline text-[11px] font-medium">Navegar</span>
             </button>
             {!isMasterMap && (
               <>
@@ -380,12 +381,13 @@ export function PlayerMapToolbar({
                     setMoreOpen(false);
                     onChangePlacingMode(placingMode === "pin" ? "none" : "pin");
                   }}
-                  className={cn(toolButton, placingMode === "pin" && activeTool)}
-                  title="Novo Pin (P)"
-                  aria-label="Novo Pin"
+                  className={toolButton}
+                  title="Novo Marco / Pin (P)"
+                  aria-label="Novo Marco"
                   aria-pressed={placingMode === "pin"}
                 >
                   <MapPin className="h-4 w-4" />
+                  <span className="hidden lg:inline text-[11px] font-medium">Marco</span>
                 </button>
                 <button
                   type="button"
@@ -393,24 +395,26 @@ export function PlayerMapToolbar({
                     onResetDrafts?.();
                     onChangePlacingMode(placingMode === "route" ? "none" : "route");
                   }}
-                  className={cn(toolButton, placingMode === "route" && activeTool)}
+                  className={toolButton}
                   title="Rota / Trilha (L)"
                   aria-label="Rota / Trilha"
                   aria-pressed={placingMode === "route"}
                 >
                   <Spline className="h-4 w-4" />
+                  <span className="hidden lg:inline text-[11px] font-medium">Rota</span>
                 </button>
               </>
             )}
             <button
               type="button"
               onClick={onToggleHexGrid}
-              className={cn(toolButton, showHexGrid && activeTool)}
+              className={toolButton}
               title="Grade hexagonal (Hexcrawl)"
               aria-label="Grade hexagonal"
               aria-pressed={showHexGrid}
             >
               <Hexagon className="h-4 w-4" />
+              <span className="hidden lg:inline text-[11px] font-medium">Grade</span>
             </button>
 
             {!isMasterMap && (
@@ -440,9 +444,10 @@ export function PlayerMapToolbar({
                   title="Mais ferramentas"
                 >
                   <Plus className="h-4 w-4" />
+                  <span className="hidden lg:inline text-[11px] font-medium">Mais</span>
                 </button>
                 {moreOpen && placingMode !== "pin" ? (
-                  <div className="absolute right-0 bottom-full mb-2 grid w-48 gap-0.5 map-floating-panel p-1">
+                  <div className="absolute right-0 bottom-full mb-2 grid w-56 gap-1 map-floating-panel p-1.5">
                     {extraTools.map(({ label, icon: Icon, disabled, pressed, onClick }) => (
                       <button
                         key={label}
@@ -454,7 +459,7 @@ export function PlayerMapToolbar({
                           moreButton.current?.focus();
                           onClick?.();
                         }}
-                        className="btn-ghost-glass flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-left text-xs aria-pressed:text-[var(--accent)]! sm:min-h-8"
+                        className="territory-map-tool territory-map-tool-label disabled:opacity-40"
                       >
                         <Icon className="h-4 w-4 shrink-0" />
                         {label}

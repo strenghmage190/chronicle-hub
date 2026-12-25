@@ -30,10 +30,10 @@
     --nav-line: repeating-linear-gradient(-65deg, var(--nav-mark) 0 6px, transparent 6px 9px);
   }
   &[data-system="assimilacao"] {
-    --nav-ground: #0c191a;
+    --nav-ground: #0e1410;
     --nav-ink: #fff4d9;
-    --nav-muted: #b7cac5;
-    --nav-mark: #89d6ce;
+    --nav-muted: #c4c7b4;
+    --nav-mark: #c9935b;
     --nav-fill: #e2d7b8;
     --nav-on: #142222;
     --nav-face: ui-monospace, monospace;
@@ -56,24 +56,24 @@
     --nav-enter: nav-blood;
   }
   &[data-system="vampiro-v20"] {
-    --nav-ground: #130f11;
+    --nav-ground: #081712;
     --nav-ink: #f7edd8;
-    --nav-muted: #d5c4ae;
-    --nav-mark: #deb877;
-    --nav-fill: linear-gradient(#54232b,#2e151d);
-    --nav-on: #ffe3ab;
+    --nav-muted: #d5ceb8;
+    --nav-mark: #d8b563;
+    --nav-fill: linear-gradient(#144031, #0c291f);
+    --nav-on: #f5ebd2;
     --nav-face: Georgia, serif;
     --nav-radius: 6px 6px 0 0;
     --nav-enter: nav-inscribe;
     --nav-line: linear-gradient(90deg,transparent,#ddb371 30%,#fff0cb,#ddb371 70%,transparent);
   }
   &[data-system="ordem"] {
-    --nav-ground: #091417;
-    --nav-ink: #e7fbfa;
-    --nav-muted: #b4cace;
-    --nav-mark: #70d8e5;
-    --nav-fill: #17434c;
-    --nav-on: #d6fbff;
+    --nav-ground: #101114;
+    --nav-ink: #ece7de;
+    --nav-muted: #c9c1b4;
+    --nav-mark: #c9a66b;
+    --nav-fill: #24221d;
+    --nav-on: #f3ede2;
     --nav-face: var(--font-space-grotesk, system-ui), sans-serif;
     --nav-cut: polygon(0 0,70% 0,calc(70% + 6px) 4px,100% 4px,100% 100%,0 100%);
     --nav-radius: 2px;
@@ -290,11 +290,11 @@ body:has([data-campaign-shell][data-system="etmos"]) [data-notice] {
   box-shadow: 3px 3px #ffc647;
 }
 body:has([data-assim-shell]) [data-notice] {
-  --notice-ground: #121d1b; --notice-mark: #89d6ce; --notice-radius: 2px;
-  border-bottom: 1px dashed #89d6ce80;
+  --notice-ground: #121814; --notice-mark: #c9935b; --notice-radius: 2px;
+  border-bottom: 1px dashed #c9935b80;
 }
 body:has([data-campaign-shell][data-system="ordem"]) [data-notice] {
-  --notice-ground: #091417; --notice-mark: #70d8e5; --notice-radius: 1px;
+  --notice-ground: #14151a; --notice-mark: #c9a66b; --notice-radius: 1px;
 }
 body:has([data-night-shell]) [data-notice] {
   --notice-ground: #211018; --notice-mark: #bc2144; --notice-radius: 0;
@@ -304,8 +304,8 @@ body:has([data-campaign-shell][data-system="beyonders"]) [data-notice] {
   outline: 1px solid #edc97e42; outline-offset: -4px;
 }
 body:has([data-campaign-shell][data-system="vampiro-v20"]) [data-notice] {
-  --notice-ground: #24151a; --notice-mark: #deb877; --notice-radius: 6px;
-  border-top: 3px double #deb87775;
+  --notice-ground: #0b2019; --notice-mark: #d8b563; --notice-radius: 6px;
+  border-top: 3px double #d8b56375;
 }
 
 @media (hover: hover) and (pointer: fine) {

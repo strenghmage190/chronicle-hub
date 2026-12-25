@@ -731,3 +731,9 @@
   .nv-carry > div,.nv-haven figure,.nv-page .bw aside.is-editing { animation: nv-page .22s var(--nv-ink); }
 }
 @media (pointer:coarse) { .nv-carry > div button { min-height: 44px; } }
+[data-fx="off"] .v5-hunger-sheet *,
+[data-fx="off"] .v5-hunger-sheet *::before,
+[data-fx="off"] .v5-hunger-sheet *::after {
+  animation: none !important;
+  transition: none !important;
+}

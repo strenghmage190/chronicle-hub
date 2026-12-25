@@ -1,5 +1,5 @@
 .page {
-  min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
   overflow-x: clip;
   padding-bottom: 5rem;
@@ -428,16 +428,19 @@ button.navAction,
 .hero .actions button svg:first-child {
   color: currentColor;
 }
-.newButton,
+.newButton {
+  --glint: #d4a359;
+  border: 1px solid #ffffff30;
+  background: #151722d9;
+  color: #f5f3ef;
+  padding-inline: 18px;
+}
 .hero .actions .primary {
   --glint: #191c29;
-  background: linear-gradient(115deg, #fafbff, #d5ddee);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--ink) 66%, white), var(--ink));
   color: #13141c;
   text-shadow: none;
   padding-inline: 22px;
-}
-.hero .actions .primary {
-  background: linear-gradient(110deg, color-mix(in srgb, var(--ink) 66%, white), var(--ink));
   font-weight: 700;
 }
 .flourish {

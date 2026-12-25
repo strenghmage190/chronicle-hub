@@ -719,7 +719,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                         xpDisponivel: Math.max(0, Math.trunc(Number(e.target.value) || 0)),
                       }))
                     }
-                    className="input-dark font-mono-num mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-center text-xs font-bold text-cyan-300"
+                    className="input-dark font-mono-num mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-center text-xs font-bold text-[var(--assim-spore,#b4c789)]"
                   />
                 </div>
               </div>
@@ -799,7 +799,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                         {data.refugio}
                       </span>
                     ) : null}
-                    <span className="font-mono-num rounded-[var(--radius-badge)] border border-cyan-500/35 bg-cyan-950/30 px-2 py-0.5 font-bold text-cyan-300">
+                    <span className="font-mono-num rounded-[var(--radius-badge)] border border-[var(--assim-moss,#77b279)]/35 bg-[var(--bg-surface-elevated)]/85 px-2 py-0.5 font-bold text-[var(--assim-spore,#b4c789)]">
                       {age && age + " · "}
                       <Experience value={data.xpDisponivel} />
                     </span>
@@ -841,7 +841,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 className={cn(
                   "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
                   data.eventoMarcanteUsado
-                    ? "border-cyan-500/60 bg-cyan-950/45 text-cyan-200"
+                    ? "border-[var(--assim-moss,#77b279)]/60 bg-[var(--bg-surface-elevated)] text-[var(--assim-spore,#b4c789)]"
                     : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
                 )}
               >
@@ -867,7 +867,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                 className={cn(
                   "shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold transition",
                   data.ocupacaoUsada
-                    ? "border-cyan-500/60 bg-cyan-950/45 text-cyan-200"
+                    ? "border-[var(--assim-moss,#77b279)]/60 bg-[var(--bg-surface-elevated)] text-[var(--assim-spore,#b4c789)]"
                     : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-secondary)]",
                 )}
               >
@@ -1020,7 +1020,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
             disabled={savingFavorite || (!isFavorite && favoritesFull)}
             onClick={() => void changeFavorite(selectedRoll, !isFavorite)}
           >
-            <Star className={cn("size-4 text-cyan-300", isFavorite && "fill-current")} aria-hidden="true" />
+            <Star className={cn("size-4 text-[var(--assim-spore,#b4c789)]", isFavorite && "fill-current")} aria-hidden="true" />
           </button>
         )
       }
@@ -1158,10 +1158,10 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
       </section>
       <section data-inactive={archivePage !== "draw"} className="af-mutations">
         {totalPendingDraws > 0 ? (
-          <div className="rounded-[var(--radius-control)] border border-cyan-500/40 bg-cyan-950/20 p-3 space-y-2.5">
+          <div className="rounded-[var(--radius-control)] border border-[var(--assim-moss,#77b279)]/40 bg-[var(--bg-surface-elevated)]/70 p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-bold text-cyan-200">
+                <p className="text-xs font-bold text-[var(--assim-spore,#b4c789)]">
                   {totalPendingDraws} {totalPendingDraws === 1 ? "carta pendente" : "cartas pendentes"} para
                   manifestação
                 </p>
@@ -1192,7 +1192,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
                   {
                     cat: "adaptativa" as const,
                     label: "Adaptativas ♦",
-                    tone: "border-cyan-500/40 bg-cyan-950/30 text-cyan-200",
+                    tone: "border-[var(--assim-moss,#77b279)]/40 bg-[var(--bg-surface-elevated)]/85 text-[var(--assim-spore,#b4c789)]",
                   },
                   {
                     cat: "inoportuna" as const,
@@ -1396,7 +1396,7 @@ function InfectedRecord({ characterId, scope }: { characterId: string; scope: st
         <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Backpack className="h-4 w-4 text-cyan-400" />
+              <Backpack className="h-4 w-4 text-[var(--assim-moss,#77b279)]" />
               <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
                 Equipamentos & Artefatos
               </h3>

@@ -344,3 +344,9 @@
   .cathedral .clan-discipline small { grid-column: 2; }
   .cathedral .clan-lancet .vitae-slot { margin-block: .15rem; }
 }
+[data-fx="off"] .clan-stage *,
+[data-fx="off"] .clan-stage *::before,
+[data-fx="off"] .clan-stage *::after {
+  animation: none !important;
+  transition: none !important;
+}

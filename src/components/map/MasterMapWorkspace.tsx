@@ -290,24 +290,24 @@ export function MasterMapWorkspace({
         />
       </div>
 
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-center justify-end gap-2 sm:justify-between">
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-[530] flex items-center justify-end gap-2 sm:justify-between">
         <span className="hidden items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-2 text-xs text-[var(--text-secondary)] sm:inline-flex">
           <Lock className="h-3.5 w-3.5" />
-          Visível aos mestres da campanha
+          Só Mestres · Jogadores veem: {playerCartographyEnabled ? "Caderno Jogadores" : "Mapa da Mesa"}
         </span>
         <div className="pointer-events-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 shadow-xl">
           {navigation}
         </div>
       </div>
 
-      <div className="absolute bottom-44 left-3 z-[500] flex gap-1 md:bottom-5">
+      <div className="absolute bottom-44 left-3 z-[500] flex gap-1 map-floating-panel p-1 md:bottom-5">
         {[{ delta: -1, Icon: Minus, label: "Afastar" }, { delta: 1, Icon: Plus, label: "Aproximar" }]
           .map(({ delta, Icon, label: title }) => (
             <button
               key={delta}
               type="button"
               aria-label={title}
-              className="btn-ghost-glass grid h-11 w-11 place-items-center rounded-[var(--radius-control)] bg-[var(--bg-surface)]"
+              className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:bg-white/5 hover:text-white sm:h-8 sm:w-8"
               onClick={() => setZoomCommand((prev) => ({ delta, seq: (prev?.seq ?? 0) + 1 }))}
             >
               <Icon className="h-4 w-4" />
@@ -316,7 +316,7 @@ export function MasterMapWorkspace({
       </div>
 
       {toolTab === "explore" && showHexGrid ? (
-        <label className="absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 pl-2 text-xs md:bottom-16">
+        <label className="map-floating-panel absolute bottom-36 left-1/2 z-[500] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 whitespace-nowrap p-1.5 pl-3 text-xs md:bottom-20">
           Pincel de terreno
           <select
             className="input-dark min-h-9 min-w-0 rounded-[var(--radius-control)] px-1"

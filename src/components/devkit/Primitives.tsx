@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Modal } from "@/components/ui/Modal";
 import { useState } from "react";
 import {
+  ChronicleCrestSvg,
   RpgPanel,
   FogSeal,
   OrnamentDivider,
@@ -31,6 +32,12 @@ export function Primitives() {
         <FogSeal state={seal} />
         {seal === "revealed" && label && <p>{label}</p>}
       </section>
+      <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 px-4 py-3 text-[var(--accent)]" aria-label="Brasões e selos SVG animados">
+        <ChronicleCrestSvg variant="astrolabe" size={44} />
+        <ChronicleCrestSvg variant="compass" size={44} />
+        <ChronicleCrestSvg variant="codex" size={44} />
+        <ChronicleCrestSvg variant="seal" size={44} />
+      </div>
       <OrnamentDivider />
       <label>
         Nome do segredo
@@ -58,13 +65,13 @@ export function Primitives() {
           <button
             key={v}
             aria-pressed={seal === v}
-            className={["btn-ghost-glass", "btn-accent", "lotm-btn-gold"][i]}
+            className={i === 2 ? "btn-accent" : "btn-ghost-glass"}
             onClick={() => setSeal(v)}
           >
             {["Ocultar", "Revelar parte", "Revelar"][i]}
           </button>
         ))}
-        <button className="btn-accent" disabled>
+        <button className="btn-ghost-glass" disabled>
           Indisponível
         </button>
         <button
@@ -78,7 +85,7 @@ export function Primitives() {
         </button>
       </div>
       <button
-        className="btn-accent justify-self-start rounded-md px-4 py-2"
+        className="btn-ghost-glass min-h-10 max-sm:min-h-11 justify-self-start rounded-md px-4 py-2"
         onClick={(e) =>
           setModalHost(
             e.currentTarget.closest<HTMLElement>(".dk") ?? document.body,

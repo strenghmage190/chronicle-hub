@@ -503,3 +503,8 @@
 .arcana[data-system="assimilacao"] .arcana-cover::before {
   background:repeating-linear-gradient(22deg,transparent 0 3px,#ad93590a 4px);
 }
+[data-fx="off"] .arcana,
+[data-fx="off"] .arcana * {
+  animation: none !important;
+  transition: none !important;
+}

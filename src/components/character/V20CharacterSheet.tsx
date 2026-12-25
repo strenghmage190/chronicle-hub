@@ -372,7 +372,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                       true,
                     );
                   }}
-                  className="bg-transparent font-medium text-[var(--text-primary)] focus:outline-none"
+                  className="rounded bg-transparent font-medium text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   {members.map((m) => (
                     <option key={m.uid} value={m.uid} className="bg-zinc-900">

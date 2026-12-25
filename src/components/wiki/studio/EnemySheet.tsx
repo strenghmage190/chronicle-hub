@@ -1,4 +1,5 @@
 "use client";
+import "./enemy-sheet.css";
 import { etmosPools, setEtmosPool } from "@/lib/wiki/enemies";
 
 import { removeThreatPower } from "@/lib/systems/infectedForge";
@@ -101,7 +102,7 @@ export function EnemyNumbers({
     assim = b.system === "assimilacao";
   const set = (patch: Partial<NpcEnemyStatblock>) => change({ ...b, ...patch });
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="enemy-form grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {b.system === "etmos" && (Object.keys(etmosPools) as (keyof typeof etmosPools)[]).map(key => (
         <NumberField key={key} label={etmosPools[key]} value={b.standardPools[key]} max={99}
           set={n => change(setEtmosPool(b, key, n))} />
@@ -339,7 +340,7 @@ export function EnemyActions({
     </label>
   );
   return (
-    <div className="space-y-4">
+    <div className="enemy-form space-y-4">
       {b.system === "assimilacao" && <details>
         <summary className="cursor-pointer py-2">Instintos e perícias</summary>
         <ThreatRatingFields ratings={b.assimilationRatings} change={assimilationRatings=>set({assimilationRatings})}/>
@@ -582,50 +583,91 @@ export function EnemyCard({
     key: EnemyTrack,
     value: string,
     deltas: number[],
+    bar?: { current: number; max: number },
   ) => (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <strong className="mr-auto">
-        {label} {value}
-      </strong>
-      {adjust &&
-        deltas.map((n) => (
-          <button
-            type="button"
-            key={n}
-            aria-label={label + " " + n}
-            className={enemyButton}
-            onClick={() => adjust(key, n)}
-          >
-            {n > 0 ? "+" : ""}
-            {n}
-          </button>
-        ))}
+    <div className="enemy-track">
+      <div className="enemy-track-head">
+        <div className="enemy-track-label">
+          <strong>{label}</strong>
+          <span>{value}</span>
+        </div>
+        {adjust && deltas.length > 0 && (
+          <div className="enemy-stepper" role="group" aria-label={`Ajustar ${label}`}>
+            {deltas.map((n) => (
+              <button
+                type="button"
+                key={n}
+                aria-label={`${label} ${n > 0 ? "+" : ""}${n}`}
+                onClick={() => adjust(key, n)}
+              >
+                {n > 0 ? "+" : ""}
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {bar && (
+        <div
+          role="progressbar"
+          aria-label="Saúde restante"
+          aria-valuenow={bar.current}
+          aria-valuemin={0}
+          aria-valuemax={Math.max(1, bar.max)}
+          className="chronicle-progress"
+        >
+          <ResourceFill current={bar.current} max={bar.max} className="chronicle-progress-fill" />
+        </div>
+      )}
     </div>
   );
+  const facts = Object.entries({
+    Armadura: b.armor,
+    Exceções: b.exceptions,
+    Atributos: b.attributes,
+    "Presença perturbadora": b.disturbingPresence,
+    Resistências: b.resistances,
+    Imunidades: b.immunities,
+    "Enigma de Medo": b.fearEnigma,
+    Táticas: b.tactics,
+    Fraquezas: b.weaknesses,
+  }).filter(([, v]) => v);
+  const visiblePowers = b.disciplinesOrPowers.filter(
+    (power) => !b.assimilationMutations?.some((mutation) => mutation.name === power),
+  );
   return (
-    <article className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
-      <h3 className="font-display text-xl">{name || "Nova ameaça"}</h3>
-      <p>
-        {tiers[b.tier]} · {b.archetype}
-      </p>
+    <article className="enemy-card">
+      <header className="enemy-card-head">
+        <div className="min-w-0">
+          <h3 className="font-display">{name || "Nova ameaça"}</h3>
+          <div className="enemy-card-sub">
+            <span className="enemy-tier-badge">{tiers[b.tier]}</span>
+            {b.archetype && <span>{b.archetype}</span>}
+            {b.system === "ordem_paranormal" && b.hpCurrent <= b.hpMax / 2 && (
+              <span className="enemy-tier-badge">Machucado</span>
+            )}
+          </div>
+        </div>
+        {live && (
+          <label className="enemy-secret-toggle">
+            <input
+              type="checkbox"
+              checked={secret}
+              onChange={(e) => setSecret(e.target.checked)}
+            />
+            Rolagem secreta
+          </label>
+        )}
+      </header>
       {track(
         vampire || b.system === "beyonders" ? "Vitalidade" : b.system === "assimilacao" ? "Saúde" : b.system === "etmos" ? "Ferimentos disponíveis" : "PV",
         "hp",
         b.hpCurrent + "/" + b.hpMax,
         vampire ? [] : b.system === "assimilacao" ? [-1, 1] : [-5, -1, 1, 5],
+        { current: b.hpCurrent, max: b.hpMax },
       )}
-      <div
-        role="progressbar"
-        aria-label="Saúde restante"
-        aria-valuenow={b.hpCurrent}
-        aria-valuemin={0}
-        aria-valuemax={Math.max(1, b.hpMax)}
-        className="chronicle-progress"
-      >
-        <ResourceFill current={b.hpCurrent} max={b.hpMax} className="chronicle-progress-fill" />
-      </div>
       {vampire && (
-        <>
+        <div className="grid gap-2 sm:grid-cols-3">
           {track("Superficial", "sup", String(b.hpSuperficial), [-1, 1])}
           {track("Agravado", "agr", String(b.hpAggravated), [-1, 1])}
           {track(
@@ -634,31 +676,49 @@ export function EnemyCard({
             b.willpowerCurrent + "/" + b.willpowerMax,
             [-1, 1],
           )}
-        </>
+        </div>
       )}
-      {b.system === "ordem_paranormal" && (
-        <p>
-          <OrdemElementSymbol element={b.element} /> {b.element} · VD {b.vd}
-          {b.hpCurrent <= b.hpMax / 2 && " · Machucado"}
-        </p>
-      )}
-      {(b.system === "ordem_paranormal" || b.system === "generic" || b.system === "beyonders") && (
-        <p>
-          Defesa {b.defense}
-          {b.system === "generic" && " · Nível " + b.level}
-          {b.system === "beyonders" && " · Sequência " + (b.sequence ?? 9)}
-        </p>
-      )}
-      {b.system === "assimilacao" && <p>Pressão {b.pressure}</p>}
-      {live && (
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={secret}
-            onChange={(e) => setSecret(e.target.checked)}
-          />
-          Rolagem secreta
-        </label>
+      {(b.system === "ordem_paranormal" || b.system === "generic" || b.system === "beyonders" || b.system === "assimilacao") && (
+        <div className="enemy-stat-strip">
+          {b.system === "ordem_paranormal" && (
+            <>
+              <div className="enemy-stat">
+                <span className="enemy-stat-label">Elemento</span>
+                <span className="enemy-stat-value">
+                  <OrdemElementSymbol element={b.element} /> {b.element || "Nenhum"}
+                </span>
+              </div>
+              <div className="enemy-stat">
+                <span className="enemy-stat-label">VD</span>
+                <span className="enemy-stat-value">{b.vd}</span>
+              </div>
+            </>
+          )}
+          {(b.system === "ordem_paranormal" || b.system === "generic" || b.system === "beyonders") && (
+            <div className="enemy-stat">
+              <span className="enemy-stat-label">Defesa</span>
+              <span className="enemy-stat-value">{b.defense}</span>
+            </div>
+          )}
+          {b.system === "generic" && (
+            <div className="enemy-stat">
+              <span className="enemy-stat-label">Nível</span>
+              <span className="enemy-stat-value">{b.level}</span>
+            </div>
+          )}
+          {b.system === "beyonders" && (
+            <div className="enemy-stat">
+              <span className="enemy-stat-label">Sequência</span>
+              <span className="enemy-stat-value">{b.sequence ?? 9}</span>
+            </div>
+          )}
+          {b.system === "assimilacao" && (
+            <div className="enemy-stat">
+              <span className="enemy-stat-label">Pressão</span>
+              <span className="enemy-stat-value">{b.pressure}</span>
+            </div>
+          )}
+        </div>
       )}
       {vampire && (
         <div className="flex flex-wrap gap-2">
@@ -682,35 +742,32 @@ export function EnemyCard({
           })}
         </div>
       )}
-      {Object.entries({
-        Armadura: b.armor,
-        Exceções: b.exceptions,
-        Atributos: b.attributes,
-        "Presença perturbadora": b.disturbingPresence,
-        Resistências: b.resistances,
-        Imunidades: b.immunities,
-        "Enigma de Medo": b.fearEnigma,
-        Táticas: b.tactics,
-        Fraquezas: b.weaknesses,
-      })
-        .filter(([, v]) => v)
-        .map(([label, value]) => (
-          <p key={label}>
-            <strong>{label}</strong> · {value}
-          </p>
-        ))}
+      {facts.length > 0 && (
+        <dl className="enemy-facts">
+          {facts.map(([label, value]) => (
+            <div className="enemy-fact" key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {b.assimilationMutations && <AssimilationThreatMutations mutations={b.assimilationMutations} />}
-      {b.disciplinesOrPowers.filter((power) => !b.assimilationMutations?.some((mutation) => mutation.name === power)).map((p) => (
-        <span className="mr-2 inline-flex items-center gap-1" key={p}>
-          {vampire && (
-            <WodSymbol src={getDisciplineSymbolSrc(p)} className="size-5" />
-          )}
-          {p}
-        </span>
-      ))}
+      {visiblePowers.length > 0 && (
+        <div className="enemy-chips">
+          {visiblePowers.map((p) => (
+            <span className="enemy-chip" key={p}>
+              {vampire && (
+                <WodSymbol src={getDisciplineSymbolSrc(p)} className="size-4" />
+              )}
+              {p}
+            </span>
+          ))}
+        </div>
+      )}
       {b.resources.map((r, i) => (
         <div key={i} className="grid gap-1">
-          <span>{r.name} · {r.current}/{r.max}</span>
+          <span className="text-xs font-medium text-[var(--text-secondary)]">{r.name} · {r.current}/{r.max}</span>
           <div
             role="progressbar"
             aria-label={r.name || "Recurso"}
@@ -723,33 +780,38 @@ export function EnemyCard({
           </div>
         </div>
       ))}
-      {b.attacks.map((a) => (
-        <div
-          className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-2"
-          key={a.id}
-        >
-          <strong className="mr-auto">{a.name}</strong>
-          <button
-            type="button"
-            disabled={!live}
-            className={enemyButton}
-            onClick={() => roll(a.name, a.poolOrFormula)}
-          >
-            Ataque · {a.poolOrFormula}
-          </button>
-          {a.damageFormula && (
-            <button
-              type="button"
-              disabled={!live}
-              className={enemyButton}
-              onClick={() => roll(a.name + " · Dano", a.damageFormula, true)}
-            >
-              Dano · {a.damageFormula}
-            </button>
-          )}
-          {a.notes && <small className="w-full">{a.notes}</small>}
+      {b.attacks.length > 0 && (
+        <div className="enemy-attacks">
+          {b.attacks.map((a) => (
+            <div className="enemy-attack" key={a.id}>
+              <div className="enemy-attack-head">
+                <strong>{a.name}</strong>
+                <div className="enemy-attack-actions">
+                  <button
+                    type="button"
+                    disabled={!live}
+                    className={live ? "btn-accent min-h-9 px-3 py-1.5 text-xs font-semibold" : enemyButton}
+                    onClick={() => roll(a.name, a.poolOrFormula)}
+                  >
+                    Ataque · {a.poolOrFormula}
+                  </button>
+                  {a.damageFormula && (
+                    <button
+                      type="button"
+                      disabled={!live}
+                      className={enemyButton}
+                      onClick={() => roll(a.name + " · Dano", a.damageFormula, true)}
+                    >
+                      Dano · {a.damageFormula}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {a.notes && <small>{a.notes}</small>}
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </article>
   );
 }

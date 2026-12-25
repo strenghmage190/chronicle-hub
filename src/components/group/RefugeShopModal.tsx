@@ -142,7 +142,7 @@ export function RefugeShopModal({
       maxWidthClass="rpg-panel max-w-4xl"
     >
       <RefugeBalance data={data} onBudget={onBudget} />
-      <label className="my-4 flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 focus-within:border-[var(--assim-moss,var(--accent))]">
+      <label className="my-4 flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 focus-within:border-[var(--assim-moss,var(--accent))] focus-within:ring-2 focus-within:ring-[var(--accent)]/30">
         <Search size={15} className="shrink-0 text-[var(--text-muted)]" />
         <input
           aria-label="Buscar construção"

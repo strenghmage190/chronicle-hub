@@ -2,7 +2,7 @@
 @import "../../../packages/beyonders-sheet/components/characterCreation/steps/bloodline-gallery.css";
 @import "../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
 .dk {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg-base);
   color: var(--text-primary);
   font:
@@ -19,8 +19,8 @@
   cursor: pointer;
 }
 .dk button:disabled {
-  cursor: default;
-  opacity: 0.55;
+  cursor: not-allowed;
+  opacity: 0.62;
 }
 .dk :focus-visible {
   outline: 2px solid var(--accent-muted);
@@ -694,6 +694,12 @@
   }
   .dk-layout nav button {
     white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dk select {
+    min-height: 44px;
+    padding: 10px 9px;
+    line-height: normal;
   }
   .dk-top {
     gap: 10px;
@@ -1006,6 +1012,14 @@
   .dk-top {
     flex-wrap: wrap;
   }
+  .dk-top :is(button, select, input),
+  .dk-layout nav button,
+  .dk-tabs button,
+  .dk-show > footer button,
+  .dk-action,
+  .dk-actions > button,
+  .dk-scale button,
+  .dk-abyss-tiers button,
   .dk-tools :is(button, select),
   .dk-library button,
   .dk-diagram button,

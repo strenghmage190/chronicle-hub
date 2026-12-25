@@ -109,7 +109,7 @@
 .encounter-inspector header h3 { font: 600 clamp(1.25rem,3.5cqi,2rem)/1.1 var(--scene-title); overflow-wrap: anywhere; }
 .encounter-inspector header img:first-child { width: 4rem; height: 4.5rem; }
 .encounter-resources { display: grid; gap: .5rem; }
-.encounter .arena-meter { min-width: 0; grid-template-columns: 2rem 2rem minmax(0,1fr) 2rem 2rem; background-image: linear-gradient(to right,var(--resource-color) var(--resource-fill),transparent 0),linear-gradient(to right,color-mix(in srgb,var(--resource-color) 35%,var(--bg-base)) var(--resource-fill),var(--bg-base) 0); background-size: 100% 3px, 100% 100%; background-repeat: no-repeat; background-position: bottom; }
+.encounter .arena-meter { min-width: 0; grid-template-columns: 2rem 2rem minmax(0,1fr) 2rem 2rem; background-image: linear-gradient(to right,var(--resource-color, var(--accent)) var(--resource-fill, 100%),transparent 0),linear-gradient(to right,color-mix(in srgb,var(--resource-color, var(--accent)) 35%,var(--bg-base)) var(--resource-fill, 100%),var(--bg-base) 0); background-size: 100% 3px, 100% 100%; background-repeat: no-repeat; background-position: bottom; }
 .encounter .arena-meter button { font-size: .8rem; }
 .encounter-inspector details { padding-top: .55rem; border-top: 1px solid var(--border); }
 .encounter :focus-visible { outline: 2px solid var(--accent-muted); outline-offset: 2px; }
@@ -217,3 +217,49 @@
   :root:not([data-fx=off]) .combat-conditions summary svg:last-child { transition: transform 160ms ease-out; }
 }
 @keyframes turn-arrival { from { transform: scaleX(.18); opacity: .4; } }
+
+.encounter-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.encounter-empty-enemy,
+.enemy-info-box {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control, 6px);
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  font-size: 0.82rem;
+}
+
+.encounter-empty-enemy strong,
+.enemy-info-box h4 {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--scene-ink, var(--accent-muted));
+}
+
+.encounter-empty-enemy p,
+.enemy-info-box p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.enemy-info-empty {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-control, 6px);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}

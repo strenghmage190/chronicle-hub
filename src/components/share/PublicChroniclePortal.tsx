@@ -56,7 +56,7 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
 
   if (loading) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-4xl items-center justify-center px-4 py-16 text-sm text-[var(--text-muted)]">
+      <main className="mx-auto flex min-h-dvh max-w-4xl items-center justify-center px-4 py-16 text-sm text-[var(--text-muted)]">
         Abrindo crônica pública...
       </main>
     );
@@ -64,7 +64,7 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
 
   if (!record) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-4 px-4 py-16 text-center">
+      <main className="mx-auto flex min-h-dvh max-w-2xl flex-col items-center justify-center gap-4 px-4 py-16 text-center">
         <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
           Crônica pública não encontrada
         </h1>
@@ -83,7 +83,7 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
   const skin = resolveHubSystemSkin(system);
 
   return (
-    <div data-system={skin} className="min-h-screen bg-[var(--vvd-bg)] text-[var(--text-primary)]">
+    <div data-system={skin} className="min-h-dvh bg-[var(--vvd-bg)] text-[var(--text-primary)]">
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 [overflow-wrap:anywhere] sm:px-6">
         <header className="vvd-surface flex flex-col items-center gap-6 rounded-[var(--vvd-radius)] border border-[var(--vvd-border)] bg-[var(--vvd-surface)] p-6 md:flex-row md:items-start">
           <BookCover3DMockup

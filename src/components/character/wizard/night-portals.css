@@ -87,7 +87,8 @@
 .pact-paper[data-paper=pergaminho] { background:linear-gradient(#21130aca,#21130abf),url('/images/v5/papers/sabbat-paper.webp') center/cover; }
 .pact-art { overflow:hidden; position:absolute; inset:0; z-index:-1; pointer-events:none; color:var(--mark); }
 .pact-art>svg:first-child:not(.deco-corner) { position:absolute; top:11%; left:25%; width:50%; height:78%; opacity:.055; }
-[data-paper=pergaminho] .pact-art>svg { transform:rotate(-45deg); opacity:.08!important; }
+.pact-paper[data-paper=pergaminho] .pact-art>svg:first-child:not(.deco-corner),
+.pact-paper[data-paper=pergaminho] .pact-art>svg { transform:rotate(-45deg); opacity:.08; }
 .deco-corner { position:absolute; width:30px; height:30px; }
 .deco-corner:nth-of-type(2) { left:3px;top:3px; }
 .deco-corner:nth-of-type(3) { right:3px;top:3px;transform:rotate(90deg); }

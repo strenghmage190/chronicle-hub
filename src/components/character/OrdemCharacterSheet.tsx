@@ -308,7 +308,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         <p className="font-display text-xl text-zinc-200">Ficha não encontrada</p>
         <Link
           href={`/c/${campaign.id}/characters`}
-          className="mt-3 inline-flex items-center gap-2 text-sm text-[#d4af37]"
+          className="mt-3 inline-flex items-center gap-2 text-sm text-[var(--ordem-gold,#d4af37)]"
         >
           <ArrowLeft className="h-4 w-4" /> Voltar
         </Link>
@@ -676,7 +676,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             />
           </div>
         ) : (
-          <div className="ordem-photo-pin flex h-18 w-18 shrink-0 flex-col items-center justify-center bg-gradient-to-br from-[#23201b] to-[#111114]">
+          <div className="ordem-photo-pin flex h-18 w-18 shrink-0 flex-col items-center justify-center bg-gradient-to-br from-[var(--ordem-surface-warm,#23201b)] to-[var(--ordem-surface-ink,#111114)]">
             <span className="ordem-brass-clip" aria-hidden="true" />
             <span className="font-display text-3xl font-bold text-[var(--accent)]">
               {character.name.slice(0, 1).toUpperCase()}
@@ -714,11 +714,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             ) : null}
           </div>
 
-          <p className="truncate text-xs font-semibold text-[#d4af37]">
+          <p className="truncate text-xs font-semibold text-[var(--ordem-gold,#d4af37)]">
             {ordem.classe}
             {ordem.trilha ? ` · ${ordem.trilha}` : ""}
           </p>
-          <p className="ordem-typewriter truncate text-[10.5px] text-[#b8b0a2]">
+          <p className="ordem-typewriter truncate text-[10.5px] text-[var(--ordem-ink-muted,#b8b0a2)]">
             {ordem.origem || "Origem não definida"} · {ordem.patente}
           </p>
           {character.playerName ? (
@@ -732,32 +732,32 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       {/* Barra Unificada de 4 Métricas */}
       <div className="grid grid-cols-4 divide-x divide-[var(--border)] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 py-1.5 text-center">
         <div className="px-1">
-          <span className="block text-[9px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
+          <span className="block text-[9px] font-semibold tracking-wider text-[var(--ordem-ink-muted,#b8b0a2)] uppercase">
             {ordem.classe === "Sobrevivente" ? "ESTÁGIO" : "NEX"}
           </span>
-          <strong className="font-mono-num text-xs font-bold text-[#e6dfd3]">
+          <strong className="font-mono-num text-xs font-bold text-[var(--ordem-ink,#e6dfd3)]">
             {ordem.classe === "Sobrevivente" ? `${ordem.survivorStage ?? 1}` : `${ordem.nex}%`}
           </strong>
         </div>
         <div className="px-1">
-          <span className="block text-[9px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
+          <span className="block text-[9px] font-semibold tracking-wider text-[var(--ordem-ink-muted,#b8b0a2)] uppercase">
             DEF
           </span>
-          <strong className="font-mono-num text-xs font-bold text-[#e6dfd3]">{ordem.defense}</strong>
+          <strong className="font-mono-num text-xs font-bold text-[var(--ordem-ink,#e6dfd3)]">{ordem.defense}</strong>
         </div>
         <div className="px-1">
-          <span className="block text-[9px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
+          <span className="block text-[9px] font-semibold tracking-wider text-[var(--ordem-ink-muted,#b8b0a2)] uppercase">
             DESL
           </span>
-          <strong className="font-mono-num text-xs font-bold text-[#e6dfd3]">
+          <strong className="font-mono-num text-xs font-bold text-[var(--ordem-ink,#e6dfd3)]">
             {ordem.movement || "9m"}
           </strong>
         </div>
         <div className="px-1">
-          <span className="block text-[9px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
+          <span className="block text-[9px] font-semibold tracking-wider text-[var(--ordem-ink-muted,#b8b0a2)] uppercase">
             {usePd ? "PD/T" : "PE/T"}
           </span>
-          <strong className="font-mono-num text-xs font-bold text-[#d4af37]">{pePerTurn}</strong>
+          <strong className="font-mono-num text-xs font-bold text-[var(--ordem-gold,#d4af37)]">{pePerTurn}</strong>
         </div>
       </div>
 
@@ -882,7 +882,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 onChange={(e) =>
                   updateOrdem(changeOrdemNex(ordem, Number(e.target.value) || 0))
                 }
-                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-bold text-[#d4af37]"
+                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-bold text-[var(--ordem-gold,#d4af37)]"
               />
             </label>
             <label className="space-y-0.5">
@@ -1076,7 +1076,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       {canEdit ? (
         <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/55 p-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
+            <span className="text-[10px] font-semibold tracking-wider text-[var(--ordem-ink-muted,#b8b0a2)] uppercase">
               Sistema Vital
             </span>
             <div className="inline-flex shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px] font-bold">
@@ -1093,7 +1093,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 }}
                 className={cn(
                   "min-h-8 min-w-8 whitespace-nowrap rounded-md px-2 py-0.5 transition",
-                  !usePd ? "bg-[var(--accent)]/25 text-[#e6dfd3]" : "text-[#938b7f]"
+                  !usePd ? "bg-[var(--accent)]/25 text-[var(--ordem-ink,#e6dfd3)]" : "text-[var(--ordem-ink-subtle,#938b7f)]"
                 )}
               >
                 SAN + PE
@@ -1113,7 +1113,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 }}
                 className={cn(
                   "min-h-8 min-w-8 whitespace-nowrap rounded-md px-2 py-0.5 transition",
-                  usePd ? "bg-[var(--accent)]/25 text-[#e6dfd3]" : "text-[#938b7f]"
+                  usePd ? "bg-[var(--accent)]/25 text-[var(--ordem-ink,#e6dfd3)]" : "text-[var(--ordem-ink-subtle,#938b7f)]"
                 )}
               >
                 PD
@@ -1175,7 +1175,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           <OrdemBar
             label="Determinação (PD)"
             icon={<TrackerSymbol kind="ordem-pe" className="h-4 w-4" />}
-            barClass="bg-[#d4af37]"
+            barClass="bg-[var(--ordem-gold,#d4af37)]"
             current={pdCurrent}
             max={pdMax}
             disabled={!canEdit}
@@ -1209,7 +1209,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             <OrdemBar
               label="Esforço (PE)"
               icon={<TrackerSymbol kind="ordem-pe" className="h-4 w-4" />}
-              barClass="bg-[#d4af37]"
+              barClass="bg-[var(--ordem-gold,#d4af37)]"
               current={ordem.peCurrent}
               max={ordem.peMax}
               disabled={!canEdit}
@@ -1228,7 +1228,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
       {/* Atributos — Sigilo-Radar da Ordo Realitas */}
       <div className="space-y-1 border-t border-[var(--border)] pt-3">
-        <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
+        <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-[var(--ordem-ink-muted,#b8b0a2)] uppercase">
           <span>Atributos</span>
           {canEdit && <span>Clique para rolar</span>}
         </div>
@@ -1406,7 +1406,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                           true,
                         )
                       }
-                      className="font-mono-num w-11 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-1 text-center text-xs text-[#d4af37]"
+                      className="font-mono-num w-11 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-1 text-center text-xs text-[var(--ordem-gold,#d4af37)]"
                       title="Espaços"
                     />
                     <input
@@ -1457,7 +1457,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                       <span className="rounded border border-amber-500/40 bg-amber-950/40 px-1.5 py-0.5 font-semibold text-amber-200">
                         Cat. {item.prestigeCategory}
                       </span>
-                      <span className="font-mono-num rounded border border-[var(--border)] px-1.5 py-0.5 text-[#d4af37]">
+                      <span className="font-mono-num rounded border border-[var(--border)] px-1.5 py-0.5 text-[var(--ordem-gold,#d4af37)]">
                         {item.spaces * item.quantity} esp.
                       </span>
                     </div>
@@ -1516,7 +1516,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               className={cn(
                 "relative inline-flex min-h-11 flex-auto justify-center whitespace-nowrap items-center gap-1 px-1 py-2.5 text-xs font-semibold transition",
                 active
-                  ? "text-[#e6dfd3] after:absolute after:right-2 after:bottom-0 after:left-2 after:h-0.5 after:rounded-full after:bg-[var(--accent)] after:shadow-[0_0_10px_rgba(197,160,89,0.75)]"
+                  ? "text-[var(--ordem-ink,#e6dfd3)] after:absolute after:right-2 after:bottom-0 after:left-2 after:h-0.5 after:rounded-full after:bg-[var(--accent)] after:shadow-[0_0_10px_rgba(197,160,89,0.75)]"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
               )}
             >
@@ -1542,7 +1542,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     setCompendiumTab("rituals");
                     setCompendiumOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-[var(--accent)]/45 bg-[var(--accent)]/15 px-2.5 py-1.5 text-xs font-semibold text-[#e6dfd3] hover:bg-[var(--accent)]/25"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-[var(--accent)]/45 bg-[var(--accent)]/15 px-2.5 py-1.5 text-xs font-semibold text-[var(--ordem-ink,#e6dfd3)] hover:bg-[var(--accent)]/25"
                 >
                   <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" /> Compêndio
                 </button>
@@ -1852,7 +1852,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                           </h3>
                           <p className="text-[11px] text-[var(--text-muted)]">
                             Carga:{" "}
-                            <strong className={overloaded ? "text-red-400" : "text-[#d4af37]"}>
+                            <strong className={overloaded ? "text-red-400" : "text-[var(--ordem-gold,#d4af37)]"}>
                               {usedLoad} / {maxLoad} espaços
                             </strong>
                             {overloaded ? (
@@ -2008,7 +2008,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             className={cn(
               "inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-control)] border px-2 py-0.5 text-[10px] font-bold transition",
               directRollMode
-                ? "border-[var(--accent)]/60 bg-[var(--accent)]/18 text-[#e6dfd3]"
+                ? "border-[var(--accent)]/60 bg-[var(--accent)]/18 text-[var(--ordem-ink,#e6dfd3)]"
                 : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
             )}
           >
@@ -2022,7 +2022,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               className={cn(
                 "ordem-tactical-btn min-h-8 rounded px-1.5 py-0.5 font-semibold transition",
                 effectiveSkillFilter === "trained"
-                  ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
+                  ? "bg-[var(--accent)]/25 text-[var(--ordem-ink,#e6dfd3)]"
                   : "text-[var(--text-muted)]"
               )}
             >
@@ -2034,7 +2034,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               className={cn(
                 "ordem-tactical-btn min-h-8 rounded px-1.5 py-0.5 font-semibold transition",
                 effectiveSkillFilter === "all"
-                  ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
+                  ? "bg-[var(--accent)]/25 text-[var(--ordem-ink,#e6dfd3)]"
                   : "text-[var(--text-muted)]"
               )}
             >
@@ -2109,7 +2109,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 ? "bg-emerald-400/75"
                 : attrKey === "int"
                   ? "bg-indigo-400/80"
-                  : "bg-[#c5a059]";
+                  : "bg-[var(--ordem-gold-muted,#c5a059)]";
           return (
             <div
               key={skill}
@@ -2152,7 +2152,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   });
                 }}
                 title={`Rolar ${skill} (${attrKey.toUpperCase()} + ${bonus}) · Shift+Clique para modificadores`}
-                className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left text-xs text-[var(--text-primary)] transition hover:text-[#e6dfd3]"
+                className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left text-xs text-[var(--text-primary)] transition hover:text-[var(--ordem-ink,#e6dfd3)]"
               >
                 <Dices className="no-print h-3 w-3 shrink-0 text-[var(--text-muted)]" />
                 <span className="font-semibold wrap-anywhere">{skill}</span>
@@ -2178,7 +2178,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         bonus,
                       })
                     }
-                    className="no-print flex size-9 items-center justify-center rounded border border-[var(--border)] bg-black/30 text-sm font-bold text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[#ece7de] group-hover:opacity-100"
+                    className="no-print flex size-9 items-center justify-center rounded border border-[var(--border)] bg-black/30 text-sm font-bold text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--ordem-ink-bright,#ece7de)] group-hover:opacity-100"
                   >
                     ±
                   </button>
@@ -2206,9 +2206,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                       bonus >= 15
                         ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                         : bonus >= 10
-                          ? "border-[#d4af37]/60 bg-[#d4af37]/20 text-[#f3d478]"
+                          ? "border-[var(--ordem-gold,#d4af37)]/60 bg-[var(--ordem-gold,#d4af37)]/20 text-[var(--ordem-gold-bright,#f3d478)]"
                           : bonus >= 5
-                            ? "border-[#c81d25]/60 bg-[#c81d25]/20 text-rose-100"
+                            ? "border-[var(--ordem-crimson,#c81d25)]/60 bg-[var(--ordem-crimson,#c81d25)]/20 text-rose-100"
                             : "border-transparent text-[var(--text-muted)]",
                       canEdit && "hover:border-[var(--accent)]"
                     )}

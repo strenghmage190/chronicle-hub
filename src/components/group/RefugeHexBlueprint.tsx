@@ -266,7 +266,7 @@ export function RefugeHexBlueprint({
     <svg
       x={minX} y={minY} width={bounds.width} height={bounds.height}
       viewBox={viewBox}
-      className={cn("select-none focus:outline-none", paint && "touch-none cursor-crosshair")}
+      className={cn("select-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]", paint && "touch-none cursor-crosshair")}
       onPointerDown={paint ? (event) => {
         if (!event.isPrimary || event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -646,7 +646,7 @@ export function RefugeHexBlueprint({
                         try { await onRadiusChange(Math.max(2, (assim.refugeRadius ?? ringRadius) - 1)); }
                         finally { setSavingRadius(false); }
                       }}
-                      className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
+                      className="grid h-8 w-8 max-sm:h-11 max-sm:w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
                     >
                       <Minus size={13} aria-hidden />
                     </button>
@@ -659,7 +659,7 @@ export function RefugeHexBlueprint({
                         try { await onRadiusChange(Math.min(8, ringRadius + 1)); }
                         finally { setSavingRadius(false); }
                       }}
-                      className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
+                      className="grid h-8 w-8 max-sm:h-11 max-sm:w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
                     >
                       <Plus size={13} aria-hidden />
                     </button>
@@ -708,7 +708,7 @@ export function RefugeHexBlueprint({
                         aria-label={`Desalocar ${worker.name}`}
                         title="Desalocar desta construção"
                         onClick={() => void onUnassignWorker(worker)}
-                        className="grid h-6 w-6 shrink-0 place-items-center rounded border border-[var(--border)] text-[var(--text-muted)] transition hover:border-[var(--accent)]/50 hover:text-[var(--accent-muted)]"
+                        className="grid h-6 w-6 max-sm:h-11 max-sm:w-11 shrink-0 place-items-center rounded border border-[var(--border)] text-[var(--text-muted)] transition hover:border-[var(--accent)]/50 hover:text-[var(--accent-muted)]"
                       >
                         <X size={12} aria-hidden />
                       </button>
@@ -741,7 +741,7 @@ export function RefugeHexBlueprint({
                     <span className="chronicle-progress-fill" style={{ width: `${100 * selectedProject.current / selectedProject.max}%` }} />
                   </div>
                   {canEdit ? (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         disabled={selectedProject.current <= 0}
@@ -770,7 +770,7 @@ export function RefugeHexBlueprint({
                         aria-label="Diminuir nível"
                         disabled={selectedBuilding.level <= 1}
                         onClick={() => void onUpgradeBuilding(selectedBuilding.id, "downgrade")}
-                        className="grid h-7 w-7 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-primary)] transition hover:border-[var(--assim-amber,#d99b26)] disabled:opacity-40"
+                        className="grid h-7 w-7 max-sm:h-11 max-sm:w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-primary)] transition hover:border-[var(--assim-amber,#d99b26)] disabled:opacity-40"
                       >
                         <Minus size={12} aria-hidden />
                       </button>
@@ -784,7 +784,7 @@ export function RefugeHexBlueprint({
                         aria-label="Aumentar nível"
                         disabled={selectedBuilding.level >= 10}
                         onClick={() => void onUpgradeBuilding(selectedBuilding.id, "upgrade")}
-                        className="grid h-7 w-7 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
+                        className="grid h-7 w-7 max-sm:h-11 max-sm:w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
                       >
                         <Plus size={12} aria-hidden />
                       </button>
