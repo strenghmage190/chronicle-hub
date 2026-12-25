@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { SceneDraft } from "@/lib/firebase/scenePlans";
@@ -25,7 +26,6 @@ export function SceneEditor({ initial, system, npcs, templates, busy, cancel, sa
   const [filter, setFilter] = useState("");
   const [ids, setIds] = useState(initial.npcIds);
   const options = npcs.filter(n => ids.includes(n.id) || n.name.toLowerCase().includes(filter.toLowerCase()));
-  const hasGallery = ["beyonders", "vtm_v5", "assimilacao"].includes(system);
   return <>
     <form onSubmit={event => {
       event.preventDefault();
@@ -48,11 +48,11 @@ export function SceneEditor({ initial, system, npcs, templates, busy, cancel, sa
           <legend className="font-display mb-2 font-bold">A mesa verá ao iniciar</legend>
           <label className="block">Cenário público<input className={field} name="scenario" required maxLength={160} defaultValue={initial.scenario}/></label>
           <label className="block">Narração pública<textarea className={field} name="body" rows={3} maxLength={5000} defaultValue={initial.body}/></label>
-          {hasGallery && <div className="flex flex-wrap items-center gap-2">
-            {imageUrl && <img src={imageUrl} width={112} height={64} alt="Cenário selecionado"/>}
+          <div className="flex flex-wrap items-center gap-2">
+            {imageUrl && <Image unoptimized src={imageUrl} width={112} height={64} alt="Cenário selecionado"/>}
             <button type="button" className={quiet} onClick={()=>setGallery(true)}>Escolher imagem</button>
             {imageUrl && <button type="button" className={quiet} onClick={()=>setImage(null)}>Remover imagem</button>}
-          </div>}
+          </div>
           <label className="block">Link público da trilha · opcional
             <input className={field} name="trackUrl" type="url" maxLength={600} placeholder="https://…" defaultValue={initial.trackUrl}/>
           </label>

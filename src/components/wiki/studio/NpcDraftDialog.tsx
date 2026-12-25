@@ -249,7 +249,7 @@ export default function NpcDraftDialog({
                 <label>
                   Mutações no próximo sorteio
                   <select
-                    className="input"
+                    className="input-dark min-h-11"
                     value={limit}
                     disabled={locks.includes("block")}
                     onChange={(e) => setLimit(Number(e.target.value))}

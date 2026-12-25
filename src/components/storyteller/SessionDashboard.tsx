@@ -665,12 +665,10 @@ function SessionWorkspace() {
               Oráculo de Tarô
             </button>
           )}
-          {(occult || campaignSystem === "assimilacao" || campaignSystem === "vtm_v5") && (
-            <button onClick={() => setSceneSpotlightOpen(true)}>
-              <ShieldSealIcon kind="scene" />
-              Projetar cenário
-            </button>
-          )}
+          <button onClick={() => setSceneSpotlightOpen(true)}>
+            <ShieldSealIcon kind="scene" />
+            Projetar cenário
+          </button>
           <button onClick={() => setPlanner(true)}>
             <ShieldSealIcon kind="scene" /> Preparar sessão
           </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -136,7 +137,7 @@ export default function ScenePlanner({seed,npcs,close}: {
           <div className="border-l-2 border-[var(--accent)] pl-3">
             <small>Projeção pública</small>
             <h3 className="font-display text-xl">{plan.scenario}</h3>
-            {plan.imageUrl && <img src={plan.imageUrl} alt="" className="my-2 max-h-44 object-contain"/>}
+            {plan.imageUrl && <Image unoptimized width={480} height={270} src={plan.imageUrl} alt="" className="my-2 max-h-44 object-contain"/>}
             <p className="rpg-prose whitespace-pre-wrap">{plan.body}</p>
             <p className="mt-2 text-xs">{plan.trackUrl ? "Trilha vinculada" : "Sem som"}</p>
           </div>
