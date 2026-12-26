@@ -1,5 +1,6 @@
-import { DocumentsHub } from "@/components/documents/DocumentsHub";
+import { redirect } from "next/navigation";
 
-export default function QuillPage() {
-  return <DocumentsHub standaloneView="quill" />;
+export default async function QuillPage({ params }: { params: Promise<{ campaignId: string }> }) {
+  const { campaignId } = await params;
+  redirect(`/c/${encodeURIComponent(campaignId)}/diary?view=quill`);
 }

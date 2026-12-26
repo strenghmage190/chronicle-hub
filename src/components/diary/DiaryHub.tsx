@@ -10,6 +10,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  Feather,
   FileText,
   Lock,
   MapPin,
@@ -33,6 +34,28 @@ import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
 import "./diary-timeline.css";
 import { normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
+
+const QuillManuscriptStudio = dynamic(
+  () => import("../documents/QuillManuscriptStudio").then((m) => m.QuillManuscriptStudio),
+  { ssr: false, loading: () => <p role="status">Abrindo manuscrito…</p> }
+);
+
+const diaryTabs = [
+  { id: "timeline", label: "Sessões", icon: <FileText /> },
+  { id: "quill", label: "Escrita", icon: <Feather /> },
+  { id: "horizontal", label: "Cronologia", icon: <Clock /> },
+  { id: "calendar", label: "Calendário", icon: <Calendar /> },
+  { id: "book", label: "Livro", icon: <BookOpen /> },
+  { id: "moments", label: "Momentos", icon: <Sparkles /> },
+] as const;
+
+function setView(view: typeof diaryTabs[number]["id"]) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("selected");
+  if (view === "timeline") url.searchParams.delete("view");
+  else url.searchParams.set("view", view);
+  window.history.replaceState(null, "", url);
+}
 
 const HorizontalTimelineCanvas = dynamic(
   () => import("./HorizontalTimelineCanvas").then((m) => m.HorizontalTimelineCanvas),
@@ -122,7 +145,12 @@ type TimelineItem =
   | { kind: "session"; sortKey: number; era: string; data: SessionEntry }
   | { kind: "event"; sortKey: number; era: string; data: TimelineEvent };
 
-export function DiaryHub({
+export function DiaryHub(props: { standaloneView?: "book" | "calendar" }) {
+  const { campaign, member, isStoryteller } = useCampaign();
+  return <DiaryWorkspace key={`${campaign.id}:${member.uid}:${isStoryteller}`} {...props} />;
+}
+
+function DiaryWorkspace({
   standaloneView,
 }: {
   standaloneView?: "book" | "calendar";
@@ -138,7 +166,16 @@ export function DiaryHub({
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<"timeline" | "horizontal" | "calendar" | "book" | "moments">("timeline");
+  const params = useSearchParams();
+  const selected = params?.get("selected");
+  const requestedView = params?.get("view");
+  const view = selected ? "timeline" : diaryTabs.find(tab => tab.id === requestedView)?.id ?? "timeline";
+  const activeView = standaloneView ?? view;
+  // Preserve unsaved text while browsing other diary sections.
+  const [openedQuill, setOpenedQuill] = useState(false);
+  useEffect(() => {
+    if (activeView === "quill") setOpenedQuill(true);
+  }, [activeView]);
   const [recapOpen, setRecapOpen] = useState(false);
 
   const worldCalendar = useMemo(
@@ -252,11 +289,9 @@ export function DiaryHub({
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [sessions, events]);
 
-  const selected = useSearchParams()?.get("selected");
   const focusedSession = sessions.find(entry => entry.id === selected);
   useEffect(() => {
     if(!selected || standaloneView) return;
-    setView("timeline");
     setSearch("");
     setEraFilter("all");
     setOnlyActiveQuests(false);
@@ -530,10 +565,6 @@ export function DiaryHub({
 
   let lastRenderedEra = "";
 
-  const activeView = standaloneView ?? view;
-  const isImmersiveView =
-    activeView === "horizontal" || activeView === "calendar" || activeView === "book";
-
   const quickActions = (
     <>
       {latestRecap ? (
@@ -569,58 +600,40 @@ export function DiaryHub({
     </>
   );
 
-  const quickLinks = (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Link
-        href={`/c/${campaign.id}/calendar`}
-        className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
-      >
-        <Calendar className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-        Calendário
-      </Link>
-      <Link
-        href={`/c/${campaign.id}/book`}
-        className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
-      >
-        <BookOpen className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-        Livro / Grimório
-      </Link>
-      {isImmersiveView ? quickActions : null}
-    </div>
-  );
-
-  const navigation = standaloneView ? null : (
-    <VvdTabBar
-      ariaLabel="Seções do Diário"
-      activeId={view}
-      onChange={setView}
-      rightSlot={quickLinks}
-      tabs={[
-        { id: "timeline", label: "Trilha", icon: <FileText className="h-3.5 w-3.5" /> },
-        { id: "horizontal", label: "Linha do Tempo", icon: <Clock className="h-3.5 w-3.5" /> },
-        { id: "moments", label: "Mural de Momentos", icon: <Sparkles className="h-3.5 w-3.5" /> },
-      ]}
-    />
-  );
-
-  if (activeView === "moments") {
-    return (
-      <div className="w-full space-y-5 px-4 py-4 pb-24 sm:px-6 lg:px-8">
-        {navigation}
-        <DiaryMoments campaignId={campaign.id} member={member} archived={campaign.archived} sessions={sessions} loading={loading} />
-      </div>
-    );
-  }
-
   return (
-    <div className="w-full space-y-5 px-4 py-4 pb-24 sm:px-6 lg:px-8">
-      {navigation}
-      {events.length === eventLimit && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>}
-      {!isImmersiveView ? (
+    <div className="diary-workspace min-w-0 w-full space-y-4 px-3 py-3 pb-24 sm:px-5">
+      {!standaloneView && (
+        <VvdTabBar
+          className="diary-navigation"
+          ariaLabel="Seções do Diário"
+          activeId={view}
+          onChange={setView}
+          tabs={diaryTabs}
+          rightSlot={activeView === "horizontal" || activeView === "calendar" || activeView === "book" ? quickActions : null}
+        />
+      )}
+      {(openedQuill || activeView === "quill") && (
+        <div hidden={activeView !== "quill"}>
+          <QuillManuscriptStudio
+            documents={documents}
+            npcs={npcs}
+            factions={factions}
+            locations={locations}
+            isStoryteller={isStoryteller}
+          />
+        </div>
+      )}
+      {activeView === "moments" && (
+        <DiaryMoments campaignId={campaign.id} member={member} archived={campaign.archived} sessions={sessions} loading={loading} />
+      )}
+      {activeView !== "quill" && activeView !== "moments" && events.length === eventLimit && (
+        <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>
+      )}
+      {activeView === "timeline" ? (
         <CampaignHero
           fieldCover="diary"
-          title="Timeline & Sessões"
-          epigraph="Cronologia in-game por eras, eventos marcantes, resumos e pistas da campanha."
+          title="Diário da campanha"
+          epigraph="Sessões, acontecimentos e pistas da campanha."
           icon={<BookOpen className="h-7 w-7" strokeWidth={1.5} />}
           stats={[
             { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões" },
@@ -635,7 +648,7 @@ export function DiaryHub({
                   className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] border-[var(--hub-accent,var(--accent))]/45 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
                 >
                   <Play className="h-3.5 w-3.5 text-[var(--hub-accent,var(--accent))]" />
-                  Recap da Última Sessão
+                  Último resumo
                 </button>
               ) : null}
               {isStoryteller ? (
@@ -646,7 +659,7 @@ export function DiaryHub({
                     className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3.5 text-xs font-medium"
                   >
                     <Clock className="h-4 w-4 text-amber-400" />
-                    Novo Evento In-Game
+                    Novo evento
                   </button>
                   <button
                     type="button"
@@ -1467,7 +1480,7 @@ export function DiaryHub({
         <Modal
           open={eventEditorOpen}
         onClose={() => setEventEditorOpen(false)}
-        title={editingEvent ? `Editar Evento` : "Novo Evento In-Game"}
+        title={editingEvent ? `Editar Evento` : "Novo evento"}
         maxWidthClass="max-w-3xl"
         footer={
           <div className="flex justify-end gap-2">

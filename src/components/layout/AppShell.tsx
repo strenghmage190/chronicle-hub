@@ -334,7 +334,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           {
             type: "link",
             href: `${base}/diary`,
-            label: "Timeline & Sessões",
+            label: "Diário",
           },
           {
             type: "link",
@@ -356,11 +356,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             type: "link",
             href: `${base}/documents`,
             label: "Documentos Descobertos",
-          },
-          {
-            type: "link",
-            href: `${base}/quill`,
-            label: "Estúdio Quill",
           },
           {
             type: "link",

@@ -43,11 +43,6 @@ import { ambientEngine } from "@/lib/audio/ambientEngine";
 import { buildQuillStats, parseQuillDocument } from "@/lib/documents/quillBlocks";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createCampaignDocument, updateCampaignDocument } from "@/lib/firebase/documents";
-import {
-  subscribeCampaignFactions,
-  subscribeCampaignLocations,
-  subscribeCampaignNpcs,
-} from "@/lib/firebase/wiki";
 import { cn } from "@/lib/utils";
 import type {
   CampaignFaction,
@@ -63,6 +58,9 @@ import {
 
 interface QuillManuscriptStudioProps {
   documents: DiscoveredDocument[];
+  npcs: NpcComposite[];
+  factions: CampaignFaction[];
+  locations: CampaignLocation[];
   isStoryteller: boolean;
 }
 
@@ -117,6 +115,9 @@ function toTimestampMs(value: unknown): number {
 
 export function QuillManuscriptStudio({
   documents,
+  npcs,
+  factions,
+  locations,
   isStoryteller,
 }: QuillManuscriptStudioProps) {
   const { campaign, member } = useCampaign();
@@ -165,30 +166,7 @@ export function QuillManuscriptStudio({
   ]);
   const [saving, setSaving] = useState(false);
 
-  // Live wiki entity subscriptions (respecting Fog of War via isStoryteller)
-  const [npcs, setNpcs] = useState<NpcComposite[]>([]);
-  const [factions, setFactions] = useState<CampaignFaction[]>([]);
-  const [locations, setLocations] = useState<CampaignLocation[]>([]);
-
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // Reset local state when switching campaigns
-  useEffect(() => {
-    setSelectedDocId("");
-    setChapterSearch("");
-    setMentionPickerOpen(false);
-  }, [campaign.id]);
-
-  useEffect(() => {
-    const unsubNpcs = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
-    const unsubFactions = subscribeCampaignFactions(campaign.id, isStoryteller, setFactions);
-    const unsubLocations = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
-    return () => {
-      unsubNpcs();
-      unsubFactions();
-      unsubLocations();
-    };
-  }, [campaign.id, isStoryteller]);
 
   useEffect(() => {
     if (selectedDoc) {
@@ -402,15 +380,13 @@ export function QuillManuscriptStudio({
 
   const handleCreateBlank = () => {
     setSelectedDocId("__new__");
-    setTitleDraft("Novo Capítulo / Manuscrito");
-    setBodyDraft(
-      "# Título do Manuscrito\n\nEscreva a narrativa aqui. Cite entidades com @Nome para vinculá-las ao painel lateral.\n\n[audio: https://exemplo.com/trilha.mp3 | Trilha da Cena]\n[sfx: /audio/sino.mp3 | Badalada]\n[3d: /models/artefato.glb | Relíquia]"
-    );
+    setTitleDraft("");
+    setBodyDraft("");
     setMode("write");
   };
 
   const chapterLabel =
-    selectedDocIndex >= 0 ? `Capítulo ${toRoman(selectedDocIndex + 1)}` : "Novo Capítulo";
+    selectedDocIndex >= 0 ? `Capítulo ${toRoman(selectedDocIndex + 1)}` : "Novo capítulo";
 
   return (
     <section
@@ -513,12 +489,12 @@ export function QuillManuscriptStudio({
           onClick={handleCreateBlank}
           title="Novo capítulo"
           className={cn(
-            "btn-ghost-glass inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--vvd-radius-sm)] text-xs font-semibold",
+            "vvd-quill-new inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--vvd-radius-sm)] text-xs font-semibold",
             chaptersCollapsed ? "px-1" : "px-3"
           )}
         >
           <Plus className="h-4 w-4 shrink-0 text-[var(--vvd-accent)]" aria-hidden />
-          {!chaptersCollapsed ? <span>Novo Capítulo</span> : null}
+          {!chaptersCollapsed ? <span>Novo capítulo</span> : null}
         </button>
       </aside>
 
@@ -540,20 +516,17 @@ export function QuillManuscriptStudio({
               onChange={(e) => setSelectedDocId(e.target.value)}
               className="vvd-quill-field min-h-11 max-w-[200px] rounded-[var(--radius-control)] px-2.5 text-xs lg:hidden"
             >
-              {orderedDocuments.length === 0 ? (
-                <option value="">Sem documentos</option>
-              ) : (
-                orderedDocuments.map((d, i) => (
+              {!selectedDoc && <option value="">Novo capítulo</option>}
+              {orderedDocuments.map((d, i) => (
                   <option key={d.id} value={d.id}>
                     {toRoman(i + 1)} · {d.title}
                   </option>
-                ))
-              )}
+              ))}
             </select>
             <button
               type="button"
               onClick={handleCreateBlank}
-              className="vvd-quill-pill lg:hidden"
+              className="vvd-quill-pill inline-flex lg:hidden"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Novo
@@ -582,7 +555,7 @@ export function QuillManuscriptStudio({
           </div>
         </div>
 
-        <div className="flex-1">
+        <div className="vvd-quill-page flex-1" key={selectedDocId + mode}>
           {mode === "write" ? (
             <div className="mx-auto max-w-2xl space-y-4">
               <div className="space-y-2 pt-1 text-center">
@@ -591,6 +564,7 @@ export function QuillManuscriptStudio({
                   value={titleDraft}
                   onChange={(e) => setTitleDraft(e.target.value)}
                   placeholder="Título do manuscrito"
+                  aria-label="Título do manuscrito"
                   className="vvd-quill-title font-display text-3xl font-bold"
                 />
                 <OrnamentDivider className="mx-auto max-w-[12rem] opacity-55" />
@@ -602,7 +576,7 @@ export function QuillManuscriptStudio({
                   onClick={() => insertAtCursor("\n# ")}
                   aria-label="Inserir título"
                   title="Título"
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <Heading2 className="h-3.5 w-3.5" aria-hidden />
                 </button>
@@ -611,7 +585,7 @@ export function QuillManuscriptStudio({
                   onClick={() => wrapSelection("**", "**", "texto")}
                   aria-label="Negrito"
                   title="Negrito"
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <Bold className="h-3.5 w-3.5" aria-hidden />
                 </button>
@@ -620,7 +594,7 @@ export function QuillManuscriptStudio({
                   onClick={() => wrapSelection("*", "*", "texto")}
                   aria-label="Itálico"
                   title="Itálico"
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <Italic className="h-3.5 w-3.5" aria-hidden />
                 </button>
@@ -629,7 +603,7 @@ export function QuillManuscriptStudio({
                   onClick={() => insertAtCursor("\n> ")}
                   aria-label="Citação"
                   title="Citação"
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <Quote className="h-3.5 w-3.5" aria-hidden />
                 </button>
@@ -638,7 +612,7 @@ export function QuillManuscriptStudio({
                   onClick={() => insertAtCursor("\n\n---\n\n")}
                   aria-label="Quebra de cena"
                   title="Quebra de cena"
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <SeparatorHorizontal className="h-3.5 w-3.5" aria-hidden />
                 </button>
@@ -646,7 +620,7 @@ export function QuillManuscriptStudio({
                   type="button"
                   onClick={() => setMentionPickerOpen((prev) => !prev)}
                   aria-expanded={mentionPickerOpen}
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <AtSign className="h-3.5 w-3.5" aria-hidden />
                   Menção
@@ -656,7 +630,7 @@ export function QuillManuscriptStudio({
                   onClick={() =>
                     insertSnippet("[audio: https://exemplo.com/trilha.mp3 | Trilha Ambiente]")
                   }
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <Music className="h-3.5 w-3.5" aria-hidden />
                   Trilha
@@ -666,7 +640,7 @@ export function QuillManuscriptStudio({
                   onClick={() =>
                     insertSnippet("[sfx: /audio/efeito.mp3 | Efeito Sonoro]")
                   }
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <Volume2 className="h-3.5 w-3.5" aria-hidden />
                   SFX
@@ -676,7 +650,7 @@ export function QuillManuscriptStudio({
                   onClick={() =>
                     insertSnippet("[3d: https://cdn.exemplo.com/artefato.glb | Artefato 3D]")
                   }
-                  className="vvd-quill-pill"
+                  className="vvd-quill-pill inline-flex"
                 >
                   <Box className="h-3.5 w-3.5" aria-hidden />
                   3D
@@ -693,7 +667,7 @@ export function QuillManuscriptStudio({
                         insertAtCursor(`@${target.name} `);
                         setMentionPickerOpen(false);
                       }}
-                      className="vvd-quill-pill"
+                      className="vvd-quill-pill inline-flex"
                     >
                       <EntityTypeIcon type={target.type} />
                       <span>{target.name}</span>
@@ -707,7 +681,8 @@ export function QuillManuscriptStudio({
                 rows={16}
                 value={bodyDraft}
                 onChange={(e) => setBodyDraft(e.target.value)}
-                placeholder="Comece a escrever seu capítulo... Cite entidades com @Nome ou use [audio: ...], [sfx: ...] e [3d: ...]"
+                placeholder="Comece a escrever… Use @ para mencionar alguém."
+                aria-label="Texto do capítulo"
                 className="vvd-quill-editor rpg-prose"
               />
             </div>
@@ -765,7 +740,7 @@ export function QuillManuscriptStudio({
                         <button
                           type="button"
                           onClick={() => void ambientEngine.playSfx(block.url)}
-                          className="vvd-quill-pill"
+                          className="vvd-quill-pill inline-flex"
                         >
                           <Volume2 className="h-3 w-3" aria-hidden />
                           Disparar
@@ -817,7 +792,7 @@ export function QuillManuscriptStudio({
             aria-pressed={paperMode === "paper"}
             className="vvd-quill-dock-btn"
           >
-            {paperMode === "paper" ? "Folha Clara" : "Folha Noturna"}
+            {paperMode === "paper" ? "Papel" : "Noite"}
           </button>
           {mode === "write" ? (
             <button
@@ -865,7 +840,7 @@ export function QuillManuscriptStudio({
           <div
             role="tablist"
             aria-label="Abas do inspetor"
-            className="grid grid-cols-3 gap-1 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] p-1"
+            className="vvd-quill-tools"
           >
             {(
               [
@@ -883,12 +858,7 @@ export function QuillManuscriptStudio({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setInspectorTab(tab.id)}
-                  className={cn(
-                    "inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--vvd-radius-sm)] px-1.5 text-[11px] font-semibold transition-colors",
-                    selected
-                      ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  )}
+                  className="vvd-quill-tool"
                 >
                   <Icon className="h-3 w-3 shrink-0" aria-hidden />
                   <span className="truncate">{tab.label}</span>

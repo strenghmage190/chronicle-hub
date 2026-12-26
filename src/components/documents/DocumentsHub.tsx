@@ -17,16 +17,8 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
-import { VvdTabBar } from "@/components/shared/VvdTabBar";
-
-const QuillManuscriptStudio = dynamic(
-  () => import("./QuillManuscriptStudio").then((m) => m.QuillManuscriptStudio),
-  { ssr: false }
-);
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -49,18 +41,13 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import { cn } from "@/lib/utils";
 import type { DiscoveredDocument } from "@/lib/v5/types";
 
-export function DocumentsHub({
-  standaloneView,
-}: {
-  standaloneView?: "quill";
-} = {}) {
+export function DocumentsHub() {
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
 
   const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
   const [loading, setLoading] = useState(true);
-  const [docView, setDocView] = useState<"archive" | "quill">("archive");
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string>("all");
 
@@ -290,41 +277,8 @@ export function DocumentsHub({
     }
   };
 
-  const activeDocView = standaloneView ?? docView;
-
   return (
-    <div
-      className={cn(
-        "mx-auto px-3 sm:px-5",
-        activeDocView === "quill"
-          ? standaloneView === "quill"
-            ? "w-full max-w-none py-3"
-            : "w-full max-w-none space-y-5 py-4 pb-24"
-          : "max-w-6xl space-y-6 py-5 pb-24 sm:py-7"
-      )}
-    >
-      {standaloneView ? null : (
-        <VvdTabBar
-          ariaLabel="Modos de Documentos"
-          activeId={docView}
-          onChange={setDocView}
-          rightSlot={
-            <Link
-              href={`/c/${campaign.id}/quill`}
-              className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
-            >
-              <Feather className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-              Abrir Estúdio Quill
-            </Link>
-          }
-          tabs={[
-            { id: "archive", label: "Acervo de Documentos", icon: <FolderArchive className="h-3.5 w-3.5" /> },
-            { id: "quill", label: "Estúdio Quill", icon: <Feather className="h-3.5 w-3.5" /> },
-          ]}
-        />
-      )}
-
-      {activeDocView === "archive" ? (
+    <div className="mx-auto max-w-6xl space-y-6 px-3 py-5 pb-24 sm:px-5 sm:py-7">
         <CampaignHero
           fieldCover="documents"
           title="Documentos Descobertos"
@@ -332,6 +286,9 @@ export function DocumentsHub({
           stats={stats}
           actions={
             <>
+              <Link href={`/c/${campaign.id}/diary?view=quill`} className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs">
+                <Feather className="h-4 w-4" /> Escrever no Diário
+              </Link>
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
@@ -355,22 +312,6 @@ export function DocumentsHub({
             </>
           }
         />
-      ) : null}
-
-      {activeDocView === "quill" ? (
-        standaloneView === "quill" ? (
-          <QuillManuscriptStudio documents={documents} isStoryteller={isStoryteller} />
-        ) : (
-          <VvdStageFrame
-            title="Estúdio Editorial Quill"
-            subtitle="Escrita focada com gatilhos de trilha sonora, SFX e artefatos 3D."
-            icon={<Feather className="h-4 w-4" />}
-          >
-            <QuillManuscriptStudio documents={documents} isStoryteller={isStoryteller} />
-          </VvdStageFrame>
-        )
-      ) : (
-        <>
       {/* Filters */}
       <div className="surface-glass flex flex-col gap-3 rounded-[var(--radius-card)] p-3.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -602,8 +543,6 @@ export function DocumentsHub({
             );
           })}
         </div>
-      )}
-        </>
       )}
 
       {/* Create Document Modal with Fixed Footer */}

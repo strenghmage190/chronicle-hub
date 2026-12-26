@@ -355,9 +355,9 @@ export function QuickSearchModal({
       },
       {
         id: "nav-diary",
-        label: "Timeline & Sessões",
+        label: "Diário",
         category: "Mundo",
-        subtitle: "Registros e missões ativas",
+        subtitle: "Sessões, Quill, cronologia e missões ativas",
         icon: BookOpen,
         onSelect: () => go(`${base}/diary`),
       },

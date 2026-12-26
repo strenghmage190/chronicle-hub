@@ -27,7 +27,7 @@ const SECTION_TITLES: Record<string, string> = {
   npcs: "NPCs",
   locations: "Locais",
   relations: "Relações",
-  diary: "Timeline & Sessões",
+  diary: "Diário",
   documents: "Documentos",
   board: "Quadro Ecdise",
   map: "Mapa de Territórios",

@@ -36,11 +36,11 @@ function resolveTabLabel(campaignId: string, pathname: string): string {
     locations: "Locais",
     map: "Mapa",
     relations: "Relações",
-    diary: "Timeline & Sessões",
+    diary: "Diário",
     calendar: "Calendário",
     book: "Livro / Grimório",
     documents: "Documentos",
-    quill: "Estúdio Quill",
+    quill: "Diário · Escrita",
     board: "Quadro",
   };
   return map[section] || "Crônica";
@@ -106,7 +106,7 @@ export function WorkspaceTabsBar({
 
   useEffect(() => {
     if (creating) return;
-    const quickRoutes = [base, `${base}/quill`, `${base}/diary`, `${base}/map`];
+    const quickRoutes = [base, `${base}/diary?view=quill`, `${base}/diary`, `${base}/map`];
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       const target = e.target instanceof Element ? e.target : null;
@@ -181,8 +181,8 @@ export function WorkspaceTabsBar({
               >
                 {[
                   { href: base, label: "Painel", shortcut: "Ctrl+1" },
-                  { href: `${base}/quill`, label: "Estúdio Quill", shortcut: "Ctrl+2" },
-                  { href: `${base}/diary`, label: "Timeline & Sessões", shortcut: "Ctrl+3" },
+                  { href: `${base}/diary?view=quill`, label: "Diário · Escrita", shortcut: "Ctrl+2" },
+                  { href: `${base}/diary`, label: "Diário", shortcut: "Ctrl+3" },
                   { href: `${base}/map`, label: "Mapa", shortcut: "Ctrl+4" },
                   { href: `${base}/book`, label: "Livro / Grimório" },
                   { href: `${base}/board`, label: "Quadro" },
