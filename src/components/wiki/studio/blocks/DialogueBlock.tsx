@@ -37,18 +37,22 @@ export function DialogueBlock({ title, lines, targets }: DialogueBlockProps) {
           {lines.map((line, idx) => {
             const matchedTarget = dialogueSpeaker(line.speaker, targets);
             return (
-              <div
-                key={`${matchedTarget.image && <img src={matchedTarget.image} loading="lazy" alt="" className="size-11 shrink-0 rounded-[var(--radius-control)] object-cover" />}
-                      {matchedTarget.name}-${idx}`}
-                className="vvd-dialogue-row px-3 py-2"
-              >
+              <div key={idx} className="vvd-dialogue-row px-3 py-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   {matchedTarget ? (
                     <Link
                       href={matchedTarget.href}
                       className="inline-flex items-center min-h-11 gap-2 font-semibold text-[var(--vvd-accent)] hover:underline"
                     >
-                      {mentionDraft(line.speaker, targets).text}
+                      {matchedTarget.image && (
+                        <img
+                          src={matchedTarget.image}
+                          loading="lazy"
+                          alt=""
+                          className="size-11 shrink-0 rounded-[var(--radius-control)] object-cover"
+                        />
+                      )}
+                      {matchedTarget.name}
                     </Link>
                   ) : (
                     <span className="font-semibold text-[var(--text-primary)]">

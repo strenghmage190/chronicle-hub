@@ -1,3 +1,4 @@
+import { DialogueBlock } from "./DialogueBlock";
 import { expect, test } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -105,4 +106,15 @@ test("mostra a assinatura, o selo, a galeria e a cronologia no ponto de inserç�
   expect(html).toContain("vvd-fx-handwritten");
   expect(html).toContain("border-double");
   expect(html).toMatch(/Eva.*Porto.*Travessia/);
+});
+test("mostra retrato somente quando o falante está disponível", () => {
+  const html = renderToStaticMarkup(
+    createElement(DialogueBlock, {
+      ...parseDialogueBlock("", ["@{npc:1}: Olá", "@{npc:x}: Mais tarde"]),
+      targets: [{ ...targets[0], image: "/ana.webp" }],
+    }),
+  );
+  expect(html).toContain("/ana.webp");
+  expect(html).toContain("[indisponível]");
+  expect(html).not.toContain("npc:x");
 });
