@@ -5,7 +5,7 @@ import { WikiFields } from "./WikiAppearance";
 import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import dynamic from "next/dynamic";
 import { LoadingRows } from "@/components/layout/SectionLoading";
-import { useContext, useCallback, useEffect, useMemo, useState } from "react";
+import { useRef,useContext, useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, Lock, Plus, Terminal } from "lucide-react";
 import type { EntityGalleryImage, NpcEnemyStatblock } from "@/lib/v5/types";
 import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
@@ -48,6 +48,9 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import { publishDueWiki, saveWikiArticle, setWikiArchived, recordReveal, subscribePrivateImages } from "@/lib/firebase/wikiStudio";
 import { WikiRestrictedFields } from "./WikiRestrictedFields";
 import { EntityGallery } from "./EntityGallery";
+import { draftConflicts,resolveWikiConflict,patchDiff } from "./wikiRevision";
+import { Conflicts,WikiPresence } from "./WikiCollaboration";
+const WikiNpcBook=dynamic(()=>import("./WikiNpcBook"),{ssr:false});
 const WikiTools=dynamic(()=>import("./WikiTools").then(m=>m.WikiTools),{ssr:false});
 
 function SharedImages({campaign,kind,id,uid}:{campaign:string;kind:Kind;id:string;uid:string}){
@@ -83,7 +86,10 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const params=useSearchParams();
   const router=useRouter();
   const selected=params?.get("selected") ?? null;
-  const [editor,setEditor]=useState<{id:string; base?:Article; patch:Partial<Article>}|null>(()=>gm && selected && params?.get("edit")==="1" ? {id:selected,patch:{}} : null);
+  const [editor,setEditor]=useState<{id:string; base?:Article; awaiting?:Article; patch:Partial<Article>}|null>(()=>gm && selected && params?.get("edit")==="1" ? {id:selected,patch:{}} : null);
+  const [npcDirty,setNpcDirty]=useState(false);
+  const [generation,setGeneration]=useState(0);
+  const sectionClipboard=useRef<Partial<Article>|null>(null);
   const [busy,setBusy]=useState(false);
   const [tools,setTools]=useState(false);
   const [secretDirty,setSecretDirty]=useState(false);
@@ -125,11 +131,16 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       return next;
     });
   }, [campaign.id]);
-  const live:Article|undefined=world.articles[kind].find(x=>x.id===selected);
+  const received:Article|undefined=world.articles[kind].find(x=>x.id===selected);
   const edit=gm && !!editor && editor.id===selected;
-  const source=useMemo(()=>edit && live && editor.base ?
-    editor.patch.gallery ? editor.base : {...editor.base,gallery:live.gallery}
-    : live,[edit,editor?.base,editor?.patch.gallery,live]);
+  const live=edit && received && editor.awaiting===received ? editor.base : received;
+  const source=useMemo(()=>{
+    if(!edit||!live||!editor.base)return live;
+    // Apply remote edits immediately except for fields already being edited here.
+    const original=editor.base;
+    return {...live,...Object.fromEntries(Object.keys(editor.patch).map(k=>[k,original[k as keyof Article]]))};
+  },[edit,editor,live]);
+  const conflicts=edit&&live&&source?draftConflicts(live,source,editor.patch):[];
   useEffect(()=>{
     if(edit && !editor.base && live) setEditor(prev=>prev?.id===live.id?{...prev,base:live}:prev);
   },[edit,editor,live]);
@@ -178,16 +189,28 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       router.push(`${base}/${routes[target]}?selected=${encodeURIComponent(id)}&edit=1`);
     }
   }
-  async function save(lastSyncedPatch?:Partial<Article>) {
+  function navigateRecord(target:Kind,id:string){
+    if(target!==kind){router.push(base+"/"+routes[target]+"?selected="+encodeURIComponent(id)+"&edit=1");return}
+    const row=world.articles[target].find(a=>a.id===id)
+    if(!row)return;
+    navigate(id);setEditor({id,base:row,patch:{}})
+  }
+  async function save(lastSyncedPatch?:Partial<Article>,after?:"continue"|"create") {
     if (!a || !edit || busy || !a.name.trim()) return false;
     const revealing=kind==="npc" ? (editor.patch.visibilityState==="revealed" && source?.visibilityState!=="revealed") || (editor.patch.visibilityState==="partial" && source?.visibilityState==="hidden") : editor.patch.isVisible && !source?.isVisible;
     if(revealing && !window.confirm(a.visibilityState==="partial"?"Revelar nome, retrato, estado e relação para todos?":"Publicar este registro com os campos personalizados e a galeria para todos os jogadores?"))return false;
     setBusy(true);
     try {
-      const p=editor.patch;
+      if(conflicts.length)throw Error("Resolva as edições simultâneas antes de salvar.");
+      const p=Object.fromEntries(patchDiff(source!,editor.patch).map(k=>[k,editor.patch[k]])) as Partial<Article>;
       if (kind==="location" && p.parentLocationId && wouldCreateLocationCycle(world.locations,a.id,p.parentLocationId)) throw new Error("Este vínculo criaria um ciclo entre locais.");
-      await saveWikiArticle(campaign.id,kind,source!,p,member.uid,lastSyncedPatch??true);
-      setEditor(null);pushToast({title:"Alterações salvas",variant:"success"});return true;
+      await saveWikiArticle(campaign.id,kind,source!,p,member.uid,lastSyncedPatch??true,member.displayName);
+      if(after==="continue"){
+        setEditor({id:a.id,base:a,awaiting:received,patch:{}});setGeneration(n=>n+1)
+      }else{
+        setEditor(null);if(after==="create")setCreation({})
+      }
+      pushToast({title:"Alterações salvas",variant:"success"});return true;
     } catch(err) {error(err);return false;} finally {setBusy(false);}
   }
   async function remove() {
@@ -351,7 +374,11 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       </div>
     </header>
     {edit && a && source && status==="ready" && <div hidden={!!creation||!!forge}>
-      <WikiEditDialog key={a.id} a={a} kind={kind} world={world} source={source} patch={editor.patch} change={change} replace={patch=>setEditor({...editor,base:source,patch})} save={save} duplicate={duplicate}
+      <WikiEditDialog key={JSON.stringify([a.id,generation])}
+        npcDirty={npcDirty} sectionClipboard={sectionClipboard} navigateRecord={navigateRecord}
+        collaboration={<WikiPresence kind={kind} id={a.id}/>}
+        conflict={live && conflicts.length>0 ? <Conflicts base={source} live={live} patch={editor.patch} choose={(key,keep)=>setEditor({id:a.id,...resolveWikiConflict(source,editor.patch,live,key,keep)})}/> : null}
+        npcPanel={kind==="npc"?<WikiNpcBook a={a} world={world} change={change} onDirty={setNpcDirty}/>:null} a={a} kind={kind} world={world} source={source} patch={editor.patch} change={change} replace={patch=>setEditor({...editor,base:source,patch})} save={save} duplicate={duplicate}
         secretDirty={secretDirty} onDelete={remove} close={()=>{if(!creation&&!forge)setEditor(null)}} busy={busy} header={header} links={infobox} story={story} combat={combat} secret={secret} statusLabels={statusLabels}/>
     </div>}
     {gm && tools && !screenShareMode && <WikiTools open world={world} kind={kind} selectedId={selected} onClose={()=>setTools(false)} onSelect={id=>{setTools(false);select(id)}}/>}
