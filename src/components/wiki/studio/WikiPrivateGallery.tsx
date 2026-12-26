@@ -96,7 +96,7 @@ function PrivateGallery({
               if (dirty) setMessage("Salve a galeria antes de mover imagens.");
               else publish(image);
             }}
-            permissions={(item, i) => {
+            permissions={(item, i, batch) => {
               const selected = item.recipients ?? [];
               const unknown = selected.filter(
                 (uid) => !players.some((p) => p.uid === uid),
@@ -110,6 +110,11 @@ function PrivateGallery({
                 recipients: string[],
                 expiresAt = item.expiresAt,
               ) {
+                if (batch)
+                  return batch({
+                    recipients,
+                    expiresAt: recipients.length ? expiresAt || "" : "",
+                  });
                 edit(
                   images.map((img) =>
                     img.id === item.id
@@ -122,16 +127,18 @@ function PrivateGallery({
                   ),
                 );
               }
-              return (
-                <details key={item.id}>
-                  <summary className="min-h-11 cursor-pointer py-2">
-                    Acesso à imagem {i + 1} ·{" "}
-                    {expired
-                      ? "Prazo encerrado"
-                      : selected.length
-                        ? "Mestre e " + selected.length + " jogador(es)"
-                        : "Só Mestre"}
-                  </summary>
+              const heading = (
+                <>
+                  Acesso à imagem {i + 1} ·{" "}
+                  {expired
+                    ? "Prazo encerrado"
+                    : selected.length
+                      ? "Mestre e " + selected.length + " jogador(es)"
+                      : "Só Mestre"}
+                </>
+              );
+              const controls = (
+                <>
                   <p className="text-sm">
                     Escolha quem também verá a imagem após salvar a galeria. O
                     registro precisa estar acessível.
@@ -185,10 +192,22 @@ function PrivateGallery({
                         type="button"
                         onClick={() => update([])}
                       >
-                        Revogar acesso dos jogadores
+                        {batch
+                          ? "Limpar destinatários"
+                          : "Revogar acesso dos jogadores"}
                       </button>
                     </>
                   )}
+                </>
+              );
+              return batch ? (
+                controls
+              ) : (
+                <details key={item.id}>
+                  <summary className="min-h-11 cursor-pointer py-2">
+                    {heading}
+                  </summary>
+                  {controls}
                 </details>
               );
             }}

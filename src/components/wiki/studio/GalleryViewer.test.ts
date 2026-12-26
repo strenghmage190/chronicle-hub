@@ -44,3 +44,36 @@ test("oferece apresentação e compara com o retrato sem revelar a legenda reser
   expect(html).toContain("Comparar com retrato");
   expect(html).not.toContain("Segredo");
 });
+
+import { GalleryComparison } from "./GalleryViewer";
+import { GalleryPhoto } from "./GalleryPhoto";
+
+test("divisor começa no centro e expõe os dois textos alternativos", () => {
+  const result = renderToStaticMarkup(
+    createElement(GalleryComparison, {
+      image: { ...images[0], alt: "Vila à noite" },
+      reference: { ...images[1], alt: "Vila de dia" },
+    }),
+  );
+  expect(result).toContain('aria-label="Divisor da comparação"');
+  expect(result).toContain('value="50"');
+  expect(result).toContain('alt="Vila à noite"');
+  expect(result).toContain('alt="Vila de dia"');
+});
+
+test("miniaturas mantêm focos distintos e indicam endereço inválido", () => {
+  const render = (url: string) =>
+    renderToStaticMarkup(
+      createElement(GalleryPhoto, {
+        image: {
+          ...images[0],
+          url,
+          desktop: { x: 0, y: 15, zoom: 120 },
+          mobile: { x: 97, y: 0, zoom: 100 },
+        },
+      }),
+    );
+  expect(render("/images/a.webp")).toContain("--small-focus:97% 0%");
+  expect(render("/images/a.webp")).toContain("--large-focus:0% 15%");
+  expect(render("inválido")).toContain("Imagem indisponível");
+});

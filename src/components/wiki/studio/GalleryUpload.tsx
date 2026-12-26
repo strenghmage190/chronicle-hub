@@ -158,6 +158,15 @@ export function GalleryUpload({
           : "Envio indisponível. Use o endereço da imagem."}
       </button>
       <p role="status">{message}</p>
+      {jobs.length > 0 && (
+        <p>
+          Estimativa de envio ·{" "}
+          {Math.ceil(
+            jobs.reduce((total, job) => total + job.file.size, 0) / 1024,
+          )}{" "}
+          KB
+        </p>
+      )}
       {jobs.map((job, index) => {
         const { file, status, progress } = job;
         const active = status === "Enviando" || status === "Na fila";
@@ -271,6 +280,7 @@ export function GalleryUpload({
                     id: safeUuid("img"),
                     url,
                     caption: "",
+                    bytes: jobs.find((job) => job.url === url)!.file.size,
                   })),
                 ]);
                 setJobs(jobs.filter((j) => !j.url));

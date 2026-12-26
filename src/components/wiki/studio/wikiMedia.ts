@@ -1,3 +1,4 @@
+import { wikiSearchKey } from "@/lib/wiki/mentions";
 import type { EntityGalleryImage } from "@/lib/v5/types";
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import type { WikiStyle } from "@/lib/wiki/wikiStyle";
@@ -136,6 +137,13 @@ export function cropBounds(
   };
 }
 
+// Legacy references also include static images at the site root.
+export function gallerySrc(url?: string | null) {
+  return url && /^\/[\w.-]+\.(?:webp|avif|png|jpe?g|gif)$/i.test(url)
+    ? url
+    : sanitizeImageUrl(url);
+}
+
 export function npcPortrait(article: Article) {
   if (!article.status) return;
   return article.gallery?.find(
@@ -144,16 +152,14 @@ export function npcPortrait(article: Article) {
       i.recipients === undefined &&
       i.expiresAt === undefined &&
       !i.privateCaption &&
-      !!sanitizeImageUrl(i.url),
+      !!gallerySrc(i.url),
   );
 }
 
 export function galleryMatches(image: EntityGalleryImage, query: string) {
-  const normalize = (text: string) =>
-    text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
-  return normalize(
+  return wikiSearchKey(
     [image.caption, image.album, image.category, image.alt].join(" "),
-  ).includes(normalize(query));
+  ).includes(wikiSearchKey(query.trim()));
 }
 
 export function patchGallery(
@@ -162,7 +168,12 @@ export function patchGallery(
   patch: Partial<EntityGalleryImage>,
 ) {
   return images.map((image) => {
-    if (ids.includes(image.id)) return { ...image, ...patch };
+    if (ids.includes(image.id)) {
+      const updated = { ...image, ...patch };
+      for (const key of Object.keys(patch) as (keyof EntityGalleryImage)[])
+        if (updated[key] === undefined) delete updated[key];
+      return updated;
+    }
     if (patch.portraitFor && image.portraitFor === patch.portraitFor) {
       const copy = { ...image };
       delete copy.portraitFor;

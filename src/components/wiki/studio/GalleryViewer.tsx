@@ -12,6 +12,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import type { EntityGalleryImage } from "@/lib/v5/types";
+import { GalleryPhoto } from "./GalleryPhoto";
+import { gallerySrc } from "./wikiMedia";
 import { stepOption } from "./wikiEditor";
 
 const control =
@@ -26,6 +28,7 @@ function ImageStage({
   navigate?: (d: 1 | -1) => void;
   zoom: number;
 }) {
+  const [failed, setFailed] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLImageElement>(null);
   const gesture = useRef<{
@@ -91,16 +94,97 @@ function ImageStage({
         picture.current?.style.removeProperty("transform");
       }}
     >
-      <img
-        ref={picture}
-        src={image.url}
-        alt={image.caption || "Referência visual"}
-        draggable={false}
-        className="max-w-none object-contain"
-        style={{
-          height: 100 * zoom + "%",
-          width: 100 * zoom + "%",
+      {failed || !gallerySrc(image.url) ? (
+        <p role="status" className="p-3">
+          Imagem indisponível
+        </p>
+      ) : (
+        <img
+          ref={picture}
+          onError={() => setFailed(true)}
+          src={image.url}
+          alt={image.alt || image.caption || "Referência visual"}
+          draggable={false}
+          className="max-w-none object-contain"
+          style={{
+            height: 100 * zoom + "%",
+            width: 100 * zoom + "%",
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export function GalleryComparison({
+  image,
+  reference,
+}: {
+  image: EntityGalleryImage;
+  reference: EntityGalleryImage;
+}) {
+  const [split, setSplit] = useState(50);
+  function position(target: HTMLDivElement, x: number) {
+    const { left, width } = target.getBoundingClientRect();
+    return Math.min(100, Math.max(0, Math.round(((x - left) * 100) / width)));
+  }
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="min-h-0 flex-1 flex flex-col">
+      <div className="flex gap-2 justify-between text-xs">
+        <span className="truncate">
+          {reference.caption || reference.alt || "Referência"}
+        </span>
+        <span className="truncate">
+          {image.caption || image.alt || "Imagem atual"}
+        </span>
+      </div>
+      <div
+        className="relative flex-1 min-h-28 overflow-hidden bg-black/50 touch-pan-y cursor-ew-resize"
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setSplit(position(e.currentTarget, e.clientX));
         }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId))
+            setSplit(position(e.currentTarget, e.clientX));
+        }}
+      >
+        {failed ? (
+          <p role="status">Imagem indisponível</p>
+        ) : (
+          <>
+            {[image, reference].map((item, index) => (
+              <img
+                key={item.url}
+                className="absolute inset-0 size-full object-contain bg-[var(--bg-base)]"
+                draggable={false}
+                src={item.url}
+                alt={item.alt || item.caption}
+                onError={() => setFailed(true)}
+                style={
+                  index
+                    ? { clipPath: "inset(0 " + (100 - split) + "% 0 0)" }
+                    : undefined
+                }
+              />
+            ))}
+            <div
+              className="absolute inset-y-0 w-0.5 bg-white ring-1 ring-black/70"
+              style={{ left: split + "%" }}
+            />
+          </>
+        )}
+      </div>
+      <input
+        type="range"
+        aria-label="Divisor da comparação"
+        className="w-full min-h-11 accent-[var(--accent)]"
+        min={0}
+        max={100}
+        value={split}
+        onChange={(e) => setSplit(e.target.valueAsNumber)}
       />
     </div>
   );
@@ -136,7 +220,24 @@ export function GalleryViewer({
   const [notice, setNotice] = useState("");
   const [compare, setCompare] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const canCompare = portraitUrl && portraitUrl !== current?.url;
+  const portrait = gallerySrc(portraitUrl);
+  const usePortrait = portrait && portrait !== current?.url;
+  const [referenceUrl, setReferenceUrl] = useState("");
+  const choices = images.filter(
+    (item) =>
+      item.url !== current?.url &&
+      !!gallerySrc(item.url) &&
+      item.url !== portrait,
+  );
+  if (portrait && usePortrait)
+    choices.unshift({
+      id: "portrait",
+      url: portrait,
+      caption: "Retrato atual",
+    });
+  const reference =
+    choices.find((item) => item.url === referenceUrl) ?? choices[0];
+  const canCompare = !!reference && !!gallerySrc(current?.url);
   const nextId =
     images.length > 1 && current
       ? images[(index + 1) % images.length].id
@@ -195,6 +296,11 @@ export function GalleryViewer({
       ref={container}
       onKeyDown={(e) => {
         if (
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLSelectElement
+        )
+          return;
+        if (
           zoom > 1 &&
           e.target instanceof HTMLElement &&
           e.target.getAttribute("role") === "region"
@@ -215,25 +321,36 @@ export function GalleryViewer({
         frameClassName={full ? "max-h-dvh h-dvh" : "h-[90dvh]"}
         bodyClassName="flex flex-col px-2 py-2 sm:px-3"
       >
-        <div className="flex min-h-48 flex-1 flex-col">
-          {compare && canCompare ? (
-            <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
-              {[portraitUrl, current.url].map((src, i) => (
-                <figure key={src} className="flex flex-col min-h-0 min-w-0">
-                  <figcaption className="text-center text-sm">
-                    {i ? "Novo retrato" : "Retrato atual"}
-                  </figcaption>
-                  <img
-                    src={src!}
-                    alt={i ? current.caption : "Retrato atual"}
-                    className="min-h-0 flex-1 object-contain"
-                  />
-                </figure>
+        <div
+          className={
+            compare && canCompare
+              ? "flex min-h-80 flex-1 flex-col"
+              : "flex min-h-48 flex-1 flex-col"
+          }
+        >
+          {compare && canCompare && choices.length > 1 && (
+            <select
+              aria-label="Referência para comparação"
+              className="input-dark min-h-11 w-full"
+              value={reference.url}
+              onChange={(e) => setReferenceUrl(e.target.value)}
+            >
+              {choices.map((choice, i) => (
+                <option key={i} value={choice.url}>
+                  {choice.caption || choice.alt || "Imagem " + (i + 1)}
+                </option>
               ))}
-            </div>
+            </select>
+          )}
+          {compare && canCompare ? (
+            <GalleryComparison
+              key={JSON.stringify([current.url, reference.url])}
+              image={current}
+              reference={reference}
+            />
           ) : (
             <ImageStage
-              key={id}
+              key={current.url}
               image={current}
               zoom={zoom}
               navigate={images.length > 1 ? navigate : undefined}
@@ -319,18 +436,13 @@ export function GalleryViewer({
               <button
                 key={image.id}
                 type="button"
-                className="relative h-12 w-16 shrink-0 border-2 border-transparent aria-pressed:border-[var(--text-primary)]"
+                className="relative h-12 w-16 overflow-hidden shrink-0 border-2 border-transparent aria-pressed:border-[var(--text-primary)]"
                 ref={id === image.id ? selectedThumb : null}
                 aria-pressed={id === image.id}
                 aria-label={`Imagem ${i + 1} · ${image.caption}`}
                 onClick={() => show(image.id)}
               >
-                <img
-                  className="size-full object-cover"
-                  alt=""
-                  src={image.url}
-                  loading="lazy"
-                />
+                <GalleryPhoto key={image.url} image={image} />
               </button>
             ))}
           </div>
@@ -360,10 +472,15 @@ export function GalleryViewer({
               onClick={() => {
                 setZoom(1);
                 setPlaying(false);
+                setReferenceUrl("");
                 setCompare(!compare);
               }}
             >
-              {compare ? "Encerrar comparação" : "Comparar com retrato"}
+              {compare
+                ? "Encerrar comparação"
+                : usePortrait
+                  ? "Comparar com retrato"
+                  : "Comparar imagens"}
             </button>
           )}
           {onSetCover && (

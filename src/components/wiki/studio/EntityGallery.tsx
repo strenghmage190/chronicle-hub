@@ -12,7 +12,14 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { orderAlbums } from "./wikiMedia";
+import { GalleryBatch, type BatchAccess } from "./GalleryBatch";
+import { GalleryPhoto, GalleryDetails } from "./GalleryPhoto";
+import {
+  galleryMatches,
+  galleryUsage,
+  patchGallery,
+  orderAlbums,
+} from "./wikiMedia";
 import { moveImage } from "./wikiEditor";
 import { CampaignImages } from "./CampaignImages";
 import { GalleryUpload } from "./GalleryUpload";
@@ -25,7 +32,12 @@ interface EntityGalleryProps {
   images: EntityGalleryImage[];
   portraitUrl?: string | null;
   editMode: boolean;
-  permissions?: (image: EntityGalleryImage, index: number) => ReactNode;
+  npc?: boolean;
+  permissions?: (
+    image: EntityGalleryImage,
+    index: number,
+    batch?: Parameters<BatchAccess>[1],
+  ) => ReactNode;
   onChange?: (next: EntityGalleryImage[]) => void;
   onRestrict?: (img: EntityGalleryImage) => void;
   onPublish?: (img: EntityGalleryImage) => void;
@@ -38,6 +50,7 @@ export function EntityGallery({
   images,
   portraitUrl,
   editMode,
+  npc,
   permissions,
   onChange,
   onRestrict,
@@ -52,6 +65,7 @@ export function EntityGallery({
     index: number;
   } | null>(null);
   const grid = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; y: number; card: HTMLElement } | null>(null);
   function cancelDrag() {
     if (!drag.current) return;
@@ -60,10 +74,14 @@ export function EntityGallery({
     card.style.zIndex = "";
     card.style.pointerEvents = "";
     drag.current = null;
+    setDragging(false);
   }
   const [draftUrl, setDraftUrl] = useState<string | null>(null);
   const [draftCaption, setDraftCaption] = useState("");
 
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const usage = galleryUsage(images);
   const albumList = useId();
   const [album, setAlbum] = useState("");
   const albums = [
@@ -76,10 +94,20 @@ export function EntityGallery({
   const favorites = !editMode && stars && images.some((i) => i.favorite);
   const visible = images.filter(
     (i) =>
-      (!filter || i.album?.trim() === filter) && (!favorites || i.favorite),
+      galleryMatches(i, query) &&
+      (!filter || i.album?.trim() === filter) &&
+      (!favorites || i.favorite),
   );
+  const cards = visible.map((img) => ({ img, index: images.indexOf(img) }));
+  const chosen = visible
+    .filter((i) => selected.includes(i.id))
+    .map((i) => i.id);
+  function batch(changes: Partial<EntityGalleryImage>) {
+    onChange?.(patchGallery(images, chosen, changes));
+    setSelected([]);
+  }
   function patch(id: string, changes: Partial<EntityGalleryImage>) {
-    onChange?.(images.map((i) => (i.id === id ? { ...i, ...changes } : i)));
+    onChange?.(patchGallery(images, [id], changes));
   }
   const duplicate = images.some((i) => i.url === draftUrl);
 
@@ -98,7 +126,10 @@ export function EntityGallery({
   };
 
   return (
-    <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/40 p-4">
+    <div
+      ref={grid}
+      className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/40 p-4"
+    >
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
           {onPublish ? "Galeria do Mestre" : "Galeria de referências"} (
@@ -106,6 +137,81 @@ export function EntityGallery({
         </h3>
       </div>
 
+      {images.length > 0 && (
+        <>
+          <input
+            type="search"
+            className="input-dark w-full min-h-11"
+            aria-label="Pesquisar por legenda, álbum ou categoria"
+            placeholder="Legenda, álbum ou categoria"
+            value={query}
+            onChange={(e) => {
+              setSelected([]);
+              setQuery(e.target.value);
+            }}
+          />
+          {editMode && onChange && (
+            <>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Armazenamento estimado ·{" "}
+                {usage.bytes
+                  ? Math.ceil(usage.bytes / 1024) + " KB"
+                  : "tamanho desconhecido"}
+                {usage.unknown > 0 &&
+                  usage.bytes > 0 &&
+                  " · " + usage.unknown + " sem medição"}
+              </p>
+              <div
+                className={
+                  dragging
+                    ? "sticky top-0 z-[var(--z-sticky)] flex items-center gap-2 bg-[var(--bg-surface)] text-sm chronicle-scroll overflow-x-auto py-1 [&>*]:shrink-0"
+                    : "flex flex-wrap gap-2 items-center text-sm"
+                }
+              >
+                <button
+                  type="button"
+                  className="world-shortcut min-h-11"
+                  disabled={!visible.length}
+                  onClick={() => setSelected(visible.map((i) => i.id))}
+                >
+                  Selecionar visíveis
+                </button>
+                {albums.length > 0 && (
+                  <>
+                    <span>Arraste para</span>
+                    {[...albums, ""].map((name) => (
+                      <button
+                        type="button"
+                        key={name}
+                        data-album={name}
+                        className="min-h-11 max-w-full border border-dashed border-[var(--border)] px-2 [overflow-wrap:anywhere]"
+                        disabled={!chosen.length && !dragging}
+                        onClick={() => batch({ album: name })}
+                      >
+                        {name || "Sem álbum"}
+                      </button>
+                    ))}
+                  </>
+                )}
+              </div>
+              {chosen.length > 0 && (
+                <GalleryBatch
+                  key={JSON.stringify(chosen)}
+                  count={chosen.length}
+                  list={albumList}
+                  clear={() => setSelected([])}
+                  apply={batch}
+                  access={
+                    permissions
+                      ? (draft, update) => permissions(draft, -1, update)
+                      : undefined
+                  }
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
       {editMode &&
         removed &&
         onChange &&
@@ -195,31 +301,45 @@ export function EntityGallery({
           ))}
         </details>
       )}
-      {favorites && !visible.length && <p>Não há favoritas neste álbum.</p>}
+      {images.length > 0 && !visible.length && (
+        <p role="status">Nenhuma imagem corresponde aos filtros.</p>
+      )}
       {images.length > 0 && (
-        <div
-          ref={grid}
-          className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,195px),1fr))]"
-        >
-          {visible.map((img, index) => (
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,195px),1fr))]">
+          {cards.map(({ img, index }) => (
             <div
               key={img.id}
               data-gallery-item={index}
               className="relative min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]"
             >
               <button
-                className="block w-full cursor-zoom-in focus-visible:outline-offset-[-3px]"
+                className="block w-full aspect-video overflow-hidden cursor-zoom-in focus-visible:outline-offset-[-3px]"
                 type="button"
                 onClick={() => setLightbox(img.id)}
-                aria-label={`Ampliar imagem ${index + 1} · ${img.caption}`}
+                aria-label={`Ampliar imagem ${index + 1} · ${img.alt || img.caption}`}
               >
-                <img
-                  loading="lazy"
-                  className="aspect-video w-full object-cover"
-                  alt={img.caption}
-                  src={img.url}
-                />
+                <GalleryPhoto key={img.url} image={img} />
               </button>
+              {editMode && onChange && (
+                <label className="absolute right-1 top-1 size-11 grid place-items-center bg-black/75 rounded-[var(--radius-control)]">
+                  <input
+                    type="checkbox"
+                    className="size-5"
+                    aria-label={"Selecionar imagem " + (index + 1)}
+                    checked={chosen.includes(img.id)}
+                    onChange={(e) =>
+                      setSelected(
+                        e.target.checked
+                          ? [...chosen, img.id]
+                          : chosen.filter((id) => id !== img.id),
+                      )
+                    }
+                  />
+                </label>
+              )}
+              {editMode && usage.duplicates.has(img.url) && (
+                <p className="px-2 text-sm">Imagem repetida</p>
+              )}
               {editMode && onChange ? (
                 <button
                   type="button"
@@ -296,6 +416,7 @@ export function EntityGallery({
                     list={albumList}
                     maxLength={60}
                     placeholder="Álbum opcional"
+                    data-album={img.album?.trim() || ""}
                     value={img.album ?? ""}
                     onChange={(e) =>
                       onChange(
@@ -304,6 +425,11 @@ export function EntityGallery({
                         ),
                       )
                     }
+                  />
+                  <GalleryDetails
+                    image={img}
+                    patch={(changes) => patch(img.id, changes)}
+                    npc={npc}
                   />
                   <div className="flex items-center justify-between">
                     {images.length > 1 && (
@@ -321,7 +447,7 @@ export function EntityGallery({
                         </button>
                         <span
                           className="grid size-11 touch-none cursor-grab place-items-center active:cursor-grabbing"
-                          title="Arraste para reordenar"
+                          title="Arraste para reordenar ou mover de álbum"
                           aria-hidden
                           onPointerDown={(e) => {
                             if (!e.isPrimary || e.button !== 0) return;
@@ -330,7 +456,12 @@ export function EntityGallery({
                             );
                             if (!card) return;
                             e.currentTarget.setPointerCapture(e.pointerId);
-                            drag.current = { card, x: e.clientX, y: e.clientY };
+                            drag.current = {
+                              card,
+                              x: e.clientX,
+                              y: e.clientY,
+                            };
+                            setDragging(true);
                             card.style.zIndex = "1";
                             card.style.pointerEvents = "none";
                           }}
@@ -352,16 +483,28 @@ export function EntityGallery({
                               return;
                             const target = document
                               .elementFromPoint(e.clientX, e.clientY)
-                              ?.closest<HTMLElement>("[data-gallery-item]");
-                            cancelDrag();
-                            if (target && grid.current?.contains(target))
-                              onChange(
-                                moveImage(
-                                  images,
-                                  index,
-                                  Number(target.dataset.galleryItem),
-                                ),
+                              ?.closest<HTMLElement>(
+                                "[data-gallery-item],[data-album]",
                               );
+                            cancelDrag();
+                            if (!target || !grid.current?.contains(target))
+                              return;
+                            if (target.dataset.album !== undefined) {
+                              if (chosen.includes(img.id))
+                                batch({ album: target.dataset.album });
+                              else
+                                patch(img.id, {
+                                  album: target.dataset.album,
+                                });
+                              return;
+                            }
+                            onChange(
+                              moveImage(
+                                images,
+                                index,
+                                Number(target.dataset.galleryItem),
+                              ),
+                            );
                           }}
                         >
                           <GripVertical size={18} />
@@ -394,9 +537,9 @@ export function EntityGallery({
                 </div>
               ) : (
                 <>
-                  {img.album && (
+                  {(img.album || img.category) && (
                     <p className="px-3 pt-2 text-xs [overflow-wrap:anywhere]">
-                      {img.album}
+                      {[img.album, img.category].filter(Boolean).join(" · ")}
                     </p>
                   )}
                   {img.caption && (
