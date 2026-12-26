@@ -39,6 +39,7 @@ export function WorldNarrative({
   kind,
   edit,
   preview = false,
+  separateGallery = false,
   gm,
   change,
   targets,
@@ -56,6 +57,7 @@ export function WorldNarrative({
   kind: Kind;
   edit: boolean;
   preview?: boolean;
+  separateGallery?: boolean;
   gm: boolean;
   change: (p: Partial<Article>) => void;
   targets: WikiMentionTarget[];
@@ -326,7 +328,7 @@ export function WorldNarrative({
           edit={edit}
         />
       )}
-      {!preview && edit && (
+      {!preview && !separateGallery && (edit || !!article.gallery?.length) && (
         <div tabIndex={-1} ref={gallery}>
           <EntityGallery
             key={article.id}
