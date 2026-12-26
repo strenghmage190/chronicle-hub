@@ -55,7 +55,7 @@ export function WikiAppearance({
     update({ order: next });
   }
   return (
-    <div className="grid min-w-0 gap-5 @container/appearance">
+    <div className="grid grid-cols-1 min-w-0 gap-5 @container/appearance">
       <div className="grid min-w-0 gap-5 @min-[42rem]/appearance:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <div className="grid grid-cols-2 gap-3">
