@@ -78,7 +78,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const [busy,setBusy]=useState(false);
   const [generating,setGenerating]=useState(false);
   const [forge,setForge]=useState<ForgeSeed | true | null>(null);
-  const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate; source?:Article; clearDraft?:()=>void}|null>(null);
+  const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate; source?:Article; clearDraft?:()=>void; returnTo?:HTMLElement}|null>(null);
   const [screenShareMode, setScreenShareMode] = useState(false);
   const [shareReady, setShareReady] = useState(false);
   const [wikiSkin, setWikiSkin] = useState<"studio" | "terminal">("studio");
@@ -232,7 +232,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const story=(open?:()=>void,restrict?:(img:EntityGalleryImage)=>void)=>a && <WorldNarrative onRestrict={restrict} onOpenSecret={open} sectionOrder={style.order} hideEmpty={style.hideEmpty} createNpc={gm && !screenShareMode ? name=>quickCreate("npc",name) : undefined} key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={screenShareMode ? world.targets.filter(t=>t.published) : world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>;
   const combat=a && kind==="npc" && gm && !screenShareMode && <NpcEnemyStatblockPanel key={a.id} campaign={campaign.id} npc={a.id} name={a.name} system={system} legacy={!!(a.quickStats || a.systemProfile?.["VD ou NEX"])}/>;
   const secret=a && gm && !screenShareMode && <SecretNotesPanel campaignId={campaign.id} entityType={kind} entityId={a.id} entityTitle={a.name}/>;
-  const duplicate=()=>{if(a&&!busy&&(!dirty||window.confirm("Duplicar com as alterações atuais? Ao criar a cópia, as alterações no original serão descartadas.")))setCreation({source:a})};
+  const duplicate=()=>{if(a&&!busy&&(!dirty||window.confirm("Duplicar com as alterações atuais? Ao criar a cópia, as alterações no original serão descartadas.")))setCreation({source:a,returnTo:document.activeElement instanceof HTMLElement?document.activeElement:undefined})};
   const detail = status !== "ready" ?
     <div className="grid min-h-56 place-items-center text-[var(--text-muted)]">
       <Icon aria-hidden size={32}/>
@@ -352,7 +352,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     {gm && generating && <NpcDraftDialog close={()=>setGenerating(false)} saved={id=>{setGenerating(false);navigate(id)}}/>}
     {gm && forge && <EnemyForgeWizard seed={forge===true?undefined:forge} campaign={campaign.id} system={system} onClose={()=>setForge(null)} onSaved={id=>{creation?.clearDraft?.();setCreation(null);setForge(null);if(kind==="npc"){navigate(id);}else router.push(base+"/npcs?selected="+id);}}/>}
     {gm && creation && <WorldCreateModal campaignId={campaign.id} userId={member.uid} suspended={!!forge} source={creation.source} initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}
-      world={world} onForge={(seed,clearDraft)=>{setCreation(prev=>prev && {...prev,clearDraft});setForge(seed);}} onClose={()=>setCreation(null)} onCreate={create}/>}
+      world={world} onForge={(seed,clearDraft)=>{setCreation(prev=>prev && {...prev,clearDraft});setForge(seed);}} onClose={()=>{setCreation(null);requestAnimationFrame(()=>creation.returnTo?.focus({preventScroll:true}));}} onCreate={create}/>}
     {wikiSkin === "terminal" ? (
       <VvdStageFrame
         title="Terminal da Crônica"

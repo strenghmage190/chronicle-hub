@@ -448,6 +448,8 @@ function CreateForm({
           if (e.key === "Escape") e.preventDefault();
           return;
         }
+        // A cópia fica sobre a edição. Só o diálogo nativo deve tratar Tab e Escape.
+        if (e.key === "Escape" || e.key === "Tab") e.stopPropagation();
         if (!(e.ctrlKey || e.metaKey) || busy) return;
         if (e.key.toLowerCase() === "s") {
           e.preventDefault();
