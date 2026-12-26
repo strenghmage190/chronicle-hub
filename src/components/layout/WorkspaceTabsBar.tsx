@@ -21,6 +21,12 @@ interface WorkspaceTabsBarProps {
   onToggleSplit: () => void;
 }
 
+export function workspacePath(base: string, href: string) {
+  if (href === base + "/book") return base + "/quill";
+  if (href === base + "/factions" || href === base + "/locations") return base + "/npcs";
+  return href;
+}
+
 function resolveTabLabel(campaignId: string, pathname: string): string {
   const base = `/c/${campaignId}`;
   if (pathname === base) return "Painel";
@@ -31,9 +37,7 @@ function resolveTabLabel(campaignId: string, pathname: string): string {
     characters: rest[1] === "new" ? "Nova Ficha" : rest[1] ? "Ficha" : "Fichas",
     group: "Grupo",
     compendium: "Compêndio",
-    npcs: "NPCs",
-    factions: "Facções",
-    locations: "Locais",
+    npcs: "Wiki",
     map: "Mapa",
     relations: "Relações",
     diary: "Diário",
@@ -68,7 +72,7 @@ export function WorkspaceTabsBar({
         const allowed = saved.map(tab => tab?.href).filter((href): href is string =>
           typeof href === "string" && (href === base || href.startsWith(base + "/")) &&
           !href.includes("..") && !href.includes("\\") && (isStoryteller || !href.startsWith(base + "/session")));
-        const routes = allowed.map(href => href === base + "/book" ? base + "/quill" : href);
+        const routes = allowed.map(href => workspacePath(base, href));
         setTabs([...new Set(routes)].slice(-6));
       }
     } catch { /* Storage is optional. */ }
@@ -186,7 +190,7 @@ export function WorkspaceTabsBar({
                   { href: `${base}/map`, label: "Mapa", shortcut: "Ctrl+4" },
                   { href: `${base}/board`, label: "Quadro" },
                   { href: `${base}/documents`, label: "Documentos" },
-                  { href: `${base}/npcs`, label: "NPCs" },
+                  { href: `${base}/npcs`, label: "Wiki" },
                   { href: `${base}/relations`, label: "Relações" },
                 ].map((item) => (
                   <Link

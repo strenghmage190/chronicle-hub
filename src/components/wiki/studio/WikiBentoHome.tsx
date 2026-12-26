@@ -1,270 +1,177 @@
 "use client";
 
-import { Building2, ChevronLeft, ChevronRight, MapPin, Plus, Terminal, Users } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Map as MapIcon, Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { mentionSearch, type WikiMentionTarget } from "@/lib/wiki/mentions";
+import { names, routes, type Kind, type useWorldData } from "./worldData";
 import type { WorldTemplate } from "./worldTemplates";
-import type { Kind, WorldData } from "./worldData";
 
 interface WikiBentoHomeProps {
-  campaignId: string;
-  activeKind: Kind;
-  world: WorldData;
-  gm: boolean;
-  revealedCount: number;
-  totalCount: number;
+  base: string;
+  title: string;
+  banner?: string | null;
+  factionLabel: string;
+  world: ReturnType<typeof useWorldData>;
+  shared: boolean;
+  index: ReactNode;
+  category: Kind | null;
+  actions: ReactNode;
   shortcuts: WorldTemplate[];
-  onSelectArticle: (id: string) => void;
   onCreateFromTemplate: (template: WorldTemplate) => void;
-  onOpenTerminal: () => void;
+}
+
+function Artwork({ item }: { item: WikiMentionTarget }) {
+  return item.image ? (
+    <img src={item.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+  ) : (
+    <span aria-hidden className="wiki-monogram font-display">{item.name.slice(0, 1)}</span>
+  );
 }
 
 export function WikiBentoHome({
-  campaignId,
-  activeKind,
-  world,
-  gm,
-  revealedCount,
-  totalCount,
-  shortcuts,
-  onSelectArticle,
-  onCreateFromTemplate,
-  onOpenTerminal,
+  base, title, banner, factionLabel, world, shared, index, category, actions, shortcuts, onCreateFromTemplate,
 }: WikiBentoHomeProps) {
-  const base = `/c/${campaignId}`;
-
-  const pillars = [
-    {
-      kind: "npc" as const,
-      label: "NPCs",
-      count: world.npcs.length,
-      href: `${base}/npcs`,
-      Icon: Users,
-      desc: "Personagens, vínculos e motivações.",
-    },
-    {
-      kind: "faction" as const,
-      label: "Facções & Seitas",
-      count: world.factions.length,
-      href: `${base}/factions`,
-      Icon: Building2,
-      desc: "Grupos, alianças e zonas de influência.",
-    },
-    {
-      kind: "location" as const,
-      label: "Locais",
-      count: world.locations.length,
-      href: `${base}/locations`,
-      Icon: MapPin,
-      desc: "Territórios, refúgios e mapas ligados.",
-    },
-  ];
-
-  const featured =
-    activeKind === "npc"
-      ? world.npcs.slice(0, 6).map((n) => ({
-          id: n.id,
-          name: n.name,
-          subtitle: n.details?.roleTitle || n.details?.affiliation || "NPC",
-          imageUrl: n.avatarUrl,
-        }))
-      : activeKind === "faction"
-        ? world.factions.slice(0, 6).map((f) => ({
-            id: f.id,
-            name: f.name,
-            subtitle: f.leaderName || "Facção",
-            imageUrl: f.coverUrl || f.crestUrl,
-          }))
-        : world.locations.slice(0, 6).map((l) => ({
-            id: l.id,
-            name: l.name,
-            subtitle: l.district || "Local",
-            imageUrl: l.coverUrl || l.imageUrl,
-          }));
-
-  const [spotlightIndex, setSpotlightIndex] = useState(0);
-
-  useEffect(() => {
-    setSpotlightIndex(0);
-  }, [activeKind, featured.length]);
-
-  const safeSpotlightIndex = featured.length > 0 ? spotlightIndex % featured.length : 0;
-  const spotlightItem = featured[safeSpotlightIndex] ?? null;
+  const [query, setQuery] = useState("");
+  const [slide, setSlide] = useState(0);
+  const [limit, setLimit] = useState(18);
+  const groups = [
+    { kind: "npc", label: "NPCs" },
+    { kind: "faction", label: factionLabel },
+    { kind: "location", label: "Locais" },
+  ] as const;
+  const covers = useMemo(() => ({
+    npc: new Map(world.npcs.map(n => [n.id, n.details?.coverUrl])),
+    faction: new Map(world.factions.map(f => [f.id, f.coverUrl])),
+    location: new Map(world.locations.map(l => [l.id, l.coverUrl])),
+  }), [world.npcs, world.factions, world.locations]);
+  const targets = world.targets.filter(entry =>
+    (!shared || entry.published) && (!category || entry.type === category)
+  );
+  const matches = query.trim() ? mentionSearch(targets, query.trim()) : targets;
+  const lists = groups.map(({ kind }) => matches.filter(item => item.type === kind));
+  const cards: WikiMentionTarget[] = [];
+  // Intercale as categorias para que muitos NPCs não escondam os locais.
+  const rows = Math.max(...lists.map(list => list.length));
+  for (let row = 0; row < rows && cards.length < limit; row++) {
+    for (const list of lists) {
+      const entry = list[row];
+      if (entry && cards.length < limit) {
+        cards.push({ ...entry, image: covers[entry.type].get(entry.id) || entry.image });
+      }
+    }
+  }
+  const featured = cards.slice(0, 6);
+  const current = slide % (featured.length || 1);
+  const item = featured[current];
+  const pending = Object.values(world.status).includes("loading");
+  const failed = Object.values(world.status).includes("error");
 
   return (
-    <div className="space-y-5">
-      {/* Hero Summary */}
-      <section className="vvd-bento-card flex flex-wrap items-center justify-between gap-4 p-5">
-        <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--vvd-accent)]">
-            Atlas da Campanha
-          </p>
-          <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-            {totalCount > 0 ? "Explore o acervo do mundo" : "O acervo ainda está vazio"}
-          </h2>
-          <p className="text-sm text-[var(--text-secondary)]">
-            {revealedCount} revelados · {Math.max(0, totalCount - revealedCount)} na Névoa de Guerra
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenTerminal}
-          className="btn-ghost-glass inline-flex min-h-[44px] items-center gap-2 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold"
-        >
-          <Terminal className="h-4 w-4 text-[var(--vvd-accent)]" />
-          Modo Terminal
-        </button>
-      </section>
-
-      {/* Featured Spotlight Carousel */}
-      {spotlightItem ? (
-        <section className="vvd-wiki-spotlight" aria-label="Destaque do acervo">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            {spotlightItem.imageUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={spotlightItem.imageUrl}
-                alt=""
-                loading="lazy"
-                className="h-24 w-full shrink-0 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] object-cover sm:h-28 sm:w-28"
-              />
-            ) : (
-              <div className="font-display flex h-24 w-24 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-2xl font-bold text-[var(--vvd-accent)] sm:h-28 sm:w-28">
-                {spotlightItem.name.slice(0, 2).toUpperCase()}
-              </div>
-            )}
-
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display truncate text-xl font-bold text-[var(--text-primary)]">
-                  {spotlightItem.name}
-                </h3>
-                {featured.length > 1 ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSpotlightIndex((prev) => (prev - 1 + featured.length) % featured.length)
-                      }
-                      aria-label="Destaque anterior"
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
-                    >
-                      <ChevronLeft className="h-4 w-4" aria-hidden />
-                    </button>
-                    <span className="font-mono-num min-w-[2.5rem] text-center text-xs text-[var(--text-muted)]">
-                      {safeSpotlightIndex + 1}/{featured.length}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSpotlightIndex((prev) => (prev + 1) % featured.length)}
-                      aria-label="Próximo destaque"
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
-                    >
-                      <ChevronRight className="h-4 w-4" aria-hidden />
-                    </button>
+    <div className="wiki-home">
+      <div className="wiki-layout">
+        {category && !shared ? (
+          <aside className="wiki-index chronicle-scroll" aria-label="Índice da Wiki">{index}</aside>
+        ) : (
+          <section className="wiki-feature" aria-label="Destaques da Wiki">
+            <div className="wiki-corner">
+              <span className="font-display truncate font-bold">{title}</span>
+              <Link href={base + "/map"} className="world-shortcut"><MapIcon size={16} /> Mapa</Link>
+            </div>
+            {item ? (
+              <>
+                <Link href={item.href} className="wiki-art absolute inset-0">
+                  <Artwork item={item} />
+                  <div className="wiki-caption" aria-live="polite">
+                    <span>{names[item.type]}</span>
+                    <h2 className="font-display line-clamp-2">{item.name}</h2>
                   </div>
-                ) : null}
-              </div>
-
-              <p className="text-sm text-[var(--text-secondary)]">{spotlightItem.subtitle}</p>
-
-              <button
-                type="button"
-                onClick={() => onSelectArticle(spotlightItem.id)}
-                className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3.5 text-xs font-semibold"
-              >
-                Abrir verbete
-              </button>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {/* Bento 3 Pillars */}
-      <section className="vvd-bento-grid" aria-label="Pilares da Wiki">
-        {pillars.map(({ kind, label, count, href, Icon, desc }) => (
-          <Link
-            key={kind}
-            href={href}
-            className="vvd-bento-card flex flex-col justify-between gap-3 p-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <Icon className="h-5 w-5 text-[var(--vvd-accent)]" aria-hidden />
-              <span className="font-mono-num rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] px-2 py-0.5 text-xs font-bold text-[var(--text-primary)]">
-                {count}
-              </span>
-            </div>
-            <div>
-              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                {label}
-              </h3>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{desc}</p>
-            </div>
-          </Link>
-        ))}
-      </section>
-
-      {/* Featured Cards in Active Category */}
-      {featured.length > 0 ? (
-        <section className="space-y-2.5" aria-label="Registros em destaque">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            Acesso rápido
-          </h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectArticle(item.id)}
-                className="vvd-bento-card flex min-h-[76px] items-center gap-3 p-3 text-left"
-              >
-                {item.imageUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={item.imageUrl}
-                    alt=""
-                    loading="lazy"
-                    className="h-12 w-12 shrink-0 rounded-[var(--vvd-radius-sm)] object-cover"
-                  />
-                ) : (
-                  <div className="font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-sm font-bold text-[var(--vvd-accent)]">
-                    {item.name.slice(0, 2).toUpperCase()}
-                  </div>
+                </Link>
+                {featured.length > 1 && (
+                  <>
+                    <button type="button" className="wiki-turn left-3" aria-label="Destaque anterior"
+                      onClick={() => setSlide((current + featured.length - 1) % featured.length)}>
+                      <ChevronLeft size={20} />
+                    </button>
+                    <button type="button" className="wiki-turn right-3" aria-label="Próximo destaque"
+                      onClick={() => setSlide((current + 1) % featured.length)}>
+                      <ChevronRight size={20} />
+                    </button>
+                    <div className="wiki-dots" aria-hidden>
+                      {featured.map((entry, i) => <i key={entry.href} data-current={i === current} />)}
+                    </div>
+                  </>
                 )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                    {item.name}
-                  </p>
-                  <p className="truncate text-xs text-[var(--text-muted)]">{item.subtitle}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
+              </>
+            ) : (
+              <span aria-hidden className="wiki-monogram font-display">{title.slice(0, 1)}</span>
+            )}
+          </section>
+        )}
 
-      {/* GM Template Shortcuts */}
-      {gm && shortcuts.length > 0 ? (
-        <section className="space-y-2" aria-label="Modelos rápidos do Mestre">
-          <p className="text-xs font-semibold text-[var(--text-muted)]">
-            Criar a partir de um modelo
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {shortcuts.map((t) => (
-              <button
-                key={t.title}
-                type="button"
-                className="world-shortcut"
-                onClick={() => onCreateFromTemplate(t)}
-              >
-                <Plus size={14} />
-                {t.title}
-              </button>
-            ))}
+        <section className="wiki-catalog chronicle-scroll" aria-label="Acervo da campanha">
+          <div className="wiki-banner">
+            {banner && <img src={banner} className="size-full object-cover" alt="" />}
+            <nav className="wiki-links" aria-label="Ferramentas da campanha">
+              {category && !shared && <Link href={base + "/map"}>Mapa</Link>}
+              <Link href={base + "/diary?view=horizontal"}>Cronologia</Link>
+              <Link href={base + "/quill"}>Quill</Link>
+              <Link href={base + "/documents"}>Documentos</Link>
+              <Link href={base + "/relations"}>Relações</Link>
+            </nav>
           </div>
+          <h1 className="font-display text-3xl font-bold [overflow-wrap:anywhere]">{title}</h1>
+          <div className="world-search relative">
+            <Search size={16} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2" aria-hidden />
+            <input type="search" className="min-h-11" value={query}
+              aria-label="Buscar na Wiki" placeholder={category ? "Buscar nesta categoria…" : "Buscar em toda a Wiki…"}
+              onChange={e => { setQuery(e.target.value); setSlide(0); setLimit(18); }} />
+          </div>
+          <div className="wiki-tools">
+            <nav aria-label="Categorias da Wiki" className="wiki-categories">
+              <Link href={base + "/npcs"} aria-current={!category ? "page" : undefined}>Tudo</Link>
+              {groups.map(({ kind, label }) => (
+                <Link key={kind} href={base + "/" + routes[kind] + "?index=1"}
+                  aria-current={category === kind ? "page" : undefined}>{label}</Link>
+              ))}
+            </nav>
+            <details>
+              <summary className="world-shortcut cursor-pointer">{shared ? "Tela compartilhada" : "Ferramentas"}</summary>
+              {actions}
+            </details>
+          </div>
+          {failed && <p role="alert">Parte do acervo não pôde ser carregada.</p>}
+          {cards.length === 0 ? (
+            <p role="status" className="text-sm text-[var(--text-secondary)]">
+              {pending ? "Carregando acervo…" : query.trim() ? "Nenhum verbete encontrado." : "Nenhum verbete disponível."}
+            </p>
+          ) : (
+            <div className="wiki-cards">
+              {cards.map(entry => (
+                <Link key={entry.href} href={entry.href} className="wiki-art relative">
+                  <Artwork item={entry} />
+                  <ArrowUpRight className="absolute top-2 right-2 rounded-full bg-[var(--bg-base)] p-1" size={24} aria-hidden />
+                  <div className="wiki-caption">
+                    <span>{names[entry.type]}</span>
+                    <h2 className="font-display line-clamp-2">{entry.name}</h2>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+          {matches.length > cards.length && <button type="button" className="world-shortcut" onClick={() => setLimit(limit + 18)}>Mostrar mais</button>}
+          {shortcuts.length > 0 && (
+            <details>
+              <summary className="min-h-11 cursor-pointer text-sm">Criar a partir de um modelo</summary>
+              <div className="flex flex-wrap gap-2">
+                {shortcuts.map(t => <button key={t.title} type="button" className="world-shortcut" onClick={() => onCreateFromTemplate(t)}>
+                  <Plus size={14} />{t.title}
+                </button>)}
+              </div>
+            </details>
+          )}
         </section>
-      ) : null}
+      </div>
     </div>
   );
 }

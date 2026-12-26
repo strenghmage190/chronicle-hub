@@ -2,6 +2,8 @@
 
 import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { getSystemMeta } from "@/lib/systems/catalog";
 import { LoadingRows } from "@/components/layout/SectionLoading";
 import { useContext, useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, Lock, Plus, ShieldAlert, Terminal } from "lucide-react";
@@ -209,28 +211,15 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const shortcuts = templatesFor(system, kind).filter(t => t.tags.length);
   const title = {npc:"Dossiês de NPCs", location:"Atlas de Locais", faction:"Facções & Seitas"}[kind];
   const subtitle = {npc:"Personagens, vínculos e segredos da campanha.", location:"Territórios, refúgios e lugares da campanha.", faction:"Grupos, alianças e disputas da campanha."}[kind];
+  if (gm && !shareReady) return <LoadingRows label="Abrindo acervo…"/>;
   if (system === "vtm_v5" && gm) {
-    if (!shareReady) return <LoadingRows label="Abrindo acervo…"/>;
     if (screenShareMode) return <PublicDossiers world={world} campaignId={campaign.id} title={title} kind={kind} close={toggleScreenShare}/>;
   }
   const detail = status !== "ready" ?
     <div className="grid min-h-56 place-items-center text-[var(--text-muted)]">
       <Icon aria-hidden size={32}/>
       {selected && <p role="status">{status === "loading" ? "Abrindo registro…" : "Registro indisponível."}</p>}
-    </div> : !a && !selected ? (
-      <WikiBentoHome
-        campaignId={campaign.id}
-        activeKind={kind}
-        world={world}
-        gm={gm}
-        revealedCount={revealed}
-        totalCount={records.length}
-        shortcuts={shortcuts}
-        onSelectArticle={(id) => select(id)}
-        onCreateFromTemplate={(t) => start(undefined, t)}
-        onOpenTerminal={() => setWikiSkin("terminal")}
-      />
-    ) : !a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
+    </div> : !a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
     <Icon size={32} strokeWidth={1.25} className="text-[var(--text-secondary)]"/>
     <h2 className="font-display text-2xl">Aguardando registro disponível</h2>
     <p className="text-sm text-[var(--text-secondary)]">{revealed} revelados · {records.length - revealed} na névoa</p>
@@ -327,40 +316,58 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         </div>
       </div>
     </fieldset>;
-  return <div data-night-wiki={system === "vtm_v5" ? kind : undefined} className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      {system === "assimilacao" && <Mycelium />}
-      <div><h1 className="font-display text-3xl">{title}</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+  const home = !selected && wikiSkin === "studio";
+  const category = kind === "npc" && params?.get("index") !== "1" ? null : kind;
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      {home && !screenShareMode ? (
+        <button type="button" className="world-shortcut" onClick={() => setWikiSkin("terminal")}>
+          <Terminal size={16}/> Terminal
+        </button>
+      ) : !home ? (
         <VvdTabBar
           ariaLabel="Modo da Wiki"
           activeId={wikiSkin}
           onChange={setWikiSkin}
           tabs={[
-            { id: "studio", label: "Estúdio & Bento" },
+            { id: "studio", label: "Estúdio" },
             { id: "terminal", label: "Terminal", icon: <Terminal className="h-3.5 w-3.5" /> },
           ]}
         />
-        {gm && (
-          <button
-            type="button"
-            aria-pressed={screenShareMode}
-            onClick={toggleScreenShare}
-            className={`btn-ghost-glass inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold ${
-              screenShareMode ? "border-amber-400/60 bg-amber-950/35 text-amber-200" : ""
-            }`}
-          >
-            {screenShareMode ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-            {system === "vtm_v5" ? "Visão da mesa" : screenShareMode ? "Modo Tela Compartilhada: ON" : "Ocultar Segredos"}
-          </button>
-        )}
-        {gm && !screenShareMode && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setGenerating(true);}}>Gerar NPC</button>}
-        {gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}
-        {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}
+      ) : null}
+      {gm && (
+        <button
+          type="button"
+          aria-pressed={screenShareMode}
+          onClick={toggleScreenShare}
+          className={`btn-ghost-glass inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold ${
+            screenShareMode ? "border-amber-400/60 bg-amber-950/35 text-amber-200" : ""
+          }`}
+        >
+          {screenShareMode ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+          {system === "vtm_v5" ? "Visão da mesa" : screenShareMode ? "Modo Tela Compartilhada: ON" : "Ocultar Segredos"}
+        </button>
+      )}
+      {gm && !screenShareMode && kind === "npc" && (
+        <details>
+          <summary className="world-shortcut cursor-pointer">Ferramentas de NPC</summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="world-shortcut" onClick={()=>{if(discard())setGenerating(true);}}>Gerar NPC</button>
+            <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>
+          </div>
+        </details>
+      )}
+      {gm && !screenShareMode && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{home && !category ? "Novo verbete" : action}</button>}
+    </div>
+  );
+  return <div data-night-wiki={system === "vtm_v5" ? kind : undefined} className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
+    {!home && <header className="flex flex-wrap items-center justify-between gap-4">
+      {system === "assimilacao" && <Mycelium />}
+      <div><Link className="world-shortcut" href={base + "/npcs"}>← Wiki</Link><h1 className="font-display text-3xl">{title}</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
       </div>
-    </header>
+      {controls}
+    </header>}
     {gm && generating && <NpcDraftDialog close={()=>setGenerating(false)} saved={id=>{setGenerating(false);navigate(id)}}/>}
     {gm && forge && <EnemyForgeWizard seed={forge===true?undefined:forge} campaign={campaign.id} system={system} onClose={()=>setForge(null)} onSaved={id=>{setForge(null);if(kind==="npc"){navigate(id);}else router.push(base+"/npcs?selected="+id);}}/>}
     {gm && creation && <WorldCreateModal initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}
@@ -386,6 +393,21 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
           onExitTerminal={() => setWikiSkin("studio")}
         />
       </VvdStageFrame>
+    ) : home ? (
+      <WikiBentoHome
+        key={category ?? "all"}
+        base={base}
+        title={campaign.name}
+        banner={campaign.wallpaperUrl}
+        factionLabel={getSystemMeta(system).factionLabel}
+        world={world}
+        shared={screenShareMode}
+        category={category}
+        index={list}
+        actions={controls}
+        shortcuts={gm && !screenShareMode ? shortcuts : []}
+        onCreateFromTemplate={t => start(undefined, t)}
+      />
     ) : (
       <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
     )}
