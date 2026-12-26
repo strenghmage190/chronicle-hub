@@ -1,3 +1,4 @@
+import "./wikiAppearance.css";
 import { useOptionalCampaign } from "@/components/providers/CampaignProvider";
 import { templatesFor } from "./worldTemplates";
 import { WikiExpiry } from "./WikiExpiry";
@@ -191,40 +192,35 @@ export function WikiFields({
           </details>
         )}
         {fieldGroups(visible).map(({ name, items }, i) => {
+          const count = columns ?? (items.some((f) => f.width) ? 3 : undefined);
           const list = (
-            <dl
-              className="wiki-attributes"
-              key={i}
-              style={
-                columns
-                  ? {
-                      gridTemplateColumns: `repeat(auto-fit,minmax(min(100%,max(13rem,calc((100% - ${columns - 1}rem) / ${columns}))),1fr))`,
-                    }
-                  : undefined
-              }
-            >
-              {items.map((field, j) => (
-                <div key={j}>
-                  <dt>
-                    {field.pinned && <span aria-label="Fixado">★ </span>}
-                    {field.label}
-                  </dt>
-                  <dd className="whitespace-pre-wrap">
-                    <WikiFieldValue
-                      field={field}
-                      article={article}
-                      targets={published}
-                      preview={preview}
-                    />
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <div key={i} className="wiki-field-grid">
+              <dl className="wiki-attributes" data-count={count}>
+                {items.map((field, j) => (
+                  <div key={j} data-width={field.width}>
+                    <dt>
+                      {field.pinned && <span aria-label="Fixado">★ </span>}
+                      {field.icon && <span aria-hidden>{field.icon} </span>}
+                      {field.label}
+                    </dt>
+                    <dd className="whitespace-pre-wrap">
+                      <WikiFieldValue
+                        field={field}
+                        article={article}
+                        targets={published}
+                        preview={preview}
+                      />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           );
           return name ? (
             <details key={i} open>
               <summary className="min-h-11 cursor-pointer font-display [overflow-wrap:anywhere]">
-                {name} · {items.length}
+                {items.find((f) => f.groupIcon)?.groupIcon} {name} ·{" "}
+                {items.length}
               </summary>
               {list}
             </details>
@@ -423,6 +419,44 @@ export function WikiFields({
                     onChange={(e) => patch({ group: e.target.value })}
                   />
                 </label>
+                <label>
+                  Largura
+                  <select
+                    className="input-dark"
+                    value={field.width ?? 1}
+                    onChange={(e) => patch({ width: Number(e.target.value) })}
+                  >
+                    {columnOptions}
+                  </select>
+                </label>
+                <label>
+                  Ícone do campo
+                  <input
+                    className="input-dark"
+                    value={field.icon ?? ""}
+                    maxLength={12}
+                    onChange={(e) => patch({ icon: e.target.value })}
+                  />
+                </label>
+                {field.group && (
+                  <label>
+                    Ícone do grupo
+                    <input
+                      className="input-dark"
+                      value={field.groupIcon ?? ""}
+                      maxLength={12}
+                      onChange={(e) =>
+                        update(
+                          fields.map((f) =>
+                            f.group === field.group
+                              ? { ...f, groupIcon: e.target.value }
+                              : f,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                )}
               </div>
               <small>
                 Campos vizinhos do mesmo grupo aparecem juntos na leitura.

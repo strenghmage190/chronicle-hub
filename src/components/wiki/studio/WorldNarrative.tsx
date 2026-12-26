@@ -10,7 +10,8 @@ import { mentionToken, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import { extractVariantsFromText } from "@/lib/wiki/wikiBlocks";
 import { getSystemWikiLabels } from "@/lib/systems/catalog";
 import type { CampaignSystem } from "@/lib/systems/types";
-import { wikiSections } from "@/lib/wiki/wikiStyle";
+import { WikiSoundLibrary } from "./WikiSoundLibrary";
+import { wikiStyle, sectionVisible } from "@/lib/wiki/wikiStyle";
 import { cn } from "@/lib/utils";
 
 type NarrativeKey =
@@ -36,6 +37,7 @@ export function WorldNarrative({
   createNpc,
   kind,
   edit,
+  preview = false,
   gm,
   change,
   targets,
@@ -52,6 +54,7 @@ export function WorldNarrative({
   article: Article;
   kind: Kind;
   edit: boolean;
+  preview?: boolean;
   gm: boolean;
   change: (p: Partial<Article>) => void;
   targets: WikiMentionTarget[];
@@ -125,7 +128,18 @@ export function WorldNarrative({
     faction: [["philosophy", "Filosofia e história", 25000]],
   };
 
-  const decoration = wikiSections(article.wikiStyle?.sections);
+  const design = wikiStyle(article.wikiStyle);
+  const decoration = design.sections ?? {};
+  const showPrimary =
+    edit ||
+    sectionVisible(
+      design,
+      kind === "npc"
+        ? "publicBio"
+        : kind === "location"
+          ? "description"
+          : "philosophy",
+    );
   const primaryKey: NarrativeKey =
     kind === "npc"
       ? "publicBio"
@@ -142,13 +156,51 @@ export function WorldNarrative({
   );
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div
+      className="min-w-0 space-y-5"
+      data-wiki-system={!edit ? system : undefined}
+      data-wiki-texture={
+        !edit && design.texture !== "theme" ? design.texture : undefined
+      }
+      style={
+        edit
+          ? undefined
+          : ({
+              "--wiki-intensity": (design.intensity ?? 100) + "%",
+              "--wiki-marker": design.color || undefined,
+              "--wiki-body":
+                design.font === "sans"
+                  ? "var(--font-inter)"
+                  : design.font === "mono"
+                    ? "var(--font-jetbrains)"
+                    : design.font === "display"
+                      ? "var(--font-display)"
+                      : undefined,
+              "--wiki-leading": design.leading
+                ? design.leading / 100
+                : undefined,
+              "--wiki-size": design.fontSize
+                ? design.fontSize + "px"
+                : undefined,
+              ...(design.palette && {
+                backgroundColor: design.palette.paper,
+                color: design.palette.ink,
+                padding: "1rem",
+                "--text-primary": design.palette.ink,
+                "--text-secondary": design.palette.ink,
+                "--text-muted": design.palette.ink,
+                "--bg-surface": design.palette.paper,
+                "--bg-raised": design.palette.paper,
+              }),
+            } as React.CSSProperties)
+      }
+    >
       {!edit && kind === "npc" && article.quote?.trim() && (
         <blockquote className="rounded-xl border-l-2 border-[var(--accent)] bg-[var(--bg-raised)]/40 px-4 py-3 text-sm italic text-[var(--text-secondary)]">
           “{article.quote.trim()}”
         </blockquote>
       )}
-      {!edit && primaryParsed.variants.length > 0 ? (
+      {!edit && showPrimary && primaryParsed.variants.length > 0 ? (
         <div
           className="vvd-variant-tabs"
           role="tablist"
@@ -188,6 +240,7 @@ export function WorldNarrative({
         </div>
       ) : null}
       {sections[kind].map(([key, label, maxLength, placeholder]) => {
+        if (!edit && !sectionVisible(design, key)) return null;
         const rawText = article[key] ?? "";
         const text =
           !edit && key === primaryKey && primaryParsed.variants.length > 0
@@ -250,6 +303,7 @@ export function WorldNarrative({
               />
             ) : (
               <MentionText
+                readingTools
                 references={references}
                 text={text}
                 targets={targets}
@@ -262,9 +316,25 @@ export function WorldNarrative({
           </section>
         );
       })}
-      {(edit || !!article.gallery?.length) && (
+      {!preview && (
+        <WikiSoundLibrary
+          key={article.id}
+          article={article}
+          change={change}
+          edit={edit}
+        />
+      )}
+      {!preview && (edit || !!article.gallery?.length) && (
         <div tabIndex={-1} ref={gallery}>
           <EntityGallery
+            key={article.id}
+            portraitUrl={
+              kind === "npc"
+                ? article.avatarUrl
+                : kind === "faction"
+                  ? article.crestUrl
+                  : article.imageUrl
+            }
             onRestrict={gm && !screenShareMode ? onRestrict : undefined}
             onSetCover={(coverUrl) => change({ coverUrl })}
             onSetAvatar={(url) =>

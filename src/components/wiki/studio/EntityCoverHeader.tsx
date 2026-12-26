@@ -1,5 +1,7 @@
 "use client";
 
+import { WikiImagePreview } from "./WikiImagePreview";
+import "./wikiAppearance.css";
 import { CoverArt } from "@/components/rpg";
 import { Edit3, Radio } from "lucide-react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -51,7 +53,7 @@ export function EntityCoverHeader({
   const [tag, setTag] = useState("");
   const compactHeader = compact && !coverUrl && !coverSeed;
   return (
-    <div data-npc-cover={compact ? compactHeader ? "compact" : "banner" : undefined} data-wiki-texture={design?.texture} style={design?.color ? {borderTop:"4px solid "+design.color}:undefined} className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
+    <div data-npc-cover={compact ? compactHeader ? "compact" : "banner" : undefined} data-wiki-texture={design?.texture} style={{borderTop: design?.color ? "4px solid "+design.color:undefined, "--wiki-intensity": (design?.intensity??100)+"%"} as React.CSSProperties} className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
       {/* 16:9 / compact atmospheric banner */}
       {!editMode && !compactHeader && <div className={`relative w-full overflow-hidden bg-[var(--bg-surface)] ${design?.compact?"h-24":"h-36 sm:h-48"}`}>
         {coverUrl ? (
@@ -85,11 +87,11 @@ export function EntityCoverHeader({
             {(avatarUrl !== undefined || avatarFallback) && (
               <div data-wiki-frame={design?.frame} className={`${compactHeader ? "size-16" : "size-20 sm:size-24"} shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg`}>
                 {avatarUrl ? (
-                  <img
+                  <WikiImagePreview key={avatarUrl} url={avatarUrl} caption={"retrato de "+title}><img
                     src={avatarUrl} style={wikiCrop(design, true)}
                     alt={title}
                     className={`rpg-portrait h-full w-full object-cover ${dead ? "grayscale" : ""}`}
-                  />
+                  /></WikiImagePreview>
                 ) : (
                   <div className="entity-initials flex h-full w-full items-center justify-center bg-[var(--bg-raised)] text-xl font-bold text-[var(--text-primary)]">
                     {avatarFallback.slice(0, 2).toUpperCase()}

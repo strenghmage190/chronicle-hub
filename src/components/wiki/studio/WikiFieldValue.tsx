@@ -1,3 +1,4 @@
+import { WikiImagePreview } from "./WikiImagePreview";
 import { useState, useEffect } from "react";
 import { evaluateDiceFormula, validateDiceFormula } from "@/lib/dice/formula";
 import { ambientEngine, isAllowedAudioUrl } from "@/lib/audio/ambientEngine";
@@ -86,12 +87,18 @@ export function WikiFieldValue({
     if (isWikiPicture(f)) {
       const image = gallery.find((img) => img.id === value);
       return image ? (
-        <img
-          className="mt-2 max-h-80 w-full object-contain"
-          loading="lazy"
-          alt={image.caption || label}
-          src={image.url}
-        />
+        <WikiImagePreview
+          key={image.url}
+          url={image.url}
+          caption={image.caption || label}
+        >
+          <img
+            className="mt-2 max-h-80 w-full object-contain"
+            loading="lazy"
+            alt={image.caption || label}
+            src={image.url}
+          />
+        </WikiImagePreview>
       ) : (
         <>Imagem indisponível</>
       );
