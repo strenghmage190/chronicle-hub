@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
 import {
+  normalizeWikiFields,
+  visibleWikiFields,
+  wikiFieldError,
+  applyFieldPreset,
   wikiStyle,
   formatWikiField,
   presetFields,
@@ -97,4 +101,87 @@ it("não guarda valores de opções removidas nem escolhas inexistentes", () => 
     "B",
     "A",
   ]);
+});
+it("oculta sem apagar, exige só o que aparece e aceita zero", () => {
+  const fields = normalizeWikiFields([
+    { label: "Tipo", value: "A" },
+    {
+      label: "Custo",
+      value: "",
+      required: true,
+      when: { field: "Tipo", equals: "B" },
+    },
+  ]);
+  expect(visibleWikiFields(fields)).toHaveLength(1);
+  expect(wikiFieldError(fields)).toBe("");
+  fields[0].value = "B";
+  expect(wikiFieldError(fields)).toContain("Custo");
+  fields[1].value = "0";
+  expect(wikiFieldError(fields)).toBe("");
+});
+it("calcula com campos numéricos, rejeita divisões inválidas e fontes ambíguas", () => {
+  const fields = normalizeWikiFields([
+    { label: "Pontos", type: "number", value: "8" },
+    { label: "Peso", type: "number", value: "2" },
+    {
+      label: "Total",
+      type: "formula",
+      value: "999",
+      formula: { left: "Pontos", op: "/", right: "Peso" },
+    },
+  ]);
+  expect(visibleWikiFields(fields)[2].value).toBe("4");
+  fields[1].value = "0";
+  expect(wikiFieldError(fields)).toContain("Total");
+  fields[1].value = "2";
+  expect(visibleWikiFields([...fields, fields[1]])[2].value).toBe("");
+  expect(normalizeWikiFields(fields, true)).toHaveLength(2);
+});
+it("herda apenas padrões explícitos e estilos válidos", () => {
+  const fields = presetFields([
+    {
+      label: "Fôlego",
+      type: "progress",
+      value: "4",
+      defaultValue: "0",
+      max: 7,
+      min: -2,
+      pinned: true,
+    },
+  ]);
+  const style = applyFieldPreset(wikiStyle(null), {
+    title: "Patrulha",
+    fields,
+    columns: 3,
+    sections: { appearance: { icon: "◇", color: "#123456" } },
+  });
+  expect(style.fields[0]).toMatchObject({
+    value: "0",
+    pinned: true,
+    min: -2,
+    max: 7,
+  });
+  expect(fields[0].value).toBe("");
+  expect(style.columns).toBe(3);
+  expect(style.sections?.appearance?.icon).toBe("◇");
+  expect(
+    wikiStyle({ sections: { appearance: { color: "url(x)" } } }).sections
+      ?.appearance?.color,
+  ).toBeUndefined();
+});
+it("preserva prazo privado, remove prazo público e falha fechado em data inválida", () => {
+  const item = {
+    label: "Pista",
+    value: "X",
+    recipients: ["a"],
+    expiresAt: "2027-01-02T00:00:00.000Z",
+  };
+  expect(normalizeWikiFields([item], true)).toEqual([item]);
+  expect(
+    normalizeWikiFields([{ ...item, expiresAt: "invalido" }], true)[0]
+      .recipients,
+  ).toEqual([]);
+  expect(
+    normalizeWikiFields([{ ...item, recipients: undefined }])[0],
+  ).not.toHaveProperty("expiresAt");
 });

@@ -6,7 +6,7 @@ import {
   type WikiMentionTarget,
 } from "@/lib/wiki/mentions";
 import { stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
-import { sectionNames, wikiStyle, formatWikiField, isWikiPicture } from "@/lib/wiki/wikiStyle";
+import { sectionNames, wikiStyle, visibleWikiFields, formatWikiField, isWikiPicture } from "@/lib/wiki/wikiStyle";
 import type { Article, Kind } from "./worldData";
 
 export function tagged(row: Article, input: string, add: boolean) {
@@ -120,7 +120,7 @@ export function recordFields(row: Article, targets: WikiMentionTarget[]) {
   result.set("Etiquetas", stripInternalWikiTags(row.tags).join(", "));
   for (const [label, value] of Object.entries(row.systemProfile ?? {}))
     result.set("Perfil · " + label, value);
-  for (const field of wikiStyle(row.wikiStyle).fields) {
+  for (const field of visibleWikiFields(wikiStyle(row.wikiStyle).fields)) {
     const key = [field.group || "Campo", field.label].join(" · ");
     const value =
       field.type === "relation"
@@ -169,7 +169,7 @@ export function auditWiki(kind: Kind, rows: Article[], targets: WikiMentionTarge
         suggestions.push({ target, label, patch: { [key]: [...(target[key] ?? []), row.id] } });
       }
     }
-    for (const field of wikiStyle(row.wikiStyle).fields) {
+    for (const field of visibleWikiFields(wikiStyle(row.wikiStyle).fields)) {
       if (field.type === "relation" && field.value && !targetKeys.has(field.value))
         issues.push("Vínculo indisponível · " + field.label);
     }

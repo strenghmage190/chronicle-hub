@@ -10,6 +10,7 @@ import { mentionToken, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import { extractVariantsFromText } from "@/lib/wiki/wikiBlocks";
 import { getSystemWikiLabels } from "@/lib/systems/catalog";
 import type { CampaignSystem } from "@/lib/systems/types";
+import { wikiSections } from "@/lib/wiki/wikiStyle";
 import { cn } from "@/lib/utils";
 
 type NarrativeKey =
@@ -124,6 +125,7 @@ export function WorldNarrative({
     faction: [["philosophy", "Filosofia e história", 25000]],
   };
 
+  const decoration = wikiSections(article.wikiStyle?.sections);
   const primaryKey: NarrativeKey =
     kind === "npc"
       ? "publicBio"
@@ -214,7 +216,22 @@ export function WorldNarrative({
           );
         return (
           <section key={key}>
-            <h3 className="studio-heading">{label}</h3>
+            <h3
+              className="studio-heading"
+              style={
+                decoration[key]?.color
+                  ? {
+                      borderInlineStart: "3px solid " + decoration[key]?.color,
+                      paddingInlineStart: "0.6rem",
+                    }
+                  : undefined
+              }
+            >
+              {decoration[key]?.icon && (
+                <span aria-hidden="true">{decoration[key]?.icon} </span>
+              )}
+              {label}
+            </h3>
             {edit ? (
               <RichWikiEditor
                 references={references}

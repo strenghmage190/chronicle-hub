@@ -153,3 +153,41 @@ it("tolera armazenamento indisponível e dados antigos", () => {
     molds: [],
   });
 });
+
+it("usa o padrão da categoria de NPC e preserva a edição do rascunho e da cópia", () => {
+  const template = templatesFor("generic", "npc")[0];
+  const model = {
+    title: "Reserva",
+    category: template.title,
+    fields: [{ label: "Saldo", value: "dado de outro NPC", defaultValue: "1" }],
+  };
+  const draft = makeDraft("generic", "npc", template);
+  expect(
+    articleFields("npc", template, draft, undefined, [
+      { ...model, category: "Outro" },
+    ]).wikiStyle,
+  ).toBeUndefined();
+  const initial = articleFields("npc", template, draft, undefined, [
+    model,
+  ]).wikiStyle!;
+  expect(initial.fields[0].value).toBe("1");
+  initial.fields[0].value = "0";
+  expect(
+    articleFields(
+      "npc",
+      template,
+      { ...draft, fieldStyle: initial },
+      undefined,
+      [model],
+    ).wikiStyle?.fields[0].value,
+  ).toBe("0");
+  expect(
+    articleFields(
+      "npc",
+      template,
+      draft,
+      { name: "Cópia", id: "1", wikiStyle: initial },
+      [model],
+    ).wikiStyle?.fields[0].value,
+  ).toBe("0");
+});

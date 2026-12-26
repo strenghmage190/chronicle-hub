@@ -8,7 +8,7 @@ import {
   type WikiStyle,
 } from "@/lib/wiki/wikiStyle";
 import { type Kind, type Article } from "./worldData";
-import { EntityCoverHeader } from "./EntityCoverHeader";
+import { WikiFraming } from "./WikiFraming";
 
 export { WikiFields } from "./WikiFields";
 export { pictures } from "@/lib/wiki/wikiStyle";
@@ -26,7 +26,9 @@ export function WikiAppearance({
   const update = (p: Partial<WikiStyle>) => change({ ...value, ...p });
   const order = Array.from(
     new Set([...value.order, ...sectionKeys[kind]]),
-  ).filter((k) => sectionKeys[kind].includes(k));
+  ).filter((k) =>
+    sectionKeys[kind].includes(k),
+  ) as (keyof typeof sectionNames)[];
   function move(i: number, d: number) {
     const next = [...order];
     [next[i], next[i + d]] = [next[i + d], next[i]];
@@ -35,16 +37,7 @@ export function WikiAppearance({
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="space-y-4">
-        <EntityCoverHeader
-          avatarFallback={a.name}
-          design={value}
-          title={a.name}
-          coverUrl={a.coverUrl}
-          avatarUrl={a.avatarUrl ?? a.imageUrl ?? a.crestUrl}
-          canEdit={false}
-          editMode={false}
-          onToggleEditMode={() => {}}
-        />
+        <WikiFraming article={a} value={value} change={change} />
         <div className="grid grid-cols-2 gap-3">
           <label>
             Cor de destaque
@@ -81,59 +74,50 @@ export function WikiAppearance({
             </label>
           ))}
         </div>
-        {(["x", "y", "zoom"] as const).map((k, i) => (
-          <label key={k} className="flex items-center justify-between gap-2">
-            {["Horizontal", "Vertical", "Zoom"][i]}
-            <span className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label={"Reduzir " + k}
-                onClick={() =>
-                  change(wikiStyle({ ...value, [k]: value[k] - 5 }))
-                }
-              >
-                −
-              </button>
-              <output className="font-mono-num">{value[k]}%</output>
-              <button
-                type="button"
-                aria-label={"Aumentar " + k}
-                onClick={() =>
-                  change(wikiStyle({ ...value, [k]: value[k] + 5 }))
-                }
-              >
-                +
-              </button>
-            </span>
-          </label>
-        ))}
       </div>
       <div className="space-y-3">
         <h3 className="studio-heading">Ordem da narrativa</h3>
-        {order.map((k, i) => (
-          <div
-            key={k}
-            className="flex items-center border-b border-[var(--border)]"
-          >
-            <span className="flex-1">
-              {sectionNames[k as keyof typeof sectionNames]}
-            </span>
-            {[-1, 1].map((d) => (
-              <button
-                type="button"
-                key={d}
-                disabled={!order[i + d]}
-                aria-label={
-                  (d < 0 ? "Subir " : "Descer ") +
-                  sectionNames[k as keyof typeof sectionNames]
-                }
-                onClick={() => move(i, d)}
-              >
-                {d < 0 ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
-              </button>
-            ))}
-          </div>
-        ))}
+        {order.map((k, i) => {
+          const section = value.sections?.[k];
+          const decorate = (patch: { icon?: string; color?: string }) =>
+            update({
+              sections: { ...value.sections, [k]: { ...section, ...patch } },
+            });
+          return (
+            <div
+              key={k}
+              className="flex flex-wrap items-center gap-1 border-b border-[var(--border)]"
+            >
+              <span className="flex-1">{sectionNames[k]}</span>
+              <input
+                aria-label={"Ícone de " + sectionNames[k]}
+                className="input-dark max-w-16"
+                maxLength={12}
+                placeholder="Glifo"
+                value={section?.icon ?? ""}
+                onChange={(e) => decorate({ icon: e.target.value })}
+              />
+              <input
+                type="color"
+                aria-label={"Cor de " + sectionNames[k]}
+                className="min-h-11 max-w-12"
+                value={section?.color || value.color || "#88775a"}
+                onChange={(e) => decorate({ color: e.target.value })}
+              />
+              {[-1, 1].map((d) => (
+                <button
+                  type="button"
+                  key={d}
+                  disabled={!order[i + d]}
+                  aria-label={(d < 0 ? "Subir " : "Descer ") + sectionNames[k]}
+                  onClick={() => move(i, d)}
+                >
+                  {d < 0 ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
+                </button>
+              ))}
+            </div>
+          );
+        })}
         <label className="block">
           <input
             type="checkbox"

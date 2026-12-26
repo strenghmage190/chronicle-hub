@@ -28,7 +28,14 @@ import {
   type LocationTreeNode,
 } from "@/lib/wiki/locationHierarchy";
 import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
-import { formatWikiField } from "@/lib/wiki/wikiStyle";
+import { loadWikiSetting } from "@/lib/firebase/wikiStudio";
+import { WikiFields } from "./WikiFields";
+import {
+  formatWikiField,
+  visibleWikiFields,
+  wikiFieldError,
+  type WikiFieldPreset,
+} from "@/lib/wiki/wikiStyle";
 import { scaleEnemy } from "@/lib/wiki/forgeDraft";
 import { WorldMolds, type Choice } from "./WorldMolds";
 import {
@@ -250,11 +257,29 @@ function CreateForm({
     image === undefined && kind === "faction" && system.startsWith("vtm")
       ? getFactionSymbolSrc(values.sect || name)
       : (image ?? null);
+  const [models, setModels] = useState<WikiFieldPreset[] | null>();
+  const useCategory = editing && kind === "npc" && !origin && !draft.fieldStyle;
+  useEffect(() => {
+    if (!useCategory || models !== undefined) return;
+    let active = true;
+    loadWikiSetting<WikiFieldPreset[]>(campaignId, "fields").then(
+      (rows) => {
+        if (active) setModels(rows ?? []);
+      },
+      () => {
+        if (active) setModels(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [campaignId, useCategory, models]);
   const fields = articleFields(
     kind,
     template,
     { ...draft, image: picture },
     origin,
+    models,
   );
   const title = mold?.title ?? template.title;
   const visibleTargets =
@@ -400,7 +425,12 @@ function CreateForm({
       nameInput.current?.focus();
       return;
     }
-    const issue = combat && validateEnemy(enemy);
+    const issue =
+      (useCategory &&
+        models === undefined &&
+        "Aguarde os modelos da campanha.") ||
+      wikiFieldError(fields.wikiStyle?.fields ?? []) ||
+      (combat && validateEnemy(enemy));
     if (issue) {
       setError(issue);
       return;
@@ -645,7 +675,9 @@ function CreateForm({
                           <p className="rpg-prose whitespace-pre-wrap">
                             {playerText(concept)}
                           </p>
-                          {fields.wikiStyle?.fields.map((field, i) => (
+                          {visibleWikiFields(
+                            fields.wikiStyle?.fields ?? [],
+                          ).map((field, i) => (
                             <p key={i}>
                               {playerText(field.label)} ·{" "}
                               {playerText(formatWikiField(field))}
@@ -657,6 +689,22 @@ function CreateForm({
                   </div>
                 )}
               </div>
+              {useCategory && models === null && (
+                <p role="alert">
+                  Modelos indisponíveis. A criação continua sem os padrões da
+                  campanha.
+                </p>
+              )}
+              {fields.wikiStyle && fields.wikiStyle.fields.length > 0 && (
+                <WikiFields
+                  creating
+                  value={fields.wikiStyle}
+                  targets={world.targets}
+                  kind={kind}
+                  article={origin}
+                  change={(fieldStyle) => update({ fieldStyle })}
+                />
+              )}
               {compactFields(kind, template).map((field) => (
                 <TemplateInput
                   key={field.key}
@@ -765,7 +813,8 @@ function CreateForm({
             </fieldset>
           </div>
         ) : (
-          <WorldMolds campaign={campaignId}
+          <WorldMolds
+            campaign={campaignId}
             system={system}
             initialKind={kind}
             shelf={shelf}

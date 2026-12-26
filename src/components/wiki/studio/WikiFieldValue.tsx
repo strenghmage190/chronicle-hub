@@ -68,6 +68,7 @@ export function WikiFieldValue({
     className: "input-dark w-full min-w-0",
     value,
     "aria-label": label,
+    "data-field-label": label,
     onChange: (e: { target: { value: string } }) =>
       patch?.({ value: e.target.value }),
   };
@@ -125,7 +126,8 @@ export function WikiFieldValue({
       );
     if (type === "progress") {
       const max = f.max ?? 100,
-        n = Math.min(max, Math.max(0, Number(value) || 0));
+        min = f.min ?? 0,
+        n = Math.min(max, Math.max(min, Number(value) || 0));
       return (
         <>
           <span className="font-mono-num">{formatWikiField(f)}</span>
@@ -133,13 +135,16 @@ export function WikiFieldValue({
             role="progressbar"
             aria-label={label}
             aria-valuenow={n}
-            aria-valuemin={0}
+            aria-valuemin={min}
             aria-valuemax={max}
             className="chronicle-progress mt-1 block"
           >
             <span
               className="chronicle-progress-fill"
-              style={{ width: (n / max) * 100 + "%" }}
+              style={{
+                width: ((n - min) / (max - min)) * 100 + "%",
+                background: f.color,
+              }}
             />
           </span>
         </>
@@ -182,6 +187,7 @@ export function WikiFieldValue({
             className="input-dark"
             rows={2}
             maxLength={1500}
+            data-field-label={label}
             value={f.options || ""}
             onChange={(e) => patch({ options: e.target.value })}
           />
@@ -229,21 +235,30 @@ export function WikiFieldValue({
           <input
             {...input}
             type="number"
-            min={0}
+            min={f.min ?? 0}
             max={f.max ?? 100}
-            onChange={(e) =>
-              patch({
-                value:
-                  e.target.value === ""
-                    ? ""
-                    : String(
-                        Math.min(
-                          f.max ?? 100,
-                          Math.max(0, Math.round(e.target.valueAsNumber)),
-                        ),
-                      ),
-              })
-            }
+            onBlur={(e) => {
+              if (e.target.value)
+                patch({
+                  value: String(
+                    Math.min(
+                      f.max ?? 100,
+                      Math.max(f.min ?? 0, Math.round(e.target.valueAsNumber)),
+                    ),
+                  ),
+                });
+            }}
+          />
+        </label>
+        <label>
+          Mínimo
+          <input
+            className="input-dark"
+            type="number"
+            min={-999999}
+            max={(f.max ?? 100) - 1}
+            value={f.min ?? 0}
+            onChange={(e) => patch({ min: e.target.valueAsNumber })}
           />
         </label>
         <label>
@@ -255,7 +270,7 @@ export function WikiFieldValue({
             max={999999}
             value={f.max ?? 100}
             onBlur={() => {
-              if (Number(value) > (f.max ?? 100))
+              if (value && Number(value) > (f.max ?? 100))
                 patch({ value: String(f.max ?? 100) });
             }}
             onChange={(e) => {
@@ -265,6 +280,15 @@ export function WikiFieldValue({
               );
               patch({ max });
             }}
+          />
+        </label>
+        <label>
+          Cor da barra
+          <input
+            className="input-dark min-h-11"
+            type="color"
+            value={f.color ?? "#88775a"}
+            onChange={(e) => patch({ color: e.target.value })}
           />
         </label>
       </div>

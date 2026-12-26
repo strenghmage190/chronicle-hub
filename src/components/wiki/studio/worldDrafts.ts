@@ -1,5 +1,10 @@
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { NpcEnemyStatblock, NpcVisibilityState } from "@/lib/v5/types";
+import {
+  wikiStyle,
+  applyFieldPreset,
+  type WikiFieldPreset,
+} from "@/lib/wiki/wikiStyle";
 import { enemyPreset } from "@/lib/wiki/enemies";
 import { wikiSearchKey } from "@/lib/wiki/mentions";
 import { stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
@@ -14,6 +19,7 @@ import {
 export const kinds: Kind[] = ["npc", "faction", "location"];
 export type Values = Partial<Record<FieldKey, string>>;
 export interface Draft {
+  fieldStyle?: Article["wikiStyle"];
   name: string;
   concept: string;
   values: Values;
@@ -222,6 +228,7 @@ export function articleFields(
   template: WorldTemplate,
   draft: Draft,
   source?: Article,
+  models?: WikiFieldPreset[] | null,
 ): Partial<Article> {
   const { values, visibility, image = null, concept } = draft;
   const fields: Partial<Article> = {
@@ -311,6 +318,12 @@ export function articleFields(
           ? "description"
           : "philosophy"
     ] = concept.trim();
+  if (draft.fieldStyle || fields.wikiStyle)
+    fields.wikiStyle = wikiStyle(draft.fieldStyle ?? fields.wikiStyle);
+  else if (kind === "npc" && !source) {
+    const model = models?.find((m) => m?.category === template.title);
+    if (model) fields.wikiStyle = applyFieldPreset(wikiStyle(null), model);
+  }
   return fields;
 }
 

@@ -66,3 +66,14 @@ test("comparação preserva zeros e sinaliza vínculos personalizados indisponí
   expect(fields.get("Campo · Dona")).toBe("Vínculo indisponível");
   expect(auditWiki("faction", [row, two], [])[0].issues).toContain("Vínculo indisponível · Dona");
 });
+
+test("a comparação mostra cálculos e omite o campo condicional inativo", () => {
+  const wiki = wikiStyle({ fields: [
+    { label:"Limite", type:"number", value:"7" },
+    { label:"Dobro", type:"formula", formula:{ left:"Limite", op:"*", constant:"2" } },
+    { label:"Detalhes", value:"inativo", when:{ field:"Limite", equals:"0" } },
+  ]});
+  const fields=recordFields({...one,wikiStyle:wiki},[]);
+  expect(fields.get("Campo · Dobro")).toBe("14");
+  expect(fields.has("Campo · Detalhes")).toBe(false);
+});

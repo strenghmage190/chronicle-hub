@@ -1,6 +1,13 @@
-import { useContext, useId, useMemo, useRef, useState } from "react";
+import { useOptionalCampaign } from "@/components/providers/CampaignProvider";
+import { templatesFor } from "./worldTemplates";
+import { WikiExpiry } from "./WikiExpiry";
+import { WikiCalculation, WikiFieldRules } from "./WikiFieldRules";
+import { useEffect, useContext, useId, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import {
+  applyFieldPreset,
+  fieldVisible,
+  visibleWikiFields,
   fieldOptions,
   isWikiPicture,
   normalizeWikiFields,
@@ -66,6 +73,7 @@ type Props = {
   change?: (next: WikiStyle) => void;
   targets?: WikiMentionTarget[];
   preview?: boolean;
+  creating?: boolean;
   privateMode?: boolean;
   players?: FieldPlayer[];
   presets?: WikiFieldPreset[];
@@ -89,12 +97,43 @@ export function WikiFields({
   change,
   targets,
   preview,
+  creating,
   privateMode = false,
   players = [],
   presets = [],
   onPresets,
 }: Props) {
   const world = useContext(WorldContext);
+  const context = useOptionalCampaign();
+  const scope = JSON.stringify([
+    "wiki-columns",
+    context?.campaign.id,
+    context?.member.uid,
+    context?.campaign.system,
+    kind,
+  ]);
+  const [category, setCategory] = useState("");
+  const [preference, setPreference] = useState({ scope: "", columns: "" });
+  useEffect(() => {
+    if (!context || preview || change || privateMode) return;
+    try {
+      const columns = localStorage.getItem(scope);
+      if (columns && ["1", "2", "3"].includes(columns))
+        setPreference({ scope, columns });
+    } catch {
+      /* Preferências locais são opcionais. */
+    }
+  }, [scope, !!context, !!change, preview, privateMode]);
+  const personal =
+    !preview && !privateMode && preference.scope === scope
+      ? preference.columns
+      : "";
+  const columns = Number(personal) || value.columns;
+  const columnOptions = [1, 2, 3].map((n) => (
+    <option key={n} value={n}>
+      {n} {n === 1 ? "coluna" : "colunas"}
+    </option>
+  ));
   const published = (targets ?? world?.targets ?? []).filter(
     (t) => t.published,
   );
@@ -117,41 +156,84 @@ export function WikiFields({
     [editing, articles],
   );
   if (!change) {
-    const visible = fields.filter(
+    const visible = visibleWikiFields(fields).filter(
       (f) =>
         !hideEmpty ||
         f.value ||
         (f.type === "checklist" && fieldOptions(f).length),
     );
-    return fieldGroups(visible).map(({ name, items }, i) => {
-      const list = (
-        <dl className="wiki-attributes" key={i}>
-          {items.map((field, j) => (
-            <div key={j}>
-              <dt>{field.label}</dt>
-              <dd className="whitespace-pre-wrap">
-                <WikiFieldValue
-                  field={field}
-                  article={article}
-                  targets={published}
-                  preview={preview}
-                />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      );
-      return name ? (
-        <details key={i} open>
-          <summary className="min-h-11 cursor-pointer font-display [overflow-wrap:anywhere]">
-            {name} · {items.length}
-          </summary>
-          {list}
-        </details>
-      ) : (
-        list
-      );
-    });
+    return (
+      <>
+        {visible.length > 1 && context && !preview && !privateMode && (
+          <details className="text-sm">
+            <summary className="min-h-11 cursor-pointer py-2">
+              Minha leitura
+            </summary>
+            <label>
+              Colunas neste dispositivo
+              <select
+                className="input-dark"
+                value={personal}
+                onChange={(e) => {
+                  const columns = e.target.value;
+                  setPreference({ scope, columns });
+                  try {
+                    localStorage.setItem(scope, columns);
+                  } catch {
+                    /* Mantém a escolha até sair. */
+                  }
+                }}
+              >
+                <option value="">Seguir a campanha</option>
+                {columnOptions}
+              </select>
+            </label>
+          </details>
+        )}
+        {fieldGroups(visible).map(({ name, items }, i) => {
+          const list = (
+            <dl
+              className="wiki-attributes"
+              key={i}
+              style={
+                columns
+                  ? {
+                      gridTemplateColumns: `repeat(auto-fit,minmax(min(100%,max(13rem,calc((100% - ${columns - 1}rem) / ${columns}))),1fr))`,
+                    }
+                  : undefined
+              }
+            >
+              {items.map((field, j) => (
+                <div key={j}>
+                  <dt>
+                    {field.pinned && <span aria-label="Fixado">★ </span>}
+                    {field.label}
+                  </dt>
+                  <dd className="whitespace-pre-wrap">
+                    <WikiFieldValue
+                      field={field}
+                      article={article}
+                      targets={published}
+                      preview={preview}
+                    />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          );
+          return name ? (
+            <details key={i} open>
+              <summary className="min-h-11 cursor-pointer font-display [overflow-wrap:anywhere]">
+                {name} · {items.length}
+              </summary>
+              {list}
+            </details>
+          ) : (
+            list
+          );
+        })}
+      </>
+    );
   }
   const update = (next: WikiField[]) =>
     change({ ...value, fields: normalizeWikiFields(next, privateMode) });
@@ -167,11 +249,13 @@ export function WikiFields({
       document.getElementById(id + "-row-" + to)?.focus(),
     );
   }
-  const options = Object.entries(wikiFieldTypes).map(([key, text]) => (
-    <option key={key} value={key}>
-      {text}
-    </option>
-  ));
+  const options = Object.entries(wikiFieldTypes)
+    .filter(([key]) => !privateMode || key !== "formula")
+    .map(([key, text]) => (
+      <option key={key} value={key}>
+        {text}
+      </option>
+    ));
   const labelType = pictures.has(label.trim()) ? "image" : "text";
   return (
     <section className="space-y-3">
@@ -182,8 +266,28 @@ export function WikiFields({
       <p className="text-sm">
         {privateMode
           ? "Somente o Mestre e os jogadores marcados em cada campo terão acesso."
-          : "O registro revelado inclui estes campos. Guarde informações privadas em Segredos."}
+          : "Mesmo ocultos por uma condição, os campos públicos acompanham o registro revelado. Guarde informações privadas em Segredos."}
       </p>
+      {!privateMode && !creating && (
+        <label>
+          Colunas na leitura
+          <select
+            className="input-dark"
+            value={value.columns ?? ""}
+            onChange={(e) =>
+              change(
+                wikiStyle({
+                  ...value,
+                  columns: Number(e.target.value) || undefined,
+                }),
+              )
+            }
+          >
+            <option value="">Automático</option>
+            {columnOptions}
+          </select>
+        </label>
+      )}
       <p role="status" className="sr-only">
         {status}
       </p>
@@ -229,6 +333,8 @@ export function WikiFields({
               </span>
               <strong className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {field.label}
+                {field.required && " · obrigatório"}
+                {field.pinned && " · fixado"}
               </strong>
               <button
                 type="button"
@@ -254,12 +360,18 @@ export function WikiFields({
                 <Trash2 size={16} />
               </button>
             </div>
-            <WikiFieldValue
-              field={field}
-              article={article}
-              targets={published}
-              patch={patch}
-            />
+            {!fieldVisible(field, fields) ? (
+              <small>Oculto na leitura pela condição deste campo.</small>
+            ) : field.type === "formula" ? (
+              <WikiCalculation field={field} fields={fields} patch={patch} />
+            ) : (
+              <WikiFieldValue
+                field={field}
+                article={article}
+                targets={published}
+                patch={patch}
+              />
+            )}
             <details>
               <summary className="min-h-11 cursor-pointer py-2 text-sm">
                 {wikiFieldTypes[currentType]} ·{" "}
@@ -290,6 +402,8 @@ export function WikiFields({
                         )
                       )
                         patch({
+                          defaultValue: undefined,
+                          required: false,
                           type: e.target.value as WikiFieldType,
                           value: "",
                         });
@@ -313,6 +427,12 @@ export function WikiFields({
               <small>
                 Campos vizinhos do mesmo grupo aparecem juntos na leitura.
               </small>
+              <WikiFieldRules
+                field={field}
+                fields={fields}
+                patch={patch}
+                privateMode={privateMode}
+              />
             </details>
             {privateMode && (
               <details>
@@ -321,6 +441,21 @@ export function WikiFields({
                     ? "Mestre e " + audience.length + " participante(s)"
                     : "Só o Mestre"}
                 </summary>
+                {audience.length > 0 && (
+                  <>
+                    <WikiExpiry
+                      value={field.expiresAt}
+                      onChange={(expiresAt) => patch({ expiresAt })}
+                    />
+                    <button
+                      type="button"
+                      className="world-shortcut"
+                      onClick={() => patch({ recipients: [] })}
+                    >
+                      Revogar todos os acessos
+                    </button>
+                  </>
+                )}
                 {players.length === 0 && !audience.length && (
                   <p>Nenhum jogador disponível.</p>
                 )}
@@ -355,73 +490,76 @@ export function WikiFields({
           ),
         )}
       </datalist>
-      {fields.length < 30 ? (
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!label.trim()) return;
-            update([
-              ...fields,
-              {
-                label: label.trim(),
-                type: type || labelType,
-                value: "",
-                ...(privateMode ? { recipients: [] } : {}),
-              },
-            ]);
-            setLabel("");
-            setType("");
-          }}
-        >
-          <label className="min-w-0 flex-[1_1_11rem]">
-            Novo campo
-            <input
-              className="input-dark"
-              list={id + "suggestions"}
-              maxLength={60}
-              placeholder="Escolha ou escreva"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-            />
-          </label>
-          <datalist id={id + "suggestions"}>
-            {Array.from(new Set([...suggestions[kind], ...campaignFields])).map(
-              (s) => (
-                <option key={s} value={s} />
-              ),
-            )}
-          </datalist>
-          <label className="min-w-0 flex-[1_1_10rem]">
-            Formato
-            <select
-              className="input-dark"
-              aria-label="Formato"
-              value={type || labelType}
-              onChange={(e) => setType(e.target.value as WikiFieldType)}
-            >
-              {options}
-            </select>
-          </label>
-          <button
-            type="submit"
-            className="world-shortcut"
-            disabled={!label.trim()}
+      {!creating &&
+        (fields.length < 30 ? (
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!label.trim()) return;
+              update([
+                ...fields,
+                {
+                  label: label.trim(),
+                  type: type || labelType,
+                  value: "",
+                  ...(privateMode ? { recipients: [] } : {}),
+                },
+              ]);
+              setLabel("");
+              setType("");
+            }}
           >
-            <Plus size={16} />
-            Adicionar
-          </button>
-        </form>
-      ) : (
-        <p>Limite de 30 campos atingido.</p>
-      )}
+            <label className="min-w-0 flex-[1_1_11rem]">
+              Novo campo
+              <input
+                className="input-dark"
+                list={id + "suggestions"}
+                maxLength={60}
+                placeholder="Escolha ou escreva"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+              />
+            </label>
+            <datalist id={id + "suggestions"}>
+              {Array.from(
+                new Set([...suggestions[kind], ...campaignFields]),
+              ).map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+            <label className="min-w-0 flex-[1_1_10rem]">
+              Formato
+              <select
+                className="input-dark"
+                aria-label="Formato"
+                value={type || labelType}
+                onChange={(e) => setType(e.target.value as WikiFieldType)}
+              >
+                {options}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="world-shortcut"
+              disabled={!label.trim()}
+            >
+              <Plus size={16} />
+              Adicionar
+            </button>
+          </form>
+        ) : (
+          <p>Limite de 30 campos atingido.</p>
+        ))}
       {!privateMode && (onPresets || presets.length > 0) && (
         <details>
           <summary className="min-h-11 cursor-pointer py-2">
             Modelos de campos da campanha
           </summary>
           <p className="text-sm">
-            Incluem nomes, grupos, tipos e opções. Os valores ficam em branco.
+            Herdam as colunas, seções, regras e valores iniciais. Os valores
+            preenchidos ficam de fora. Para derivar um modelo, adicione a base,
+            ajuste e salve com outro nome.
           </p>
           {presets.map((p, i) => (
             <div className="flex items-center gap-2" key={i}>
@@ -429,9 +567,10 @@ export function WikiFields({
                 type="button"
                 className="world-shortcut flex-1"
                 disabled={fields.length + p.fields.length > 30}
-                onClick={() => update([...fields, ...presetFields(p.fields)])}
+                onClick={() => change(applyFieldPreset(value, p))}
               >
                 Adicionar {p.title} · {p.fields.length}
+                {p.category && " · " + p.category}
               </button>
               {onPresets && (
                 <button
@@ -450,6 +589,30 @@ export function WikiFields({
           {presets.length >= 100 && <p>Limite de 100 modelos atingido.</p>}
           {onPresets && (
             <div className="flex flex-wrap items-end gap-2">
+              {context && kind === "npc" && (
+                <label className="min-w-0 flex-auto">
+                  Aplicar ao criar NPC
+                  <select
+                    className="input-dark"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option value="">Somente manual</option>
+                    {templatesFor(
+                      context.campaign.system ?? "vtm_v5",
+                      "npc",
+                    ).map((t) => (
+                      <option
+                        key={t.title}
+                        disabled={presets.some((p) => p.category === t.title)}
+                        value={t.title}
+                      >
+                        {t.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className="flex-1">
                 Nome do modelo
                 <input
@@ -471,9 +634,16 @@ export function WikiFields({
                 onClick={() => {
                   onPresets([
                     ...presets,
-                    { title: title.trim(), fields: presetFields(fields) },
+                    {
+                      title: title.trim(),
+                      fields: presetFields(fields),
+                      ...(category && { category }),
+                      ...(value.columns && { columns: value.columns }),
+                      ...(value.sections && { sections: value.sections }),
+                    },
                   ]);
                   setTitle("");
+                  setCategory("");
                 }}
               >
                 Salvar modelo
