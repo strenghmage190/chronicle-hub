@@ -49,7 +49,7 @@ export async function listWikiDrafts(c: string, uid: string) {
 }
 const draft = (campaign: string, kind: Kind, id: string, uid: string) =>
   doc(record(campaign, kind, id), "wikiDrafts", uid);
-function stable(value: unknown): string {
+export function stable(value: unknown): string {
   return JSON.stringify(value, (_, v) =>
     v && typeof v === "object" && !Array.isArray(v)
       ? Object.fromEntries(

@@ -1,13 +1,10 @@
+import { loadDesk, writeCards } from "@/lib/firebase/wikiWorkspace";
+import { wikiSearchKey } from "@/lib/wiki/mentions";
 import type { Annotation } from "./WikiAnnotations";
 import { useEffect, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import {
-  listWikiDrafts,
-  loadWikiSetting,
-  saveWikiSetting,
-  recordReveal,
-} from "@/lib/firebase/wikiStudio";
+import { listWikiDrafts, recordReveal } from "@/lib/firebase/wikiStudio";
 import { safeUuid } from "@/lib/utils";
 import { sectionNames, sectionKeys } from "@/lib/wiki/wikiStyle";
 import { WikiPins } from "./WikiPins";
@@ -15,6 +12,17 @@ import { names, type Kind, type WorldData, type Article } from "./worldData";
 import type { CampaignMember } from "@/lib/v5/types";
 const labels = {
   scene: "Cena",
+  checklist: "Checklist de preparação",
+  timer: "Temporizador",
+  immediate: "Objetivo imediato",
+  long: "Objetivo de longo prazo",
+  promise: "Promessa",
+  debt: "Dívida",
+  favor: "Favor",
+  alliance: "Aliança",
+  relation: "Relação dirigida",
+  occupation: "Ocupação de território",
+  rank: "Hierarquia",
   acting: "Interpretação",
   memory: "Memória por personagem",
   rumor: "Rumor",
@@ -30,7 +38,18 @@ const labels = {
   document: "Documento ou pista",
   event: "Evento da linha do tempo",
 };
-type Card = {
+export type Card = {
+  revision?: number;
+  deleted?: boolean;
+  updated?: number;
+  position?: number;
+  done?: boolean;
+  due?: string;
+  duration?: number;
+  ends?: number;
+  decision?: string;
+  influence?: number;
+  reputation?: number;
   id: string;
   type: keyof typeof labels;
   links: string[];
@@ -75,6 +94,19 @@ export default function WikiDesk({
     [drafts, index] = useState<string[]>([]),
     [target, sendTo] = useState(""),
     [retry, reload] = useState(0);
+  const [filter, filterBy] = useState(""),
+    [search, query] = useState(""),
+    [linked, link] = useState(""),
+    [board, show] = useState("record"),
+    [now, tick] = useState(Date.now);
+  const ticking = cards?.some(
+    (r) => !r.deleted && !r.done && (r.ends || r.due),
+  );
+  useEffect(() => {
+    if (!ticking) return;
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [ticking]);
   const fields = { name: "Nome", ...sectionNames };
   const available = ["name", ...sectionKeys[kind]] as (keyof typeof fields)[];
   const records = (Object.keys(names) as Kind[]).flatMap((k) =>
@@ -121,7 +153,7 @@ export default function WikiDesk({
     const fail = (e: unknown) => {
       if (active) report(formatFirebaseError(e));
     };
-    loadWikiSetting<Card[]>(c, "desk").then((rows) => {
+    loadDesk<Card>(c).then((rows) => {
       if (active) set(rows ?? []);
     }, fail);
     listWikiDrafts(c, member.uid).then((rows) => {
@@ -135,7 +167,10 @@ export default function WikiDesk({
     if (cards)
       onAnnotations(
         cards.filter(
-          (r) => r.links.includes(key) && ["note", "comment"].includes(r.type),
+          (r) =>
+            !r.deleted &&
+            r.links.includes(key) &&
+            ["note", "comment"].includes(r.type),
         ),
       );
   }, [cards, key, onAnnotations]);
@@ -159,6 +194,9 @@ export default function WikiDesk({
   function start(type: Card["type"]) {
     edit({
       type,
+      duration: 5,
+      position:
+        (cards ?? []).reduce((n, r) => Math.max(n, r.position ?? 0), 0) + 1,
       id: safeUuid(),
       title: "",
       text: "",
@@ -187,20 +225,24 @@ export default function WikiDesk({
       lock(false);
     }
   }
-  async function store(next: Card[]) {
-    if (next.length > 100) throw Error("Limite de 100 anotações por campanha.");
-    await saveWikiSetting(c, "desk", next, cards);
-    set(next);
+  async function store(rows: Card[]) {
+    if (!cards) return;
+    const changed = rows.map((r) => ({
+      ...r,
+      updated: Date.now(),
+      revision: (r.revision ?? 0) + 1,
+    }));
+    await writeCards(c, cards, changed);
+    set([
+      ...changed,
+      ...cards.filter((r) => !changed.some((x) => x.id === r.id)),
+    ]);
     edit(undefined);
     report("Mesa salva.");
   }
   function save(row: Card) {
     return run(async () => {
-      if (
-        !cards ||
-        (cards.length >= 100 && !cards.some((x) => x.id === row.id))
-      )
-        throw Error("Limite de anotações atingido.");
+      if (!cards) return;
       let next = { ...row, title: row.title.trim() };
       if (!row.url && row.type === "document") {
         const { createCampaignDocument } =
@@ -239,10 +281,63 @@ export default function WikiDesk({
         next.url = base + "timeline?selected=" + encodeURIComponent(id);
         edit(next);
       }
-      await store([next, ...cards.filter((x) => x.id !== row.id)]);
+      await store([next]);
     });
   }
-  const own = cards?.filter((x) => x.links.includes(key)) ?? [];
+  const own = (cards ?? []).filter((x) =>
+    board === "trash"
+      ? x.deleted
+      : !x.deleted && (board === "all" || x.links.includes(key)),
+  );
+  const visible = own
+    .filter(
+      (r) =>
+        (!session || !["comment", "suggest", "note"].includes(r.type)) &&
+        (!filter || r.type === filter) &&
+        (!linked || r.links.includes(linked)) &&
+        wikiSearchKey(
+          [
+            r.title,
+            r.text,
+            r.date,
+            r.author,
+            ...r.links.map((k) => links.find((l) => l.key === k)?.title),
+          ].join(" "),
+        ).includes(wikiSearchKey(search)),
+    )
+    .sort((x, y) =>
+      x.type === "scene" && y.type === "scene"
+        ? (x.position ?? 0) - (y.position ?? 0)
+        : x.type === "scene"
+          ? -1
+          : y.type === "scene"
+            ? 1
+            : (y.updated ?? 0) - (x.updated ?? 0),
+    );
+  const scenes = visible.filter((r) => r.type === "scene");
+  const due = own.filter(
+    (r) =>
+      !r.done &&
+      !r.deleted &&
+      ((r.ends && r.ends <= now) || (r.due && Date.parse(r.due) <= now)),
+  );
+  function move(r: Card, dir: number) {
+    const i = scenes.indexOf(r),
+      other = scenes[i + dir];
+    if (!other) return;
+    const sorted = [...scenes];
+    sorted.splice(i, 1);
+    sorted.splice(i + dir, 0, r);
+    return run(() =>
+      store(
+        sorted
+          .map((x, j) => ({ ...x, position: j + 1 }))
+          .filter(
+            (x) => x.position !== cards?.find((y) => y.id === x.id)?.position,
+          ),
+      ),
+    );
+  }
   const e = editing;
   return (
     <fieldset disabled={busy} className="wiki-desk min-w-0 grid gap-4">
@@ -252,7 +347,13 @@ export default function WikiDesk({
           className="world-shortcut"
           aria-pressed={session}
           disabled={!!e}
-          onClick={() => focus(!session)}
+          onClick={() => {
+            focus(!session);
+            show("record");
+            filterBy("");
+            query("");
+            link("");
+          }}
         >
           {session ? "Voltar à preparação" : "Modo sessão"}
         </button>
@@ -275,6 +376,60 @@ export default function WikiDesk({
         )}
       </div>
       {status && <p role="status">{status}</p>}
+      {!e && (
+        <>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label>
+              Preparação
+              <select value={board} onChange={(ev) => show(ev.target.value)}>
+                <option value="record">Deste registro</option>
+                <option value="all">Próxima sessão · toda a campanha</option>
+                {!session && <option value="trash">Lixeira da Mesa</option>}
+              </select>
+            </label>
+            <label>
+              Filtrar anotações
+              <input
+                type="search"
+                placeholder="Cena, pessoa, lugar, texto…"
+                value={search}
+                onChange={(ev) => query(ev.target.value)}
+              />
+            </label>
+            <label>
+              Tipo de anotação
+              <select
+                value={filter}
+                onChange={(ev) => filterBy(ev.target.value)}
+              >
+                <option value="">Todos</option>
+                {Object.entries(labels).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Filtrar por vínculo
+              <select value={linked} onChange={(ev) => link(ev.target.value)}>
+                <option value="">Todos</option>
+                {links.map((l) => (
+                  <option key={l.key} value={l.key}>
+                    {l.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {!!due.length && (
+            <p role="status">
+              Prazo atingido · {due.map((r) => r.title).join(", ")}
+            </p>
+          )}
+          {!cards && !status && <p aria-busy="true">Carregando anotações…</p>}
+        </>
+      )}
       {!session && (
         <>
           <details>
@@ -358,19 +513,22 @@ export default function WikiDesk({
               os vínculos de uma cena.
             </small>
           </details>
-          {!e && cards && (
-            <div className="flex flex-wrap gap-2">
-              {(Object.keys(labels) as Card["type"][]).map((t) => (
-                <button
-                  type="button"
-                  key={t}
-                  className="world-shortcut"
-                  onClick={() => start(t)}
-                >
-                  + {labels[t]}
-                </button>
-              ))}
-            </div>
+          {!e && cards && board !== "trash" && (
+            <details open={!own.length}>
+              <summary>Adicionar anotação</summary>
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(labels) as Card["type"][]).map((t) => (
+                  <button
+                    type="button"
+                    key={t}
+                    className="world-shortcut"
+                    onClick={() => start(t)}
+                  >
+                    + {labels[t]}
+                  </button>
+                ))}
+              </div>
+            </details>
           )}
         </>
       )}
@@ -403,6 +561,51 @@ export default function WikiDesk({
                 ))}
               </select>
             </label>
+          )}
+          {e.type === "timer" ? (
+            <label>
+              Duração em minutos
+              <input
+                type="number"
+                min={1}
+                max={1440}
+                value={e.duration ?? 5}
+                onChange={(ev) =>
+                  patch({
+                    duration: Math.max(1, Math.min(+ev.target.value, 1440)),
+                    ends: 0,
+                  })
+                }
+              />
+            </label>
+          ) : (
+            <label>
+              Lembrete local
+              <input
+                type="datetime-local"
+                value={e.due ?? ""}
+                onChange={(ev) => patch({ due: ev.target.value })}
+              />
+            </label>
+          )}
+          {["relation", "rank", "alliance"].includes(e.type) && (
+            <>
+              {(["influence", "reputation"] as const).map((k) => (
+                <label key={k}>
+                  {k === "influence" ? "Influência" : "Reputação"} · {e[k] ?? 0}
+                  <input
+                    type="range"
+                    min={-5}
+                    max={5}
+                    value={e[k] ?? 0}
+                    onChange={(ev) => patch({ [k]: +ev.target.value })}
+                  />
+                </label>
+              ))}
+              <small>
+                Direção do primeiro registro para os vínculos selecionados.
+              </small>
+            </>
           )}
           {e.type === "rumor" && (
             <label>
@@ -526,20 +729,29 @@ export default function WikiDesk({
           </div>
         </section>
       )}
-      {!e && !own.length && cards && (
+      {!e && !visible.length && cards && (
         <p>
-          Sem anotações.{" "}
           {session
-            ? "Volte à preparação para criar uma cena."
-            : "Escolha uma opção acima para começar."}
+            ? "Nenhuma anotação de sessão para estes filtros. Volte à preparação para ver as notas privadas."
+            : board === "trash"
+              ? "Nenhuma anotação removida."
+              : "Nenhuma anotação para estes filtros. Escolha um tipo para começar."}
         </p>
       )}
       {!e &&
-        own
-          .filter(
-            (r) => !session || !["comment", "suggest", "note"].includes(r.type),
-          )
-          .map((r) => (
+        visible.map((r) =>
+          r.deleted ? (
+            <article key={r.id}>
+              <strong>{r.title}</strong> · {r.text}{" "}
+              <button
+                type="button"
+                className="world-shortcut"
+                onClick={() => run(() => store([{ ...r, deleted: false }]))}
+              >
+                Restaurar anotação
+              </button>
+            </article>
+          ) : (
             <article
               key={r.id}
               className="grid gap-2 min-w-0 border-l-2 border-[var(--accent)] pl-3"
@@ -551,6 +763,73 @@ export default function WikiDesk({
                   fields[r.field as keyof typeof fields]}
               </small>
               <strong>{r.title}</strong>
+              {!!r.due && (
+                <small>Prazo · {new Date(r.due).toLocaleString("pt-BR")}</small>
+              )}
+              {r.type === "scene" && !session && (
+                <div>
+                  {[-1, 1].map((dir) => (
+                    <button
+                      type="button"
+                      className="world-shortcut"
+                      key={dir}
+                      disabled={!scenes[scenes.indexOf(r) + dir]}
+                      onClick={() => move(r, dir)}
+                    >
+                      {dir < 0 ? "Subir cena" : "Descer cena"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {r.type === "timer" && (
+                <div>
+                  {!!r.ends && (
+                    <output>
+                      {Math.max(0, Math.ceil((r.ends - now) / 1000))} s
+                    </output>
+                  )}{" "}
+                  <button
+                    type="button"
+                    className="world-shortcut"
+                    onClick={() =>
+                      save({
+                        ...r,
+                        done: false,
+                        ends: Date.now() + 60000 * (r.duration ?? 5),
+                      })
+                    }
+                  >
+                    {r.ends ? "Reiniciar" : "Iniciar"} · {r.duration ?? 5} min
+                  </button>
+                </div>
+              )}
+              {["relation", "rank", "alliance"].includes(r.type) && (
+                <small>
+                  Influência {r.influence ?? 0} · Reputação {r.reputation ?? 0}
+                </small>
+              )}
+              {r.decision && <p>{r.decision}</p>}
+              {(r.due ||
+                [
+                  "timer",
+                  "result",
+                  "scene",
+                  "checklist",
+                  "promise",
+                  "debt",
+                  "favor",
+                  "immediate",
+                  "long",
+                ].includes(r.type)) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!r.done}
+                    onChange={(ev) => save({ ...r, done: ev.target.checked })}
+                  />{" "}
+                  Concluído
+                </label>
+              )}
               <p className="whitespace-pre-wrap">{r.text}</p>
               {r.image && /^https:\/\//.test(r.image) && (
                 <img src={r.image} className="max-h-40" alt={r.title} />
@@ -615,20 +894,42 @@ export default function WikiDesk({
                   ))}
                 </div>
               )}
-              {r.type === "suggest" && available.some((k) => k === r.field) && (
-                <button
-                  className="world-shortcut"
-                  type="button"
-                  onClick={() => {
-                    if (
-                      confirm("Aplicar ao rascunho? Revise antes de publicar.")
-                    )
-                      change({ [r.field]: r.text });
-                  }}
-                >
-                  Aprovar no rascunho
-                </button>
-              )}
+              {r.type === "suggest" &&
+                !r.decision &&
+                r.links[0] === key &&
+                available.some((k) => k === r.field) && (
+                  <div className="flex flex-wrap gap-2">
+                    {[true, false].map((ok) => (
+                      <button
+                        type="button"
+                        className="world-shortcut"
+                        key={String(ok)}
+                        onClick={() => {
+                          const reason = prompt("Justificativa da decisão");
+                          if (!reason?.trim()) return;
+                          void run(async () => {
+                            await store([
+                              {
+                                ...r,
+                                decision:
+                                  (ok
+                                    ? "Aprovada para o rascunho"
+                                    : "Rejeitada") +
+                                  " · " +
+                                  (member.displayName || member.uid) +
+                                  " · " +
+                                  reason.slice(0, 500),
+                              },
+                            ]);
+                            if (ok) change({ [r.field]: r.text });
+                          });
+                        }}
+                      >
+                        {ok ? "Aprovar no rascunho" : "Rejeitar"}
+                      </button>
+                    ))}
+                  </div>
+                )}
               {r.type === "block" && (
                 <details>
                   <summary>Simular revelação</summary>
@@ -685,7 +986,7 @@ export default function WikiDesk({
               )}
               {!session && (
                 <div className="flex gap-3">
-                  {!r.url && (
+                  {!r.url && !r.decision && (
                     <button type="button" onClick={() => edit(r)}>
                       Editar
                     </button>
@@ -695,7 +996,7 @@ export default function WikiDesk({
                     onClick={() =>
                       confirm(
                         "Remover a anotação de todos os registros vinculados?",
-                      ) && run(() => store(cards!.filter((x) => x.id !== r.id)))
+                      ) && run(() => store([{ ...r, deleted: true }]))
                     }
                   >
                     Remover da Mesa
@@ -703,7 +1004,8 @@ export default function WikiDesk({
                 </div>
               )}
             </article>
-          ))}
+          ),
+        )}
     </fieldset>
   );
 }

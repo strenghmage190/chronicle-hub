@@ -1,3 +1,4 @@
+import { loadDesk, writeCards, accessRecords } from "./wikiWorkspace";
 import {
   scheduleDelivery,
   watchDelivery,
@@ -157,6 +158,26 @@ it.skipIf(!host)(
       await expect(read(player, "wikiSettings", "desk")).rejects.toMatchObject({
         code: "permission-denied",
       });
+      const legacyCard = { id: "legacy", links: ["npc:" + id], text: "antigo" };
+      await saveWikiSetting(campaign, "desk", [legacyCard]);
+      const old = await loadDesk(campaign);
+      expect(old).toContainEqual(legacyCard);
+      const revised = { ...legacyCard, text: "atual", revision: 1 };
+      await writeCards(campaign, [legacyCard], [revised]);
+      await expect(
+        writeCards(campaign, [legacyCard], [revised]),
+      ).rejects.toThrow();
+      expect(
+        (await loadDesk(campaign)).filter((x) => x.id === "legacy"),
+      ).toEqual([revised]);
+      await expect(read(player, "wikiCards", "legacy")).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      db = player;
+      await expect(accessRecords(campaign)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      db = gm;
       const payload = {
         kind: "npc",
         title: "Segredo",
@@ -382,6 +403,14 @@ it.skipIf(!host)(
             "player",
           ),
         );
+      expect(
+        (await accessRecords(campaign)).some(
+          (r) =>
+            r.id === id &&
+            r.kind === "npc" &&
+            r.items[0]?.recipients?.includes("player"),
+        ),
+      ).toBe(true);
       expect((await access(player, "images")).data()?.items).toEqual([image]);
       await expect(access(clients[2], "images")).rejects.toMatchObject(denied);
       const expiresAt = new Date(Date.now() + 60000).toISOString();
