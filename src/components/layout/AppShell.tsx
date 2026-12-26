@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ChevronDown,
+  CircleHelp, ChevronDown,
   ArrowUpRight, History, Tv, Eye, GraduationCap, NotebookTabs,
   LogOut,
   Menu,
@@ -24,6 +24,7 @@ import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
 import { LiveWorldBar } from "@/components/live/LiveWorldBar";
 import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
+import { useCampaignTour } from "./useCampaignTour";
 import { NavigationGlyph } from "./NavigationGlyph";
 import { WorkspaceTabsBar } from "@/components/layout/WorkspaceTabsBar";
 
@@ -76,7 +77,7 @@ interface NavLinkItem {
   badge?: string;
 }
 
-const actionIcons = { tutorial: GraduationCap, history: History, preview: Eye, tv: Tv };
+const actionIcons = { tour: CircleHelp, tutorial: GraduationCap, history: History, preview: Eye, tv: Tv };
 
 interface NavActionItem {
   type: "action";
@@ -127,6 +128,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const base = `/c/${campaign.id}`;
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
   const creating = pathname === base + "/characters/new";
+  const { running: tourRunning, setRunning: setTourRunning } = useCampaignTour(member.uid, campaign.id, isStoryteller, pathname, creating);
   const isCharacterSheetRoute = !creating && /^\/c\/[^/]+\/characters\/[^/]+$/.test(pathname);
   const hint = useRef<HTMLSpanElement>(null);
   function showHint(target: EventTarget) {
@@ -185,7 +187,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   useEffect(() => setKeys(readKeys(member.uid)), [member.uid]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || document.querySelector('[data-creation-scene],dialog[open],[aria-modal="true"]')) return;
+      if (event.defaultPrevented || document.querySelector('.campaign-tour,[data-creation-scene],dialog[open],[aria-modal="true"]')) return;
       if(event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,textarea,select,[role=textbox]"))) return;
       const command = shortcutCommand(event, keys, (campaign.system ?? "vtm_v5") === "vtm_v5");
       if (!command) return;
@@ -233,6 +235,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       }
     }
     return {
+      "data-tour": href.slice(base.length + 1),
       onFocus: prepare,
       onMouseEnter: prepare,
       onTouchStart: prepare,
@@ -297,6 +300,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         key: "tools",
         title: "Ferramentas",
         items: [
+          {
+            type: "action",
+            id: "tour",
+            label: "Refazer tour",
+            onClick: () => { setMobileMenuOpen(false); setTourRunning(true); },
+          },
           {
             type: "action",
             id: "tutorial",
@@ -385,7 +394,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         ],
       },
     ];
-  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel, sysMeta.groupSheetLabel, tool]);
+  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel, sysMeta.groupSheetLabel, setTourRunning, tool]);
 
   const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
   const [motionOff, setMotionOff] = useState(false);
@@ -415,6 +424,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     const Icon = item.id === "dice-roller" ? null : actionIcons[item.id];
     const props = {
       onClick: item.onClick,
+      "data-tour": item.id === "dice-roller" ? "dice" : item.id,
       "data-nav-hint": compact ? "" : undefined,
       "data-shell-current": item.active || undefined,
       className: cn("shell-action", compact && "shell-action-compact"),
@@ -477,6 +487,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             if (isMobileDrawer) setMobileMenuOpen(false);
             setSearchOpen(true);
           }}
+          data-tour="search"
           data-shell-search
           className="flex h-9 w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 text-xs text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)]"
         >
@@ -499,7 +510,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       >
         {night && <NightPin shortcuts={shortcuts}/>}
         {navGroups.map((group) => {
-          const expanded = openGroups[group.key];
+          const expanded = tourRunning || openGroups[group.key];
           return (
             <div key={group.key} data-nav-group={group.key} className="space-y-1">
               <button
@@ -807,6 +818,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
+            data-tour="search"
             aria-label="Busca rápida"
             className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
           >
@@ -908,6 +920,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             return (
               <button
                 key={item.key}
+                data-tour="dice"
                 type="button"
                 data-shell-current={item.active || undefined}
                 onClick={item.onClick}
@@ -947,6 +960,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
         <button
           type="button"
+          data-tour="menu"
           onClick={() => setMobileMenuOpen(true)}
           className={cn(
             "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 py-1 text-[10px] font-medium transition",

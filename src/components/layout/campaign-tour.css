@@ -1,0 +1,59 @@
+.driver-popover.campaign-tour {
+  width: min(20rem, calc(100vw - 2rem));
+  min-width: 0;
+  max-width: none;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  font-family: var(--font-sans, system-ui), sans-serif;
+  box-shadow: 0 12px 48px #0006;
+}
+.campaign-tour .driver-popover-title {
+  padding-right: 3.5rem;
+  font-size: 1.125rem;
+  line-height: 1.25;
+}
+.campaign-tour .driver-popover-description {
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  font-size: 0.9rem;
+}
+.campaign-tour .driver-popover-progress-text { color: var(--text-secondary); }
+.campaign-tour .driver-popover-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.campaign-tour .driver-popover-footer-btn,
+.campaign-tour .driver-popover-close-btn {
+  height: auto;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-control);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  border-color: var(--border);
+  background: transparent;
+  text-shadow: none;
+}
+.campaign-tour .driver-popover-close-btn {
+  top: 0.35rem;
+  right: 0.35rem;
+  color: var(--text-secondary);
+}
+.campaign-tour .driver-popover-next-btn {
+  color: var(--accent-foreground);
+  border-color: transparent;
+  background: var(--accent);
+}
+.campaign-tour button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.campaign-tour button:enabled:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.campaign-tour .driver-popover-arrow-side-right { border-right-color: var(--bg-surface); }
+.campaign-tour .driver-popover-arrow-side-left { border-left-color: var(--bg-surface); }
+.campaign-tour .driver-popover-arrow-side-top { border-top-color: var(--bg-surface); }
+.campaign-tour .driver-popover-arrow-side-bottom { border-bottom-color: var(--bg-surface); }
