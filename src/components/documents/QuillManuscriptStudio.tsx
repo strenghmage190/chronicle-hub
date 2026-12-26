@@ -14,7 +14,9 @@ import {
   Italic,
   ListChecks,
   MapPin,
+  Maximize,
   Maximize2,
+  Minimize,
   Minimize2,
   Music,
   PanelLeftClose,
@@ -95,9 +97,9 @@ const ENTITY_TYPE_LABEL: Record<WikiMentionTarget["type"], string> = {
 };
 
 function EntityTypeIcon({ type }: { type: WikiMentionTarget["type"] }) {
-  if (type === "npc") return <Users className="h-3.5 w-3.5 shrink-0 text-[var(--vvd-accent)]" aria-hidden />;
-  if (type === "faction") return <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--vvd-accent)]" aria-hidden />;
-  return <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--vvd-accent)]" aria-hidden />;
+  if (type === "npc") return <Users className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" aria-hidden />;
+  if (type === "faction") return <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" aria-hidden />;
+  return <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" aria-hidden />;
 }
 
 function toTimestampMs(value: unknown): number {
@@ -153,6 +155,8 @@ export function QuillManuscriptStudio({
   const [chaptersCollapsed, setChaptersCollapsed] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<"home" | "drafts" | "planner">("home");
+  const studioRef = useRef<HTMLElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [chapterSearch, setChapterSearch] = useState("");
   const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
@@ -173,6 +177,36 @@ export function QuillManuscriptStudio({
   ]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const syncFullscreen = () => setFullscreen(document.fullscreenElement === studioRef.current);
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.fullscreenElement && !document.querySelector('[aria-modal="true"]')) {
+        setFullscreen(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [fullscreen]);
+
+  const toggleFullscreen = () => {
+    const studio = studioRef.current;
+    if (!studio) return;
+    if (document.fullscreenElement === studio) {
+      void document.exitFullscreen();
+      return;
+    }
+    setFullscreen(!fullscreen);
+    if (!fullscreen && document.fullscreenEnabled) {
+      // Keep the viewport layout if the browser denies native fullscreen.
+      void studio.requestFullscreen().catch(() => {});
+    }
+  };
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -409,7 +443,9 @@ export function QuillManuscriptStudio({
 
   return (
     <section
+      ref={studioRef}
       className="vvd-quill-studio"
+      data-fullscreen={fullscreen || undefined}
       data-chapters-collapsed={chaptersCollapsed ? "true" : undefined}
       data-inspector-collapsed={inspectorCollapsed ? "true" : undefined}
       data-focus={focusMode ? "true" : undefined}
@@ -489,7 +525,7 @@ export function QuillManuscriptStudio({
                       chaptersCollapsed && "justify-center px-1"
                     )}
                   >
-                    <span className="font-display shrink-0 text-xs font-bold text-[var(--vvd-accent)]">
+                    <span className="font-display shrink-0 text-xs font-bold text-[var(--accent-muted)]">
                       {doc.roman}
                     </span>
                     {!chaptersCollapsed ? (
@@ -519,7 +555,7 @@ export function QuillManuscriptStudio({
             chaptersCollapsed ? "px-1" : "px-3"
           )}
         >
-          <Plus className="h-4 w-4 shrink-0 text-[var(--vvd-accent)]" aria-hidden />
+          <Plus className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" aria-hidden />
           {!chaptersCollapsed ? <span>Novo capítulo</span> : null}
         </button>
       </aside>
@@ -530,8 +566,8 @@ export function QuillManuscriptStudio({
         data-paper-mode={paperMode}
       >
         {/* Sheet Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex min-w-0 items-center gap-1">
             <span className="hidden items-center gap-2 text-xs lg:inline-flex">
               <BookOpen className="h-4 w-4" aria-hidden />
               {stats.words} {stats.words === 1 ? "palavra" : "palavras"}
@@ -542,7 +578,7 @@ export function QuillManuscriptStudio({
               aria-label="Selecionar manuscrito"
               value={selectedDoc?.id ?? ""}
               onChange={(e) => setSelectedDocId(e.target.value)}
-              className="vvd-quill-field min-h-11 max-w-[200px] rounded-[var(--radius-control)] px-2.5 text-xs lg:hidden"
+              className="vvd-quill-field min-h-11 min-w-0 max-w-[200px] rounded-[var(--radius-control)] px-2.5 text-xs lg:hidden"
             >
               {!selectedDoc && <option value="">Novo capítulo</option>}
               {orderedDocuments.map((d, i) => (
@@ -580,6 +616,16 @@ export function QuillManuscriptStudio({
                   Focar
                 </>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-pressed={fullscreen}
+              title={fullscreen ? "Sair da tela cheia" : "Tela cheia"}
+              className="vvd-quill-pill inline-flex"
+            >
+              {fullscreen ? <Minimize size={16} aria-hidden /> : <Maximize size={16} aria-hidden />}
+              <span className="sr-only xl:not-sr-only">{fullscreen ? "Sair da tela cheia" : "Tela cheia"}</span>
             </button>
           </div>
         </div>
@@ -779,10 +825,10 @@ export function QuillManuscriptStudio({
                     return (
                       <div
                         key={idx}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-current/20 bg-black/10 px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-current/20 bg-current/5 px-3 py-2 text-xs"
                       >
                         <span className="inline-flex items-center gap-2 font-medium">
-                          <Sparkles className="h-3.5 w-3.5 text-[var(--vvd-accent)]" aria-hidden />
+                          <Sparkles className="h-3.5 w-3.5 text-[var(--accent-muted)]" aria-hidden />
                           SFX: {block.label}
                         </span>
                         <button
@@ -940,7 +986,7 @@ export function QuillManuscriptStudio({
                         <button
                           type="button"
                           onClick={() => handleRestoreSnapshot(snap.body)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--vvd-accent)] hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-muted)] hover:underline"
                         >
                           <RotateCcw className="h-3 w-3" aria-hidden />
                           Restaurar
@@ -962,7 +1008,7 @@ export function QuillManuscriptStudio({
                 <p className="text-xs font-bold text-[var(--text-primary)]">Estrutura da Cena</p>
                 <Link
                   href={`/c/${campaign.id}/board`}
-                  className="text-[11px] font-semibold text-[var(--vvd-accent)] hover:underline"
+                  className="text-[11px] font-semibold text-[var(--accent-muted)] hover:underline"
                 >
                   Moodboard
                 </Link>
