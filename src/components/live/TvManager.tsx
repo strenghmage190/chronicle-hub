@@ -1,6 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import { MonitorUp, QrCode, ShieldCheck, Square } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -28,7 +29,8 @@ async function identity() {
   };
 }
 
-const secondary = "btn-ghost-glass min-h-11 px-4";
+const secondary =
+  "btn-ghost-glass inline-flex min-h-11 items-center justify-center gap-2 px-4";
 function Device({
   campaign,
   ticket,
@@ -116,7 +118,7 @@ function Device({
   }
   if (!target) return null;
   return createPortal(
-    <div className="grid gap-3 border-t border-[var(--border)] pt-4">
+    <div className="grid gap-4 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--bg-base)] p-4">
       {error && <p role="status">{error}</p>}
       {expired ? (
         <button className={secondary} onClick={remove}>
@@ -125,23 +127,25 @@ function Device({
       ) : (
         <>
           {state.status === "issued" ? (
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-5">
               <QRCodeSVG
                 value={location.origin + "/tv#" + code}
-                size={144}
+                size={164}
                 marginSize={4}
                 title="Abrir a TV com este código"
               />
               <div className="min-w-0 flex-1 basis-44">
                 <p>
-                  Leia o QR ou abra{" "}
+                  Na TV, leia o QR ou abra{" "}
                   <strong className="break-all">{location.host}/tv</strong> e
                   digite
                 </p>
-                <strong className="font-mono-num text-xl">
+                <strong className="font-mono-num my-2 block text-xl tracking-wider text-[var(--accent-muted)]">
                   {code.match(/.{4}/g)?.join(" ")}
                 </strong>
-                <p>Uso único · 2 minutos</p>
+                <p className="text-sm text-[var(--text-secondary)]">
+                  Uso único · 2 minutos
+                </p>
               </div>
             </div>
           ) : (
@@ -239,25 +243,26 @@ export default function TvManager({
       <Modal
         open={open}
         onClose={onClose}
-        title="Tela da mesa"
-        subtitle="Só a cena, a iniciativa, a trilha e os dados públicos serão exibidos."
+        title="Tela para TV"
+        subtitle="Mostre a cena, a iniciativa, a trilha e as rolagens públicas."
       >
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
+          <section className="grid gap-3">
+            <h3 className="flex items-center gap-3 text-lg font-semibold">
+              <MonitorUp className="text-[var(--accent-muted)]" aria-hidden />
+              Neste computador
+            </h3>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Abra a projeção e arraste a janela para a TV ou o segundo monitor.
+            </p>
             <button
-              className="btn-accent min-h-11 px-4"
+              className={channel ? secondary : "btn-accent min-h-11 px-4"}
               onClick={channel ? () => setChannel("") : launch}
             >
-              {channel ? "Encerrar janela" : "Abrir segunda janela"}
+              {channel && <Square size={14} aria-hidden />}
+              {channel ? "Encerrar projeção" : "Abrir segunda janela"}
             </button>
-            <button
-              className={secondary}
-              disabled={busy}
-              onClick={() => void issue()}
-            >
-              {busy ? "Gerando…" : "Parear aparelho"}
-            </button>
-          </div>
+          </section>
           {blocked && channel && (
             <a
               href={"/tv#local-" + channel}
@@ -268,12 +273,29 @@ export default function TvManager({
               Janela bloqueada. Abrir em nova aba
             </a>
           )}
-          {error && <p role="alert">{error}</p>}
-          <p className="text-sm text-[var(--text-secondary)]">
-            Mantenha a campanha aberta. Cada aparelho precisa de um código
-            próprio e perde o acesso em até quatro horas.
+          <section className="grid gap-3 border-t border-[var(--border)] pt-4">
+            <h3 className="flex items-center gap-3 text-lg font-semibold">
+              <QrCode className="text-[var(--accent-muted)]" aria-hidden />
+              Em outro aparelho
+            </h3>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Gere um código para cada TV e confirme o número exibido na tela.
+            </p>
+            <button
+              className={secondary}
+              disabled={busy}
+              onClick={() => void issue()}
+            >
+              {busy ? "Gerando…" : "Gerar código de pareamento"}
+            </button>
+            {error && <p role="alert">{error}</p>}
+            <div className="space-y-4 empty:hidden" ref={setTarget} />
+          </section>
+          <p className="flex items-start gap-2 border-t border-[var(--border)] pt-4 text-sm text-[var(--text-secondary)]">
+            <ShieldCheck size={18} className="shrink-0" aria-hidden />
+            Mantenha a campanha aberta. O acesso de cada aparelho pareado expira
+            em até quatro horas.
           </p>
-          <div className="space-y-4" ref={setTarget} />
         </div>
       </Modal>
       {devices.map((ticket) => (

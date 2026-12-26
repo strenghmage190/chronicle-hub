@@ -1,12 +1,104 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  Dices,
+  Maximize,
+  Minimize,
+  Radio,
+  Tv,
+  ArrowRight,
+  AudioLines,
+} from "lucide-react";
+import "./tv.css";
 import { SpotlightView } from "@/components/live/SpotlightOverlay";
 import { tvRequest, TvRejected } from "@/lib/tv/client";
 import type { TvFrame } from "@/lib/tv/projection";
 import { resolveHubSystemSkin } from "@/lib/systems/hubSkin";
 
 type Link = { local: string } | { id: string; token: string; pin: string };
+
+function TvHeader({ live = false }: { live?: boolean }) {
+  const [full, setFull] = useState(false);
+  const [available, setAvailable] = useState(false);
+  const [focus, setFocus] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setFull(Boolean(document.fullscreenElement));
+    sync();
+    setAvailable(document.fullscreenEnabled);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+
+  async function toggle() {
+    if (focus || !available) return setFocus(!focus);
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setFocus(true);
+    }
+  }
+
+  const label = focus
+    ? "Sair do modo foco"
+    : full
+      ? "Sair da tela cheia"
+      : available
+        ? "Tela cheia"
+        : "Modo foco";
+  return (
+    <header className="tv-header" data-immersive={focus || full || undefined}>
+      <span className="tv-brand">
+        <Tv aria-hidden size={21} /> Chronicle Hub
+      </span>
+      {live && (
+        <span className="tv-live">
+          <Radio aria-hidden size={18} /> Ao vivo
+        </span>
+      )}
+      <button
+        className="tv-full"
+        onClick={toggle}
+        aria-label={label}
+        title={label}
+      >
+        {full || focus ? <Minimize size={19} /> : <Maximize size={19} />}
+        <span>{label}</span>
+      </button>
+      {focus && (
+        <span className="sr-only" role="status">
+          Modo foco ativado
+        </span>
+      )}
+    </header>
+  );
+}
+
+function Seal() {
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      className="tv-seal"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+    >
+      <circle cx="60" cy="60" r="49" strokeDasharray="1 4.13" strokeWidth="4" />
+      <circle cx="60" cy="60" r="44" />
+      <path
+        d="M60 0l4 12-4 11-4-11zM60 120l4-12-4-11-4 11zM0 60l12-4 11 4-11 4zM120 60l-12-4-11 4 11 4z"
+        fill="currentColor"
+      />
+      <path
+        d="M60 27 89 44V76L60 93 31 76V44ZM60 27 38 72H82ZM31 44 60 39 89 44 82 72 60 93 38 72 31 44M38 72 60 39 82 72"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 function Screen({ frame }: { frame: TvFrame }) {
   const [dismissed, setDismissed] = useState("");
@@ -18,9 +110,10 @@ function Screen({ frame }: { frame: TvFrame }) {
       data-theme={frame.theme}
       data-edition={frame.system}
       data-system={resolveHubSystemSkin(frame.system)}
-      className="grid min-h-dvh place-items-center bg-[var(--bg-base)] p-6 text-center text-[var(--text-primary)] [overflow-wrap:anywhere]"
+      className="tv-stage tv-screen"
     >
-      <div className="grid w-full max-w-5xl gap-8">
+      <TvHeader live />
+      <div className="tv-program">
         {frame.scene &&
           (dismissed !== key ? (
             <SpotlightView
@@ -38,50 +131,60 @@ function Screen({ frame }: { frame: TvFrame }) {
             </button>
           ))}
         {frame.turn && (
-          <section>
-            <p className="font-mono-num text-lg">Rodada {frame.turn.round}</p>
-            <h1 className="font-display my-4 text-3xl">{frame.turn.title}</h1>
-            <ol className="flex flex-wrap items-center justify-center gap-4 text-xl">
+          <section aria-label="Iniciativa">
+            <p className="tv-caption">Rodada {frame.turn.round}</p>
+            <h1 className="tv-title">{frame.turn.title || "Iniciativa"}</h1>
+            <ol className="tv-order">
               {frame.turn.names.map((name, index) => (
-                <li key={index} className="min-w-0">
-                  {index === frame.turn?.current ? (
-                    <strong className="block bg-[var(--accent)] p-4 text-[var(--accent-foreground)]">
-                      Vez de {name}
-                    </strong>
-                  ) : (
-                    name
-                  )}
+                <li
+                  key={index}
+                  aria-current={
+                    index === frame.turn?.current ? "step" : undefined
+                  }
+                >
+                  <span className="tv-index">
+                    {index === frame.turn?.current
+                      ? "Vez de"
+                      : String(index + 1).padStart(2, "0")}
+                  </span>
+                  <strong>{name}</strong>
                 </li>
               ))}
             </ol>
           </section>
         )}
         {frame.roll && (
-          <section
-            className="border-t border-[var(--border)] pt-6"
-            aria-live="polite"
-          >
-            <h2 className="font-display text-xl">{frame.roll.label}</h2>
-            <p className="font-mono-num mt-3 text-3xl">{frame.roll.summary}</p>
+          <section className="tv-roll" aria-live="polite">
+            <h2>
+              <Dices aria-hidden />
+              {frame.roll.label || "Última rolagem"}
+            </h2>
+            <p>{frame.roll.summary}</p>
           </section>
         )}
         {!frame.roll && !frame.turn && (
-          <p className="font-display text-2xl">Aguardando a próxima cena</p>
+          <div>
+            <Seal />
+            <p className="tv-title">Aguardando a próxima cena</p>
+          </div>
         )}
         {frame.audio &&
           (broken === frame.audio ? (
             <p>Trilha indisponível neste aparelho.</p>
           ) : (
-            <audio
-              controls
-              loop
-              preload="none"
-              key={frame.audio}
-              src={frame.audio}
-              className="mx-auto max-w-full"
-              aria-label="Trilha da cena"
-              onError={() => setBroken(frame.audio ?? "")}
-            />
+            <div className="tv-audio">
+              <AudioLines aria-hidden />
+              <audio
+                controls
+                loop
+                preload="none"
+                key={frame.audio}
+                src={frame.audio}
+                className="min-w-0 max-w-full"
+                aria-label="Trilha da cena"
+                onError={() => setBroken(frame.audio ?? "")}
+              />
+            </div>
           ))}
       </div>
     </main>
@@ -192,27 +295,31 @@ export default function TvPage() {
   }, [link]);
   if (frame && link) return <Screen frame={frame} />;
   return (
-    <main
-      className="grid min-h-dvh place-items-center p-6"
-      data-theme="obsidian"
-    >
-      <div className="grid w-full max-w-md gap-5 text-center">
-        <h1 className="font-display text-3xl">Tela da mesa</h1>
-        <p role="status" className="text-xl">
-          {message || (link ? "Conectando…" : "Peça o código ao Mestre.")}
+    <main className="tv-stage tv-pair" data-theme="obsidian">
+      <TvHeader />
+      <div className="tv-connect">
+        <Seal />
+        <h1 className="tv-title">Tela da mesa</h1>
+        <p role="status">
+          {message ||
+            (link
+              ? "Conectando…"
+              : "Digite o código que o Mestre gerou para esta TV.")}
         </p>
         {!link && (
           <form
-            className="grid gap-4"
+            className="tv-form"
             onSubmit={(e) => {
               e.preventDefault();
               void pair(code);
             }}
           >
             <label>
-              Código da TV
+              <span className="tv-caption">Código da TV</span>
               <input
-                className="input-dark font-mono-num mt-2 min-h-11 w-full text-center text-lg uppercase"
+                className="input-dark font-mono-num"
+                placeholder="XXXX XXXX XXXX"
+                disabled={busy}
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={16}
@@ -221,12 +328,13 @@ export default function TvPage() {
               />
             </label>
             <button
-              className="btn-accent min-h-11"
+              className="btn-accent"
               disabled={
                 busy || !/^[a-f0-9]{12}$/i.test(code.replace(/\s/g, ""))
               }
             >
-              {busy ? "Conectando…" : "Parear aparelho"}
+              {busy ? "Conectando…" : "Parear aparelho"}{" "}
+              <ArrowRight size={18} aria-hidden />
             </button>
           </form>
         )}
