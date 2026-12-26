@@ -229,6 +229,7 @@ export default function NpcDraftDialog({
       title="Gerar NPC"
       subtitle="Criação oculta. Campos editados ficam fixos até você soltar a trava."
       maxWidthClass="max-w-3xl"
+      bodyClassName="font-sans"
       footer={
         <div className="space-y-2">
           {notice && <p role="alert">{notice}</p>}
@@ -396,7 +397,7 @@ export default function NpcDraftDialog({
                 <small>Privado · fora dos modelos favoritos</small>
               )}
               <textarea
-                className="input-dark w-full resize-y"
+                className="input-dark w-full min-h-11 resize-y rounded-[var(--radius-control)] px-2 py-2"
                 rows={key === "name" || key === "roleTitle" ? 1 : 2}
                 maxLength={key === "name" || key === "roleTitle" ? 120 : 5000}
                 value={draft[key]}

@@ -177,7 +177,7 @@ function StandardEnemyForge({
   const preview = <EnemyCard block={block} name={name} />;
   const review = mode === "guided" && step === 2;
   return (
-    <div className="world-studio">
+    <div className="world-studio wiki-forge">
       <WizardShell
         open
         title="Forja de inimigos"
@@ -193,7 +193,7 @@ function StandardEnemyForge({
         isStoryteller
         canSubmit={!!name.trim() && !validateEnemy(block)}
         footerStatus={
-          <span className="text-sm" role="status">
+          <span className="mx-auto block max-w-7xl px-4 pt-2 text-sm empty:hidden sm:px-8" role="status">
             {!name.trim()
               ? "Informe o nome da ameaça."
               : validateEnemy(block) ||
@@ -226,7 +226,7 @@ function StandardEnemyForge({
         }
         watermarkIsMask={vampire}
       >
-        <fieldset disabled={busy} className="min-w-0 space-y-4">
+        <fieldset disabled={busy} className="min-w-0 space-y-4 font-sans">
           {error && <p role="alert">{error}</p>}
           {(step === 0 || mode === "quick") && (
             <>
@@ -292,7 +292,8 @@ function StandardEnemyForge({
                             : "Defesa " + sample.defense}
                         </span>
                         {sample.attacks[0] && (
-                          <span className="break-all font-mono-num">
+                          <span className="[overflow-wrap:anywhere] font-mono-num">
+                            {sample.attacks[0].name} ·{" "}
                             {sample.attacks[0].poolOrFormula}
                           </span>
                         )}

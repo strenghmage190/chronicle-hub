@@ -59,7 +59,7 @@ export function TierPicker({
           aria-pressed={tier === t}
           onClick={() => change(t)}
         >
-          {tiers[t]}
+          {tier === t && <span aria-hidden>✓ </span>}{tiers[t]}
         </button>
       ))}
     </div>
