@@ -431,11 +431,15 @@ export function WikiEditDialog({
           return t === "reveal";
         if (key in sectionNames || key === "gallery") return t === "story";
         if (key === "wikiStyle") {
-          const { fields: beforeFields, ...beforeStyle } = wikiStyle(
-            source.wikiStyle,
-          );
-          const { fields, ...appearance } = style;
+          const {
+            fields: beforeFields,
+            sounds: beforeSounds,
+            ...beforeStyle
+          } = wikiStyle(source.wikiStyle);
+          const { fields, sounds, ...appearance } = style;
           return (
+            (t === "story" &&
+              JSON.stringify(beforeSounds) !== JSON.stringify(sounds)) ||
             (t === "style" &&
               JSON.stringify(beforeStyle) !== JSON.stringify(appearance)) ||
             (t === "general" &&
@@ -516,7 +520,11 @@ export function WikiEditDialog({
     if (values.wikiStyle) {
       values.wikiStyle =
         tab === "style"
-          ? { ...values.wikiStyle, fields: style.fields }
+          ? wikiStyle({
+              ...values.wikiStyle,
+              fields: style.fields,
+              sounds: style.sounds,
+            })
           : { ...style, fields: values.wikiStyle.fields };
     }
     if (!Object.keys(values).length) {

@@ -1,3 +1,4 @@
+import { WikiGroupAccess } from "./WikiGroups";
 import "./wikiAppearance.css";
 import { useOptionalCampaign } from "@/components/providers/CampaignProvider";
 import { templatesFor } from "./worldTemplates";
@@ -490,6 +491,14 @@ export function WikiFields({
                     </button>
                   </>
                 )}
+                <WikiGroupAccess
+                  players={players}
+                  onSelect={(uids) =>
+                    patch({
+                      recipients: Array.from(new Set([...audience, ...uids])),
+                    })
+                  }
+                />
                 {players.length === 0 && !audience.length && (
                   <p>Nenhum jogador disponível.</p>
                 )}
