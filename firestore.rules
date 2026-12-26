@@ -2500,6 +2500,15 @@ service cloud.firestore {
       }
 
       // 8. Campaign NPCs (Public/Partial Metadata - 3-state Fog of War)
+      match /wikiGalleries/{galleryId} {
+        allow get: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          galleryId.matches('^(npc|location|faction)_.+$') &&
+          request.resource.data.keys().hasOnly(['images']) &&
+          request.resource.data.images is list && request.resource.data.images.size() <= 12;
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
       match /npcs/{npcId} {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) &&

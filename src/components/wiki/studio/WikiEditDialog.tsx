@@ -1,3 +1,7 @@
+import type { EntityGalleryImage } from "@/lib/v5/types";
+import { moveWikiImage } from "@/lib/firebase/wiki";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import { WikiPrivateGallery } from "./WikiPrivateGallery";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Redo2, Undo2, Copy, Save } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -29,7 +33,7 @@ export function WikiEditDialog({
   save,
   close,
   duplicate,
-  busy,
+  busy: saving,
   header,
   links,
   story,
@@ -50,7 +54,10 @@ export function WikiEditDialog({
   busy: boolean;
   header: ReactNode;
   links: ReactNode;
-  story: (open?: () => void) => ReactNode;
+  story: (
+    open?: () => void,
+    restrict?: (img: EntityGalleryImage) => void,
+  ) => ReactNode;
   combat?: ReactNode;
   secret?: ReactNode;
   statusLabels: Record<string, string>;
@@ -64,6 +71,47 @@ export function WikiEditDialog({
     kind,
     a.id,
   ]);
+  const [moving, setMoving] = useState(false);
+  const [privateDirty, setPrivateDirty] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const busy = saving || moving;
+  function cancel() {
+    if (
+      !busy &&
+      (!privateDirty ||
+        window.confirm("Descartar as alterações da galeria privada?"))
+    )
+      close();
+  }
+  async function transfer(image: EntityGalleryImage, restrict: boolean) {
+    if (busy) return;
+    if (privateDirty || patch.gallery) {
+      window.alert("Salve as alterações da galeria antes de mover uma imagem.");
+      return;
+    }
+    if (
+      !window.confirm(
+        restrict
+          ? "Mover agora para a galeria privada? Cópias, capas e links já compartilhados continuarão disponíveis."
+          : "Mover agora para o registro? A imagem ficará disponível quando o registro estiver revelado.",
+      )
+    )
+      return;
+    setMoving(true);
+    try {
+      await moveWikiImage(campaign.id, kind, a.id, image, restrict);
+      setRevision((v) => v + 1);
+      setNotice(
+        restrict
+          ? "Imagem movida para Segredos."
+          : "Imagem movida para Narrativa.",
+      );
+    } catch (e) {
+      window.alert(formatFirebaseError(e));
+    } finally {
+      setMoving(false);
+    }
+  }
   const [tab, setTab] = useState<Tab>("general");
   const [visited, setVisited] = useState<Set<Tab>>(new Set());
   const [compare, setCompare] = useState("");
@@ -125,7 +173,7 @@ export function WikiEditDialog({
     }
   }
   async function commit() {
-    if (!dirty || busy) return;
+    if (!dirty || busy || privateDirty) return;
     const previous = Object.fromEntries(
       Object.keys(patch).map((k) => [
         k,
@@ -171,7 +219,7 @@ export function WikiEditDialog({
       maxWidthClass="max-w-5xl"
       frameClassName="wiki-edit"
       bodyClassName="wiki-edit-body"
-      onClose={close}
+      onClose={cancel}
       footer={
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -205,14 +253,14 @@ export function WikiEditDialog({
             type="button"
             className="ml-auto"
             disabled={busy}
-            onClick={close}
+            onClick={cancel}
           >
             Cancelar
           </button>
           <button
             type="button"
             className="btn-accent px-3"
-            disabled={!dirty || !a.name.trim() || busy}
+            disabled={!dirty || !a.name.trim() || busy || privateDirty}
             onClick={commit}
           >
             {busy ? "Salvando…" : "Salvar"}
@@ -237,7 +285,7 @@ export function WikiEditDialog({
           e.preventDefault();
           if (k === "enter") void commit();
           else if (k === "s") stash();
-          else duplicate();
+          else if (!privateDirty) duplicate();
         }}
       >
         <nav
@@ -258,7 +306,9 @@ export function WikiEditDialog({
           ))}
         </nav>
         <p role="status" className="text-sm">
-          {notice}
+          {privateDirty
+            ? "Salve ou descarte a galeria privada em Segredos."
+            : notice}
         </p>
         {!a.name.trim() && <p role="alert">Informe o nome na seção Geral.</p>}
         <div hidden={tab !== "general"} className="space-y-5">
@@ -286,7 +336,12 @@ export function WikiEditDialog({
             </div>
           )}
           {header}
-          <button type="button" className="world-shortcut" onClick={duplicate}>
+          <button
+            type="button"
+            className="world-shortcut"
+            disabled={privateDirty}
+            onClick={duplicate}
+          >
             <Copy size={16} />
             Duplicar como novo registro
           </button>
@@ -299,7 +354,10 @@ export function WikiEditDialog({
         <div hidden={tab !== "links"}>{links}</div>
         <div hidden={tab !== "story"}>
           {visited.has("story") &&
-            story(secret ? () => go("secret") : undefined)}
+            story(
+              secret ? () => go("secret") : undefined,
+              secret ? (image) => transfer(image, true) : undefined,
+            )}
         </div>
         {tab === "style" && (
           <WikiAppearance
@@ -332,6 +390,15 @@ export function WikiEditDialog({
               Somente o Mestre. As notas são salvas separadamente do registro.
             </p>
             {secret}
+            <WikiPrivateGallery
+              key={revision}
+              campaign={campaign.id}
+              kind={kind}
+              id={a.id}
+              publish={(image) => transfer(image, false)}
+              dirty={privateDirty}
+              setDirty={setPrivateDirty}
+            />
           </div>
         )}
         {tab === "history" && (

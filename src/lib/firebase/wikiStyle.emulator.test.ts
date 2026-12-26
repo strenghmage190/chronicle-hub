@@ -11,6 +11,8 @@ import {
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import {
+  moveWikiImage,
+  loadPrivateGallery,
   createNpc,
   updateNpc,
   createFaction,
@@ -112,6 +114,26 @@ it.skipIf(!host)(
       );
       await updateNpc(campaign, id, { visibilityState: "revealed" });
       expect((await read(player, "npcDetails", id))?.wikiStyle).toEqual(style);
+      const image = {
+        id: "photo",
+        caption: "Pista",
+        url: "https://example.org/a.webp",
+      };
+      await updateNpc(campaign, id, {}, { gallery: [image] });
+      await moveWikiImage(campaign, "npc", id, image, true);
+      expect(await loadPrivateGallery(campaign, "npc", id)).toEqual([image]);
+      expect((await read(player, "npcDetails", id))?.gallery).toEqual([]);
+      await expect(
+        read(player, "wikiGalleries", "npc_" + id),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        setDoc(ref(player, "wikiGalleries", "npc_" + id), { images: [] }),
+      ).rejects.toMatchObject(denied);
+      await expect(
+        moveWikiImage(campaign, "npc", id, image, true),
+      ).rejects.toThrow();
+      await moveWikiImage(campaign, "npc", id, image, false);
+      expect((await read(player, "npcDetails", id))?.gallery).toEqual([image]);
       const f = await createFaction(campaign, {
         name: "F",
         crestUrl: null,
