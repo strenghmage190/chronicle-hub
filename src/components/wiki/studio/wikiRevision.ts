@@ -80,3 +80,69 @@ export function resolveWikiConflict(
   if (!keep) delete next[key];
   return { base: { ...base, [key]: live[key] }, patch: next };
 }
+
+type Undo = { patch: Changes };
+export function historicalStates(source: Article, versions: Undo[]) {
+  let snapshot = source;
+  return versions.map(({ patch }) => {
+    snapshot = { ...snapshot, ...patch };
+    return snapshot;
+  });
+}
+
+// Preserve blank lines inside directives when recovering an entire block.
+function blocks(value: string) {
+  const parts: string[] = [];
+  let directive = false,
+    lines: string[] = [];
+  function flush() {
+    if (lines.length) parts.push(lines.join("\n"));
+    lines = [];
+  }
+  for (const line of value.split(/\r?\n/)) {
+    const text = line.trim();
+    if (!directive && /^:::\S/.test(text)) {
+      flush();
+      directive = true;
+    }
+    if (!directive && !text) {
+      flush();
+      continue;
+    }
+    lines.push(line);
+    if (directive && text === ":::") {
+      flush();
+      directive = false;
+    }
+  }
+  flush();
+  return parts;
+}
+
+type Section = keyof typeof sectionNames;
+export function removedContent(current: Article, versions: Undo[]) {
+  const images: NonNullable<Article["gallery"]> = [];
+  const missing: { key: Section; text: string }[] = [];
+  const ids = new Set(current.gallery?.map((image) => image.id));
+  const urls = new Set(current.gallery?.map((image) => image.url));
+  for (const { patch } of versions) {
+    for (const image of patch.gallery ?? []) {
+      if (ids.has(image.id) || urls.has(image.url)) continue;
+      images.push(image);
+      ids.add(image.id);
+      urls.add(image.url);
+    }
+  }
+  for (const key of Object.keys(sectionNames) as Section[]) {
+    const known = new Set(blocks(current[key] ?? ""));
+    for (const { patch } of versions) {
+      if (typeof patch[key] !== "string") continue;
+      for (const text of blocks(patch[key])) {
+        if (known.has(text)) continue;
+        known.add(text);
+        missing.push({ key, text });
+      }
+    }
+  }
+  return { images, blocks: missing };
+}

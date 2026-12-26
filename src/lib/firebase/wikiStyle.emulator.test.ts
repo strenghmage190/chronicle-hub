@@ -1,4 +1,10 @@
 import {
+  scheduleDelivery,
+  cancelDelivery,
+  pendingDeliveries,
+} from "./wikiDelivery";
+import { listWikiDrafts, wikiPage } from "./wikiStudio";
+import {
   updateBook,
   loadBook,
   currentWhisper,
@@ -137,7 +143,85 @@ it.skipIf(!host)(
         (await getDocFromServer(ref(client, col, id))).data();
 
       const id = await createNpc(campaign, input);
+      await saveWikiDraft(campaign, "npc", id, "gm", { name: "Rascunho" });
+      expect(await listWikiDrafts(campaign, "gm")).toEqual([
+        { kind: "npc", id },
+      ]);
+      await expect(
+        read(co, "wikiDraftIndex/gm/items", "npc_" + id),
+      ).rejects.toMatchObject({ code: "permission-denied" });
+      await saveWikiDraft(campaign, "npc", id, "gm", null);
+      expect(await listWikiDrafts(campaign, "gm")).toEqual([]);
+      await saveWikiSetting(campaign, "desk", [{ text: "reservado" }], []);
+      await expect(read(player, "wikiSettings", "desk")).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      const payload = {
+        kind: "npc",
+        title: "Segredo",
+        imageUrl: null,
+        body: "pista",
+        triggeredBy: "gm",
+      } as const;
+      const record = "npc:" + id,
+        now = Date.now();
+      const scheduled = await scheduleDelivery(
+        campaign,
+        record,
+        ["player"],
+        now + 60000,
+        now + 120000,
+        payload,
+      );
+      const direct = await scheduleDelivery(
+        campaign,
+        record,
+        ["player"],
+        now - 2000,
+        now + 60000,
+        payload,
+      );
+      const message = (client: Firestore, event: string) =>
+        read(
+          client,
+          "wikiDeliveries/u_player/events/" + event + "/content",
+          "message",
+        );
+      expect((await message(player, direct))?.body).toBe("pista");
+      await expect(message(player, scheduled)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      await expect(message(clients[2], direct)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      await expect(read(player, "wikiOutbox", direct)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      const expires = await scheduleDelivery(
+        campaign,
+        record,
+        ["player"],
+        now,
+        Date.now() + 500,
+        payload,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1600));
+      await expect(message(player, expires)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      const pending = await pendingDeliveries(campaign, record);
+      expect(pending.map((x) => x.id)).toEqual([direct, scheduled]);
+      await cancelDelivery(campaign, pending[0]);
+      await expect(message(player, direct)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      expect(
+        (await wikiPage(campaign, "npc", id, "wikiVersions")).rows,
+      ).toEqual([]);
       const style = wikiStyle({
+        palette: { paper: "#221133", ink: "#ffffff" },
+        font: "mono",
+        intensity: 0,
         columns: 3,
         portraitX: 0,
         portraitZoom: 170,

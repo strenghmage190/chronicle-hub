@@ -952,13 +952,21 @@ service cloud.firestore {
     }
 
     function validWikiStyle(s) {
-      return s is map && s.keys().hasOnly(['color','symbol','frame','texture','compact','hideEmpty','x','y','zoom','order','fields','columns','sections','portraitX','portraitY','portraitZoom']) &&
+      return s is map && s.keys().hasOnly(['color','symbol','frame','texture','compact','hideEmpty','x','y','zoom','order','fields','columns','sections','portraitX','portraitY','portraitZoom','palette','font','fontSize','leading','intensity','templateId','templateVersion','sounds']) &&
+        s.get('sounds',[]) is list && s.get('sounds',[]).size() <= 12 &&
+        s.get('palette',{}) is map && s.get('palette',{}).keys().hasOnly(['paper','ink']) &&
+        s.get('palette',{}).get('paper','#000000').matches('^#[0-9A-Fa-f]{6}$') &&
+        s.get('palette',{}).get('ink','#000000').matches('^#[0-9A-Fa-f]{6}$') &&
+        s.get('font','theme') in ['theme','sans','display','mono'] &&
+        isValidIntRange(s.get('fontSize',16),14,24) && isValidIntRange(s.get('leading',150),120,200) &&
+        isValidIntRange(s.get('intensity',100),0,100) && isValidString(s.get('templateId',''),0,64) &&
+        isValidIntRange(s.get('templateVersion',1),1,999999) &&
         isValidIntRange(s.get('columns',1),1,3) &&
         isValidIntRange(s.get('portraitX',50),0,100) && isValidIntRange(s.get('portraitY',50),0,100) &&
         isValidIntRange(s.get('portraitZoom',100),100,200) &&
         s.get('sections',{}) is map && s.get('sections',{}).size() <= 9 &&
         s.color is string && (s.color == '' || s.color.matches('^#[0-9A-Fa-f]{6}$')) &&
-        isValidString(s.symbol,0,12) && s.frame in ['theme','circle','square','ornate','free'] &&
+        isValidString(s.symbol,0,12) && s.frame in ['theme','circle','square','ornate','free','polaroid','document','medallion','frame'] &&
         s.texture in ['theme','paper','archive','ink','photo'] &&
         s.compact is bool && s.hideEmpty is bool && isValidIntRange(s.x,0,100) && isValidIntRange(s.y,0,100) &&
         isValidIntRange(s.zoom,100,200) && s.order is list && s.order.size() <= 9 && s.fields is list && s.fields.size() <= 30;
@@ -2510,6 +2518,45 @@ service cloud.firestore {
       }
 
       // 8. Campaign NPCs (Public/Partial Metadata - 3-state Fog of War)
+      match /wikiDraftIndex/{owner}/items/{key} {
+        allow read: if isOwner(owner) && isStoryteller(campaignId);
+        allow create, update: if isOwner(owner) && canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['kind','id','updatedAt']) &&
+          request.resource.data.kind in ['npc','faction','location'] &&
+          key == request.resource.data.kind + '_' + request.resource.data.id && request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(owner) && canWriteCampaign() && isStoryteller(campaignId);
+      }
+      match /wikiDeliveries/{audience}/events/{event} {
+        function canReceive(){
+          return isCampaignMember(campaignId) && (audience == 'all' || audience == 'u_' + request.auth.uid);
+        }
+        allow read: if canReceive() || isStoryteller(campaignId);
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['start','end']) &&
+          request.resource.data.start is timestamp && request.resource.data.end is timestamp &&
+          request.resource.data.end > request.resource.data.start &&
+          (audience == 'all' || audience.matches('^u_.+$'));
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+        match /content/message {
+          function inWindow(){
+            let slot=get(/databases/$(database)/documents/campaigns/$(campaignId)/wikiDeliveries/$(audience)/events/$(event)).data;
+            return request.time >= slot.start && request.time < slot.end;
+          }
+          allow get: if isStoryteller(campaignId) || (canReceive() && inWindow());
+          allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+            request.resource.data.triggeredBy == request.auth.uid && isValidLiveSpotlight(request.resource.data);
+          allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+        }
+      }
+      match /wikiOutbox/{event} {
+        allow read: if isStoryteller(campaignId);
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['record','audiences','start','end','title']) &&
+          request.resource.data.audiences is list && request.resource.data.audiences.size() <= 100 &&
+          request.resource.data.start is timestamp && request.resource.data.end is timestamp &&
+          isValidString(request.resource.data.title,1,160) && isValidString(request.resource.data.record,1,200);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
       match /wikiBooks/{npc} {
         allow get: if isStoryteller(campaignId);
         allow create,update: if canWriteCampaign() && isStoryteller(campaignId) &&

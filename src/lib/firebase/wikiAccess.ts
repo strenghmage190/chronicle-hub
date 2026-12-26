@@ -1,5 +1,7 @@
 import {
   doc,
+  collection,
+  serverTimestamp,
   onSnapshot,
   Timestamp,
   type DocumentReference,
@@ -7,18 +9,28 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import type { Kind } from "@/components/wiki/studio/worldData";
-type Grant = { recipients?: string[]; expiresAt?: string };
+type Grant = {
+  privateCaption?: string;
+  recipients?: string[];
+  expiresAt?: string;
+};
 
 export function grantedTo<T extends Grant>(
   rows: T[],
   uid: string,
   now = Date.now(),
 ) {
-  return rows.filter(
-    (row) =>
-      row.recipients?.includes(uid) &&
-      (!row.expiresAt || Date.parse(row.expiresAt) > now),
-  );
+  return rows
+    .filter(
+      (row) =>
+        row.recipients?.includes(uid) &&
+        (!row.expiresAt || Date.parse(row.expiresAt) > now),
+    )
+    .map((row) => {
+      const copy = { ...row };
+      delete copy.privateCaption;
+      return copy;
+    });
 }
 
 // Keep expiring payloads out of the permanent projection. A stale client cannot
@@ -33,6 +45,44 @@ export function projectWikiAccess<T extends Grant>(
   before: T[],
   next: T[],
 ) {
+  const permissions = (rows: T[]) =>
+    rows.flatMap((r, i) =>
+      r.recipients?.length
+        ? [
+            {
+              item:
+                (r as Grant & { label?: string; id?: string }).label ||
+                (r as Grant & { id?: string }).id ||
+                i + 1,
+              recipients: r.recipients,
+              until: r.expiresAt,
+            },
+          ]
+        : [],
+    );
+  if (
+    JSON.stringify(permissions(before)) !== JSON.stringify(permissions(next))
+  ) {
+    const log = collection(
+      db,
+      "campaigns",
+      campaign,
+      kind + "s",
+      id,
+      "wikiReveals",
+    );
+    tx.set(doc(log), {
+      time: new Date().toISOString(),
+      createdAt: serverTimestamp(),
+      summary:
+        "Permissões · " +
+        (type === "images" ? "Imagens" : "Campos") +
+        " · " +
+        JSON.stringify(permissions(before)) +
+        " → " +
+        JSON.stringify(permissions(next)),
+    });
+  }
   for (const uid of new Set(
     [...before, ...next].flatMap((item) => item.recipients ?? []),
   )) {
@@ -54,7 +104,7 @@ export function projectWikiAccess<T extends Grant>(
     for (const row of before)
       if (row.expiresAt && row.recipients?.includes(uid))
         deadlines.add(Date.parse(row.expiresAt));
-    for (const { recipients, expiresAt, ...item } of next) {
+    for (const { recipients, expiresAt, privateCaption, ...item } of next) {
       if (!recipients?.includes(uid)) continue;
       if (!expiresAt) {
         items.push(item);

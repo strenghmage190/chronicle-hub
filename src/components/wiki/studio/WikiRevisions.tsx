@@ -1,12 +1,16 @@
-import { useState, useEffect, useRef } from "react";
+import { paragraphChanges } from "@/lib/wiki/narrative";
+import { wikiSearchKey } from "@/lib/wiki/mentions";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   loadWikiDraft,
   saveWikiDraft,
-  loadWikiVersions,
+  wikiPage,
 } from "@/lib/firebase/wikiStudio";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import type { Article, Kind } from "./worldData";
 import {
+  historicalStates,
+  removedContent,
   draftWrite,
   draftConflicts,
   patchDiff,
@@ -249,7 +253,7 @@ export function Revision({
             ? new Date(version.time).toLocaleString("pt-BR")
             : version.time}{" "}
           {(version.author || version.uid) && (
-            <span> · {version.author || version.uid} </span>
+            <span> · {authorName(version)} </span>
           )}
           · {keys.length ? "Comparar alterações" : "Igual à edição atual"}
         </summary>
@@ -282,6 +286,24 @@ export function Revision({
                 </div>
               ))}
             </div>
+            {!draft && keys.length > 1 && (
+              <button
+                className="world-shortcut"
+                type="button"
+                onClick={() => {
+                  if (
+                    key === "gallery" &&
+                    !window.confirm(
+                      "Substituir a galeria em edição? Revise antes de salvar.",
+                    )
+                  )
+                    return;
+                  restore({ [key]: version.patch[key] });
+                }}
+              >
+                Restaurar apenas este campo
+              </button>
+            )}
           </section>
         ))}
       </details>
@@ -311,62 +333,351 @@ export function Revision({
     </div>
   );
 }
-export function WikiRevisions({
-  campaign,
-  kind,
-  current,
-  restore,
-  scope,
-}: {
+
+type HistoryProps = {
   campaign: string;
   kind: Kind;
   current: Article;
+  source: Article;
   restore: (patch: Partial<Article>) => void;
   scope: string;
-}) {
-  const [versions, setVersions] = useState<Version[]>();
+};
+type Cursor = Awaited<ReturnType<typeof wikiPage>>["cursor"];
+function validVersion(row: unknown): row is Version {
+  if (!row || typeof row !== "object") return false;
+  const { time, patch, author } = row as Version;
+  return (
+    typeof time === "string" &&
+    (author == null || typeof author === "string") &&
+    !!patch &&
+    typeof patch === "object" &&
+    !Array.isArray(patch) &&
+    (patch.gallery == null ||
+      (Array.isArray(patch.gallery) &&
+        patch.gallery.every(
+          (img) =>
+            img && typeof img.id === "string" && typeof img.url === "string",
+        )))
+  );
+}
+function authorName(version: Version) {
+  return version.author && version.author !== version.uid
+    ? version.author
+    : "Autoria não informada";
+}
+function label(version: Version) {
+  const date = new Date(version.time);
+  return (
+    (Number.isNaN(+date) ? version.time : date.toLocaleString("pt-BR")) +
+    " · " +
+    authorName(version)
+  );
+}
+
+export function WikiRevisions(props: HistoryProps) {
+  return (
+    <History
+      key={JSON.stringify([
+        props.scope,
+        props.campaign,
+        props.kind,
+        props.current.id,
+      ])}
+      {...props}
+    />
+  );
+}
+
+function History({
+  campaign,
+  kind,
+  current,
+  source,
+  restore,
+  scope,
+}: HistoryProps) {
+  const [versions, setVersions] = useState<Version[]>([]);
+  const [earlier, setEarlier] = useState<Version[]>([]);
+  const [cursor, setCursor] = useState<Cursor>();
+  const [request, setRequest] = useState<{ after?: Cursor }>({});
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
+  const [author, setAuthor] = useState("");
+  const [date, setDate] = useState("");
+  const [left, setLeft] = useState(-1);
+  const [right, setRight] = useState(0);
   const id = current.id;
+
   useEffect(() => {
     let active = true;
     setError("");
-    loadWikiVersions(campaign, kind, id).then(
-      (rows) => {
+    setLoading(true);
+    wikiPage(campaign, kind, id, "wikiVersions", request.after).then(
+      ({ rows, cursor }) => {
         if (!active) return;
-        let previous: Version[] = [];
-        try {
-          previous = JSON.parse(sessionStorage.getItem(scope) ?? "[]");
-        } catch {}
-        setVersions([...rows, ...previous]);
+        if (!request.after) {
+          try {
+            const local: unknown = JSON.parse(
+              sessionStorage.getItem(scope) ?? "[]",
+            );
+            if (Array.isArray(local)) setEarlier(local.filter(validVersion));
+          } catch {}
+        }
+        const page = rows.filter(validVersion) as Version[];
+        setVersions((previous) =>
+          request.after ? [...previous, ...page] : page,
+        );
+        setCursor(cursor);
+        setLoading(false);
       },
-      (e) => {
-        if (active) setError(formatFirebaseError(e));
+      (error) => {
+        if (!active) return;
+        setError(formatFirebaseError(error));
+        setLoading(false);
       },
     );
     return () => {
       active = false;
     };
-  }, [campaign, kind, id, scope, attempt]);
+  }, [campaign, kind, id, scope, request]);
+
+  const states = useMemo(
+    () => historicalStates(source, versions),
+    [source, versions],
+  );
+  const trash = useMemo(
+    () => removedContent(current, versions),
+    [current, versions],
+  );
+  function matches(v: Version) {
+    const day = new Date(v.time).toLocaleDateString("sv-SE");
+    return (
+      (!date || date === day) &&
+      wikiSearchKey(authorName(v)).includes(wikiSearchKey(author.trim()))
+    );
+  }
+  const visible = versions
+    .map((v, i) => ({ v, i }))
+    .filter(({ v }) => matches(v));
+  const a = left === -1 ? current : states[left];
+  const selectedRight = right === -2 ? (visible[0]?.i ?? -1) : right;
+  const b = selectedRight === -1 ? current : states[selectedRight];
+  const fields =
+    a && b
+      ? patchDiff(a, b).filter((key) => Object.hasOwn(revisionLabels, key))
+      : [];
+  const legacy = earlier.filter(matches);
+  function filter() {
+    setLeft(-1);
+    setRight(-2);
+  }
   return (
-    <>
+    <div className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
       <h3 className="studio-heading">Versões anteriores</h3>
-      {error ? (
+      {!!(versions.length + earlier.length) && (
+        <>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label>
+              Autor
+              <input
+                className="input-dark min-h-11 w-full"
+                value={author}
+                placeholder="Todos os autores"
+                onChange={(e) => {
+                  setAuthor(e.target.value);
+                  filter();
+                }}
+              />
+            </label>
+            <label>
+              Data
+              <input
+                type="date"
+                className="input-dark min-h-11 w-full"
+                value={date}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  filter();
+                }}
+              />
+            </label>
+          </div>
+          <p className="text-xs">
+            {visible.length} de {versions.length} alterações carregadas
+          </p>
+          {!!visible.length && (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[left, selectedRight].map((index, i) => (
+                  <label className="min-w-0" key={i}>
+                    {i ? "Comparar com" : "Versão de referência"}
+                    <select
+                      className="input-dark min-h-11 w-full"
+                      value={index}
+                      onChange={(e) =>
+                        (i ? setRight : setLeft)(Number(e.target.value))
+                      }
+                    >
+                      <option value={-1}>Em edição</option>
+                      {visible.map(({ v, i }) => (
+                        <option value={i} key={i}>
+                          Antes de {label(v)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              {a && b && fields.length === 0 && (
+                <p>
+                  {left === selectedRight
+                    ? "Escolha outra versão para comparar."
+                    : "Não há diferenças entre as versões."}
+                </p>
+              )}
+              {fields.map((key) => (
+                <details key={key}>
+                  <summary className="min-h-11 cursor-pointer py-2 font-semibold">
+                    {revisionLabels[key]}
+                  </summary>
+                  {(typeof a[key] === "string" && typeof b[key] === "string"
+                    ? paragraphChanges(String(a[key]), String(b[key]))
+                    : [{ index: -1, before: show(a[key]), after: show(b[key]) }]
+                  ).map(({ index, before, after }) => (
+                    <div className="my-2" key={index}>
+                      {index >= 0 && <strong>Parágrafo {index + 1}</strong>}
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {[before, after].map((text, i) => (
+                          <div
+                            className="min-w-0 border-l-2 border-[var(--border)] pl-2"
+                            key={i}
+                          >
+                            <strong>{i ? "Comparação" : "Referência"}</strong>
+                            <p className="whitespace-pre-wrap">{text || "—"}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap gap-2">
+                    {[a, b].map(
+                      (snapshot, i) =>
+                        snapshot !== current &&
+                        snapshot[key] !== undefined && (
+                          <button
+                            key={i}
+                            type="button"
+                            className="world-shortcut"
+                            onClick={() => {
+                              if (
+                                key === "gallery" &&
+                                !window.confirm(
+                                  "Substituir a galeria em edição? Revise antes de salvar.",
+                                )
+                              )
+                                return;
+                              restore({ [key]: snapshot[key] });
+                            }}
+                          >
+                            Usar {i ? "comparação" : "referência"} neste campo
+                          </button>
+                        ),
+                    )}
+                  </div>
+                </details>
+              ))}
+            </>
+          )}
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2">
+              Lixeira das versões carregadas ·{" "}
+              {trash.images.length + trash.blocks.length}
+            </summary>
+            <p className="text-xs">
+              A recuperação altera o rascunho. Confira o que ficará público
+              antes de salvar.
+            </p>
+            {trash.images.map((image) => (
+              <div className="my-3" key={image.id}>
+                <p>{image.caption || image.url}</p>
+                <button
+                  className="world-shortcut"
+                  type="button"
+                  disabled={(current.gallery?.length ?? 0) >= 12}
+                  onClick={() =>
+                    restore({ gallery: [...(current.gallery ?? []), image] })
+                  }
+                >
+                  Recuperar imagem na galeria
+                </button>
+              </div>
+            ))}
+            {trash.blocks.map(({ key, text }, i) => {
+              const next = [current[key], text].filter(Boolean).join("\n\n");
+              const limit = ["publicBio", "description", "philosophy"].includes(
+                key,
+              )
+                ? 25000
+                : key === "rules"
+                  ? 3000
+                  : 5000;
+              return (
+                <details key={i}>
+                  <summary className="min-h-11 cursor-pointer py-2">
+                    {revisionLabels[key]} · {text.slice(0, 80)}
+                  </summary>
+                  <p className="whitespace-pre-wrap">{text}</p>
+                  <button
+                    className="world-shortcut"
+                    type="button"
+                    disabled={next.length > limit}
+                    onClick={() => restore({ [key]: next })}
+                  >
+                    {next.length > limit
+                      ? "Sem espaço nesta seção"
+                      : "Adicionar bloco ao fim da seção"}
+                  </button>
+                </details>
+              );
+            })}
+          </details>
+          {visible.map(({ v, i }) => (
+            <Revision key={i} version={v} current={current} restore={restore} />
+          ))}
+          {legacy.map((v, i) => (
+            <Revision
+              key={"local" + i}
+              version={v}
+              current={current}
+              restore={restore}
+            />
+          ))}
+        </>
+      )}
+      {loading ? (
+        <p role="status">Carregando versões…</p>
+      ) : error ? (
         <p role="alert">
           {error}{" "}
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+          <button
+            className="world-shortcut"
+            type="button"
+            onClick={() => setRequest({ ...request })}
+          >
             Tentar novamente
           </button>
         </p>
-      ) : !versions ? (
-        <p>Carregando versões…</p>
-      ) : versions.length === 0 ? (
+      ) : cursor ? (
+        <button
+          type="button"
+          className="world-shortcut"
+          onClick={() => setRequest({ after: cursor })}
+        >
+          Carregar versões anteriores
+        </button>
+      ) : !versions.length && !earlier.length ? (
         <p>Nenhuma versão anterior.</p>
-      ) : (
-        versions.map((v, i) => (
-          <Revision key={i} version={v} current={current} restore={restore} />
-        ))
-      )}
-    </>
+      ) : null}
+    </div>
   );
 }

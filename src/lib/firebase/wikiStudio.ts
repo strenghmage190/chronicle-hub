@@ -7,6 +7,9 @@ import {
   getDocFromServer,
   getDocsFromServer,
   orderBy,
+  limit,
+  startAfter,
+  type QueryDocumentSnapshot,
   query,
   runTransaction,
   serverTimestamp,
@@ -33,6 +36,17 @@ function ref(campaign: string, group: string, id: string) {
 }
 const record = (campaign: string, kind: Kind, id: string) =>
   ref(campaign, groups[kind], id);
+const draftIndex = (c: string, k: Kind, id: string, uid: string) =>
+  doc(ref(c, "wikiDraftIndex", uid), "items", k + "_" + id);
+export async function listWikiDrafts(c: string, uid: string) {
+  const rows = await getDocsFromServer(
+    collection(ref(c, "wikiDraftIndex", uid), "items"),
+  );
+  return rows.docs.map((d) => ({
+    kind: d.get("kind") as Kind,
+    id: String(d.get("id")),
+  }));
+}
 const draft = (campaign: string, kind: Kind, id: string, uid: string) =>
   doc(record(campaign, kind, id), "wikiDrafts", uid);
 function stable(value: unknown): string {
@@ -76,6 +90,13 @@ export async function saveWikiDraft(
       throw Error(
         "Rascunho alterado em outro dispositivo. Reabra para comparar.",
       );
+    if (patch)
+      tx.set(draftIndex(c, k, id, uid), {
+        kind: k,
+        id,
+        updatedAt: serverTimestamp(),
+      });
+    else tx.delete(draftIndex(c, k, id, uid));
     if (!patch) tx.delete(target);
     else tx.set(target, clean({ time: new Date().toISOString(), patch, base }));
   });
@@ -96,13 +117,38 @@ export function saveWikiSetting<T>(
       base !== undefined &&
       stable((await tx.get(target)).data()?.value ?? []) !== stable(base)
     )
-      throw Error("Modelos alterados em outra janela. Reabra antes de salvar.");
+      throw Error("Dados alterados em outra janela. Reabra antes de salvar.");
     tx.set(target, clean({ value }));
   });
 }
+export async function wikiPage(
+  c: string,
+  k: Kind,
+  id: string,
+  group: "wikiVersions" | "wikiReveals",
+  cursor?: QueryDocumentSnapshot,
+) {
+  const snap = await getDocsFromServer(
+    query(
+      collection(record(c, k, id), group),
+      orderBy("createdAt", "desc"),
+      ...(cursor ? [startAfter(cursor)] : []),
+      limit(21),
+    ),
+  );
+  const rows = snap.docs.slice(0, 20);
+  return {
+    rows: rows.map((row) => row.data()),
+    cursor: snap.size > 20 ? rows.at(-1) : undefined,
+  };
+}
 async function history(c: string, k: Kind, id: string, group: string) {
   const snap = await getDocsFromServer(
-    query(collection(record(c, k, id), group), orderBy("createdAt", "desc")),
+    query(
+      collection(record(c, k, id), group),
+      orderBy("createdAt", "desc"),
+      limit(20),
+    ),
   );
   return snap.docs.map((d) => d.data());
 }
@@ -197,8 +243,10 @@ export async function saveWikiArticle(
       clearDraft &&
       stable((await tx.get(own)).data()?.patch) ===
         stable(clearDraft === true ? patch : clearDraft)
-    )
+    ) {
       tx.delete(own);
+      tx.delete(draftIndex(c, k, source.id, uid));
+    }
     if (patch.visibilityState !== undefined || patch.isVisible !== undefined)
       tx.delete(ref(c, "wikiSchedule", k + "_" + source.id));
     const stamp = { updatedAt: serverTimestamp() };
