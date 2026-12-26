@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { EntityGallery } from "./EntityGallery";
 import { loadPrivateGallery, savePrivateGallery } from "@/lib/firebase/wiki";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import type { EntityGalleryImage } from "@/lib/v5/types";
+import type { EntityGalleryImage, CampaignMember } from "@/lib/v5/types";
 import type { Kind } from "./worldData";
 
 export function WikiPrivateGallery({
@@ -12,6 +12,7 @@ export function WikiPrivateGallery({
   publish,
   dirty,
   setDirty,
+  players,
 }: {
   campaign: string;
   kind: Kind;
@@ -19,6 +20,7 @@ export function WikiPrivateGallery({
   publish: (image: EntityGalleryImage) => void;
   dirty: boolean;
   setDirty: (dirty: boolean) => void;
+  players: CampaignMember[];
 }) {
   const [saved, setSaved] = useState<EntityGalleryImage[]>();
   const [images, setImages] = useState<EntityGalleryImage[]>([]);
@@ -60,8 +62,8 @@ export function WikiPrivateGallery({
     <fieldset className="mt-5 min-w-0 space-y-3" disabled={busy}>
       <legend className="studio-heading">Imagens reservadas</legend>
       <p className="text-sm">
-        Apenas o Mestre vê a lista. Mover uma imagem não revoga links já
-        compartilhados nem altera a capa ou o retrato.
+        Por padrão, apenas o Mestre vê as imagens. Mover uma imagem não revoga
+        links já compartilhados nem altera a capa ou o retrato.
       </p>
       {saved ? (
         <>
@@ -78,6 +80,66 @@ export function WikiPrivateGallery({
               else publish(image);
             }}
           />
+          {images.map((item, i) => {
+            const selected = item.recipients ?? [];
+            const unknown = selected.filter(
+              (uid) => !players.some((p) => p.uid === uid),
+            );
+            function update(recipients: string[]) {
+              setImages(
+                images.map((img) =>
+                  img.id === item.id ? { ...img, recipients } : img,
+                ),
+              );
+              setDirty(true);
+              setMessage("");
+            }
+            return (
+              <details key={item.id}>
+                <summary className="min-h-11 cursor-pointer py-2">
+                  Imagem {i + 1} · {item.caption || "Sem legenda"} ·{" "}
+                  {selected.length
+                    ? "Compartilhada com " + selected.length
+                    : "Só Mestre"}
+                </summary>
+                <p className="text-sm">
+                  Escolha quem também verá a imagem após salvar a galeria. O
+                  registro precisa estar acessível.
+                </p>
+                {players.map((player) => (
+                  <label
+                    key={player.uid}
+                    className="flex gap-2 items-center min-h-11"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(player.uid)}
+                      onChange={(e) =>
+                        update(
+                          e.target.checked
+                            ? [...selected, player.uid]
+                            : selected.filter((uid) => uid !== player.uid),
+                        )
+                      }
+                    />
+                    {player.displayName}
+                  </label>
+                ))}
+                {unknown.length > 0 && (
+                  <p>{unknown.length} destinatário(s) indisponível(is).</p>
+                )}
+                {selected.length > 0 && (
+                  <button
+                    className="world-shortcut"
+                    type="button"
+                    onClick={() => update([])}
+                  >
+                    Restringir ao Mestre
+                  </button>
+                )}
+              </details>
+            );
+          })}
           {dirty && (
             <div className="flex flex-wrap gap-2">
               <button className="world-shortcut" type="button" onClick={save}>

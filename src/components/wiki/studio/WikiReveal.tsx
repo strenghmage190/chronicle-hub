@@ -1,7 +1,9 @@
-import { pictures } from "./WikiAppearance";
+import { formatWikiField, isWikiPicture } from "@/lib/wiki/wikiStyle";
+import { loadReveals, recordReveal } from "@/lib/firebase/wikiStudio";
+import { WikiPlayerPreview, publishedLinks } from "./WikiPlayerPreview";
 import { useEffect, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
-import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
+
 import { publishSpotlight } from "@/lib/firebase/live";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import type { CampaignMember } from "@/lib/v5/types";
@@ -16,75 +18,44 @@ export function WikiReveal({
   kind,
   change,
   statusLabels,
-  historyKey,
+  players,
 }: {
   a: Article;
   world: WorldData;
   kind: Kind;
   change: (patch: Partial<Article>) => void;
   statusLabels: Record<string, string>;
-  historyKey: string;
+  players: CampaignMember[];
 }) {
   const { campaign, member } = useCampaign();
-  const [players, setPlayers] = useState<CampaignMember[]>([]);
+
   const [target, setTarget] = useState("");
   const [fields, setFields] = useState<string[]>([]);
   const [image, setImage] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [log, setLog] = useState<string[]>(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem(historyKey) ?? "[]");
-    } catch {
-      return [];
-    }
-  });
-  useEffect(
-    () =>
-      subscribeCampaignMembers(
-        campaign.id,
-        (rows) =>
-          setPlayers(
-            rows.filter((m) => m.role === "player" && m.uid !== member.uid),
-          ),
-        (e) => {
-          setPlayers([]);
-          setMessage(formatFirebaseError(e));
-        },
-      ),
-    [campaign.id, member.uid],
-  );
+  const [log, setLog] = useState<string[]>();
+  const [logError, setLogError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setLogError("");
+    loadReveals(campaign.id, kind, a.id).then(
+      (rows) => {
+        if (active) setLog(rows);
+      },
+      (e) => {
+        if (active) setLogError(formatFirebaseError(e));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [campaign.id, kind, a.id, attempt]);
   const visible = world.targets.filter((t) => t.published);
   const clean = (text: string) =>
     mentionDraft(publicLines(text), visible).text.trim();
-  const links = [
-    ...world.articles.npc.filter(
-      (n) =>
-        n.visibilityState !== "hidden" &&
-        [a.leaderNpcId, a.controllerNpcId].includes(n.id),
-    ),
-    ...world.articles.faction.filter(
-      (f) =>
-        f.isVisible &&
-        [
-          a.factionId,
-          ...(a.secondaryFactionIds ?? []),
-          ...(a.alliedFactionIds ?? []),
-          ...(a.rivalFactionIds ?? []),
-        ].includes(f.id),
-    ),
-    ...world.articles.location.filter(
-      (l) =>
-        l.isVisible &&
-        [
-          a.parentLocationId,
-          a.locationId,
-          a.headquartersLocationId,
-          ...(a.frequentLocationIds ?? []),
-          ...(a.territoryLocationIds ?? []),
-        ].includes(l.id),
-    ),
-  ];
+  const links = publishedLinks(a, world);
   const rows = [
     ...(kind === "npc"
       ? [
@@ -97,7 +68,7 @@ export function WikiReveal({
         ]
       : []),
     ...links.map((l) => ({
-      key: "link:" + l.id,
+      key: "link:" + l.type + l.id,
       label: "Vínculo",
       value: l.name,
     })),
@@ -116,9 +87,9 @@ export function WikiReveal({
       value: clean(String(a[key as keyof Article] ?? "")),
     })),
     ...wikiStyle(a.wikiStyle).fields.map((f, i) => ({
-      key: "custom" + i,
+      key: "custom" + i + f.label,
       label: clean(f.label),
-      value: pictures.has(f.label) ? "" : clean(f.value),
+      value: isWikiPicture(f) ? "" : clean(formatWikiField(f)),
     })),
   ].filter((r) => r.value);
   const avatar = a.avatarUrl ?? a.crestUrl ?? a.imageUrl;
@@ -130,7 +101,7 @@ export function WikiReveal({
   const selected = rows.filter((r) => fields.includes(r.key));
   const body = selected.map((r) => r.label + " · " + r.value).join("\n\n");
   const url = images.find((i) => i.url === image)?.url ?? null;
-  const title = fields.includes("name") ? a.name : "Revelação";
+  const title = fields.includes("name") ? clean(a.name) : "Revelação";
   const recipient = target
     ? players.find((p) => p.uid === target)?.displayName
     : "Toda a mesa";
@@ -138,6 +109,7 @@ export function WikiReveal({
   async function send() {
     if (
       !recipient ||
+      !title ||
       busy ||
       !window.confirm(
         "Enviar a prévia selecionada agora para " + recipient + "?",
@@ -154,27 +126,25 @@ export function WikiReveal({
         triggeredBy: member.uid,
         targetUid: target || null,
       });
-      const next = [
-        new Date().toLocaleString("pt-BR") +
-          " · " +
-          recipient +
-          " · " +
-          [
-            fields.includes("name") ? "Nome" : "",
-            ...selected.map((r) => r.label),
-            url ? "Imagem" : "",
-          ]
-            .filter(Boolean)
-            .join(", "),
-        ...log,
-      ].slice(0, 30);
-      setLog(next);
+      const summary =
+        recipient +
+        " · " +
+        [
+          fields.includes("name") ? "Nome" : "",
+          ...selected.map((r) => r.label),
+          url ? "Imagem" : "",
+        ]
+          .filter(Boolean)
+          .join(", ");
       try {
-        sessionStorage.setItem(historyKey, JSON.stringify(next));
-      } catch {
-        /* histórico em memória */
+        await recordReveal(campaign.id, kind, a.id, member.uid, summary);
+        setAttempt((n) => n + 1);
+        setMessage("Projeção enviada.");
+      } catch (e) {
+        setMessage(
+          "Projeção enviada, mas o histórico falhou. " + formatFirebaseError(e),
+        );
       }
-      setMessage("Projeção enviada.");
       setFields([]);
       setImage("");
     } catch (e) {
@@ -185,8 +155,7 @@ export function WikiReveal({
   }
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <section className="space-y-3">
-        <h3 className="studio-heading">Visão do jogador após salvar</h3>
+      <section className="space-y-3 min-w-0">
         <div
           className="flex flex-wrap gap-1"
           role="group"
@@ -213,52 +182,12 @@ export function WikiReveal({
               </button>
             ))}
         </div>
-        {fog === "hidden" ? (
-          <p>Oculto. O registro não aparece na Wiki dos jogadores.</p>
-        ) : (
-          <>
-            {avatar && (
-              <img
-                className="size-20 object-cover"
-                src={avatar}
-                alt="Retrato"
-              />
-            )}
-            <h4 className="font-display text-xl">{a.name}</h4>
-            {fog === "partial" && kind === "npc" && (
-              <p>
-                {statusLabels[a.status!]} · {relations[a.relationship!]}
-              </p>
-            )}
-            {fog === "partial" ? (
-              <p>Informação restrita · Em investigação</p>
-            ) : (
-              <>
-                <p>
-                  Registro revelado. Inclui vínculos públicos, campos
-                  personalizados e galeria.
-                </p>
-                {rows.map((r) => (
-                  <div key={r.key}>
-                    <strong>{r.label}</strong>
-                    <p className="whitespace-pre-wrap">{r.value}</p>
-                  </div>
-                ))}
-                <div className="grid grid-cols-3 gap-2">
-                  {images.slice(avatar ? 1 : 0).map((im, i) => (
-                    <img
-                      key={i}
-                      loading="lazy"
-                      src={im.url!}
-                      alt={im.caption}
-                      className="aspect-video object-cover"
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </>
-        )}
+        <WikiPlayerPreview
+          a={a}
+          world={world}
+          kind={kind}
+          statusLabels={statusLabels}
+        />
       </section>
       <fieldset disabled={busy} className="min-w-0 space-y-3">
         <legend className="studio-heading">Revelar uma pista agora</legend>
@@ -270,6 +199,11 @@ export function WikiReveal({
           Destinatário
           <select value={target} onChange={(e) => setTarget(e.target.value)}>
             <option value="">Toda a mesa</option>
+            {target && !recipient && (
+              <option disabled value={target}>
+                Destinatário indisponível
+              </option>
+            )}
             {players.map((p) => (
               <option key={p.uid} value={p.uid}>
                 {p.displayName}
@@ -323,6 +257,7 @@ export function WikiReveal({
           className="world-shortcut"
           disabled={
             !recipient ||
+            !title ||
             (!url && !body && !fields.includes("name")) ||
             body.length > 5000
           }
@@ -334,12 +269,25 @@ export function WikiReveal({
         </button>
         <p role="status">{message}</p>
         <details>
-          <summary>Projeções desta sessão ({log.length})</summary>
-          {log.map((item, i) => (
-            <p key={i} className="py-1 text-sm">
-              {item}
+          <summary>Histórico de projeções ({log?.length ?? 0})</summary>
+          {logError ? (
+            <p role="alert">
+              {logError}{" "}
+              <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+                Tentar novamente
+              </button>
             </p>
-          ))}
+          ) : !log ? (
+            <p>Carregando projeções…</p>
+          ) : !log.length ? (
+            <p>Nenhuma projeção registrada.</p>
+          ) : (
+            log.map((item, i) => (
+              <p key={i} className="py-1 text-sm">
+                {item}
+              </p>
+            ))
+          )}
         </details>
       </fieldset>
     </div>
