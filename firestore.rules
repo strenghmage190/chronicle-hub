@@ -989,35 +989,44 @@ service cloud.firestore {
 
     function validWikiFinish(f) {
       return f is map && f.keys().hasOnly(['header','headerTexture','separator','border','shadow','opacity','title','subtitle','highlight','table','quote','document','contrast']) &&
-        f.get('header','npc') in ['npc','location','faction'] && f.get('headerTexture','theme') in ['theme','paper','archive','ink','photo'] &&
-        f.get('separator','solid') in ['solid','double','dashed','none'] && f.get('border','solid') in ['solid','double','none'] &&
-        f.get('shadow','none') in ['offset','soft','none'] && f.get('table','grid') in ['grid','striped'] &&
-        f.get('quote','margin') in ['center','margin'] && f.get('document','letter') in ['letter','dossier'] &&
+        f.get('header','npc').matches('^(npc|location|faction)$') && f.get('headerTexture','theme').matches('^(theme|paper|archive|ink|photo)$') &&
+        f.get('separator','solid').matches('^(solid|double|dashed|none)$') && f.get('border','solid').matches('^(solid|double|none)$') &&
+        f.get('shadow','none').matches('^(offset|soft|none)$') && f.get('table','grid').matches('^(grid|striped)$') &&
+        f.get('quote','margin').matches('^(center|margin)$') && f.get('document','letter').matches('^(letter|dossier)$') &&
         isValidIntRange(f.get('opacity',100),0,100) && f.get('contrast',false) is bool &&
         f.get('title','#000000').matches('^#[0-9A-Fa-f]{6}$') && f.get('subtitle','#000000').matches('^#[0-9A-Fa-f]{6}$') &&
         f.get('highlight','#000000').matches('^#[0-9A-Fa-f]{6}$');
     }
 
     function validWikiStyle(s) {
+      let fontSize = s.get('fontSize',16);
+      let leading = s.get('leading',150);
+      let intensity = s.get('intensity',100);
+      let templateVersion = s.get('templateVersion',1);
+      let columns = s.get('columns',1);
+      let portraitX = s.get('portraitX',50);
+      let portraitY = s.get('portraitY',50);
+      let portraitZoom = s.get('portraitZoom',100);
+      let palette = s.get('palette',{});
       return s is map && s.keys().hasOnly(['color','symbol','frame','texture','compact','hideEmpty','x','y','zoom','order','fields','columns','sections','portraitX','portraitY','portraitZoom','palette','font','fontSize','leading','intensity','templateId','templateVersion','sounds','finish','layouts']) &&
         (!('finish' in s) || validWikiFinish(s.finish)) && s.get('layouts',[]) is list && s.get('layouts',[]).size() <= 4 &&
         s.get('sounds',[]) is list && s.get('sounds',[]).size() <= 12 &&
-        s.get('palette',{}) is map && s.get('palette',{}).keys().hasOnly(['paper','ink']) &&
-        s.get('palette',{}).get('paper','#000000').matches('^#[0-9A-Fa-f]{6}$') &&
-        s.get('palette',{}).get('ink','#000000').matches('^#[0-9A-Fa-f]{6}$') &&
-        s.get('font','theme') in ['theme','sans','display','mono'] &&
-        isValidIntRange(s.get('fontSize',16),14,24) && isValidIntRange(s.get('leading',150),120,200) &&
-        isValidIntRange(s.get('intensity',100),0,100) && isValidString(s.get('templateId',''),0,64) &&
-        isValidIntRange(s.get('templateVersion',1),1,999999) &&
-        isValidIntRange(s.get('columns',1),1,3) &&
-        isValidIntRange(s.get('portraitX',50),0,100) && isValidIntRange(s.get('portraitY',50),0,100) &&
-        isValidIntRange(s.get('portraitZoom',100),100,200) &&
+        palette is map && palette.keys().hasOnly(['paper','ink']) &&
+        palette.get('paper','#000000').matches('^#[0-9A-Fa-f]{6}$') &&
+        palette.get('ink','#000000').matches('^#[0-9A-Fa-f]{6}$') &&
+        s.get('font','theme').matches('^(theme|sans|display|mono)$') &&
+        fontSize is int && fontSize >= 14 && fontSize <= 24 && leading is int && leading >= 120 && leading <= 200 &&
+        intensity is int && intensity >= 0 && intensity <= 100 && s.get('templateId','').matches('(?s)^.{0,64}$') &&
+        templateVersion is int && templateVersion >= 1 && templateVersion <= 999999 &&
+        columns is int && columns in [1,2,3] &&
+        portraitX is int && portraitX >= 0 && portraitX <= 100 && portraitY is int && portraitY >= 0 && portraitY <= 100 &&
+        portraitZoom is int && portraitZoom >= 100 && portraitZoom <= 200 &&
         s.get('sections',{}) is map && s.get('sections',{}).size() <= 9 &&
-        s.color is string && (s.color == '' || s.color.matches('^#[0-9A-Fa-f]{6}$')) &&
-        isValidString(s.symbol,0,12) && s.frame in ['theme','circle','square','ornate','free','polaroid','document','medallion','frame'] &&
-        s.texture in ['theme','paper','archive','ink','photo'] &&
-        s.compact is bool && s.hideEmpty is bool && isValidIntRange(s.x,0,100) && isValidIntRange(s.y,0,100) &&
-        isValidIntRange(s.zoom,100,200) && s.order is list && s.order.size() <= 9 && s.fields is list && s.fields.size() <= 30;
+        s.color.matches('^(#[0-9A-Fa-f]{6})?$') &&
+        s.symbol.matches('(?s)^.{0,12}$') && s.frame.matches('^(theme|circle|square|ornate|free|polaroid|document|medallion|frame)$') &&
+        s.texture.matches('^(theme|paper|archive|ink|photo)$') &&
+        s.compact is bool && s.hideEmpty is bool && s.x is int && s.x >= 0 && s.x <= 100 && s.y is int && s.y >= 0 && s.y <= 100 &&
+        s.zoom is int && s.zoom >= 100 && s.zoom <= 200 && s.order is list && s.order.size() <= 9 && s.fields is list && s.fields.size() <= 30;
     }
 
     function isValidNpcDetail(data, expectedCampaignId, expectedNpcId) {
@@ -1043,37 +1052,26 @@ service cloud.firestore {
         'gallery',
         'updatedAt'
       ];
-      let required = [
-        'campaignId',
-        'npcId',
-        'roleTitle',
-        'affiliation',
-        'publicBio',
-        'updatedAt'
-      ];
-      return hasOnlyAllowedFields(data, allowed) &&
-        hasRequiredFields(data, required) &&
-        data.campaignId is string &&
+      return data.keys().hasOnly(allowed) &&
         data.campaignId == expectedCampaignId &&
-        data.npcId is string &&
         data.npcId == expectedNpcId &&
-        isValidString(data.roleTitle, 0, 120) &&
-        isValidString(data.affiliation, 0, 120) &&
-        isValidOptionalNullableString(data, 'factionId', 128) &&
-        isValidOptionalNullableString(data, 'locationId', 128) &&
-        isValidString(data.publicBio, 0, 25000) &&
-        validImage(data, 'coverUrl', 1500) &&
-        (!('quote' in data) || isValidString(data.quote, 0, 400)) &&
-        (!('appearance' in data) || isValidString(data.appearance, 0, 5000)) &&
-        (!('personality' in data) || isValidString(data.personality, 0, 5000)) &&
-        (!('motivations' in data) || isValidString(data.motivations, 0, 5000)) &&
+        data.roleTitle.matches('(?s)^.{0,120}$') &&
+        data.affiliation.matches('(?s)^.{0,120}$') &&
+        (data.get('factionId',null) == null || data.factionId.matches('(?s)^.{0,128}$')) &&
+        (data.get('locationId',null) == null || data.locationId.matches('(?s)^.{0,128}$')) &&
+        (data.publicBio is string && data.publicBio.size() <= 25000) &&
+        (data.get('coverUrl',null) == null || (data.coverUrl.size() <= 1500 && data.coverUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
+        (!('quote' in data) || data.quote.matches('(?s)^.{0,400}$')) &&
+        (!('appearance' in data) || (data.appearance is string && data.appearance.size() <= 5000)) &&
+        (!('personality' in data) || (data.personality is string && data.personality.size() <= 5000)) &&
+        (!('motivations' in data) || (data.motivations is string && data.motivations.size() <= 5000)) &&
         (!('systemProfile' in data) || (data.systemProfile is map && data.systemProfile.size() <= 12)) &&
-        (!('quickStats' in data) || isValidString(data.quickStats, 0, 4000)) &&
-        (!('secondaryFactionIds' in data) || (data.secondaryFactionIds is list && data.secondaryFactionIds.size() <= 30)) &&
-        (!('frequentLocationIds' in data) || (data.frequentLocationIds is list && data.frequentLocationIds.size() <= 30)) &&
-        (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        (!('quickStats' in data) || (data.quickStats is string && data.quickStats.size() <= 4000)) &&
+        (data.get('secondaryFactionIds',[]) is list && data.get('secondaryFactionIds',[]).size() <= 30) &&
+        (data.get('frequentLocationIds',[]) is list && data.get('frequentLocationIds',[]).size() <= 30) &&
+        (data.get('tags',[]) is list && data.get('tags',[]).size() <= 15) &&
         (!('wikiStyle' in data) || validWikiStyle(data.wikiStyle)) &&
-        (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
+        (data.get('gallery',[]) is list && data.get('gallery',[]).size() <= 12) &&
         data.updatedAt is timestamp;
     }
 
@@ -1101,37 +1099,25 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      let required = [
-        'campaignId',
-        'name',
-        'philosophy',
-        'leaderName',
-        'territories',
-        'isVisible',
-        'createdAt',
-        'updatedAt'
-      ];
-      return hasOnlyAllowedFields(data, allowed) &&
+      return data.keys().hasOnly(allowed) &&
         (!('archived' in data) || (data.archived in ['archive','trash'] && data.isVisible == false)) &&
-        (!('wikiRank' in data) || isValidIntRange(data.wikiRank, 1, 6)) &&
-        hasRequiredFields(data, required) &&
-        data.campaignId is string &&
+        (!('wikiRank' in data) || (data.wikiRank is int && data.wikiRank >= 1 && data.wikiRank <= 6)) &&
         data.campaignId == expectedCampaignId &&
-        isValidString(data.name, 1, 120) &&
-        validImage(data, 'crestUrl', 1500) &&
-        validImage(data, 'coverUrl', 1500) &&
-        (!('motto' in data) || isValidString(data.motto, 0, 300)) &&
-        isValidString(data.philosophy, 0, 25000) &&
-        isValidString(data.leaderName, 0, 120) &&
-        isValidOptionalNullableString(data, 'leaderNpcId', 128) &&
-        isValidOptionalNullableString(data, 'headquartersLocationId', 128) &&
-        isValidString(data.territories, 0, 1000) &&
-        (!('territoryLocationIds' in data) || (data.territoryLocationIds is list && data.territoryLocationIds.size() <= 30)) &&
-        (!('alliedFactionIds' in data) || (data.alliedFactionIds is list && data.alliedFactionIds.size() <= 30)) &&
-        (!('rivalFactionIds' in data) || (data.rivalFactionIds is list && data.rivalFactionIds.size() <= 30)) &&
-        (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        data.name.matches('(?s)^.{1,120}$') &&
+        (data.get('crestUrl',null) == null || (data.crestUrl.size() <= 1500 && data.crestUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
+        (data.get('coverUrl',null) == null || (data.coverUrl.size() <= 1500 && data.coverUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
+        (!('motto' in data) || data.motto.matches('(?s)^.{0,300}$')) &&
+        (data.philosophy is string && data.philosophy.size() <= 25000) &&
+        data.leaderName.matches('(?s)^.{0,120}$') &&
+        (data.get('leaderNpcId',null) == null || data.leaderNpcId.matches('(?s)^.{0,128}$')) &&
+        (data.get('headquartersLocationId',null) == null || data.headquartersLocationId.matches('(?s)^.{0,128}$')) &&
+        (data.territories is string && data.territories.size() <= 1000) &&
+        (data.get('territoryLocationIds',[]) is list && data.get('territoryLocationIds',[]).size() <= 30) &&
+        (data.get('alliedFactionIds',[]) is list && data.get('alliedFactionIds',[]).size() <= 30) &&
+        (data.get('rivalFactionIds',[]) is list && data.get('rivalFactionIds',[]).size() <= 30) &&
+        (data.get('tags',[]) is list && data.get('tags',[]).size() <= 15) &&
         (!('wikiStyle' in data) || validWikiStyle(data.wikiStyle)) &&
-        (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
+        (data.get('gallery',[]) is list && data.get('gallery',[]).size() <= 12) &&
         data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -1162,38 +1148,26 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      let required = [
-        'campaignId',
-        'name',
-        'district',
-        'rules',
-        'description',
-        'isVisible',
-        'createdAt',
-        'updatedAt'
-      ];
-      return hasOnlyAllowedFields(data, allowed) &&
+      return data.keys().hasOnly(allowed) &&
         (!('archived' in data) || (data.archived in ['archive','trash'] && data.isVisible == false)) &&
-        (!('wikiRank' in data) || isValidIntRange(data.wikiRank, 1, 6)) &&
-        hasRequiredFields(data, required) &&
-        data.campaignId is string &&
+        (!('wikiRank' in data) || (data.wikiRank is int && data.wikiRank >= 1 && data.wikiRank <= 6)) &&
         data.campaignId == expectedCampaignId &&
-        isValidString(data.name, 1, 120) &&
-        isValidString(data.district, 0, 120) &&
-        isValidOptionalNullableString(data, 'parentLocationId', 128) &&
-        (!('locationType' in data) || (data.locationType is string && data.locationType in ['world', 'region', 'city', 'district', 'building', 'room', 'landmark'])) &&
-        validImage(data, 'coverUrl', 1500) &&
-        validImage(data, 'imageUrl', 1500) &&
-        isValidOptionalNullableString(data, 'factionId', 128) &&
-        isValidOptionalNullableString(data, 'controllerNpcId', 128) &&
-        isValidString(data.rules, 0, 3000) &&
-        isValidString(data.description, 0, 25000) &&
-        (!('atmosphere' in data) || isValidString(data.atmosphere, 0, 5000)) &&
-        (!('hooks' in data) || isValidString(data.hooks, 0, 5000)) &&
-        isValidOptionalNullableString(data, 'linkedSubMapId', 128) &&
-        (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        data.name.matches('(?s)^.{1,120}$') &&
+        data.district.matches('(?s)^.{0,120}$') &&
+        (data.get('parentLocationId',null) == null || data.parentLocationId.matches('(?s)^.{0,128}$')) &&
+        (!('locationType' in data) || (data.locationType in ['world', 'region', 'city', 'district', 'building', 'room', 'landmark'])) &&
+        (data.get('coverUrl',null) == null || (data.coverUrl.size() <= 1500 && data.coverUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
+        (data.get('imageUrl',null) == null || (data.imageUrl.size() <= 1500 && data.imageUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
+        (data.get('factionId',null) == null || data.factionId.matches('(?s)^.{0,128}$')) &&
+        (data.get('controllerNpcId',null) == null || data.controllerNpcId.matches('(?s)^.{0,128}$')) &&
+        (data.rules is string && data.rules.size() <= 3000) &&
+        (data.description is string && data.description.size() <= 25000) &&
+        (!('atmosphere' in data) || (data.atmosphere is string && data.atmosphere.size() <= 5000)) &&
+        (!('hooks' in data) || (data.hooks is string && data.hooks.size() <= 5000)) &&
+        (data.get('linkedSubMapId',null) == null || data.linkedSubMapId.matches('(?s)^.{0,128}$')) &&
+        (data.get('tags',[]) is list && data.get('tags',[]).size() <= 15) &&
         (!('wikiStyle' in data) || validWikiStyle(data.wikiStyle)) &&
-        (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
+        (data.get('gallery',[]) is list && data.get('gallery',[]).size() <= 12) &&
         data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -2812,6 +2786,16 @@ service cloud.firestore {
       }
 
       // 9. Campaign NPC Details (Database-enforced 3-state Fog of War)
+      // Keep the same membership and archive checks within the expression
+      // budget for a fully populated article with a custom layout.
+      function canWriteWikiArticle() {
+        let campaign = get(/databases/$(database)/documents/campaigns/$(campaignId)).data;
+        return request.auth != null && canWriteCampaign() &&
+          (campaign.storytellerId == request.auth.uid ||
+            (request.auth.uid in campaign.memberIds &&
+              get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.role == 'storyteller'));
+      }
+
       match /npcDetails/{npcId} {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) &&
@@ -2820,11 +2804,11 @@ service cloud.firestore {
             exists(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)) &&
             get(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)).data.visibilityState == 'revealed');
 
-        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+        allow create: if (canWriteWikiArticle() &&
           request.resource.data.get('quickStats', '') == '' &&
           isValidNpcDetail(request.resource.data, campaignId, npcId));
 
-        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
+        allow update: if (canWriteWikiArticle() &&
           areImmutableFieldsUnchanged(['campaignId', 'npcId']) &&
           (request.resource.data.get('quickStats', '') == '' ||
             request.resource.data.get('quickStats', '') == resource.data.get('quickStats', '')) &&
@@ -2838,10 +2822,10 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+        allow create: if (canWriteWikiArticle() &&
           isValidFaction(request.resource.data, campaignId));
 
-        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
+        allow update: if (canWriteWikiArticle() &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
           isValidFaction(request.resource.data, campaignId));
 
@@ -2853,10 +2837,10 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+        allow create: if (canWriteWikiArticle() &&
           isValidLocation(request.resource.data, campaignId));
 
-        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
+        allow update: if (canWriteWikiArticle() &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
           isValidLocation(request.resource.data, campaignId));
 

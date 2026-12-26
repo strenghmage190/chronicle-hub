@@ -53,7 +53,7 @@ import {
   updateFaction,
   updateLocation,
 } from "./wiki";
-import { wikiStyle } from "../wiki/wikiStyle";
+import { appearanceOf, wikiStyle } from "../wiki/wikiStyle";
 import { publishSpotlight } from "./live";
 import { setDoc } from "firebase/firestore";
 let db: Firestore;
@@ -170,6 +170,21 @@ it.skipIf(!host)(
       expect(
         (await loadDesk(campaign)).filter((x) => x.id === "legacy"),
       ).toEqual([revised]);
+      const removed = { ...revised, revision: 2, deleted: true };
+      await writeCards(campaign, [revised], [removed]);
+      await expect(
+        writeCards(campaign, [revised], [removed]),
+      ).rejects.toThrow();
+      const restored = { ...removed, revision: 3, deleted: false };
+      await writeCards(campaign, [removed], [restored]);
+      const many = Array.from({ length: 101 }, (_, i) => ({
+        ...revised,
+        id: "bulk-" + i,
+      }));
+      await writeCards(campaign, [], many);
+      const linked = await loadDesk(campaign, "npc:" + id);
+      expect(linked).toHaveLength(102);
+      expect(linked).toContainEqual(restored);
       await expect(read(player, "wikiCards", "legacy")).rejects.toMatchObject({
         code: "permission-denied",
       });
@@ -276,6 +291,14 @@ it.skipIf(!host)(
         (await wikiPage(campaign, "npc", id, "wikiVersions")).rows,
       ).toEqual([]);
       const style = wikiStyle({
+        finish: {
+          header: "npc",
+          shadow: "soft",
+          opacity: 0,
+          title: "#ffeeaa",
+          contrast: true,
+        },
+        layouts: [{ title: "Leitura", design: appearanceOf({}) }],
         palette: { paper: "#221133", ink: "#ffffff" },
         font: "mono",
         intensity: 0,
@@ -608,6 +631,21 @@ it.skipIf(!host)(
       });
       await updateLocation(campaign, l, { wikiStyle: style });
       await updateFaction(campaign, f, { wikiStyle: style });
+      await updateDoc(ref(co, "locations", l), {
+        coverUrl: "https://example.org/place.png",
+        imageUrl: "https://example.org/photo.png",
+        parentLocationId: "parent",
+        linkedSubMapId: "map",
+        locationType: "city",
+        factionId: f,
+        controllerNpcId: id,
+        tags: ["cidade"],
+        gallery: [],
+        atmosphere: "Chuva",
+        hooks: "Portão",
+        wikiRank: 3,
+        wikiStyle: style,
+      });
       for (const [col, key] of [
         ["locations", l],
         ["factions", f],
