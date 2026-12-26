@@ -54,6 +54,7 @@ interface HorizontalTimelineCanvasProps {
   onDeleteEvent: (event: TimelineEvent) => void;
   onToggleEventVisibility: (event: TimelineEvent) => void;
   onEditSession: (session: SessionEntry) => void;
+  onSwitchToCalendar?: () => void;
 }
 
 type TimelineNodeItem = HorizontalTimelineInput &
@@ -92,10 +93,13 @@ export function HorizontalTimelineCanvas({
   onDeleteEvent,
   onToggleEventVisibility,
   onEditSession,
+  onSwitchToCalendar,
 }: HorizontalTimelineCanvasProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [eraFilter, setEraFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<TimelineEventType | "session" | "all">("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [interactionMode, setInteractionMode] = useState<"select" | "pan">("pan");
   const [dragging, setDragging] = useState(false);
@@ -107,6 +111,7 @@ export function HorizontalTimelineCanvas({
     const out: TimelineNodeItem[] = [];
     for (const ev of events) {
       if (eraFilter !== "all" && ev.era !== eraFilter) continue;
+      if (typeFilter !== "all" && typeFilter !== ev.eventType) continue;
       const end =
         typeof ev.endOrderIndex === "number" && ev.endOrderIndex >= ev.orderIndex
           ? ev.endOrderIndex
@@ -125,6 +130,7 @@ export function HorizontalTimelineCanvas({
     for (const s of sessions) {
       const era = s.era?.trim() || "Sessões da Mesa";
       if (eraFilter !== "all" && era !== eraFilter) continue;
+      if (typeFilter !== "all" && typeFilter !== "session") continue;
       const idx = s.sessionNumber * 10;
       out.push({
         id: `session:${s.id}`,
@@ -138,7 +144,7 @@ export function HorizontalTimelineCanvas({
       });
     }
     return out;
-  }, [events, sessions, eraFilter]);
+  }, [events, sessions, eraFilter, typeFilter]);
 
   const { packed, laneCount, minIndex, maxIndex } = useMemo(
     () => packTimelineTracks(items, 12),
@@ -399,7 +405,38 @@ export function HorizontalTimelineCanvas({
         </div>
 
         {/* Floating Bottom Spatial Dock */}
-        <div className="vvd-timeline-dock" role="toolbar" aria-label="Ferramentas da linha do tempo">
+        <div className="vvd-timeline-dock flex-wrap" role="toolbar" aria-label="Ferramentas da linha do tempo">
+          {filterOpen ? (
+            <div className="flex w-full flex-wrap items-center justify-center gap-1 border-b border-[var(--vvd-border-subtle)] pb-2">
+              {(
+                [
+                  { id: "all", label: "Todos" },
+                  { id: "session", label: "Sessões" },
+                  { id: "milestone", label: "Marcos" },
+                  { id: "mystery", label: "Mistérios" },
+                  { id: "combat", label: "Confrontos" },
+                  { id: "political", label: "Política" },
+                  { id: "lore", label: "Lore" },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={typeFilter === f.id}
+                  onClick={() => setTypeFilter(f.id)}
+                  className={cn(
+                    "min-h-9 rounded-[var(--vvd-radius-sm)] px-2 text-[11px] font-semibold transition",
+                    typeFilter === f.id
+                      ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           <div className="flex items-center gap-1 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/70 p-0.5">
             <button
               type="button"
@@ -431,9 +468,50 @@ export function HorizontalTimelineCanvas({
             </button>
           </div>
 
+          <button
+            type="button"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen((v) => !v)}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
+              typeFilter !== "all" || filterOpen
+                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                : "border-[var(--vvd-border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            )}
+          >
+            Filtrar{typeFilter !== "all" ? " •" : ""}
+          </button>
+
           <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">
             {items.length} {items.length === 1 ? "marco" : "marcos"}
           </span>
+
+          {onSwitchToCalendar ? (
+            <div
+              role="radiogroup"
+              aria-label="Visualização"
+              className="flex items-center gap-0.5 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/70 p-0.5"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={true}
+                className="min-h-10 rounded-[var(--vvd-radius-sm)] bg-[var(--vvd-accent-soft)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                Linha do tempo
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={false}
+                onClick={onSwitchToCalendar}
+                className="inline-flex min-h-10 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <Calendar className="h-3.5 w-3.5" aria-hidden />
+                Calendário
+              </button>
+            </div>
+          ) : null}
 
           {isStoryteller ? (
             <button
