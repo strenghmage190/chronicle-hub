@@ -1,9 +1,19 @@
+import {
+  Annotations,
+  FieldAnnotations,
+  type Annotation,
+} from "./WikiAnnotations";
 import "./wikiEditDialog.css";
 import { wikiCrop } from "./wikiMedia";
 import { loadWikiSetting, saveWikiSetting } from "@/lib/firebase/wikiStudio";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { WikiPlayerPreview } from "./WikiPlayerPreview";
-import { WikiFieldSearch } from "./WikiFieldSearch";
+import dynamic from "next/dynamic";
+import { Notebook } from "lucide-react";
+import { auditWiki } from "./wikiToolData";
+import { recordProgress } from "./wikiEditTools";
+const WikiDesk = dynamic(() => import("./WikiDesk"), { ssr: false });
+import { NpcFocusContext, WikiFieldSearch } from "./WikiFieldSearch";
 import { WikiRestrictedFields } from "./WikiRestrictedFields";
 import { WikiRevisions, Revision, useWikiDraft, show } from "./WikiRevisions";
 import { patchDiff, revisionLabels } from "./wikiRevision";
@@ -75,6 +85,7 @@ const icons = {
   combat: Swords,
   secret: Lock,
   history: History,
+  desk: Notebook,
   npc: Clapperboard,
 };
 function preference(key: string) {
@@ -161,7 +172,12 @@ export function WikiEditDialog({
   const [moving, setMoving] = useState(false);
   const [galleryDirty, setGalleryDirty] = useState(false);
   const [fieldDirty, setFieldDirty] = useState(false);
-  const privateDirty = npcDirty || galleryDirty || secretDirty || fieldDirty;
+  const [notes, setNotes] = useState<Annotation[]>([]);
+  const [deskDirty, setDeskDirty] = useState(false);
+  const [npcFocus, setNpcFocus] = useState<{ label: string } | null>(null);
+  const progress = recordProgress(kind, a);
+  const privateDirty =
+    deskDirty || npcDirty || galleryDirty || secretDirty || fieldDirty;
   const [full, setFull] = useState(false);
   const [compact, setCompact] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -257,6 +273,21 @@ export function WikiEditDialog({
     campaign.system,
     kind,
   ]);
+  const [hiddenTools, hideTools] = useState<string[]>(() => {
+    const saved = preference(preferences + ":tools");
+    return Array.isArray(saved) ? saved : [];
+  });
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const frame = root.current?.closest<HTMLElement>(".wiki-edit");
+    if (!viewport || !frame) return;
+    function resize() {
+      frame?.style.setProperty("--wiki-height", viewport!.height + "px");
+    }
+    resize();
+    viewport.addEventListener("resize", resize);
+    return () => viewport.removeEventListener("resize", resize);
+  }, []);
   const [order, setOrder] = useState(() =>
     arrangeTabs(Object.keys(tabs) as Tab[], preference(preferences)),
   );
@@ -303,7 +334,8 @@ export function WikiEditDialog({
 
   const [compare, setCompare] = useState("");
   const [notice, setNotice] = useState("");
-  const needPlayers = visited.has("secret") || visited.has("reveal");
+  const needPlayers =
+    visited.has("desk") || visited.has("secret") || visited.has("reveal");
   useEffect(() => {
     if (!needPlayers) return;
     return subscribeCampaignMembers(
@@ -399,21 +431,32 @@ export function WikiEditDialog({
       ? "Salvando…"
       : conflict
         ? "Resolva os conflitos antes de salvar."
-        : npcDirty
-          ? "Salve ou descarte as alterações em Direção."
-          : privateDirty
-            ? "Salve ou descarte as alterações em Segredos."
-            : !a.name.trim()
-              ? "Informe o nome na seção Geral."
-              : fieldError
-                ? fieldError
-                : !dirty
-                  ? "Sem alterações no registro."
-                  : draft.syncing
-                    ? "Sincronizando rascunho…"
-                    : "";
+        : deskDirty
+          ? "Salve ou descarte a anotação na Mesa."
+          : npcDirty
+            ? "Salve ou descarte as alterações em Direção."
+            : privateDirty
+              ? "Salve ou descarte as alterações em Segredos."
+              : !a.name.trim()
+                ? "Informe o nome na seção Geral."
+                : fieldError
+                  ? fieldError
+                  : !dirty
+                    ? "Sem alterações no registro."
+                    : draft.syncing
+                      ? "Sincronizando rascunho…"
+                      : "";
   async function commit(after?: "continue" | "create") {
     if (reason || lock) return;
+    const issues = auditWiki(
+      kind,
+      [a, ...world.articles[kind].filter((r) => r.id !== a.id)],
+      world.targets,
+    )
+      .find((r) => r.row.id === a.id)
+      ?.issues.filter((issue) => issue.includes("indisponível"));
+    if (issues?.length && !confirm(issues.join("\n") + "\nSalvar mesmo assim?"))
+      return;
     setTools(false);
     if ((await save(draft.lastSyncedPatch, after)) && !draft.pending)
       draft.forgetLocal();
@@ -421,6 +464,7 @@ export function WikiEditDialog({
   function badge(t: Tab) {
     if (t === "general" && !a.name.trim()) return "Nome obrigatório";
     if (t === "general" && fieldError) return fieldError;
+    if (t === "desk" && deskDirty) return "Pendente";
     if (t === "npc" && npcDirty) return "Pendente";
     if (t === "secret" && (secretDirty || fieldDirty || galleryDirty))
       return "Pendente";
@@ -463,7 +507,11 @@ export function WikiEditDialog({
         );
       })
     )
-      return "Alterado";
+      return draft.syncing
+        ? "Sincronizando"
+        : JSON.stringify(draft.lastSyncedPatch) === JSON.stringify(patch)
+          ? "Sincronizado"
+          : "Alterado";
     if (
       t === "story" &&
       !(a.publicBio || a.description || a.philosophy)?.trim()
@@ -543,7 +591,16 @@ export function WikiEditDialog({
     <Modal
       open
       title={a.name || "Editar registro"}
-      eyebrow={names[kind] + " · " + fogLabels[fog]}
+      eyebrow={
+        names[kind] +
+        " · " +
+        fogLabels[fog] +
+        " · " +
+        progress.filled +
+        "/" +
+        progress.total +
+        " preenchidos"
+      }
       emblem={
         <div className="wiki-edit-emblem">
           <span>
@@ -587,7 +644,9 @@ export function WikiEditDialog({
             {privateDirty ? (
               <button
                 type="button"
-                onClick={() => go(npcDirty ? "npc" : "secret")}
+                onClick={() =>
+                  go(deskDirty ? "desk" : npcDirty ? "npc" : "secret")
+                }
               >
                 {reason}
               </button>
@@ -720,6 +779,14 @@ export function WikiEditDialog({
                   key={t}
                   type="button"
                   data-tab={t}
+                  data-changed={
+                    status && status !== "Sem texto" ? status : undefined
+                  }
+                  title={
+                    ["npc", "combat", "secret", "desk", "history"].includes(t)
+                      ? "Só Mestres"
+                      : "Conforme visibilidade do registro"
+                  }
                   aria-pressed={tab === t}
                   onClick={() => go(t)}
                 >
@@ -732,7 +799,11 @@ export function WikiEditDialog({
                         ? "!"
                         : status === "Sem texto"
                           ? "○"
-                          : "●"}
+                          : status === "Sincronizado"
+                            ? "✓"
+                            : status === "Sincronizando"
+                              ? "…"
+                              : "●"}
                     </small>
                   )}
                 </button>
@@ -750,6 +821,7 @@ export function WikiEditDialog({
         </div>
         <div className="wiki-edit-tools flex items-center gap-1">
           <WikiFieldSearch
+            focusNpc={(label) => setNpcFocus({ label })}
             root={root}
             options={options}
             custom={style.fields.map((f) => f.label)}
@@ -761,6 +833,7 @@ export function WikiEditDialog({
           <button
             type="button"
             className="wiki-writing-toggle"
+            hidden={hiddenTools.includes("Escrita") && !writing}
             title="Escrita sem distrações"
             aria-label="Escrita sem distrações"
             aria-pressed={writing}
@@ -771,6 +844,7 @@ export function WikiEditDialog({
           </button>
           <button
             type="button"
+            hidden={hiddenTools.includes("Prévia") && !preview}
             title="Prévia ao lado"
             aria-label="Prévia ao lado"
             aria-pressed={preview}
@@ -781,6 +855,7 @@ export function WikiEditDialog({
           </button>
           <button
             type="button"
+            hidden={hiddenTools.includes("Compacto") && !compact}
             title="Modo compacto"
             aria-label="Modo compacto"
             aria-pressed={compact}
@@ -790,6 +865,7 @@ export function WikiEditDialog({
           </button>
           <button
             type="button"
+            hidden={hiddenTools.includes("Tela cheia") && !full}
             title={full ? "Restaurar janela" : "Tela cheia"}
             aria-label={full ? "Restaurar janela" : "Tela cheia"}
             aria-pressed={full}
@@ -843,6 +919,16 @@ export function WikiEditDialog({
                   <strong>{tabs[tab]}</strong>
                   <button
                     type="button"
+                    aria-pressed={compact}
+                    onClick={() => {
+                      setCompact(!compact);
+                      setTools(false);
+                    }}
+                  >
+                    Modo compacto
+                  </button>
+                  <button
+                    type="button"
                     disabled={options[0] === tab}
                     onClick={() => reorder(-1)}
                   >
@@ -878,6 +964,30 @@ export function WikiEditDialog({
                     </>
                   )}
                 </div>
+                <details>
+                  <summary>Personalizar barra de ferramentas</summary>
+                  {["Escrita", "Prévia", "Compacto", "Tela cheia"].map(
+                    (name) => (
+                      <label
+                        key={name}
+                        className="flex gap-2 items-center min-h-11"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={!hiddenTools.includes(name)}
+                          onChange={(e) => {
+                            const value = e.target.checked
+                              ? hiddenTools.filter((t) => t !== name)
+                              : [...hiddenTools, name];
+                            hideTools(value);
+                            remember(preferences + ":tools", value);
+                          }}
+                        />
+                        {name}
+                      </label>
+                    ),
+                  )}
+                </details>
                 <h3 className="studio-heading">Atalhos no editor</h3>
                 <ul className="text-sm space-y-1">
                   <li>Ctrl + K · Buscar campo</li>
@@ -905,9 +1015,8 @@ export function WikiEditDialog({
           data-preview={side}
         >
           <div ref={form} className="wiki-edit-form chronicle-scroll">
-            {(tab === "reveal" || tab === "secret") && playerError && (
-              <p role="alert">{playerError}</p>
-            )}
+            {(tab === "reveal" || tab === "secret" || tab === "desk") &&
+              playerError && <p role="alert">{playerError}</p>}
             <div
               data-pane="general"
               hidden={tab !== "general"}
@@ -947,6 +1056,9 @@ export function WikiEditDialog({
               {collaboration}
               <details open>
                 <summary>Identidade e imagens</summary>
+                <Annotations.Provider value={{ notes, changed }}>
+                  <FieldAnnotations field="name" />
+                </Annotations.Provider>
                 {header}
               </details>
               <details open>
@@ -1044,11 +1156,20 @@ export function WikiEditDialog({
               <div hidden={!!record}>{links}</div>
             </div>
             <div data-pane="story" hidden={tab !== "story"}>
-              {visited.has("story") &&
-                story(
-                  secret ? () => go("secret") : undefined,
-                  secret ? (image) => transfer(image, true) : undefined,
-                )}
+              <button
+                type="button"
+                className="world-shortcut mb-2"
+                onClick={() => go("desk")}
+              >
+                Notas e comentários do Mestre · Mesa
+              </button>
+              <Annotations.Provider value={{ notes, changed }}>
+                {visited.has("story") &&
+                  story(
+                    secret ? () => go("secret") : undefined,
+                    secret ? (image) => transfer(image, true) : undefined,
+                  )}
+              </Annotations.Provider>
             </div>
             {visited.has("style") && (
               <div data-pane="style" hidden={tab !== "style"}>
@@ -1073,9 +1194,25 @@ export function WikiEditDialog({
                 />
               </div>
             )}
+            {visited.has("desk") && (
+              <div data-pane="desk" hidden={tab !== "desk"}>
+                <WikiDesk
+                  a={a}
+                  kind={kind}
+                  players={players}
+                  open={openRecord}
+                  world={world}
+                  change={change}
+                  onAnnotations={setNotes}
+                  onDirty={setDeskDirty}
+                />
+              </div>
+            )}
             {npcPanel && visited.has("npc") && (
               <div data-pane="npc" hidden={tab !== "npc"}>
-                {npcPanel}
+                <NpcFocusContext.Provider value={npcFocus}>
+                  {npcPanel}
+                </NpcFocusContext.Provider>
               </div>
             )}
             {visited.has("combat") && (
@@ -1141,6 +1278,7 @@ export function WikiEditDialog({
                   </section>
                 ))}
                 <WikiRevisions
+                  source={source}
                   scope={scope}
                   campaign={campaign.id}
                   kind={kind}

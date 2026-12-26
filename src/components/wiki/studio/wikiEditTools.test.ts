@@ -56,3 +56,24 @@ it("inclui os campos públicos ao copiar Geral, sem o nome nem as permissões", 
   expect(result.wikiStyle?.fields).toEqual([{ label: "Cor", value: "Azul" }]);
   expect(result.name).toBeUndefined();
 });
+import { recordProgress, noteCategory } from "./wikiEditTools";
+it("mede preenchimento visível com zero e ignora campos condicionais ocultos", () => {
+  expect(
+    recordProgress("npc", {
+      id: "n",
+      name: "Ada",
+      wikiStyle: wikiStyle({
+        fields: [
+          { label: "Nível", value: "0" },
+          { label: "Oculto", value: "", when: { field: "Nível", equals: "2" } },
+        ],
+      }),
+    }),
+  ).toEqual({ filled: 2, total: 6 });
+});
+it("localiza campos do caderno pela ação que abre o formulário", () => {
+  expect(noteCategory("Confiança")).toBe("relation");
+  expect(noteCategory("Quantidade")).toBe("item");
+  expect(noteCategory("Progresso")).toBe("goal");
+  expect(noteCategory("Gerar nome e características")).toBeUndefined();
+});

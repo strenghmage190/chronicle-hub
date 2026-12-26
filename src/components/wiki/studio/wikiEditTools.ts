@@ -1,4 +1,9 @@
-import { sectionKeys, wikiStyle } from "@/lib/wiki/wikiStyle";
+import {
+  sectionKeys,
+  wikiStyle,
+  visibleWikiFields,
+  sectionNames,
+} from "@/lib/wiki/wikiStyle";
 import type { Article, Kind } from "./worldData";
 
 export const tabs = {
@@ -6,6 +11,7 @@ export const tabs = {
   links: "Vínculos",
   story: "Narrativa",
   style: "Aparência",
+  desk: "Mesa",
   reveal: "Prévia e revelação",
   npc: "Direção",
   combat: "Combate",
@@ -113,4 +119,25 @@ export function linkedRecords(
       .filter((r) => ids[kind].includes(r.id))
       .map(({ id, name }) => ({ kind, id, name })),
   );
+}
+
+export function recordProgress(kind: Kind, article: Article) {
+  const values = [
+    article.name,
+    ...sectionKeys[kind].map((k) => article[k as keyof typeof sectionNames]),
+    ...visibleWikiFields(wikiStyle(article.wikiStyle).fields).map(
+      (f) => f.value,
+    ),
+  ];
+  return {
+    filled: values.filter((v) => v?.trim()).length,
+    total: values.length,
+  };
+}
+export function noteCategory(label: string) {
+  if (["Confiança", "Hostilidade", "Intensidade", "Ramo"].includes(label))
+    return "relation";
+  if (label === "Quantidade") return "item";
+  if (label === "Progresso") return "goal";
+  if (["Data", "Sessão", "Descrição"].includes(label)) return "event";
 }

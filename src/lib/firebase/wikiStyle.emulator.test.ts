@@ -1,9 +1,10 @@
 import {
   scheduleDelivery,
+  watchDelivery,
   cancelDelivery,
   pendingDeliveries,
 } from "./wikiDelivery";
-import { listWikiDrafts, wikiPage } from "./wikiStudio";
+import { recordReveal, listWikiDrafts, wikiPage } from "./wikiStudio";
 import {
   updateBook,
   loadBook,
@@ -211,7 +212,42 @@ it.skipIf(!host)(
       });
       const pending = await pendingDeliveries(campaign, record);
       expect(pending.map((x) => x.id)).toEqual([direct, scheduled]);
-      await cancelDelivery(campaign, pending[0]);
+      db = player;
+      let received: string | undefined;
+      const stopDelivery = watchDelivery(campaign, "player", (row) => {
+        received = row?.body;
+      });
+      try {
+        await vi.waitFor(() => expect(received).toBe("pista"), {
+          timeout: 5000,
+        });
+        db = gm;
+        await cancelDelivery(campaign, pending[0]);
+        await vi.waitFor(() => expect(received).toBeUndefined(), {
+          timeout: 5000,
+        });
+      } finally {
+        stopDelivery();
+        db = gm;
+      }
+      await Promise.all(
+        Array.from({ length: 23 }, (_, i) =>
+          recordReveal(campaign, "npc", "page", "gm", "Resumo " + i),
+        ),
+      );
+      const first = await wikiPage(campaign, "npc", "page", "wikiReveals");
+      expect(first.rows).toHaveLength(20);
+      const second = await wikiPage(
+        campaign,
+        "npc",
+        "page",
+        "wikiReveals",
+        first.cursor,
+      );
+      expect(second.cursor).toBeUndefined();
+      expect(
+        new Set([...first.rows, ...second.rows].map((row) => row.summary)).size,
+      ).toBe(23);
       await expect(message(player, direct)).rejects.toMatchObject({
         code: "permission-denied",
       });
@@ -326,7 +362,11 @@ it.skipIf(!host)(
         setWikiArchived(campaign, "npc", id, "archive"),
       ).rejects.toMatchObject(denied);
       db = gm;
-      const privateImage = { ...image, recipients: ["player"] };
+      const privateImage = {
+        ...image,
+        privateCaption: "Exclusiva do Mestre",
+        recipients: ["player"],
+      };
       await savePrivateGallery(campaign, "npc", id, [image], [privateImage]);
       const access = (client: Firestore, category: string) =>
         getDocFromServer(
@@ -372,6 +412,9 @@ it.skipIf(!host)(
             String(Date.parse(time)),
           ),
         );
+      expect(
+        (await limited(player, expiresAt)).data()?.items[0].privateCaption,
+      ).toBeUndefined();
       expect((await limited(player, expiresAt)).data()?.items[0].album).toBe(
         "Pistas",
       );

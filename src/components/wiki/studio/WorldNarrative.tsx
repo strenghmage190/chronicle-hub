@@ -1,3 +1,4 @@
+import {FieldAnnotations} from "./WikiAnnotations";
 import { useContext, useRef, useMemo, useState } from "react";
 import { templatesFor } from "./worldTemplates";
 import { MentionText } from "../MentionText";
@@ -285,6 +286,7 @@ export function WorldNarrative({
               )}
               {label}
             </h3>
+            {edit && gm && !screenShareMode && <FieldAnnotations field={key} />}
             {edit ? (
               <RichWikiEditor
                 references={references}

@@ -1,12 +1,27 @@
-import { useState, type RefObject } from "react";
+import { createContext, useState, type RefObject } from "react";
 import { wikiSearchKey } from "@/lib/wiki/mentions";
 import { categories } from "@/lib/firebase/wikiSession";
 import { Search } from "lucide-react";
-import { tabs, type Tab } from "./wikiEditTools";
+import { noteCategory, tabs, type Tab } from "./wikiEditTools";
 
 // Remote panels are lazy. Index their field names without mounting subscriptions
 // or taking player names, notes and private captions from the rendered DOM.
 const remote: Partial<Record<Tab, string[]>> = {
+  desk: [
+    "Cena",
+    "Rumor",
+    "Agenda",
+    "Anotações",
+    "Rascunhos pendentes",
+    "Relógio",
+    "Mapa",
+    "Memória",
+    "Interpretação",
+    "Sugestão",
+    "Comentário",
+    "Documento",
+    "Linha do tempo",
+  ],
   combat: [
     "Ficha de combate",
     "Escala de perigo",
@@ -67,6 +82,7 @@ const remote: Partial<Record<Tab, string[]>> = {
   ],
 };
 
+export const NpcFocusContext = createContext<{ label: string } | null>(null);
 type Result = { label: string; tab: Tab };
 function controls(root: HTMLElement, tab: Tab) {
   const pane = root.querySelector<HTMLElement>('[data-pane="' + tab + '"]');
@@ -100,12 +116,14 @@ export function WikiFieldSearch({
   go,
   prepare,
   custom,
+  focusNpc,
 }: {
   root: RefObject<HTMLFieldSetElement | null>;
   options: Tab[];
   go: (tab: Tab) => void;
   prepare: () => void;
   custom: string[];
+  focusNpc: (label: string) => void;
 }) {
   const [text, setText] = useState("");
   const query = wikiSearchKey(text.trim());
@@ -123,6 +141,10 @@ export function WikiFieldSearch({
   function pick({ label, tab }: Result) {
     setText("");
     go(tab);
+    if (tab === "npc" && noteCategory(label)) {
+      focusNpc(label);
+      return;
+    }
     requestAnimationFrame(() => {
       const form = root.current;
       if (!form) return;

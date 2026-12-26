@@ -506,3 +506,64 @@
     max-height: 44px;
   }
 }
+.wiki-edit.wiki-edit {
+  max-height: min(100dvh, var(--wiki-height, 100dvh));
+}
+.wiki-edit > .rpg-modal-head {
+  background: color-mix(in srgb, var(--bg-surface-elevated) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.wiki-edit [data-tab][data-changed] {
+  box-shadow: inset 0 -3px var(--accent);
+}
+.wiki-edit .wiki-edit-tools button[hidden] {
+  display: none;
+}
+.wiki-edit .wiki-edit-tools button:disabled,
+.wiki-edit .wiki-edit-footer button:disabled {
+  opacity: 0.8;
+  color: var(--text-secondary);
+}
+.wiki-edit .wiki-desk :is(a, summary) {
+  display: block;
+  cursor: pointer;
+  padding-block: 0.55rem;
+  color: var(--accent);
+}
+.wiki-edit .wiki-desk :is(p, strong, button, a) {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wiki-edit [data-tab],
+  .wiki-edit-tools button {
+    transition:
+      background-color 0.14s ease,
+      color 0.14s ease,
+      box-shadow 0.14s ease;
+  }
+}
+@media (max-height: 570px) and (max-width: 539px) {
+  .wiki-edit .wiki-edit-footer .wiki-cancel {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+}
+.wiki-field-changed,
+.wiki-margin-notes {
+  display: block;
+  border-inline-start: 3px solid var(--accent);
+  padding: 0.4rem 0.75rem;
+  margin-block: 0.4rem;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 960px) {
+  .wiki-edit [data-preview="false"] .wiki-margin-notes {
+    float: inline-end;
+    width: 30%;
+    margin-inline-start: 0.75rem;
+  }
+}

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { loadWikiSetting, saveWikiSetting } from "@/lib/firebase/wikiStudio";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-type Player = { uid: string; displayName?: string };
+type Player = { uid: string; displayName?: string | null };
 type Group = { name: string; uids: string[] };
 export function WikiGroupAccess({
   players,
@@ -113,7 +113,7 @@ export function WikiGroupAccess({
                 )
               }
             />
-            {p.displayName}
+            {p.displayName || p.uid}
           </label>
         ))}
         <button

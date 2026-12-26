@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { NpcFocusContext } from "./WikiFieldSearch";
+import { noteCategory } from "./wikiEditTools";
+import { useContext, useRef, useEffect, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -37,7 +39,11 @@ export default function WikiNpcBook({
   const [filter, setFilter] = useState("");
   const id = a.id,
     c = campaign.id;
-  const dirty = !!note || busy;
+  const request = useContext(NpcFocusContext);
+  const handled = useRef<typeof request>(null);
+  const form = useRef<HTMLFieldSetElement>(null);
+  const [modified, setModified] = useState(false);
+  const dirty = (!!note && modified) || busy;
   useEffect(() => {
     onDirty(dirty);
     return () => onDirty(false);
@@ -78,6 +84,7 @@ export default function WikiNpcBook({
       ["goal", "secret", "motive"].includes(n.category) && (n.score ?? 0) < 100,
   );
   function start(category: Note["category"]) {
+    setModified(false);
     const now = new Date();
     setNote({
       category,
@@ -90,6 +97,23 @@ export default function WikiNpcBook({
       score: category === "item" || category === "equipment" ? 1 : 0,
     });
   }
+  useEffect(() => {
+    if (!book || !request || request === handled.current || busy) return;
+    const category = noteCategory(request.label);
+    if (!category) return;
+    const target = Array.from(
+      form.current?.querySelectorAll<HTMLElement>("[data-field-label]") ?? [],
+    ).find((el) => el.dataset.fieldLabel === request.label);
+    if (!target && (!note || (!modified && note.category !== category))) {
+      start(category);
+      return;
+    }
+    handled.current = request;
+    const control =
+      target ?? form.current?.querySelector<HTMLElement>("textarea");
+    control?.focus({ preventScroll: true });
+    control?.scrollIntoView({ block: "center" });
+  }, [book, request, note, busy, modified]);
   async function save(next: Note[]) {
     if (!book || busy) return;
     if (next.length > 300) {
@@ -127,9 +151,17 @@ export default function WikiNpcBook({
     ) : null;
   }
   const kind = note?.category;
+  const records = Object.entries(world.articles).flatMap(([k, list]) =>
+    list.map((r) => ({
+      key: k + ":" + r.id,
+      name: r.name,
+      url: "/c/" + c + "/" + k + "s?selected=" + encodeURIComponent(r.id),
+    })),
+  );
   const inventory = kind === "item" || kind === "equipment";
   const link = kind === "relation" || kind === "location";
   function update(data: Partial<Note>) {
+    setModified(true);
     setNote((prev) => prev && { ...prev, ...data });
   }
   const valid =
@@ -144,7 +176,7 @@ export default function WikiNpcBook({
         (note.score ?? 0) >= 0 &&
         (note.score ?? 0) <= 9999));
   return (
-    <fieldset className="wiki-book" disabled={busy}>
+    <fieldset ref={form} className="wiki-book" disabled={busy}>
       <legend className="studio-heading">
         Caderno de direção · somente Mestres
       </legend>
@@ -198,6 +230,18 @@ export default function WikiNpcBook({
               .map((n) => (
                 <span key={n.id}>
                   {n.text} × {n.score}{" "}
+                  {records
+                    .filter((r) => r.key === n.target)
+                    .map((r) => (
+                      <a
+                        key={r.key}
+                        href={r.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {r.name}
+                      </a>
+                    ))}
                 </span>
               ))}
           </section>
@@ -261,6 +305,7 @@ export default function WikiNpcBook({
                   Data
                   <input
                     type="date"
+                    data-field-label="Data"
                     value={note.date}
                     onChange={(e) => update({ date: e.target.value })}
                   />
@@ -270,6 +315,7 @@ export default function WikiNpcBook({
                   <input
                     type="number"
                     min={0}
+                    data-field-label="Sessão"
                     max={9999}
                     value={note.session}
                     onChange={(e) => update({ session: +e.target.value })}
@@ -295,6 +341,7 @@ export default function WikiNpcBook({
                   <label>
                     Ramo
                     <select
+                      data-field-label="Ramo"
                       value={note.parent ?? ""}
                       onChange={(e) =>
                         update({ parent: e.target.value || undefined })
@@ -332,11 +379,28 @@ export default function WikiNpcBook({
               )}
               {inventory && (
                 <label>
+                  Verbete do objeto
+                  <select
+                    value={note.target ?? ""}
+                    onChange={(ev) => update({ target: ev.target.value })}
+                  >
+                    <option value="">Sem vínculo</option>
+                    {records.map((r) => (
+                      <option key={r.key} value={r.key}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {inventory && (
+                <label>
                   Quantidade
                   <input
                     type="number"
                     min={0}
                     max={9999}
+                    data-field-label="Quantidade"
                     value={note.score}
                     onChange={(e) => update({ score: +e.target.value })}
                   />
@@ -358,9 +422,28 @@ export default function WikiNpcBook({
                             : "Progresso"}{" "}
                       · {note[k] ?? 0}%
                       <input
-                        type="range"
+                        className="input-dark"
+                        type="number"
+                        min={0}
+                        max={100}
+                        data-field-label={
+                          k === "trust"
+                            ? "Confiança"
+                            : k === "hostility"
+                              ? "Hostilidade"
+                              : kind === "relation"
+                                ? "Intensidade"
+                                : "Progresso"
+                        }
                         value={note[k] ?? 0}
-                        onChange={(e) => update({ [k]: +e.target.value })}
+                        onChange={(e) =>
+                          update({
+                            [k]: Math.max(
+                              0,
+                              Math.min(100, Math.round(+e.target.value)),
+                            ),
+                          })
+                        }
                       />
                     </label>
                   ))}
@@ -369,6 +452,7 @@ export default function WikiNpcBook({
                 <textarea
                   rows={3}
                   maxLength={1200}
+                  data-field-label="Descrição"
                   value={note.text}
                   onChange={(e) => update({ text: e.target.value })}
                 />
@@ -424,7 +508,10 @@ export default function WikiNpcBook({
                 <button
                   type="button"
                   disabled={!!note}
-                  onClick={() => setNote(n)}
+                  onClick={() => {
+                    setModified(false);
+                    setNote(n);
+                  }}
                 >
                   Editar anotação
                 </button>
