@@ -17,7 +17,11 @@ import {
 } from "firebase/firestore";
 import type { Article, Kind } from "@/components/wiki/studio/worldData";
 import type { EntityGalleryImage } from "@/lib/v5/types";
-import { normalizeWikiFields, type WikiField } from "@/lib/wiki/wikiStyle";
+import {
+  wikiStyle,
+  normalizeWikiFields,
+  type WikiField,
+} from "@/lib/wiki/wikiStyle";
 import { requireFirebaseDb } from "./config";
 import { cleanFaction, cleanLocation, cleanNpc } from "./wiki";
 import { projectWikiAccess } from "./wikiAccess";
@@ -58,10 +62,18 @@ export async function saveWikiDraft(
   uid: string,
   patch: Patch | null,
   base: Patch = {},
+  expected?: Patch | null,
 ) {
   const target = draft(c, k, id, uid);
-  if (!patch) return deleteDoc(target);
-  await setDoc(target, clean({ time: new Date().toISOString(), patch, base }));
+  await runTransaction(target.firestore, async (tx) => {
+    const current = (await tx.get(target)).data()?.patch ?? null;
+    if (expected !== undefined && stable(current) !== stable(expected))
+      throw Error(
+        "Rascunho alterado em outro dispositivo. Reabra para comparar.",
+      );
+    if (!patch) tx.delete(target);
+    else tx.set(target, clean({ time: new Date().toISOString(), patch, base }));
+  });
 }
 export async function loadWikiSetting<T>(campaign: string, key: string) {
   const data = await read<{ value: T }>(ref(campaign, "wikiSettings", key));
@@ -156,11 +168,13 @@ export async function saveWikiArticle(
       if (stable(current[key] ?? null) !== stable(original ?? null)) conflict();
       previous[key] =
         current[key] ??
-        (Array.isArray(data[key])
-          ? []
-          : typeof data[key] === "string"
-            ? ""
-            : null);
+        (key === "wikiStyle"
+          ? wikiStyle({})
+          : Array.isArray(data[key])
+            ? []
+            : typeof data[key] === "string"
+              ? ""
+              : null);
     }
     if (patch.gallery) {
       const hidden: EntityGalleryImage[] =

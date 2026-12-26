@@ -1,6 +1,8 @@
 import { createSessionEntry } from "./diary";
 import {
   saveWikiArticle,
+  saveWikiSetting,
+  loadWikiSetting,
   saveWikiDraft,
   loadWikiDraft,
   loadWikiVersions,
@@ -69,9 +71,11 @@ it.skipIf(!host)(
               storytellerId: { stringValue: "gm" },
               memberIds: {
                 arrayValue: {
-                  values: ["gm", "player", "other"].map((stringValue) => ({
-                    stringValue,
-                  })),
+                  values: ["gm", "player", "other", "co"].map(
+                    (stringValue) => ({
+                      stringValue,
+                    }),
+                  ),
                 },
               },
             },
@@ -79,19 +83,33 @@ it.skipIf(!host)(
         })
       ).ok,
     ).toBe(true);
-    const apps = ["gm", "player", "other"].map((uid) =>
+    const apps = ["gm", "player", "other", "co"].map((uid) =>
       initializeApp({ projectId }, uid + campaign),
     );
     const clients = apps.map((app, i) => {
       const client = getFirestore(app),
         [address, port] = host!.split(":");
       connectFirestoreEmulator(client, address, Number(port), {
-        mockUserToken: { sub: ["gm", "player", "other"][i] },
+        mockUserToken: { sub: ["gm", "player", "other", "co"][i] },
       });
       return client;
     });
     try {
-      const [gm, player] = clients;
+      const [gm, player, , co] = clients;
+      expect(
+        (
+          await fetch(url + "/members/co", {
+            method: "PATCH",
+            headers: {
+              Authorization: "Bearer owner",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              fields: { role: { stringValue: "storyteller" } },
+            }),
+          })
+        ).ok,
+      ).toBe(true);
       db = gm;
       const input = {
         name: "Sentinela",
@@ -157,6 +175,30 @@ it.skipIf(!host)(
         { name: "Vigia" },
         { name: input.name },
       );
+      await expect(
+        saveWikiDraft(
+          campaign,
+          "npc",
+          id,
+          "gm",
+          { name: "Conflito" },
+          {},
+          null,
+        ),
+      ).rejects.toThrow("outro dispositivo");
+      await saveWikiSetting(campaign, "fields", [style], []);
+      await expect(saveWikiSetting(campaign, "fields", [], [])).rejects.toThrow(
+        "outra janela",
+      );
+      await expect(
+        read(player, "wikiSettings", "fields"),
+      ).rejects.toMatchObject(denied);
+      db = co;
+      expect(await loadWikiSetting(campaign, "fields")).toEqual([style]);
+      await expect(
+        loadWikiDraft(campaign, "npc", id, "gm"),
+      ).rejects.toMatchObject(denied);
+      db = gm;
       expect((await loadWikiDraft(campaign, "npc", id, "gm"))?.patch.name).toBe(
         "Vigia",
       );
@@ -181,6 +223,14 @@ it.skipIf(!host)(
           "gm",
         ),
       ).rejects.toThrow("outra janela");
+      db = player;
+      await expect(loadWikiVersions(campaign, "npc", id)).rejects.toMatchObject(
+        denied,
+      );
+      await expect(
+        setWikiArchived(campaign, "npc", id, "archive"),
+      ).rejects.toMatchObject(denied);
+      db = gm;
       const privateImage = { ...image, recipients: ["player"] };
       await savePrivateGallery(campaign, "npc", id, [image], [privateImage]);
       const access = (client: Firestore, category: string) =>
