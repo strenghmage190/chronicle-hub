@@ -26,3 +26,12 @@ it("separa os modelos e preserva seções ocultas e atalhos vazios", () => {
   expect(readWikiLayout(home)).toEqual(home);
   expect(readWikiLayout({ ...layout, shortcuts: ["javascript:alert(1)"] })).toEqual(defaultWikiLayout);
 });
+
+it("preserva destaques entre blocos, quatro colunas e cartões ocultos", () => {
+  const next = { ...layout, position: "top", featuredIndex: 0, columns: 4,
+    blocks: [...defaultWikiLayout.blocks, { ...card, hidden: true, heading: true }] };
+  expect(readWikiLayout(next)).toEqual(next);
+  for (const patch of [{ featuredIndex: -1 }, { featuredIndex: 6 }, { columns: 5 }]) {
+    expect(wikiLayoutSchema.safeParse({ ...next, ...patch }).success).toBe(false);
+  }
+});

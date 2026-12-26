@@ -78,8 +78,9 @@ it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alte
     title: "Nota " + i, text: "", link: "https://example.org/story", width: 2, image: "/images/test.webp",
   }));
   await updateCampaignSettings(id, { wikiBannerUrl: "/images/wiki.webp" });
-  const layout: WikiLayout = { position: "right", hidden: ["title"], columns: 2, shortcuts: ["map"], blocks: ["title", ...cards, "banner", "search", "catalog"] };
+  const layout: WikiLayout = { position: "right", hidden: ["title"], columns: 4, featuredIndex: 2, shortcuts: ["map"], blocks: ["title", ...cards, "banner", "search", "catalog"] };
   await saveWikiLayout(id, layout, defaultWikiLayout);
+  await expect(updateDoc(doc(db, "campaigns", id, "wikiSettings", "home"), { featuredIndex: 11 })).rejects.toMatchObject({ code: "permission-denied" });
   const article: WikiLayout = { position: "left", hidden: ["gallery"], blocks: [...cards, ...defaultArticleLayout.blocks] };
   for (const pick of picks) await saveWikiLayout(id, article, defaultArticleLayout, pick);
   await expect(saveWikiLayout(id, layout, defaultWikiLayout)).rejects.toThrow("outra janela");

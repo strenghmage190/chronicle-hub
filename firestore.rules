@@ -593,8 +593,8 @@ service cloud.firestore {
     }
 
     function validWikiBlock(b) {
-      return b is string ? b in ['banner','title','search','catalog','story','info','gallery','links'] :
-        (b is map && b.keys().hasOnly(['title','text','width','image','link']) &&
+      return (b is map && b.keys().hasOnly(['title','text','width','image','link','hidden','heading']) &&
+          b.get('hidden', false) is bool && b.get('heading', false) is bool &&
           b.title.matches('(?s)^.{1,100}$') &&
           b.text is string && b.text.size() <= 1000 && b.width in [1,2,3] &&
           (b.image == null || (b.image.size() <= 1500 && b.image.matches('^(https://[^/ @]+(/.*)?|/images/.+)$'))) &&
@@ -604,23 +604,23 @@ service cloud.firestore {
 
     function validWikiLayout(layout, sections) {
       let blocks = layout.blocks;
-      return layout is map && layout.keys().hasOnly(['position', 'blocks', 'hidden', 'columns', 'shortcuts']) &&
-        layout.get('columns', 3) in [1,2,3] &&
+      let cards = blocks.removeAll(sections);
+      return layout is map && layout.keys().hasOnly(['position', 'blocks', 'hidden', 'columns', 'shortcuts', 'featuredIndex']) &&
+        layout.get('columns', 3) in [1,2,3,4] &&
+        (!('featuredIndex' in layout) || ('banner' in sections && layout.featuredIndex is int &&
+          layout.featuredIndex >= 0 && layout.featuredIndex <= blocks.size())) &&
         layout.get('hidden', []).size() <= 4 && layout.get('hidden', []).hasOnly(sections) &&
         layout.get('shortcuts', []).size() <= 10 && layout.get('shortcuts', []).hasOnly(
           ['map','diary?view=horizontal','diary','quill','documents','board','calendar','relations','compendium','characters']) &&
         layout.position in ['left','right','top','hidden'] && blocks is list &&
         blocks.size() <= 10 && blocks.hasAll(sections) &&
-        validWikiBlock(blocks[0]) &&
-        validWikiBlock(blocks[1]) &&
-        validWikiBlock(blocks[2]) &&
-        validWikiBlock(blocks[3]) &&
-        (blocks.size() <= 4 || validWikiBlock(blocks[4])) &&
-        (blocks.size() <= 5 || validWikiBlock(blocks[5])) &&
-        (blocks.size() <= 6 || validWikiBlock(blocks[6])) &&
-        (blocks.size() <= 7 || validWikiBlock(blocks[7])) &&
-        (blocks.size() <= 8 || validWikiBlock(blocks[8])) &&
-        (blocks.size() <= 9 || validWikiBlock(blocks[9]));
+        cards.size() == blocks.size() - 4 &&
+        (cards.size() <= 0 || validWikiBlock(cards[0])) &&
+        (cards.size() <= 1 || validWikiBlock(cards[1])) &&
+        (cards.size() <= 2 || validWikiBlock(cards[2])) &&
+        (cards.size() <= 3 || validWikiBlock(cards[3])) &&
+        (cards.size() <= 4 || validWikiBlock(cards[4])) &&
+        (cards.size() <= 5 || validWikiBlock(cards[5]));
     }
 
     function isValidCampaign(data) {
