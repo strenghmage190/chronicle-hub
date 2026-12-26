@@ -5,7 +5,9 @@ import { BookOpen, Edit3, Radio, Trash2 } from "lucide-react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useState, type ReactNode } from "react";
 
+import type { WikiStyle } from "@/lib/wiki/wikiStyle";
 interface EntityCoverHeaderProps {
+  design?: WikiStyle;
   title: string;
   compact?: boolean;
   subtitle?: string;
@@ -31,7 +33,7 @@ interface EntityCoverHeaderProps {
 }
 
 export function EntityCoverHeader({
-  title,
+  title, design,
   compact,
   subtitle,
   coverSeed, coverUrl,
@@ -48,13 +50,14 @@ export function EntityCoverHeader({
 }: EntityCoverHeaderProps) {
   const [tag, setTag] = useState("");
   const compactHeader = compact && !coverUrl && !coverSeed;
+  const crop = design && {objectPosition:design.x+"% "+design.y+"%",transformOrigin:design.x+"% "+design.y+"%",transform:"scale("+design.zoom/100+")"};
   return (
-    <div className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
+    <div data-wiki-texture={design?.texture} style={design?.color ? {borderTop:"4px solid "+design.color}:undefined} className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
       {/* 16:9 / compact atmospheric banner */}
-      {!compactHeader && <div className="relative h-36 w-full overflow-hidden bg-[var(--bg-surface)] sm:h-48">
+      {!compactHeader && <div className={`relative w-full overflow-hidden bg-[var(--bg-surface)] ${design?.compact?"h-24":"h-36 sm:h-48"}`}>
         {coverUrl ? (
           <img
-            src={coverUrl}
+            src={coverUrl} style={crop}
             alt={title}
             className="h-full w-full object-cover"
           />
@@ -81,10 +84,10 @@ export function EntityCoverHeader({
         <div className={`flex flex-col gap-3 @min-[36rem]/cover:flex-row @min-[36rem]/cover:justify-between ${compactHeader ? "items-start pt-4 @min-[36rem]/cover:items-center" : "-mt-10 sm:-mt-12 @min-[36rem]/cover:items-end"}`}>
           <div className={`flex min-w-0 max-w-full gap-3.5 ${compactHeader ? "items-center" : "items-end"}`}>
             {(avatarUrl !== undefined || avatarFallback) && (
-              <div className={`${compactHeader ? "size-16" : "size-20 sm:size-24"} shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg`}>
+              <div data-wiki-frame={design?.frame} className={`${compactHeader ? "size-16" : "size-20 sm:size-24"} shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg`}>
                 {avatarUrl ? (
                   <img
-                    src={avatarUrl}
+                    src={avatarUrl} style={crop}
                     alt={title}
                     className={`rpg-portrait h-full w-full object-cover ${dead ? "grayscale" : ""}`}
                   />
@@ -99,7 +102,7 @@ export function EntityCoverHeader({
             <div className="min-w-0 pb-0.5">
               {compactHeader && badges}
               <h2 className="font-display [overflow-wrap:anywhere] text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-                {title || "Sem título"}
+                {design?.symbol && <span className="mr-2">{design.symbol}</span>}{title || "Sem título"}
               </h2>
               {subtitle && (
                 <p className="[overflow-wrap:anywhere] text-xs text-[var(--text-secondary)] sm:text-sm">
@@ -111,7 +114,7 @@ export function EntityCoverHeader({
 
           {/* Action Controls */}
           <div className="flex flex-wrap items-center gap-2 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11 @min-[36rem]/cover:shrink-0 @min-[36rem]/cover:max-w-[55%]">
-            {canEdit && (
+            {canEdit && !editMode && (
               <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
                 <button
                   type="button"
