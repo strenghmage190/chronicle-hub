@@ -1,5 +1,6 @@
 "use client";
 
+import { useForgeRecovery } from "./ForgeRecovery";
 import { useRef, useState } from "react";
 import {
   WizardShell,
@@ -56,6 +57,7 @@ export interface ForgeSeed {
 }
 interface EnemyForgeProps {
   campaign: string;
+  uid: string;
   system: CampaignSystem;
   onClose: () => void;
   onSaved: (id: string, inInitiative: boolean) => void;
@@ -72,6 +74,7 @@ export function EnemyForgeWizard(props: EnemyForgeProps) {
 
 function StandardEnemyForge({
   campaign,
+  uid,
   system,
   onClose,
   onSaved,
@@ -108,6 +111,30 @@ function StandardEnemyForge({
     clan: string;
     visibility: NpcVisibilityState;
   }>();
+  const recovery = useForgeRecovery(
+    uid,
+    campaign,
+    system,
+    seed?.name,
+    { name, image, clan, visibility, block, step, mode },
+    (row) =>
+      row.block?.system === system &&
+      Array.isArray(row.block.attacks) &&
+      !!row.block.standardPools &&
+      Array.isArray(row.block.resources) &&
+      Array.isArray(row.block.disciplinesOrPowers) &&
+      ["hidden", "partial", "revealed"].includes(row.visibility) &&
+      [0, 1, 2].includes(row.step),
+    (row) => {
+      setName(row.name);
+      setImage(row.image);
+      setClan(row.clan);
+      setVisibility(row.visibility);
+      setBlock(row.block);
+      setStep(row.step);
+      setMode(row.mode);
+    },
+  );
   const current = { name, block, clan, image };
   function replace(
     next: typeof current,
@@ -149,9 +176,15 @@ function StandardEnemyForge({
       return;
     }
     const audience = visibility;
-    if (audience !== "hidden" && !window.confirm(audience === "partial"
-      ? "Revelar nome, retrato, estado e relação da ameaça à mesa?"
-      : "Publicar o registro da ameaça para toda a mesa?")) return;
+    if (
+      audience !== "hidden" &&
+      !window.confirm(
+        audience === "partial"
+          ? "Revelar nome, retrato, estado e relação da ameaça à mesa?"
+          : "Publicar o registro da ameaça para toda a mesa?",
+      )
+    )
+      return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -170,6 +203,7 @@ function StandardEnemyForge({
         block,
         scene,
       );
+      recovery.clear();
       onSaved(id, scene);
     } catch (e) {
       setError(formatFirebaseError(e));
@@ -192,12 +226,15 @@ function StandardEnemyForge({
         stepIndex={step}
         onStepChange={setStep}
         onClose={() => {
-          if (!lock.current) onClose();
+          if (!lock.current && recovery.canClose()) onClose();
         }}
         isStoryteller
         canSubmit={!!name.trim() && !validateEnemy(block)}
         footerStatus={
-          <span className="mx-auto block max-w-7xl px-4 pt-2 text-sm empty:hidden sm:px-8" role="status">
+          <span
+            className="mx-auto block max-w-7xl px-4 pt-2 text-sm empty:hidden sm:px-8"
+            role="status"
+          >
             {!name.trim()
               ? "Informe o nome da ameaça."
               : validateEnemy(block) ||
@@ -231,6 +268,7 @@ function StandardEnemyForge({
         watermarkIsMask={vampire}
       >
         <fieldset disabled={busy} className="min-w-0 space-y-4 font-sans">
+          {recovery.notice}
           {error && <p role="alert">{error}</p>}
           {(step === 0 || mode === "quick") && (
             <>

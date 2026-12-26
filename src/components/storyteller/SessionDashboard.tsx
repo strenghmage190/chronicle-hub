@@ -862,6 +862,7 @@ function SessionWorkspace() {
       {forgeOpen && etmos && <Bestiary cid={campaign.id} npcs={npcs} close={() => setForgeOpen(false)} inspect={inspectBeast} />}
       {forgeOpen && !etmos && (
         <EnemyForgeWizard
+          uid={member.uid}
           seed={typeof forgeOpen === "object" ? forgeOpen : undefined}
           campaign={campaign.id}
           system={campaignSystem}

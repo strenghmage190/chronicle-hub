@@ -67,8 +67,21 @@ export async function loadWikiSetting<T>(campaign: string, key: string) {
   const data = await read<{ value: T }>(ref(campaign, "wikiSettings", key));
   return data?.value ?? null;
 }
-export function saveWikiSetting<T>(campaign: string, key: string, value: T) {
-  return setDoc(ref(campaign, "wikiSettings", key), clean({ value }));
+export function saveWikiSetting<T>(
+  campaign: string,
+  key: string,
+  value: T,
+  base?: T,
+) {
+  const target = ref(campaign, "wikiSettings", key);
+  return runTransaction(target.firestore, async (tx) => {
+    if (
+      base !== undefined &&
+      stable((await tx.get(target)).data()?.value ?? []) !== stable(base)
+    )
+      throw Error("Modelos alterados em outra janela. Reabra antes de salvar.");
+    tx.set(target, clean({ value }));
+  });
 }
 async function history(c: string, k: Kind, id: string, group: string) {
   const snap = await getDocsFromServer(

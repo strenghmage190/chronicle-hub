@@ -28,6 +28,7 @@ import {
   type LocationTreeNode,
 } from "@/lib/wiki/locationHierarchy";
 import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
+import { formatWikiField } from "@/lib/wiki/wikiStyle";
 import { scaleEnemy } from "@/lib/wiki/forgeDraft";
 import { WorldMolds, type Choice } from "./WorldMolds";
 import {
@@ -647,7 +648,7 @@ function CreateForm({
                           {fields.wikiStyle?.fields.map((field, i) => (
                             <p key={i}>
                               {playerText(field.label)} ·{" "}
-                              {playerText(field.value)}
+                              {playerText(formatWikiField(field))}
                             </p>
                           ))}
                         </>
@@ -764,7 +765,7 @@ function CreateForm({
             </fieldset>
           </div>
         ) : (
-          <WorldMolds
+          <WorldMolds campaign={campaignId}
             system={system}
             initialKind={kind}
             shelf={shelf}

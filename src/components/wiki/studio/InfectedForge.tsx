@@ -1,5 +1,6 @@
 "use client";
 
+import { useForgeRecovery } from "./ForgeRecovery";
 import { useRef, useState } from "react";
 import { Dices, Star } from "lucide-react";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
@@ -38,11 +39,13 @@ const costs = [
 
 export function InfectedForge({
   campaign,
+  uid,
   seed,
   onClose,
   onSaved,
 }: {
   campaign: string;
+  uid: string;
   seed?: ForgeSeed;
   onClose: () => void;
   onSaved: (id: string, inInitiative: boolean) => void;
@@ -105,16 +108,56 @@ export function InfectedForge({
     !selected.length && "ao menos uma mutação",
   ].filter(Boolean);
   const canSave = !missing.length;
+  const recovery = useForgeRecovery(
+    uid,
+    campaign,
+    "assimilacao",
+    seed?.name,
+    {
+      name,
+      image,
+      tier: size.tier,
+      selected,
+      count,
+      query,
+      category,
+      cost,
+      onlyFavorites,
+    },
+    (row) =>
+      typeof row.image === "string" &&
+      Array.isArray(row.selected) &&
+      row.selected.length <= MAX_INFECTED_MUTATIONS &&
+      row.selected.every((code) => mutationByCode.has(code)) &&
+      INFECTED_SIZES.some((item) => item.tier === row.tier),
+    (row) => {
+      setName(row.name);
+      setImage(row.image);
+      setSize(INFECTED_SIZES.find((item) => item.tier === row.tier)!);
+      setSelected(row.selected);
+      setCount(row.count);
+      setQuery(row.query);
+      setCategory(row.category);
+      setCost(row.cost);
+      setOnlyFavorites(row.onlyFavorites);
+    },
+  );
   const close = () => {
-    if (!pending.current) onClose();
+    if (!pending.current && recovery.canClose()) onClose();
   };
 
   async function save(inInitiative: boolean) {
     if (pending.current || !canSave) return;
     const audience = seed?.visibility ?? "hidden";
-    if (audience !== "hidden" && !window.confirm(audience === "partial"
-      ? "Revelar nome, retrato, estado e relação da ameaça à mesa?"
-      : "Publicar o registro da ameaça para toda a mesa?")) return;
+    if (
+      audience !== "hidden" &&
+      !window.confirm(
+        audience === "partial"
+          ? "Revelar nome, retrato, estado e relação da ameaça à mesa?"
+          : "Publicar o registro da ameaça para toda a mesa?",
+      )
+    )
+      return;
     pending.current = true;
     setBusy(true);
     setError("");
@@ -146,6 +189,7 @@ export function InfectedForge({
         },
         inInitiative,
       );
+      recovery.clear();
       onSaved(id, inInitiative);
     } catch (cause) {
       setError(formatFirebaseError(cause));
@@ -202,6 +246,7 @@ export function InfectedForge({
       }
     >
       <fieldset disabled={busy} className="min-w-0 space-y-5">
+        {recovery.notice}
         <label className="block space-y-1.5 text-sm font-semibold">
           Nome da ameaça
           <input

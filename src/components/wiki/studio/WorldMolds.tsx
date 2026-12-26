@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
+import { loadWikiSetting, saveWikiSetting } from "@/lib/firebase/wikiStudio";
+import { useEffect, useRef, useState } from "react";
 import {
+  Users,
   ChevronRight,
   Download,
   FolderOpen,
@@ -28,7 +30,7 @@ export interface Choice {
   template: WorldTemplate;
   mold?: Mold;
 }
-type Mode = "favorites" | "recent" | "molds";
+type Mode = "favorites" | "recent" | "molds" | "shared";
 
 function download(mold: Mold) {
   const file = new Blob([JSON.stringify(mold, null, 2)], {
@@ -42,6 +44,7 @@ function download(mold: Mold) {
 }
 
 export function WorldMolds({
+  campaign,
   system,
   initialKind,
   shelf,
@@ -51,6 +54,7 @@ export function WorldMolds({
   removeDraft,
   report,
 }: {
+  campaign: string;
   system: CampaignSystem;
   initialKind: Kind;
   shelf: Shelf;
@@ -60,6 +64,63 @@ export function WorldMolds({
   removeDraft: (key: string) => void;
   report: (text: string) => void;
 }) {
+  const keyShared = "molds-" + system;
+  const [shared, setShared] = useState<Mold[]>();
+  const [sync, setSync] = useState(false);
+  const [failure, setFailure] = useState(false);
+  useEffect(() => {
+    let active = true;
+    loadWikiSetting<Mold[]>(campaign, keyShared)
+      .then((rows) => {
+        if (active)
+          setShared(
+            (rows ?? [])
+              .map((row) => parseMold(row, system))
+              .filter((m): m is Mold => !!m),
+          );
+      })
+      .catch(() => {
+        if (active) setFailure(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [campaign, keyShared, system]);
+  async function share(mold: Mold, remove: boolean) {
+    if (!shared || sync) return;
+    const existing = shared.find(
+      (m) => m.kind === mold.kind && m.title === mold.title,
+    );
+    if (
+      !window.confirm(
+        remove
+          ? "Remover este molde da campanha?"
+          : (existing
+              ? "Substituir o molde existente"
+              : "Compartilhar o resumo e os campos do molde") +
+              " para todos os Mestres da campanha?",
+      )
+    )
+      return;
+    const others = shared.filter((m) => m !== existing);
+    const next = remove ? others : [mold, ...others];
+    setSync(true);
+    try {
+      await saveWikiSetting(campaign, keyShared, next, shared);
+      setShared(next);
+      report(
+        remove
+          ? "Molde removido da campanha."
+          : "Disponível em Moldes da campanha.",
+      );
+    } catch {
+      report(
+        "Não foi possível atualizar. Reabra os moldes para conferir a versão da campanha.",
+      );
+    } finally {
+      setSync(false);
+    }
+  }
   const [kind, setKind] = useState(initialKind);
   const [mode, setMode] = useState<Mode>();
   const [search, setSearch] = useState("");
@@ -73,7 +134,10 @@ export function WorldMolds({
         kind: category,
         template,
       }));
-      for (const mold of shelf.molds.filter((m) => m.kind === category)) {
+      for (const mold of (mode === "shared"
+        ? (shared ?? [])
+        : shelf.molds
+      ).filter((m) => m.kind === category)) {
         const template = templates.find((t) => t.title === mold.base);
         if (template) base.push({ kind: category, template, mold });
       }
@@ -90,7 +154,7 @@ export function WorldMolds({
           [categories[category].label, mold?.title, mold?.concept].join(" "),
         ).includes(query) || matchingTemplates([template], query).length
       );
-    if (mode === "molds") return !!mold;
+    if (mode === "molds" || mode === "shared") return !!mold;
     return mode ? shelf[mode].includes(key) : category === kind && !mold;
   });
   if (mode === "recent" && !query)
@@ -175,6 +239,7 @@ export function WorldMolds({
             ["favorites", "Favoritos", Star],
             ["recent", "Recentes", History],
             ["molds", "Meus moldes", FolderOpen],
+            ["shared", "Moldes da campanha", Users],
           ] as const
         ).map(([id, label, Icon]) => (
           <button
@@ -242,7 +307,16 @@ export function WorldMolds({
                 type="button"
                 data-molde
                 className="world-choice"
-                onClick={() => choose(item)}
+                onClick={() =>
+                  choose(
+                    mode === "shared" && mold
+                      ? {
+                          ...item,
+                          mold: { ...mold, title: "Campanha · " + mold.title },
+                        }
+                      : item,
+                  )
+                }
               >
                 <t.icon size={21} />
                 <span className="min-w-0 flex-1">
@@ -263,21 +337,23 @@ export function WorldMolds({
                 <ChevronRight size={16} />
               </button>
               <div className="flex flex-col">
-                <button
-                  type="button"
-                  aria-label={"Favoritar " + title}
-                  aria-pressed={favorite}
-                  className="world-icon"
-                  onClick={() =>
-                    save({
-                      favorites: favorite
-                        ? shelf.favorites.filter((k) => k !== key)
-                        : [key, ...shelf.favorites],
-                    })
-                  }
-                >
-                  <Star size={17} fill={favorite ? "currentColor" : "none"} />
-                </button>
+                {mode !== "shared" && (
+                  <button
+                    type="button"
+                    aria-label={"Favoritar " + title}
+                    aria-pressed={favorite}
+                    className="world-icon"
+                    onClick={() =>
+                      save({
+                        favorites: favorite
+                          ? shelf.favorites.filter((k) => k !== key)
+                          : [key, ...shelf.favorites],
+                      })
+                    }
+                  >
+                    <Star size={17} fill={favorite ? "currentColor" : "none"} />
+                  </button>
+                )}
                 {mold && (
                   <>
                     <button
@@ -291,28 +367,48 @@ export function WorldMolds({
                     </button>
                     <button
                       type="button"
-                      aria-label={"Excluir " + title}
-                      title="Excluir molde"
                       className="world-icon"
-                      onClick={() => {
-                        if (
-                          !window.confirm(
-                            "Excluir o molde “" +
-                              title +
-                              "” e seu rascunho desta aba?",
-                          )
-                        )
-                          return;
-                        removeDraft(key);
-                        save({
-                          molds: shelf.molds.filter((m) => m !== mold),
-                          favorites: shelf.favorites.filter((k) => k !== key),
-                          recent: shelf.recent.filter((k) => k !== key),
-                        });
-                      }}
+                      disabled={sync || !shared}
+                      title={
+                        mode === "shared"
+                          ? "Remover da campanha"
+                          : "Compartilhar com os Mestres"
+                      }
+                      aria-label={
+                        (mode === "shared"
+                          ? "Remover da campanha "
+                          : "Compartilhar com os Mestres ") + title
+                      }
+                      onClick={() => void share(mold, mode === "shared")}
                     >
-                      <Trash2 size={16} />
+                      <Users size={16} />
                     </button>
+                    {mode !== "shared" && (
+                      <button
+                        type="button"
+                        aria-label={"Excluir " + title}
+                        title="Excluir molde"
+                        className="world-icon"
+                        onClick={() => {
+                          if (
+                            !window.confirm(
+                              "Excluir o molde “" +
+                                title +
+                                "” e seu rascunho desta aba?",
+                            )
+                          )
+                            return;
+                          removeDraft(key);
+                          save({
+                            molds: shelf.molds.filter((m) => m !== mold),
+                            favorites: shelf.favorites.filter((k) => k !== key),
+                            recent: shelf.recent.filter((k) => k !== key),
+                          });
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </>
                 )}
               </div>
@@ -321,13 +417,19 @@ export function WorldMolds({
         })}
         {!results.length && (
           <p role="status" className="p-4 text-sm">
-            {query
-              ? "Nenhum molde encontrado."
-              : mode === "favorites"
-                ? "Marque uma estrela ao lado do molde para guardá-lo aqui."
-                : mode === "recent"
-                  ? "Escolha um molde para começar."
-                  : "Abra um molde e use “Salvar como molde” ou importe um JSON."}
+            {mode === "shared" && !query
+              ? failure
+                ? "Não foi possível carregar os moldes."
+                : shared
+                  ? "Compartilhe um molde em Meus moldes para usá-lo com os outros Mestres."
+                  : "Carregando moldes…"
+              : query
+                ? "Nenhum molde encontrado."
+                : mode === "favorites"
+                  ? "Marque uma estrela ao lado do molde para guardá-lo aqui."
+                  : mode === "recent"
+                    ? "Escolha um molde para começar."
+                    : "Abra um molde e use “Salvar como molde” ou importe um JSON."}
             <button
               type="button"
               className="mt-2 block underline"

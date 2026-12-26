@@ -25,9 +25,9 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   const [status, setStatus] = useState<Record<Kind, "loading" | "ready" | "error">>({
     npc: "loading", location: "loading", faction: "loading",
   });
-  const [npcs, setNpcs] = useState<NpcComposite[]>([]);
-  const [locations, setLocations] = useState<CampaignLocation[]>([]);
-  const [factions, setFactions] = useState<CampaignFaction[]>([]);
+  const [allNpcs, setNpcs] = useState<NpcComposite[]>([]);
+  const [allLocations, setLocations] = useState<CampaignLocation[]>([]);
+  const [allFactions, setFactions] = useState<CampaignFaction[]>([]);
   const [pins, setPins] = useState<CampaignMapPin[]>([]);
   const [zones, setZones] = useState<CampaignMapZone[]>([]);
   const [trees, setTrees] = useState<FamilyTreeRecord[]>([]);
@@ -73,9 +73,17 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   useEffect(() => {
     if (uid && referencesActive) return subscribeTimelineEvents(campaign, gm, setEvents, onError, eventLimit);
   }, [campaign, gm, uid, onError, eventLimit, referencesActive]);
+  const npcs=useMemo(()=>allNpcs.filter(n=>!n.archived),[allNpcs]);
+  const locations=useMemo(()=>allLocations.filter(n=>!n.archived),[allLocations]);
+  const factions=useMemo(()=>allFactions.filter(n=>!n.archived),[allFactions]);
+  const archived=useMemo(()=>({
+    npc:allNpcs.filter(n=>n.archived).map(n=>({...n.details,...n})),
+    location:allLocations.filter(n=>n.archived),
+    faction:allFactions.filter(n=>n.archived)
+  }),[allNpcs,allLocations,allFactions]);
   const targets = useMemo(() => buildCampaignMentionTargets(campaign, npcs, factions, locations), [campaign, npcs, factions, locations]);
   const articles = useMemo(() => ({ npc: npcs.map(n => ({ ...n.details, ...n })), location: locations, faction: factions }), [npcs, locations, factions]);
-  return { status, setReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
+  return { archived, status, setReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
 }
 
 export const WorldContext = createContext<ReturnType<typeof useWorldData> | null>(null);
