@@ -7,8 +7,10 @@ export function WikiFraming({
   article,
   value,
   change,
+  preview = false,
 }: {
   article: Article;
+  preview?: boolean;
   value: WikiStyle;
   change: (s: WikiStyle) => void;
 }) {
@@ -35,17 +37,19 @@ export function WikiFraming({
   }
   return (
     <div className="min-w-0 space-y-2">
-      <EntityCoverHeader
-        avatarFallback={article.name}
-        design={before ? { ...value, [x]: 50, [y]: 50, [zoom]: 100 } : value}
-        title={article.name}
-        coverUrl={article.coverUrl}
-        avatarUrl={avatar}
-        canEdit={false}
-        editMode={false}
-        onToggleEditMode={() => {}}
-      />
-      {image && (
+      {(preview || image) && (
+        <EntityCoverHeader
+          avatarFallback={article.name}
+          design={before ? { ...value, [x]: 50, [y]: 50, [zoom]: 100 } : value}
+          title={article.name}
+          coverUrl={article.coverUrl}
+          avatarUrl={avatar}
+          canEdit={false}
+          editMode={false}
+          onToggleEditMode={() => {}}
+        />
+      )}
+      {!preview && image && (
         <fieldset className="min-w-0 space-y-2">
           <legend className="studio-heading">Enquadramento</legend>
           <div className="flex flex-wrap gap-2">

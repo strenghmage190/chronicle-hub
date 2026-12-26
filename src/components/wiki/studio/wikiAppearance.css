@@ -128,3 +128,7 @@
 [data-fx="off"] [data-wiki-system] > section > .studio-heading::after {
   display: none;
 }
+.wiki-edit [data-over="true"] {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
