@@ -165,7 +165,7 @@ function Tools({ kind, world, selectedId, onClose, onSelect }: Props) {
       : kind === "npc"
         ? { visibilityState: action }
         : { isVisible: action === "revealed" };
-    return saveWikiArticle(id, kind, row, patch, member.uid);
+    return saveWikiArticle(id, kind, row, patch, member.uid,false,member.displayName);
   }
   const pages: [Page, string][] = [
     ["select", "Acervo"],
@@ -246,7 +246,7 @@ function Tools({ kind, world, selectedId, onClose, onSelect }: Props) {
             save={(row, patch) =>
               run(
                 [row],
-                (item) => saveWikiArticle(id, kind, item, patch, member.uid),
+                (item) => saveWikiArticle(id, kind, item, patch, member.uid,false,member.displayName),
                 () => {},
               )
             }

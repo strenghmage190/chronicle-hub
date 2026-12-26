@@ -72,3 +72,28 @@ export async function uniqueUploads(files: File[], slots: number) {
   }
   return picked;
 }
+
+// Bound simultaneous uploads on mobile and keep the user's selection order.
+export async function uploadGalleryBatch(
+  files: File[],
+  send: (file: File) => Promise<string>,
+  progress: (done: number) => boolean,
+) {
+  const urls: string[] = [];
+  for (let start = 0; start < files.length; start += 3) {
+    if (!progress(start)) break;
+    const results = await Promise.allSettled(
+      files
+        .slice(start, start + 3)
+        .map(async (file) => sanitizeImageUrl(await send(file))),
+    );
+    for (const result of results)
+      if (
+        result.status === "fulfilled" &&
+        result.value &&
+        !urls.includes(result.value)
+      )
+        urls.push(result.value);
+  }
+  return urls;
+}

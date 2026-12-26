@@ -132,7 +132,7 @@ export function WikiEditDialog({
   npcPanel?: ReactNode;
   collaboration?: ReactNode;
   conflict?: ReactNode;
-  sectionClipboard: RefObject<Partial<Article> | null>;
+  sectionClipboard: RefObject<{ tab: Tab; data: Partial<Article> } | null>;
   onDelete?: () => void;
   secretDirty?: boolean;
   npcDirty?: boolean;
@@ -393,23 +393,25 @@ export function WikiEditDialog({
     replace(next);
   }
   const fieldError = wikiFieldError(style.fields);
-  const reason = conflict ? "Resolva os conflitos antes de salvar." : busy
-    ? "Salvando…"
-    : conflict
-      ? "Resolva os conflitos antes de salvar."
-      : npcDirty
-        ? "Salve ou descarte as alterações em Direção."
-        : privateDirty
-          ? "Salve ou descarte as alterações em Segredos."
-          : !a.name.trim()
-            ? "Informe o nome na seção Geral."
-            : fieldError
-              ? fieldError
-              : !dirty
-                ? "Sem alterações no registro."
-                : draft.syncing
-                  ? "Sincronizando rascunho…"
-                  : "";
+  const reason = conflict
+    ? "Resolva os conflitos antes de salvar."
+    : busy
+      ? "Salvando…"
+      : conflict
+        ? "Resolva os conflitos antes de salvar."
+        : npcDirty
+          ? "Salve ou descarte as alterações em Direção."
+          : privateDirty
+            ? "Salve ou descarte as alterações em Segredos."
+            : !a.name.trim()
+              ? "Informe o nome na seção Geral."
+              : fieldError
+                ? fieldError
+                : !dirty
+                  ? "Sem alterações no registro."
+                  : draft.syncing
+                    ? "Sincronizando rascunho…"
+                    : "";
   async function commit(after?: "continue" | "create") {
     if (reason || lock) return;
     setTools(false);
@@ -503,19 +505,20 @@ export function WikiEditDialog({
     go("story");
   }
   function copy() {
-    sectionClipboard.current = copySection(tab, kind, a);
+    sectionClipboard.current = { tab, data: copySection(tab, kind, a) };
     setNotice("Seção copiada. Cole em outro registro do mesmo tipo.");
     setTools(false);
   }
   function paste() {
-    const clip = sectionClipboard.current;
-    if (!clip) return;
-    const values =
-      tab === "style" && clip.wikiStyle
-        ? { wikiStyle: { ...wikiStyle(clip.wikiStyle), fields: style.fields } }
-        : tab === "style"
-          ? {}
-          : copySection(tab, kind, { id: "", name: "", ...clip });
+    const section = sectionClipboard.current;
+    if (!section || section.tab !== tab) return;
+    const values = { ...section.data };
+    if (values.wikiStyle) {
+      values.wikiStyle =
+        tab === "style"
+          ? { ...values.wikiStyle, fields: style.fields }
+          : { ...style, fields: values.wikiStyle.fields };
+    }
     if (!Object.keys(values).length) {
       window.alert("Copie primeiro esta mesma seção de outro registro.");
       return;
@@ -860,7 +863,7 @@ export function WikiEditDialog({
                       <button
                         type="button"
                         onClick={paste}
-                        disabled={!sectionClipboard.current}
+                        disabled={sectionClipboard.current?.tab !== tab}
                       >
                         Colar seção
                       </button>
@@ -1052,7 +1055,7 @@ export function WikiEditDialog({
             {visited.has("reveal") && (
               <div data-pane="reveal" hidden={tab !== "reveal"}>
                 <WikiReveal
-                  active={tab==="reveal"}
+                  active={tab === "reveal"}
                   change={change}
                   a={a}
                   kind={kind}

@@ -3,6 +3,7 @@ import {
   campaignImages,
   localExpiry,
   uniqueUploads,
+  uploadGalleryBatch,
   wikiCrop,
 } from "./wikiMedia";
 import { wikiStyle } from "@/lib/wiki/wikiStyle";
@@ -82,4 +83,29 @@ it("elimina arquivos idênticos mesmo se renomeados e limita por vagas", async (
   );
   const accepted = await uniqueUploads(files, 2);
   expect(accepted.map((file) => file.name)).toEqual(["0.png", "2.png"]);
+});
+
+it("envia três imagens simultâneas, preserva ordem e continua após uma falha", async () => {
+  const files = Array.from(
+    { length: 7 },
+    (_, i) => new File(["img"], String(i)),
+  );
+  let running = 0,
+    peak = 0;
+  const urls = await uploadGalleryBatch(
+    files,
+    async (file) => {
+      running++;
+      peak = Math.max(peak, running);
+      await new Promise((resolve) =>
+        setTimeout(resolve, file.name === "0" ? 10 : 1),
+      );
+      running--;
+      if (file.name === "2") throw Error("falha");
+      return "/images/" + file.name + ".webp";
+    },
+    () => true,
+  );
+  expect(peak).toBe(3);
+  expect(urls).toEqual([0, 1, 3, 4, 5, 6].map((i) => "/images/" + i + ".webp"));
 });

@@ -48,6 +48,7 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import { publishDueWiki, saveWikiArticle, setWikiArchived, recordReveal, subscribePrivateImages } from "@/lib/firebase/wikiStudio";
 import { WikiRestrictedFields } from "./WikiRestrictedFields";
 import { EntityGallery } from "./EntityGallery";
+import type {Tab} from "./wikiEditTools";
 import { draftConflicts,resolveWikiConflict,patchDiff } from "./wikiRevision";
 import { Conflicts,WikiPresence } from "./WikiCollaboration";
 const WikiNpcBook=dynamic(()=>import("./WikiNpcBook"),{ssr:false});
@@ -89,7 +90,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const [editor,setEditor]=useState<{id:string; base?:Article; awaiting?:Article; patch:Partial<Article>}|null>(()=>gm && selected && params?.get("edit")==="1" ? {id:selected,patch:{}} : null);
   const [npcDirty,setNpcDirty]=useState(false);
   const [generation,setGeneration]=useState(0);
-  const sectionClipboard=useRef<Partial<Article>|null>(null);
+  const sectionClipboard=useRef<{tab:Tab;data:Partial<Article>}|null>(null);
   const [busy,setBusy]=useState(false);
   const [tools,setTools]=useState(false);
   const [secretDirty,setSecretDirty]=useState(false);

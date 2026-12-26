@@ -18,7 +18,7 @@ import type { Article, Kind, WorldData } from "./worldData";
 import { fogLabels, relations } from "./WorldIndex";
 
 export function WikiReveal({
-  active=true,
+  active = true,
   a,
   world,
   kind,
@@ -26,7 +26,7 @@ export function WikiReveal({
   statusLabels,
   players,
 }: {
-  active?:boolean;
+  active?: boolean;
   a: Article;
   world: WorldData;
   kind: Kind;
@@ -205,7 +205,9 @@ export function WikiReveal({
           </select>
         </label>
         <WikiPlayerPreview
-          reader={active ? players.find((p) => p.uid === previewUid)?.uid : undefined}
+          reader={
+            active ? players.find((p) => p.uid === previewUid)?.uid : undefined
+          }
           a={a}
           world={world}
           kind={kind}

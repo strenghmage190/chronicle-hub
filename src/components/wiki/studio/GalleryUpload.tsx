@@ -3,10 +3,10 @@ import {
   isCloudinaryConfigured,
   uploadImageToCloudinary,
 } from "@/lib/upload/cloudinary";
-import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
+
 import { safeUuid } from "@/lib/utils";
 import type { EntityGalleryImage } from "@/lib/v5/types";
-import { uniqueUploads } from "./wikiMedia";
+import { uniqueUploads, uploadGalleryBatch } from "./wikiMedia";
 
 export function GalleryUpload({
   images,
@@ -30,19 +30,25 @@ export function GalleryUpload({
       return;
     const batch = Array.from(files);
     setBusy(true);
-    const urls: string[] = [];
+
     try {
       const picked = await uniqueUploads(batch, 12 - images.length);
-      for (const [i, file] of picked.entries()) {
-        if (!drop.current) return;
-        setMessage(`Enviando ${i + 1} de ${picked.length}…`);
-        try {
-          const url = sanitizeImageUrl(await uploadImageToCloudinary(file));
-          if (url && !urls.includes(url)) urls.push(url);
-        } catch {
-          // Continue the batch so a failed upload does not discard earlier images.
-        }
-      }
+      const urls = await uploadGalleryBatch(
+        picked,
+        (file) => uploadImageToCloudinary(file),
+        (done) => {
+          if (!drop.current) return false;
+          setMessage(
+            "Enviando imagens… " +
+              done +
+              " de " +
+              picked.length +
+              " concluídas.",
+          );
+          return true;
+        },
+      );
+      if (!drop.current) return;
       setUploaded(urls);
       setMessage(
         [

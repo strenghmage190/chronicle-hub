@@ -76,11 +76,16 @@ export function copySection(
               "tags",
             ]
           : [];
-  return Object.fromEntries(
-    keys
-      .filter((key) => a[key as keyof Article] !== undefined)
-      .map((key) => [key, a[key as keyof Article]]),
-  );
+  return {
+    ...(tab === "general" && a.wikiStyle
+      ? { wikiStyle: wikiStyle(a.wikiStyle) }
+      : {}),
+    ...Object.fromEntries(
+      keys
+        .filter((key) => a[key as keyof Article] !== undefined)
+        .map((key) => [key, a[key as keyof Article]]),
+    ),
+  };
 }
 
 export function linkedRecords(

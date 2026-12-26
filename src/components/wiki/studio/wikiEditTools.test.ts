@@ -1,3 +1,4 @@
+import { wikiStyle } from "@/lib/wiki/wikiStyle";
 import { expect, it } from "vitest";
 import { arrangeTabs, copySection, linkedRecords } from "./wikiEditTools";
 
@@ -39,4 +40,19 @@ it("resolves only linked records in the current lists, removing duplicates", () 
       faction: [{ id: "b", name: "Guild" }],
     }),
   ).toEqual([{ kind: "faction", id: "b", name: "Guild" }]);
+});
+
+it("inclui os campos públicos ao copiar Geral, sem o nome nem as permissões", () => {
+  const result = copySection("general", "npc", {
+    id: "x",
+    name: "X",
+    wikiStyle: wikiStyle({
+      fields: [
+        { label: "Cor", value: "Azul" },
+        { label: "Reservado", recipients: ["p"], value: "Não copiar" },
+      ],
+    }),
+  });
+  expect(result.wikiStyle?.fields).toEqual([{ label: "Cor", value: "Azul" }]);
+  expect(result.name).toBeUndefined();
 });

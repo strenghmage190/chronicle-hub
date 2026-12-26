@@ -41,6 +41,8 @@ export function useWikiDraft(
   const [lastSyncedPatch, setSynced] = useState<Partial<Article>>();
   const [error, setError] = useState("");
   const id = source.id;
+  const localValue = useRef<string | null>(null);
+  const [storageError, setStorageError] = useState(false);
   const [connected, setConnected] = useState(true);
   useEffect(() => {
     const check = () => setConnected(navigator.onLine);
@@ -55,6 +57,7 @@ export function useWikiDraft(
   function localCopy() {
     try {
       const raw = localStorage.getItem(key) ?? sessionStorage.getItem(key);
+      localValue.current = raw;
       const row = raw ? JSON.parse(raw) : null;
       if (
         row?.patch &&
@@ -91,8 +94,12 @@ export function useWikiDraft(
   }, [campaign, kind, id, uid, key, retry]);
   function forgetLocal() {
     try {
-      sessionStorage.removeItem(key);
-      localStorage.removeItem(key);
+      // Another tab may already have replaced this copy.
+      if (sessionStorage.getItem(key) === localValue.current)
+        sessionStorage.removeItem(key);
+      if (localStorage.getItem(key) === localValue.current)
+        localStorage.removeItem(key);
+      localValue.current = null;
     } catch {}
   }
   useEffect(() => {
@@ -104,12 +111,16 @@ export function useWikiDraft(
     }
     const base = Object.fromEntries(dirty.map((k) => [k, source[k]]));
     try {
-      localStorage.setItem(
-        key,
-        JSON.stringify({ time: new Date().toISOString(), patch, base }),
-      );
+      const saved = JSON.stringify({
+        time: new Date().toISOString(),
+        patch,
+        base,
+      });
+      localStorage.setItem(key, saved);
+      localValue.current = saved;
+      setStorageError(false);
     } catch {
-      setStatus("Cópia local indisponível.");
+      setStorageError(true);
     }
   }, [patch, pending]);
   const latest = useRef(patch);
@@ -140,7 +151,11 @@ export function useWikiDraft(
         base,
         lastSyncedPatch ?? null,
       );
-      if (latest.current === patch) forgetLocal();
+      if (
+        latest.current === patch &&
+        (!remove || !patchDiff(source, patch).length)
+      )
+        forgetLocal();
       setSynced(remove ? undefined : patch);
       setStatus(remove ? "Rascunho excluído." : "Rascunho sincronizado.");
       if (remove) setPending(null);
@@ -181,13 +196,15 @@ export function useWikiDraft(
     sync,
     forgetLocal,
     lastSyncedPatch: pending ? undefined : lastSyncedPatch,
-    status: !connected
-      ? "Sem conexão · recuperação local"
-      : syncing
-        ? "Sincronizando rascunho…"
-        : last.current === patch
-          ? status
-          : "",
+    status: storageError
+      ? "Cópia local indisponível. Salve antes de fechar."
+      : !connected
+        ? "Sem conexão · recuperação local"
+        : syncing
+          ? "Sincronizando rascunho…"
+          : last.current === patch
+            ? status
+            : "",
     error,
     retry: () => setRetry((n) => n + 1),
     accept: () => {
