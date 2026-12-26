@@ -16,3 +16,13 @@ it("rejeita imagens, links e larguras inválidas", () => {
     expect(wikiLayoutSchema.safeParse({ ...layout, blocks: [...defaultWikiLayout.blocks, { ...card, ...patch }] }).success).toBe(false);
   }
 });
+
+it("separa os modelos e preserva seções ocultas e atalhos vazios", () => {
+  const article = { position: "right", blocks: ["info", card, "gallery", "story", "links"], hidden: ["story"] };
+  expect(readWikiLayout(article, true)).toEqual(article);
+  expect(readWikiLayout(article)).toEqual(defaultWikiLayout);
+  expect(readWikiLayout(layout, true).blocks).toContain("story");
+  const home = { ...layout, shortcuts: [], columns: 1, hidden: ["banner"] };
+  expect(readWikiLayout(home)).toEqual(home);
+  expect(readWikiLayout({ ...layout, shortcuts: ["javascript:alert(1)"] })).toEqual(defaultWikiLayout);
+});

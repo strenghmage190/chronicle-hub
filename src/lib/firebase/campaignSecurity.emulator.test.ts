@@ -1,4 +1,4 @@
-import { defaultWikiLayout, type WikiLayout } from "@/lib/wiki/homeLayout";
+import { defaultArticleLayout, defaultWikiLayout, type WikiLayout } from "@/lib/wiki/homeLayout";
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
@@ -78,8 +78,10 @@ it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alte
     title: "Nota " + i, text: "", link: "https://example.org/story", width: 2, image: "/images/test.webp",
   }));
   await updateCampaignSettings(id, { wikiBannerUrl: "/images/wiki.webp" });
-  const layout: WikiLayout = { position: "right", blocks: ["title", ...cards, "banner", "search", "catalog"] };
+  const layout: WikiLayout = { position: "right", hidden: ["title"], columns: 2, shortcuts: ["map"], blocks: ["title", ...cards, "banner", "search", "catalog"] };
   await saveWikiLayout(id, layout, defaultWikiLayout);
+  const article: WikiLayout = { position: "left", hidden: ["gallery"], blocks: [...cards, ...defaultArticleLayout.blocks] };
+  for (const pick of picks) await saveWikiLayout(id, article, defaultArticleLayout, pick);
   await expect(saveWikiLayout(id, layout, defaultWikiLayout)).rejects.toThrow("outra janela");
   await expect(updateDoc(doc(db, "campaigns", id, "wikiSettings", "home"), {
     blocks: ["banner", "title", "search", "catalog", { ...cards[0], link: "javascript:alert(1)" }],
@@ -95,15 +97,27 @@ it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alte
   expect((await getDocFromServer(place)).get("wikiRank")).toBe(2);
   const denied = { code: "permission-denied" };
   await expect(getDocFromServer(doc(campaign, "npcs", npc))).rejects.toMatchObject(denied);
+  await expect(getDocFromServer(doc(campaign, "npcs", npc, "wikiSettings", "layout"))).rejects.toMatchObject(denied);
+  expect((await getDocFromServer(doc(place, "wikiSettings", "layout"))).data()).toEqual(article);
+  await expect(saveWikiLayout(id, defaultArticleLayout, article, picks[1])).rejects.toMatchObject(denied);
   await expect(saveWikiHighlights(id, [], [picks[1]])).rejects.toMatchObject(denied);
   await expect(saveWikiLayout(id, defaultWikiLayout, layout)).rejects.toMatchObject(denied);
   await expect(updateCampaignSettings(id, { wikiBannerUrl: null })).rejects.toMatchObject(denied);
   db = owner.connection;
+  const npcRef = doc(db, "campaigns", id, "npcs", npc);
+  const npcLayout = doc(campaign, "npcs", npc, "wikiSettings", "layout");
+  await updateDoc(npcRef, { visibilityState: "partial" });
+  await expect(getDocFromServer(npcLayout)).rejects.toMatchObject(denied);
+  await updateDoc(npcRef, { visibilityState: "revealed" });
+  expect((await getDocFromServer(npcLayout)).data()).toEqual(article);
+  await updateDoc(npcRef, { visibilityState: "hidden" });
+  await expect(getDocFromServer(npcLayout)).rejects.toMatchObject(denied);
   await expect(updateDoc(doc(db, place.path), { wikiRank: 7 })).rejects.toMatchObject(denied);
   await expect(updateDoc(doc(db, campaign.path), { wikiBannerUrl: "javascript:alert(1)" })).rejects.toMatchObject(denied);
   await updateCampaignMemberRole(id, deputy.user.uid, "storyteller");
   db = deputy.connection;
   await saveWikiLayout(id, defaultWikiLayout, layout);
+  await saveWikiLayout(id, defaultArticleLayout, article, picks[2]);
   await saveWikiHighlights(id, [...picks], [picks[2]]);
   await updateCampaignSettings(id, { wikiBannerUrl: null });
   expect((await getDocFromServer(place)).get("wikiRank")).toBeUndefined();
