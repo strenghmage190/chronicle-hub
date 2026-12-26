@@ -20,7 +20,9 @@ import {
   isCloudinaryConfigured,
   uploadImageToCloudinary,
 } from "@/lib/upload/cloudinary";
-import type { WikiMentionTarget } from "@/lib/wiki/mentions";
+import { EditorTools } from "./EditorTools";
+import { wrapText } from "@/lib/wiki/narrative";
+import { mentionDraft, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import { slashTrigger, type StoryReference } from "./wikiEditor";
 
 interface RichWikiEditorProps {
@@ -60,6 +62,44 @@ export function RichWikiEditor({
   const editor = useRef<HTMLDivElement>(null);
   const { pushToast } = useToast();
 
+  const [selection, setSelection] = useState<[number, number] | null>(null);
+  function apply(next: string) {
+    if (disabled || !editor.current) return false;
+    if (next.length > maxLength) {
+      pushToast({
+        title: "Sem espaço na seção",
+        description: "O limite é de " + maxLength + " caracteres.",
+        variant: "error",
+      });
+      return false;
+    }
+    setSelection(null);
+    onChange(next);
+    return true;
+  }
+  function format(mark: string) {
+    if (!selection) return;
+    const [start, end] = selection;
+    const next = wrapText(
+      value,
+      mentionDraft(value, targets),
+      start,
+      end,
+      mark,
+    );
+    if (next === null) {
+      pushToast({ title: "Selecione a menção inteira", variant: "info" });
+      return;
+    }
+    if (!apply(next)) return;
+    requestAnimationFrame(() => {
+      const field = editor.current?.querySelector("textarea");
+      field?.focus();
+      const caret = end + next.length - value.length;
+      field?.setSelectionRange(caret, caret);
+    });
+  }
+
   function closeMenu() {
     setSlashQuery(null);
     requestAnimationFrame(() =>
@@ -68,18 +108,10 @@ export function RichWikiEditor({
   }
   function appendBlock(snippet: string) {
     const next = value + (value && !value.endsWith("\n") ? "\n" : "") + snippet;
-    if (next.length > maxLength) {
-      pushToast({
-        title: "Sem espaço para o bloco",
-        description: "Encurte o texto antes de inserir.",
-        variant: "error",
-      });
-      return false;
-    }
-    onChange(next);
-    return true;
+    return apply(next);
   }
   function handleTextChange(next: string) {
+    setSelection(null);
     const trigger = slashTrigger(next);
     if (trigger && trigger.base === value) {
       setSlashQuery(trigger.query);
@@ -213,7 +245,7 @@ export function RichWikiEditor({
           type="button"
           disabled={disabled}
           onClick={() =>
-            onChange(`${value}${value.endsWith(" ") || !value ? "" : " "}@`)
+            apply(`${value}${value.endsWith(" ") || !value ? "" : " "}@`)
           }
           title="Mencionar entidade (@)"
           className="inline-flex min-h-11 min-w-11 justify-center shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
@@ -273,16 +305,76 @@ export function RichWikiEditor({
         />
       )}
 
-      <MentionTextarea
-        createNpc={createNpc}
-        value={value}
-        onChange={handleTextChange}
-        targets={targets}
-        rows={rows}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        disabled={disabled}
-      />
+      <div
+        className="relative"
+        onSelect={(e) => {
+          const field = e.target;
+          if (field instanceof HTMLTextAreaElement) {
+            setSelection(
+              field.selectionStart === field.selectionEnd
+                ? null
+                : [field.selectionStart, field.selectionEnd],
+            );
+          }
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setSelection(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setSelection(null);
+          if (
+            selection &&
+            (e.ctrlKey || e.metaKey) &&
+            ["i", "b"].includes(e.key.toLowerCase())
+          ) {
+            e.preventDefault();
+            format(e.key.toLowerCase() === "b" ? "**" : "*");
+          }
+        }}
+      >
+        <MentionTextarea
+          createNpc={createNpc}
+          value={value}
+          onChange={handleTextChange}
+          targets={targets}
+          rows={rows}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          disabled={disabled}
+        />
+        {!disabled && selection && (
+          <div
+            role="group"
+            aria-label="Formatar seleção"
+            className="absolute bottom-full left-2 z-[var(--z-popover)] flex max-w-full items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-1 font-sans text-xs shadow-lg"
+          >
+            {[
+              ["**", "Negrito"],
+              ["*", "Itálico"],
+              [">", "Citação"],
+            ].map(([mark, label]) => (
+              <button
+                key={mark}
+                type="button"
+                className="min-h-11 px-2 hover:underline"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => format(mark)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {!disabled && (
+        <EditorTools
+          editor={editor}
+          targets={targets}
+          value={value}
+          change={apply}
+          maxLength={maxLength}
+        />
+      )}
     </div>
   );
 }

@@ -41,6 +41,34 @@ export interface SlashCommandItem {
 }
 
 export const SLASH_COMMANDS: SlashCommandItem[] = [
+  ...(["carta", "diario", "documento", "abrir"] as const).map(
+    (id): SlashCommandItem => ({
+      id,
+      command: "/" + id,
+      label: {
+        carta: "Carta",
+        diario: "Diário",
+        documento: "Documento",
+        abrir: "Trecho dobrável",
+      }[id],
+      description:
+        id === "abrir"
+          ? "O leitor abre o trecho público individualmente"
+          : "Título e corpo em destaque",
+      category: "Bloco",
+      icon: FileText,
+      snippet: () => ":::" + id + " Título\nEscreva o texto aqui.\n:::\n",
+    }),
+  ),
+  {
+    id: "grade",
+    command: "/grade",
+    label: "Tabela editável",
+    description: "Edite linhas e colunas em Markdown",
+    category: "Bloco",
+    icon: Table2,
+    snippet: () => "| Pista | Local |\n| --- | --- |\n| Carta | Porto |\n",
+  },
   {
     id: "radar",
     command: "/radar",
@@ -241,7 +269,7 @@ export const SLASH_COMMANDS: SlashCommandItem[] = [
     id: "checklist",
     command: "/checklist",
     label: "Objetivos",
-    description: "Lista de pendências. Troque [ ] por [x] ao concluir.",
+    description: "Lista de pendências. Marque os itens abaixo do texto.",
     category: "Bloco",
     icon: ListChecks,
     snippet: () => "- [ ] Primeiro objetivo\n- [ ] Segundo objetivo\n",
