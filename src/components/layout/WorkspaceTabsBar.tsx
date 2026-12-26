@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -55,6 +55,7 @@ export function WorkspaceTabsBar({
   const base = `/c/${campaignId}`;
   const [tabs, setTabs] = useState<string[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [launcherOpen, setLauncherOpen] = useState(false);
   const rail = useRef<HTMLDivElement>(null);
   const reportName = useCallback((id: string, name: string) => {
     const href = base + "/characters/" + id;
@@ -103,6 +104,23 @@ export function WorkspaceTabsBar({
     return () => observer.disconnect();
   }, [tabs, pathname, canSplit, names]);
 
+  useEffect(() => {
+    if (creating) return;
+    const quickRoutes = [base, `${base}/quill`, `${base}/diary`, `${base}/map`];
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < quickRoutes.length) {
+        e.preventDefault();
+        router.push(quickRoutes[idx]);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [base, creating, router]);
+
   function close(href: string) {
     const next = tabs.filter(tab => tab !== href);
     if (href === pathname) router.replace(next[Math.min(tabs.indexOf(href), next.length - 1)]);
@@ -131,6 +149,67 @@ export function WorkspaceTabsBar({
                 </div>
               );
             })}
+          </div>
+          <div
+            className="relative shrink-0"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setLauncherOpen(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && launcherOpen) {
+                e.stopPropagation();
+                setLauncherOpen(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              aria-expanded={launcherOpen}
+              aria-haspopup="menu"
+              aria-label="Nova aba"
+              title="Nova aba (Ctrl+1..4 para atalhos)"
+              onClick={() => setLauncherOpen((v) => !v)}
+              className="workspace-split"
+            >
+              <Plus size={14} aria-hidden />
+            </button>
+            {launcherOpen ? (
+              <div
+                role="menu"
+                aria-label="Abrir módulo em nova aba"
+                className="vvd-popover-card absolute top-full right-0 z-[var(--z-popover)] mt-1.5 grid w-52 gap-0.5 p-1.5"
+              >
+                {[
+                  { href: base, label: "Painel", shortcut: "Ctrl+1" },
+                  { href: `${base}/quill`, label: "Estúdio Quill", shortcut: "Ctrl+2" },
+                  { href: `${base}/diary`, label: "Timeline & Sessões", shortcut: "Ctrl+3" },
+                  { href: `${base}/map`, label: "Mapa", shortcut: "Ctrl+4" },
+                  { href: `${base}/book`, label: "Livro / Grimório" },
+                  { href: `${base}/board`, label: "Quadro" },
+                  { href: `${base}/documents`, label: "Documentos" },
+                  { href: `${base}/npcs`, label: "NPCs" },
+                  { href: `${base}/relations`, label: "Relações" },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    role="menuitem"
+                    onClick={() => setLauncherOpen(false)}
+                    className="flex min-h-9 items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--accent-soft)]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <NavigationGlyph destination={item.href} />
+                      {item.label}
+                    </span>
+                    {item.shortcut ? (
+                      <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
+                        {item.shortcut}
+                      </span>
+                    ) : null}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
           </div>
           {canSplit && (
             <button type="button" className="workspace-split hidden xl:inline-flex" aria-pressed={splitOpen} onClick={onToggleSplit}>
