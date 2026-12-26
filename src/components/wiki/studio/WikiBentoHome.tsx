@@ -2,9 +2,12 @@
 
 import { ArrowUpRight, ChevronLeft, ChevronRight, Map as MapIcon, Pencil, Plus, Search } from "lucide-react";
 import { FullscreenButton } from "@/components/shared/StudioFullscreen";
+import { defaultWikiLayout, type WikiCard } from "@/lib/wiki/homeLayout";
+import { WikiLayoutEditor } from "./WikiLayoutEditor";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { WikiHomeEditor } from "./WikiHomeEditor";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { mentionSearch, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import { names, routes, type Kind, type useWorldData } from "./worldData";
 import type { WorldTemplate } from "./worldTemplates";
@@ -32,10 +35,32 @@ function Artwork({ item }: { item: WikiMentionTarget }) {
   );
 }
 
+function CustomCard({ card, base }: { card: WikiCard; base: string }) {
+  const content = (
+    <>
+      {card.image && <img src={card.image} alt="" loading="lazy" className="max-h-56 w-full object-cover" />}
+      <div className="space-y-1 p-3">
+        <h2 className="font-display text-lg font-bold">{card.title} {card.link && <ArrowUpRight className="inline" size={16} />}</h2>
+        {card.text && <p className="whitespace-pre-wrap text-sm">{card.text}</p>}
+      </div>
+    </>
+  );
+  return (
+    <article className="wiki-custom" data-width={card.width}>
+      {!card.link ? content : card.link.startsWith("https://") ? (
+        <a href={card.link} target="_blank" rel="noopener noreferrer">{content}</a>
+      ) : <Link href={base + "/" + card.link}>{content}</Link>}
+    </article>
+  );
+}
+
 export function WikiBentoHome({
   base, title, banner, factionLabel, world, shared, canCustomize, index, category, actions, shortcuts, onCreateFromTemplate,
 }: WikiBentoHomeProps) {
-  const [editor, setEditor] = useState<"banner" | "featured" | null>(null);
+  const { campaign } = useCampaign();
+  const [editor, setEditor] = useState<"banner" | "featured" | "layout" | null>(null);
+  const layout = category ? defaultWikiLayout : world.layout ?? defaultWikiLayout;
+  const hidden = layout.position === "hidden";
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
   const [limit, setLimit] = useState(18);
@@ -76,131 +101,156 @@ export function WikiBentoHome({
   const pending = Object.values(world.status).includes("loading");
   const failed = Object.values(world.status).includes("error");
 
+  const sections = {
+    banner: (
+      <div className="wiki-banner">
+        {banner && <img src={banner} className="size-full object-cover" alt="" />}
+        <div className="wiki-banner-actions">
+          {canCustomize && (
+            <button type="button" className="world-shortcut" onClick={() => setEditor("banner")}>
+              <Pencil size={15} aria-hidden /> Alterar banner
+            </button>
+          )}
+          {canCustomize && !category && (
+            <button type="button" className="world-shortcut" onClick={() => setEditor("layout")}>
+              <Pencil size={15} aria-hidden /> Editar layout
+            </button>
+          )}
+          <FullscreenButton className="world-shortcut" />
+        </div>
+        <nav className="wiki-links" aria-label="Ferramentas da campanha">
+          {((category && !shared) || hidden) && <Link href={base + "/map"}>Mapa</Link>}
+          <Link href={base + "/diary?view=horizontal"}>Cronologia</Link>
+          <Link href={base + "/quill"}>Quill</Link>
+          <Link href={base + "/documents"}>Documentos</Link>
+          <Link href={base + "/relations"}>Relações</Link>
+        </nav>
+      </div>
+    ),
+    title: <h1 className="font-display text-3xl font-bold [overflow-wrap:anywhere]">{title}</h1>,
+    search: (
+      <>
+        <div className="world-search relative">
+          <Search size={16} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2" aria-hidden />
+          <input type="search" className="min-h-11" value={query}
+            aria-label="Buscar na Wiki" placeholder={category ? "Buscar nesta categoria…" : "Buscar em toda a Wiki…"}
+            onChange={e => { setQuery(e.target.value); setSlide(0); setLimit(18); }} />
+        </div>
+        <div className="wiki-tools">
+          <nav aria-label="Categorias da Wiki" className="wiki-categories">
+            <Link href={base + "/npcs"} aria-current={!category ? "page" : undefined}>Tudo</Link>
+            {groups.map(({ kind, label }) => (
+              <Link key={kind} href={base + "/" + routes[kind] + "?index=1"}
+                aria-current={category === kind ? "page" : undefined}>{label}</Link>
+            ))}
+          </nav>
+          <details>
+            <summary className="world-shortcut cursor-pointer">{shared ? "Tela compartilhada" : "Ferramentas"}</summary>
+            {actions}
+          </details>
+        </div>
+      </>
+    ),
+    catalog: (
+      <>
+        {failed && <p role="alert">Parte do acervo não pôde ser carregada.</p>}
+        {cards.length === 0 ? (
+          <p role="status" className="text-sm text-[var(--text-secondary)]">
+            {pending ? "Carregando acervo…" : query.trim() ? "Nenhum verbete encontrado." : "Nenhum verbete disponível."}
+          </p>
+        ) : (
+          <div className="wiki-cards">
+            {cards.map(entry => (
+              <Link key={entry.href} href={entry.href} className="wiki-art relative">
+                <Artwork item={entry} />
+                <ArrowUpRight className="absolute top-2 right-2 rounded-full bg-[var(--bg-base)] p-1" size={24} aria-hidden />
+                <div className="wiki-caption">
+                  <span>{names[entry.type]}</span>
+                  <h2 className="font-display line-clamp-2">{entry.name}</h2>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+        {matches.length > cards.length && <button type="button" className="world-shortcut" onClick={() => setLimit(limit + 18)}>Mostrar mais</button>}
+        {shortcuts.length > 0 && (
+          <details>
+            <summary className="min-h-11 cursor-pointer text-sm">Criar a partir de um modelo</summary>
+            <div className="flex flex-wrap gap-2">
+              {shortcuts.map(t => <button key={t.title} type="button" className="world-shortcut" onClick={() => onCreateFromTemplate(t)}>
+                <Plus size={14} />{t.title}
+              </button>)}
+            </div>
+          </details>
+        )}
+      </>
+    ),
+  };
+
   return (
     <>
-    {canCustomize && editor && (
-      <WikiHomeEditor mode={editor} entries={entries} featured={chosen}
-        close={() => { setEditor(null); setSlide(0); }} />
-    )}
-    <div className="wiki-home">
-      <div className="wiki-layout">
-        {category && !shared ? (
-          <aside className="wiki-index chronicle-scroll" aria-label="Índice da Wiki">{index}</aside>
-        ) : (
-          <section className="wiki-feature" aria-label="Destaques da Wiki">
-            <div className="wiki-corner">
-              <span className="font-display truncate font-bold">{title}</span>
-              <Link href={base + "/map"} className="world-shortcut"><MapIcon size={16} /> Mapa</Link>
-            </div>
-            {item ? (
-              <>
-                <Link href={item.href} className="wiki-art absolute inset-0">
-                  <Artwork item={item} />
-                  <div className="wiki-caption" aria-live="polite">
-                    <span>{names[item.type]}</span>
-                    <h2 className="font-display line-clamp-2">{item.name}</h2>
-                  </div>
-                </Link>
-                {featured.length > 1 && (
-                  <>
-                    <button type="button" className="wiki-turn left-3" aria-label="Destaque anterior"
-                      onClick={() => setSlide((current + featured.length - 1) % featured.length)}>
-                      <ChevronLeft size={20} />
-                    </button>
-                    <button type="button" className="wiki-turn right-3" aria-label="Próximo destaque"
-                      onClick={() => setSlide((current + 1) % featured.length)}>
-                      <ChevronRight size={20} />
-                    </button>
-                    <div className="wiki-dots" aria-hidden>
-                      {featured.map((entry, i) => <i key={entry.href} data-current={i === current} />)}
+      {canCustomize && editor === "layout" && (
+        <WikiLayoutEditor campaignId={campaign.id} initial={layout} close={() => setEditor(null)} />
+      )}
+      {canCustomize && editor && editor !== "layout" && (
+        <WikiHomeEditor mode={editor} entries={entries} featured={chosen}
+          close={() => { setEditor(null); setSlide(0); }} />
+      )}
+      <div className="wiki-home">
+        <div className="wiki-layout" data-position={layout.position}>
+          {hidden ? null : category && !shared ? (
+            <aside className="wiki-index chronicle-scroll" aria-label="Índice da Wiki">{index}</aside>
+          ) : (
+            <section className="wiki-feature" aria-label="Destaques da Wiki">
+              <div className="wiki-corner">
+                <span className="font-display truncate font-bold">{title}</span>
+                <Link href={base + "/map"} className="world-shortcut"><MapIcon size={16} /> Mapa</Link>
+              </div>
+              {item ? (
+                <>
+                  <Link href={item.href} className="wiki-art absolute inset-0">
+                    <Artwork item={item} />
+                    <div className="wiki-caption" aria-live="polite">
+                      <span>{names[item.type]}</span>
+                      <h2 className="font-display line-clamp-2">{item.name}</h2>
                     </div>
-                  </>
-                )}
-              </>
-            ) : (
-              <span aria-hidden className="wiki-monogram font-display">{title.slice(0, 1)}</span>
-            )}
-            {canCustomize && (
-              <button type="button" className="wiki-pick world-shortcut" disabled={pending || failed}
-                onClick={() => setEditor("featured")}>
-                <Pencil size={15} aria-hidden /> Escolher destaques
-              </button>
-            )}
-          </section>
-        )}
-
-        <section className="wiki-catalog chronicle-scroll" aria-label="Acervo da campanha">
-          <div className="wiki-banner">
-            {banner && <img src={banner} className="size-full object-cover" alt="" />}
-            <div className="wiki-banner-actions">
+                  </Link>
+                  {featured.length > 1 && (
+                    <>
+                      <button type="button" className="wiki-turn left-3" aria-label="Destaque anterior"
+                        onClick={() => setSlide((current + featured.length - 1) % featured.length)}>
+                        <ChevronLeft size={20} />
+                      </button>
+                      <button type="button" className="wiki-turn right-3" aria-label="Próximo destaque"
+                        onClick={() => setSlide((current + 1) % featured.length)}>
+                        <ChevronRight size={20} />
+                      </button>
+                      <div className="wiki-dots" aria-hidden>
+                        {featured.map((entry, i) => <i key={entry.href} data-current={i === current} />)}
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <span aria-hidden className="wiki-monogram font-display">{title.slice(0, 1)}</span>
+              )}
               {canCustomize && (
-                <button type="button" className="world-shortcut" onClick={() => setEditor("banner")}>
-                  <Pencil size={15} aria-hidden /> Alterar banner
+                <button type="button" className="wiki-pick world-shortcut" disabled={pending || failed}
+                  onClick={() => setEditor("featured")}>
+                  <Pencil size={15} aria-hidden /> Escolher destaques
                 </button>
               )}
-              <FullscreenButton className="world-shortcut" />
-            </div>
-            <nav className="wiki-links" aria-label="Ferramentas da campanha">
-              {category && !shared && <Link href={base + "/map"}>Mapa</Link>}
-              <Link href={base + "/diary?view=horizontal"}>Cronologia</Link>
-              <Link href={base + "/quill"}>Quill</Link>
-              <Link href={base + "/documents"}>Documentos</Link>
-              <Link href={base + "/relations"}>Relações</Link>
-            </nav>
-          </div>
-          <h1 className="font-display text-3xl font-bold [overflow-wrap:anywhere]">{title}</h1>
-          <div className="world-search relative">
-            <Search size={16} className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2" aria-hidden />
-            <input type="search" className="min-h-11" value={query}
-              aria-label="Buscar na Wiki" placeholder={category ? "Buscar nesta categoria…" : "Buscar em toda a Wiki…"}
-              onChange={e => { setQuery(e.target.value); setSlide(0); setLimit(18); }} />
-          </div>
-          <div className="wiki-tools">
-            <nav aria-label="Categorias da Wiki" className="wiki-categories">
-              <Link href={base + "/npcs"} aria-current={!category ? "page" : undefined}>Tudo</Link>
-              {groups.map(({ kind, label }) => (
-                <Link key={kind} href={base + "/" + routes[kind] + "?index=1"}
-                  aria-current={category === kind ? "page" : undefined}>{label}</Link>
-              ))}
-            </nav>
-            <details>
-              <summary className="world-shortcut cursor-pointer">{shared ? "Tela compartilhada" : "Ferramentas"}</summary>
-              {actions}
-            </details>
-          </div>
-          {failed && <p role="alert">Parte do acervo não pôde ser carregada.</p>}
-          {cards.length === 0 ? (
-            <p role="status" className="text-sm text-[var(--text-secondary)]">
-              {pending ? "Carregando acervo…" : query.trim() ? "Nenhum verbete encontrado." : "Nenhum verbete disponível."}
-            </p>
-          ) : (
-            <div className="wiki-cards">
-              {cards.map(entry => (
-                <Link key={entry.href} href={entry.href} className="wiki-art relative">
-                  <Artwork item={entry} />
-                  <ArrowUpRight className="absolute top-2 right-2 rounded-full bg-[var(--bg-base)] p-1" size={24} aria-hidden />
-                  <div className="wiki-caption">
-                    <span>{names[entry.type]}</span>
-                    <h2 className="font-display line-clamp-2">{entry.name}</h2>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            </section>
           )}
-          {matches.length > cards.length && <button type="button" className="world-shortcut" onClick={() => setLimit(limit + 18)}>Mostrar mais</button>}
-          {shortcuts.length > 0 && (
-            <details>
-              <summary className="min-h-11 cursor-pointer text-sm">Criar a partir de um modelo</summary>
-              <div className="flex flex-wrap gap-2">
-                {shortcuts.map(t => <button key={t.title} type="button" className="world-shortcut" onClick={() => onCreateFromTemplate(t)}>
-                  <Plus size={14} />{t.title}
-                </button>)}
-              </div>
-            </details>
-          )}
-        </section>
+
+          <section className="wiki-catalog chronicle-scroll" aria-label="Acervo da campanha">
+            {layout.blocks.map((block, i) => typeof block === "string"
+              ? <Fragment key={block}>{sections[block]}</Fragment>
+              : <CustomCard key={i} base={base} card={block} />
+            )}
+          </section>
+        </div>
       </div>
-    </div>
     </>
   );
 }

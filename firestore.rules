@@ -592,6 +592,33 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function validWikiBlock(b) {
+      return b is string ? b in ['banner','title','search','catalog'] :
+        (b is map && b.keys().hasOnly(['title','text','width','image','link']) &&
+          b.title is string && b.title.size() > 0 && b.title.size() <= 100 &&
+          b.text is string && b.text.size() <= 1000 && b.width in [1,2,3] &&
+          (b.image == null || (b.image is string && b.image.size() <= 1500 && b.image.matches('^(https://[^/ @]+(/.*)?|/images/.+)$'))) &&
+          (b.link in ['', 'map', 'diary?view=horizontal', 'diary', 'quill', 'documents', 'board', 'calendar', 'relations', 'compendium', 'characters'] ||
+           (b.link is string && b.link.size() <= 1500 && b.link.matches('^https://[^/ @]+(/.*)?$'))));
+    }
+
+    function validWikiLayout(layout) {
+      let blocks = layout.blocks;
+      return layout is map && layout.keys().hasOnly(['position', 'blocks']) &&
+        layout.position in ['left','right','top','hidden'] && blocks is list &&
+        blocks.size() <= 10 && blocks.hasAll(['banner','title','search','catalog']) &&
+        validWikiBlock(blocks[0]) &&
+        validWikiBlock(blocks[1]) &&
+        validWikiBlock(blocks[2]) &&
+        validWikiBlock(blocks[3]) &&
+        (blocks.size() <= 4 || validWikiBlock(blocks[4])) &&
+        (blocks.size() <= 5 || validWikiBlock(blocks[5])) &&
+        (blocks.size() <= 6 || validWikiBlock(blocks[6])) &&
+        (blocks.size() <= 7 || validWikiBlock(blocks[7])) &&
+        (blocks.size() <= 8 || validWikiBlock(blocks[8])) &&
+        (blocks.size() <= 9 || validWikiBlock(blocks[9]));
+    }
+
     function isValidCampaign(data) {
       let allowed = [
         'name',
@@ -2496,6 +2523,12 @@ service cloud.firestore {
       }
 
       // 8. Campaign NPCs (Public/Partial Metadata - 3-state Fog of War)
+      match /wikiSettings/home {
+        allow get: if isCampaignMember(campaignId) || isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          validWikiLayout(request.resource.data);
+      }
+
       match /npcs/{npcId} {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) &&

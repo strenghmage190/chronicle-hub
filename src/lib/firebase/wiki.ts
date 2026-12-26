@@ -38,6 +38,7 @@ import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { appendEnemies, enemyEntry, statblockRef } from "./npcStatblocks";
 import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { enemyPreset } from "@/lib/wiki/enemies";
+import { readWikiLayout, wikiLayoutSchema, type WikiLayout } from "@/lib/wiki/homeLayout";
 import { subscribeCached } from "./liveStore";
 
 function sanitizeTags(tags?: string[]): string[] {
@@ -78,6 +79,34 @@ function sanitizeGallery(gallery?: EntityGalleryImage[]): EntityGalleryImage[] {
       url: item.url.trim().slice(0, 1500),
       caption: String(item.caption || "").trim().slice(0, 200),
     }));
+}
+
+function wikiLayoutRef(campaignId: string) {
+  if (!campaignId || campaignId.includes("/")) throw new Error("Campanha inválida.");
+  return doc(requireFirebaseDb(), "campaigns", campaignId, "wikiSettings", "home");
+}
+
+export function subscribeWikiLayout(
+  campaignId: string, uid: string, gm: boolean, receive: (layout: WikiLayout) => void, onError: (error: Error) => void,
+) {
+  return subscribeCached<WikiLayout>(
+    JSON.stringify(["wiki-home", campaignId, uid, gm]),
+    (emit, fail) => onSnapshot(wikiLayoutRef(campaignId), snapshot => emit(readWikiLayout(snapshot.data())), fail),
+    receive, onError,
+  );
+}
+
+export async function saveWikiLayout(campaignId: string, layout: WikiLayout, initial: WikiLayout) {
+  const db = requireFirebaseDb();
+  const ref = wikiLayoutRef(campaignId);
+  const next = wikiLayoutSchema.parse(layout);
+  await runTransaction(db, async tx => {
+    const current = readWikiLayout((await tx.get(ref)).data());
+    if (JSON.stringify(current) !== JSON.stringify(wikiLayoutSchema.parse(initial))) {
+      throw new Error("O layout mudou em outra janela. Reabra o editor para ver a nova versão.");
+    }
+    tx.set(ref, next);
+  });
 }
 
 type WikiHighlight = { type: "npc" | "faction" | "location"; id: string };

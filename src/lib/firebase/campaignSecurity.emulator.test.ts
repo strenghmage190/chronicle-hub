@@ -1,9 +1,10 @@
+import { defaultWikiLayout, type WikiLayout } from "@/lib/wiki/homeLayout";
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { createCampaign, joinCampaignByCode, removeCampaignMember, updateCampaignSettings, updateCampaignMemberRole } from "./campaigns";
-import { createFaction, createLocation, createNpc, saveWikiHighlights } from "./wiki";
+import { createFaction, createLocation, createNpc, saveWikiHighlights, saveWikiLayout } from "./wiki";
 
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
@@ -73,7 +74,16 @@ it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alte
   const location = await createLocation(id, { name: "Porto", district: "", imageUrl: null, factionId: null, controllerNpcId: null, rules: "", description: "", isVisible: true });
   const picks = [{ type: "npc", id: npc }, { type: "location", id: location }, { type: "faction", id: faction }] as const;
   await saveWikiHighlights(id, [], [...picks]);
+  const cards = Array.from({ length: 6 }, (_, i) => ({
+    title: "Nota " + i, text: "", link: "https://example.org/story", width: 2, image: "/images/test.webp",
+  }));
   await updateCampaignSettings(id, { wikiBannerUrl: "/images/wiki.webp" });
+  const layout: WikiLayout = { position: "right", blocks: ["title", ...cards, "banner", "search", "catalog"] };
+  await saveWikiLayout(id, layout, defaultWikiLayout);
+  await expect(saveWikiLayout(id, layout, defaultWikiLayout)).rejects.toThrow("outra janela");
+  await expect(updateDoc(doc(db, "campaigns", id, "wikiSettings", "home"), {
+    blocks: ["banner", "title", "search", "catalog", { ...cards[0], link: "javascript:alert(1)" }],
+  })).rejects.toMatchObject({ code: "permission-denied" });
   db = deputy.connection;
   await joinCampaignByCode(deputy.user, inviteCode);
   db = player.connection;
@@ -81,16 +91,19 @@ it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alte
   const campaign = doc(db, "campaigns", id);
   const place = doc(campaign, "locations", location);
   expect((await getDocFromServer(campaign)).get("wikiBannerUrl")).toBe("/images/wiki.webp");
+  expect((await getDocFromServer(doc(campaign, "wikiSettings", "home"))).get("blocks")[1]).toEqual(cards[0]);
   expect((await getDocFromServer(place)).get("wikiRank")).toBe(2);
   const denied = { code: "permission-denied" };
   await expect(getDocFromServer(doc(campaign, "npcs", npc))).rejects.toMatchObject(denied);
   await expect(saveWikiHighlights(id, [], [picks[1]])).rejects.toMatchObject(denied);
+  await expect(saveWikiLayout(id, defaultWikiLayout, layout)).rejects.toMatchObject(denied);
   await expect(updateCampaignSettings(id, { wikiBannerUrl: null })).rejects.toMatchObject(denied);
   db = owner.connection;
   await expect(updateDoc(doc(db, place.path), { wikiRank: 7 })).rejects.toMatchObject(denied);
   await expect(updateDoc(doc(db, campaign.path), { wikiBannerUrl: "javascript:alert(1)" })).rejects.toMatchObject(denied);
   await updateCampaignMemberRole(id, deputy.user.uid, "storyteller");
   db = deputy.connection;
+  await saveWikiLayout(id, defaultWikiLayout, layout);
   await saveWikiHighlights(id, [...picks], [picks[2]]);
   await updateCampaignSettings(id, { wikiBannerUrl: null });
   expect((await getDocFromServer(place)).get("wikiRank")).toBeUndefined();
