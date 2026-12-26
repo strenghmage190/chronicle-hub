@@ -1,3 +1,4 @@
+import { galleryMetadata } from "../wiki/galleryMetadata";
 import { projectWikiAccess } from "./wikiAccess";
 import { wikiStyle, type WikiStyle } from "../wiki/wikiStyle";
 import {
@@ -76,6 +77,7 @@ function sanitizeGallery(gallery?: EntityGalleryImage[], restricted = false): En
     .filter((item) => item && typeof item.url === "string" && item.url.trim().length > 0)
     .slice(0, 12)
     .map((item, idx) => ({
+      ...galleryMetadata(item),
       ...(item.favorite===true?{favorite:true}:{}),
       ...(restricted && item.privateCaption?.trim()?{privateCaption:item.privateCaption.trim().slice(0,500)}:{}),
       ...(item.album?.trim() ? {album:item.album.trim().slice(0,60)} : {}),

@@ -1,3 +1,4 @@
+import type { EntityGalleryImage } from "@/lib/v5/types";
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import type { WikiStyle } from "@/lib/wiki/wikiStyle";
 import type { Article, Kind } from "./worldData";
@@ -132,5 +133,56 @@ export function cropBounds(
     height,
     x: ((sw - width) * crop.x) / 100,
     y: ((sh - height) * crop.y) / 100,
+  };
+}
+
+export function npcPortrait(article: Article) {
+  if (!article.status) return;
+  return article.gallery?.find(
+    (i) =>
+      i.portraitFor === article.status &&
+      i.recipients === undefined &&
+      i.expiresAt === undefined &&
+      !i.privateCaption &&
+      !!sanitizeImageUrl(i.url),
+  );
+}
+
+export function galleryMatches(image: EntityGalleryImage, query: string) {
+  const normalize = (text: string) =>
+    text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  return normalize(
+    [image.caption, image.album, image.category, image.alt].join(" "),
+  ).includes(normalize(query));
+}
+
+export function patchGallery(
+  images: EntityGalleryImage[],
+  ids: string[],
+  patch: Partial<EntityGalleryImage>,
+) {
+  return images.map((image) => {
+    if (ids.includes(image.id)) return { ...image, ...patch };
+    if (patch.portraitFor && image.portraitFor === patch.portraitFor) {
+      const copy = { ...image };
+      delete copy.portraitFor;
+      return copy;
+    }
+    return image;
+  });
+}
+
+export function galleryUsage(images: EntityGalleryImage[]) {
+  const sizes = new Map<string, number>();
+  const duplicates = new Set<string>();
+  for (const { url, bytes } of images) {
+    if (sizes.has(url)) duplicates.add(url);
+    sizes.set(url, sizes.get(url) || bytes || 0);
+  }
+  const values = Array.from(sizes.values());
+  return {
+    duplicates,
+    bytes: values.reduce((a, b) => a + b, 0),
+    unknown: values.filter((v) => !v).length,
   };
 }

@@ -143,3 +143,100 @@ it("recorta na orientação final e respeita limites livres e proporções", () 
     }),
   ).toEqual({ x: 0, y: 160, width: 400, height: 80 });
 });
+
+import {
+  galleryMatches,
+  galleryUsage,
+  npcPortrait,
+  patchGallery,
+} from "./wikiMedia";
+import { galleryMetadata } from "@/lib/wiki/galleryMetadata";
+const reference = {
+  id: "r",
+  url: "/images/r.webp",
+  caption: "Salão",
+  album: "Refúgio",
+  category: "Prédio",
+  alt: "Janela azul",
+  bytes: 1024,
+  portraitFor: "dead" as const,
+};
+
+it("busca legenda, álbum e categoria sem acentos, sem indexar legenda privada", () => {
+  for (const query of ["salao", "REFUGIO", "Prédio", "janela"])
+    expect(galleryMatches(reference, query)).toBe(true);
+  expect(
+    galleryMatches({ ...reference, privateCaption: "segredo" }, "segredo"),
+  ).toBe(false);
+});
+
+it("conta URLs únicas com e sem tamanho conhecido e identifica repetidas", () => {
+  expect(
+    galleryUsage([
+      reference,
+      { ...reference, id: "b" },
+      { id: "c", url: "/images/c.webp", caption: "" },
+    ]),
+  ).toEqual({ bytes: 1024, unknown: 1, duplicates: new Set([reference.url]) });
+});
+
+it("troca retrato por estado só com imagem pública e mantém a seleção exclusiva", () => {
+  const gallery = [
+    reference,
+    { ...reference, id: "b", portraitFor: "alive" as const },
+  ];
+  const article = { id: "n", name: "N", gallery, status: "dead" as const };
+  expect(npcPortrait(article)).toEqual(reference);
+  expect(
+    npcPortrait({ ...article, gallery: [{ ...reference, recipients: ["a"] }] }),
+  ).toBeUndefined();
+  expect(npcPortrait({ ...article, status: undefined })).toBeUndefined();
+  expect(
+    npcPortrait({
+      ...article,
+      gallery: patchGallery(gallery, ["b"], { portraitFor: "dead" }),
+    })?.id,
+  ).toBe("b");
+});
+
+it("aplica edição coletiva por id, preservando escopo, legenda privada e originais", () => {
+  const list = [
+    reference,
+    { ...reference, id: "b", privateCaption: "Mestre" },
+    { ...reference, id: "c" },
+  ];
+  const next = patchGallery(list, ["r", "b"], {
+    caption: "Nova",
+    recipients: ["p"],
+    album: "Coleção",
+  });
+  expect(next[1]).toMatchObject({
+    caption: "Nova",
+    privateCaption: "Mestre",
+    recipients: ["p"],
+    album: "Coleção",
+  });
+  expect(next[2]).toBe(list[2]);
+  expect(list[0].caption).toBe("Salão");
+});
+
+it("limita metadados públicos, mantém foco zero e omite ausências", () => {
+  expect(
+    galleryMetadata({ id: "x", url: "/images/a.webp", caption: "" }),
+  ).toEqual({});
+  expect(
+    galleryMetadata({
+      ...reference,
+      privateCaption: "Mestre",
+      desktop: { x: 0, y: 101, zoom: 900 },
+      mobile: { x: 32, y: 0, zoom: 130 },
+      bytes: -1,
+    }),
+  ).toEqual({
+    alt: reference.alt,
+    category: reference.category,
+    portraitFor: "dead",
+    desktop: { x: 0, y: 100, zoom: 200 },
+    mobile: { x: 32, y: 0, zoom: 130 },
+  });
+});

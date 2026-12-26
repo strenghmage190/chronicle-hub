@@ -318,6 +318,12 @@ export interface NpcPublic {
 }
 
 export interface EntityGalleryImage {
+  alt?: string;
+  category?: string;
+  portraitFor?: NpcLifeStatus;
+  bytes?: number;
+  desktop?: { x: number; y: number; zoom: number };
+  mobile?: { x: number; y: number; zoom: number };
   favorite?:boolean;
   privateCaption?:string;
   album?: string;
