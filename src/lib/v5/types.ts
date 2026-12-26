@@ -347,6 +347,7 @@ export interface NpcDetail {
   secondaryFactionIds?: string[];
   frequentLocationIds?: string[];
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   updatedAt?: unknown;
 }
@@ -372,6 +373,7 @@ export interface CampaignFaction {
   alliedFactionIds?: string[];
   rivalFactionIds?: string[];
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -395,6 +397,7 @@ export interface CampaignLocation {
   hooks?: string;
   linkedSubMapId?: string | null;
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   createdAt?: unknown;
   updatedAt?: unknown;

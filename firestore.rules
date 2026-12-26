@@ -949,6 +949,15 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function validWikiStyle(s) {
+      return s is map && s.keys().hasOnly(['color','symbol','frame','texture','compact','hideEmpty','x','y','zoom','order','fields']) &&
+        s.color is string && (s.color == '' || s.color.matches('^#[0-9A-Fa-f]{6}$')) &&
+        isValidString(s.symbol,0,12) && s.frame in ['theme','circle','square','ornate','free'] &&
+        s.texture in ['theme','paper','archive','ink','photo'] &&
+        s.compact is bool && s.hideEmpty is bool && isValidIntRange(s.x,0,100) && isValidIntRange(s.y,0,100) &&
+        isValidIntRange(s.zoom,100,200) && s.order is list && s.order.size() <= 9 && s.fields is list && s.fields.size() <= 30;
+    }
+
     function isValidNpcDetail(data, expectedCampaignId, expectedNpcId) {
       let allowed = [
         'campaignId',
@@ -968,6 +977,7 @@ service cloud.firestore {
         'secondaryFactionIds',
         'frequentLocationIds',
         'tags',
+        'wikiStyle',
         'gallery',
         'updatedAt'
       ];
@@ -1000,6 +1010,7 @@ service cloud.firestore {
         (!('secondaryFactionIds' in data) || (data.secondaryFactionIds is list && data.secondaryFactionIds.size() <= 30)) &&
         (!('frequentLocationIds' in data) || (data.frequentLocationIds is list && data.frequentLocationIds.size() <= 30)) &&
         (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        (!('wikiStyle' in data) || validWikiStyle(data.wikiStyle)) &&
         (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
         data.updatedAt is timestamp;
     }
@@ -1020,6 +1031,7 @@ service cloud.firestore {
         'alliedFactionIds',
         'rivalFactionIds',
         'tags',
+        'wikiStyle',
         'gallery',
         'isVisible',
         'createdAt',
@@ -1052,6 +1064,7 @@ service cloud.firestore {
         (!('alliedFactionIds' in data) || (data.alliedFactionIds is list && data.alliedFactionIds.size() <= 30)) &&
         (!('rivalFactionIds' in data) || (data.rivalFactionIds is list && data.rivalFactionIds.size() <= 30)) &&
         (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        (!('wikiStyle' in data) || validWikiStyle(data.wikiStyle)) &&
         (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
         data.isVisible is bool &&
         data.createdAt is timestamp &&
@@ -1075,6 +1088,7 @@ service cloud.firestore {
         'hooks',
         'linkedSubMapId',
         'tags',
+        'wikiStyle',
         'gallery',
         'isVisible',
         'createdAt',
@@ -1108,6 +1122,7 @@ service cloud.firestore {
         (!('hooks' in data) || isValidString(data.hooks, 0, 5000)) &&
         isValidOptionalNullableString(data, 'linkedSubMapId', 128) &&
         (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        (!('wikiStyle' in data) || validWikiStyle(data.wikiStyle)) &&
         (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
         data.isVisible is bool &&
         data.createdAt is timestamp &&

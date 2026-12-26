@@ -1,3 +1,4 @@
+import { wikiStyle, type WikiStyle } from "../wiki/wikiStyle";
 import {
   addDoc,
   arrayRemove,
@@ -100,6 +101,7 @@ export interface CreateNpcInput {
   secondaryFactionIds?: string[];
   frequentLocationIds?: string[];
   tags?: string[];
+  wikiStyle?: WikiStyle;
   gallery?: EntityGalleryImage[];
 }
 
@@ -149,6 +151,7 @@ function prepareNpcWrite(
     detailPayload.frequentLocationIds = sanitizeIdList(input.frequentLocationIds);
   }
   if (input.tags !== undefined) detailPayload.tags = sanitizeTags(input.tags);
+  if (input.wikiStyle !== undefined) detailPayload.wikiStyle = wikiStyle(input.wikiStyle);
   if (input.gallery !== undefined) detailPayload.gallery = sanitizeGallery(input.gallery);
 
   return (writer: { set(ref: DocumentReference, data: DocumentData): unknown }) => {
@@ -310,6 +313,7 @@ export async function updateNpc(
       | "secondaryFactionIds"
       | "frequentLocationIds"
       | "tags"
+      | "wikiStyle"
       | "gallery"
     >
   >
@@ -388,6 +392,7 @@ export async function updateNpc(
     if (detailPatch.tags !== undefined) {
       sanitizedDetail.tags = sanitizeTags(detailPatch.tags);
     }
+    if (detailPatch.wikiStyle !== undefined) sanitizedDetail.wikiStyle = wikiStyle(detailPatch.wikiStyle);
     if (detailPatch.gallery !== undefined) {
       sanitizedDetail.gallery = sanitizeGallery(detailPatch.gallery);
     }
@@ -638,6 +643,7 @@ export async function createFaction(
     payload.rivalFactionIds = sanitizeIdList(input.rivalFactionIds);
   }
   if (input.tags !== undefined) payload.tags = sanitizeTags(input.tags);
+  if (input.wikiStyle !== undefined) payload.wikiStyle = wikiStyle(input.wikiStyle);
   if (input.gallery !== undefined) payload.gallery = sanitizeGallery(input.gallery);
 
   const ref = await addDoc(collection(db, "campaigns", campaignId, "factions"), payload);
@@ -664,6 +670,7 @@ export async function updateFaction(
       | "alliedFactionIds"
       | "rivalFactionIds"
       | "tags"
+      | "wikiStyle"
       | "gallery"
     >
   >
@@ -716,6 +723,7 @@ export async function updateFaction(
   if (patch.tags !== undefined) {
     sanitized.tags = sanitizeTags(patch.tags);
   }
+  if (patch.wikiStyle !== undefined) sanitized.wikiStyle = wikiStyle(patch.wikiStyle);
   if (patch.gallery !== undefined) {
     sanitized.gallery = sanitizeGallery(patch.gallery);
   }
@@ -801,6 +809,7 @@ export async function createLocation(
     payload.linkedSubMapId = input.linkedSubMapId || null;
   }
   if (input.tags !== undefined) payload.tags = sanitizeTags(input.tags);
+  if (input.wikiStyle !== undefined) payload.wikiStyle = wikiStyle(input.wikiStyle);
   if (input.gallery !== undefined) payload.gallery = sanitizeGallery(input.gallery);
 
   const ref = await addDoc(collection(db, "campaigns", campaignId, "locations"), payload);
@@ -828,6 +837,7 @@ export async function updateLocation(
       | "hooks"
       | "linkedSubMapId"
       | "tags"
+      | "wikiStyle"
       | "gallery"
     >
   >
@@ -881,6 +891,7 @@ export async function updateLocation(
   if (patch.tags !== undefined) {
     sanitized.tags = sanitizeTags(patch.tags);
   }
+  if (patch.wikiStyle !== undefined) sanitized.wikiStyle = wikiStyle(patch.wikiStyle);
   if (patch.gallery !== undefined) {
     sanitized.gallery = sanitizeGallery(patch.gallery);
   }
