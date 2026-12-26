@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, ChevronLeft, ChevronRight, Map as MapIcon, Pencil, Plus, Search } from "lucide-react";
 import { FullscreenButton } from "@/components/shared/StudioFullscreen";
-import { defaultWikiLayout, type WikiCard } from "@/lib/wiki/homeLayout";
+import { defaultWikiLayout, defaultShortcuts, wikiDestinations, type wikiSections, type WikiLayout, type WikiCard } from "@/lib/wiki/homeLayout";
 import { WikiLayoutEditor } from "./WikiLayoutEditor";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { WikiHomeEditor } from "./WikiHomeEditor";
@@ -35,7 +35,7 @@ function Artwork({ item }: { item: WikiMentionTarget }) {
   );
 }
 
-function CustomCard({ card, base }: { card: WikiCard; base: string }) {
+export function CustomCard({ card, base }: { card: WikiCard; base: string }) {
   const content = (
     <>
       {card.image && <img src={card.image} alt="" loading="lazy" className="max-h-56 w-full object-cover" />}
@@ -59,7 +59,10 @@ export function WikiBentoHome({
 }: WikiBentoHomeProps) {
   const { campaign } = useCampaign();
   const [editor, setEditor] = useState<"banner" | "featured" | "layout" | null>(null);
-  const layout = category ? defaultWikiLayout : world.layout ?? defaultWikiLayout;
+  const [draft, preview] = useState<WikiLayout | null>(null);
+  const layout = category ? defaultWikiLayout : (canCustomize && editor === "layout" && draft) || world.layout || defaultWikiLayout;
+  const bannerHidden = layout.hidden?.includes("banner");
+  const links = layout.shortcuts ?? defaultShortcuts;
   const hidden = layout.position === "hidden";
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
@@ -82,7 +85,7 @@ export function WikiBentoHome({
   }, [world.targets, world.npcs, world.factions, world.locations, shared]);
   const chosen = entries.filter(entry => entry.rank > 0).sort((a, b) => a.rank - b.rank);
   const targets = category ? entries.filter(entry => entry.type === category) : entries;
-  const matches = query.trim() ? mentionSearch(targets, query.trim()) : targets;
+  const matches = !layout.hidden?.includes("search") && query.trim() ? mentionSearch(targets, query.trim()) : targets;
   const lists = groups.map(({ kind }) => matches.filter(item => item.type === kind));
   const cards: WikiMentionTarget[] = [];
   // Intercale as categorias para que muitos NPCs não escondam os locais.
@@ -101,29 +104,29 @@ export function WikiBentoHome({
   const pending = Object.values(world.status).includes("loading");
   const failed = Object.values(world.status).includes("error");
 
-  const sections = {
+  const toolbar = (!canCustomize || !draft) && (
+    <div className={bannerHidden ? "flex flex-wrap justify-end gap-2" : "wiki-banner-actions"}>
+      {canCustomize && !bannerHidden && (
+        <button type="button" className="world-shortcut" onClick={() => setEditor("banner")}>
+          <Pencil size={15} aria-hidden /> Alterar banner
+        </button>
+      )}
+      {canCustomize && !category && (
+        <button type="button" className="world-shortcut" onClick={() => setEditor("layout")}>
+          <Pencil size={15} aria-hidden /> Editar layout
+        </button>
+      )}
+      <FullscreenButton className="world-shortcut" />
+    </div>
+  );
+  const sections: Partial<Record<keyof typeof wikiSections, ReactNode>> = {
     banner: (
       <div className="wiki-banner">
         {banner && <img src={banner} className="size-full object-cover" alt="" />}
-        <div className="wiki-banner-actions">
-          {canCustomize && (
-            <button type="button" className="world-shortcut" onClick={() => setEditor("banner")}>
-              <Pencil size={15} aria-hidden /> Alterar banner
-            </button>
-          )}
-          {canCustomize && !category && (
-            <button type="button" className="world-shortcut" onClick={() => setEditor("layout")}>
-              <Pencil size={15} aria-hidden /> Editar layout
-            </button>
-          )}
-          <FullscreenButton className="world-shortcut" />
-        </div>
+        {toolbar}
         <nav className="wiki-links" aria-label="Ferramentas da campanha">
-          {((category && !shared) || hidden) && <Link href={base + "/map"}>Mapa</Link>}
-          <Link href={base + "/diary?view=horizontal"}>Cronologia</Link>
-          <Link href={base + "/quill"}>Quill</Link>
-          <Link href={base + "/documents"}>Documentos</Link>
-          <Link href={base + "/relations"}>Relações</Link>
+          {((category && !shared) || hidden) && !layout.shortcuts && <Link href={base + "/map"}>Mapa</Link>}
+          {links.map(key => <Link key={key} href={base + "/" + key}>{wikiDestinations[key]}</Link>)}
         </nav>
       </div>
     ),
@@ -159,7 +162,7 @@ export function WikiBentoHome({
             {pending ? "Carregando acervo…" : query.trim() ? "Nenhum verbete encontrado." : "Nenhum verbete disponível."}
           </p>
         ) : (
-          <div className="wiki-cards">
+          <div className="wiki-cards" data-columns={layout.columns}>
             {cards.map(entry => (
               <Link key={entry.href} href={entry.href} className="wiki-art relative">
                 <Artwork item={entry} />
@@ -190,7 +193,7 @@ export function WikiBentoHome({
   return (
     <>
       {canCustomize && editor === "layout" && (
-        <WikiLayoutEditor campaignId={campaign.id} initial={layout} close={() => setEditor(null)} />
+        <WikiLayoutEditor campaignId={campaign.id} initial={layout} preview={!!draft} onPreview={preview} close={() => { preview(null); setEditor(null); }} />
       )}
       {canCustomize && editor && editor !== "layout" && (
         <WikiHomeEditor mode={editor} entries={entries} featured={chosen}
@@ -234,7 +237,7 @@ export function WikiBentoHome({
               ) : (
                 <span aria-hidden className="wiki-monogram font-display">{title.slice(0, 1)}</span>
               )}
-              {canCustomize && (
+              {canCustomize && !draft && (
                 <button type="button" className="wiki-pick world-shortcut" disabled={pending || failed}
                   onClick={() => setEditor("featured")}>
                   <Pencil size={15} aria-hidden /> Escolher destaques
@@ -244,8 +247,10 @@ export function WikiBentoHome({
           )}
 
           <section className="wiki-catalog chronicle-scroll" aria-label="Acervo da campanha">
+            {bannerHidden && toolbar}
+            {layout.hidden?.includes("search") && <div>{actions}</div>}
             {layout.blocks.map((block, i) => typeof block === "string"
-              ? <Fragment key={block}>{sections[block]}</Fragment>
+              ? <Fragment key={block}>{!layout.hidden?.includes(block) && sections[block]}</Fragment>
               : <CustomCard key={i} base={base} card={block} />
             )}
           </section>

@@ -53,6 +53,8 @@ import { EntityCoverHeader } from "./EntityCoverHeader";
 import { WorldSplitWorkspace } from "./WorldSplitWorkspace";
 import { BacklinksPanel } from "./BacklinksPanel";
 import { WorldIndex, relations } from "./WorldIndex";
+import { WikiArticleLayout } from "./WikiArticleLayout";
+import { EntityGallery } from "./EntityGallery";
 import { WorldNarrative } from "./WorldNarrative";
 import { WorldInfobox } from "./WorldInfobox";
 import { backlinks, createArticle, routes, WorldContext, type Article, type Kind } from "./worldData";
@@ -250,22 +252,33 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         onTags={tags=>change({tags:preserveInternalStandingTag(a.tags, tags)})} onDelete={remove}
         onSpotlight={spotlight && (()=>void spotlight(a[avatarKey] ?? a.coverUrl ?? null,a[subtitleKey] ?? "",a.publicBio || a.philosophy || a.description))}
         extraActions={edit && <button type="button" className="btn-accent" disabled={!dirty || !a.name.trim()} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button>}/>
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
-        <main className="min-w-0 space-y-5">
-          {gm ? (
-            <div className="wiki-public-banner">
-              <span>{system === "vtm_v5" ? fog === "hidden" ? "Oculto da mesa" : fog === "partial" ? "Revelação parcial" : "Revelado à mesa" : "Conteúdo Público"}</span>
-              {screenShareMode ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                  Tela compartilhada ativa
-                </span>
-              ) : null}
-            </div>
+      {gm ? (
+        <div className="wiki-public-banner">
+          <span>{system === "vtm_v5" ? fog === "hidden" ? "Oculto da mesa" : fog === "partial" ? "Revelação parcial" : "Revelado à mesa" : "Conteúdo Público"}</span>
+          {screenShareMode ? (
+            <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Tela compartilhada ativa
+            </span>
           ) : null}
-          <WorldNarrative createNpc={gm && !screenShareMode ? name=>quickCreate("npc",name) : undefined} key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={screenShareMode ? world.targets.filter(t=>t.published) : world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>
-          {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
-            {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
+        </div>
+      ) : null}
+      <WikiArticleLayout campaignId={campaign.id} uid={member.uid} gm={gm} target={{type:kind,id:a.id}}
+        base={base} edit={edit} shared={screenShareMode} archived={campaign.archived} revealed={fog === "revealed"}
+        key={JSON.stringify([a.id,screenShareMode,edit])}
+        sections={{
+          story: <>
+            <WorldNarrative createNpc={gm && !screenShareMode ? name=>quickCreate("npc",name) : undefined} key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={screenShareMode ? world.targets.filter(t=>t.published) : world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>
+            {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
+              {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
+          </>,
+          gallery: <EntityGallery images={a.gallery ?? []} editMode={edit} onChange={gallery=>change({gallery})} onSpotlightImage={gallerySpotlight}/>,
+          info: <WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>,
+          links: <>
+            <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
+            {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
+          </>,
+        }}>
           {gm && (
             screenShareMode ? (
               <section className="wiki-secrets-redacted flex flex-wrap items-center justify-between gap-3" aria-label="Segredos ocultos">
@@ -310,12 +323,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
               </section>
             )
           )}
-        </main>
-        <div className="min-w-0 space-y-4"><WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>
-          <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
-          {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
-        </div>
-      </div>
+      </WikiArticleLayout>
     </fieldset>;
   const home = !selected && wikiSkin === "studio";
   const category = kind === "npc" && params?.get("index") !== "1" ? null : kind;

@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { saveWikiLayout } from "@/lib/firebase/wiki";
 import {
-  defaultWikiLayout, validWikiLink, wikiDestinations, wikiSections, type WikiLayout, type WikiCard,
+  defaultArticleLayout, defaultShortcuts, maxWikiCards, type WikiTarget, defaultWikiLayout, validWikiLink, wikiDestinations, wikiSections, type WikiLayout, type WikiCard,
 } from "@/lib/wiki/homeLayout";
 
-export function WikiLayoutEditor({ campaignId, initial, close }: {
+export function WikiLayoutEditor({ campaignId, initial, close, target, preview, onPreview }: {
+  target?: WikiTarget; preview: boolean; onPreview: (layout: WikiLayout | null) => void;
   campaignId: string; initial: WikiLayout; close: () => void;
 }) {
   const [original] = useState(initial);
@@ -19,7 +20,7 @@ export function WikiLayoutEditor({ campaignId, initial, close }: {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const { blocks } = layout;
+  const { blocks, hidden = [], shortcuts = defaultShortcuts } = layout;
   const card = editing === null ? null : blocks[editing];
   const busy = uploading || saving;
   const invalid = blocks.some(b => typeof b !== "string" && (!b.title.trim() || !validWikiLink(b.link)));
@@ -35,7 +36,7 @@ export function WikiLayoutEditor({ campaignId, initial, close }: {
   async function save() {
     setSaving(true);
     try {
-      await saveWikiLayout(campaignId, layout, original);
+      await saveWikiLayout(campaignId, layout, original, target);
       close();
     } catch (err) {
       setError(formatFirebaseError(err));
@@ -43,11 +44,18 @@ export function WikiLayoutEditor({ campaignId, initial, close }: {
     }
   }
 
+  if (preview) return (
+    <button type="button" className="wiki-preview world-shortcut" onClick={() => onPreview(null)}>
+      <Eye size={16} /> Voltar à edição
+    </button>
+  );
+
   return (
-    <Modal open title="Editar layout" subtitle="Os cartões são visíveis para toda a campanha. Não inclua segredos."
+    <Modal open title="Editar layout" subtitle="Ocultar uma seção só muda a apresentação. Não inclua segredos nos cartões."
       onClose={() => { if (!busy) close(); }}
       footer={<>
         <button type="button" className="world-shortcut" disabled={busy} onClick={close}>Cancelar</button>
+        <button type="button" className="world-shortcut" disabled={busy || invalid} onClick={() => onPreview(layout)}>Prévia</button>
         <button type="button" className="btn-accent min-h-11 px-4" disabled={busy || invalid} onClick={save}>
           {saving ? "Salvando…" : "Salvar layout"}
         </button>
@@ -87,18 +95,50 @@ export function WikiLayoutEditor({ campaignId, initial, close }: {
           </>
         ) : (
           <>
-            <label>Posição dos destaques
+            <label>{target ? "Informações e referências" : "Posição dos destaques"}
               <select value={layout.position} onChange={e => setLayout({ ...layout, position: e.target.value as WikiLayout["position"] })}>
                 <option value="left">Esquerda</option><option value="right">Direita</option>
-                <option value="top">Acima da grade</option><option value="hidden">Ocultar</option>
+                <option value="top">{target ? "Na ordem dos blocos" : "Acima da grade"}</option>
+                {!target && <option value="hidden">Ocultar</option>}
               </select>
             </label>
+            {target && layout.position !== "top" && (
+              <p className="text-sm text-[var(--text-secondary)]">
+                Informações e referências ficam na lateral. Escolha “Na ordem dos blocos” para intercalar essas seções com os cartões.
+              </p>
+            )}
+            {!target && <>
+              <label>Colunas de verbetes
+                <select value={layout.columns ?? 3} onChange={e => setLayout({ ...layout, columns: Number(e.target.value) })}>
+                  {[1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+              <details>
+                <summary className="world-shortcut cursor-pointer">Atalhos do banner ({shortcuts.length})</summary>
+                <div className="grid grid-cols-2 gap-1 py-2">
+                  {(Object.keys(wikiDestinations) as typeof shortcuts).map(key =>
+                    <button type="button" className="world-shortcut" key={key} aria-pressed={shortcuts.includes(key)}
+                      onClick={() => setLayout({ ...layout, shortcuts: shortcuts.includes(key)
+                        ? shortcuts.filter(k => k !== key) : [...shortcuts, key] })}>
+                      {shortcuts.includes(key) ? <Eye size={15} /> : <EyeOff size={15} />}{wikiDestinations[key]}
+                    </button>)}
+                </div>
+              </details>
+            </>}
             <ol>
               {blocks.map((block, i) => {
                 const label = typeof block === "string" ? wikiSections[block] : block.title || "Sem título";
                 return (
                   <li key={i} className="flex items-center border-b border-[var(--border)] text-sm">
-                    {typeof block === "string" ? <span className="min-w-0 flex-1">{label}</span> : (
+                    {typeof block === "string" ? <>
+                      <span className="min-w-0 flex-1" style={{ opacity: hidden.includes(block) ? 0.6 : 1 }}>{label}</span>
+                      <button type="button" className="grid size-11 place-items-center"
+                        aria-label={`${hidden.includes(block) ? "Mostrar" : "Ocultar"} ${label}`}
+                        onClick={() => setLayout({ ...layout, hidden: hidden.includes(block)
+                          ? hidden.filter(k => k !== block) : [...hidden, block] })}>
+                        {hidden.includes(block) ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </> : (
                       <>
                         <button type="button" className="min-h-11 min-w-0 flex-1 truncate text-left underline" onClick={() => setEditing(i)}>{label}</button>
                         <button type="button" className="grid size-11 place-items-center" aria-label={`Excluir ${label}`}
@@ -114,14 +154,14 @@ export function WikiLayoutEditor({ campaignId, initial, close }: {
               })}
             </ol>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="world-shortcut" disabled={blocks.length >= 10} onClick={() => {
+              <button type="button" className="world-shortcut" disabled={blocks.length >= 4 + maxWikiCards} onClick={() => {
                 const next = [...blocks];
-                const i = next.indexOf("catalog");
+                const i = next.indexOf(target ? "info" : "catalog");
                 next.splice(i, 0, { title: "Novo cartão", text: "", width: 1, image: null, link: "" });
                 setLayout({ ...layout, blocks: next });
                 setEditing(i);
-              }}><Plus size={16} /> Adicionar cartão ({blocks.length - 4}/6)</button>
-              <button type="button" className="world-shortcut" onClick={() => setLayout(defaultWikiLayout)}>Restaurar padrão</button>
+              }}><Plus size={16} /> Adicionar cartão ({blocks.length - 4}/{maxWikiCards})</button>
+              <button type="button" className="world-shortcut" onClick={() => setLayout(target ? defaultArticleLayout : defaultWikiLayout)}>Restaurar padrão</button>
             </div>
             {invalid && <p role="alert">Revise os títulos e os links dos cartões.</p>}
           </>
