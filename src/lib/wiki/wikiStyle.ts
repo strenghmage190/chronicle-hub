@@ -1,9 +1,20 @@
+import { wikiSounds } from "./wikiSounds";
 export const frames = {
   theme: "Do sistema",
+  polaroid: "Polaroid",
+  document: "Documento",
+  medallion: "Medalhão",
+  frame: "Moldura dupla",
   circle: "Circular",
   square: "Retangular",
   ornate: "Ornamental",
   free: "Sem moldura",
+};
+export const fonts = {
+  theme: "Do sistema",
+  sans: "Inter",
+  display: "Dos títulos",
+  mono: "JetBrains Mono",
 };
 export const textures = {
   theme: "Do sistema",
@@ -55,6 +66,9 @@ export type WikiField = {
   value: string;
   type?: WikiFieldType;
   group?: string;
+  icon?: string;
+  groupIcon?: string;
+  width?: number;
   options?: string;
   max?: number;
   recipients?: string[];
@@ -73,7 +87,10 @@ export type WikiField = {
   };
 };
 type Sections = Partial<
-  Record<keyof typeof sectionNames, { icon?: string; color?: string }>
+  Record<
+    keyof typeof sectionNames,
+    { icon?: string; color?: string; when?: WikiField["when"] }
+  >
 >;
 export type WikiFieldPreset = {
   title: string;
@@ -92,8 +109,19 @@ export function wikiSections(value: unknown) {
       const entry = (value as Sections)[key];
       const icon = clip(entry?.icon, 12),
         tint = color(entry?.color);
-      if (icon || tint)
-        sections[key] = { ...(icon && { icon }), ...(tint && { color: tint }) };
+      const when =
+        entry?.when?.field && typeof entry.when.field === "string"
+          ? {
+              field: clip(entry.when.field, 60),
+              equals: clip(entry.when.equals, 200),
+            }
+          : undefined;
+      if (icon || tint || when)
+        sections[key] = {
+          ...(when && { when }),
+          ...(icon && { icon }),
+          ...(tint && { color: tint }),
+        };
     }
   }
   return sections;
@@ -136,6 +164,10 @@ export function normalizeWikiFields(input: unknown, privateMode = false) {
         label: clip(field.label, 60),
         value: clip(field.value, 2000),
       };
+      if (clip(field.icon, 12)) f.icon = clip(field.icon, 12);
+      if (clip(field.groupIcon, 12)) f.groupIcon = clip(field.groupIcon, 12);
+      if (typeof field.width === "number")
+        f.width = bounded(field.width, 1, 3, 1);
       if (field.type) f.type = field.type;
       if (typeof field.group === "string" && field.group)
         f.group = clip(field.group, 60);
@@ -235,7 +267,33 @@ export function wikiStyle(input: unknown) {
   const x = bounded(s.x, 0, 100, 50);
   const y = bounded(s.y, 0, 100, 50);
   const zoom = bounded(s.zoom, 100, 200, 100);
+  const palette = s.palette as { ink?: unknown; paper?: unknown } | undefined;
+  const ink = color(palette?.ink),
+    paper = color(palette?.paper);
+  const font =
+    typeof s.font === "string" && Object.hasOwn(fonts, s.font)
+      ? s.font
+      : "theme";
+  const templateId = clip(s.templateId, 64);
   return {
+    ...(Array.isArray(s.sounds) ? { sounds: wikiSounds(s.sounds) } : {}),
+    ...(ink && paper ? { palette: { ink, paper } } : {}),
+    ...(templateId && /^[a-zA-Z0-9_-]+$/.test(templateId)
+      ? {
+          templateId,
+          templateVersion: bounded(s.templateVersion, 1, 999999, 1),
+        }
+      : {}),
+    ...(font !== "theme" ? { font } : {}),
+    ...(typeof s.fontSize === "number"
+      ? { fontSize: bounded(s.fontSize, 14, 24, 16) }
+      : {}),
+    ...(typeof s.leading === "number"
+      ? { leading: bounded(s.leading, 120, 200, 160) }
+      : {}),
+    ...(typeof s.intensity === "number"
+      ? { intensity: bounded(s.intensity, 0, 100, 100) }
+      : {}),
     color:
       typeof s.color === "string" && /^#[a-f0-9]{6}$/i.test(s.color)
         ? s.color
@@ -349,4 +407,117 @@ export function wikiFieldError(fields: WikiField[]) {
       return "Confira os limites de " + f.label + ".";
   }
   return "";
+}
+
+export function sectionVisible(style: WikiStyle, key: keyof Sections) {
+  const when = style.sections?.[key]?.when;
+  return !when || fieldVisible({ label: key, value: "", when }, style.fields);
+}
+
+// Templates carry decoration by position only. Never copy names, data or conditions.
+export function appearanceOf(input: unknown) {
+  const {
+    color,
+    symbol,
+    frame,
+    texture,
+    compact,
+    hideEmpty,
+    order,
+    columns,
+    sections,
+    fields,
+    palette,
+    font,
+    fontSize,
+    leading,
+    intensity,
+  } = wikiStyle(input);
+  return {
+    color,
+    symbol,
+    frame,
+    texture,
+    compact,
+    hideEmpty,
+    order,
+    ...(columns && { columns }),
+    ...(palette && { palette }),
+    ...(font && { font }),
+    ...(fontSize && { fontSize }),
+    ...(leading && { leading }),
+    ...(intensity !== undefined && { intensity }),
+    sections: wikiSections(
+      Object.fromEntries(
+        Object.entries(sections ?? {}).map(([k, { icon, color }]) => [
+          k,
+          { icon, color },
+        ]),
+      ),
+    ),
+    slots: fields.map(({ width, icon, groupIcon }) => ({
+      ...(width && { width }),
+      ...(icon && { icon }),
+      ...(groupIcon && { groupIcon }),
+    })),
+  };
+}
+export type WikiAppearanceData = ReturnType<typeof appearanceOf>;
+export function readAppearance(input: unknown) {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    !("slots" in input) ||
+    !Array.isArray(input.slots) ||
+    input.slots.length > 30 ||
+    !("frame" in input) ||
+    typeof input.frame !== "string" ||
+    !Object.hasOwn(frames, input.frame)
+  )
+    throw Error("Arquivo de aparência inválido.");
+  return appearanceOf({
+    ...input,
+    fields: input.slots.map((slot) => ({
+      label: "",
+      value: "",
+      icon: slot?.icon,
+      width: slot?.width,
+      groupIcon: slot?.groupIcon,
+    })),
+  });
+}
+export function resetAppearance(value: WikiStyle) {
+  return wikiStyle({
+    sounds: value.sounds,
+    fields: value.fields.map(({ width, icon, groupIcon, ...field }) => field),
+  });
+}
+export function applyAppearance(
+  value: WikiStyle,
+  input: unknown,
+  template?: { id: string; version: number },
+) {
+  const { slots, sections, ...design } = readAppearance(input);
+  for (const key of Object.keys(value.sections ?? {}) as (keyof Sections)[]) {
+    const when = value.sections?.[key]?.when;
+    if (when) sections[key] = { ...sections[key], when };
+  }
+  const { x, y, zoom, portraitX, portraitY, portraitZoom } = value;
+  return wikiStyle({
+    ...design,
+    sounds: value.sounds,
+    sections,
+    x,
+    y,
+    zoom,
+    portraitX,
+    portraitY,
+    portraitZoom,
+    templateId: template?.id,
+    templateVersion: template?.version,
+    fields: resetAppearance(value).fields.map((field, i) => ({
+      ...field,
+      ...slots[i],
+    })),
+  });
 }
