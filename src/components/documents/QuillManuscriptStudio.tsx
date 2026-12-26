@@ -8,7 +8,9 @@ import {
   Building2,
   Feather,
   Heading2,
+  History,
   Italic,
+  ListChecks,
   MapPin,
   Maximize2,
   Minimize2,
@@ -20,6 +22,7 @@ import {
   Play,
   Plus,
   Quote,
+  RotateCcw,
   Save,
   Search,
   SeparatorHorizontal,
@@ -118,6 +121,7 @@ export function QuillManuscriptStudio({
   const [paperMode, setPaperMode] = useState<"dark" | "paper">("dark");
   const [chaptersCollapsed, setChaptersCollapsed] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<"home" | "drafts" | "planner">("home");
   const [focusMode, setFocusMode] = useState(false);
   const [chapterSearch, setChapterSearch] = useState("");
   const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
@@ -125,6 +129,13 @@ export function QuillManuscriptStudio({
   const [titleDraft, setTitleDraft] = useState(selectedDoc?.title ?? "Novo Manuscrito");
   const [bodyDraft, setBodyDraft] = useState(selectedDoc?.description ?? "");
   const [chapterNote, setChapterNote] = useState("");
+  const [draftSnapshots, setDraftSnapshots] = useState<Array<{ id: string; savedAt: string; body: string; words: number }>>([]);
+  const [plannerBeats, setPlannerBeats] = useState<Array<{ id: string; label: string; text: string; done: boolean }>>([
+    { id: "hook", label: "Gancho Inicial", text: "", done: false },
+    { id: "dev", label: "Desenvolvimento", text: "", done: false },
+    { id: "climax", label: "Clímax / Revelação", text: "", done: false },
+    { id: "cliff", label: "Gancho Final", text: "", done: false },
+  ]);
   const [saving, setSaving] = useState(false);
 
   // Live wiki entity subscriptions (respecting Fog of War via isStoryteller)
@@ -173,6 +184,67 @@ export function QuillManuscriptStudio({
     setChapterNote(value);
     try {
       window.localStorage.setItem(noteKey, value);
+    } catch {
+      // Storage is optional
+    }
+  };
+
+  const draftsKey = `chronicle-quill-drafts:${campaign.id}:${selectedDoc?.id || "draft"}`;
+  const plannerKey = `chronicle-quill-planner:${campaign.id}:${selectedDoc?.id || "draft"}`;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(draftsKey);
+      setDraftSnapshots(raw ? (JSON.parse(raw) as typeof draftSnapshots) : []);
+    } catch {
+      setDraftSnapshots([]);
+    }
+    try {
+      const rawPlanner = window.localStorage.getItem(plannerKey);
+      if (rawPlanner) {
+        setPlannerBeats(JSON.parse(rawPlanner) as typeof plannerBeats);
+      } else {
+        setPlannerBeats([
+          { id: "hook", label: "Gancho Inicial", text: "", done: false },
+          { id: "dev", label: "Desenvolvimento", text: "", done: false },
+          { id: "climax", label: "Clímax / Revelação", text: "", done: false },
+          { id: "cliff", label: "Gancho Final", text: "", done: false },
+        ]);
+      }
+    } catch {
+      // Storage is optional
+    }
+  }, [draftsKey, plannerKey]);
+
+  const handleSaveSnapshot = () => {
+    const words = bodyDraft.trim() ? bodyDraft.trim().split(/\s+/).length : 0;
+    const entry = {
+      id: `${Date.now().toString(36)}`,
+      savedAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      body: bodyDraft,
+      words,
+    };
+    const next = [entry, ...draftSnapshots].slice(0, 8);
+    setDraftSnapshots(next);
+    try {
+      window.localStorage.setItem(draftsKey, JSON.stringify(next));
+    } catch {
+      // Storage is optional
+    }
+    pushToast({ title: "Rascunho salvo localmente", variant: "success" });
+  };
+
+  const handleRestoreSnapshot = (snapBody: string) => {
+    setBodyDraft(snapBody);
+    setMode("write");
+    pushToast({ title: "Rascunho restaurado no editor", variant: "info" });
+  };
+
+  const handleUpdateBeat = (id: string, patch: Partial<{ text: string; done: boolean }>) => {
+    const next = plannerBeats.map((b) => (b.id === id ? { ...b, ...patch } : b));
+    setPlannerBeats(next);
+    try {
+      window.localStorage.setItem(plannerKey, JSON.stringify(next));
     } catch {
       // Storage is optional
     }
@@ -763,6 +835,129 @@ export function QuillManuscriptStudio({
         </div>
 
         <div className={cn("space-y-3", inspectorCollapsed && "lg:hidden")}>
+          <div
+            role="tablist"
+            aria-label="Abas do inspetor"
+            className="grid grid-cols-3 gap-1 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] p-1"
+          >
+            {(
+              [
+                { id: "home", label: "Início", icon: BookOpen },
+                { id: "drafts", label: "Rascunhos", icon: History },
+                { id: "planner", label: "Planejador", icon: ListChecks },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const selected = inspectorTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setInspectorTab(tab.id)}
+                  className={cn(
+                    "inline-flex min-h-9 items-center justify-center gap-1 rounded-[var(--vvd-radius-sm)] px-1.5 text-[11px] font-semibold transition-colors",
+                    selected
+                      ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  <Icon className="h-3 w-3 shrink-0" aria-hidden />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {inspectorTab === "drafts" ? (
+            <section className="vvd-quill-inspector-card space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[var(--text-primary)]">Rascunhos locais</p>
+                <button
+                  type="button"
+                  onClick={handleSaveSnapshot}
+                  className="btn-accent inline-flex min-h-8 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2 text-[11px] font-semibold"
+                >
+                  <Plus className="h-3 w-3" aria-hidden />
+                  Snapshot
+                </button>
+              </div>
+              {draftSnapshots.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">
+                  Salve snapshots locais para comparar versões antes de gravar no manuscrito.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {draftSnapshots.map((snap) => (
+                    <li
+                      key={snap.id}
+                      className="rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] p-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                          {snap.savedAt} · {snap.words} pal.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleRestoreSnapshot(snap.body)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--vvd-accent)] hover:underline"
+                        >
+                          <RotateCcw className="h-3 w-3" aria-hidden />
+                          Restaurar
+                        </button>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-[11px] text-[var(--text-muted)]">
+                        {snap.body.slice(0, 120) || "(vazio)"}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
+
+          {inspectorTab === "planner" ? (
+            <section className="vvd-quill-inspector-card space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[var(--text-primary)]">Estrutura da Cena</p>
+                <Link
+                  href={`/c/${campaign.id}/board`}
+                  className="text-[11px] font-semibold text-[var(--vvd-accent)] hover:underline"
+                >
+                  Moodboard
+                </Link>
+              </div>
+              <div className="space-y-2">
+                {plannerBeats.map((beat) => (
+                  <div
+                    key={beat.id}
+                    className="rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] p-2"
+                  >
+                    <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)]">
+                      <input
+                        type="checkbox"
+                        checked={beat.done}
+                        onChange={(e) => handleUpdateBeat(beat.id, { done: e.target.checked })}
+                        className="accent-[var(--vvd-accent)]"
+                      />
+                      <span className={cn(beat.done && "line-through opacity-60")}>{beat.label}</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={beat.text}
+                      onChange={(e) => handleUpdateBeat(beat.id, { text: e.target.value })}
+                      placeholder="Resumo rápido..."
+                      className="input-dark mt-1.5 w-full rounded-[var(--vvd-radius-sm)] px-2 py-1 text-[11px]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {inspectorTab === "home" ? (
+            <>
           {/* Live "Neste capítulo" Mentions */}
           <section className="vvd-quill-inspector-card space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -868,6 +1063,8 @@ export function QuillManuscriptStudio({
               />
             </div>
           </details>
+            </>
+          ) : null}
         </div>
       </aside>
     </section>
