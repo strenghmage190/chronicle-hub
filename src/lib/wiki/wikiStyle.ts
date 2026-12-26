@@ -89,7 +89,12 @@ export type WikiField = {
 type Sections = Partial<
   Record<
     keyof typeof sectionNames,
-    { icon?: string; color?: string; when?: WikiField["when"] }
+    {
+      icon?: string;
+      color?: string;
+      spacing?: number;
+      when?: WikiField["when"];
+    }
   >
 >;
 export type WikiFieldPreset = {
@@ -116,9 +121,14 @@ export function wikiSections(value: unknown) {
               equals: clip(entry.when.equals, 200),
             }
           : undefined;
-      if (icon || tint || when)
+      const spacing =
+        typeof entry?.spacing === "number"
+          ? bounded(entry.spacing, 0, 64, 20)
+          : undefined;
+      if (icon || tint || when || spacing !== undefined)
         sections[key] = {
           ...(when && { when }),
+          ...(spacing !== undefined && { spacing }),
           ...(icon && { icon }),
           ...(tint && { color: tint }),
         };
@@ -257,7 +267,58 @@ export function formatWikiField(f: WikiField) {
   return f.value;
 }
 
-export function wikiStyle(input: unknown) {
+export const finishChoices = {
+  header: {
+    npc: "Retrato de NPC",
+    location: "Panorama de local",
+    faction: "Brasão de facção",
+  },
+  headerTexture: textures,
+  separator: {
+    solid: "Linha",
+    double: "Duplo",
+    dashed: "Tracejado",
+    none: "Nenhum",
+  },
+  border: { solid: "Simples", double: "Dupla", none: "Nenhuma" },
+  shadow: { offset: "Chapada", soft: "Suave", none: "Nenhuma" },
+  table: { grid: "Grade", striped: "Linhas alternadas" },
+  quote: { center: "Centralizada", margin: "Na margem" },
+  document: { letter: "Carta", dossier: "Dossiê" },
+};
+type Finish = Partial<
+  Record<
+    keyof typeof finishChoices | "title" | "subtitle" | "highlight",
+    string
+  >
+> & {
+  opacity?: number;
+  contrast?: boolean;
+};
+function wikiFinish(input: unknown) {
+  const finish: Finish = {};
+  if (input && typeof input === "object") {
+    const raw = input as Finish;
+    for (const key of Object.keys(
+      finishChoices,
+    ) as (keyof typeof finishChoices)[]) {
+      const option = raw[key];
+      if (
+        typeof option === "string" &&
+        Object.hasOwn(finishChoices[key], option)
+      )
+        finish[key] = option;
+    }
+    for (const key of ["title", "subtitle", "highlight"] as const)
+      if (color(raw[key])) finish[key] = raw[key];
+    if (typeof raw.opacity === "number")
+      finish.opacity = bounded(raw.opacity, 0, 100, 100);
+    if (typeof raw.contrast === "boolean") finish.contrast = raw.contrast;
+  }
+  return Object.keys(finish).length ? finish : undefined;
+}
+
+function wikiBaseStyle(input: unknown) {
   const s = (input && typeof input === "object" ? input : {}) as Record<
     string,
     unknown
@@ -275,7 +336,9 @@ export function wikiStyle(input: unknown) {
       ? s.font
       : "theme";
   const templateId = clip(s.templateId, 64);
+  const finish = wikiFinish(s.finish);
   return {
+    ...(finish && { finish }),
     ...(Array.isArray(s.sounds) ? { sounds: wikiSounds(s.sounds) } : {}),
     ...(ink && paper ? { palette: { ink, paper } } : {}),
     ...(templateId && /^[a-zA-Z0-9_-]+$/.test(templateId)
@@ -331,6 +394,28 @@ export function wikiStyle(input: unknown) {
       : {}),
     fields,
   };
+}
+export function wikiStyle(input: unknown) {
+  const layouts: { title: string; design: WikiAppearanceData }[] = [];
+  if (
+    input &&
+    typeof input === "object" &&
+    "layouts" in input &&
+    Array.isArray(input.layouts)
+  ) {
+    for (const item of input.layouts) {
+      const title = clip(item?.title, 48).trim();
+      if (!title) continue;
+      try {
+        layouts.push({ title, design: readAppearance(item.design) });
+      } catch {
+        // A damaged snapshot must not prevent reading the current article.
+        continue;
+      }
+      if (layouts.length === 4) break;
+    }
+  }
+  return { ...wikiBaseStyle(input), ...(layouts.length && { layouts }) };
 }
 export type WikiStyle = ReturnType<typeof wikiStyle>;
 
@@ -432,8 +517,10 @@ export function appearanceOf(input: unknown) {
     fontSize,
     leading,
     intensity,
-  } = wikiStyle(input);
+    finish,
+  } = wikiBaseStyle(input);
   return {
+    ...(finish && { finish }),
     color,
     symbol,
     frame,
@@ -449,9 +536,9 @@ export function appearanceOf(input: unknown) {
     ...(intensity !== undefined && { intensity }),
     sections: wikiSections(
       Object.fromEntries(
-        Object.entries(sections ?? {}).map(([k, { icon, color }]) => [
+        Object.entries(sections ?? {}).map(([k, { icon, color, spacing }]) => [
           k,
-          { icon, color },
+          { icon, color, spacing },
         ]),
       ),
     ),
@@ -488,6 +575,7 @@ export function readAppearance(input: unknown) {
 }
 export function resetAppearance(value: WikiStyle) {
   return wikiStyle({
+    layouts: value.layouts,
     sounds: value.sounds,
     fields: value.fields.map(({ width, icon, groupIcon, ...field }) => field),
   });
@@ -505,6 +593,7 @@ export function applyAppearance(
   const { x, y, zoom, portraitX, portraitY, portraitZoom } = value;
   return wikiStyle({
     ...design,
+    layouts: value.layouts,
     sounds: value.sounds,
     sections,
     x,
@@ -520,4 +609,42 @@ export function applyAppearance(
       ...slots[i],
     })),
   });
+}
+
+export function copyAppearance(
+  target: WikiStyle,
+  source: WikiAppearanceData,
+  keys: (keyof WikiAppearanceData)[],
+) {
+  const selected = Object.fromEntries(keys.map((key) => [key, source[key]]));
+  return applyAppearance(
+    target,
+    { ...appearanceOf(target), ...selected },
+    target.templateId
+      ? { id: target.templateId, version: target.templateVersion ?? 1 }
+      : undefined,
+  );
+}
+
+// WCAG relative luminance for normalized six-digit sRGB colors.
+export function readableWikiInk(ink: string, paper: string) {
+  function luminance(hex: string) {
+    return (
+      [0.2126, 0.7152, 0.0722].reduce((sum, weight, index) => {
+        const channel =
+          parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
+        return (
+          sum +
+          weight *
+            (channel <= 0.04045
+              ? channel / 12.92
+              : ((channel + 0.055) / 1.055) ** 2.4)
+        );
+      }, 0) + 0.05
+    );
+  }
+  const a = luminance(ink),
+    b = luminance(paper);
+  if (Math.max(a, b) / Math.min(a, b) >= 4.5) return ink;
+  return b / 0.05 >= 1.05 / b ? "#000000" : "#ffffff";
 }

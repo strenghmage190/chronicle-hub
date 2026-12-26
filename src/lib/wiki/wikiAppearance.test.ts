@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import {
   wikiStyle,
+  copyAppearance,
+  readableWikiInk,
   sectionVisible,
   appearanceOf,
   applyAppearance,
@@ -73,4 +75,65 @@ it("transporta só a apresentação e mantém recortes, condições e conteúdo 
     wikiStyle({ fields: target.fields }),
   );
   expect(target.fields[0]).not.toHaveProperty("icon");
+});
+
+it("limita acabamento e espaçamento e descarta CSS arbitrário", () => {
+  const result = wikiStyle({
+    finish: {
+      header: "npc",
+      border: "url(x)",
+      title: "#abcdef",
+      subtitle: "red",
+      opacity: 0,
+      contrast: false,
+    },
+    sections: { appearance: { spacing: 0 }, publicBio: { spacing: 200 } },
+  });
+  expect(result.finish).toEqual({
+    header: "npc",
+    title: "#abcdef",
+    opacity: 0,
+    contrast: false,
+  });
+  expect(appearanceOf(result).sections).toEqual({
+    appearance: { spacing: 0 },
+    publicBio: { spacing: 64 },
+  });
+});
+it("isola layouts de campos, condições e outros layouts", () => {
+  const design = {
+    ...appearanceOf(style),
+    layouts: [{}],
+    fields: style.fields,
+    sections: style.sections,
+  };
+  const saved = wikiStyle({
+    ...style,
+    layouts: [null, ...Array(8).fill({ title: "Mapa", design })],
+  });
+  expect(saved.layouts).toHaveLength(4);
+  expect(JSON.stringify(saved.layouts)).not.toMatch(
+    /Estado|layouts|when|fields/,
+  );
+  expect(applyAppearance(saved, appearanceOf(style)).layouts).toEqual(
+    saved.layouts,
+  );
+  expect(appearanceOf(saved)).not.toHaveProperty("layouts");
+});
+it("copia só as propriedades marcadas sem perder condições ou zeros", () => {
+  const source = appearanceOf({
+    frame: "circle",
+    sections: { appearance: { spacing: 0 } },
+  });
+  const result = copyAppearance(style, source, ["sections"]);
+  expect(result).toEqual({
+    ...style,
+    sections: { appearance: { spacing: 0, when: condition } },
+  });
+});
+it("corrige o contraste baixo e mantém tintas já legíveis", () => {
+  expect(readableWikiInk("#dddddd", "#ffffff")).toBe("#000000");
+  expect(readableWikiInk("#777777", "#777777")).toBe("#000000");
+  expect(readableWikiInk("#222222", "#111111")).toBe("#ffffff");
+  expect(readableWikiInk("#eeeeee", "#111111")).toBe("#eeeeee");
 });
