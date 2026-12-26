@@ -1,5 +1,10 @@
 import { useOptionalCampaign } from "@/components/providers/CampaignProvider";
-import { useRef, useState } from "react";
+import { WorldContext } from "./worldData";
+import {
+  WikiAppearanceFinish,
+  WikiAppearanceLayouts,
+} from "./WikiAppearanceFinish";
+import { useRef, useState, useContext } from "react";
 import { WikiAppearanceModels } from "./WikiAppearanceModels";
 import { WorldNarrative } from "./WorldNarrative";
 import { WikiFields } from "./WikiFields";
@@ -32,6 +37,11 @@ export function WikiAppearance({
   change: (s: WikiStyle) => void;
 }) {
   const context = useOptionalCampaign();
+  const world = useContext(WorldContext);
+  const [before, setBefore] = useState(false);
+  const saved = world?.articles[kind].find((item) => item.id === a.id);
+  const previewArticle = before && saved ? saved : a;
+  const previewStyle = before && saved ? wikiStyle(saved.wikiStyle) : value;
   const [width, setWidth] = useState(375);
   const drag = useRef<number | null>(null);
   const sources = value.fields.filter(
@@ -80,7 +90,7 @@ export function WikiAppearance({
             </label>
             {(["frame", "texture"] as const).map((key) => (
               <label key={key}>
-                {key === "frame" ? "Moldura" : "Textura"}
+                {key === "frame" ? "Moldura" : "Textura do conteúdo"}
                 <select
                   className="input-dark"
                   value={value[key]}
@@ -176,11 +186,35 @@ export function WikiAppearance({
             <button
               type="button"
               className="world-shortcut"
-              onClick={() => update({ palette: undefined })}
+              onClick={() =>
+                update({
+                  palette: undefined,
+                  finish: {
+                    ...value.finish,
+                    contrast: undefined,
+                    title: undefined,
+                    subtitle: undefined,
+                    highlight: undefined,
+                  },
+                })
+              }
             >
               Usar cores do sistema
             </button>
           )}
+          <WikiAppearanceFinish value={value} update={update} />
+          <WikiAppearanceLayouts
+            key={JSON.stringify([
+              context?.campaign.id,
+              context?.member.uid,
+              kind,
+              a.id,
+            ])}
+            value={value}
+            change={change}
+            id={a.id}
+            kind={kind}
+          />
           {context?.isStoryteller && (
             <WikiAppearanceModels
               key={JSON.stringify([
@@ -206,6 +240,7 @@ export function WikiAppearance({
             const section = value.sections?.[k];
             const decorate = (patch: {
               icon?: string;
+              spacing?: number;
               color?: string;
               when?: WikiField["when"];
             }) =>
@@ -275,6 +310,25 @@ export function WikiAppearance({
                     {d < 0 ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
                   </button>
                 ))}
+                <label className="flex items-center gap-2 w-full text-sm">
+                  Espaço após {sectionNames[k]} (px)
+                  <input
+                    className="input-dark min-h-11 max-w-24"
+                    type="number"
+                    min={0}
+                    max={64}
+                    placeholder="Padrão"
+                    value={section?.spacing ?? ""}
+                    onChange={(e) =>
+                      decorate({
+                        spacing:
+                          e.target.value === ""
+                            ? undefined
+                            : Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
                 {(sources.length > 0 || section?.when) && (
                   <details className="w-full">
                     <summary className="cursor-pointer min-h-11 py-2 text-sm">
@@ -364,6 +418,18 @@ export function WikiAppearance({
       <div>
         <h3 className="studio-heading">Prévia da leitura</h3>
         <div className="flex flex-wrap gap-2 mb-3">
+          {saved &&
+            ["Antes", "Depois"].map((label, i) => (
+              <button
+                type="button"
+                key={label}
+                aria-pressed={before === (i === 0)}
+                className="world-choice min-h-11"
+                onClick={() => setBefore(i === 0)}
+              >
+                {label}
+              </button>
+            ))}
           {["Celular", "Tablet", "Desktop"].map((name, index) => {
             const size = [375, 768, 1280][index];
             return (
@@ -386,24 +452,35 @@ export function WikiAppearance({
           tabIndex={0}
         >
           <div className="space-y-4 mx-auto p-3" style={{ width }} inert>
-            <WikiFraming article={a} value={value} change={change} preview />
-            <WikiFields article={a} kind={kind} value={value} preview />
+            <WikiFraming
+              kind={kind}
+              article={previewArticle}
+              value={previewStyle}
+              change={change}
+              preview
+            />
+            <WikiFields
+              article={previewArticle}
+              kind={kind}
+              value={previewStyle}
+              preview
+            />
             <WorldNarrative
               preview
-              article={{ ...a, wikiStyle: value }}
+              article={{ ...previewArticle, wikiStyle: previewStyle }}
               kind={kind}
               edit={false}
               gm={false}
               change={() => {}}
               targets={[]}
               system={context?.campaign.system ?? "generic"}
-              sectionOrder={value.order}
-              hideEmpty={value.hideEmpty}
+              sectionOrder={previewStyle.order}
+              hideEmpty={previewStyle.hideEmpty}
             />
           </div>
         </div>
       </div>
-      <WikiFraming article={a} value={value} change={change} />
+      <WikiFraming kind={kind} article={a} value={value} change={change} />
     </div>
   );
 }

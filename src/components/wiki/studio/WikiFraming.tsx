@@ -1,20 +1,28 @@
 import { useState, type PointerEvent } from "react";
 import { wikiStyle, type WikiStyle } from "@/lib/wiki/wikiStyle";
-import type { Article } from "./worldData";
+import { npcPortrait } from "./wikiMedia";
+import type { Article, Kind } from "./worldData";
 import { EntityCoverHeader } from "./EntityCoverHeader";
 
 export function WikiFraming({
   article,
+  kind,
   value,
   change,
   preview = false,
 }: {
   article: Article;
+  kind: Kind;
   preview?: boolean;
   value: WikiStyle;
   change: (s: WikiStyle) => void;
 }) {
-  const avatar = article.avatarUrl ?? article.imageUrl ?? article.crestUrl;
+  const avatar =
+    kind === "npc"
+      ? (npcPortrait(article)?.url ?? article.avatarUrl)
+      : kind === "location"
+        ? article.imageUrl
+        : article.crestUrl;
   const [portrait, setPortrait] = useState(!article.coverUrl);
   const [before, setBefore] = useState(false);
   const isPortrait = avatar && (!article.coverUrl || portrait);
@@ -39,6 +47,12 @@ export function WikiFraming({
     <div className="min-w-0 space-y-2">
       {(preview || image) && (
         <EntityCoverHeader
+          kind={kind}
+          compact={kind === "npc"}
+          subtitle={
+            kind === "npc" ? article.quote : (article.motto ?? article.district)
+          }
+          dead={article.status === "dead"}
           avatarFallback={article.name}
           design={before ? { ...value, [x]: 50, [y]: 50, [zoom]: 100 } : value}
           title={article.name}

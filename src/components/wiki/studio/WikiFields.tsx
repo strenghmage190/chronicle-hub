@@ -114,6 +114,29 @@ export function WikiFields({
     context?.campaign.system,
     kind,
   ]);
+  const favoriteScope =
+    context && article && !preview && !change && !privateMode
+      ? JSON.stringify(["wiki-field-favorites", scope, article.id])
+      : "";
+  const [preferred, setPreferred] = useState({
+    scope: "",
+    keys: [] as string[],
+  });
+  useEffect(() => {
+    if (!favoriteScope) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem(favoriteScope) ?? "[]");
+      setPreferred({
+        scope: favoriteScope,
+        keys: Array.isArray(raw)
+          ? raw.filter((k) => typeof k === "string").slice(0, 30)
+          : [],
+      });
+    } catch {
+      setPreferred({ scope: favoriteScope, keys: [] });
+    }
+  }, [favoriteScope]);
+  const favorites = preferred.scope === favoriteScope ? preferred.keys : [];
   const [category, setCategory] = useState("");
   const [preference, setPreference] = useState({ scope: "", columns: "" });
   useEffect(() => {
@@ -164,9 +187,20 @@ export function WikiFields({
         f.value ||
         (f.type === "checklist" && fieldOptions(f).length),
     );
+    const keyOf = (f: WikiField) => JSON.stringify([f.group, f.label, f.type]);
+    const starred = (f: WikiField) => favorites.includes(keyOf(f));
+    const groups = fieldGroups(visible);
+    if (favorites.length) {
+      // Reorder whole groups so favorites never split a collapsible section.
+      groups.sort(
+        (a, b) => Number(b.items.some(starred)) - Number(a.items.some(starred)),
+      );
+      for (const group of groups)
+        group.items.sort((a, b) => Number(starred(b)) - Number(starred(a)));
+    }
     return (
       <>
-        {visible.length > 1 && context && !preview && !privateMode && (
+        {visible.length > 0 && context && !preview && !privateMode && (
           <details className="text-sm">
             <summary className="min-h-11 cursor-pointer py-2">
               Minha leitura
@@ -190,16 +224,59 @@ export function WikiFields({
                 {columnOptions}
               </select>
             </label>
+            {favoriteScope && (
+              <fieldset>
+                <legend>Campos favoritos neste dispositivo</legend>
+                {[...new Map(visible.map((f) => [keyOf(f), f])).entries()].map(
+                  ([key, f]) => (
+                    <label
+                      key={key}
+                      className="flex items-center gap-2 min-h-11 [overflow-wrap:anywhere]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={starred(f)}
+                        onChange={(e) => {
+                          const keys = e.target.checked
+                            ? [key, ...favorites].slice(0, 30)
+                            : favorites.filter((k) => k !== key);
+                          setPreferred({ scope: favoriteScope, keys });
+                          try {
+                            localStorage.setItem(
+                              favoriteScope,
+                              JSON.stringify(keys),
+                            );
+                          } catch {
+                            /* Somente nesta leitura. */
+                          }
+                        }}
+                      />
+                      {f.group && f.group + " · "}
+                      {f.label}
+                    </label>
+                  ),
+                )}
+              </fieldset>
+            )}
           </details>
         )}
-        {fieldGroups(visible).map(({ name, items }, i) => {
+        {groups.map(({ name, items }, i) => {
           const count = columns ?? (items.some((f) => f.width) ? 3 : undefined);
           const list = (
-            <div key={i} className="wiki-field-grid">
+            <div
+              key={JSON.stringify([article?.id, i])}
+              className="wiki-field-grid"
+            >
               <dl className="wiki-attributes" data-count={count}>
                 {items.map((field, j) => (
-                  <div key={j} data-width={field.width}>
+                  <div
+                    key={JSON.stringify([keyOf(field), j])}
+                    data-width={field.width}
+                  >
                     <dt>
+                      {starred(field) && (
+                        <span aria-label="Favorito pessoal">♥ </span>
+                      )}
                       {field.pinned && <span aria-label="Fixado">★ </span>}
                       {field.icon && <span aria-hidden>{field.icon} </span>}
                       {field.label}
@@ -218,7 +295,7 @@ export function WikiFields({
             </div>
           );
           return name ? (
-            <details key={i} open>
+            <details key={JSON.stringify([article?.id, name, i])} open>
               <summary className="min-h-11 cursor-pointer font-display [overflow-wrap:anywhere]">
                 {items.find((f) => f.groupIcon)?.groupIcon} {name} ·{" "}
                 {items.length}
