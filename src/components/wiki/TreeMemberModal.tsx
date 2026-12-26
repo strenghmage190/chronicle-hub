@@ -1,7 +1,9 @@
 "use client";
 
-import { Lock, Search, UserPlus, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, Lock, Search, UserPlus, Users } from "lucide-react";
+import { useId, useMemo, useState, useRef } from "react";
+import { wikiSearchKey } from "@/lib/wiki/mentions";
+import { formatFirebaseError } from "@/lib/firebase/auth";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import {VampModal} from "../character/wizard/V5Poster";
 import { Modal } from "@/components/ui/Modal";
@@ -42,10 +44,14 @@ interface TreeMemberModalProps {
   onSave: (payload: TreeMemberSavePayload) => Promise<void> | void;
 }
 
-export function TreeMemberModal({
+export function TreeMemberModal(props: TreeMemberModalProps) {
+  if (!props.open) return null;
+  return <MemberForm key={props.initialMember?.id} {...props} />;
+}
+
+function MemberForm({
   night=false,
   etmos = false,
-  open,
   onClose,
   title,
   mode,
@@ -59,60 +65,32 @@ export function TreeMemberModal({
   factions,
   onSave,
 }: TreeMemberModalProps) {
+  const formId = useId();
+  const pending = useRef(false);
+  const results = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"link" | "custom">(
-    initialMember && initialMember.linkedType !== "custom" ? "link" : "custom"
+    initialMember?.linkedType === "custom" ? "custom" : "link"
   );
   const [search, setSearch] = useState("");
-  const [linkedType, setLinkedType] = useState<FamilyTreeMemberLinkType>("custom");
-  const [linkedId, setLinkedId] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [roleLabel, setRoleLabel] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [status, setStatus] = useState<FamilyTreeMemberStatus>("alive");
-  const [generation, setGeneration] = useState<string>("");
-  const [relationTag, setRelationTag] = useState("");
-  const [notes, setNotes] = useState("");
-  const [isSecret, setIsSecret] = useState(false);
+  const [linkedType, setLinkedType] = useState<FamilyTreeMemberLinkType>(initialMember?.linkedType ?? "custom");
+  const [linkedId, setLinkedId] = useState<string | null>(initialMember?.linkedId ?? null);
+  const [name, setName] = useState(initialMember?.name ?? "");
+  const [roleLabel, setRoleLabel] = useState(initialMember?.roleLabel ?? "");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialMember?.avatarUrl ?? null);
+  const [status, setStatus] = useState<FamilyTreeMemberStatus>(initialMember?.status ?? "alive");
+  const [generation, setGeneration] = useState(String(initialMember?.generation ?? ""));
+  const [relationTag, setRelationTag] = useState(initialMember?.relationTag ?? "");
+  const [notes, setNotes] = useState(initialMember?.notes ?? "");
+  const [isSecret, setIsSecret] = useState(initialSecret);
   const [unionStatus, setUnionStatus] = useState<FamilyTreeUnionStatus>("married");
-  const [selectedUnionId, setSelectedUnionId] = useState<string | null>(null);
+  const [selectedUnionId, setSelectedUnionId] = useState<string | null>(anchorUnions[0]?.union.id ?? null);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    if (initialMember) {
-      setTab(initialMember.linkedType === "custom" ? "custom" : "link");
-      setLinkedType(initialMember.linkedType);
-      setLinkedId(initialMember.linkedId);
-      setName(initialMember.name);
-      setRoleLabel(initialMember.roleLabel);
-      setAvatarUrl(initialMember.avatarUrl);
-      setStatus(initialMember.status);
-      setGeneration(
-        typeof initialMember.generation === "number" ? String(initialMember.generation) : ""
-      );
-      setRelationTag(initialMember.relationTag ?? "");
-      setNotes(initialMember.notes);
-      setIsSecret(initialSecret);
-    } else {
-      setTab("link");
-      setLinkedType("custom");
-      setLinkedId(null);
-      setName("");
-      setRoleLabel("");
-      setAvatarUrl(null);
-      setStatus("alive");
-      setGeneration("");
-      setRelationTag("");
-      setNotes("");
-      setIsSecret(initialSecret);
-      setUnionStatus("married");
-      setSelectedUnionId(anchorUnions[0]?.union.id ?? null);
-    }
-    setSearch("");
-  }, [open, initialMember, initialSecret, anchorUnions]);
+  const [error, setError] = useState("");
+  const close = () => { if (!pending.current) onClose(); };
+  const missingUnion = selectedUnionId && !anchorUnions.some(({union})=>union.id === selectedUnionId);
 
   const campaignEntities = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = wikiSearchKey(search.trim());
     const list: Array<{
       type: FamilyTreeMemberLinkType;
       id: string;
@@ -156,7 +134,7 @@ export function TreeMemberModal({
     if (!q) return list;
     return list.filter(
       (item) =>
-        item.name.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q)
+        wikiSearchKey(item.name + " " + item.subtitle).includes(q)
     );
   }, [characters, npcs, factions, mode, search]);
 
@@ -172,14 +150,16 @@ export function TreeMemberModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
-    if (!cleanName) return;
+    if (!cleanName || pending.current || missingUnion) return;
+    pending.current = true;
     setSaving(true);
+    setError("");
     try {
       const parsedGen = generation.trim() ? Number(generation.trim()) : null;
       await onSave({
         member: {
-          linkedType,
-          linkedId,
+          linkedType: tab === "custom" ? "custom" : linkedType,
+          linkedId: tab === "custom" ? null : linkedId,
           name: cleanName,
           roleLabel: roleLabel.trim(),
           avatarUrl,
@@ -194,20 +174,24 @@ export function TreeMemberModal({
         selectedUnionId,
       });
       onClose();
+    } catch (cause) {
+      setError(formatFirebaseError(cause));
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   };
 
-  const form=(
-      <form onSubmit={handleSubmit} className="space-y-4">
+  const form = (
+      <form id={formId} onSubmit={handleSubmit} aria-busy={saving}>
+        <fieldset disabled={saving} className="min-w-0 space-y-4 font-sans">
         {/* Tabs */}
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
+        <div className="grid grid-cols-2 gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-1">
           <button
             type="button"
             aria-pressed={tab === "link"}
             onClick={() => setTab("link")}
-            className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] text-xs font-semibold transition ${
               tab === "link"
                 ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -219,14 +203,8 @@ export function TreeMemberModal({
           <button
             type="button"
             aria-pressed={tab === "custom"}
-            onClick={() => {
-              setTab("custom");
-              if (!initialMember) {
-                setLinkedType("custom");
-                setLinkedId(null);
-              }
-            }}
-            className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition ${
+            onClick={() => setTab("custom")}
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] text-xs font-semibold transition ${
               tab === "custom"
                 ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -240,20 +218,36 @@ export function TreeMemberModal({
         {/* Link from campaign picker */}
         {tab === "link" && (
           <div className="space-y-2">
-            <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2">
+            <div className="flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 focus-within:border-[var(--accent)]">
               <Search className="h-4 w-4 text-[var(--text-muted)]" />
               <input
-                type="text"
+                type="search"
+                aria-label="Buscar vínculo na campanha"
+                onKeyDown={(e) => {
+                  if (e.key!=="ArrowDown" && e.key!=="Enter") return;
+                  e.preventDefault();
+                  const first = results.current?.querySelector("button");
+                  if (e.key==="Enter") first?.click();
+                  else first?.focus();
+                }}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar ficha ou NPC..."
-                className="w-full bg-transparent text-sm text-[var(--text-primary)] outline-none"
+                placeholder={mode === "hierarchy" ? "Buscar ficha, NPC ou facção…" : "Buscar ficha ou NPC…"}
+                className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none"
               />
             </div>
-            <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/60 p-1.5">
+            <div ref={results} role="group" aria-label="Resultados da busca"
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+                e.preventDefault();
+                const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
+                const index = buttons.indexOf(e.target as HTMLButtonElement);
+                buttons[(buttons.length + index + (e.key === "ArrowDown" ? 1 : -1)) % buttons.length]?.focus();
+              }}
+              className="chronicle-scroll max-h-44 space-y-1 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/60 p-1.5">
               {campaignEntities.length === 0 ? (
                 <p className="p-3 text-center text-xs text-[var(--text-muted)]">
-                  Nenhum personagem ou NPC encontrado. Use &ldquo;Pessoa Rápida&rdquo;.
+                  Nenhum vínculo encontrado. Use &ldquo;Pessoa Rápida&rdquo;.
                 </p>
               ) : (
                 campaignEntities.map((item) => {
@@ -262,8 +256,9 @@ export function TreeMemberModal({
                     <button
                       key={`${item.type}-${item.id}`}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => handlePickEntity(item)}
-                      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
+                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-2 text-left transition ${
                         selected
                           ? "border border-[var(--accent)] bg-[var(--accent)]/15"
                           : "hover:bg-[var(--bg-raised)]"
@@ -272,7 +267,7 @@ export function TreeMemberModal({
                       {item.avatarUrl ? (
                         <img
                           src={item.avatarUrl}
-                          alt={item.name}
+                          alt="" loading="lazy"
                           className="h-8 w-8 rounded-full object-cover"
                         />
                       ) : (
@@ -284,16 +279,21 @@ export function TreeMemberModal({
                         <p className="truncate text-sm font-medium text-[var(--text-primary)]">
                           {item.name}
                         </p>
-                        <p className="truncate text-[11px] text-[var(--text-muted)]">
+                        <p className="truncate text-xs text-[var(--text-muted)]">
                           {item.subtitle}
                         </p>
                       </div>
+                      {selected && <Check size={18} aria-hidden="true" />}
                     </button>
                   );
                 })
               )}
             </div>
           </div>
+        )}
+
+        {tab === "custom" && linkedId && (
+          <p className="text-sm" role="status">Ao salvar como pessoa rápida, este membro ficará sem vínculo com a campanha.</p>
         )}
 
         {/* Fields */}
@@ -307,7 +307,7 @@ export function TreeMemberModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={etmos ? "Ex: Rosa da Mata" : "Ex: Augusto Moretti"}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             />
           </label>
           <label className="block space-y-1">
@@ -320,7 +320,7 @@ export function TreeMemberModal({
               value={roleLabel}
               onChange={(e) => setRoleLabel(e.target.value)}
               placeholder={etmos ? "Ex: Guardiã do Santuário" : "Ex: Patriarca, 1920–1988"}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             />
           </label>
         </div>
@@ -331,7 +331,7 @@ export function TreeMemberModal({
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as FamilyTreeMemberStatus)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             >
               <option value="alive">Vivo</option>
               <option value="dead">{etmos ? "Morto" : "Morto / Morte Final"}</option>
@@ -351,7 +351,7 @@ export function TreeMemberModal({
                 value={generation}
                 onChange={(e) => setGeneration(e.target.value)}
                 placeholder="Ex: 8"
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               />
             </label>
           )}
@@ -367,7 +367,7 @@ export function TreeMemberModal({
               value={relationTag}
               onChange={(e) => setRelationTag(e.target.value)}
               placeholder={etmos ? "Ex: Afilhada, aprendiz" : "Ex: Adotado, Bastardo"}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             />
           </label>
         </div>
@@ -381,7 +381,7 @@ export function TreeMemberModal({
             <select
               value={unionStatus}
               onChange={(e) => setUnionStatus(e.target.value as FamilyTreeUnionStatus)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             >
               <option value="married">Casamento</option>
               <option value="partners">Parceiros / União</option>
@@ -399,7 +399,7 @@ export function TreeMemberModal({
             <select
               value={selectedUnionId ?? ""}
               onChange={(e) => setSelectedUnionId(e.target.value || null)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             >
               {anchorUnions.map((item) => (
                 <option key={item.union.id} value={item.union.id}>
@@ -428,12 +428,12 @@ export function TreeMemberModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Detalhes sobre este membro ou parentesco..."
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
           />
         </label>
 
         {isStoryteller && (
-          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--accent)]/35 bg-[var(--accent)]/10 px-3 py-2.5">
+          <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-[var(--accent)]/35 bg-[var(--accent)]/10 px-3 py-2.5">
             <span className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
               <Lock className="h-4 w-4 text-[var(--accent)]" />
               Ramo Secreto (Névoa de Guerra — só Mestre vê)
@@ -447,24 +447,47 @@ export function TreeMemberModal({
           </label>
         )}
 
-        <div className="flex justify-end gap-2 pt-2">
+        </fieldset>
+      </form>
+  );
+  const footer = (
+    <div className="w-full space-y-2">
+        {error && <p role="alert" className="text-sm">{error}</p>}
+        {missingUnion && <p role="alert" className="text-sm">A união escolhida foi removida. Escolha outra ou
+          <button type="button" className="min-h-11 px-2 underline" onClick={()=>setSelectedUnionId(null)}>vincule só a esta pessoa</button>
+        </p>}
+        <div className="flex justify-end gap-2">
           <button
             type="button"
-            onClick={onClose}
-            className="min-h-[42px] rounded-xl border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            disabled={saving}
+            onClick={close}
+            className="min-h-11 rounded-[var(--radius-control)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             Cancelar
           </button>
           <button
             type="submit"
-            disabled={saving || !name.trim()}
-            className="min-h-[42px] rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-foreground)] hover:opacity-90 disabled:opacity-50"
+            form={formId}
+            disabled={saving || !!missingUnion || !name.trim()}
+            className="min-h-11 rounded-[var(--radius-control)] bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-foreground)] hover:opacity-90 disabled:opacity-50"
           >
             {saving ? "Salvando..." : "Salvar"}
           </button>
         </div>
-      </form>
+    </div>
   );
-  if(night)return open?<VampModal title={title} close={onClose}>{form}</VampModal>:null;
-  return <Modal open={open} onClose={onClose} title={title} maxWidthClass="max-w-lg">{form}</Modal>;
+  if (night) return (
+    <div className="contents [&_.v5-modal-close]:min-h-11 [&_.v5-modal-close]:min-w-11"
+      onClickCapture={e => { if (pending.current) e.stopPropagation(); }}
+      ref={saving ? node => {
+        if (!node) return;
+        const block = (event: Event) => { event.preventDefault(); event.stopPropagation(); };
+        node.addEventListener("cancel", block, true);
+        return () => node.removeEventListener("cancel", block, true);
+      } : undefined}
+    >
+      <VampModal title={title} close={close} footer={footer}>{form}</VampModal>
+    </div>
+  );
+  return <Modal open onClose={close} title={title} maxWidthClass="max-w-lg" footer={footer}>{form}</Modal>;
 }
