@@ -343,8 +343,8 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           },
           {
             type: "link",
-            href: `${base}/book`,
-            label: "Livro / Grimório",
+            href: `${base}/quill`,
+            label: "Quill",
           },
         ],
       },
