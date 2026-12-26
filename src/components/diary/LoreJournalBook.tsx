@@ -10,9 +10,12 @@ import {
   EyeOff,
   Highlighter,
   Paintbrush,
+  PanelLeftClose,
+  PanelLeftOpen,
   PenTool,
   RotateCcw,
   Save,
+  SlidersHorizontal,
   Trash2,
   UserCheck,
 } from "lucide-react";
@@ -59,14 +62,16 @@ interface LoreJournalBookProps {
   isStoryteller: boolean;
 }
 
-const SECTION_TABS: Array<{ id: JournalPageSection; label: string }> = [
-  { id: "cover", label: "Capa" },
-  { id: "toc", label: "Sumário" },
-  { id: "sessions", label: "Sessões" },
-  { id: "events", label: "Marcos" },
-  { id: "npcs", label: "Personagens" },
-  { id: "world", label: "Mundo" },
+const SECTION_TABS: Array<{ id: JournalPageSection; numeral: string; label: string }> = [
+  { id: "cover", numeral: "I", label: "Capa" },
+  { id: "toc", numeral: "II", label: "Sumário" },
+  { id: "sessions", numeral: "III", label: "Sessões" },
+  { id: "events", numeral: "IV", label: "Marcos" },
+  { id: "npcs", numeral: "V", label: "Personagens" },
+  { id: "world", numeral: "VI", label: "Mundo" },
 ];
+
+type BookDockMode = "read" | "annotate" | "style" | "export";
 
 const INK_COLORS = [
   { label: "Tinta Preta", value: "#1a1612" },
@@ -121,7 +126,9 @@ export function LoreJournalBook({
   const [savingInk, setSavingInk] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [coverModalOpen, setCoverModalOpen] = useState(false);
-  const [railOpen, setRailOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(true);
+  const [chapterRailCollapsed, setChapterRailCollapsed] = useState(false);
+  const [dockMode, setDockMode] = useState<BookDockMode>("read");
 
   useEffect(() => {
     const unsub = subscribeJournalAnnotations(campaign.id, setAnnotationsByPage);
@@ -462,126 +469,36 @@ export function LoreJournalBook({
     );
   };
 
+  const handleDockModeChange = (nextMode: BookDockMode) => {
+    setDockMode(nextMode);
+    if (nextMode === "read") {
+      setToolMode("read");
+    } else if (nextMode === "annotate" && toolMode === "read") {
+      setToolMode("pen");
+    }
+  };
+
   return (
-    <section className="space-y-4" aria-label="Diário de Lore em Livro" onKeyDown={handleBookKeyDown}>
-      {/* Barra de Ferramentas do Livro & Caneta */}
-      <div className="vvd-surface flex flex-wrap items-center justify-between gap-2 rounded-[var(--vvd-radius)] border border-[var(--vvd-border)] bg-[var(--vvd-surface)] p-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: "read", label: "Leitura", icon: BookOpen },
-              { id: "pen", label: "Caneta", icon: PenTool },
-              { id: "highlighter", label: "Marca-texto", icon: Highlighter },
-              { id: "eraser", label: "Borracha", icon: Eraser },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={toolMode === t.id}
-                onClick={() => setToolMode(t.id)}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 text-xs font-semibold",
-                  toolMode === t.id
-                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
-                    : "border-[var(--vvd-border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
-
-          {toolMode === "pen" || toolMode === "highlighter" ? (
-            <div className="flex items-center gap-1 pl-1">
-              {INK_COLORS.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  aria-label={c.label}
-                  aria-pressed={inkColor === c.value}
-                  onClick={() => setInkColor(c.value)}
-                  className={cn(
-                    "grid size-11 place-items-center rounded-[var(--radius-control)] border",
-                    inkColor === c.value ? "border-current" : "border-transparent"
-                  )}
-                >
-                  <span aria-hidden="true" className="size-5 rounded-full border border-current" style={{ backgroundColor: c.value }} />
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowInk((v) => !v)}
-            aria-pressed={showInk}
-            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
-          >
-            {showInk ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-            {showInk ? "Tinta visível" : "Tinta oculta"}
-          </button>
-
-          {dirtyPageKeys.length > 0 ? (
-            <button
-              type="button"
-              disabled={savingInk}
-              onClick={() => void handleSaveInk()}
-              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
-            >
-              <Save className="h-3.5 w-3.5" />
-              {savingInk ? "Salvando..." : `Salvar Tinta (${dirtyPageKeys.length})`}
-            </button>
-          ) : null}
-
-          {isStoryteller ? (
-            <button
-              type="button"
-              aria-pressed={playerPreview}
-              onClick={() => setPlayerPreview((v) => !v)}
-              className={cn(
-                "btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium",
-                playerPreview && "border-[var(--vvd-accent)] text-[var(--vvd-accent)]"
-              )}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              {playerPreview ? "Visão Jogador (Ativa)" : "Ver como Jogador"}
-            </button>
-          ) : null}
-
-          <button
-            type="button"
-            aria-pressed={railOpen}
-            onClick={() => setRailOpen((v) => !v)}
-            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
-          >
-            <UserCheck className="h-3.5 w-3.5" />
-            Ficha Lateral
-          </button>
-
-          <button
-            type="button"
-            disabled={exportingPdf}
-            onClick={() => void handleDownloadBookPdf()}
-            className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold disabled:opacity-45"
-          >
-            <Download className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-            {exportingPdf ? "Gerando PDF..." : "Baixar PDF"}
-          </button>
-        </div>
-      </div>
-
-      <div className={cn("grid grid-cols-1 gap-4", railOpen && "xl:grid-cols-[minmax(0,1fr)_280px]")}>
+    <section className="space-y-4 pb-20" aria-label="Diário de Lore em Livro" onKeyDown={handleBookKeyDown}>
+      <div className={cn("grid grid-cols-1 gap-4", railOpen && "xl:grid-cols-[minmax(0,1fr)_300px]")}>
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
           <nav
             aria-label="Capítulos do Livro"
-            className="flex flex-wrap gap-1.5 sm:w-28 sm:shrink-0 sm:flex-col"
+            className={cn(
+              "flex flex-wrap gap-1.5 sm:shrink-0 sm:flex-col",
+              chapterRailCollapsed ? "sm:w-12" : "sm:w-32"
+            )}
           >
+            <button
+              type="button"
+              onClick={() => setChapterRailCollapsed((v) => !v)}
+              aria-label={chapterRailCollapsed ? "Expandir capítulos" : "Recolher capítulos"}
+              title={chapterRailCollapsed ? "Expandir capítulos" : "Recolher capítulos"}
+              className="btn-ghost-glass hidden min-h-11 items-center justify-center rounded-[var(--radius-control)] px-2 text-xs text-[var(--text-secondary)] sm:inline-flex"
+            >
+              {chapterRailCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+
             {SECTION_TABS.map((tab) => {
               const isActive = firstPage.section === tab.id || nextPage?.section === tab.id;
               return (
@@ -589,10 +506,17 @@ export function LoreJournalBook({
                   key={tab.id}
                   type="button"
                   data-active={isActive ? "true" : undefined}
+                  aria-current={isActive ? "page" : undefined}
+                  aria-label={`${tab.numeral} — ${tab.label}`}
+                  title={`${tab.numeral} — ${tab.label}`}
                   onClick={() => jumpToSection(tab.id)}
-                  className="vvd-book-tab min-h-11 px-3 py-2 text-left text-xs font-semibold"
+                  className={cn(
+                    "vvd-book-tab inline-flex min-h-11 items-center gap-2 px-2.5 py-2 text-left text-xs font-semibold",
+                    chapterRailCollapsed && "sm:justify-center sm:px-0"
+                  )}
                 >
-                  {tab.label}
+                  <span className="font-mono-num text-[11px] opacity-70">{tab.numeral}</span>
+                  <span className={cn("truncate", chapterRailCollapsed && "sm:hidden")}>{tab.label}</span>
                 </button>
               );
             })}
@@ -639,8 +563,191 @@ export function LoreJournalBook({
             system={campaign.system}
             userUid={user?.uid ?? ""}
             isStoryteller={effectiveStoryteller}
+            currentPageKey={firstPage.pageKey}
+            currentPageTitle={firstPage.title}
+            currentPageBody={[firstPage.body, nextPage?.body].filter(Boolean).join("\n")}
+            mentionTargets={mentionTargets}
           />
         ) : null}
+      </div>
+
+      {/* Floating Bottom Dock (estilo Quill) */}
+      <div
+        role="toolbar"
+        aria-label="Controles do Grimório"
+        className="sticky bottom-3 z-20 mx-auto flex w-fit max-w-full flex-col items-center gap-2"
+      >
+        {dockMode === "annotate" ? (
+          <div className="vvd-surface flex flex-wrap items-center justify-center gap-1.5 rounded-[var(--radius-card)] border border-[var(--vvd-border)] bg-[var(--vvd-surface)]/95 p-2 shadow-lg backdrop-blur-md">
+            {(
+              [
+                { id: "pen", label: "Caneta", icon: PenTool },
+                { id: "highlighter", label: "Marca-texto", icon: Highlighter },
+                { id: "eraser", label: "Borracha", icon: Eraser },
+              ] as const
+            ).map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={toolMode === t.id}
+                  onClick={() => setToolMode(t.id)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 text-xs font-semibold",
+                    toolMode === t.id
+                      ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
+                      : "border-[var(--vvd-border-subtle)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {t.label}
+                </button>
+              );
+            })}
+
+            {toolMode === "pen" || toolMode === "highlighter" ? (
+              <div className="flex items-center gap-1 pl-1">
+                {INK_COLORS.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    aria-label={c.label}
+                    aria-pressed={inkColor === c.value}
+                    onClick={() => setInkColor(c.value)}
+                    className={cn(
+                      "grid size-11 place-items-center rounded-[var(--radius-control)] border",
+                      inkColor === c.value ? "border-current" : "border-transparent"
+                    )}
+                  >
+                    <span aria-hidden="true" className="size-5 rounded-full border border-current" style={{ backgroundColor: c.value }} />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => setShowInk((v) => !v)}
+              aria-pressed={showInk}
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            >
+              {showInk ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              {showInk ? "Tinta visível" : "Tinta oculta"}
+            </button>
+
+            {dirtyPageKeys.length > 0 ? (
+              <button
+                type="button"
+                disabled={savingInk}
+                onClick={() => void handleSaveInk()}
+                className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {savingInk ? "Salvando..." : `Salvar Tinta (${dirtyPageKeys.length})`}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {dockMode === "style" ? (
+          <div className="vvd-surface flex flex-wrap items-center justify-center gap-2 rounded-[var(--radius-card)] border border-[var(--vvd-border)] bg-[var(--vvd-surface)]/95 p-2 shadow-lg backdrop-blur-md">
+            {isStoryteller ? (
+              <button
+                type="button"
+                onClick={() => setCoverModalOpen(true)}
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+              >
+                <Paintbrush className="h-3.5 w-3.5" />
+                Capa do Grimório
+              </button>
+            ) : null}
+            <button
+              type="button"
+              aria-pressed={railOpen}
+              onClick={() => setRailOpen((v) => !v)}
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
+            >
+              <UserCheck className="h-3.5 w-3.5" />
+              {railOpen ? "Ocultar Painel Lateral" : "Mostrar Painel Lateral"}
+            </button>
+          </div>
+        ) : null}
+
+        {dockMode === "export" ? (
+          <div className="vvd-surface flex flex-wrap items-center justify-center gap-2 rounded-[var(--radius-card)] border border-[var(--vvd-border)] bg-[var(--vvd-surface)]/95 p-2 shadow-lg backdrop-blur-md">
+            {isStoryteller ? (
+              <button
+                type="button"
+                aria-pressed={playerPreview}
+                onClick={() => setPlayerPreview((v) => !v)}
+                className={cn(
+                  "btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium",
+                  playerPreview && "border-[var(--vvd-accent)] text-[var(--vvd-accent)]"
+                )}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                {playerPreview ? "Visão Jogador (Ativa)" : "Ver como Jogador"}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              disabled={exportingPdf}
+              onClick={() => void handleDownloadBookPdf()}
+              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold disabled:opacity-45"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {exportingPdf ? "Gerando PDF..." : "Baixar PDF"}
+            </button>
+          </div>
+        ) : null}
+
+        <div
+          role="radiogroup"
+          aria-label="Modo do Grimório"
+          className="vvd-surface flex flex-wrap items-center justify-center gap-1 rounded-full border border-[var(--vvd-border)] bg-[var(--vvd-surface)]/95 p-1.5 shadow-lg backdrop-blur-md"
+        >
+          {(
+            [
+              { id: "read", label: "Ler", icon: BookOpen },
+              { id: "annotate", label: "Anotar", icon: PenTool },
+              { id: "style", label: "Estilo", icon: SlidersHorizontal },
+              { id: "export", label: "Exportar", icon: Download },
+            ] as const
+          ).map((mode) => {
+            const Icon = mode.icon;
+            const checked = dockMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                onClick={() => handleDockModeChange(mode.id)}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
+                  checked
+                    ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {mode.label}
+              </button>
+            );
+          })}
+          {dirtyPageKeys.length > 0 && dockMode !== "annotate" ? (
+            <button
+              type="button"
+              disabled={savingInk}
+              onClick={() => void handleSaveInk()}
+              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {savingInk ? "Salvando..." : `Salvar (${dirtyPageKeys.length})`}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <JournalCoverModal

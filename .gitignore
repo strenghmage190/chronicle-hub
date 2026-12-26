@@ -45,6 +45,8 @@ __pycache__/
 
 # Generated snapshots & local agent config
 repomix-*.md
+re-vvd-editor/
+re-vvd-editor-handoff-*.zip
 .impeccable/config.local.json
 
 # Graphify generated output

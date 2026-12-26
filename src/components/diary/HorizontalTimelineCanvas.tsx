@@ -8,10 +8,12 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  Hand,
   Lock,
   MapPin,
   Maximize2,
   Minus,
+  MousePointer2,
   Plus,
   Sparkles,
   Swords,
@@ -52,6 +54,7 @@ interface HorizontalTimelineCanvasProps {
   onDeleteEvent: (event: TimelineEvent) => void;
   onToggleEventVisibility: (event: TimelineEvent) => void;
   onEditSession: (session: SessionEntry) => void;
+  onSwitchToCalendar?: () => void;
 }
 
 type TimelineNodeItem = HorizontalTimelineInput &
@@ -90,11 +93,15 @@ export function HorizontalTimelineCanvas({
   onDeleteEvent,
   onToggleEventVisibility,
   onEditSession,
+  onSwitchToCalendar,
 }: HorizontalTimelineCanvasProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [eraFilter, setEraFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<TimelineEventType | "session" | "all">("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [interactionMode, setInteractionMode] = useState<"select" | "pan">("pan");
   const [dragging, setDragging] = useState(false);
   const dragOrigin = useRef<{ x: number; scrollLeft: number } | null>(null);
 
@@ -104,6 +111,7 @@ export function HorizontalTimelineCanvas({
     const out: TimelineNodeItem[] = [];
     for (const ev of events) {
       if (eraFilter !== "all" && ev.era !== eraFilter) continue;
+      if (typeFilter !== "all" && typeFilter !== ev.eventType) continue;
       const end =
         typeof ev.endOrderIndex === "number" && ev.endOrderIndex >= ev.orderIndex
           ? ev.endOrderIndex
@@ -122,6 +130,7 @@ export function HorizontalTimelineCanvas({
     for (const s of sessions) {
       const era = s.era?.trim() || "Sessões da Mesa";
       if (eraFilter !== "all" && era !== eraFilter) continue;
+      if (typeFilter !== "all" && typeFilter !== "session") continue;
       const idx = s.sessionNumber * 10;
       out.push({
         id: `session:${s.id}`,
@@ -135,7 +144,7 @@ export function HorizontalTimelineCanvas({
       });
     }
     return out;
-  }, [events, sessions, eraFilter]);
+  }, [events, sessions, eraFilter, typeFilter]);
 
   const { packed, laneCount, minIndex, maxIndex } = useMemo(
     () => packTimelineTracks(items, 12),
@@ -152,12 +161,18 @@ export function HorizontalTimelineCanvas({
   const canvasWidth = Math.max(760, Math.round(spanRange * pxPerUnit) + 180);
   const laneHeight = 52;
   const trackAreaHeight = Math.max(180, laneCount * laneHeight + 48);
+  const rulerTicks = useMemo(() => {
+    const count = 6;
+    const step = (maxIndex - minIndex) / Math.max(1, count - 1);
+    return Array.from({ length: count }, (_, i) => Math.round(minIndex + step * i));
+  }, [minIndex, maxIndex]);
 
   const npcMap = useMemo(() => new Map(npcs.map((n) => [n.id, n])), [npcs]);
   const factionMap = useMemo(() => new Map(factions.map((f) => [f.id, f])), [factions]);
   const locationMap = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (interactionMode !== "pan") return;
     if ((e.target as HTMLElement).closest("button, a")) return;
     if (!scrollerRef.current) return;
     setDragging(true);
@@ -205,7 +220,7 @@ export function HorizontalTimelineCanvas({
   return (
     <div className="space-y-4">
       <div className="vvd-timeline-stage">
-        {/* Top Controls */}
+        {/* Top Controls: Era Filter Pills */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] px-3 py-2.5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <button
@@ -247,40 +262,41 @@ export function HorizontalTimelineCanvas({
               );
             })}
           </div>
+        </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-              aria-label="Reduzir zoom da linha do tempo"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
-            <span className="font-mono-num min-w-[48px] text-center text-xs text-[var(--text-secondary)]">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(2.75, Number((z + 0.25).toFixed(2))))}
-              aria-label="Ampliar zoom da linha do tempo"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setZoom(1);
-                if (scrollerRef.current) scrollerRef.current.scrollLeft = 0;
-              }}
-              title="Resetar enquadramento"
-              aria-label="Resetar enquadramento"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)]"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </button>
-          </div>
+        {/* Floating Vertical Zoom Rail (right side on sm+) */}
+        <div className="vvd-timeline-zoom-rail mx-3 mt-2 w-fit sm:m-0" role="group" aria-label="Zoom da linha do tempo">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(2.75, Number((z + 0.25).toFixed(2))))}
+            aria-label="Ampliar zoom da linha do tempo"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+          <span className="font-mono-num min-w-[44px] text-center text-xs text-[var(--text-secondary)]">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+            aria-label="Reduzir zoom da linha do tempo"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setZoom(1);
+              if (scrollerRef.current) scrollerRef.current.scrollLeft = 0;
+            }}
+            title="Resetar enquadramento"
+            aria-label="Resetar enquadramento"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)]"
+          >
+            <Maximize2 className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Scrollable Horizontal Canvas */}
@@ -291,8 +307,12 @@ export function HorizontalTimelineCanvas({
           onPointerUp={stopDragging}
           onPointerLeave={stopDragging}
           className={cn(
-            "chronicle-scroll relative overflow-x-auto select-none",
-            dragging ? "cursor-grabbing" : "cursor-grab"
+            "chronicle-scroll vvd-timeline-grid relative overflow-x-auto select-none sm:pr-16",
+            interactionMode === "pan"
+              ? dragging
+                ? "cursor-grabbing"
+                : "cursor-grab"
+              : "cursor-default"
           )}
         >
           <div className="relative px-8 py-6" style={{ width: `${canvasWidth}px` }}>
@@ -338,8 +358,17 @@ export function HorizontalTimelineCanvas({
               })}
             </div>
 
+            {/* Numeric Axis Ruler */}
+            <div className="vvd-timeline-ruler font-mono-num" aria-hidden>
+              {rulerTicks.map((tick) => (
+                <span key={tick} className="vvd-timeline-ruler-tick">
+                  #{tick}
+                </span>
+              ))}
+            </div>
+
             {/* Era Bands Rail */}
-            <div className="relative mt-4 h-16 border-t border-[var(--vvd-border-subtle)] pt-3">
+            <div className="relative mt-2 h-16 border-t border-[var(--vvd-border-subtle)] pt-3">
               {eraSpans.length > 0 ? (
                 eraSpans.map((span) => {
                   const left = (span.minIndex - minIndex) * pxPerUnit + 12;
@@ -373,6 +402,127 @@ export function HorizontalTimelineCanvas({
               )}
             </div>
           </div>
+        </div>
+
+        {/* Floating Bottom Spatial Dock */}
+        <div className="vvd-timeline-dock flex-wrap" role="toolbar" aria-label="Ferramentas da linha do tempo">
+          {filterOpen ? (
+            <div className="flex w-full flex-wrap items-center justify-center gap-1 border-b border-[var(--vvd-border-subtle)] pb-2">
+              {(
+                [
+                  { id: "all", label: "Todos" },
+                  { id: "session", label: "Sessões" },
+                  { id: "milestone", label: "Marcos" },
+                  { id: "mystery", label: "Mistérios" },
+                  { id: "combat", label: "Confrontos" },
+                  { id: "political", label: "Política" },
+                  { id: "lore", label: "Lore" },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={typeFilter === f.id}
+                  onClick={() => setTypeFilter(f.id)}
+                  className={cn(
+                    "min-h-9 rounded-[var(--vvd-radius-sm)] px-2 text-[11px] font-semibold transition",
+                    typeFilter === f.id
+                      ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="flex items-center gap-1 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/70 p-0.5">
+            <button
+              type="button"
+              onClick={() => setInteractionMode("select")}
+              aria-pressed={interactionMode === "select"}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold transition",
+                interactionMode === "select"
+                  ? "bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              )}
+            >
+              <MousePointer2 className="h-3.5 w-3.5" aria-hidden />
+              Selecionar
+            </button>
+            <button
+              type="button"
+              onClick={() => setInteractionMode("pan")}
+              aria-pressed={interactionMode === "pan"}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold transition",
+                interactionMode === "pan"
+                  ? "bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              )}
+            >
+              <Hand className="h-3.5 w-3.5" aria-hidden />
+              Mover
+            </button>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen((v) => !v)}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
+              typeFilter !== "all" || filterOpen
+                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                : "border-[var(--vvd-border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            )}
+          >
+            Filtrar{typeFilter !== "all" ? " •" : ""}
+          </button>
+
+          <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">
+            {items.length} {items.length === 1 ? "marco" : "marcos"}
+          </span>
+
+          {onSwitchToCalendar ? (
+            <div
+              role="radiogroup"
+              aria-label="Visualização"
+              className="flex items-center gap-0.5 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/70 p-0.5"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={true}
+                className="min-h-10 rounded-[var(--vvd-radius-sm)] bg-[var(--vvd-accent-soft)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                Linha do tempo
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={false}
+                onClick={onSwitchToCalendar}
+                className="inline-flex min-h-10 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <Calendar className="h-3.5 w-3.5" aria-hidden />
+                Calendário
+              </button>
+            </div>
+          ) : null}
+
+          {isStoryteller ? (
+            <button
+              type="button"
+              onClick={onCreateEvent}
+              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              Novo Marco
+            </button>
+          ) : null}
         </div>
       </div>
 

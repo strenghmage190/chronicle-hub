@@ -2,17 +2,38 @@
 
 ## Roteador de skills
 
+### Projeto (Chronicle Hub)
 - Novo RPG ou revisão da integração inteira → [chronicle-new-system](.agents/skills/chronicle-new-system/SKILL.md) coordena as fases abaixo.
 - UI, arte, TSX ou CSS → leia [DESIGN.md](DESIGN.md), [chronicle-craft](.agents/skills/chronicle-craft/SKILL.md) para composição e [chronicle-ui](.agents/skills/chronicle-ui/SKILL.md) para implementação antes de editar.
   - Para a direção de arte de Etmos e Vampiro V5, leia também [rpg-art-direction](.agents/skills/rpg-art-direction/SKILL.md).
 - Ao adicionar vídeos, loops, cutscenes pré-renderizadas, gravuras, texturas, sons, animações Rive ou modelos GLB, siga [rpg-media-pipeline](.agents/skills/rpg-media-pipeline/SKILL.md).
-- Para refinar interações na web, escolha só a skill de Emil Kowalski pertinente em `.agents/skills/<nome>/SKILL.md`. Preserve a identidade do RPG, o modo foco e o movimento reduzido definidos em DESIGN.md.
-  - Use `emil-design-eng` para acabamento geral, `animate` para uma transição, `choreograph` para sequências e `gestures` para arraste ou deslize.
-  - Use `animation-performance` para quedas de quadros e `interrupt-ui` para cliques ou gestos durante uma animação.
-  - Use `review-animations` para revisar uma interação, `improve-animations` para uma auditoria solicitada e `remove-animations` para eliminar movimento desnecessário.
+- Animações táteis de Etmos e V5 (12fps, wipes, cut-ins, modais CRT) → [rpg-motion-juice](.agents/skills/rpg-motion-juice/SKILL.md).
 - Mecânicas, fichas e cálculos → [chronicle-rules](.agents/skills/chronicle-rules/SKILL.md).
 - Firebase e APIs → [chronicle-security](.agents/skills/chronicle-security/SKILL.md) para acesso e privacidade + [chronicle-data](.agents/skills/chronicle-data/SKILL.md) para sincronização e custo.
 - Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).
+
+### Movimento & UI (Emil Kowalski)
+- Para refinar interações na web, escolha só a skill pertinente em `.agents/skills/<nome>/SKILL.md`. Preserve a identidade do RPG, o modo foco e o movimento reduzido definidos em DESIGN.md.
+  - `emil-design-eng` para acabamento geral, `animate` para uma transição, `choreograph` para sequências e `gestures` para arraste ou deslize.
+  - `animation-performance` para quedas de quadros e `interrupt-ui` para cliques ou gestos durante uma animação.
+  - `review-animations` para revisar uma interação, `improve-animations` para uma auditoria solicitada e `remove-animations` para eliminar movimento desnecessário.
+
+### Fluxo de engenharia (Superpowers)
+- Ideia nova ou design → `brainstorming` → `writing-plans`.
+- Execução → `executing-plans` (linear) ou `subagent-driven-development` / `dispatching-parallel-agents` (paralela); isolamento com `using-git-worktrees`.
+- Código, bug e validação → `test-driven-development`, `systematic-debugging`, `verification-before-completion`.
+- Revisão e encerramento → `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`.
+- Meta → `using-superpowers`, `diagnosing-superpowers`, `writing-skills`.
+
+### Código enxuto e revisão (Ponytail)
+- Implementação mínima (YAGNI, zero bloat) → [ponytail](.agents/skills/ponytail/SKILL.md) (`lite`, `full`, `ultra`).
+- Revisão de diff/commit/PR → [ponytail-review](.agents/skills/ponytail-review/SKILL.md).
+- Auditoria do repositório inteiro → [ponytail-audit](.agents/skills/ponytail-audit/SKILL.md).
+- Dívida técnica de atalhos (`shortcut:`) → [ponytail-debt](.agents/skills/ponytail-debt/SKILL.md).
+- Referência rápida / impacto → [ponytail-help](.agents/skills/ponytail-help/SKILL.md), [ponytail-gain](.agents/skills/ponytail-gain/SKILL.md).
+- Fluxo ticket → PR (somente quando pedido explicitamente) → [ponytail-task-to-pr](.agents/skills/ponytail-task-to-pr/SKILL.md).
+
+### Regras gerais
 - Combine apenas as áreas afetadas. Edite a fonte em `.agents/skills/`. As entradas em `.codex/skills/` apontam para ela.
 - Antes de concluir qualquer tarefa, aplique o [QA comum](#qa-comum).
 

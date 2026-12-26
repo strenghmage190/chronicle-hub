@@ -295,8 +295,12 @@ export function DocumentsHub({
   return (
     <div
       className={cn(
-        "mx-auto space-y-5 px-4 py-5 pb-24 sm:px-6",
-        activeDocView === "quill" ? "w-full max-w-none lg:px-8" : "max-w-6xl space-y-6 sm:py-7"
+        "mx-auto px-3 sm:px-5",
+        activeDocView === "quill"
+          ? standaloneView === "quill"
+            ? "w-full max-w-none py-3"
+            : "w-full max-w-none space-y-5 py-4 pb-24"
+          : "max-w-6xl space-y-6 py-5 pb-24 sm:py-7"
       )}
     >
       {standaloneView ? null : (
@@ -354,13 +358,17 @@ export function DocumentsHub({
       ) : null}
 
       {activeDocView === "quill" ? (
-        <VvdStageFrame
-          title="Estúdio Editorial Quill"
-          subtitle="Escrita focada com gatilhos de trilha sonora, SFX e artefatos 3D."
-          icon={<Feather className="h-4 w-4" />}
-        >
+        standaloneView === "quill" ? (
           <QuillManuscriptStudio documents={documents} isStoryteller={isStoryteller} />
-        </VvdStageFrame>
+        ) : (
+          <VvdStageFrame
+            title="Estúdio Editorial Quill"
+            subtitle="Escrita focada com gatilhos de trilha sonora, SFX e artefatos 3D."
+            icon={<Feather className="h-4 w-4" />}
+          >
+            <QuillManuscriptStudio documents={documents} isStoryteller={isStoryteller} />
+          </VvdStageFrame>
+        )
       ) : (
         <>
       {/* Filters */}

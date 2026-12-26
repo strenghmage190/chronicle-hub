@@ -687,6 +687,7 @@ export function DiaryHub({
               void updateTimelineEvent(campaign.id, ev.id, { isVisible: !ev.isVisible });
             }}
             onEditSession={openEditSession}
+            onSwitchToCalendar={() => setView("calendar")}
           />
         </VvdStageFrame>
       ) : null}
