@@ -39,9 +39,9 @@ test("desfazer apaga somente o rascunho sincronizado nesta edição", () => {
   });
 });
 test("resolver nome não aceita automaticamente outros conflitos", () => {
-  const base = { name: "Ana", tags: ["um"] },
+  const base = { id: "a", name: "Ana", tags: ["um"] },
     patch = { name: "Bia", tags: ["dois"] },
-    live = { name: "Clara", tags: ["três"] };
+    live = { id: "a", name: "Clara", tags: ["três"] };
   const result = resolveWikiConflict(base, patch, live, "name", false);
   expect(result.base.name).toBe("Clara");
   expect(result.patch).toEqual({ tags: ["dois"] });

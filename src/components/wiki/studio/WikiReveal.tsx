@@ -1,4 +1,9 @@
-import { formatWikiField, isWikiPicture } from "@/lib/wiki/wikiStyle";
+import { RevokeProjection } from "./WikiCollaboration";
+import {
+  visibleWikiFields,
+  formatWikiField,
+  isWikiPicture,
+} from "@/lib/wiki/wikiStyle";
 import { loadReveals, recordReveal } from "@/lib/firebase/wikiStudio";
 import { WikiPlayerPreview, publishedLinks } from "./WikiPlayerPreview";
 import { useEffect, useState } from "react";
@@ -13,6 +18,7 @@ import type { Article, Kind, WorldData } from "./worldData";
 import { fogLabels, relations } from "./WorldIndex";
 
 export function WikiReveal({
+  active=true,
   a,
   world,
   kind,
@@ -20,6 +26,7 @@ export function WikiReveal({
   statusLabels,
   players,
 }: {
+  active?:boolean;
   a: Article;
   world: WorldData;
   kind: Kind;
@@ -29,6 +36,7 @@ export function WikiReveal({
 }) {
   const { campaign, member } = useCampaign();
 
+  const [previewUid, setPreviewUid] = useState("");
   const [target, setTarget] = useState("");
   const [fields, setFields] = useState<string[]>([]);
   const [image, setImage] = useState("");
@@ -86,7 +94,7 @@ export function WikiReveal({
       label,
       value: clean(String(a[key as keyof Article] ?? "")),
     })),
-    ...wikiStyle(a.wikiStyle).fields.map((f, i) => ({
+    ...visibleWikiFields(wikiStyle(a.wikiStyle).fields).map((f, i) => ({
       key: "custom" + i + f.label,
       label: clean(f.label),
       value: isWikiPicture(f) ? "" : clean(formatWikiField(f)),
@@ -182,7 +190,22 @@ export function WikiReveal({
               </button>
             ))}
         </div>
+        <label>
+          Simular a visão de
+          <select
+            value={previewUid}
+            onChange={(event) => setPreviewUid(event.target.value)}
+          >
+            <option value="">Jogador sem acessos extras</option>
+            {players.map((p) => (
+              <option key={p.uid} value={p.uid}>
+                {p.displayName}
+              </option>
+            ))}
+          </select>
+        </label>
         <WikiPlayerPreview
+          reader={active ? players.find((p) => p.uid === previewUid)?.uid : undefined}
           a={a}
           world={world}
           kind={kind}
@@ -267,6 +290,15 @@ export function WikiReveal({
             ? "Enviando…"
             : "Projetar para " + (recipient ?? "destinatário indisponível")}
         </button>
+        {active && target && recipient && (
+          <RevokeProjection
+            key={target + ":" + attempt}
+            id={a.id}
+            kind={kind}
+            recipient={target}
+            refresh={() => setAttempt((v) => v + 1)}
+          />
+        )}
         <p role="status">{message}</p>
         <details>
           <summary>Histórico de projeções ({log?.length ?? 0})</summary>

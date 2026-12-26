@@ -13,6 +13,7 @@ import {
   saveWikiDraft,
   loadWikiDraft,
   loadWikiVersions,
+  subscribePrivateFields,
   savePrivateFields,
   setWikiArchived,
   scheduleWiki,
@@ -137,6 +138,9 @@ it.skipIf(!host)(
 
       const id = await createNpc(campaign, input);
       const style = wikiStyle({
+        columns: 3,
+        portraitX: 0,
+        portraitZoom: 170,
         x: 0,
         hideEmpty: false,
         fields: [{ label: "Voz", value: "grave" }],
@@ -348,6 +352,46 @@ it.skipIf(!host)(
       await expect(
         read(player, "wikiFields", "npc_" + id),
       ).rejects.toMatchObject(denied);
+      const granted = { ...style.fields[0], recipients: ["player"] };
+      const accessUntil = new Date(Date.now() + 2200).toISOString();
+      const temporary = {
+        label: "Prazo",
+        value: "oculto",
+        expiresAt: accessUntil,
+        recipients: ["player"],
+      };
+      await savePrivateFields(
+        campaign,
+        "npc",
+        id,
+        [granted, temporary],
+        [granted],
+      );
+      db = player;
+      let visible: string[] = [];
+      const stop = subscribePrivateFields(
+        campaign,
+        "npc",
+        id,
+        "player",
+        (items) => {
+          visible = items.map((f) => f.value);
+        },
+        () => {
+          visible = [];
+        },
+      );
+      try {
+        await vi.waitFor(() => expect(visible).toEqual(["grave", "oculto"]), {
+          timeout: 1800,
+        });
+        await vi.waitFor(() => expect(visible).toEqual(["grave"]), {
+          timeout: 3300,
+        });
+      } finally {
+        stop();
+        db = gm;
+      }
       await setWikiArchived(campaign, "npc", id, "trash");
       await expect(access(player, "fields")).rejects.toMatchObject(denied);
       await expect(read(player, "npcs", id)).rejects.toMatchObject(denied);

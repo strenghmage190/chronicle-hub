@@ -1,3 +1,4 @@
+import { GrantedPreview } from "./WikiCollaboration";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
 import { stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
@@ -14,12 +15,14 @@ import { WorldNarrative } from "./WorldNarrative";
 import { relations } from "./WorldIndex";
 
 export type PreviewProps = {
+  reader?: string;
   a: Article;
   world: WorldData;
   kind: Kind;
   statusLabels: Record<string, string>;
 };
 export function WikiPlayerPreview({
+  reader,
   a,
   world,
   kind,
@@ -70,7 +73,13 @@ export function WikiPlayerPreview({
             }
             avatarFallback={a.name}
             coverUrl={a.coverUrl}
-            subtitle={kind === "location" ? a.district : a.motto}
+            subtitle={
+              kind === "npc"
+                ? a.quote
+                : kind === "location"
+                  ? a.district
+                  : a.motto
+            }
             tags={stripInternalWikiTags(a.tags)}
             dead={a.status === "dead"}
             canEdit={false}
@@ -86,6 +95,15 @@ export function WikiPlayerPreview({
               preview
             />
           </WorldContext.Provider>
+          {reader && (
+            <GrantedPreview
+              key={reader}
+              reader={reader}
+              kind={kind}
+              a={a}
+              world={world}
+            />
+          )}
           {kind === "npc" && (
             <p>
               {statusLabels[a.status!]} · {relations[a.relationship!]}
