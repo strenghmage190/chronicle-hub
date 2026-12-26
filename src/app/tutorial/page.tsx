@@ -6,7 +6,8 @@ import {
   ArrowLeft,
   ArrowRight,
   RotateCcw,
-  Check,
+  UserRound,
+  Shield,
   Eye,
   MonitorPlay,
   Dices,
@@ -144,7 +145,7 @@ export default function Tutorial() {
             </select>
           </label>
         </div>
-        <div className={styles.tabs}>
+        <div className={styles.tabs} role="group" aria-label="Papel no tutorial">
           {(["jogador", "mestre"] as const).map((key) => (
             <button
               key={key}
@@ -156,25 +157,28 @@ export default function Tutorial() {
                 }
               }}
             >
+              {key === "jogador" ? <UserRound size={17} aria-hidden /> : <Shield size={17} aria-hidden />}
               {key === "jogador" ? "Jogador" : "Mestre"}
             </button>
           ))}
         </div>
         <section className={styles.lesson}>
-          <div>
-            <p className={styles.overline}>{meta.shortName}</p>
+          <nav aria-label="Etapas do tutorial">
+            <div className={styles.route}>
+              <span className={styles.overline}>{meta.shortName}</span>
+              <span className="font-mono-num">
+                {step === track.length ? "Fim" : `Etapa ${step + 1} de ${track.length}`}
+              </span>
+            </div>
             <ol>
               {track.map((label, i) => (
                 <li key={label}>
                   <button
+                    aria-label={`Etapa ${i + 1}: ${label}`}
                     aria-current={step === i ? "step" : undefined}
                     onClick={() => setStep(i)}
                   >
-                    {i < step ? (
-                      <Check size={18} />
-                    ) : (
-                      <span>{String(i + 1).padStart(2, "0")}</span>
-                    )}
+                    <span className="font-mono-num">{String(i + 1).padStart(2, "0")}</span>
                     {label}
                   </button>
                 </li>
@@ -190,7 +194,7 @@ export default function Tutorial() {
               <RotateCcw size={16} />
               Reiniciar
             </button>
-          </div>
+          </nav>
           {ready && (
             <Exercise
               key={[attempt, role, id, step].join("-")}
@@ -228,7 +232,7 @@ function Exercise({
     title = track[step];
   const done = Boolean(result);
   const action = (label: string, outcome: string) => (
-    <button className="btn-accent" onClick={() => setResult(outcome)}>
+    <button className={done ? "btn-ghost-glass" : "btn-accent"} onClick={() => setResult(outcome)}>
       {label}
     </button>
   );
@@ -273,7 +277,7 @@ function Exercise({
                     investigar a plataforma.
                   </p>
                   <button
-                    className="btn-accent"
+                    className={done ? "btn-ghost-glass" : "btn-accent"}
                     onClick={() => setResult(exampleRoll(id))}
                   >
                     <Dices size={18} />
@@ -368,7 +372,7 @@ function Exercise({
                 <>
                   <p>Confira quais informações a participante Ana recebeu.</p>
                   <button
-                    className="btn-accent"
+                    className={done ? "btn-ghost-glass" : "btn-accent"}
                     onClick={() =>
                       setResult("Ana vê Luz e o bilhete da estação.")
                     }
@@ -385,7 +389,7 @@ function Exercise({
                     mesa.
                   </p>
                   <button
-                    className="btn-accent"
+                    className={done ? "btn-ghost-glass" : "btn-accent"}
                     onClick={() =>
                       setResult("Apenas a cena pública aparece na projeção.")
                     }
@@ -421,7 +425,7 @@ function Exercise({
               )}
             </>
           )}
-          <p aria-live="polite">{result}</p>
+          <p className={styles.result} aria-live="polite">{result}</p>
           <button
             className={done ? "btn-accent" : "btn-ghost-glass"}
             onClick={next}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getFunctions, httpsCallable } from "firebase/functions";
-import { Eye } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Eye, RefreshCw, Users } from "lucide-react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { Modal } from "@/components/ui/Modal";
 import { getFirebaseApp, getFirebaseAuth } from "@/lib/firebase/config";
@@ -24,7 +24,7 @@ type ResponsePage = {
   rows: { id: string; title: string; body: string; audience: string[] }[];
   cursor: string | null;
 };
-const button = "btn-ghost-glass min-h-11 px-3 text-sm";
+const button = "btn-ghost-glass inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm";
 
 export default function PlayerPerspective({
   onClose,
@@ -81,17 +81,41 @@ export default function PlayerPerspective({
     };
   }, [scope, campaign.id, member.uid, category, player, cursor]);
 
+  function selectPerspective(uid: string) {
+    setFocusId("");
+    setCursors([]);
+    setPlayer(uid);
+  }
+
   return (
     <Modal
       open
       title="Visão do jogador"
       onClose={onClose}
       maxWidthClass="max-w-3xl"
+      bodyClassName="player-perspective"
+      footer={
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={button + " mr-auto"} disabled={!current} onClick={() => reload(i => i + 1)}>
+            <RefreshCw size={15} aria-hidden /> Atualizar
+          </button>
+          {!!cursors.length && (
+            <button type="button" className={button} onClick={() => setCursors(cursors.slice(0, -1))}>
+              <ArrowLeft size={15} aria-hidden /> Anterior
+            </button>
+          )}
+          {page?.cursor && (
+            <button type="button" className={button} onClick={() => setCursors([...cursors, page.cursor!])}>
+              Próxima <ArrowRight size={15} aria-hidden />
+            </button>
+          )}
+        </div>
+      }
       emblem={<TurnSeal system={campaign.system ?? "vtm_v5"} />}
       subtitle={
         player
-          ? "Prévia de leitura. Somente informações acessíveis aos dois participantes."
-          : "Inspecione o acesso de cada registro ou escolha uma perspectiva."
+          ? "Você vê apenas o que você e o jogador podem consultar."
+          : "Abra um registro para ver quem tem acesso ou escolha um jogador."
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -101,11 +125,7 @@ export default function PlayerPerspective({
             className="input-dark min-h-11 min-w-0 w-full"
             disabled={!current}
             value={player}
-            onChange={(e) => {
-              setFocusId("");
-              setCursors([]);
-              setPlayer(e.target.value);
-            }}
+            onChange={(e) => selectPerspective(e.target.value)}
           >
             <option value="">Inspecionar acessos</option>
             {player && !page && (
@@ -138,12 +158,13 @@ export default function PlayerPerspective({
         </label>
       </div>
       {player && (
-        <button className={button + " mt-3"} onClick={() => setPlayer("")}>
-          Voltar à inspeção
+        <button className={button + " mt-3"} onClick={() => selectPerspective("")}>
+          <ArrowLeft size={15} aria-hidden /> Voltar à inspeção
         </button>
       )}
       <div
-        className="my-4 divide-y divide-[var(--border)] [overflow-wrap:anywhere]"
+        className="perspective-rows"
+        aria-busy={!current}
         key={scope}
       >
         {!current ? (
@@ -160,10 +181,11 @@ export default function PlayerPerspective({
             .map((row) => (
               <details key={row.id} open={row.id === focusId}>
                 <summary className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-                  <Eye size={16} aria-hidden className="shrink-0" />
+                  <ChevronDown size={16} aria-hidden className="perspective-chevron shrink-0" />
                   <span className="min-w-0">{row.title}</span>
                   {!player && (
-                    <span className="ml-auto shrink-0 text-xs">
+                    <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs text-[var(--text-secondary)]">
+                      <Users size={14} aria-hidden />
                       {row.audience.length} com acesso
                     </span>
                   )}
@@ -182,7 +204,7 @@ export default function PlayerPerspective({
                             setPlayer(m.uid);
                           }}
                         >
-                          Ver como {m.name}
+                          <Eye size={15} className="shrink-0" aria-hidden /> Ver como {m.name}
                         </button>
                       ))}
                   </div>
@@ -192,27 +214,6 @@ export default function PlayerPerspective({
                 </p>
               </details>
             ))
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button className={button} onClick={() => reload((i) => i + 1)}>
-          Atualizar
-        </button>
-        {!!cursors.length && (
-          <button
-            className={button}
-            onClick={() => setCursors(cursors.slice(0, -1))}
-          >
-            Anterior
-          </button>
-        )}
-        {page?.cursor && (
-          <button
-            className={button}
-            onClick={() => setCursors([...cursors, page.cursor!])}
-          >
-            Próxima
-          </button>
         )}
       </div>
     </Modal>

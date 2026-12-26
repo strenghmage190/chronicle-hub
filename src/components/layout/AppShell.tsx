@@ -2,7 +2,7 @@
 
 import {
   ChevronDown,
-  History, Tv, Eye, GraduationCap, NotebookTabs,
+  ArrowUpRight, History, Tv, Eye, GraduationCap, NotebookTabs,
   LogOut,
   Menu,
   Palette,
@@ -67,7 +67,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-type GroupKey = "mesa" | "mundo" | "investigacao";
+type GroupKey = "mesa" | "tools" | "mundo" | "investigacao";
 
 interface NavLinkItem {
   type: "link";
@@ -76,9 +76,11 @@ interface NavLinkItem {
   badge?: string;
 }
 
+const actionIcons = { tutorial: GraduationCap, history: History, preview: Eye, tv: Tv };
+
 interface NavActionItem {
   type: "action";
-  id: string;
+  id: keyof typeof actionIcons | "dice-roller";
   label: string;
   onClick: () => void;
   active?: boolean;
@@ -94,6 +96,7 @@ interface NavGroup {
 
 const DEFAULT_OPEN_GROUPS: Record<GroupKey, boolean> = {
   mesa: true,
+  tools: true,
   mundo: true,
   investigacao: true,
 };
@@ -279,18 +282,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             label: "Compêndio & Homebrew",
           },
           {
-            type: "action",
-            id:"tutorial",label:"Tutorial interativo",onClick:()=>{setMobileMenuOpen(false);window.open("/tutorial","_blank","noopener,noreferrer")},
-          },
-          {
-            type:"action",
-            id:"history",label:"Histórico e lixeira",onClick:()=>{setMobileMenuOpen(false);setTool("history")},
-          },
-          ...(isStoryteller ? [
-            {type:"action" as const,id:"preview",label:"Visão do jogador",onClick:()=>{setMobileMenuOpen(false);setTool("preview")}},
-            {type:"action" as const,id:"tv",label:"Tela para TV",onClick:()=>{setMobileMenuOpen(false);setTvMounted(true);setTool("tv")}},
-          ] : []),
-          {
             type:"action",
             id: "dice-roller",
             label: "Rolador / Feed",
@@ -299,6 +290,35 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               setMobileMenuOpen(false);
               setDiceOpen(true);
             },
+          },
+        ],
+      },
+      {
+        key: "tools",
+        title: "Ferramentas",
+        items: [
+          {
+            type: "action",
+            id: "tutorial",
+            label: "Tutorial interativo",
+            onClick: () => setMobileMenuOpen(false),
+          },
+          ...(isStoryteller ? [
+            {
+              type: "action", id: "preview", label: "Visão do jogador",
+              active: tool === "preview",
+              onClick: () => { setMobileMenuOpen(false); setTool("preview"); },
+            },
+            {
+              type: "action", id: "tv", label: "Tela para TV",
+              active: tool === "tv",
+              onClick: () => { setMobileMenuOpen(false); setTvMounted(true); setTool("tv"); },
+            },
+          ] satisfies NavActionItem[] : []),
+          {
+            type: "action", id: "history", label: "Histórico e lixeira",
+            active: tool === "history",
+            onClick: () => { setMobileMenuOpen(false); setTool("history"); },
           },
         ],
       },
@@ -365,7 +385,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         ],
       },
     ];
-  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel, sysMeta.groupSheetLabel]);
+  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel, sysMeta.groupSheetLabel, tool]);
 
   const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
   const [motionOff, setMotionOff] = useState(false);
@@ -390,6 +410,41 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const displayName = user?.displayName || member.displayName || "Membro da Mesa";
   const userEmail = user?.email || "";
   const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
+
+  function renderAction(item: NavActionItem, compact = false) {
+    const Icon = item.id === "dice-roller" ? null : actionIcons[item.id];
+    const props = {
+      onClick: item.onClick,
+      "data-nav-hint": compact ? "" : undefined,
+      "data-shell-current": item.active || undefined,
+      className: cn("shell-action", compact && "shell-action-compact"),
+    };
+    const content = (
+      <>
+        {Icon ? <Icon className="nav-glyph" size={18} aria-hidden /> : <NavigationGlyph destination="dice" />}
+        {!compact && <span>{item.label}</span>}
+      </>
+    );
+
+    if (item.id === "tutorial") {
+      return (
+        <a key={item.id} {...props} href="/tutorial" target="_blank" rel="noopener noreferrer"
+          aria-label="Tutorial interativo (abre em nova aba)">
+          {content}
+          {!compact && <ArrowUpRight className="ml-auto shrink-0" size={15} aria-hidden />}
+        </a>
+      );
+    }
+    return (
+      <button key={item.id} {...props} type="button" aria-label={compact ? item.label : undefined}
+        aria-haspopup={item.id === "dice-roller" ? undefined : "dialog"}>
+        {content}
+        {!compact && item.id === "dice-roller" && keys.dice !== "off" && (
+          <kbd className="ml-auto">{night && keys.dice === "r" ? "D" : keys.dice.toUpperCase()}</kbd>
+        )}
+      </button>
+    );
+  }
 
   const renderSidebarBody = (isMobileDrawer = false) => (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -446,7 +501,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         {navGroups.map((group) => {
           const expanded = openGroups[group.key];
           return (
-            <div key={group.key} className="space-y-1">
+            <div key={group.key} data-nav-group={group.key} className="space-y-1">
               <button
                 type="button"
                 onClick={() => toggleGroup(group.key)}
@@ -466,26 +521,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               {expanded ? (
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
-                    if (item.type === "action") {
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          data-shell-current={item.active || undefined}
-                          onClick={item.onClick}
-                          className={cn(
-                            "flex w-full items-center gap-2.5 rounded-[var(--radius-control)] border px-2.5 py-2 text-[13px] font-medium transition",
-                            item.active
-                              ? "border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                              : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
-                          )}
-                        >
-                          {item.id==="history"?<History size={17}/>:item.id==="tv"?<Tv size={17}/>:item.id==="preview"?<Eye size={17}/>:item.id==="tutorial"?<GraduationCap size={17}/>:<NavigationGlyph destination="dice" />}
-                          <span className="truncate">{item.label}</span>
-                          {item.id === "dice-roller" && keys.dice!=="off" && <kbd className="ml-auto">{night && keys.dice==="r"?"D":keys.dice.toUpperCase()}</kbd>}
-                        </button>
-                      );
-                    }
+                    if (item.type === "action") return renderAction(item);
 
                     const routeActive =
                       item.href === base
@@ -695,26 +731,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               {navGroups
                 .flatMap((g) => g.items)
                 .map((item) => {
-                  if (item.type === "action") {
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-shell-current={item.active || undefined}
-                        onClick={item.onClick}
-                        data-nav-hint=""
-                        aria-label={item.label}
-                        className={cn(
-                          "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border transition",
-                          item.active
-                            ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                            : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
-                        )}
-                      >
-                        <NavigationGlyph destination="dice" />
-                      </button>
-                    );
-                  }
+                  if (item.type === "action") return renderAction(item, true);
                   const active =
                     item.href === base ? pathname === base : pathname.startsWith(item.href);
                   return (
