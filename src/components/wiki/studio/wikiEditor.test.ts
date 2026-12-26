@@ -35,14 +35,14 @@ test("comando exato vence menção em descrição e recentes respeitam categoria
       command: "/lista",
       label: "Lista",
       description: "Citação",
-      category: "Bloco",
+      category: "Bloco" as const,
     },
     {
       id: "b",
       command: "/citacao",
       label: "Citação",
       description: "Discurso",
-      category: "Bloco",
+      category: "Bloco" as const,
     },
   ];
   expect(filterCommands(all, "/citação", "", ["a"])[0].id).toBe("b");
