@@ -62,3 +62,14 @@ it("combina categoria, efeito e custo do primeiro nível da mutação", () => {
   expect(mutationMatches(card, "", "", "X")).toBe(false);
   expect(mutationMatches(card, "", "outra", "")).toBe(false);
 });
+
+it("separa segredo, estatísticas e perfil do grupo, sem gravar o segredo no favorito", async () => {
+  const { splitDraft } = await import("./forgeDraft");
+  const draft = rollDraft("generic", ["Vigia"], undefined, [], () => 0);
+  const data = splitDraft(draft, true);
+  expect(data.identity).not.toHaveProperty("secret");
+  expect(data.identity).not.toHaveProperty("block");
+  expect(data.secret).toEqual(draft.secret);
+  expect(data.stats.exceptions).toContain("Ajuste manual");
+  expect(draft.block.exceptions).toBe("");
+});

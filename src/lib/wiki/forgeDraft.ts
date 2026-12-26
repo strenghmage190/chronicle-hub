@@ -108,3 +108,21 @@ export function mutationMatches(
     ).includes(normalize(query.trim()))
   );
 }
+
+export function splitDraft(
+  { secret, block, ...identity }: Draft,
+  manual = false,
+) {
+  return {
+    identity,
+    secret,
+    stats: manual
+      ? {
+          ...block,
+          exceptions: ["Ajuste manual do Mestre", block.exceptions]
+            .filter(Boolean)
+            .join(" · "),
+        }
+      : block,
+  };
+}
