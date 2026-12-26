@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ArrowUpRight,
   AtSign,
+  ImagePlus,
   Bold,
   BookOpen,
   Box,
@@ -37,6 +39,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { OrnamentDivider } from "@/components/rpg";
 import { BookCover3DMockup } from "@/components/shared/BookCover3DMockup";
 import { Model3DViewer } from "@/components/shared/Model3DViewer";
+import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { MentionText } from "@/components/wiki/MentionText";
 import { ambientEngine } from "@/lib/audio/ambientEngine";
@@ -156,6 +159,10 @@ export function QuillManuscriptStudio({
 
   const [titleDraft, setTitleDraft] = useState(selectedDoc?.title ?? "Novo Manuscrito");
   const [bodyDraft, setBodyDraft] = useState(selectedDoc?.description ?? "");
+  const [coverDraft, setCoverDraft] = useState<string | null | undefined>();
+  const cover = coverDraft === undefined ? selectedDoc?.imageUrl : coverDraft;
+  useEffect(() => setCoverDraft(undefined), [campaign.id, selectedDoc?.id]);
+
   const [chapterNote, setChapterNote] = useState("");
   const [draftSnapshots, setDraftSnapshots] = useState<Array<{ id: string; savedAt: string; body: string; words: number }>>([]);
   const [plannerBeats, setPlannerBeats] = useState<Array<{ id: string; label: string; text: string; done: boolean }>>([
@@ -164,6 +171,7 @@ export function QuillManuscriptStudio({
     { id: "climax", label: "Clímax / Revelação", text: "", done: false },
     { id: "cliff", label: "Gancho Final", text: "", done: false },
   ]);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -294,11 +302,20 @@ export function QuillManuscriptStudio({
     return results.slice(0, 12);
   }, [bodyDraft, mentionTargets]);
 
+  const chapters = useMemo(
+    () => orderedDocuments.map((doc, index) => ({
+      ...doc,
+      roman: toRoman(index + 1),
+      words: buildQuillStats(doc.description).words,
+    })),
+    [orderedDocuments]
+  );
+
   const filteredDocuments = useMemo(() => {
     const q = chapterSearch.trim().toLowerCase();
-    if (!q) return orderedDocuments;
-    return orderedDocuments.filter((d) => d.title.toLowerCase().includes(q));
-  }, [orderedDocuments, chapterSearch]);
+    if (!q) return chapters;
+    return chapters.filter((d) => d.title.toLowerCase().includes(q));
+  }, [chapters, chapterSearch]);
 
   const blocks = useMemo(() => parseQuillDocument(bodyDraft), [bodyDraft]);
   const stats = useMemo(() => buildQuillStats(bodyDraft), [bodyDraft]);
@@ -350,13 +367,14 @@ export function QuillManuscriptStudio({
         await updateCampaignDocument(campaign.id, selectedDoc.id, {
           title: titleDraft.trim() || selectedDoc.title,
           description: bodyDraft,
+          imageUrl: coverDraft,
         });
         pushToast({ title: "Manuscrito salvo", variant: "success" });
       } else {
         const newId = await createCampaignDocument(campaign.id, {
           title: titleDraft.trim() || "Manuscrito da Crônica",
           description: bodyDraft,
-          imageUrl: null,
+          imageUrl: cover ?? null,
           tags: ["quill"],
           isVisible: true,
           source: "hub",
@@ -380,6 +398,7 @@ export function QuillManuscriptStudio({
 
   const handleCreateBlank = () => {
     setSelectedDocId("__new__");
+    setCoverDraft(null);
     setTitleDraft("");
     setBodyDraft("");
     setMode("write");
@@ -406,9 +425,9 @@ export function QuillManuscriptStudio({
         >
           {!chaptersCollapsed ? (
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-[var(--text-primary)]">Capítulos</p>
+              <p className="truncate text-xs font-bold text-[var(--text-primary)]">{campaign.name}</p>
               <p className="font-mono-num text-[11px] text-[var(--text-muted)]">
-                {documents.length} {documents.length === 1 ? "registro" : "registros"}
+                {documents.length} {documents.length === 1 ? "capítulo" : "capítulos"}
               </p>
             </div>
           ) : null}
@@ -454,14 +473,15 @@ export function QuillManuscriptStudio({
             ) : null
           ) : (
             filteredDocuments.map((doc) => {
-              const globalIdx = documents.findIndex((d) => d.id === doc.id);
-              const roman = toRoman(globalIdx + 1);
               const active = selectedDoc?.id === doc.id;
+              const words = active ? stats.words : doc.words;
               return (
                 <li key={doc.id}>
                   <button
                     type="button"
+                    aria-current={active ? "page" : undefined}
                     data-active={active ? "true" : undefined}
+                    disabled={uploading}
                     onClick={() => setSelectedDocId(doc.id)}
                     title={doc.title}
                     className={cn(
@@ -470,11 +490,16 @@ export function QuillManuscriptStudio({
                     )}
                   >
                     <span className="font-display shrink-0 text-xs font-bold text-[var(--vvd-accent)]">
-                      {roman}
+                      {doc.roman}
                     </span>
                     {!chaptersCollapsed ? (
                       <span className="min-w-0 flex-1 truncate text-xs font-medium">
                         {doc.title}
+                      </span>
+                    ) : null}
+                    {!chaptersCollapsed ? (
+                      <span className="font-mono-num shrink-0 text-[11px]">
+                        {words} {words === 1 ? "palavra" : "palavras"}
                       </span>
                     ) : null}
                   </button>
@@ -486,6 +511,7 @@ export function QuillManuscriptStudio({
 
         <button
           type="button"
+          disabled={uploading}
           onClick={handleCreateBlank}
           title="Novo capítulo"
           className={cn(
@@ -500,17 +526,19 @@ export function QuillManuscriptStudio({
 
       {/* Center Manuscript Canvas */}
       <div
-        className="vvd-quill-sheet flex min-w-0 flex-col px-4 py-4 sm:px-8 sm:py-5"
+        className="vvd-quill-sheet flex min-w-0 flex-col px-4 py-2 sm:px-6 xl:px-8"
         data-paper-mode={paperMode}
       >
         {/* Sheet Top Bar */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="font-mono-num text-[11px] font-semibold opacity-70">
-              {chapterLabel}
+            <span className="hidden items-center gap-2 text-xs lg:inline-flex">
+              <BookOpen className="h-4 w-4" aria-hidden />
+              {stats.words} {stats.words === 1 ? "palavra" : "palavras"}
             </span>
             {/* Mobile compact chapter picker */}
             <select
+              disabled={uploading}
               aria-label="Selecionar manuscrito"
               value={selectedDoc?.id ?? ""}
               onChange={(e) => setSelectedDocId(e.target.value)}
@@ -525,6 +553,7 @@ export function QuillManuscriptStudio({
             </select>
             <button
               type="button"
+              disabled={uploading}
               onClick={handleCreateBlank}
               className="vvd-quill-pill inline-flex lg:hidden"
             >
@@ -555,21 +584,41 @@ export function QuillManuscriptStudio({
           </div>
         </div>
 
-        <div className="vvd-quill-page flex-1" key={selectedDocId + mode}>
+        <div className="vvd-quill-page chronicle-scroll min-h-0 flex-1" key={selectedDocId + mode}>
+          <header className="mb-3 text-center">
+            <p className="text-xs tracking-widest uppercase opacity-75">{chapterLabel}</p>
+            {mode === "write" ? (
+              <input
+                type="text"
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                placeholder="Título do manuscrito"
+                aria-label="Título do manuscrito"
+                className="vvd-quill-title font-display text-2xl font-bold"
+              />
+            ) : (
+              <h2 className="font-display py-1 text-2xl font-bold [overflow-wrap:anywhere]">{titleDraft}</h2>
+            )}
+            <OrnamentDivider className="mx-auto max-w-[6rem] opacity-55" />
+          </header>
+          {cover && (
+            <img src={cover} alt={`Capa de ${titleDraft}`} className="mb-4 aspect-video max-h-[29dvh] w-full rounded-xl object-cover" />
+          )}
           {mode === "write" ? (
-            <div className="mx-auto max-w-2xl space-y-4">
-              <div className="space-y-2 pt-1 text-center">
-                <input
-                  type="text"
-                  value={titleDraft}
-                  onChange={(e) => setTitleDraft(e.target.value)}
-                  placeholder="Título do manuscrito"
-                  aria-label="Título do manuscrito"
-                  className="vvd-quill-title font-display text-3xl font-bold"
+            <div className="space-y-4">
+              <details className="vvd-quill-cover" data-covered={!!cover}>
+                <summary title={cover ? "Alterar capa" : "Adicionar capa"} className="flex min-h-11 cursor-pointer items-center gap-2 text-xs">
+                  <ImagePlus className="h-4 w-4" aria-hidden />
+                  <span className={cover ? "sr-only" : undefined}>{cover ? "Alterar capa" : "Adicionar capa"}</span>
+                </summary>
+                <ImageUpload
+                  value={cover ?? null}
+                  onChange={setCoverDraft}
+                  onUploadingChange={setUploading}
+                  label="Capa do capítulo"
+                  aspect="free"
                 />
-                <OrnamentDivider className="mx-auto max-w-[12rem] opacity-55" />
-              </div>
-
+              </details>
               <div className="vvd-quill-toolbar" role="toolbar" aria-label="Formatação e gatilhos">
                 <button
                   type="button"
@@ -620,40 +669,44 @@ export function QuillManuscriptStudio({
                   type="button"
                   onClick={() => setMentionPickerOpen((prev) => !prev)}
                   aria-expanded={mentionPickerOpen}
+                  title="Menção"
+                  aria-label="Menção"
                   className="vvd-quill-pill inline-flex"
                 >
                   <AtSign className="h-3.5 w-3.5" aria-hidden />
-                  Menção
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     insertSnippet("[audio: https://exemplo.com/trilha.mp3 | Trilha Ambiente]")
                   }
+                  title="Trilha"
+                  aria-label="Trilha"
                   className="vvd-quill-pill inline-flex"
                 >
                   <Music className="h-3.5 w-3.5" aria-hidden />
-                  Trilha
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     insertSnippet("[sfx: /audio/efeito.mp3 | Efeito Sonoro]")
                   }
+                  title="SFX"
+                  aria-label="SFX"
                   className="vvd-quill-pill inline-flex"
                 >
                   <Volume2 className="h-3.5 w-3.5" aria-hidden />
-                  SFX
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     insertSnippet("[3d: https://cdn.exemplo.com/artefato.glb | Artefato 3D]")
                   }
+                  title="3D"
+                  aria-label="3D"
                   className="vvd-quill-pill inline-flex"
                 >
                   <Box className="h-3.5 w-3.5" aria-hidden />
-                  3D
                 </button>
               </div>
 
@@ -688,11 +741,6 @@ export function QuillManuscriptStudio({
             </div>
           ) : (
             <article className="rpg-prose mx-auto max-w-2xl space-y-4 pt-1 [overflow-wrap:anywhere]">
-              <header className="space-y-2 pb-3 text-center">
-                <h2 className="font-display text-3xl font-bold">{titleDraft}</h2>
-                <OrnamentDivider className="mx-auto max-w-[12rem] opacity-55" />
-              </header>
-
               {blocks.length === 0 ? (
                 <p className="text-center text-sm opacity-75">
                   Este manuscrito ainda está em branco. Alterne para Escrita para redigir.
@@ -770,6 +818,7 @@ export function QuillManuscriptStudio({
         <div className="vvd-quill-dock" role="toolbar" aria-label="Controles do capítulo">
           <button
             type="button"
+            disabled={uploading}
             onClick={() => setMode("read")}
             aria-pressed={mode === "read"}
             className="vvd-quill-dock-btn"
@@ -797,7 +846,7 @@ export function QuillManuscriptStudio({
           {mode === "write" ? (
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || uploading}
               data-primary="true"
               onClick={() => void handleSave()}
               className="vvd-quill-dock-btn"
@@ -811,32 +860,7 @@ export function QuillManuscriptStudio({
 
       {/* Right Contextual Inspector */}
       <aside className="vvd-quill-inspector space-y-4 p-3.5" aria-label="Inspetor do capítulo">
-        <div
-          className={cn(
-            "flex items-center gap-2",
-            inspectorCollapsed ? "justify-center" : "justify-between"
-          )}
-        >
-          {!inspectorCollapsed ? (
-            <p className="truncate text-xs font-bold text-[var(--text-primary)]">Inspetor</p>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setInspectorCollapsed((prev) => !prev)}
-            aria-expanded={!inspectorCollapsed}
-            aria-label={inspectorCollapsed ? "Expandir inspetor" : "Recolher inspetor"}
-            title={inspectorCollapsed ? "Expandir inspetor" : "Recolher inspetor"}
-            className="hidden min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)] lg:inline-flex"
-          >
-            {inspectorCollapsed ? (
-              <PanelRightOpen className="h-4 w-4" aria-hidden />
-            ) : (
-              <PanelRightClose className="h-4 w-4" aria-hidden />
-            )}
-          </button>
-        </div>
-
-        <div className={cn("space-y-3", inspectorCollapsed && "lg:hidden")}>
+        <div className="flex items-center justify-between">
           <div
             role="tablist"
             aria-label="Abas do inspetor"
@@ -856,17 +880,35 @@ export function QuillManuscriptStudio({
                   key={tab.id}
                   type="button"
                   role="tab"
+                  title={tab.label}
                   aria-selected={selected}
                   onClick={() => setInspectorTab(tab.id)}
                   className="vvd-quill-tool"
                 >
                   <Icon className="h-3 w-3 shrink-0" aria-hidden />
-                  <span className="truncate">{tab.label}</span>
+                  <span className="sr-only">{tab.label}</span>
                 </button>
               );
             })}
           </div>
 
+          <button
+            type="button"
+            onClick={() => setInspectorCollapsed((prev) => !prev)}
+            aria-expanded={!inspectorCollapsed}
+            aria-label={inspectorCollapsed ? "Expandir inspetor" : "Recolher inspetor"}
+            title={inspectorCollapsed ? "Expandir inspetor" : "Recolher inspetor"}
+            className="hidden min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)] lg:inline-flex"
+          >
+            {inspectorCollapsed ? (
+              <PanelRightOpen className="h-4 w-4" aria-hidden />
+            ) : (
+              <PanelRightClose className="h-4 w-4" aria-hidden />
+            )}
+          </button>
+        </div>
+
+        <div className={cn("space-y-3", inspectorCollapsed && "lg:hidden")}>
           {inspectorTab === "drafts" ? (
             <section className="vvd-quill-inspector-card space-y-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -1004,6 +1046,24 @@ export function QuillManuscriptStudio({
               </div>
             ) : null}
           </section>
+
+          <Link
+            href={`/c/${campaign.id}/board`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="vvd-quill-board vvd-quill-inspector-card block"
+          >
+            <span className="inline-flex items-center gap-1 text-xs font-semibold">
+              Moodboard <ArrowUpRight className="h-4 w-4" aria-hidden />
+              <span className="sr-only">Abrir quadro da campanha em nova aba</span>
+            </span>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {citedEntities.filter((entity) => entity.image).slice(0, 6).map((entity) => (
+                <img key={entity.id} src={entity.image!} alt={entity.name} loading="lazy"
+                  className="aspect-square w-full rounded-md object-cover" />
+              ))}
+            </div>
+          </Link>
 
           {/* Chapter Quick Notes */}
           <section className="vvd-quill-inspector-card space-y-2">
