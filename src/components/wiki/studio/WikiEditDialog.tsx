@@ -370,6 +370,7 @@ export function WikiEditDialog({
         )}
         {tab === "reveal" && (
           <WikiReveal
+            change={change}
             a={a}
             kind={kind}
             world={world}

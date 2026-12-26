@@ -8,18 +8,20 @@ import type { CampaignMember } from "@/lib/v5/types";
 import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import { sectionNames, wikiStyle } from "@/lib/wiki/wikiStyle";
 import type { Article, Kind, WorldData } from "./worldData";
-import { relations } from "./WorldIndex";
+import { fogLabels, relations } from "./WorldIndex";
 
 export function WikiReveal({
   a,
   world,
   kind,
+  change,
   statusLabels,
   historyKey,
 }: {
   a: Article;
   world: WorldData;
   kind: Kind;
+  change: (patch: Partial<Article>) => void;
   statusLabels: Record<string, string>;
   historyKey: string;
 }) {
@@ -55,7 +57,50 @@ export function WikiReveal({
   const visible = world.targets.filter((t) => t.published);
   const clean = (text: string) =>
     mentionDraft(publicLines(text), visible).text.trim();
+  const links = [
+    ...world.articles.npc.filter(
+      (n) =>
+        n.visibilityState !== "hidden" &&
+        [a.leaderNpcId, a.controllerNpcId].includes(n.id),
+    ),
+    ...world.articles.faction.filter(
+      (f) =>
+        f.isVisible &&
+        [
+          a.factionId,
+          ...(a.secondaryFactionIds ?? []),
+          ...(a.alliedFactionIds ?? []),
+          ...(a.rivalFactionIds ?? []),
+        ].includes(f.id),
+    ),
+    ...world.articles.location.filter(
+      (l) =>
+        l.isVisible &&
+        [
+          a.parentLocationId,
+          a.locationId,
+          a.headquartersLocationId,
+          ...(a.frequentLocationIds ?? []),
+          ...(a.territoryLocationIds ?? []),
+        ].includes(l.id),
+    ),
+  ];
   const rows = [
+    ...(kind === "npc"
+      ? [
+          { key: "status", label: "Estado", value: statusLabels[a.status!] },
+          {
+            key: "relationship",
+            label: "Relação",
+            value: relations[a.relationship!],
+          },
+        ]
+      : []),
+    ...links.map((l) => ({
+      key: "link:" + l.id,
+      label: "Vínculo",
+      value: l.name,
+    })),
     ...Object.entries({
       ...sectionNames,
       roleTitle: "Cargo",
@@ -142,6 +187,32 @@ export function WikiReveal({
     <div className="grid gap-6 md:grid-cols-2">
       <section className="space-y-3">
         <h3 className="studio-heading">Visão do jogador após salvar</h3>
+        <div
+          className="flex flex-wrap gap-1"
+          role="group"
+          aria-label="Visibilidade do registro"
+        >
+          {(["hidden", "partial", "revealed"] as const)
+            .filter((v) => kind === "npc" || v !== "partial")
+            .map((v) => (
+              <button
+                type="button"
+                key={v}
+                className="world-shortcut aria-pressed:bg-[var(--accent-soft)]"
+                aria-pressed={fog === v}
+                onClick={() =>
+                  change(
+                    kind === "npc"
+                      ? { visibilityState: v }
+                      : { isVisible: v === "revealed" },
+                  )
+                }
+              >
+                {fog === v ? "✓ " : ""}
+                {fogLabels[v]}
+              </button>
+            ))}
+        </div>
         {fog === "hidden" ? (
           <p>Oculto. O registro não aparece na Wiki dos jogadores.</p>
         ) : (
@@ -154,7 +225,7 @@ export function WikiReveal({
               />
             )}
             <h4 className="font-display text-xl">{a.name}</h4>
-            {kind === "npc" && (
+            {fog === "partial" && kind === "npc" && (
               <p>
                 {statusLabels[a.status!]} · {relations[a.relationship!]}
               </p>

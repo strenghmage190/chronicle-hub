@@ -176,12 +176,12 @@
   border-bottom-color: var(--border);
 }
 .world-index[data-kind=npc] .wiki-pill { max-width: 100%; overflow-wrap: anywhere; }
-.world-studio .entity-picker input { border: 0; padding: 0; background: transparent; }
+.world-studio .entity-picker input { min-height: 44px; }
 .entity-picker:focus-within { position: relative; z-index: var(--z-popover); }
 .world-studio .entity-picker span { overflow-wrap: anywhere; }
 .world-studio .entity-picker > div > span { max-width: 100%; }
 
-[data-night-wiki=npc] [data-npc-cover=compact] {
+[data-night-wiki=npc] [data-npc-cover=compact]:where([data-wiki-texture=theme],:not([data-wiki-texture])) {
   background: linear-gradient(100deg, #270f19ed, #100b11e6), url("/images/v5/scenes/blood-web-map.webp") center/cover;
   border-inline-start: 3px solid var(--accent);
 }
@@ -234,13 +234,13 @@
 .ns-faction a small { display: block; }
 .ns-faction img,.ns-catalogue img { width: 36px; height: 36px; object-fit: cover; border: 1px solid #88653e; flex: none; }
 .ns-faction details[data-rivals] img { object-fit: contain; }
-.ns-catalogue { max-width: 850px; margin: auto; padding: clamp(14px,3vw,38px); color: #eee1d1; overflow-wrap: anywhere; }
+.ns-catalogue { background:var(--bg-surface); max-width: 850px; margin: auto; padding: clamp(14px,3vw,38px); color: var(--text-primary); overflow-wrap: anywhere; }
 .ns-catalogue header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .ns-catalogue h1 { font: 32px/1.2 Anton,sans-serif; text-transform: uppercase; }
-.ns-catalogue :is(button,input) { background: #201619; padding: 8px 12px; min-height: 44px; border: 1px solid #947447; }
+.ns-catalogue :is(button,input) { background: var(--bg-raised); color:var(--text-primary); padding: 8px 12px; min-height: 44px; border: 1px solid #947447; }
 .ns-catalogue input { margin-block: 20px; width: 100%; }
 .ns-catalogue details { padding: 6px 12px; border-block-start: 1px solid #96754580; }
-.ns-catalogue summary { min-height: 44px; font-size: 18px; }
+.ns-catalogue summary { color:var(--text-primary); min-height: 44px; font-size: 18px; }
 .ns-catalogue img { display: inline; margin-right: 12px; }
 .ns-catalogue p { padding-bottom: 14px; line-height: 1.7; white-space: pre-wrap; }
 @media (max-width:767px),(pointer:coarse) {

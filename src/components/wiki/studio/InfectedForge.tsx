@@ -111,6 +111,10 @@ export function InfectedForge({
 
   async function save(inInitiative: boolean) {
     if (pending.current || !canSave) return;
+    const audience = seed?.visibility ?? "hidden";
+    if (audience !== "hidden" && !window.confirm(audience === "partial"
+      ? "Revelar nome, retrato, estado e relação da ameaça à mesa?"
+      : "Publicar o registro da ameaça para toda a mesa?")) return;
     pending.current = true;
     setBusy(true);
     setError("");

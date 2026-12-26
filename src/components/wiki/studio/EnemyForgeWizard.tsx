@@ -148,6 +148,10 @@ function StandardEnemyForge({
       setError(!name.trim() ? "Informe o nome da ameaça." : issue);
       return;
     }
+    const audience = visibility;
+    if (audience !== "hidden" && !window.confirm(audience === "partial"
+      ? "Revelar nome, retrato, estado e relação da ameaça à mesa?"
+      : "Publicar o registro da ameaça para toda a mesa?")) return;
     lock.current = true;
     setBusy(true);
     setError("");
