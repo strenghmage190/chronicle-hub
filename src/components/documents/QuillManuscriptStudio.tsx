@@ -99,6 +99,22 @@ function EntityTypeIcon({ type }: { type: WikiMentionTarget["type"] }) {
   return <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--vvd-accent)]" aria-hidden />;
 }
 
+function toTimestampMs(value: unknown): number {
+  if (!value) return Number.MAX_SAFE_INTEGER;
+  if (typeof value === "number") return value;
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "string") {
+    const ms = Date.parse(value);
+    return Number.isNaN(ms) ? Number.MAX_SAFE_INTEGER : ms;
+  }
+  if (typeof value === "object") {
+    const maybe = value as { toMillis?: () => number; seconds?: number };
+    if (typeof maybe.toMillis === "function") return maybe.toMillis();
+    if (typeof maybe.seconds === "number") return maybe.seconds * 1000;
+  }
+  return Number.MAX_SAFE_INTEGER;
+}
+
 export function QuillManuscriptStudio({
   documents,
   isStoryteller,
@@ -107,18 +123,26 @@ export function QuillManuscriptStudio({
   const { user } = useAuth();
   const { pushToast } = useToast();
 
-  const [selectedDocId, setSelectedDocId] = useState<string>(documents[0]?.id ?? "");
+  const orderedDocuments = useMemo(
+    () =>
+      [...documents].sort(
+        (a, b) => toTimestampMs(a.createdAt) - toTimestampMs(b.createdAt) || a.id.localeCompare(b.id)
+      ),
+    [documents]
+  );
+
+  const [selectedDocId, setSelectedDocId] = useState<string>(orderedDocuments[0]?.id ?? "");
   const selectedDoc = useMemo(
     () =>
       selectedDocId === "__new__"
         ? null
-        : (documents.find((d) => d.id === selectedDocId) ?? documents[0] ?? null),
-    [documents, selectedDocId]
+        : (orderedDocuments.find((d) => d.id === selectedDocId) ?? orderedDocuments[0] ?? null),
+    [orderedDocuments, selectedDocId]
   );
   const selectedDocIndex = useMemo(() => {
     if (!selectedDoc) return -1;
-    return documents.findIndex((d) => d.id === selectedDoc.id);
-  }, [documents, selectedDoc]);
+    return orderedDocuments.findIndex((d) => d.id === selectedDoc.id);
+  }, [orderedDocuments, selectedDoc]);
 
   const [mode, setMode] = useState<"read" | "write">("read");
   const [paperMode, setPaperMode] = useState<"dark" | "paper">("dark");
@@ -294,9 +318,9 @@ export function QuillManuscriptStudio({
 
   const filteredDocuments = useMemo(() => {
     const q = chapterSearch.trim().toLowerCase();
-    if (!q) return documents;
-    return documents.filter((d) => d.title.toLowerCase().includes(q));
-  }, [documents, chapterSearch]);
+    if (!q) return orderedDocuments;
+    return orderedDocuments.filter((d) => d.title.toLowerCase().includes(q));
+  }, [orderedDocuments, chapterSearch]);
 
   const blocks = useMemo(() => parseQuillDocument(bodyDraft), [bodyDraft]);
   const stats = useMemo(() => buildQuillStats(bodyDraft), [bodyDraft]);
@@ -516,10 +540,10 @@ export function QuillManuscriptStudio({
               onChange={(e) => setSelectedDocId(e.target.value)}
               className="vvd-quill-field min-h-11 max-w-[200px] rounded-[var(--radius-control)] px-2.5 text-xs lg:hidden"
             >
-              {documents.length === 0 ? (
+              {orderedDocuments.length === 0 ? (
                 <option value="">Sem documentos</option>
               ) : (
-                documents.map((d, i) => (
+                orderedDocuments.map((d, i) => (
                   <option key={d.id} value={d.id}>
                     {toRoman(i + 1)} · {d.title}
                   </option>
