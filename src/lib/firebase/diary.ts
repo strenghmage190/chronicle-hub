@@ -50,6 +50,10 @@ export function subscribeSessionMoments(
   );
 }
 
+async function checkSchedule(c:string,id:string){
+  try { await (await import("./wikiStudio")).publishDueWiki(c,id); } catch(err){ console.warn("Publicação da Wiki pendente",err) }
+}
+
 export async function createSessionEntry(
   campaignId: string,
   input: Omit<SessionEntry, "id" | "campaignId" | "createdAt" | "updatedAt">
@@ -70,6 +74,7 @@ export async function createSessionEntry(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+  if(input.isPublished) await checkSchedule(campaignId,ref.id);
   return ref.id;
 }
 
@@ -97,6 +102,7 @@ export async function updateSessionEntry(
     ...patch,
     updatedAt: serverTimestamp(),
   });
+  if(patch.isPublished || patch.sessionNumber) await checkSchedule(campaignId,sessionId);
 }
 
 export async function deleteSessionEntry(

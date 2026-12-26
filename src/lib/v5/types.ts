@@ -303,6 +303,7 @@ export type NpcLifeStatus = "alive" | "dead" | "missing" | "torpor";
 export type NpcRelationship = "ally" | "neutral" | "hostile" | "unknown";
 
 export interface NpcPublic {
+  archived?: "archive" | "trash";
   id: string;
   campaignId: string;
   name: string;
@@ -315,6 +316,7 @@ export interface NpcPublic {
 }
 
 export interface EntityGalleryImage {
+  recipients?: string[];
   id: string;
   url: string;
   caption: string;
@@ -357,6 +359,7 @@ export interface NpcComposite extends NpcPublic {
 }
 
 export interface CampaignFaction {
+  archived?: "archive" | "trash";
   id: string;
   campaignId: string;
   name: string;
@@ -380,6 +383,7 @@ export interface CampaignFaction {
 }
 
 export interface CampaignLocation {
+  archived?: "archive" | "trash";
   coverUrl?: string | null;
   id: string;
   campaignId: string;

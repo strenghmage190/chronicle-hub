@@ -1,3 +1,4 @@
+import { projectWikiAccess } from "./wikiAccess";
 import { wikiStyle, type WikiStyle } from "../wiki/wikiStyle";
 import {
   addDoc,
@@ -67,12 +68,13 @@ function sanitizeIdList(ids?: string[]): string[] {
   ).slice(0, 30);
 }
 
-function sanitizeGallery(gallery?: EntityGalleryImage[]): EntityGalleryImage[] {
+function sanitizeGallery(gallery?: EntityGalleryImage[], restricted = false): EntityGalleryImage[] {
   if (!Array.isArray(gallery)) return [];
   return gallery
     .filter((item) => item && typeof item.url === "string" && item.url.trim().length > 0)
     .slice(0, 12)
     .map((item, idx) => ({
+      ...(restricted && item.recipients?.length ? {recipients:sanitizeIdList(item.recipients)} : {}),
       id: String(item.id || `img_${idx}`).trim().slice(0, 64),
       url: item.url.trim().slice(0, 1500),
       caption: String(item.caption || "").trim().slice(0, 200),
@@ -97,7 +99,7 @@ export async function loadPrivateGallery(
   id: string,
 ) {
   const snap = await getDocFromServer(privateGalleryRef(campaign, kind, id));
-  return sanitizeGallery(snap.data()?.images);
+  return sanitizeGallery(snap.data()?.images,true);
 }
 export async function savePrivateGallery(
   campaign: string,
@@ -108,12 +110,14 @@ export async function savePrivateGallery(
 ) {
   const ref = privateGalleryRef(campaign, kind, id);
   await runTransaction(ref.firestore, async (tx) => {
-    const latest = sanitizeGallery((await tx.get(ref)).data()?.images);
-    if (JSON.stringify(sanitizeGallery(previous)) !== JSON.stringify(latest))
+    const latest = sanitizeGallery((await tx.get(ref)).data()?.images,true);
+    if (JSON.stringify(sanitizeGallery(previous,true)) !== JSON.stringify(latest))
       throw new Error(
         "Galeria alterada em outra janela. Reabra e tente novamente.",
       );
-    tx.set(ref, { images: sanitizeGallery(next) });
+    const images = sanitizeGallery(next,true);
+    projectWikiAccess(tx,ref.firestore,campaign,kind,id,"images",latest,images);
+    tx.set(ref, { images });
   });
 }
 export async function moveWikiImage(
@@ -132,7 +136,8 @@ export async function moveWikiImage(
   const article = doc(vault.firestore, "campaigns", campaign, group, id);
   return runTransaction(vault.firestore, async (tx) => {
     const visible = sanitizeGallery((await tx.get(article)).data()?.gallery);
-    const hidden = sanitizeGallery((await tx.get(vault)).data()?.images);
+    const hidden = sanitizeGallery((await tx.get(vault)).data()?.images,true);
+    const before = [...hidden];
     const [from, to] = restrict ? [visible, hidden] : [hidden, visible];
     const index = from.findIndex(
       (i) =>
@@ -143,7 +148,8 @@ export async function moveWikiImage(
     if (to.length >= 12)
       throw new Error("A galeria de destino já tem 12 imagens.");
     to.push(...from.splice(index, 1));
-    tx.update(article, { gallery: visible, updatedAt: serverTimestamp() });
+    projectWikiAccess(tx,vault.firestore,campaign,kind,id,"images",before,hidden);
+    tx.update(article, { gallery: sanitizeGallery(visible), updatedAt: serverTimestamp() });
     tx.set(vault, { images: hidden });
     return hidden;
   });
@@ -358,9 +364,7 @@ export async function transformLostInfected(campaignId: string, characterId: str
   });
 }
 
-export async function updateNpc(
-  campaignId: string,
-  npcId: string,
+export function cleanNpc(
   publicPatch: Partial<
     Pick<NpcPublic, "name" | "avatarUrl" | "visibilityState" | "status" | "relationship">
   >,
@@ -386,8 +390,7 @@ export async function updateNpc(
       | "gallery"
     >
   >
-): Promise<void> {
-  const db = requireFirebaseDb();
+) {
   const sanitizedPublic: Record<string, unknown> = {};
   if (publicPatch.name !== undefined) {
     const cleanName = publicPatch.name.trim().slice(0, 120);
@@ -409,13 +412,8 @@ export async function updateNpc(
     sanitizedPublic.relationship = publicPatch.relationship;
   }
 
-  const batch = writeBatch(db);
-  batch.update(doc(db, "campaigns", campaignId, "npcs", npcId), {
-    ...sanitizedPublic,
-    updatedAt: serverTimestamp(),
-  });
+  const sanitizedDetail: Record<string, unknown> = {};
   if (detailPatch) {
-    const sanitizedDetail: Record<string, unknown> = {};
     if (detailPatch.roleTitle !== undefined) {
       sanitizedDetail.roleTitle = detailPatch.roleTitle.trim().slice(0, 120);
     }
@@ -465,6 +463,47 @@ export async function updateNpc(
     if (detailPatch.gallery !== undefined) {
       sanitizedDetail.gallery = sanitizeGallery(detailPatch.gallery);
     }
+  }
+  return {sanitizedPublic, sanitizedDetail};
+}
+
+export async function updateNpc(
+  campaignId: string,
+  npcId: string,
+  publicPatch: Partial<
+    Pick<NpcPublic, "name" | "avatarUrl" | "visibilityState" | "status" | "relationship">
+  >,
+  detailPatch?: Partial<
+    Pick<
+      NpcDetail,
+      | "roleTitle"
+      | "affiliation"
+      | "factionId"
+      | "locationId"
+      | "publicBio"
+      | "coverUrl"
+      | "quote"
+      | "appearance"
+      | "personality"
+      | "motivations"
+      | "systemProfile"
+      | "quickStats"
+      | "secondaryFactionIds"
+      | "frequentLocationIds"
+      | "tags"
+      | "wikiStyle"
+      | "gallery"
+    >
+  >
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const {sanitizedPublic, sanitizedDetail} = cleanNpc(publicPatch, detailPatch);
+  const batch = writeBatch(db);
+  batch.update(doc(db, "campaigns", campaignId, "npcs", npcId), {
+    ...sanitizedPublic,
+    updatedAt: serverTimestamp(),
+  });
+  if (detailPatch) {
     batch.update(doc(db, "campaigns", campaignId, "npcDetails", npcId), {
       ...sanitizedDetail,
       updatedAt: serverTimestamp(),
@@ -720,9 +759,7 @@ export async function createFaction(
   return ref.id;
 }
 
-export async function updateFaction(
-  campaignId: string,
-  factionId: string,
+export function cleanFaction(
   patch: Partial<
     Pick<
       CampaignFaction,
@@ -744,8 +781,7 @@ export async function updateFaction(
       | "gallery"
     >
   >
-): Promise<void> {
-  const db = requireFirebaseDb();
+) {
   const sanitized: Record<string, unknown> = {};
   if (patch.name !== undefined) {
     const cleanName = patch.name.trim().slice(0, 120);
@@ -797,6 +833,36 @@ export async function updateFaction(
   if (patch.gallery !== undefined) {
     sanitized.gallery = sanitizeGallery(patch.gallery);
   }
+  return sanitized;
+}
+
+export async function updateFaction(
+  campaignId: string,
+  factionId: string,
+  patch: Partial<
+    Pick<
+      CampaignFaction,
+      | "name"
+      | "crestUrl"
+      | "philosophy"
+      | "leaderName"
+      | "territories"
+      | "isVisible"
+      | "coverUrl"
+      | "motto"
+      | "leaderNpcId"
+      | "headquartersLocationId"
+      | "territoryLocationIds"
+      | "alliedFactionIds"
+      | "rivalFactionIds"
+      | "tags"
+      | "wikiStyle"
+      | "gallery"
+    >
+  >
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const sanitized = cleanFaction(patch);
   await updateDoc(doc(db, "campaigns", campaignId, "factions", factionId), {
     ...sanitized,
     updatedAt: serverTimestamp(),
@@ -889,9 +955,7 @@ export async function createLocation(
   return ref.id;
 }
 
-export async function updateLocation(
-  campaignId: string,
-  locationId: string,
+export function cleanLocation(
   patch: Partial<
     Pick<
       CampaignLocation,
@@ -914,8 +978,7 @@ export async function updateLocation(
       | "gallery"
     >
   >
-): Promise<void> {
-  const db = requireFirebaseDb();
+) {
   const sanitized: Record<string, unknown> = {};
   if (patch.name !== undefined) {
     const cleanName = patch.name.trim().slice(0, 120);
@@ -968,6 +1031,37 @@ export async function updateLocation(
   if (patch.gallery !== undefined) {
     sanitized.gallery = sanitizeGallery(patch.gallery);
   }
+  return sanitized;
+}
+
+export async function updateLocation(
+  campaignId: string,
+  locationId: string,
+  patch: Partial<
+    Pick<
+      CampaignLocation,
+      | "name"
+      | "district"
+      | "imageUrl"
+      | "coverUrl"
+      | "factionId"
+      | "controllerNpcId"
+      | "rules"
+      | "description"
+      | "isVisible"
+      | "parentLocationId"
+      | "locationType"
+      | "atmosphere"
+      | "hooks"
+      | "linkedSubMapId"
+      | "tags"
+      | "wikiStyle"
+      | "gallery"
+    >
+  >
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const sanitized = cleanLocation(patch);
   await updateDoc(doc(db, "campaigns", campaignId, "locations", locationId), {
     ...sanitized,
     updatedAt: serverTimestamp(),

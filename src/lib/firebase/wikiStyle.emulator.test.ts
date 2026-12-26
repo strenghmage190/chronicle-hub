@@ -1,3 +1,14 @@
+import { createSessionEntry } from "./diary";
+import {
+  saveWikiArticle,
+  saveWikiDraft,
+  loadWikiDraft,
+  loadWikiVersions,
+  savePrivateFields,
+  setWikiArchived,
+  scheduleWiki,
+  loadReveals,
+} from "./wikiStudio";
 import { safeUuid } from "@/lib/utils";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
@@ -125,6 +136,104 @@ it.skipIf(!host)(
       };
       await updateNpc(campaign, id, {}, { gallery: [image] });
       await moveWikiImage(campaign, "npc", id, image, true);
+      const stale = { id, ...input, gallery: [image] };
+      await expect(
+        saveWikiArticle(campaign, "npc", stale, { gallery: [image] }, "gm"),
+      ).rejects.toThrow("outra janela");
+      await expect(
+        saveWikiArticle(
+          campaign,
+          "npc",
+          { ...stale, gallery: [] },
+          { gallery: [image] },
+          "gm",
+        ),
+      ).rejects.toThrow("outra janela");
+      await saveWikiDraft(
+        campaign,
+        "npc",
+        id,
+        "gm",
+        { name: "Vigia" },
+        { name: input.name },
+      );
+      expect((await loadWikiDraft(campaign, "npc", id, "gm"))?.patch.name).toBe(
+        "Vigia",
+      );
+      await saveWikiArticle(
+        campaign,
+        "npc",
+        stale,
+        { name: "Vigia" },
+        "gm",
+        true,
+      );
+      expect(await loadWikiDraft(campaign, "npc", id, "gm")).toBeNull();
+      expect((await loadWikiVersions(campaign, "npc", id))[0].patch.name).toBe(
+        input.name,
+      );
+      await expect(
+        saveWikiArticle(
+          campaign,
+          "npc",
+          stale,
+          { name: "Versão antiga" },
+          "gm",
+        ),
+      ).rejects.toThrow("outra janela");
+      const privateImage = { ...image, recipients: ["player"] };
+      await savePrivateGallery(campaign, "npc", id, [image], [privateImage]);
+      const access = (client: Firestore, category: string) =>
+        getDocFromServer(
+          doc(
+            client,
+            "campaigns",
+            campaign,
+            "wikiAccess",
+            "npc",
+            "records",
+            id,
+            category,
+            "player",
+          ),
+        );
+      expect((await access(player, "images")).data()?.items).toEqual([image]);
+      await expect(access(clients[2], "images")).rejects.toMatchObject(denied);
+      await savePrivateFields(
+        campaign,
+        "npc",
+        id,
+        [{ ...style.fields[0], recipients: ["player"] }],
+        [],
+      );
+      expect((await access(player, "fields")).data()?.items[0].value).toBe(
+        "grave",
+      );
+      await expect(access(clients[2], "fields")).rejects.toMatchObject(denied);
+      await expect(
+        read(player, "wikiFields", "npc_" + id),
+      ).rejects.toMatchObject(denied);
+      await setWikiArchived(campaign, "npc", id, "trash");
+      await expect(access(player, "fields")).rejects.toMatchObject(denied);
+      await expect(read(player, "npcs", id)).rejects.toMatchObject(denied);
+      await setWikiArchived(campaign, "npc", id, null);
+      expect((await read(gm, "npcs", id))?.visibilityState).toBe("hidden");
+      await scheduleWiki(campaign, "npc", id, 5);
+      await createSessionEntry(campaign, {
+        sessionNumber: 5,
+        isPublished: true,
+        title: "Cinco",
+        summary: "Resumo",
+        realDate: "2026-12-26",
+        inGameDate: "Ontem",
+        activeQuests: [],
+      });
+      expect((await read(player, "npcs", id))?.visibilityState).toBe(
+        "revealed",
+      );
+      expect((await loadReveals(campaign, "npc", id))[0]).toContain("sessão 5");
+      await savePrivateGallery(campaign, "npc", id, [privateImage], [image]);
+      expect((await access(player, "images")).exists()).toBe(false);
       expect(await loadPrivateGallery(campaign, "npc", id)).toEqual([image]);
       expect((await read(player, "npcDetails", id))?.gallery).toEqual([]);
       await expect(

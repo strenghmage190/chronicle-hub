@@ -915,6 +915,7 @@ service cloud.firestore {
 
     function isValidNpc(data, expectedCampaignId) {
       let allowed = [
+        'archived',
         'campaignId',
         'name',
         'avatarUrl',
@@ -934,6 +935,7 @@ service cloud.firestore {
         'updatedAt'
       ];
       return hasOnlyAllowedFields(data, allowed) &&
+        (!('archived' in data) || (data.archived in ['archive','trash'] && data.visibilityState == 'hidden')) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -1017,6 +1019,7 @@ service cloud.firestore {
 
     function isValidFaction(data, expectedCampaignId) {
       let allowed = [
+        'archived',
         'campaignId',
         'name',
         'crestUrl',
@@ -1048,6 +1051,7 @@ service cloud.firestore {
         'updatedAt'
       ];
       return hasOnlyAllowedFields(data, allowed) &&
+        (!('archived' in data) || (data.archived in ['archive','trash'] && data.isVisible == false)) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -1073,6 +1077,7 @@ service cloud.firestore {
 
     function isValidLocation(data, expectedCampaignId) {
       let allowed = [
+        'archived',
         'campaignId',
         'name',
         'district',
@@ -1105,6 +1110,7 @@ service cloud.firestore {
         'updatedAt'
       ];
       return hasOnlyAllowedFields(data, allowed) &&
+        (!('archived' in data) || (data.archived in ['archive','trash'] && data.isVisible == false)) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -2500,6 +2506,56 @@ service cloud.firestore {
       }
 
       // 8. Campaign NPCs (Public/Partial Metadata - 3-state Fog of War)
+      match /wikiAccess/{kind}/records/{id}/{category}/{uid} {
+        function visibleRecord() {
+          return (kind == 'npc' && get(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(id)).data.visibilityState == 'revealed') ||
+            (kind == 'location' && get(/databases/$(database)/documents/campaigns/$(campaignId)/locations/$(id)).data.isVisible) ||
+            (kind == 'faction' && get(/databases/$(database)/documents/campaigns/$(campaignId)/factions/$(id)).data.isVisible);
+        }
+        allow get: if isCampaignMember(campaignId) && request.auth.uid == uid && visibleRecord();
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          category in ['fields','images'] && request.resource.data.keys().hasOnly(['items']) &&
+          request.resource.data.items is list && request.resource.data.items.size() <= 30;
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+      match /wikiFields/{key} {
+        allow get: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['items']) && request.resource.data.items is list && request.resource.data.items.size() <= 30;
+      }
+      match /wikiSettings/{key} {
+        allow get: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['value']) && request.resource.data.value is list && request.resource.data.value.size() <= 100;
+      }
+      match /wikiSchedule/{key} {
+        allow read: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['kind','id','session']) &&
+          request.resource.data.kind in ['npc','location','faction'] &&
+          key == request.resource.data.kind + '_' + request.resource.data.id &&
+          isValidIntRange(request.resource.data.session,1,9999);
+      }
+      match /{entityType}/{entityId}/wikiDrafts/{uid} {
+        function ownWikiDraft() {
+          return entityType in ['npcs','locations','factions'] && isStoryteller(campaignId) && request.auth.uid == uid;
+        }
+        allow get: if ownWikiDraft();
+        allow delete: if canWriteCampaign() && ownWikiDraft();
+        allow create, update: if canWriteCampaign() && ownWikiDraft() &&
+          request.resource.data.keys().hasOnly(['time','base','patch']) && request.resource.data.base is map && request.resource.data.patch is map;
+      }
+      match /{entityType}/{entityId}/{log}/{eventId} {
+        function wikiHistory() {
+          return entityType in ['npcs','locations','factions'] && log in ['wikiVersions','wikiReveals'] && isStoryteller(campaignId);
+        }
+        allow read: if wikiHistory();
+        allow create: if wikiHistory() && canWriteCampaign() && request.resource.data.createdAt == request.time &&
+          request.resource.data.get('uid',request.auth.uid) == request.auth.uid &&
+          request.resource.data.keys().hasOnly(['time','summary','uid','patch','createdAt']);
+      }
+
       match /wikiGalleries/{galleryId} {
         allow get: if isStoryteller(campaignId);
         allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
