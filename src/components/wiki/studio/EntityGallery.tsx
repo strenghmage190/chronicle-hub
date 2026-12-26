@@ -2,6 +2,7 @@
 
 import {
   Plus,
+  Star,
   LockKeyhole,
   Eye,
   Radio,
@@ -11,6 +12,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
+import { orderAlbums } from "./wikiMedia";
 import { moveImage } from "./wikiEditor";
 import { CampaignImages } from "./CampaignImages";
 import { GalleryUpload } from "./GalleryUpload";
@@ -21,6 +23,7 @@ import type { EntityGalleryImage } from "@/lib/v5/types";
 
 interface EntityGalleryProps {
   images: EntityGalleryImage[];
+  portraitUrl?: string | null;
   editMode: boolean;
   permissions?: (image: EntityGalleryImage, index: number) => ReactNode;
   onChange?: (next: EntityGalleryImage[]) => void;
@@ -33,6 +36,7 @@ interface EntityGalleryProps {
 
 export function EntityGallery({
   images,
+  portraitUrl,
   editMode,
   permissions,
   onChange,
@@ -68,9 +72,15 @@ export function EntityGallery({
     ),
   ];
   const filter = !editMode && albums.includes(album) ? album : "";
-  const visible = filter
-    ? images.filter((i) => i.album?.trim() === filter)
-    : images;
+  const [stars, setStars] = useState(false);
+  const favorites = !editMode && stars && images.some((i) => i.favorite);
+  const visible = images.filter(
+    (i) =>
+      (!filter || i.album?.trim() === filter) && (!favorites || i.favorite),
+  );
+  function patch(id: string, changes: Partial<EntityGalleryImage>) {
+    onChange?.(images.map((i) => (i.id === id ? { ...i, ...changes } : i)));
+  }
   const duplicate = images.some((i) => i.url === draftUrl);
 
   if (!editMode && images.length === 0) return null;
@@ -145,6 +155,47 @@ export function EntityGallery({
           </label>
         )
       )}
+      {!editMode && images.some((i) => i.favorite) && (
+        <button
+          type="button"
+          className="world-shortcut min-h-11"
+          aria-pressed={favorites}
+          onClick={() => setStars(!stars)}
+        >
+          {favorites ? "Mostrar todas" : "Somente favoritas"}
+        </button>
+      )}
+      {editMode && onChange && albums.length > 1 && (
+        <details>
+          <summary className="cursor-pointer min-h-11 py-3">
+            Ordenar álbuns
+          </summary>
+          {albums.map((name, i) => (
+            <div key={name} className="flex items-center gap-2 text-sm">
+              <span className="mr-auto min-w-0 [overflow-wrap:anywhere]">
+                {i + 1} · {name}
+              </span>
+              {[-1, 1].map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  className="min-h-11 min-w-11 disabled:opacity-40"
+                  disabled={!albums[i + step]}
+                  aria-label={(step < 0 ? "Subir " : "Descer ") + name}
+                  onClick={() =>
+                    onChange(
+                      orderAlbums(images, moveImage(albums, i, i + step)),
+                    )
+                  }
+                >
+                  {step < 0 ? "Subir" : "Descer"}
+                </button>
+              ))}
+            </div>
+          ))}
+        </details>
+      )}
+      {favorites && !visible.length && <p>Não há favoritas neste álbum.</p>}
       {images.length > 0 && (
         <div
           ref={grid}
@@ -169,6 +220,26 @@ export function EntityGallery({
                   src={img.url}
                 />
               </button>
+              {editMode && onChange ? (
+                <button
+                  type="button"
+                  aria-label={"Favoritar imagem " + (index + 1)}
+                  className="absolute left-1 top-1 grid size-11 place-items-center rounded-[var(--radius-control)] bg-black/75 text-white"
+                  aria-pressed={!!img.favorite}
+                  onClick={() => patch(img.id, { favorite: !img.favorite })}
+                >
+                  <Star
+                    size={18}
+                    fill={img.favorite ? "currentColor" : "none"}
+                  />
+                </button>
+              ) : (
+                img.favorite && (
+                  <span className="absolute left-1 top-1 bg-black/75 p-1 text-xs text-white">
+                    ★ Favorita
+                  </span>
+                )
+              )}
               {editMode && onChange && (
                 <div className="px-2 py-1 text-sm [overflow-wrap:anywhere]">
                   {permissions
@@ -202,18 +273,23 @@ export function EntityGallery({
                     className="input-dark min-h-11 w-full text-sm"
                     aria-label={`Legenda da imagem ${index + 1}`}
                     maxLength={200}
-                    placeholder="Legenda opcional"
+                    placeholder="Legenda compartilhada"
                     value={img.caption}
-                    onChange={(e) =>
-                      onChange(
-                        images.map((i) =>
-                          i.id === img.id
-                            ? { ...i, caption: e.target.value }
-                            : i,
-                        ),
-                      )
-                    }
+                    onChange={(e) => patch(img.id, { caption: e.target.value })}
                   />
+                  {permissions && (
+                    <label className="block mt-2 text-xs">
+                      Legenda só do Mestre
+                      <input
+                        className="input-dark min-h-11 w-full text-sm"
+                        maxLength={200}
+                        value={img.privateCaption ?? ""}
+                        onChange={(e) =>
+                          patch(img.id, { privateCaption: e.target.value })
+                        }
+                      />
+                    </label>
+                  )}
                   <input
                     className="input-dark mt-2 min-h-11 w-full text-sm"
                     aria-label={`Álbum da imagem ${index + 1}`}
@@ -382,6 +458,8 @@ export function EntityGallery({
       {lightbox && (
         <GalleryViewer
           id={lightbox}
+          portraitUrl={portraitUrl}
+          privateView={!!permissions && editMode}
           images={visible}
           select={setLightbox}
           close={() => setLightbox(null)}

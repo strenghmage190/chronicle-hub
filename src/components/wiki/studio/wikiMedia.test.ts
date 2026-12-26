@@ -109,3 +109,37 @@ it("envia três imagens simultâneas, preserva ordem e continua após uma falha"
   expect(peak).toBe(3);
   expect(urls).toEqual([0, 1, 3, 4, 5, 6].map((i) => "/images/" + i + ".webp"));
 });
+
+import { orderAlbums, cropBounds } from "./wikiMedia";
+it("ordena álbuns sem trocar a sequência interna nem deslocar imagens avulsas", () => {
+  const images = ["A", "", "B", " A ", "B", "C"].map((album, index) => ({
+    album,
+    index,
+  }));
+  expect(orderAlbums(images, ["C", "A", "B"]).map((i) => i.index)).toEqual([
+    5, 1, 0, 3, 2, 4,
+  ]);
+  expect(images[0].album).toBe("A");
+});
+it("recorta na orientação final e respeita limites livres e proporções", () => {
+  expect(
+    cropBounds(800, 400, {
+      turn: 1,
+      ratio: 1,
+      x: 100,
+      y: 100,
+      width: 50,
+      height: 10,
+    }),
+  ).toEqual({ x: 200, y: 600, width: 200, height: 200 });
+  expect(
+    cropBounds(800, 400, {
+      turn: 0,
+      ratio: 0,
+      x: 0,
+      y: 50,
+      width: 50,
+      height: 20,
+    }),
+  ).toEqual({ x: 0, y: 160, width: 400, height: 80 });
+});

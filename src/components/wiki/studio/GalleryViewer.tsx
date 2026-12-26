@@ -114,6 +114,8 @@ export function GalleryViewer({
   onSpotlightImage,
   onSetAvatar,
   onSetCover,
+  portraitUrl,
+  privateView,
 }: {
   images: EntityGalleryImage[];
   id: string;
@@ -121,6 +123,8 @@ export function GalleryViewer({
   close: () => void;
   onSpotlightImage?: (url: string, caption: string) => void;
   onSetAvatar?: (url: string) => void;
+  portraitUrl?: string | null;
+  privateView?: boolean;
   onSetCover?: (url: string) => void;
 }) {
   const index = images.findIndex((item) => item.id === id);
@@ -130,7 +134,25 @@ export function GalleryViewer({
   const container = useRef<HTMLDivElement>(null);
   const selectedThumb = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState("");
+  const [compare, setCompare] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const canCompare = portraitUrl && portraitUrl !== current?.url;
+  const nextId =
+    images.length > 1 && current
+      ? images[(index + 1) % images.length].id
+      : null;
+  useEffect(() => {
+    if (!playing || !nextId) return;
+    const timer = window.setTimeout(() => {
+      if (!document.hidden) {
+        select(nextId);
+        setNotice("");
+      } else setPlaying(false);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [playing, nextId, select]);
   function show(next: string) {
+    setPlaying(false);
     select(next);
     setZoom(1);
     setNotice("");
@@ -194,12 +216,29 @@ export function GalleryViewer({
         bodyClassName="flex flex-col px-2 py-2 sm:px-3"
       >
         <div className="flex min-h-48 flex-1 flex-col">
-          <ImageStage
-            key={id}
-            image={current}
-            zoom={zoom}
-            navigate={images.length > 1 ? navigate : undefined}
-          />
+          {compare && canCompare ? (
+            <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
+              {[portraitUrl, current.url].map((src, i) => (
+                <figure key={src} className="flex flex-col min-h-0 min-w-0">
+                  <figcaption className="text-center text-sm">
+                    {i ? "Novo retrato" : "Retrato atual"}
+                  </figcaption>
+                  <img
+                    src={src!}
+                    alt={i ? current.caption : "Retrato atual"}
+                    className="min-h-0 flex-1 object-contain"
+                  />
+                </figure>
+              ))}
+            </div>
+          ) : (
+            <ImageStage
+              key={id}
+              image={current}
+              zoom={zoom}
+              navigate={images.length > 1 ? navigate : undefined}
+            />
+          )}
           <div className="flex shrink-0 items-center justify-between">
             {images.length > 1 && (
               <button
@@ -216,7 +255,7 @@ export function GalleryViewer({
                 type="button"
                 className={control}
                 title="Reduzir"
-                disabled={zoom === 1}
+                disabled={zoom === 1 || !!(compare && canCompare)}
                 onClick={() => setZoom(zoom - 1)}
               >
                 <ZoomOut size={18} />
@@ -233,8 +272,11 @@ export function GalleryViewer({
                 type="button"
                 className={control}
                 title="Ampliar"
-                disabled={zoom === 4}
-                onClick={() => setZoom(zoom + 1)}
+                disabled={zoom === 4 || !!(compare && canCompare)}
+                onClick={() => {
+                  setPlaying(false);
+                  setZoom(zoom + 1);
+                }}
               >
                 <ZoomIn size={18} />
               </button>
@@ -267,6 +309,9 @@ export function GalleryViewer({
             {index + 1} de {images.length}.{" "}
           </span>
           {current.caption}
+          {privateView && current.privateCaption && (
+            <span className="block">Só Mestre · {current.privateCaption}</span>
+          )}
         </p>
         {images.length > 1 && (
           <div className="chronicle-scroll flex shrink-0 gap-2 overflow-x-auto p-2">
@@ -294,6 +339,33 @@ export function GalleryViewer({
           <span role="status" className="mr-auto text-xs">
             {notice}
           </span>
+          {images.length > 1 && (
+            <button
+              type="button"
+              className={control + " px-2"}
+              onClick={() => {
+                setZoom(1);
+                setCompare(false);
+                setPlaying(!playing);
+              }}
+            >
+              {playing ? "Pausar apresentação" : "Iniciar apresentação"}
+            </button>
+          )}
+          {canCompare && (
+            <button
+              type="button"
+              className={control + " px-2"}
+              aria-pressed={compare}
+              onClick={() => {
+                setZoom(1);
+                setPlaying(false);
+                setCompare(!compare);
+              }}
+            >
+              {compare ? "Encerrar comparação" : "Comparar com retrato"}
+            </button>
+          )}
           {onSetCover && (
             <button
               type="button"

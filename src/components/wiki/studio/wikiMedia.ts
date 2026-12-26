@@ -97,3 +97,40 @@ export async function uploadGalleryBatch(
   }
   return urls;
 }
+
+export function orderAlbums<T extends { album?: string }>(
+  images: T[],
+  order: string[],
+) {
+  const grouped = images
+    .filter((i) => i.album?.trim())
+    .sort(
+      (a, b) => order.indexOf(a.album!.trim()) - order.indexOf(b.album!.trim()),
+    );
+  let next = 0;
+  return images.map((i) => (i.album?.trim() ? grouped[next++] : i));
+}
+
+export function cropBounds(
+  w: number,
+  h: number,
+  crop: {
+    turn: number;
+    ratio: number;
+    width: number;
+    height: number;
+    x: number;
+    y: number;
+  },
+) {
+  const [sw, sh] = crop.turn % 2 ? [h, w] : [w, h];
+  const width =
+    ((crop.ratio ? Math.min(sw, sh * crop.ratio) : sw) * crop.width) / 100;
+  const height = crop.ratio ? width / crop.ratio : (sh * crop.height) / 100;
+  return {
+    width,
+    height,
+    x: ((sw - width) * crop.x) / 100,
+    y: ((sh - height) * crop.y) / 100,
+  };
+}

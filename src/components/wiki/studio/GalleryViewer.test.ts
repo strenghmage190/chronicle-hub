@@ -29,3 +29,18 @@ test("controles de edição não aparecem em leitura", () => {
   expect(view("a", true)).toContain("Usar como retrato");
   expect(view("a", true)).not.toContain("Projetar na mesa");
 });
+
+test("oferece apresentação e compara com o retrato sem revelar a legenda reservada", () => {
+  const html = renderToStaticMarkup(
+    createElement(GalleryViewer, {
+      images: images.map((i) => ({ ...i, privateCaption: "Segredo" })),
+      id: "a",
+      select: () => {},
+      close: () => {},
+      portraitUrl: "/images/old.webp",
+    }),
+  );
+  expect(html).toContain("Iniciar apresentação");
+  expect(html).toContain("Comparar com retrato");
+  expect(html).not.toContain("Segredo");
+});
