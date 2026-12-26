@@ -6,9 +6,20 @@ import {
 } from "@/lib/firebase/wikiStudio";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import type { Article, Kind } from "./worldData";
-import { draftConflicts, patchDiff, revisionLabels } from "./wikiRevision";
+import {
+  draftWrite,
+  draftConflicts,
+  patchDiff,
+  revisionLabels,
+} from "./wikiRevision";
 
-type Version = { time: string; patch: Partial<Article> };
+type Version = {
+  time: string;
+  patch: Partial<Article>;
+  changes?: Partial<Article>;
+  author?: string;
+  uid?: string;
+};
 type Draft = Version & { base?: Partial<Article> };
 
 export function useWikiDraft(
@@ -30,17 +41,41 @@ export function useWikiDraft(
   const [lastSyncedPatch, setSynced] = useState<Partial<Article>>();
   const [error, setError] = useState("");
   const id = source.id;
+  const [connected, setConnected] = useState(true);
+  useEffect(() => {
+    const check = () => setConnected(navigator.onLine);
+    check();
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    return () => {
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
+    };
+  }, []);
+  function localCopy() {
+    try {
+      const raw = localStorage.getItem(key) ?? sessionStorage.getItem(key);
+      const row = raw ? JSON.parse(raw) : null;
+      if (
+        row?.patch &&
+        typeof row.time === "string" &&
+        typeof row.patch === "object"
+      )
+        return row as Draft;
+    } catch {}
+    return null;
+  }
   useEffect(() => {
     let active = true;
     setError("");
-    let local: Draft | null = null;
-    try {
-      local = JSON.parse(sessionStorage.getItem(key) ?? "null");
-    } catch {}
+    const local = localCopy();
+    if (local) setPending(local);
     loadWikiDraft(campaign, kind, id, uid).then(
       (draft) => {
         if (active) {
-          setPending(draft ?? local);
+          setPending(
+            local && (!draft || local.time > draft.time) ? local : draft,
+          );
           setSynced(draft?.patch);
         }
       },
@@ -57,8 +92,28 @@ export function useWikiDraft(
   function forgetLocal() {
     try {
       sessionStorage.removeItem(key);
+      localStorage.removeItem(key);
     } catch {}
   }
+  useEffect(() => {
+    if (pending || busy) return;
+    const dirty = patchDiff(source, patch);
+    if (!dirty.length) {
+      if (pending === null) forgetLocal();
+      return;
+    }
+    const base = Object.fromEntries(dirty.map((k) => [k, source[k]]));
+    try {
+      localStorage.setItem(
+        key,
+        JSON.stringify({ time: new Date().toISOString(), patch, base }),
+      );
+    } catch {
+      setStatus("Cópia local indisponível.");
+    }
+  }, [patch, pending]);
+  const latest = useRef(patch);
+  latest.current = patch;
   async function sync(remove = false) {
     if (
       writing.current ||
@@ -85,7 +140,7 @@ export function useWikiDraft(
         base,
         lastSyncedPatch ?? null,
       );
-      forgetLocal();
+      if (latest.current === patch) forgetLocal();
       setSynced(remove ? undefined : patch);
       setStatus(remove ? "Rascunho excluído." : "Rascunho sincronizado.");
       if (remove) setPending(null);
@@ -104,23 +159,35 @@ export function useWikiDraft(
       syncing ||
       error ||
       last.current === patch ||
-      !patchDiff(source, patch).length
+      !connected ||
+      draftWrite(source, patch, lastSyncedPatch) === undefined
     )
       return;
-    const timer = window.setTimeout(() => void sync(), 2500);
+    const erase = draftWrite(source, patch, lastSyncedPatch) === null;
+    const timer = window.setTimeout(() => void sync(erase), erase ? 0 : 2500);
     return () => window.clearTimeout(timer);
-  }, [pending, busy, syncing, error, patch]);
+  }, [pending, busy, syncing, error, patch, connected, lastSyncedPatch]);
+  useEffect(() => {
+    function retrySync() {
+      last.current = null;
+      if (error) setRetry((n) => n + 1);
+    }
+    window.addEventListener("online", retrySync);
+    return () => window.removeEventListener("online", retrySync);
+  }, [error]);
   return {
     pending,
     syncing,
     sync,
     forgetLocal,
     lastSyncedPatch: pending ? undefined : lastSyncedPatch,
-    status: syncing
-      ? "Sincronizando rascunho…"
-      : last.current === patch
-        ? status
-        : "",
+    status: !connected
+      ? "Sem conexão · recuperação local"
+      : syncing
+        ? "Sincronizando rascunho…"
+        : last.current === patch
+          ? status
+          : "",
     error,
     retry: () => setRetry((n) => n + 1),
     accept: () => {
@@ -129,7 +196,7 @@ export function useWikiDraft(
   };
 }
 
-function show(value: unknown): string {
+export function show(value: unknown): string {
   if (value == null || value === "") return "—";
   if (typeof value === "boolean") return value ? "Sim" : "Não";
   if (Array.isArray(value)) return value.map(show).join(" · ") || "—";
@@ -164,6 +231,9 @@ export function Revision({
           {version.time.includes("T")
             ? new Date(version.time).toLocaleString("pt-BR")
             : version.time}{" "}
+          {(version.author || version.uid) && (
+            <span> · {version.author || version.uid} </span>
+          )}
           · {keys.length ? "Comparar alterações" : "Igual à edição atual"}
         </summary>
         {keys.map((key) => (
@@ -176,10 +246,20 @@ export function Revision({
               {conflicts.includes(key) ? " · Conflito" : ""}
             </h4>
             <div className="grid gap-3 sm:grid-cols-2 text-sm">
-              {[current, version.patch].map((data, i) => (
+              {[
+                current,
+                version.patch,
+                ...(version.changes ? [version.changes] : []),
+              ].map((data, i) => (
                 <div className="min-w-0" key={i}>
                   <strong>
-                    {i ? (draft ? "Rascunho" : "Anterior") : "Em edição"}
+                    {i === 2
+                      ? "Salvo nesta versão"
+                      : i
+                        ? draft
+                          ? "Rascunho"
+                          : "Anterior"
+                        : "Em edição"}
                   </strong>
                   <p className="whitespace-pre-wrap">{show(data[key])}</p>
                 </div>

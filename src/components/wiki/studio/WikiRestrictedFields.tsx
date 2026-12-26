@@ -4,7 +4,11 @@ import {
   savePrivateFields,
   subscribePrivateFields,
 } from "@/lib/firebase/wikiStudio";
-import { wikiStyle, type WikiField } from "@/lib/wiki/wikiStyle";
+import {
+  wikiFieldError,
+  wikiStyle,
+  type WikiField,
+} from "@/lib/wiki/wikiStyle";
 import { WikiFields, type FieldPlayer } from "./WikiFields";
 import type { Article, Kind } from "./worldData";
 
@@ -126,6 +130,11 @@ function RestrictedSession({
   }
   async function save() {
     if (!fields || !base || busy) return;
+    const invalid = wikiFieldError(fields);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
     setError("");
     setBusy(true);
     try {

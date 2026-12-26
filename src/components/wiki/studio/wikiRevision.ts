@@ -64,3 +64,19 @@ export function draftConflicts(
     (key) => fingerprint(current[key]) !== fingerprint(base[key]),
   );
 }
+
+type Changes = Partial<Article>;
+export function draftWrite(source: Changes, patch: Changes, synced?: Changes) {
+  return patchDiff(source, patch).length ? patch : synced ? null : undefined;
+}
+export function resolveWikiConflict(
+  base: Article,
+  patch: Changes,
+  live: Article,
+  key: keyof Article,
+  keep: boolean,
+) {
+  const next = { ...patch };
+  if (!keep) delete next[key];
+  return { base: { ...base, [key]: live[key] }, patch: next };
+}

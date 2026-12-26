@@ -29,3 +29,21 @@ test("conflito requer edição distinta nos dois lados", () => {
     ),
   ).toEqual(["roleTitle"]);
 });
+
+import { draftWrite, resolveWikiConflict } from "./wikiRevision";
+test("desfazer apaga somente o rascunho sincronizado nesta edição", () => {
+  expect(draftWrite({ name: "A" }, {}, { name: "B" })).toBeNull();
+  expect(draftWrite({ name: "A" }, { name: "A" }, undefined)).toBeUndefined();
+  expect(draftWrite({ name: "A" }, { name: "B" }, undefined)).toEqual({
+    name: "B",
+  });
+});
+test("resolver nome não aceita automaticamente outros conflitos", () => {
+  const base = { name: "Ana", tags: ["um"] },
+    patch = { name: "Bia", tags: ["dois"] },
+    live = { name: "Clara", tags: ["três"] };
+  const result = resolveWikiConflict(base, patch, live, "name", false);
+  expect(result.base.name).toBe("Clara");
+  expect(result.patch).toEqual({ tags: ["dois"] });
+  expect(draftConflicts(live, result.base, result.patch)).toEqual(["tags"]);
+});
