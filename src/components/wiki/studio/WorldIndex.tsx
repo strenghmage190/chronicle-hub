@@ -101,7 +101,7 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
           {picture ? <img src={picture} alt="" className="size-full object-cover" /> : a.name.slice(0, 2).toUpperCase()}</span>}
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
-            <strong className={`block truncate ${isDeadNpc ? "wiki-name--dead" : ""}`}>{a.name}</strong>
+            <strong title={a.name} className={`block truncate ${kind === "npc" ? "w-full" : ""} ${isDeadNpc ? "wiki-name--dead" : ""}`}>{a.name}</strong>
             {kind === "npc" && a.status ? (
               <span className={`wiki-pill ${npcStatusClass}`}>
                 {statusLabels[a.status] ?? a.status}{isDeadNpc ? " ✕" : ""}
@@ -128,7 +128,7 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
       {!screenShareMode && <button type="button" aria-label={`Favorito · ${a.name}`} aria-pressed={favorites.includes(a.id)}
         title={favorites.includes(a.id) ? "Remover dos favoritos" : "Adicionar aos favoritos"}
         onClick={() => toggleFavorite(a.id)}
-        className="grid size-11 shrink-0 place-items-center text-[var(--text-muted)] hover:text-[var(--text-primary)] aria-pressed:text-[var(--accent)]">
+        className="grid size-11 shrink-0 place-items-center text-[var(--text-muted)] hover:text-[var(--text-primary)] aria-pressed:text-[var(--accent-muted)]">
         <Star size={16} fill={favorites.includes(a.id) ? "currentColor" : "none"}/>
       </button>}
       {kind === "location" && (
@@ -167,8 +167,8 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
     setFaction("");
     toggleRef.current?.focus();
   }
-  return <div className="world-index space-y-3">
-    <div className="flex items-center justify-between gap-2">
+  return <div data-kind={kind} className="world-index space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-1">
       <h2 className="font-display text-xl">Acervo</h2>
       {!screenShareMode && <div className="ml-auto flex">
         <button type="button" title="Favoritos" aria-label="Favoritos" aria-pressed={shelf === "favorites"}
@@ -182,7 +182,7 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
         aria-label={searchOpen ? "Fechar busca e limpar filtros" : "Buscar no acervo"}
         title={searchOpen ? "Fechar busca e limpar filtros" : "Buscar no acervo"}
         onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)}
-        className="grid size-10 shrink-0 place-items-center rounded-full border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]">
+        className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]">
         {searchOpen ? <X size={17}/> : <Search size={17}/>}
       </button>
     </div>
@@ -192,12 +192,12 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
       {searchOpen && <div className="space-y-3">
         <input autoFocus aria-label="Buscar no acervo" type="search" placeholder="Buscar no acervo" value={search} onChange={e => setSearch(e.target.value)} />
         {kind === "npc" && <div className="space-y-2">
-          <div className="flex gap-1 overflow-x-auto">{Object.entries({ "": "Todos", ally: "Aliados", neutral: "Neutros", hostile: "Hostis" }).map(([id, label]) =>
-            <button type="button" key={id} aria-pressed={id===relation} className="rounded-full border border-[var(--border)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent)]/15 aria-pressed:text-[var(--accent)]" onClick={() => setRelation(id)}>{label}</button>)}</div>
-          <div className={`grid gap-1.5 ${gm ? "grid-cols-3" : "grid-cols-2"}`}>
+          <div className="grid grid-cols-2 gap-1">{Object.entries({ "": "Todos", ally: "Aliados", neutral: "Neutros", hostile: "Hostis" }).map(([id, label]) =>
+            <button type="button" key={id} aria-pressed={id===relation} className="min-h-11 rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent)]/15 aria-pressed:text-[var(--accent-muted)]" onClick={() => setRelation(id)}>{label}</button>)}</div>
+          <div className="grid grid-cols-2 gap-1.5 [&>select]:min-h-11">
             <select className="h-9 text-xs" aria-label="Filtrar status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Status</option>{Object.entries(statusLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
             {gm && <select className="h-9 text-xs" aria-label="Filtrar névoa" value={fog} onChange={e=>setFog(e.target.value)}><option value="">Névoa</option>{Object.entries(fogLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>}
-            <select className="h-9 text-xs" aria-label="Filtrar facção" value={faction} onChange={e=>setFaction(e.target.value)}><option value="">Facção</option>{world.factions.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
+            <select className={gm ? "col-span-full text-xs" : "text-xs"} aria-label="Filtrar facção" value={faction} onChange={e=>setFaction(e.target.value)}><option value="">Facção</option>{world.factions.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
           </div></div>}
       </div>}
     </div>

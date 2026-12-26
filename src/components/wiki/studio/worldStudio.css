@@ -131,6 +131,8 @@
 }
 
 .wiki-public-banner {
+  flex-wrap: wrap;
+  gap: .5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -144,10 +146,9 @@
 }
 
 .wiki-secrets-vault {
-  border-radius: var(--hub-radius, 12px);
-  border: 1px dashed rgba(245, 158, 11, 0.45);
+  border-block: 1px solid rgba(245, 158, 11, .35);
   background: color-mix(in srgb, var(--hub-surface, var(--bg-surface)) 88%, rgba(24, 18, 10, 0.4));
-  padding: 1rem;
+  padding: 1rem 0;
 }
 
 .wiki-secrets-redacted {
@@ -167,6 +168,47 @@
 [data-fx="off"] .wiki-index-card,
 [data-fx="off"] .wiki-map-shortcut {
   transition: none;
+}
+
+.world-index[data-kind=npc] .wiki-index-card {
+  margin-block: 0;
+  padding-block: .25rem;
+  border-bottom-color: var(--border);
+}
+.world-index[data-kind=npc] .wiki-pill { max-width: 100%; overflow-wrap: anywhere; }
+.world-studio .entity-picker input { border: 0; padding: 0; background: transparent; }
+.entity-picker:focus-within { position: relative; z-index: var(--z-popover); }
+.world-studio .entity-picker span { overflow-wrap: anywhere; }
+.world-studio .entity-picker > div > span { max-width: 100%; }
+
+[data-night-wiki=npc] [data-npc-cover=compact] {
+  background: linear-gradient(100deg, #270f19ed, #100b11e6), url("/images/v5/scenes/blood-web-map.webp") center/cover;
+  border-inline-start: 3px solid var(--accent);
+}
+[data-night-wiki=npc] .entity-initials {
+  font-family: var(--font-display), serif;
+  background: radial-gradient(circle, #170d13 49%, #a12c42 51%, #451523 55%, #120b10 69%);
+}
+
+.npc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+}
+
+.npc-summary > * { min-width: 0; flex: 1 1 auto; }
+.npc-summary > :is(label, .entity-picker) { flex: 1 1 12rem; }
+.npc-summary > label :is(select, input) { margin-top: .375rem; }
+.npc-summary > section { flex-basis: 100%; }
+.npc-summary small { display: block; margin-bottom: .15rem; }
+
+@media (max-width: 767px) {
+  .world-studio .world-actions-bar > button { flex: 1 1 auto; justify-content: center; }
+  .world-studio :is(.world-actions-bar, .world-create, [data-npc-cover]) :is(button, select, input:not([type=checkbox])),
+  .world-index input[type=search],
+  .world-studio :is(.wiki-secrets-vault, .npc-summary) :is(button, select, input:not([type=checkbox])) {
+    min-height: 44px;
+  }
 }
 
 [data-night-wiki] > header {
@@ -211,25 +253,6 @@
   .ns-faction details[open] a,.ns-catalogue details[open] p { animation: wiki-reveal .2s ease-out; }
   @keyframes wiki-reveal { from { opacity: 0; translate: 0 4px; } }
 }
-
-.npc-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .75rem 1rem;
-}
-
-.npc-summary > * { min-width: 0; flex: 1 1 auto; }
-.npc-summary > label { flex-basis: 12rem; }
-.npc-summary > section { flex-basis: 100%; }
-.npc-summary small { display: block; margin-bottom: .15rem; }
-
-@media (max-width: 767px) {
-  .world-studio .wiki-secrets-vault { padding: .625rem; }
-  .world-studio :is(.wiki-secrets-vault, .npc-summary) :is(button, select, input:not([type=checkbox])) {
-    min-height: 44px;
-  }
-}
-
 /* O destaque do registro não substitui a tinta dos controles do sistema. */
 [data-wiki-frame=circle] {border-radius:50%}
 [data-wiki-frame=square] {border-radius:0}

@@ -52,7 +52,7 @@ export function EntityCoverHeader({
   const compactHeader = compact && !coverUrl && !coverSeed;
   const crop = design && {objectPosition:design.x+"% "+design.y+"%",transformOrigin:design.x+"% "+design.y+"%",transform:"scale("+design.zoom/100+")"};
   return (
-    <div data-wiki-texture={design?.texture} style={design?.color ? {borderTop:"4px solid "+design.color}:undefined} className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
+    <div data-npc-cover={compact ? compactHeader ? "compact" : "banner" : undefined} data-wiki-texture={design?.texture} style={design?.color ? {borderTop:"4px solid "+design.color}:undefined} className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
       {/* 16:9 / compact atmospheric banner */}
       {!compactHeader && <div className={`relative w-full overflow-hidden bg-[var(--bg-surface)] ${design?.compact?"h-24":"h-36 sm:h-48"}`}>
         {coverUrl ? (
@@ -92,7 +92,7 @@ export function EntityCoverHeader({
                     className={`rpg-portrait h-full w-full object-cover ${dead ? "grayscale" : ""}`}
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[var(--bg-raised)] text-xl font-bold text-[var(--text-primary)]">
+                  <div className="entity-initials flex h-full w-full items-center justify-center bg-[var(--bg-raised)] text-xl font-bold text-[var(--text-primary)]">
                     {avatarFallback.slice(0, 2).toUpperCase()}
                   </div>
                 )}
@@ -104,7 +104,7 @@ export function EntityCoverHeader({
               <h2 className="font-display line-clamp-2 [overflow-wrap:anywhere] text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
                 {design?.symbol && <span className="mr-2">{design.symbol}</span>}{title || "Sem título"}
               </h2>
-              {subtitle && (
+              {subtitle && !compact && (
                 <p className="[overflow-wrap:anywhere] text-xs text-[var(--text-secondary)] sm:text-sm">
                   {subtitle}
                 </p>
@@ -149,7 +149,7 @@ export function EntityCoverHeader({
         </div>
 
         {editMode && canEdit && (
-          <div className="mt-4 grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 border-t border-[var(--border)] pt-4 @min-[32rem]/cover:grid-cols-2">
             <label>Nome<input aria-label="Nome" maxLength={120} value={title} onChange={e => onTitle?.(e.target.value)} /></label>
             {onSubtitle && <label>{subtitleLabel}<input maxLength={subtitleLabel === "Lema" ? 300 : 400} value={subtitle ?? ""} onChange={e => onSubtitle(e.target.value)} /></label>}
             {onCover && <ImageUpload label="Banner 16:9" aspect={16/9} value={coverUrl ?? null} onChange={onCover} />}
@@ -158,7 +158,7 @@ export function EntityCoverHeader({
               e.preventDefault();
               if (tag.trim() && tags.length < 15) onTags?.([...new Set([...tags, tag.trim()])]);
               setTag("");
-            }} className="flex items-end gap-2">
+            }} className="col-span-full flex items-end gap-2">
               <label className="min-w-0 flex-1">Tag ou @apelido<input placeholder="Ex. @Príncipe" maxLength={40} value={tag} onChange={e => setTag(e.target.value)} /></label>
               <button
                 type="submit"
@@ -175,7 +175,7 @@ export function EntityCoverHeader({
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                className="inline-flex max-w-full items-center [overflow-wrap:anywhere] rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
               >
                 #{tag}
                 {editMode && (
@@ -183,7 +183,7 @@ export function EntityCoverHeader({
                     type="button"
                     aria-label={`Remover ${tag}`}
                     onClick={() => onTags?.(tags.filter(t => t !== tag))}
-                    className="ml-1 text-[var(--text-muted)] hover:text-red-400"
+                    className="ml-1 shrink-0 text-[var(--text-muted)] max-md:size-11 hover:text-red-400"
                   >
                     ×
                   </button>

@@ -77,7 +77,7 @@ export function EntityLinkPicker({
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="entity-picker space-y-1.5">
       <span className="block text-xs font-medium text-[var(--text-secondary)]">
         {label}
       </span>

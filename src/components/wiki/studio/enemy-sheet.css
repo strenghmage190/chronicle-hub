@@ -411,3 +411,16 @@
     max-width: 7rem;
   }
 }
+.enemy-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .75rem;
+  align-items: end;
+}
+
+.enemy-commands > :first-child { margin-inline-end: auto; }
+.enemy-commands > button { min-height: 38px; }
+
+@media (max-width: 767px) {
+  .enemy-commands > * { flex: 1 1 100%; }
+}

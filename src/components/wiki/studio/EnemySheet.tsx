@@ -112,7 +112,7 @@ export function EnemyNumbers({
     assim = b.system === "assimilacao";
   const set = (patch: Partial<NpcEnemyStatblock>) => change({ ...b, ...patch });
   return (
-    <div className="enemy-form grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="enemy-form enemy-numbers">
       {b.system === "etmos" && (Object.keys(etmosPools) as (keyof typeof etmosPools)[]).map(key => (
         <NumberField key={key} label={etmosPools[key]} value={b.standardPools[key]} original={base.standardPools[key]} max={99}
           set={n => change(setEtmosPool(b, key, n))} />
@@ -337,12 +337,12 @@ export function EnemyActions({
     </label>
   );
   return (
-    <div className="enemy-form space-y-4">
+    <div className="enemy-form @container/enemy space-y-4">
       {b.system === "assimilacao" && <details>
         <summary className="cursor-pointer py-2">Instintos e perícias</summary>
         <ThreatRatingFields ratings={b.assimilationRatings} change={assimilationRatings=>set({assimilationRatings})}/>
       </details>}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @min-[26rem]/enemy:grid-cols-2">
         {b.system === "beyonders" && <>
           {text("attributes", "Atributos")}
           {text("armor", "Armadura e absorção")}
@@ -453,7 +453,7 @@ export function EnemyActions({
       {b.attacks.map((a, i) => (
         <fieldset
           key={a.id}
-          className="grid gap-2 rounded-xl border border-[var(--border)] p-3 sm:grid-cols-2"
+          className="grid gap-2 rounded-xl border border-[var(--border)] p-3 @min-[26rem]/enemy:grid-cols-2"
         >
           <legend>Ação {i + 1}</legend>
           {(["name", "poolOrFormula", "damageFormula", "notes"] as const).map(
@@ -514,8 +514,8 @@ export function EnemyActions({
       {(b.system === "generic"||b.system==="etmos") && (
         <div className="space-y-2">
           {b.resources.map((r, i) => (
-            <div className="grid grid-cols-3 gap-2" key={i}>
-              <label>
+            <div className="grid grid-cols-2 gap-2 @min-[26rem]/enemy:grid-cols-3" key={i}>
+              <label className="col-span-full @min-[26rem]/enemy:col-span-1">
                 Recurso
                 <input
                   value={r.name}
