@@ -335,13 +335,13 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       <div><h1 className="font-display text-3xl">{title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="world-actions-bar flex flex-wrap items-center gap-2">
         <VvdTabBar
           ariaLabel="Modo da Wiki"
           activeId={wikiSkin}
           onChange={setWikiSkin}
           tabs={[
-            { id: "studio", label: "Estúdio & Bento" },
+            { id: "studio", label: "Estúdio" },
             { id: "terminal", label: "Terminal", icon: <Terminal className="h-3.5 w-3.5" /> },
           ]}
         />
@@ -359,7 +359,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
           </button>
         )}
         {gm && !screenShareMode && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setGenerating(true);}}>Gerar NPC</button>}
-        {gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}
+        {gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Criar inimigo</button>}
         {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}
       </div>
     </header>

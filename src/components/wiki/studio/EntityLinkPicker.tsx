@@ -82,7 +82,7 @@ export function EntityLinkPicker({
   };
 
   return (
-    <div className="space-y-1.5">
+    <div className="entity-picker space-y-1.5">
       <span className="block text-xs font-medium text-[var(--text-secondary)]">
         {label}
       </span>
@@ -100,8 +100,9 @@ export function EntityLinkPicker({
                 {!disabled && (
                   <button
                     type="button"
+                    aria-label={`Remover ${opt?.label ?? id}`}
                     onClick={() => onChange(selectedIds.filter((x) => x !== id))}
-                    className="text-[var(--text-muted)] hover:text-red-400"
+                    className="grid shrink-0 place-items-center text-[var(--text-secondary)] hover:text-red-400 max-md:size-11"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -113,14 +114,23 @@ export function EntityLinkPicker({
       )}
 
       {!disabled && (
-        <div className="relative">
+        <div className="relative" onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }} onKeyDown={event => {
+          if (event.key === "Escape" && open) {
+            event.stopPropagation();
+            event.currentTarget.querySelector("input")?.focus();
+            setOpen(false);
+          }
+        }}>
           <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2">
             <Search className="h-3.5 w-3.5 text-[var(--text-muted)]" />
             <input
               type="text"
               value={query}
               onFocus={() => setOpen(true)}
-              onBlur={() => setTimeout(() => setOpen(false), 160)}
+              aria-label={label}
+              onClick={() => setOpen(true)}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setOpen(true);
@@ -136,10 +146,8 @@ export function EntityLinkPicker({
                 <button
                   key={opt.id}
                   type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleSelect(opt.id);
-                  }}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => handleSelect(opt.id)}
                   className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                 >
                   <span className="truncate font-medium">{opt.label}</span>
@@ -155,11 +163,9 @@ export function EntityLinkPicker({
                 <button
                   type="button"
                   disabled={creating}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleQuickCreate();
-                  }}
-                  className="mt-1 flex w-full items-center gap-1.5 rounded-lg border border-dashed border-[var(--accent)]/50 bg-[var(--accent)]/10 px-2.5 py-2 text-left text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/20"
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => handleQuickCreate()}
+                  className="mt-1 flex w-full items-center gap-1.5 rounded-lg border border-dashed border-[var(--accent)]/50 bg-[var(--accent)]/10 px-2.5 py-2 text-left text-xs font-semibold text-[var(--accent-muted)] hover:bg-[var(--accent)]/20"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {creating ? "Criando..." : `Criar "${query.trim()}"`}

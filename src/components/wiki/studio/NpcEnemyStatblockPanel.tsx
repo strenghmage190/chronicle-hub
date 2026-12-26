@@ -75,7 +75,7 @@ export function NpcEnemyStatblockPanel({
       disabled={busy}
       className="enemy-form min-w-0 space-y-3"
     >
-      <legend className="font-display text-xl">Ficha de inimigo · Só o Mestre</legend>
+      <legend className="font-display text-xl">Ficha de combate</legend>
       {onAddToScene && <button type="button" className={enemyButton} disabled={!block || pending > 0} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
       {pending > 0 && <small role="status">Salvando… ({pending})</small>}
       {legacy && !block && (
@@ -102,14 +102,14 @@ export function NpcEnemyStatblockPanel({
           />
           <button
             type="button"
-            className={enemyButton}
+            className={`${enemyButton} me-2`}
             onClick={() => setEditor(null)}
           >
             Cancelar
           </button>
           <button
             type="button"
-            className={enemyButton}
+            className="btn-accent min-h-11 px-3 text-sm"
             onClick={() =>
               void run(async () => {
                 const issue = validateEnemy(editor.draft);
@@ -135,7 +135,7 @@ export function NpcEnemyStatblockPanel({
                 : void run(() => adjustNpcEnemyHp(campaign, npc, track, n))
             }
           />
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="enemy-commands flex flex-wrap items-end gap-2">
             <button
               type="button"
               className={enemyButton}
