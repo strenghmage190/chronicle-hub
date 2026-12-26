@@ -4,6 +4,8 @@ import { wikiStyle } from "@/lib/wiki/wikiStyle";
 import { WikiFields } from "./WikiAppearance";
 import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { getSystemMeta } from "@/lib/systems/catalog";
 import { LoadingRows } from "@/components/layout/SectionLoading";
 import { useRef,useContext, useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, Lock, Plus, Terminal } from "lucide-react";
@@ -12,6 +14,7 @@ import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
 import { preserveInternalStandingTag, stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
 import { PublicDossiers } from "./NightDossiers";
 import { WikiBentoHome } from "./WikiBentoHome";
+import { FullscreenButton } from "@/components/shared/StudioFullscreen";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
 
@@ -47,7 +50,6 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { publishDueWiki, saveWikiArticle, setWikiArchived, recordReveal, subscribePrivateImages } from "@/lib/firebase/wikiStudio";
 import { WikiRestrictedFields } from "./WikiRestrictedFields";
-import { EntityGallery } from "./EntityGallery";
 import type {Tab} from "./wikiEditTools";
 import { draftConflicts,resolveWikiConflict,patchDiff } from "./wikiRevision";
 import { Conflicts,WikiPresence } from "./WikiCollaboration";
@@ -66,6 +68,8 @@ import { EntityCoverHeader } from "./EntityCoverHeader";
 import { WorldSplitWorkspace } from "./WorldSplitWorkspace";
 import { BacklinksPanel } from "./BacklinksPanel";
 import { WorldIndex, relations } from "./WorldIndex";
+import { WikiArticleLayout } from "./WikiArticleLayout";
+import { EntityGallery } from "./EntityGallery";
 import { WorldNarrative } from "./WorldNarrative";
 import { WorldInfobox } from "./WorldInfobox";
 import { backlinks, createArticle, routes, WorldContext, type Article, type Kind } from "./worldData";
@@ -263,20 +267,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     <div className="grid min-h-56 place-items-center text-[var(--text-muted)]">
       <Icon aria-hidden size={32}/>
       {selected && <p role="status">{status === "loading" ? "Abrindo registro…" : "Registro indisponível."}</p>}
-    </div> : !a && !selected ? (
-      <WikiBentoHome
-        campaignId={campaign.id}
-        activeKind={kind}
-        world={world}
-        gm={gm}
-        revealedCount={revealed}
-        totalCount={records.length}
-        shortcuts={shortcuts}
-        onSelectArticle={(id) => select(id)}
-        onCreateFromTemplate={(t) => start(undefined, t)}
-        onOpenTerminal={() => setWikiSkin("terminal")}
-      />
-    ) : !a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
+    </div> : !a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
     <Icon size={32} strokeWidth={1.25} className="text-[var(--text-secondary)]"/>
     <h2 className="font-display text-2xl">Aguardando registro disponível</h2>
     <p className="text-sm text-[var(--text-secondary)]">{revealed} revelados · {records.length - revealed} na névoa</p>
@@ -299,19 +290,29 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         {getLocationAncestors(world.locations,a.id).map(l=><button type="button" className="hover:text-[var(--accent)]" key={l.id} onClick={()=>select(l.id)}>{l.name} ›</button>)}<span className="font-medium text-[var(--text-primary)]">{a.name}</span></nav>}
       {header}
       <WikiFields article={a} kind={kind} value={style}/>
-      {kind === "npc" && infobox}
-      <div className={kind === "npc" ? "min-w-0 space-y-5" : "grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]"}>
-        <main className="min-w-0 space-y-5">
           {gm ? (
             <div className="wiki-public-banner">
               <span>{fog === "hidden" ? "Oculto da mesa" : fog === "partial" ? "Revelação parcial" : "Revelado à mesa"}</span>
             </div>
           ) : null}
-          {story()}
+      <WikiArticleLayout campaignId={campaign.id} uid={member.uid} gm={gm} target={{type:kind,id:a.id}}
+        base={base} edit={edit} shared={screenShareMode} archived={campaign.archived} revealed={fog === "revealed"}
+        key={JSON.stringify([a.id,screenShareMode,edit])}
+        sections={{
+          story: <>
+            {story()}
+            {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
+              {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
+          </>,
+          gallery: !!a.gallery?.length && <EntityGallery portraitUrl={a[avatarKey]} images={a.gallery} editMode={false} onSpotlightImage={gallerySpotlight}/>,
+          info: infobox,
+          links: <>
+            <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
+            {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
+          </>,
+        }}>
           {!screenShareMode && <WikiRestrictedFields campaign={campaign.id} kind={kind} article={a} uid={member.uid} readerUid={gm?undefined:member.uid}/>}
           {!gm && <SharedImages campaign={campaign.id} kind={kind} id={a.id} uid={member.uid}/>}
-          {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
-            {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
           {gm && (
               <section className="wiki-secrets-vault space-y-4" aria-label="Segredos do Mestre">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2.5">
@@ -332,20 +333,18 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
                 {secret}
               </section>
           )}
-        </main>
-        <div className="min-w-0 space-y-4">{kind !== "npc" && infobox}
-          <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
-          {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
-        </div>
-      </div>
+      </WikiArticleLayout>
     </fieldset>;
-  return <div data-wiki-system={system} data-night-wiki={system === "vtm_v5" ? kind : undefined} className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      {system === "assimilacao" && <Mycelium />}
-      <div><h1 className="font-display text-3xl">{title}</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
-      </div>
-      <div className="world-actions-bar flex flex-wrap items-center gap-2">
+  const home = !selected && wikiSkin === "studio";
+  const category = kind === "npc" && params?.get("index") !== "1" ? null : kind;
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      {!home && <FullscreenButton className="world-shortcut" />}
+      {home && !screenShareMode ? (
+        <button type="button" className="world-shortcut" onClick={() => setWikiSkin("terminal")}>
+          <Terminal size={16}/> Terminal
+        </button>
+      ) : !home ? (
         <VvdTabBar
           ariaLabel="Modo da Wiki"
           activeId={wikiSkin}
@@ -355,25 +354,41 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
             { id: "terminal", label: "Terminal", icon: <Terminal className="h-3.5 w-3.5" /> },
           ]}
         />
-        {gm && (
-          <button
-            type="button"
-            aria-pressed={screenShareMode}
-            onClick={toggleScreenShare}
-            className={`btn-ghost-glass inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold ${
-              screenShareMode ? "border-amber-400/60 bg-amber-950/35 text-amber-200" : ""
-            }`}
-          >
-            {screenShareMode ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-            Visão da mesa
-          </button>
-        )}
+      ) : null}
+      {gm && (
+        <button
+          type="button"
+          aria-pressed={screenShareMode}
+          onClick={toggleScreenShare}
+          className={`btn-ghost-glass inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold ${
+            screenShareMode ? "border-amber-400/60 bg-amber-950/35 text-amber-200" : ""
+          }`}
+        >
+          {screenShareMode ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+          {system === "vtm_v5" ? "Visão da mesa" : screenShareMode ? "Modo Tela Compartilhada: ON" : "Ocultar Segredos"}
+        </button>
+      )}
         {gm && !screenShareMode && <button type="button" className="world-shortcut" onClick={()=>setTools(true)}>Ferramentas</button>}
-        {gm && !screenShareMode && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setGenerating(true);}}>Gerar NPC</button>}
-        {gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Criar inimigo</button>}
-        {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}
+      {gm && !screenShareMode && kind === "npc" && (
+        <details>
+          <summary className="world-shortcut cursor-pointer">Ferramentas de NPC</summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="world-shortcut" onClick={()=>{if(discard())setGenerating(true);}}>Gerar NPC</button>
+            <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>
+          </div>
+        </details>
+      )}
+      {gm && !screenShareMode && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{home && !category ? "Novo verbete" : action}</button>}
+    </div>
+  );
+  return <div data-wiki-system={system} data-night-wiki={system === "vtm_v5" ? kind : undefined} className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
+    {!home && <header className="flex flex-wrap items-center justify-between gap-4">
+      {system === "assimilacao" && <Mycelium />}
+      <div><Link className="world-shortcut" href={base + "/npcs"}>← Wiki</Link><h1 className="font-display text-3xl">{title}</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}{status === "ready" && <> · {records.length} {records.length === 1 ? "registro" : "registros"}</>}</p>
       </div>
-    </header>
+      {controls}
+    </header>}
     {edit && a && source && status==="ready" && <div hidden={!!creation||!!forge}>
       <WikiEditDialog key={JSON.stringify([a.id,generation])}
         npcDirty={npcDirty} sectionClipboard={sectionClipboard} navigateRecord={navigateRecord}
@@ -408,6 +423,22 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
           onExitTerminal={() => setWikiSkin("studio")}
         />
       </VvdStageFrame>
+    ) : home ? (
+      <WikiBentoHome
+        key={category ?? "all"}
+        base={base}
+        title={campaign.name}
+        banner={campaign.wikiBannerUrl || campaign.wallpaperUrl}
+        canCustomize={gm && !screenShareMode && !campaign.archived}
+        factionLabel={getSystemMeta(system).factionLabel}
+        world={world}
+        shared={screenShareMode}
+        category={category}
+        index={list}
+        actions={controls}
+        shortcuts={gm && !screenShareMode ? shortcuts : []}
+        onCreateFromTemplate={t => start(undefined, t)}
+      />
     ) : (
       <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
     )}

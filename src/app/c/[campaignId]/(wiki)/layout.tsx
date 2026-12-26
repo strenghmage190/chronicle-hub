@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, type ReactNode } from "react";
+import { StudioFullscreen } from "@/components/shared/StudioFullscreen";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -28,5 +29,9 @@ function WikiData({ campaignId, uid, gm, children }: {
     pushToast({ title: "Estúdio de mundo", description: formatFirebaseError(error), variant: "error" });
   }, [pushToast]);
   const world = useWorldData(campaignId, gm, uid, onError);
-  return <WorldContext.Provider value={world}>{children}</WorldContext.Provider>;
+  return (
+    <WorldContext.Provider value={world}>
+      <StudioFullscreen className="wiki-stage" aria-label="Wiki">{children}</StudioFullscreen>
+    </WorldContext.Provider>
+  );
 }

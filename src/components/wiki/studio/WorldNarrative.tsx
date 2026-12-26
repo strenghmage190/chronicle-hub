@@ -326,7 +326,7 @@ export function WorldNarrative({
           edit={edit}
         />
       )}
-      {!preview && (edit || !!article.gallery?.length) && (
+      {!preview && edit && (
         <div tabIndex={-1} ref={gallery}>
           <EntityGallery
             key={article.id}

@@ -37,6 +37,7 @@ rules_version = '2';
 //   - chronicleTenets: list (required, max 20 items)
 //   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'assimilacao' | 'beyonders' | 'etmos' | 'generic')
 //   - theme: string (optional, 'obsidian' | 'crimson-gothic' | 'terminal-ecdise' | 'victorian-occult' | 'dark-fantasy' | 'cyber-noir' | 'obsidian_neutral' | 'gothic_crimson' | 'ecdise_terminal')
+//   - wikiBannerUrl: optional Wiki banner, separate from the campaign wallpaper
 //   - wallpaperUrl: string | null (optional, max 1500 chars if string)
 //   - wallpaperOpacity: int (optional, 0..100)
 //   - wallpaperBlur: int (optional, 0..24)
@@ -591,6 +592,37 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function validWikiBlock(b) {
+      return b is string ? b in ['banner','title','search','catalog','story','info','gallery','links'] :
+        (b is map && b.keys().hasOnly(['title','text','width','image','link']) &&
+          b.title.matches('(?s)^.{1,100}$') &&
+          b.text is string && b.text.size() <= 1000 && b.width in [1,2,3] &&
+          (b.image == null || (b.image.size() <= 1500 && b.image.matches('^(https://[^/ @]+(/.*)?|/images/.+)$'))) &&
+          (b.link in ['', 'map', 'diary?view=horizontal', 'diary', 'quill', 'documents', 'board', 'calendar', 'relations', 'compendium', 'characters'] ||
+           (b.link.size() <= 1500 && b.link.matches('^https://[^/ @]+(/.*)?$'))));
+    }
+
+    function validWikiLayout(layout, sections) {
+      let blocks = layout.blocks;
+      return layout is map && layout.keys().hasOnly(['position', 'blocks', 'hidden', 'columns', 'shortcuts']) &&
+        layout.get('columns', 3) in [1,2,3] &&
+        layout.get('hidden', []).size() <= 4 && layout.get('hidden', []).hasOnly(sections) &&
+        layout.get('shortcuts', []).size() <= 10 && layout.get('shortcuts', []).hasOnly(
+          ['map','diary?view=horizontal','diary','quill','documents','board','calendar','relations','compendium','characters']) &&
+        layout.position in ['left','right','top','hidden'] && blocks is list &&
+        blocks.size() <= 10 && blocks.hasAll(sections) &&
+        validWikiBlock(blocks[0]) &&
+        validWikiBlock(blocks[1]) &&
+        validWikiBlock(blocks[2]) &&
+        validWikiBlock(blocks[3]) &&
+        (blocks.size() <= 4 || validWikiBlock(blocks[4])) &&
+        (blocks.size() <= 5 || validWikiBlock(blocks[5])) &&
+        (blocks.size() <= 6 || validWikiBlock(blocks[6])) &&
+        (blocks.size() <= 7 || validWikiBlock(blocks[7])) &&
+        (blocks.size() <= 8 || validWikiBlock(blocks[8])) &&
+        (blocks.size() <= 9 || validWikiBlock(blocks[9]));
+    }
+
     function isValidCampaign(data) {
       let allowed = [
         'name',
@@ -602,6 +634,7 @@ service cloud.firestore {
         'system',
         'theme',
         'wallpaperUrl',
+        'wikiBannerUrl',
         'wallpaperOpacity',
         'wallpaperBlur',
         'ecdiseCaseUrl',
@@ -639,6 +672,7 @@ service cloud.firestore {
         isValidSystemChoice(data) &&
         isValidThemeChoice(data) &&
         validImage(data, 'wallpaperUrl', 1500) &&
+        validImage(data, 'wikiBannerUrl', 1500) &&
         (!('wallpaperOpacity' in data) || isValidIntRange(data.wallpaperOpacity, 0, 100)) &&
         (!('wallpaperBlur' in data) || isValidIntRange(data.wallpaperBlur, 0, 24)) &&
         isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
@@ -916,6 +950,7 @@ service cloud.firestore {
     function isValidNpc(data, expectedCampaignId) {
       let allowed = [
         'archived',
+        'wikiRank',
         'campaignId',
         'name',
         'avatarUrl',
@@ -936,6 +971,7 @@ service cloud.firestore {
       ];
       return hasOnlyAllowedFields(data, allowed) &&
         (!('archived' in data) || (data.archived in ['archive','trash'] && data.visibilityState == 'hidden')) &&
+        (!('wikiRank' in data) || isValidIntRange(data.wikiRank, 1, 6)) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -1032,6 +1068,7 @@ service cloud.firestore {
     function isValidFaction(data, expectedCampaignId) {
       let allowed = [
         'archived',
+        'wikiRank',
         'campaignId',
         'name',
         'crestUrl',
@@ -1064,6 +1101,7 @@ service cloud.firestore {
       ];
       return hasOnlyAllowedFields(data, allowed) &&
         (!('archived' in data) || (data.archived in ['archive','trash'] && data.isVisible == false)) &&
+        (!('wikiRank' in data) || isValidIntRange(data.wikiRank, 1, 6)) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -1090,6 +1128,7 @@ service cloud.firestore {
     function isValidLocation(data, expectedCampaignId) {
       let allowed = [
         'archived',
+        'wikiRank',
         'campaignId',
         'name',
         'district',
@@ -1123,6 +1162,7 @@ service cloud.firestore {
       ];
       return hasOnlyAllowedFields(data, allowed) &&
         (!('archived' in data) || (data.archived in ['archive','trash'] && data.isVisible == false)) &&
+        (!('wikiRank' in data) || isValidIntRange(data.wikiRank, 1, 6)) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -2241,6 +2281,7 @@ service cloud.firestore {
               'system',
               'theme',
               'wallpaperUrl',
+              'wikiBannerUrl',
               'wallpaperOpacity',
               'wallpaperBlur',
               'ecdiseCaseUrl',
@@ -2263,6 +2304,7 @@ service cloud.firestore {
               'system',
               'theme',
               'wallpaperUrl',
+              'wikiBannerUrl',
               'wallpaperOpacity',
               'wallpaperBlur',
               'ecdiseCaseUrl',
@@ -2600,7 +2642,7 @@ service cloud.firestore {
       }
       match /wikiSettings/{key} {
         allow get: if isStoryteller(campaignId);
-        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+        allow create, update: if key != 'home' && canWriteCampaign() && isStoryteller(campaignId) &&
           request.resource.data.keys().hasOnly(['value']) && request.resource.data.value is list && request.resource.data.value.size() <= 100;
       }
       match /wikiSchedule/{key} {
@@ -2638,6 +2680,25 @@ service cloud.firestore {
           request.resource.data.keys().hasOnly(['images']) &&
           request.resource.data.images is list && request.resource.data.images.size() <= 12;
         allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
+      match /wikiSettings/home {
+        allow get: if isCampaignMember(campaignId) || isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          validWikiLayout(request.resource.data, ['banner','title','search','catalog']);
+      }
+
+      match /{category}/{entryId}/wikiSettings/layout {
+        function entry() {
+          return get(/databases/$(database)/documents/campaigns/$(campaignId)/$(category)/$(entryId)).data;
+        }
+        allow get: if category in ['npcs','factions','locations'] && (isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) &&
+            (category == 'npcs' ? entry().visibilityState == 'revealed' : entry().isVisible == true)));
+        allow create, update: if category in ['npcs','factions','locations'] && canWriteCampaign() &&
+          isStoryteller(campaignId) && exists(/databases/$(database)/documents/campaigns/$(campaignId)/$(category)/$(entryId)) &&
+          validWikiLayout(request.resource.data, ['story','gallery','info','links']);
+        allow delete: if category in ['npcs','factions','locations'] && canWriteCampaign() && isStoryteller(campaignId);
       }
 
       match /npcs/{npcId} {

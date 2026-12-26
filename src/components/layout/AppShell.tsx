@@ -26,7 +26,7 @@ import { LiveWorldBar } from "@/components/live/LiveWorldBar";
 import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
 import { useCampaignTour } from "./useCampaignTour";
 import { NavigationGlyph } from "./NavigationGlyph";
-import { WorkspaceTabsBar } from "@/components/layout/WorkspaceTabsBar";
+import { WorkspaceTabsBar, workspacePath } from "@/components/layout/WorkspaceTabsBar";
 
 const PocketDialog = dynamic(() => import("@/components/character/PocketDialog"), {ssr:false});
 const PlayerPerspective = dynamic(() => import("./PlayerPerspective"), {ssr:false});
@@ -225,6 +225,8 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const hasEcdiseLinked = Boolean(campaign.ecdiseCaseUrl?.trim());
   const isMapPage = pathname === `${base}/map` || pathname.startsWith(`${base}/map/`);
 
+  const activePath = workspacePath(base, pathname);
+
   function navigationProps(href: string) {
     function prepare() {
       if (href === pathname || !/\/(npcs|locations|factions|compendium|characters)$/.test(href)) return;
@@ -243,7 +245,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         setPendingHref(href === pathname ? null : href);
         setMobileMenuOpen(false);
       },
-      "aria-current": href === pathname ? "page" as const : undefined,
+      "aria-current": href === activePath ? "page" as const : undefined,
     };
   }
 
@@ -338,17 +340,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           {
             type: "link",
             href: `${base}/npcs`,
-            label: "NPCs",
-          },
-          {
-            type: "link",
-            href: `${base}/factions`,
-            label: sysMeta.factionLabel,
-          },
-          {
-            type: "link",
-            href: `${base}/locations`,
-            label: "Locais",
+            label: "Wiki",
           },
           {
             type: "link",
@@ -372,8 +364,8 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           },
           {
             type: "link",
-            href: `${base}/book`,
-            label: "Livro / Grimório",
+            href: `${base}/quill`,
+            label: "Quill",
           },
         ],
       },
@@ -394,7 +386,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         ],
       },
     ];
-  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel, sysMeta.groupSheetLabel, setTourRunning, tool]);
+  }, [base, campaign.system, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.groupSheetLabel, setTourRunning, tool]);
 
   const night = (campaign.system ?? "vtm_v5") === "vtm_v5";
   const [motionOff, setMotionOff] = useState(false);
@@ -537,7 +529,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                     const routeActive =
                       item.href === base
                         ? pathname === base
-                        : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                        : activePath === item.href || activePath.startsWith(`${item.href}/`);
                     const isPending = pendingHref === item.href;
                     const active = pendingHref ? isPending : routeActive;
                     return (
@@ -669,7 +661,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           key: "npcs",
           type: "link" as const,
           href: `${base}/npcs`,
-          label: "NPCs",
+          label: "Wiki",
         },
         {
           key: "dice",
@@ -744,7 +736,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                 .map((item) => {
                   if (item.type === "action") return renderAction(item, true);
                   const active =
-                    item.href === base ? pathname === base : pathname.startsWith(item.href);
+                    item.href === base ? pathname === base : activePath.startsWith(item.href);
                   return (
                     <Link
                       key={item.href}
@@ -871,7 +863,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           creating={creating}
           campaignId={campaign.id}
           userId={member.uid}
-          pathname={pathname}
+          pathname={activePath}
           splitOpen={splitOpen}
           canSplit={!isMapPage}
           onToggleSplit={() => setSplitOpen((v) => !v)}
@@ -937,7 +929,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             );
           }
 
-          const routeActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const routeActive = activePath === item.href || activePath.startsWith(`${item.href}/`);
           const active = pendingHref ? pendingHref === item.href : routeActive;
           return (
             <Link

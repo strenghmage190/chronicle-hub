@@ -21,6 +21,12 @@ interface WorkspaceTabsBarProps {
   onToggleSplit: () => void;
 }
 
+export function workspacePath(base: string, href: string) {
+  if (href === base + "/book") return base + "/quill";
+  if (href === base + "/factions" || href === base + "/locations") return base + "/npcs";
+  return href;
+}
+
 function resolveTabLabel(campaignId: string, pathname: string): string {
   const base = `/c/${campaignId}`;
   if (pathname === base) return "Painel";
@@ -31,16 +37,13 @@ function resolveTabLabel(campaignId: string, pathname: string): string {
     characters: rest[1] === "new" ? "Nova Ficha" : rest[1] ? "Ficha" : "Fichas",
     group: "Grupo",
     compendium: "Compêndio",
-    npcs: "NPCs",
-    factions: "Facções",
-    locations: "Locais",
+    npcs: "Wiki",
     map: "Mapa",
     relations: "Relações",
     diary: "Diário",
     calendar: "Calendário",
-    book: "Livro / Grimório",
     documents: "Documentos",
-    quill: "Diário · Escrita",
+    quill: "Quill",
     board: "Quadro",
   };
   return map[section] || "Crônica";
@@ -69,7 +72,8 @@ export function WorkspaceTabsBar({
         const allowed = saved.map(tab => tab?.href).filter((href): href is string =>
           typeof href === "string" && (href === base || href.startsWith(base + "/")) &&
           !href.includes("..") && !href.includes("\\") && (isStoryteller || !href.startsWith(base + "/session")));
-        setTabs([...new Set(allowed)].slice(-6));
+        const routes = allowed.map(href => workspacePath(base, href));
+        setTabs([...new Set(routes)].slice(-6));
       }
     } catch { /* Storage is optional. */ }
   }, [base, storageKey, isStoryteller]);
@@ -106,7 +110,7 @@ export function WorkspaceTabsBar({
 
   useEffect(() => {
     if (creating) return;
-    const quickRoutes = [base, `${base}/diary?view=quill`, `${base}/diary`, `${base}/map`];
+    const quickRoutes = [base, `${base}/quill`, `${base}/diary`, `${base}/map`];
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       const target = e.target instanceof Element ? e.target : null;
@@ -181,13 +185,12 @@ export function WorkspaceTabsBar({
               >
                 {[
                   { href: base, label: "Painel", shortcut: "Ctrl+1" },
-                  { href: `${base}/diary?view=quill`, label: "Diário · Escrita", shortcut: "Ctrl+2" },
+                  { href: `${base}/quill`, label: "Quill", shortcut: "Ctrl+2" },
                   { href: `${base}/diary`, label: "Diário", shortcut: "Ctrl+3" },
                   { href: `${base}/map`, label: "Mapa", shortcut: "Ctrl+4" },
-                  { href: `${base}/book`, label: "Livro / Grimório" },
                   { href: `${base}/board`, label: "Quadro" },
                   { href: `${base}/documents`, label: "Documentos" },
-                  { href: `${base}/npcs`, label: "NPCs" },
+                  { href: `${base}/npcs`, label: "Wiki" },
                   { href: `${base}/relations`, label: "Relações" },
                 ].map((item) => (
                   <Link
