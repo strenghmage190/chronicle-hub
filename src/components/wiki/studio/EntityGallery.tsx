@@ -2,6 +2,8 @@
 
 import {
   Plus,
+  LockKeyhole,
+  Eye,
   Radio,
   Trash2,
   GripVertical,
@@ -19,6 +21,8 @@ interface EntityGalleryProps {
   images: EntityGalleryImage[];
   editMode: boolean;
   onChange?: (next: EntityGalleryImage[]) => void;
+  onRestrict?: (img: EntityGalleryImage) => void;
+  onPublish?: (img: EntityGalleryImage) => void;
   onSetCover?: (url: string) => void;
   onSetAvatar?: (url: string) => void;
   onSpotlightImage?: (url: string, caption: string) => void;
@@ -28,6 +32,8 @@ export function EntityGallery({
   images,
   editMode,
   onChange,
+  onRestrict,
+  onPublish,
   onSetCover,
   onSetAvatar,
   onSpotlightImage,
@@ -68,7 +74,8 @@ export function EntityGallery({
     <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/40 p-4">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
-          Galeria de Referências ({images.length}/12)
+          {onPublish ? "Galeria do Mestre" : "Galeria de referências"} (
+          {images.length}/12)
         </h3>
       </div>
 
@@ -120,6 +127,26 @@ export function EntityGallery({
                   src={img.url}
                 />
               </button>
+              {editMode && onRestrict && (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-2 text-sm"
+                  onClick={() => onRestrict(img)}
+                >
+                  <LockKeyhole size={16} className="shrink-0" /> Mover para
+                  galeria do Mestre
+                </button>
+              )}
+              {editMode && onPublish && (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-2 text-sm"
+                  onClick={() => onPublish(img)}
+                >
+                  <Eye size={16} className="shrink-0" /> Mover para galeria
+                  pública
+                </button>
+              )}
               {editMode && onChange ? (
                 <div className="p-2">
                   <input

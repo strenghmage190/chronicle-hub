@@ -10,6 +10,7 @@ import {
   type EditorialBlock,
 } from "@/lib/wiki/wikiBlocks";
 import { cn } from "@/lib/utils";
+import type { StoryReference } from "./studio/wikiEditor";
 
 const GalleryViewer = dynamic(() =>
   import("./studio/GalleryViewer").then((m) => m.GalleryViewer)
@@ -172,6 +173,7 @@ function renderLineWithMentions(
 export const MentionText = memo(function MentionText({
   text,
   targets,
+  references,
   emptyFallback = "Sem descrição.",
   className,
   onSpotlightImage,
@@ -181,6 +183,7 @@ export const MentionText = memo(function MentionText({
 }: {
   text: string;
   targets: WikiMentionTarget[];
+  references?: StoryReference[];
   emptyFallback?: string;
   className?: string;
   onSpotlightImage?: (url: string, caption: string) => void;
@@ -195,6 +198,13 @@ export const MentionText = memo(function MentionText({
   }
 
   const blocks = parseEditorialBlocks(text);
+  function paragraph(line:string,key:string){
+    const token=line.trim();
+    if(!/^\[\[(?:sessao|evento):[^\]]+\]\]$/.test(token)) return renderLineWithMentions(line,targets,key);
+    const ref=references?.find(entry=>entry.token===token);
+    return ref?.href ? <Link className="inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-4" href={ref.href}>{ref.label}</Link>
+      : <span>Referência indisponível</span>;
+  }
 
   return (
     <>
@@ -328,6 +338,7 @@ export const MentionText = memo(function MentionText({
                 screenShareMode={screenShareMode}
               >
                 <MentionText
+                  references={references}
                   text={block.content}
                   targets={targets}
                   onSpotlightImage={onSpotlightImage}
@@ -344,7 +355,7 @@ export const MentionText = memo(function MentionText({
               {block.lines.map((ln, lIdx) => (
                 <span key={lIdx}>
                   {lIdx > 0 ? "\n" : null}
-                  {renderLineWithMentions(ln, targets, `p-${bIdx}-${lIdx}`)}
+                  {paragraph(ln, `p-${bIdx}-${lIdx}`)}
                 </span>
               ))}
             </p>
