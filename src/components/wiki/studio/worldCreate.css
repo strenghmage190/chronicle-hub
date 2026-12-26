@@ -1,0 +1,63 @@
+.world-studio .world-create {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  --mold-paper: color-mix(in srgb, var(--bg-raised) 90%, var(--accent));
+}
+.world-create :is(button, input:not([type=checkbox]), select) { min-height: 44px; }
+.world-create :is(button, input:not([type=checkbox]), select, textarea) { border-radius: var(--radius-control); }
+.world-create :is(label, article, .world-choice) { min-width: 0; overflow-wrap: anywhere; }
+.world-create .world-icon, .world-create .world-picture { display: grid; place-items: center; flex: none; }
+.world-create .world-icon { width: 44px; }
+.world-create .world-icon:is(:hover,[aria-pressed=true]), .world-create .world-choice:is(:hover,[aria-pressed=true]) { background: var(--accent-soft); }
+.world-create .world-choice[aria-pressed=true] { box-shadow: inset 3px 0 var(--accent); font-weight: 650; }
+.world-create button:disabled { opacity: .55; cursor: not-allowed; }
+.world-create .world-picture {
+  width: 76px; height: 76px; overflow: hidden;
+  border: 1px dashed var(--border-strong); background: var(--mold-paper);
+}
+.world-library {
+  display: grid; min-height: 0; height: min(60dvh, 34rem);
+  grid-template: "search search" auto "nav results" minmax(0,1fr) "blank results" auto / 15rem minmax(0,1fr);
+}
+.world-library .world-search { grid-area: search; padding: .65rem 0; margin: 0 1rem; }
+.world-library nav { grid-area: nav; padding: .6rem; overflow-y: auto; background: var(--mold-paper); }
+.world-library nav .world-choice { width: 100%; }
+.world-library .world-blank { grid-area: blank; margin: .65rem; font-size: .88rem; font-weight: 600; border: 1px dashed var(--border-strong); }
+.world-library .world-blank:hover { background: var(--accent-soft); }
+.world-results { grid-area: results; overflow-y: auto; padding: 0 .75rem; overscroll-behavior: contain; }
+.world-results article { display: flex; align-items: center; gap: .25rem; padding: .38rem 0; border-bottom: 1px solid var(--border); }
+.world-results .world-choice { flex: 1; padding: .75rem; }
+.world-results strong { font-family: var(--font-display), serif; font-size: 1.05rem; }
+.world-results .world-choice small { margin-top: .25rem; font-size: .82rem; }
+.world-draft { overscroll-behavior: contain; }
+.world-audience { background: var(--mold-paper); padding: .5rem; border-radius: var(--radius-control); }
+.world-preview { display: flex; gap: .75rem; margin-top: .5rem; padding: .75rem; background: var(--bg-surface); font-size: .875rem; overflow-wrap: anywhere; }
+.world-create[data-system=vtm_v5] > form > header { box-shadow: inset 5px 0 var(--accent); }
+.world-create[data-system=vtm_v20] .world-results strong { font-variant: small-caps; letter-spacing: .035em; }
+.world-create[data-system=beyonders] .world-results article { border-bottom-style: dashed; }
+.world-create[data-system=ordem_paranormal] .world-results strong { font-family: var(--font-space-grotesk), sans-serif; text-transform: uppercase; }
+.world-create[data-system=assimilacao] .world-results .world-choice > svg:first-child { transform: rotate(-8deg); }
+.world-create[data-system=etmos] .world-results {
+  --text-primary: #12151c; --text-secondary: #373329; --accent-soft: #f4c430;
+  --border: #12151c; color: var(--text-primary); background: #f2e4c9;
+}
+.world-create[data-system=etmos] .world-results strong { text-transform: uppercase; }
+.world-create[data-system=etmos] .world-results :focus-visible { outline-color: var(--text-primary); }
+@media (max-width: 700px) {
+  .world-library {
+    height: 66dvh;
+    grid-template: "search" auto "nav" auto "results" minmax(0,1fr) "blank" auto / minmax(0,1fr);
+  }
+  .world-library nav { display: flex; gap: .2rem; padding: .3rem; overflow-x: auto; }
+  .world-library nav .world-choice { width: auto; flex: none; white-space: nowrap; }
+  .world-results .world-choice { padding: .55rem .25rem; gap: .4rem; }
+  .world-library .world-blank { margin-block: .25rem; }
+  .world-create :is(select,textarea,input) { font-size: 1rem; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-fx=off]) .world-create[open]:not([data-fx=off] *) > form { animation: world-arrive .18s cubic-bezier(.22,1,.36,1); }
+}
+@keyframes world-arrive { from { opacity: .5; transform: translateY(6px); } }
+.world-create > form > footer { position: relative; background: var(--bg-surface); }
+.world-create footer button { min-width: 44px; }
