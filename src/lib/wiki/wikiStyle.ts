@@ -100,7 +100,16 @@ export function normalizeWikiFields(input: unknown, privateMode = false) {
       if (field.type) f.type = field.type;
       if (typeof field.group === "string" && field.group)
         f.group = clip(field.group, 60);
-      if (hasOptions(f.type)) f.options = clip(field.options, 1500);
+      if (hasOptions(f.type)) {
+        f.options = clip(field.options, 1500);
+        const options = fieldOptions(f);
+        if (f.type === "select") {
+          if (!options.includes(f.value)) f.value = "";
+        } else {
+          const selected = new Set(f.value.split("\n"));
+          f.value = options.filter((item) => selected.has(item)).join("\n");
+        }
+      }
       if (f.type === "progress") f.max = bounded(field.max, 1, 999999, 100);
       if (privateMode && Array.isArray(field.recipients))
         f.recipients = field.recipients.filter(

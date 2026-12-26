@@ -85,3 +85,16 @@ it("não reaproveita campos restritos nem mesmo sem destinatários", () => {
   expect(wikiStyle({ fields }).fields).toEqual([]);
   expect(presetFields(fields)).toEqual([]);
 });
+
+it("não guarda valores de opções removidas nem escolhas inexistentes", () => {
+  const fields = [
+    { label: "Estado", type: "select", value: "Excluído", options: "Ativo" },
+    { label: "Passos", type: "checklist", value: "A\nB", options: "B\nC" },
+    { label: "Itens", type: "multi", value: "A\nA", options: "A\nB" },
+  ];
+  expect(wikiStyle({ fields }).fields.map((f) => f.value)).toEqual([
+    "",
+    "B",
+    "A",
+  ]);
+});
