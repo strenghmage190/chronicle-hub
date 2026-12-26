@@ -73,7 +73,7 @@ export function NpcEnemyStatblockPanel({
   return (
     <fieldset
       disabled={busy}
-      className="enemy-form space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] p-4"
+      className="enemy-form min-w-0 space-y-3"
     >
       <legend className="font-display text-xl">Ficha de inimigo · Só o Mestre</legend>
       {onAddToScene && <button type="button" className={enemyButton} disabled={!block || pending > 0} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}

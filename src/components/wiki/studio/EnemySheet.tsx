@@ -667,7 +667,7 @@ export function EnemyCard({
         { current: b.hpCurrent, max: b.hpMax },
       )}
       {vampire && (
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="enemy-damage">
           {track("Superficial", "sup", String(b.hpSuperficial), [-1, 1])}
           {track("Agravado", "agr", String(b.hpAggravated), [-1, 1])}
           {track(
@@ -721,7 +721,7 @@ export function EnemyCard({
         </div>
       )}
       {vampire && (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-3 gap-1 [&>button]:px-1 [&>button]:text-xs">
           {(["physical", "social", "mental"] as const).map((k) => {
             const label = {
               physical: "Física",

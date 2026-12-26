@@ -213,6 +213,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     if (!shareReady) return <LoadingRows label="Abrindo acervo…"/>;
     if (screenShareMode) return <PublicDossiers world={world} campaignId={campaign.id} title={title} kind={kind} close={toggleScreenShare}/>;
   }
+  const infobox = a && <WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>;
   const detail = status !== "ready" ?
     <div className="grid min-h-56 place-items-center text-[var(--text-muted)]">
       <Icon aria-hidden size={32}/>
@@ -251,7 +252,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     <fieldset disabled={busy} key={a.id} className="min-w-0 space-y-5">
       {kind==="location" && <nav aria-label="Caminho do local" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
         {getLocationAncestors(world.locations,a.id).map(l=><button type="button" className="hover:text-[var(--accent)]" key={l.id} onClick={()=>select(l.id)}>{l.name} ›</button>)}<span className="font-medium text-[var(--text-primary)]">{a.name}</span></nav>}
-      <EntityCoverHeader coverSeed={campaign.system === "beyonders" ? a.id : undefined} title={a.name} avatarUrl={a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
+      <EntityCoverHeader compact={kind === "npc"} coverSeed={campaign.system === "beyonders" ? a.id : undefined} title={a.name} avatarUrl={a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
         subtitle={a[subtitleKey] ?? a.district} tags={stripInternalWikiTags(a.tags)} badges={<FogSeal state={fog}/>} dead={a.status==="dead"}
         canEdit={gm} editMode={edit} onToggleEditMode={next=>{
           if(next && !edit) setEditor({id:a.id,patch:{}}); else if(!next && discard()) setEditor(null);
@@ -260,7 +261,8 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         onTags={tags=>change({tags:preserveInternalStandingTag(a.tags, tags)})} onDelete={remove}
         onSpotlight={spotlight && (()=>void spotlight(a[avatarKey] ?? a.coverUrl ?? null,a[subtitleKey] ?? "",a.publicBio || a.philosophy || a.description))}
         extraActions={edit && <button type="button" className="btn-accent" disabled={!dirty || !a.name.trim()} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button>}/>
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
+      {kind === "npc" && infobox}
+      <div className={kind === "npc" ? "min-w-0 space-y-5" : "grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]"}>
         <main className="min-w-0 space-y-5">
           {gm ? (
             <div className="wiki-public-banner">
@@ -321,7 +323,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
             )
           )}
         </main>
-        <div className="min-w-0 space-y-4"><WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>
+        <div className="min-w-0 space-y-4">{kind !== "npc" && infobox}
           <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
           {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
         </div>

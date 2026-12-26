@@ -211,3 +211,21 @@
   .ns-faction details[open] a,.ns-catalogue details[open] p { animation: wiki-reveal .2s ease-out; }
   @keyframes wiki-reveal { from { opacity: 0; translate: 0 4px; } }
 }
+
+.npc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+}
+
+.npc-summary > * { min-width: 0; flex: 1 1 auto; }
+.npc-summary > label { flex-basis: 12rem; }
+.npc-summary > section { flex-basis: 100%; }
+.npc-summary small { display: block; margin-bottom: .15rem; }
+
+@media (max-width: 767px) {
+  .world-studio .wiki-secrets-vault { padding: .625rem; }
+  .world-studio :is(.wiki-secrets-vault, .npc-summary) :is(button, select, input:not([type=checkbox])) {
+    min-height: 44px;
+  }
+}

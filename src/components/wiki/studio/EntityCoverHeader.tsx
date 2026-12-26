@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 
 interface EntityCoverHeaderProps {
   title: string;
+  compact?: boolean;
   subtitle?: string;
   coverSeed?: string;
   coverUrl?: string | null;
@@ -31,6 +32,7 @@ interface EntityCoverHeaderProps {
 
 export function EntityCoverHeader({
   title,
+  compact,
   subtitle,
   coverSeed, coverUrl,
   avatarUrl,
@@ -45,10 +47,11 @@ export function EntityCoverHeader({
   extraActions, dead, onTitle, onSubtitle, subtitleLabel, onCover, onAvatar, onTags,
 }: EntityCoverHeaderProps) {
   const [tag, setTag] = useState("");
+  const compactHeader = compact && !coverUrl && !coverSeed;
   return (
-    <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
+    <div className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
       {/* 16:9 / compact atmospheric banner */}
-      <div className="relative h-36 w-full overflow-hidden bg-[var(--bg-surface)] sm:h-48">
+      {!compactHeader && <div className="relative h-36 w-full overflow-hidden bg-[var(--bg-surface)] sm:h-48">
         {coverUrl ? (
           <img
             src={coverUrl}
@@ -71,14 +74,14 @@ export function EntityCoverHeader({
             {badges}
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Header Content */}
       <div className="relative px-4 pb-4 sm:px-6 sm:pb-5">
-        <div className="-mt-10 flex flex-col gap-3 sm:-mt-12 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex min-w-0 items-end gap-3.5">
+        <div className={`flex flex-col gap-3 @min-[36rem]/cover:flex-row @min-[36rem]/cover:justify-between ${compactHeader ? "items-start pt-4 @min-[36rem]/cover:items-center" : "-mt-10 sm:-mt-12 @min-[36rem]/cover:items-end"}`}>
+          <div className={`flex min-w-0 max-w-full gap-3.5 ${compactHeader ? "items-center" : "items-end"}`}>
             {(avatarUrl !== undefined || avatarFallback) && (
-              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg sm:h-24 sm:w-24">
+              <div className={`${compactHeader ? "size-16" : "size-20 sm:size-24"} shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg`}>
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -94,11 +97,12 @@ export function EntityCoverHeader({
             )}
 
             <div className="min-w-0 pb-0.5">
-              <h2 className="font-display truncate text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+              {compactHeader && badges}
+              <h2 className="font-display [overflow-wrap:anywhere] text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
                 {title || "Sem título"}
               </h2>
               {subtitle && (
-                <p className="truncate text-xs text-[var(--text-secondary)] sm:text-sm">
+                <p className="[overflow-wrap:anywhere] text-xs text-[var(--text-secondary)] sm:text-sm">
                   {subtitle}
                 </p>
               )}
@@ -106,7 +110,7 @@ export function EntityCoverHeader({
           </div>
 
           {/* Action Controls */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11 @min-[36rem]/cover:shrink-0 @min-[36rem]/cover:max-w-[55%]">
             {canEdit && (
               <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
                 <button
@@ -143,7 +147,7 @@ export function EntityCoverHeader({
                 type="button"
                 onClick={onSpotlight}
                 title="Projetar na tela de todos os jogadores"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-3 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/25"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-3 text-xs font-semibold text-[var(--accent-muted)] hover:bg-[var(--accent)]/25"
               >
                 <Radio className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Spotlight</span>

@@ -1,5 +1,7 @@
 /* Mini-ficha de inimigo, formulários da forja e inspetor de combate */
 .enemy-card {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 0.75rem;
   border: 1px solid var(--border);
@@ -243,10 +245,8 @@
 .enemy-attack {
   display: grid;
   gap: 0.35rem;
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control, 6px);
-  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  padding-block: .5rem;
+  border-top: 1px solid var(--border);
 }
 
 .enemy-attack-head {
@@ -355,7 +355,7 @@
 }
 
 @media (max-width: 767px) {
-  .enemy-stepper button,
+  .enemy-card button,
   .enemy-secret-toggle,
   .enemy-mini-summary,
   .enemy-form :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select) {
@@ -376,4 +376,16 @@
 [data-fx="off"] .enemy-stepper button,
 [data-fx="off"] .enemy-form :where(input, select, textarea) {
   transition: none;
+}
+
+.enemy-damage {
+  display: grid;
+  gap: .5rem;
+}
+
+@container (min-width: 29rem) {
+  .enemy-damage { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .enemy-damage .enemy-track-head { flex-direction: column; align-items: stretch; }
+  .enemy-damage .enemy-track-label { justify-content: space-between; }
+  .enemy-damage .enemy-stepper button { flex: 1; }
 }
