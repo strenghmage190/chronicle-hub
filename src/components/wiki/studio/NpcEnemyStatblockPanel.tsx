@@ -12,6 +12,7 @@ import {
 } from "@/lib/firebase/npcStatblocks";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
+import { scaleEnemy } from "@/lib/wiki/forgeDraft";
 import { enemyPreset } from "@/lib/wiki/enemies";
 import {
   EnemyActions,
@@ -91,7 +92,7 @@ export function NpcEnemyStatblockPanel({
           {!editor.original && (
             <TierPicker
               tier={editor.draft.tier}
-              change={(t) => change(enemyPreset(system, t))}
+              change={(t) => change(scaleEnemy(editor.draft, t))}
             />
           )}
           <EnemyNumbers block={editor.draft} change={change} />
