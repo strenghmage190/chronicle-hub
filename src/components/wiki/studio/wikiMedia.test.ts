@@ -1,0 +1,85 @@
+import { expect, it } from "vitest";
+import {
+  campaignImages,
+  localExpiry,
+  uniqueUploads,
+  wikiCrop,
+} from "./wikiMedia";
+import { wikiStyle } from "@/lib/wiki/wikiStyle";
+
+it("mantém o recorte antigo do retrato e permite ajustar só a capa", () => {
+  const original = wikiStyle({ x: 0, y: 72, zoom: 110 });
+  const adjusted = wikiStyle({ ...original, x: 20, zoom: 200 });
+  expect(wikiCrop(adjusted, true)).toMatchObject({
+    objectPosition: "0% 72%",
+    transform: "scale(1.1)",
+  });
+  expect(wikiCrop(adjusted)).toMatchObject({
+    objectPosition: "20% 72%",
+    transform: "scale(2)",
+  });
+  expect(adjusted).toMatchObject({
+    portraitX: 0,
+    portraitY: 72,
+    portraitZoom: 110,
+  });
+  expect(
+    wikiStyle({ portraitX: -1, portraitY: 120, portraitZoom: 999 }),
+  ).toMatchObject({ portraitX: 0, portraitY: 100, portraitZoom: 200 });
+});
+
+it("mostra só imagens públicas válidas, sem duplicatas ou dados restritos", () => {
+  const url = "/images/capa.webp";
+  const gallery = [
+    { id: "a", caption: "Descrição", url: "/images/a.webp" },
+    { id: "b", caption: "Restrita", recipients: [], url: "/images/b.webp" },
+    {
+      id: "c",
+      caption: "Temporária",
+      expiresAt: "2029-01-01",
+      url: "/images/c.webp",
+    },
+  ];
+  const row = { id: "1", name: "Praça", coverUrl: url, gallery };
+  expect(
+    campaignImages({
+      npc: [
+        {
+          ...row,
+          visibilityState: "partial",
+          avatarUrl: "/images/oculto.webp",
+        },
+      ],
+      location: [
+        { ...row, isVisible: true, imageUrl: "http://invalida" },
+        { ...row, id: "2", isVisible: true, name: "Acervo duplicado" },
+        {
+          ...row,
+          id: "3",
+          isVisible: true,
+          archived: "trash",
+          imageUrl: "/images/apagada.webp",
+        },
+      ],
+      faction: [{ ...row, isVisible: false, crestUrl: "/images/privada.webp" }],
+    }),
+  ).toEqual([
+    { url, name: "Praça" },
+    { url: "/images/a.webp", name: "Praça" },
+  ]);
+});
+
+it("converte prazos UTC para a hora local sem mudar o instante", () => {
+  const utc = "2027-02-10T20:20:00.000Z";
+  expect(new Date(localExpiry(utc)).toISOString()).toBe(utc);
+  expect(localExpiry(undefined)).toBe("");
+  expect(localExpiry("inválido")).toBe("");
+});
+
+it("elimina arquivos idênticos mesmo se renomeados e limita por vagas", async () => {
+  const files = ["abc", "abc", "def", "ghi"].map(
+    (data, i) => new File([data], i + ".png", { type: "image/png" }),
+  );
+  const accepted = await uniqueUploads(files, 2);
+  expect(accepted.map((file) => file.name)).toEqual(["0.png", "2.png"]);
+});

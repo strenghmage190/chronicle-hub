@@ -10,8 +10,10 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { moveImage } from "./wikiEditor";
+import { CampaignImages } from "./CampaignImages";
+import { GalleryUpload } from "./GalleryUpload";
 import { GalleryViewer } from "./GalleryViewer";
 import { safeUuid } from "@/lib/utils";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -20,6 +22,7 @@ import type { EntityGalleryImage } from "@/lib/v5/types";
 interface EntityGalleryProps {
   images: EntityGalleryImage[];
   editMode: boolean;
+  permissions?: (image: EntityGalleryImage, index: number) => ReactNode;
   onChange?: (next: EntityGalleryImage[]) => void;
   onRestrict?: (img: EntityGalleryImage) => void;
   onPublish?: (img: EntityGalleryImage) => void;
@@ -31,6 +34,7 @@ interface EntityGalleryProps {
 export function EntityGallery({
   images,
   editMode,
+  permissions,
   onChange,
   onRestrict,
   onPublish,
@@ -56,10 +60,23 @@ export function EntityGallery({
   const [draftUrl, setDraftUrl] = useState<string | null>(null);
   const [draftCaption, setDraftCaption] = useState("");
 
+  const albumList = useId();
+  const [album, setAlbum] = useState("");
+  const albums = [
+    ...new Set(
+      images.flatMap((i) => (i.album?.trim() ? [i.album.trim()] : [])),
+    ),
+  ];
+  const filter = !editMode && albums.includes(album) ? album : "";
+  const visible = filter
+    ? images.filter((i) => i.album?.trim() === filter)
+    : images;
+  const duplicate = images.some((i) => i.url === draftUrl);
+
   if (!editMode && images.length === 0) return null;
 
   const handleAdd = () => {
-    if (!draftUrl || !onChange) return;
+    if (!draftUrl || !onChange || duplicate) return;
     const next: EntityGalleryImage = {
       id: safeUuid("img"),
       url: draftUrl,
@@ -83,7 +100,9 @@ export function EntityGallery({
         removed &&
         onChange &&
         images.length < 12 &&
-        !images.some((i) => i.id === removed.image.id) && (
+        !images.some(
+          (i) => i.id === removed.image.id || i.url === removed.image.url,
+        ) && (
           <div
             role="status"
             className="flex flex-wrap items-center justify-between gap-2 text-sm"
@@ -103,12 +122,35 @@ export function EntityGallery({
             </button>
           </div>
         )}
+      {editMode ? (
+        <datalist id={albumList}>
+          {albums.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+      ) : (
+        albums.length > 0 && (
+          <label className="block text-sm">
+            Álbum
+            <select
+              className="input-dark min-h-11 w-full"
+              value={filter}
+              onChange={(e) => setAlbum(e.target.value)}
+            >
+              <option value="">Todos os álbuns</option>
+              {albums.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+        )
+      )}
       {images.length > 0 && (
         <div
           ref={grid}
           className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,195px),1fr))]"
         >
-          {images.map((img, index) => (
+          {visible.map((img, index) => (
             <div
               key={img.id}
               data-gallery-item={index}
@@ -127,6 +169,13 @@ export function EntityGallery({
                   src={img.url}
                 />
               </button>
+              {editMode && onChange && (
+                <div className="px-2 py-1 text-sm [overflow-wrap:anywhere]">
+                  {permissions
+                    ? permissions(img, index)
+                    : "Visível para quem puder ler o registro completo."}
+                </div>
+              )}
               {editMode && onRestrict && (
                 <button
                   type="button"
@@ -161,6 +210,21 @@ export function EntityGallery({
                           i.id === img.id
                             ? { ...i, caption: e.target.value }
                             : i,
+                        ),
+                      )
+                    }
+                  />
+                  <input
+                    className="input-dark mt-2 min-h-11 w-full text-sm"
+                    aria-label={`Álbum da imagem ${index + 1}`}
+                    list={albumList}
+                    maxLength={60}
+                    placeholder="Álbum opcional"
+                    value={img.album ?? ""}
+                    onChange={(e) =>
+                      onChange(
+                        images.map((i) =>
+                          i.id === img.id ? { ...i, album: e.target.value } : i,
                         ),
                       )
                     }
@@ -254,6 +318,11 @@ export function EntityGallery({
                 </div>
               ) : (
                 <>
+                  {img.album && (
+                    <p className="px-3 pt-2 text-xs [overflow-wrap:anywhere]">
+                      {img.album}
+                    </p>
+                  )}
                   {img.caption && (
                     <p className="px-3 py-2 text-sm [overflow-wrap:anywhere] text-[var(--text-secondary)]">
                       {img.caption}
@@ -277,13 +346,16 @@ export function EntityGallery({
       )}
       {editMode && onChange && images.length < 12 && (
         <div className="space-y-2 rounded-[var(--radius-control)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/60 p-3">
+          <GalleryUpload images={images} change={onChange} />
+          {!onPublish && <CampaignImages choose={setDraftUrl} />}
           <ImageUpload
             value={draftUrl}
             onChange={setDraftUrl}
             label="Adicionar imagem à galeria"
             aspect={16 / 9}
           />
-          {draftUrl && (
+          {duplicate && <p role="status">Esta imagem já está na galeria.</p>}
+          {draftUrl && !duplicate && (
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
@@ -310,7 +382,7 @@ export function EntityGallery({
       {lightbox && (
         <GalleryViewer
           id={lightbox}
-          images={images}
+          images={visible}
           select={setLightbox}
           close={() => setLightbox(null)}
           onSetCover={editMode ? onSetCover : undefined}

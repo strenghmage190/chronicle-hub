@@ -1,11 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { WikiExpiry } from "./WikiExpiry";
 import { EntityGallery } from "./EntityGallery";
 import { loadPrivateGallery, savePrivateGallery } from "@/lib/firebase/wiki";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import type { EntityGalleryImage, CampaignMember } from "@/lib/v5/types";
 import type { Kind } from "./worldData";
 
-export function WikiPrivateGallery({
+export function WikiPrivateGallery(
+  props: Parameters<typeof PrivateGallery>[0],
+) {
+  return (
+    <PrivateGallery
+      key={JSON.stringify([props.campaign, props.kind, props.id])}
+      {...props}
+    />
+  );
+}
+
+function PrivateGallery({
   campaign,
   kind,
   id,
@@ -22,6 +34,7 @@ export function WikiPrivateGallery({
   setDirty: (dirty: boolean) => void;
   players: CampaignMember[];
 }) {
+  const panel = useRef<HTMLFieldSetElement>(null);
   const [saved, setSaved] = useState<EntityGalleryImage[]>();
   const [images, setImages] = useState<EntityGalleryImage[]>([]);
   const [message, setMessage] = useState("");
@@ -44,11 +57,17 @@ export function WikiPrivateGallery({
       active = false;
     };
   }, [campaign, kind, id, retry]);
+  function edit(next: EntityGalleryImage[]) {
+    setImages(next);
+    setDirty(true);
+    setMessage("");
+  }
   async function save() {
     if (!saved || busy) return;
     setBusy(true);
     try {
       await savePrivateGallery(campaign, kind, id, saved, images);
+      if (!panel.current) return;
       setSaved(images);
       setDirty(false);
       setMessage("Galeria privada salva.");
@@ -59,87 +78,111 @@ export function WikiPrivateGallery({
     }
   }
   return (
-    <fieldset className="mt-5 min-w-0 space-y-3" disabled={busy}>
+    <fieldset ref={panel} className="mt-5 min-w-0 space-y-3" disabled={busy}>
       <legend className="studio-heading">Imagens reservadas</legend>
       <p className="text-sm">
         Por padrão, apenas o Mestre vê as imagens. Mover uma imagem não revoga
-        links já compartilhados nem altera a capa ou o retrato.
+        links já compartilhados nem altera a capa ou o retrato. O prazo e a
+        revogação valem para o acesso pela Wiki após salvar.
       </p>
       {saved ? (
         <>
           <EntityGallery
             images={images}
             editMode
-            onChange={(next) => {
-              setImages(next);
-              setDirty(true);
-              setMessage("");
-            }}
+            onChange={edit}
             onPublish={(image) => {
               if (dirty) setMessage("Salve a galeria antes de mover imagens.");
               else publish(image);
             }}
-          />
-          {images.map((item, i) => {
-            const selected = item.recipients ?? [];
-            const unknown = selected.filter(
-              (uid) => !players.some((p) => p.uid === uid),
-            );
-            function update(recipients: string[]) {
-              setImages(
-                images.map((img) =>
-                  img.id === item.id ? { ...img, recipients } : img,
-                ),
+            permissions={(item, i) => {
+              const selected = item.recipients ?? [];
+              const unknown = selected.filter(
+                (uid) => !players.some((p) => p.uid === uid),
               );
-              setDirty(true);
-              setMessage("");
-            }
-            return (
-              <details key={item.id}>
-                <summary className="min-h-11 cursor-pointer py-2">
-                  Imagem {i + 1} · {item.caption || "Sem legenda"} ·{" "}
-                  {selected.length
-                    ? "Compartilhada com " + selected.length
-                    : "Só Mestre"}
-                </summary>
-                <p className="text-sm">
-                  Escolha quem também verá a imagem após salvar a galeria. O
-                  registro precisa estar acessível.
-                </p>
-                {players.map((player) => (
-                  <label
-                    key={player.uid}
-                    className="flex gap-2 items-center min-h-11"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(player.uid)}
-                      onChange={(e) =>
-                        update(
-                          e.target.checked
-                            ? [...selected, player.uid]
-                            : selected.filter((uid) => uid !== player.uid),
-                        )
-                      }
-                    />
-                    {player.displayName}
-                  </label>
-                ))}
-                {unknown.length > 0 && (
-                  <p>{unknown.length} destinatário(s) indisponível(is).</p>
-                )}
-                {selected.length > 0 && (
-                  <button
-                    className="world-shortcut"
-                    type="button"
-                    onClick={() => update([])}
-                  >
-                    Restringir ao Mestre
-                  </button>
-                )}
-              </details>
-            );
-          })}
+              const expired =
+                !!item.expiresAt && Date.parse(item.expiresAt) <= Date.now();
+              const names = players
+                .filter((p) => selected.includes(p.uid))
+                .map((p) => p.displayName);
+              function update(
+                recipients: string[],
+                expiresAt = item.expiresAt,
+              ) {
+                edit(
+                  images.map((img) =>
+                    img.id === item.id
+                      ? {
+                          ...img,
+                          recipients,
+                          expiresAt: recipients.length ? expiresAt || "" : "",
+                        }
+                      : img,
+                  ),
+                );
+              }
+              return (
+                <details key={item.id}>
+                  <summary className="min-h-11 cursor-pointer py-2">
+                    Acesso à imagem {i + 1} ·{" "}
+                    {expired
+                      ? "Prazo encerrado"
+                      : selected.length
+                        ? "Mestre e " + selected.length + " jogador(es)"
+                        : "Só Mestre"}
+                  </summary>
+                  <p className="text-sm">
+                    Escolha quem também verá a imagem após salvar a galeria. O
+                    registro precisa estar acessível.
+                  </p>
+                  {names.length > 0 && !expired && (
+                    <p className="py-2">Mestre e {names.join(", ")}</p>
+                  )}
+                  {players.map((player) => (
+                    <label
+                      key={player.uid}
+                      className="flex gap-2 items-center min-h-11"
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={
+                          selected.length >= 30 &&
+                          !selected.includes(player.uid)
+                        }
+                        checked={selected.includes(player.uid)}
+                        onChange={(e) =>
+                          update(
+                            e.target.checked
+                              ? [...selected, player.uid]
+                              : selected.filter((uid) => uid !== player.uid),
+                          )
+                        }
+                      />
+                      {player.displayName}
+                    </label>
+                  ))}
+                  {unknown.length > 0 && (
+                    <p>{unknown.length} destinatário(s) indisponível(is).</p>
+                  )}
+                  {selected.length > 0 && (
+                    <>
+                      <WikiExpiry
+                        value={item.expiresAt}
+                        onChange={(iso) => update(selected, iso ?? "")}
+                      />
+                      <button
+                        className="world-shortcut min-h-11"
+                        type="button"
+                        onClick={() => update([])}
+                      >
+                        Revogar acesso dos jogadores
+                      </button>
+                    </>
+                  )}
+                </details>
+              );
+            }}
+          />
           {dirty && (
             <div className="flex flex-wrap gap-2">
               <button className="world-shortcut" type="button" onClick={save}>
