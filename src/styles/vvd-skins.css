@@ -18,6 +18,9 @@
   --vvd-radius: var(--radius-card, 8px);
   --vvd-radius-sm: var(--radius-control, 6px);
   --vvd-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.72);
+  --vvd-shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 12px -8px rgba(0, 0, 0, 0.6);
+  --vvd-shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 20px -10px rgba(0, 0, 0, 0.65), 0 2px 6px -4px rgba(0, 0, 0, 0.5);
+  --vvd-ease-default: cubic-bezier(0.4, 0, 0.2, 1);
   --vvd-accent: var(--accent);
   --vvd-accent-ink: var(--accent-foreground);
   --vvd-accent-soft: var(--accent-soft);
@@ -238,7 +241,7 @@
   border-radius: var(--vvd-radius);
   border: var(--vvd-border-width) solid var(--vvd-border-subtle);
   background: var(--vvd-surface);
-  box-shadow: var(--vvd-shadow);
+  box-shadow: var(--vvd-shadow-panel, var(--vvd-shadow));
 }
 
 .vvd-paper {
@@ -1499,7 +1502,7 @@
   background: color-mix(in srgb, var(--vvd-surface) 92%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  box-shadow: var(--vvd-shadow);
+  box-shadow: var(--vvd-shadow-raised, var(--vvd-shadow));
 }
 
 @media (min-width: 640px) {
@@ -1527,7 +1530,8 @@
   background: color-mix(in srgb, var(--vvd-surface) 94%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: var(--vvd-shadow);
+  box-shadow: var(--vvd-shadow-raised, var(--vvd-shadow));
+  transition: box-shadow 150ms var(--vvd-ease-default, ease), border-color 150ms var(--vvd-ease-default, ease);
 }
 
 .vvd-timeline-ruler {
