@@ -316,6 +316,8 @@ export interface NpcPublic {
 }
 
 export interface EntityGalleryImage {
+  album?: string;
+  expiresAt?: string;
   recipients?: string[];
   id: string;
   url: string;

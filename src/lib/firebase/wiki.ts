@@ -74,6 +74,8 @@ function sanitizeGallery(gallery?: EntityGalleryImage[], restricted = false): En
     .filter((item) => item && typeof item.url === "string" && item.url.trim().length > 0)
     .slice(0, 12)
     .map((item, idx) => ({
+      ...(item.album?.trim() ? {album:item.album.trim().slice(0,60)} : {}),
+      ...(restricted && item.expiresAt ? {expiresAt:new Date(item.expiresAt).toISOString()} : {}),
       ...(restricted && item.recipients?.length ? {recipients:sanitizeIdList(item.recipients)} : {}),
       id: String(item.id || `img_${idx}`).trim().slice(0, 64),
       url: item.url.trim().slice(0, 1500),

@@ -6,7 +6,6 @@ import {
   deleteField,
   getDocFromServer,
   getDocsFromServer,
-  onSnapshot,
   orderBy,
   query,
   runTransaction,
@@ -24,7 +23,7 @@ import {
 } from "@/lib/wiki/wikiStyle";
 import { requireFirebaseDb } from "./config";
 import { cleanFaction, cleanLocation, cleanNpc } from "./wiki";
-import { projectWikiAccess } from "./wikiAccess";
+import { watchGrants, projectWikiAccess } from "./wikiAccess";
 
 const groups = { npc: "npcs", location: "locations", faction: "factions" };
 function ref(campaign: string, group: string, id: string) {
@@ -47,7 +46,13 @@ function stable(value: unknown): string {
 }
 const clean = <T>(data: T): T => JSON.parse(JSON.stringify(data));
 type Patch = Partial<Article>;
-type Version = { time: string; patch: Patch };
+type Version = {
+  time: string;
+  patch: Patch;
+  author?: string;
+  uid?: string;
+  changes?: Patch;
+};
 type Draft = Version & { base: Patch };
 async function read<T>(target: ReturnType<typeof ref>) {
   return ((await getDocFromServer(target)).data() as T | undefined) ?? null;
@@ -139,6 +144,7 @@ export async function saveWikiArticle(
   patch: Patch,
   uid: string,
   clearDraft: boolean | Patch = false,
+  author?: string,
 ) {
   const main = record(c, k, source.id);
   const { sanitizedPublic, sanitizedDetail } =
@@ -203,6 +209,8 @@ export async function saveWikiArticle(
       ...entry("Edição"),
       uid,
       patch: previous,
+      author: author || uid,
+      changes: data,
     });
     if (
       patch.isVisible ||
@@ -335,17 +343,7 @@ export function subscribePrivateImages(
   receive: (items: EntityGalleryImage[]) => void,
   fail: () => void,
 ) {
-  return onSnapshot(
-    access(c, k, id, "images", uid),
-    { includeMetadataChanges: true },
-    (snap) =>
-      receive(
-        snap.metadata.fromCache || snap.metadata.hasPendingWrites
-          ? []
-          : (snap.data()?.items ?? []),
-      ),
-    fail,
-  );
+  return watchGrants(access(c, k, id, "images", uid), receive, fail);
 }
 export function subscribePrivateFields(
   c: string,
@@ -355,17 +353,7 @@ export function subscribePrivateFields(
   receive: (items: WikiField[]) => void,
   fail: () => void,
 ) {
-  return onSnapshot(
-    access(c, k, id, "fields", uid),
-    { includeMetadataChanges: true },
-    (snap) =>
-      receive(
-        snap.metadata.fromCache || snap.metadata.hasPendingWrites
-          ? []
-          : normalizeWikiFields(snap.data()?.items, true),
-      ),
-    fail,
-  );
+  return watchGrants(access(c, k, id, "fields", uid), receive, fail);
 }
 export async function loadPrivateFields(
   c: string,

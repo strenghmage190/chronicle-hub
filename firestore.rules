@@ -952,7 +952,11 @@ service cloud.firestore {
     }
 
     function validWikiStyle(s) {
-      return s is map && s.keys().hasOnly(['color','symbol','frame','texture','compact','hideEmpty','x','y','zoom','order','fields']) &&
+      return s is map && s.keys().hasOnly(['color','symbol','frame','texture','compact','hideEmpty','x','y','zoom','order','fields','columns','sections','portraitX','portraitY','portraitZoom']) &&
+        isValidIntRange(s.get('columns',1),1,3) &&
+        isValidIntRange(s.get('portraitX',50),0,100) && isValidIntRange(s.get('portraitY',50),0,100) &&
+        isValidIntRange(s.get('portraitZoom',100),100,200) &&
+        s.get('sections',{}) is map && s.get('sections',{}).size() <= 9 &&
         s.color is string && (s.color == '' || s.color.matches('^#[0-9A-Fa-f]{6}$')) &&
         isValidString(s.symbol,0,12) && s.frame in ['theme','circle','square','ornate','free'] &&
         s.texture in ['theme','paper','archive','ink','photo'] &&
@@ -2506,6 +2510,22 @@ service cloud.firestore {
       }
 
       // 8. Campaign NPCs (Public/Partial Metadata - 3-state Fog of War)
+      match /wikiBooks/{npc} {
+        allow get: if isStoryteller(campaignId);
+        allow create,update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          exists(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npc)) &&
+          request.resource.data.keys().hasOnly(['entries','revision','updatedBy']) &&
+          request.resource.data.entries is list && request.resource.data.entries.size() <= 300 &&
+          request.resource.data.revision is int && request.resource.data.updatedBy == request.auth.uid;
+      }
+      match /wikiEditors/{record}/sessions/{client} {
+        allow read: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['uid','name','seen']) &&
+          request.resource.data.uid == request.auth.uid && request.resource.data.seen == request.time &&
+          isValidString(request.resource.data.name,1,120);
+        allow delete: if isStoryteller(campaignId) && resource.data.uid == request.auth.uid;
+      }
       match /wikiAccess/{kind}/records/{id}/{category}/{uid} {
         function visibleRecord() {
           return (kind == 'npc' && get(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(id)).data.visibilityState == 'revealed') ||
@@ -2514,9 +2534,17 @@ service cloud.firestore {
         }
         allow get: if isCampaignMember(campaignId) && request.auth.uid == uid && visibleRecord();
         allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
-          category in ['fields','images'] && request.resource.data.keys().hasOnly(['items']) &&
+          category in ['fields','images'] && request.resource.data.keys().hasOnly(['items','deadlines']) && request.resource.data.get('deadlines',[]) is list && request.resource.data.get('deadlines',[]).size() <= 30 &&
           request.resource.data.items is list && request.resource.data.items.size() <= 30;
         allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+        match /temporary/{expiry} {
+          allow get: if isCampaignMember(campaignId) && request.auth.uid == uid && visibleRecord() &&
+            resource.data.until > request.time;
+          allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+            category in ['fields','images'] && request.resource.data.keys().hasOnly(['items','until']) &&
+            request.resource.data.until is timestamp && request.resource.data.items is list && request.resource.data.items.size() <= 30;
+          allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+        }
       }
       match /wikiFields/{key} {
         allow get: if isStoryteller(campaignId);
@@ -2553,7 +2581,7 @@ service cloud.firestore {
         allow read: if wikiHistory();
         allow create: if wikiHistory() && canWriteCampaign() && request.resource.data.createdAt == request.time &&
           request.resource.data.get('uid',request.auth.uid) == request.auth.uid &&
-          request.resource.data.keys().hasOnly(['time','summary','uid','patch','createdAt']);
+          request.resource.data.keys().hasOnly(['time','summary','uid','patch','createdAt','author','changes']);
       }
 
       match /wikiGalleries/{galleryId} {

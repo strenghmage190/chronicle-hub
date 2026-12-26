@@ -1,3 +1,10 @@
+import {
+  updateBook,
+  loadBook,
+  currentWhisper,
+  revokeWhisper,
+} from "./wikiSession";
+import { serverTimestamp } from "firebase/firestore";
 import { createSessionEntry } from "./diary";
 import {
   saveWikiArticle,
@@ -249,6 +256,84 @@ it.skipIf(!host)(
         );
       expect((await access(player, "images")).data()?.items).toEqual([image]);
       await expect(access(clients[2], "images")).rejects.toMatchObject(denied);
+      const expiresAt = new Date(Date.now() + 60000).toISOString();
+      const expired = new Date(Date.now() - 60000).toISOString();
+      const timed = { ...privateImage, album: "Pistas", expiresAt };
+      const past = { ...privateImage, id: "past", expiresAt: expired };
+      await savePrivateGallery(
+        campaign,
+        "npc",
+        id,
+        [privateImage],
+        [timed, past],
+      );
+      expect((await access(player, "images")).data()?.items).toEqual([]);
+      const limited = (client: Firestore, time: string) =>
+        getDocFromServer(
+          doc(
+            client,
+            "campaigns",
+            campaign,
+            "wikiAccess",
+            "npc",
+            "records",
+            id,
+            "images",
+            "player",
+            "temporary",
+            String(Date.parse(time)),
+          ),
+        );
+      expect((await limited(player, expiresAt)).data()?.items[0].album).toBe(
+        "Pistas",
+      );
+      await expect(limited(player, expired)).rejects.toMatchObject(denied);
+      await expect(limited(clients[2], expiresAt)).rejects.toMatchObject(
+        denied,
+      );
+      await savePrivateGallery(
+        campaign,
+        "npc",
+        id,
+        [timed, past],
+        [privateImage],
+      );
+      await expect(limited(player, expiresAt)).rejects.toMatchObject(denied);
+      await updateBook(campaign, id, "gm", 0, [
+        {
+          category: "secret",
+          text: "Pista",
+          date: "2026-12-26",
+          session: 1,
+          id: "a",
+        },
+      ]);
+      await expect(read(player, "wikiBooks", id)).rejects.toMatchObject(denied);
+      db = co;
+      expect((await loadBook(campaign, id)).entries[0].text).toBe("Pista");
+      await expect(updateBook(campaign, id, "co", 0, [])).rejects.toThrow(
+        "outra janela",
+      );
+      db = gm;
+      const session = (client: Firestore) =>
+        doc(
+          client,
+          "campaigns",
+          campaign,
+          "wikiEditors",
+          "npc_" + id,
+          "sessions",
+          "first",
+        );
+      await setDoc(session(gm), {
+        uid: "gm",
+        name: "Mestre",
+        seen: serverTimestamp(),
+      });
+      await expect(getDocFromServer(session(player))).rejects.toMatchObject(
+        denied,
+      );
+      expect((await getDocFromServer(session(co))).data()?.uid).toBe("gm");
       await savePrivateFields(
         campaign,
         "npc",
@@ -367,6 +452,12 @@ it.skipIf(!host)(
         targetUid: "player",
       });
       expect((await read(player, "whispers", "player"))?.body).toBe("Mensagem");
+      const whisper = await currentWhisper(campaign, "player");
+      await revokeWhisper(campaign, "player", whisper!.stamp, "gm");
+      expect((await read(player, "whispers", "player"))?.body).toBe("");
+      await expect(
+        revokeWhisper(campaign, "player", whisper!.stamp, "gm"),
+      ).rejects.toThrow("mudou");
       await expect(
         read(clients[2], "whispers", "player"),
       ).rejects.toMatchObject(denied);
