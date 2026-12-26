@@ -12,6 +12,10 @@ import {
 import { expect, it, vi } from "vitest";
 import {
   moveWikiImage,
+  savePrivateGallery,
+  deleteFaction,
+  deleteLocation,
+  deleteNpc,
   loadPrivateGallery,
   createNpc,
   updateNpc,
@@ -134,6 +138,12 @@ it.skipIf(!host)(
       ).rejects.toThrow();
       await moveWikiImage(campaign, "npc", id, image, false);
       expect((await read(player, "npcDetails", id))?.gallery).toEqual([image]);
+      await savePrivateGallery(campaign, "npc", id, [], [image]);
+      await expect(
+        savePrivateGallery(campaign, "npc", id, [], []),
+      ).rejects.toThrow("outra janela");
+      expect(await loadPrivateGallery(campaign, "npc", id)).toEqual([image]);
+      await savePrivateGallery(campaign, "npc", id, [image], []);
       const f = await createFaction(campaign, {
         name: "F",
         crestUrl: null,
@@ -167,6 +177,20 @@ it.skipIf(!host)(
         await expect(
           updateDoc(ref(gm, col, key), { wikiStyle: { ...style, zoom: 500 } }),
         ).rejects.toMatchObject(denied);
+      }
+      for (const [kind, key, remove] of [
+        ["npc", id, deleteNpc],
+        ["faction", f, deleteFaction],
+        ["location", l, deleteLocation],
+      ] as const) {
+        await savePrivateGallery(campaign, kind, key, [], [image]);
+        await expect(
+          read(player, "wikiGalleries", kind + "_" + key),
+        ).rejects.toMatchObject(denied);
+        await remove(campaign, key);
+        expect(
+          await read(gm, "wikiGalleries", kind + "_" + key),
+        ).toBeUndefined();
       }
       await fetch(url + "/members/player", {
         method: "PATCH",

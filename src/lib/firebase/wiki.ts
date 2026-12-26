@@ -80,36 +80,71 @@ function sanitizeGallery(gallery?: EntityGalleryImage[]): EntityGalleryImage[] {
 }
 
 type GalleryKind = "npc" | "location" | "faction";
-function privateGalleryRef(campaign:string,kind:GalleryKind,id:string) {
-  if (!campaign || !id || campaign.includes("/") || id.includes("/")) throw new Error("Registro inválido.");
-  return doc(requireFirebaseDb(),"campaigns",campaign,"wikiGalleries",kind+"_"+id);
+function privateGalleryRef(campaign: string, kind: GalleryKind, id: string) {
+  if (!campaign || !id || campaign.includes("/") || id.includes("/"))
+    throw new Error("Registro inválido.");
+  return doc(
+    requireFirebaseDb(),
+    "campaigns",
+    campaign,
+    "wikiGalleries",
+    kind + "_" + id,
+  );
 }
-export async function loadPrivateGallery(campaign:string,kind:GalleryKind,id:string) {
-  const snap=await getDocFromServer(privateGalleryRef(campaign,kind,id));
+export async function loadPrivateGallery(
+  campaign: string,
+  kind: GalleryKind,
+  id: string,
+) {
+  const snap = await getDocFromServer(privateGalleryRef(campaign, kind, id));
   return sanitizeGallery(snap.data()?.images);
 }
-export async function savePrivateGallery(campaign:string,kind:GalleryKind,id:string,previous:EntityGalleryImage[],next:EntityGalleryImage[]) {
-  const ref=privateGalleryRef(campaign,kind,id);
-  await runTransaction(ref.firestore,async tx=>{
-    const latest=sanitizeGallery((await tx.get(ref)).data()?.images);
-    if(JSON.stringify(previous)!==JSON.stringify(latest)) throw new Error("Galeria alterada em outra janela. Reabra e tente novamente.");
-    tx.set(ref,{images:sanitizeGallery(next)});
+export async function savePrivateGallery(
+  campaign: string,
+  kind: GalleryKind,
+  id: string,
+  previous: EntityGalleryImage[],
+  next: EntityGalleryImage[],
+) {
+  const ref = privateGalleryRef(campaign, kind, id);
+  await runTransaction(ref.firestore, async (tx) => {
+    const latest = sanitizeGallery((await tx.get(ref)).data()?.images);
+    if (JSON.stringify(sanitizeGallery(previous)) !== JSON.stringify(latest))
+      throw new Error(
+        "Galeria alterada em outra janela. Reabra e tente novamente.",
+      );
+    tx.set(ref, { images: sanitizeGallery(next) });
   });
 }
-export async function moveWikiImage(campaign:string,kind:GalleryKind,id:string,image:EntityGalleryImage,restrict:boolean) {
-  const vault=privateGalleryRef(campaign,kind,id);
-  const group={npc:"npcDetails",location:"locations",faction:"factions"}[kind];
-  const article=doc(vault.firestore,"campaigns",campaign,group,id);
-  return runTransaction(vault.firestore,async tx=>{
-    const visible=sanitizeGallery((await tx.get(article)).data()?.gallery);
-    const hidden=sanitizeGallery((await tx.get(vault)).data()?.images);
-    const [from,to]=restrict?[visible,hidden]:[hidden,visible];
-    const index=from.findIndex(i=>i.id===image.id && i.url===image.url && i.caption===image.caption);
-    if(index<0 || to.some(i=>i.id===image.id)) throw new Error("A imagem foi alterada. Reabra a galeria.");
-    if(to.length>=12) throw new Error("A galeria de destino já tem 12 imagens.");
-    to.push(...from.splice(index,1));
-    tx.update(article,{gallery:visible,updatedAt:serverTimestamp()});
-    tx.set(vault,{images:hidden});
+export async function moveWikiImage(
+  campaign: string,
+  kind: GalleryKind,
+  id: string,
+  image: EntityGalleryImage,
+  restrict: boolean,
+) {
+  const vault = privateGalleryRef(campaign, kind, id);
+  const group = {
+    npc: "npcDetails",
+    location: "locations",
+    faction: "factions",
+  }[kind];
+  const article = doc(vault.firestore, "campaigns", campaign, group, id);
+  return runTransaction(vault.firestore, async (tx) => {
+    const visible = sanitizeGallery((await tx.get(article)).data()?.gallery);
+    const hidden = sanitizeGallery((await tx.get(vault)).data()?.images);
+    const [from, to] = restrict ? [visible, hidden] : [hidden, visible];
+    const index = from.findIndex(
+      (i) =>
+        i.id === image.id && i.url === image.url && i.caption === image.caption,
+    );
+    if (index < 0 || to.some((i) => i.id === image.id))
+      throw new Error("A imagem foi alterada. Reabra a galeria.");
+    if (to.length >= 12)
+      throw new Error("A galeria de destino já tem 12 imagens.");
+    to.push(...from.splice(index, 1));
+    tx.update(article, { gallery: visible, updatedAt: serverTimestamp() });
+    tx.set(vault, { images: hidden });
     return hidden;
   });
 }
