@@ -33,6 +33,7 @@ interface ImageUploadProps {
   enableAssimilacaoLibrary?: boolean;
   enableBeyondersLibrary?: boolean;
   initialLibraryOpen?: boolean;
+  allowFileUpload?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
 }
 
@@ -48,6 +49,7 @@ export function ImageUpload({
   enableAssimilacaoLibrary,
   enableBeyondersLibrary,
   initialLibraryOpen = false,
+  allowFileUpload = true,
   onUploadingChange,
 }: ImageUploadProps) {
   const [draft, setDraft] = useState(value ?? "");
@@ -142,6 +144,7 @@ export function ImageUpload({
 
           {!disabled ? (
             <>
+              {allowFileUpload && <>
               <input
                 ref={inputRef}
                 type="file"
@@ -167,6 +170,7 @@ export function ImageUpload({
                 )}
                 {uploading ? "Enviando..." : "Upload"}
               </button>
+              </>}
               {hasAssimilacaoLibrary || bey ? (
                 <button
                   type="button"

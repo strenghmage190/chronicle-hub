@@ -282,7 +282,7 @@ export function EntityGallery({
                       Legenda só do Mestre
                       <input
                         className="input-dark min-h-11 w-full text-sm"
-                        maxLength={200}
+                        maxLength={500}
                         value={img.privateCaption ?? ""}
                         onChange={(e) =>
                           patch(img.id, { privateCaption: e.target.value })
@@ -428,7 +428,8 @@ export function EntityGallery({
             value={draftUrl}
             onChange={setDraftUrl}
             label="Adicionar imagem à galeria"
-            aspect={16 / 9}
+            allowFileUpload={false}
+            placeholder="Cole o endereço da imagem"
           />
           {duplicate && <p role="status">Esta imagem já está na galeria.</p>}
           {draftUrl && !duplicate && (

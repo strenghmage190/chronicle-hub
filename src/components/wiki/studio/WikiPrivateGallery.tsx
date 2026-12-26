@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { WikiGroupAccess } from "./WikiGroups";
 import { WikiExpiry } from "./WikiExpiry";
 import { EntityGallery } from "./EntityGallery";
 import { loadPrivateGallery, savePrivateGallery } from "@/lib/firebase/wiki";
@@ -138,6 +139,15 @@ function PrivateGallery({
                   {names.length > 0 && !expired && (
                     <p className="py-2">Mestre e {names.join(", ")}</p>
                   )}
+                  <WikiGroupAccess
+                    players={players}
+                    onSelect={(uids) => {
+                      const merged = [...new Set([...selected, ...uids])];
+                      if (merged.length > 30)
+                        setMessage("Selecione até 30 jogadores por imagem.");
+                      else update(merged);
+                    }}
+                  />
                   {players.map((player) => (
                     <label
                       key={player.uid}
