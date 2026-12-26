@@ -14,9 +14,7 @@ import {
   Italic,
   ListChecks,
   MapPin,
-  Maximize,
   Maximize2,
-  Minimize,
   Minimize2,
   Music,
   PanelLeftClose,
@@ -35,6 +33,7 @@ import {
   Volume2,
 } from "lucide-react";
 import Link from "next/link";
+import { StudioFullscreen, FullscreenButton } from "@/components/shared/StudioFullscreen";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -155,8 +154,6 @@ export function QuillManuscriptStudio({
   const [chaptersCollapsed, setChaptersCollapsed] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<"home" | "drafts" | "planner">("home");
-  const studioRef = useRef<HTMLElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [chapterSearch, setChapterSearch] = useState("");
   const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
@@ -177,36 +174,6 @@ export function QuillManuscriptStudio({
   ]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!fullscreen) return;
-    const syncFullscreen = () => setFullscreen(document.fullscreenElement === studioRef.current);
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.fullscreenElement && !document.querySelector('[aria-modal="true"]')) {
-        setFullscreen(false);
-      }
-    };
-    document.addEventListener("fullscreenchange", syncFullscreen);
-    document.addEventListener("keydown", onEscape);
-    return () => {
-      document.removeEventListener("fullscreenchange", syncFullscreen);
-      document.removeEventListener("keydown", onEscape);
-    };
-  }, [fullscreen]);
-
-  const toggleFullscreen = () => {
-    const studio = studioRef.current;
-    if (!studio) return;
-    if (document.fullscreenElement === studio) {
-      void document.exitFullscreen();
-      return;
-    }
-    setFullscreen(!fullscreen);
-    if (!fullscreen && document.fullscreenEnabled) {
-      // Keep the viewport layout if the browser denies native fullscreen.
-      void studio.requestFullscreen().catch(() => {});
-    }
-  };
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -442,10 +409,8 @@ export function QuillManuscriptStudio({
     selectedDocIndex >= 0 ? `Capítulo ${toRoman(selectedDocIndex + 1)}` : "Novo capítulo";
 
   return (
-    <section
-      ref={studioRef}
+    <StudioFullscreen
       className="vvd-quill-studio"
-      data-fullscreen={fullscreen || undefined}
       data-chapters-collapsed={chaptersCollapsed ? "true" : undefined}
       data-inspector-collapsed={inspectorCollapsed ? "true" : undefined}
       data-focus={focusMode ? "true" : undefined}
@@ -617,16 +582,7 @@ export function QuillManuscriptStudio({
                 </>
               )}
             </button>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              aria-pressed={fullscreen}
-              title={fullscreen ? "Sair da tela cheia" : "Tela cheia"}
-              className="vvd-quill-pill inline-flex"
-            >
-              {fullscreen ? <Minimize size={16} aria-hidden /> : <Maximize size={16} aria-hidden />}
-              <span className="sr-only xl:not-sr-only">{fullscreen ? "Sair da tela cheia" : "Tela cheia"}</span>
-            </button>
+            <FullscreenButton className="vvd-quill-pill inline-flex" />
           </div>
         </div>
 
@@ -1170,6 +1126,6 @@ export function QuillManuscriptStudio({
           ) : null}
         </div>
       </aside>
-    </section>
+    </StudioFullscreen>
   );
 }

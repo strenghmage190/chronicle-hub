@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowUpRight, ChevronLeft, ChevronRight, Map as MapIcon, Plus, Search } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Map as MapIcon, Pencil, Plus, Search } from "lucide-react";
+import { FullscreenButton } from "@/components/shared/StudioFullscreen";
+import { WikiHomeEditor } from "./WikiHomeEditor";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { mentionSearch, type WikiMentionTarget } from "@/lib/wiki/mentions";
@@ -14,6 +16,7 @@ interface WikiBentoHomeProps {
   factionLabel: string;
   world: ReturnType<typeof useWorldData>;
   shared: boolean;
+  canCustomize: boolean;
   index: ReactNode;
   category: Kind | null;
   actions: ReactNode;
@@ -30,8 +33,9 @@ function Artwork({ item }: { item: WikiMentionTarget }) {
 }
 
 export function WikiBentoHome({
-  base, title, banner, factionLabel, world, shared, index, category, actions, shortcuts, onCreateFromTemplate,
+  base, title, banner, factionLabel, world, shared, canCustomize, index, category, actions, shortcuts, onCreateFromTemplate,
 }: WikiBentoHomeProps) {
+  const [editor, setEditor] = useState<"banner" | "featured" | null>(null);
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
   const [limit, setLimit] = useState(18);
@@ -40,14 +44,19 @@ export function WikiBentoHome({
     { kind: "faction", label: factionLabel },
     { kind: "location", label: "Locais" },
   ] as const;
-  const covers = useMemo(() => ({
-    npc: new Map(world.npcs.map(n => [n.id, n.details?.coverUrl])),
-    faction: new Map(world.factions.map(f => [f.id, f.coverUrl])),
-    location: new Map(world.locations.map(l => [l.id, l.coverUrl])),
-  }), [world.npcs, world.factions, world.locations]);
-  const targets = world.targets.filter(entry =>
-    (!shared || entry.published) && (!category || entry.type === category)
-  );
+  const entries = useMemo(() => {
+    const media = {
+      npc: new Map(world.npcs.map(n => [n.id, { cover: n.details?.coverUrl, rank: n.wikiRank }])),
+      faction: new Map(world.factions.map(f => [f.id, { cover: f.coverUrl, rank: f.wikiRank }])),
+      location: new Map(world.locations.map(l => [l.id, { cover: l.coverUrl, rank: l.wikiRank }])),
+    };
+    return world.targets.filter(entry => !shared || entry.published).map(entry => {
+      const info = media[entry.type].get(entry.id);
+      return { ...entry, image: info?.cover || entry.image, rank: info?.rank ?? 0 };
+    });
+  }, [world.targets, world.npcs, world.factions, world.locations, shared]);
+  const chosen = entries.filter(entry => entry.rank > 0).sort((a, b) => a.rank - b.rank);
+  const targets = category ? entries.filter(entry => entry.type === category) : entries;
   const matches = query.trim() ? mentionSearch(targets, query.trim()) : targets;
   const lists = groups.map(({ kind }) => matches.filter(item => item.type === kind));
   const cards: WikiMentionTarget[] = [];
@@ -57,17 +66,22 @@ export function WikiBentoHome({
     for (const list of lists) {
       const entry = list[row];
       if (entry && cards.length < limit) {
-        cards.push({ ...entry, image: covers[entry.type].get(entry.id) || entry.image });
+        cards.push(entry);
       }
     }
   }
-  const featured = cards.slice(0, 6);
+  const featured = (!category && chosen.length ? chosen : cards).slice(0, 6);
   const current = slide % (featured.length || 1);
   const item = featured[current];
   const pending = Object.values(world.status).includes("loading");
   const failed = Object.values(world.status).includes("error");
 
   return (
+    <>
+    {canCustomize && editor && (
+      <WikiHomeEditor mode={editor} entries={entries} featured={chosen}
+        close={() => { setEditor(null); setSlide(0); }} />
+    )}
     <div className="wiki-home">
       <div className="wiki-layout">
         {category && !shared ? (
@@ -106,12 +120,26 @@ export function WikiBentoHome({
             ) : (
               <span aria-hidden className="wiki-monogram font-display">{title.slice(0, 1)}</span>
             )}
+            {canCustomize && (
+              <button type="button" className="wiki-pick world-shortcut" disabled={pending || failed}
+                onClick={() => setEditor("featured")}>
+                <Pencil size={15} aria-hidden /> Escolher destaques
+              </button>
+            )}
           </section>
         )}
 
         <section className="wiki-catalog chronicle-scroll" aria-label="Acervo da campanha">
           <div className="wiki-banner">
             {banner && <img src={banner} className="size-full object-cover" alt="" />}
+            <div className="wiki-banner-actions">
+              {canCustomize && (
+                <button type="button" className="world-shortcut" onClick={() => setEditor("banner")}>
+                  <Pencil size={15} aria-hidden /> Alterar banner
+                </button>
+              )}
+              <FullscreenButton className="world-shortcut" />
+            </div>
             <nav className="wiki-links" aria-label="Ferramentas da campanha">
               {category && !shared && <Link href={base + "/map"}>Mapa</Link>}
               <Link href={base + "/diary?view=horizontal"}>Cronologia</Link>
@@ -173,5 +201,6 @@ export function WikiBentoHome({
         </section>
       </div>
     </div>
+    </>
   );
 }

@@ -12,6 +12,7 @@ import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
 import { preserveInternalStandingTag, stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
 import { PublicDossiers } from "./NightDossiers";
 import { WikiBentoHome } from "./WikiBentoHome";
+import { FullscreenButton } from "@/components/shared/StudioFullscreen";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
 
@@ -320,6 +321,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const category = kind === "npc" && params?.get("index") !== "1" ? null : kind;
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
+      {!home && <FullscreenButton className="world-shortcut" />}
       {home && !screenShareMode ? (
         <button type="button" className="world-shortcut" onClick={() => setWikiSkin("terminal")}>
           <Terminal size={16}/> Terminal
@@ -398,7 +400,8 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         key={category ?? "all"}
         base={base}
         title={campaign.name}
-        banner={campaign.wallpaperUrl}
+        banner={campaign.wikiBannerUrl || campaign.wallpaperUrl}
+        canCustomize={gm && !screenShareMode && !campaign.archived}
         factionLabel={getSystemMeta(system).factionLabel}
         world={world}
         shared={screenShareMode}

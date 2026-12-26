@@ -1,3 +1,4 @@
+import { FullscreenButton } from "@/components/shared/StudioFullscreen";
 import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import { useState } from "react";
 import Link from "next/link";
@@ -50,6 +51,7 @@ export function PublicDossiers({ kind, world, campaignId, title, close }: {
     item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <section className="ns-catalogue">
     <header><div><small>Visão da mesa</small><h1>{title}</h1></div>
+      <FullscreenButton className="world-shortcut" />
       <button type="button" onClick={close}>Voltar ao Mestre</button>
     </header>
     <input type="search" aria-label="Buscar registros revelados" placeholder="Buscar registros revelados"

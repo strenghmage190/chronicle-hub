@@ -70,7 +70,7 @@ it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alte
     roleTitle: "", affiliation: "", factionId: null, locationId: null, publicBio: "",
   });
   const faction = await createFaction(id, { name: "Ordem", crestUrl: null, philosophy: "", leaderName: "", territories: "", isVisible: true });
-  const location = await createLocation(id, { name: "Porto", district: "", imageUrl: null, factionId: null, rules: "", description: "", isVisible: true });
+  const location = await createLocation(id, { name: "Porto", district: "", imageUrl: null, factionId: null, controllerNpcId: null, rules: "", description: "", isVisible: true });
   const picks = [{ type: "npc", id: npc }, { type: "location", id: location }, { type: "faction", id: faction }] as const;
   await saveWikiHighlights(id, [], [...picks]);
   await updateCampaignSettings(id, { wikiBannerUrl: "/images/wiki.webp" });
