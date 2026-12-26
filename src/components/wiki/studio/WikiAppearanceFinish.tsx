@@ -4,7 +4,7 @@ import {
   applyAppearance,
   copyAppearance,
   finishChoices,
-  type WikiAppearanceData,
+  type AppearanceProperty,
   type WikiStyle,
 } from "@/lib/wiki/wikiStyle";
 import { WorldContext, type Kind } from "./worldData";
@@ -24,7 +24,7 @@ const colors = {
   subtitle: "Subtítulos",
   highlight: "Destaques",
 };
-const properties: Record<keyof WikiAppearanceData, string> = {
+const properties: Record<AppearanceProperty, string> = {
   color: "Cor de destaque",
   symbol: "Símbolo",
   palette: "Papel e tinta",
@@ -40,7 +40,10 @@ const properties: Record<keyof WikiAppearanceData, string> = {
   compact: "Capa compacta",
   hideEmpty: "Ocultar vazios",
   slots: "Ícones e larguras",
-  finish: "Acabamento",
+  ...labels,
+  ...colors,
+  opacity: "Opacidade",
+  contrast: "Contraste automático",
 };
 
 export function WikiAppearanceFinish({
@@ -151,7 +154,7 @@ export function WikiAppearanceLayouts({
   const world = useContext(WorldContext);
   const [name, setName] = useState("");
   const [from, setFrom] = useState("");
-  const [keys, setKeys] = useState<(keyof WikiAppearanceData)[]>([]);
+  const [keys, setKeys] = useState<AppearanceProperty[]>([]);
   const layouts = value.layouts ?? [];
   const sources =
     world?.articles[kind].filter((item) => item.id !== id && item.wikiStyle) ??
@@ -237,7 +240,7 @@ export function WikiAppearanceLayouts({
           {source && (
             <>
               <div className="grid grid-cols-2 gap-x-2">
-                {(Object.keys(properties) as (keyof WikiAppearanceData)[]).map(
+                {(Object.keys(properties) as AppearanceProperty[]).map(
                   (key) => (
                     <label
                       key={key}

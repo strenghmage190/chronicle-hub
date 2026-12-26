@@ -611,15 +611,28 @@ export function applyAppearance(
   });
 }
 
+export type AppearanceProperty =
+  Exclude<keyof WikiAppearanceData, "finish"> | keyof Finish;
+
 export function copyAppearance(
   target: WikiStyle,
   source: WikiAppearanceData,
-  keys: (keyof WikiAppearanceData)[],
+  keys: AppearanceProperty[],
 ) {
-  const selected = Object.fromEntries(keys.map((key) => [key, source[key]]));
+  const design = appearanceOf(target);
+  const selected = new Set<string>(keys);
+  function merge(current: object, incoming: object) {
+    return Object.fromEntries([
+      ...Object.entries(current).filter(([key]) => !selected.has(key)),
+      ...Object.entries(incoming).filter(([key]) => selected.has(key)),
+    ]);
+  }
   return applyAppearance(
     target,
-    { ...appearanceOf(target), ...selected },
+    {
+      ...merge(design, source),
+      finish: merge(design.finish ?? {}, source.finish ?? {}),
+    },
     target.templateId
       ? { id: target.templateId, version: target.templateVersion ?? 1 }
       : undefined,

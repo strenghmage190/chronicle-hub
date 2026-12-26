@@ -137,3 +137,14 @@ it("corrige o contraste baixo e mantém tintas já legíveis", () => {
   expect(readableWikiInk("#222222", "#111111")).toBe("#ffffff");
   expect(readableWikiInk("#eeeeee", "#111111")).toBe("#eeeeee");
 });
+it("copia uma cor de título sem substituir outros acabamentos do destino", () => {
+  const target = wikiStyle({ finish: { header: "npc", opacity: 0 } });
+  const source = appearanceOf({
+    finish: { title: "#ffffee", header: "location" },
+  });
+  expect(copyAppearance(target, source, ["title"]).finish).toEqual({
+    title: "#ffffee",
+    header: "npc",
+    opacity: 0,
+  });
+});
