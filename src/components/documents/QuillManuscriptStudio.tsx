@@ -109,7 +109,10 @@ export function QuillManuscriptStudio({
 
   const [selectedDocId, setSelectedDocId] = useState<string>(documents[0]?.id ?? "");
   const selectedDoc = useMemo(
-    () => documents.find((d) => d.id === selectedDocId) ?? documents[0] ?? null,
+    () =>
+      selectedDocId === "__new__"
+        ? null
+        : (documents.find((d) => d.id === selectedDocId) ?? documents[0] ?? null),
     [documents, selectedDocId]
   );
   const selectedDocIndex = useMemo(() => {
@@ -374,7 +377,7 @@ export function QuillManuscriptStudio({
   };
 
   const handleCreateBlank = () => {
-    setSelectedDocId("");
+    setSelectedDocId("__new__");
     setTitleDraft("Novo Capítulo / Manuscrito");
     setBodyDraft(
       "# Título do Manuscrito\n\nEscreva a narrativa aqui. Cite entidades com @Nome para vinculá-las ao painel lateral.\n\n[audio: https://exemplo.com/trilha.mp3 | Trilha da Cena]\n[sfx: /audio/sino.mp3 | Badalada]\n[3d: /models/artefato.glb | Relíquia]"
