@@ -28,6 +28,8 @@ export function WorldNarrative({
   spotlight,
   latestPublishedSession = 0,
   screenShareMode = false,
+  sectionOrder = [],
+  hideEmpty = true,
 }: {
   createNpc?: (name:string)=>Promise<string|null>;
   article: Article;
@@ -40,6 +42,8 @@ export function WorldNarrative({
   spotlight?: (url: string, caption: string) => void;
   latestPublishedSession?: number;
   screenShareMode?: boolean;
+  sectionOrder?: string[];
+  hideEmpty?: boolean;
 }) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [activeVariantId, setActiveVariantId] = useState<string>("main");
@@ -55,6 +59,8 @@ export function WorldNarrative({
 
   const primaryKey: NarrativeKey =
     kind === "npc" ? "publicBio" : kind === "location" ? "description" : "philosophy";
+  const order = Array.from(new Set([...sectionOrder, ...sections[kind].map(([key]) => key)]));
+  sections[kind].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   const primaryParsed = useMemo(
     () => extractVariantsFromText(article[primaryKey] ?? ""),
     [article, primaryKey]
@@ -74,7 +80,7 @@ export function WorldNarrative({
           aria-selected={activeVariantId === "main"}
           onClick={() => setActiveVariantId("main")}
           className={cn(
-            "min-h-[36px] rounded-[var(--vvd-radius-sm)] border px-3 text-xs font-semibold transition",
+            "min-h-11 rounded-[var(--vvd-radius-sm)] border px-3 text-xs font-semibold transition",
             activeVariantId === "main"
               ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
               : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] text-[var(--text-secondary)]"
@@ -90,7 +96,7 @@ export function WorldNarrative({
             aria-selected={activeVariantId === variant.id}
             onClick={() => setActiveVariantId(variant.id)}
             className={cn(
-              "min-h-[36px] rounded-[var(--vvd-radius-sm)] border px-3 text-xs font-semibold transition",
+              "min-h-11 rounded-[var(--vvd-radius-sm)] border px-3 text-xs font-semibold transition",
               activeVariantId === variant.id
                 ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
                 : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] text-[var(--text-secondary)]"
@@ -101,7 +107,7 @@ export function WorldNarrative({
         ))}
       </div>
     ) : null}
-    {sections[kind].map(([key,label,maxLength,placeholder],i) => {
+    {sections[kind].map(([key,label,maxLength,placeholder]) => {
     const rawText = article[key] ?? "";
     const text =
       !edit && key === primaryKey && primaryParsed.variants.length > 0
@@ -110,13 +116,15 @@ export function WorldNarrative({
           : primaryParsed.variants.find((v) => v.id === activeVariantId)?.content ??
             primaryParsed.baseText
         : rawText;
-    if (!text && !edit) return null;
-    if (edit && i && !text && !expanded.includes(key) && !preset?.sections.includes(key)) return <button type="button" key={key} className="studio-add" onClick={()=>setExpanded(v=>[...v,key])}>+ Adicionar seção · {label}</button>;
+    if (!text.trim() && !edit && hideEmpty) return null;
+    if (edit && key !== primaryKey && !text && !expanded.includes(key) && !preset?.sections.includes(key)) return <button type="button" key={key} className="studio-add" onClick={()=>setExpanded(v=>[...v,key])}>+ Adicionar seção · {label}</button>;
     return <section key={key}><h3 className="studio-heading">{label}</h3>
       {edit ? <RichWikiEditor createNpc={createNpc} value={rawText} onChange={v=>change({[key]:v})} targets={targets} system={system} maxLength={maxLength} placeholder={placeholder} /> :
         <MentionText text={text} targets={targets} onSpotlightImage={spotlight} latestPublishedSession={latestPublishedSession} isStoryteller={gm} screenShareMode={screenShareMode} />}
     </section>;
   })}
-    <EntityGallery images={article.gallery ?? []} editMode={edit} onChange={gallery=>change({gallery})} onSpotlightImage={spotlight}/>
+    <EntityGallery onSetCover={coverUrl=>change({coverUrl})}
+      onSetAvatar={url=>change({ [kind === "npc" ? "avatarUrl" : kind === "faction" ? "crestUrl" : "imageUrl"]: url })}
+      images={article.gallery ?? []} editMode={edit} onChange={gallery=>change({gallery})} onSpotlightImage={spotlight}/>
   </div>;
 }

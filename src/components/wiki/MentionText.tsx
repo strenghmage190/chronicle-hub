@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
+import { Building2, MapPin, Radio, Sparkles, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { memo, useId, useRef, useState, type ReactNode } from "react";
@@ -11,6 +11,9 @@ import {
 } from "@/lib/wiki/wikiBlocks";
 import { cn } from "@/lib/utils";
 
+const GalleryViewer = dynamic(() =>
+  import("./studio/GalleryViewer").then((m) => m.GalleryViewer)
+);
 const DialogueBlock = dynamic(() =>
   import("@/components/wiki/studio/blocks/DialogueBlock").then((m) => m.DialogueBlock)
 );
@@ -185,7 +188,7 @@ export const MentionText = memo(function MentionText({
   isStoryteller?: boolean;
   screenShareMode?: boolean;
 }) {
-  const [lightbox, setLightbox] = useState<{ url: string; alt: string } | null>(null);
+  const [lightbox, setLightbox] = useState<string | null>(null);
 
   if (!text.trim()) {
     return <p className={cn("text-sm text-[var(--text-muted)]", className)}>{emptyFallback}</p>;
@@ -215,12 +218,13 @@ export const MentionText = memo(function MentionText({
                 key={bIdx}
                 className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80"
               >
+                <button type="button" className="block w-full cursor-zoom-in" aria-label={`Ampliar ${block.alt || "imagem"}`} onClick={() => setLightbox(String(bIdx))}>
                 <img
                   src={block.url}
                   alt={block.alt || "Imagem da crônica"}
-                  onClick={() => setLightbox({ url: block.url, alt: block.alt })}
                   className="max-h-80 w-full cursor-zoom-in object-cover transition hover:opacity-95"
                 />
+                </button>
                 {(block.alt || onSpotlightImage) && (
                   <figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-[var(--text-muted)]">
                     <span className="truncate">{block.alt || "Imagem"}</span>
@@ -348,48 +352,9 @@ export const MentionText = memo(function MentionText({
         })}
       </div>
 
-      {lightbox && (
-        <div
-          onClick={() => setLightbox(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl"
-          >
-            <button
-              type="button"
-              onClick={() => setLightbox(null)}
-              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <img
-              src={lightbox.url}
-              alt={lightbox.alt}
-              className="max-h-[80vh] w-auto object-contain"
-            />
-            {(lightbox.alt || onSpotlightImage) && (
-              <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-3">
-                <p className="text-sm text-[var(--text-primary)]">{lightbox.alt}</p>
-                {onSpotlightImage && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSpotlightImage(lightbox.url, lightbox.alt);
-                      setLightbox(null);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-foreground)]"
-                  >
-                    <Radio className="h-3.5 w-3.5" />
-                    Projetar na Mesa
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {lightbox && <GalleryViewer id={lightbox}
+        images={blocks.flatMap((block,index) => block.kind === "image" ? [{ id:String(index), url:block.url, caption:block.alt }] : [])}
+        select={setLightbox} close={()=>setLightbox(null)} onSpotlightImage={onSpotlightImage} />}
     </>
   );
 });
