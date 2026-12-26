@@ -1,8 +1,9 @@
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
-import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc } from "firebase/firestore";
+import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { createCampaign, joinCampaignByCode, removeCampaignMember, updateCampaignMemberRole } from "./campaigns";
+import { createCampaign, joinCampaignByCode, removeCampaignMember, updateCampaignSettings, updateCampaignMemberRole } from "./campaigns";
+import { createFaction, createLocation, createNpc, saveWikiHighlights } from "./wiki";
 
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
@@ -57,3 +58,42 @@ it.skipIf(!host)("aplica a cota de convites por conta nas regras do banco", asyn
   await expect(setDoc(ref, { code, startedAt: serverTimestamp(), count: 1 }))
     .rejects.toMatchObject({ code: "permission-denied" });
 });
+
+it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alterações por jogadores", async () => {
+  const owner = client("wiki-owner");
+  const deputy = client("wiki-deputy");
+  const player = client("wiki-reader");
+  db = owner.connection;
+  const { id, inviteCode } = await createCampaign(owner.user, { name: "Wiki", system: "beyonders", theme: "dark-fantasy" });
+  const npc = await createNpc(id, {
+    name: "Segredo", avatarUrl: null, visibilityState: "hidden", status: "alive", relationship: "neutral",
+    roleTitle: "", affiliation: "", factionId: null, locationId: null, publicBio: "",
+  });
+  const faction = await createFaction(id, { name: "Ordem", crestUrl: null, philosophy: "", leaderName: "", territories: "", isVisible: true });
+  const location = await createLocation(id, { name: "Porto", district: "", imageUrl: null, factionId: null, rules: "", description: "", isVisible: true });
+  const picks = [{ type: "npc", id: npc }, { type: "location", id: location }, { type: "faction", id: faction }] as const;
+  await saveWikiHighlights(id, [], [...picks]);
+  await updateCampaignSettings(id, { wikiBannerUrl: "/images/wiki.webp" });
+  db = deputy.connection;
+  await joinCampaignByCode(deputy.user, inviteCode);
+  db = player.connection;
+  await joinCampaignByCode(player.user, inviteCode);
+  const campaign = doc(db, "campaigns", id);
+  const place = doc(campaign, "locations", location);
+  expect((await getDocFromServer(campaign)).get("wikiBannerUrl")).toBe("/images/wiki.webp");
+  expect((await getDocFromServer(place)).get("wikiRank")).toBe(2);
+  const denied = { code: "permission-denied" };
+  await expect(getDocFromServer(doc(campaign, "npcs", npc))).rejects.toMatchObject(denied);
+  await expect(saveWikiHighlights(id, [], [picks[1]])).rejects.toMatchObject(denied);
+  await expect(updateCampaignSettings(id, { wikiBannerUrl: null })).rejects.toMatchObject(denied);
+  db = owner.connection;
+  await expect(updateDoc(doc(db, place.path), { wikiRank: 7 })).rejects.toMatchObject(denied);
+  await expect(updateDoc(doc(db, campaign.path), { wikiBannerUrl: "javascript:alert(1)" })).rejects.toMatchObject(denied);
+  await updateCampaignMemberRole(id, deputy.user.uid, "storyteller");
+  db = deputy.connection;
+  await saveWikiHighlights(id, [...picks], [picks[2]]);
+  await updateCampaignSettings(id, { wikiBannerUrl: null });
+  expect((await getDocFromServer(place)).get("wikiRank")).toBeUndefined();
+  expect((await getDocFromServer(doc(campaign, "factions", faction))).get("wikiRank")).toBe(1);
+  expect((await getDocFromServer(campaign)).get("wikiBannerUrl")).toBeNull();
+}, 30000);

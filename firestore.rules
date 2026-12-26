@@ -37,6 +37,7 @@ rules_version = '2';
 //   - chronicleTenets: list (required, max 20 items)
 //   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'assimilacao' | 'beyonders' | 'etmos' | 'generic')
 //   - theme: string (optional, 'obsidian' | 'crimson-gothic' | 'terminal-ecdise' | 'victorian-occult' | 'dark-fantasy' | 'cyber-noir' | 'obsidian_neutral' | 'gothic_crimson' | 'ecdise_terminal')
+//   - wikiBannerUrl: optional Wiki banner, separate from the campaign wallpaper
 //   - wallpaperUrl: string | null (optional, max 1500 chars if string)
 //   - wallpaperOpacity: int (optional, 0..100)
 //   - wallpaperBlur: int (optional, 0..24)
@@ -602,6 +603,7 @@ service cloud.firestore {
         'system',
         'theme',
         'wallpaperUrl',
+        'wikiBannerUrl',
         'wallpaperOpacity',
         'wallpaperBlur',
         'ecdiseCaseUrl',
@@ -639,6 +641,7 @@ service cloud.firestore {
         isValidSystemChoice(data) &&
         isValidThemeChoice(data) &&
         validImage(data, 'wallpaperUrl', 1500) &&
+        validImage(data, 'wikiBannerUrl', 1500) &&
         (!('wallpaperOpacity' in data) || isValidIntRange(data.wallpaperOpacity, 0, 100)) &&
         (!('wallpaperBlur' in data) || isValidIntRange(data.wallpaperBlur, 0, 24)) &&
         isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
@@ -915,6 +918,7 @@ service cloud.firestore {
 
     function isValidNpc(data, expectedCampaignId) {
       let allowed = [
+        'wikiRank',
         'campaignId',
         'name',
         'avatarUrl',
@@ -934,6 +938,7 @@ service cloud.firestore {
         'updatedAt'
       ];
       return hasOnlyAllowedFields(data, allowed) &&
+        (!('wikiRank' in data) || isValidIntRange(data.wikiRank, 1, 6)) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -1006,6 +1011,7 @@ service cloud.firestore {
 
     function isValidFaction(data, expectedCampaignId) {
       let allowed = [
+        'wikiRank',
         'campaignId',
         'name',
         'crestUrl',
@@ -1036,6 +1042,7 @@ service cloud.firestore {
         'updatedAt'
       ];
       return hasOnlyAllowedFields(data, allowed) &&
+        (!('wikiRank' in data) || isValidIntRange(data.wikiRank, 1, 6)) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -1060,6 +1067,7 @@ service cloud.firestore {
 
     function isValidLocation(data, expectedCampaignId) {
       let allowed = [
+        'wikiRank',
         'campaignId',
         'name',
         'district',
@@ -1091,6 +1099,7 @@ service cloud.firestore {
         'updatedAt'
       ];
       return hasOnlyAllowedFields(data, allowed) &&
+        (!('wikiRank' in data) || isValidIntRange(data.wikiRank, 1, 6)) &&
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
@@ -2208,6 +2217,7 @@ service cloud.firestore {
               'system',
               'theme',
               'wallpaperUrl',
+              'wikiBannerUrl',
               'wallpaperOpacity',
               'wallpaperBlur',
               'ecdiseCaseUrl',
@@ -2230,6 +2240,7 @@ service cloud.firestore {
               'system',
               'theme',
               'wallpaperUrl',
+              'wikiBannerUrl',
               'wallpaperOpacity',
               'wallpaperBlur',
               'ecdiseCaseUrl',

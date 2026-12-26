@@ -232,6 +232,7 @@ export interface Campaign {
   system?: CampaignSystem;
   theme?: CampaignTheme;
   wallpaperUrl?: string | null;
+  wikiBannerUrl?: string | null;
   wallpaperOpacity?: number;
   wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
@@ -303,6 +304,7 @@ export type NpcLifeStatus = "alive" | "dead" | "missing" | "torpor";
 export type NpcRelationship = "ally" | "neutral" | "hostile" | "unknown";
 
 export interface NpcPublic {
+  wikiRank?: number;
   id: string;
   campaignId: string;
   name: string;
@@ -356,6 +358,7 @@ export interface NpcComposite extends NpcPublic {
 }
 
 export interface CampaignFaction {
+  wikiRank?: number;
   id: string;
   campaignId: string;
   name: string;
@@ -378,6 +381,7 @@ export interface CampaignFaction {
 }
 
 export interface CampaignLocation {
+  wikiRank?: number;
   coverUrl?: string | null;
   id: string;
   campaignId: string;

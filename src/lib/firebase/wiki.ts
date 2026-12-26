@@ -3,6 +3,7 @@ import {
   arrayRemove,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocFromServer,
@@ -77,6 +78,30 @@ function sanitizeGallery(gallery?: EntityGalleryImage[]): EntityGalleryImage[] {
       url: item.url.trim().slice(0, 1500),
       caption: String(item.caption || "").trim().slice(0, 200),
     }));
+}
+
+type WikiHighlight = { type: "npc" | "faction" | "location"; id: string };
+
+// Keep the order on the protected entries, never a list of hidden IDs on the campaign.
+export async function saveWikiHighlights(
+  campaignId: string, previous: WikiHighlight[], next: WikiHighlight[],
+) {
+  const collections = { npc: "npcs", faction: "factions", location: "locations" };
+  const key = (item: WikiHighlight) => item.type + ":" + item.id;
+  const order = new Map(next.map((item, i) => [key(item), i + 1]));
+  if (next.length > 6 || order.size !== next.length) throw new Error("Seleção de destaques inválida.");
+  const db = requireFirebaseDb();
+  const batch = writeBatch(db);
+  const entries = new Map([...previous, ...next].map(item => [key(item), item]));
+  for (const [id, item] of entries) {
+    if (!item.id || item.id.includes("/") || !campaignId || campaignId.includes("/")) {
+      throw new Error("Verbete inválido.");
+    }
+    batch.update(doc(db, "campaigns", campaignId, collections[item.type], item.id), {
+      wikiRank: order.get(id) ?? deleteField(),
+    });
+  }
+  await batch.commit();
 }
 
 export interface CreateNpcInput {
