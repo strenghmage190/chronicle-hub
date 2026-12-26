@@ -567,3 +567,104 @@
     margin-inline-start: 0.75rem;
   }
 }
+.wiki-mini-name,
+.wiki-mobile-pin {
+  display: none;
+}
+.wiki-edit .wiki-tab-strip > button:enabled {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.wiki-edit .wiki-tab-strip > button:disabled {
+  opacity: 0.65;
+}
+.wiki-edit [data-pane="secret"],
+.wiki-edit [data-pane="desk"],
+.wiki-edit [data-pane="npc"] {
+  border-inline-start: 2px dashed var(--border-strong);
+  padding-inline-start: 0.6rem;
+}
+.wiki-edit [data-pane="desk"]::before,
+.wiki-edit [data-pane="npc"]::before {
+  content: "Só Mestres";
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.4rem;
+}
+.wiki-edit .wiki-field-results [aria-selected="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+  background: var(--accent-soft);
+}
+.wiki-edit .wiki-field-results button span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  text-align: left;
+}
+.wiki-edit .wiki-edit-menu :is(button, summary) {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.wiki-edit .wiki-edit-menu details[open] > summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+.wiki-edit .wiki-sync-dot {
+  color: var(--accent);
+}
+.wiki-edit .wiki-preview-side {
+  overflow-wrap: anywhere;
+}
+.wiki-edit [aria-busy="true"] {
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: 0.5rem;
+}
+@media (max-width: 959px) {
+  .wiki-mobile-pin {
+    display: block;
+    border-block: 1px solid var(--border);
+    padding-block: 0.35rem;
+  }
+}
+@media (max-width: 539px) and (max-height: 570px) {
+  .wiki-mini-name {
+    display: block;
+    flex: none;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.35rem;
+  }
+}
+@media (max-width: 400px) {
+  .wiki-edit .wiki-edit-footer {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto 44px;
+    gap: 0;
+  }
+  .wiki-edit .wiki-edit-footer > .wiki-edit-status {
+    grid-column: 1/-1;
+  }
+  .wiki-edit .wiki-edit-footer > button {
+    min-width: 0;
+    margin: 0;
+    padding-inline: 0.3rem;
+    min-height: 44px;
+  }
+  .wiki-edit .wiki-edit-footer > button.btn-accent {
+    min-width: 0;
+    margin: 0;
+    padding-inline: 0.5rem;
+  }
+  .wiki-edit
+    .wiki-edit-footer
+    > button[aria-label="Opções de edição e salvamento"] {
+    border: 1px solid var(--border-strong);
+  }
+  .wiki-edit .wiki-edit-footer > button:is(.wiki-cancel, .btn-accent) {
+    font-size: 0.83rem;
+  }
+}

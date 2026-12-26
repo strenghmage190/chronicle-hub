@@ -402,6 +402,8 @@ function History({
   const [request, setRequest] = useState<{ after?: Cursor }>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [scan, scanAll] = useState(false),
+    [term, search] = useState("");
   const [author, setAuthor] = useState("");
   const [date, setDate] = useState("");
   const [left, setLeft] = useState(-1);
@@ -441,6 +443,15 @@ function History({
     };
   }, [campaign, kind, id, scope, request]);
 
+  useEffect(() => {
+    if (!scan || loading || error) return;
+    if (!cursor) {
+      scanAll(false);
+      return;
+    }
+    setLoading(true);
+    setRequest({ after: cursor });
+  }, [scan, cursor, loading, error]);
   const states = useMemo(
     () => historicalStates(source, versions),
     [source, versions],
@@ -453,6 +464,18 @@ function History({
     const day = new Date(v.time).toLocaleDateString("sv-SE");
     return (
       (!date || date === day) &&
+      (!term.trim() ||
+        wikiSearchKey(
+          Object.entries({ ...v.patch, ...v.changes })
+            .map(([k, val]) =>
+              [
+                revisionLabels[k as keyof Article] ?? k,
+                show(val),
+                show(v.patch[k as keyof Article]),
+              ].join(" "),
+            )
+            .join(" "),
+        ).includes(wikiSearchKey(term.trim()))) &&
       wikiSearchKey(authorName(v)).includes(wikiSearchKey(author.trim()))
     );
   }
@@ -476,6 +499,38 @@ function History({
       <h3 className="studio-heading">Versões anteriores</h3>
       {!!(versions.length + earlier.length) && (
         <>
+          <label>
+            Pesquisar por campo ou conteúdo
+            <input
+              type="search"
+              value={term}
+              onChange={(ev) => {
+                search(ev.target.value);
+                filter();
+              }}
+            />
+          </label>
+          {(cursor || scan) && (
+            <button
+              className="world-shortcut"
+              type="button"
+              onClick={() => scanAll(!scan)}
+            >
+              {scan ? "Parar busca" : "Pesquisar em todo o histórico"}
+            </button>
+          )}
+          <details>
+            <summary>Última alteração por campo nas versões carregadas</summary>
+            {Object.entries(revisionLabels).map(([k, label]) => {
+              const v = versions.find((v) => Object.hasOwn(v.patch, k));
+              return v ? (
+                <p key={k}>
+                  {label} · {authorName(v)} ·{" "}
+                  {new Date(v.time).toLocaleString("pt-BR")}
+                </p>
+              ) : null;
+            })}
+          </details>
           <div className="grid gap-2 sm:grid-cols-2">
             <label>
               Autor

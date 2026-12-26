@@ -205,6 +205,7 @@ export function WikiAppearance({
           <WikiAppearanceFinish value={value} update={update} />
           <WikiAppearanceLayouts
             key={JSON.stringify([
+              "layouts",
               context?.campaign.id,
               context?.member.uid,
               kind,

@@ -1,3 +1,4 @@
+import WikiConnections from "./WikiConnections";
 import { loadDesk, writeCards } from "@/lib/firebase/wikiWorkspace";
 import { wikiSearchKey } from "@/lib/wiki/mentions";
 import type { Annotation } from "./WikiAnnotations";
@@ -452,6 +453,16 @@ export default function WikiDesk({
               Atualizar
             </button>
           </details>
+          {cards && !e && (
+            <WikiConnections
+              a={a}
+              kind={kind}
+              world={world}
+              change={change}
+              open={open}
+              cards={cards.filter((x) => !x.deleted)}
+            />
+          )}
           <details open>
             <summary>Mapa, relações e sessões</summary>
             {world.pins
@@ -594,11 +605,18 @@ export default function WikiDesk({
                 <label key={k}>
                   {k === "influence" ? "Influência" : "Reputação"} · {e[k] ?? 0}
                   <input
-                    type="range"
+                    type="number"
                     min={-5}
                     max={5}
                     value={e[k] ?? 0}
-                    onChange={(ev) => patch({ [k]: +ev.target.value })}
+                    onChange={(ev) =>
+                      patch({
+                        [k]: Math.max(
+                          -5,
+                          Math.min(5, Math.trunc(+ev.target.value)),
+                        ),
+                      })
+                    }
                   />
                 </label>
               ))}
@@ -688,9 +706,14 @@ export default function WikiDesk({
           </label>
           <details>
             <summary>Vínculos ({e.links.length})</summary>
+            <p>
+              Origem ·{" "}
+              {links.find((r) => r.key === e.links[0])?.title ??
+                "Registro indisponível"}
+            </p>
             <div className="max-h-52 overflow-auto">
               {links
-                .filter((r) => r.key !== key)
+                .filter((r) => r.key !== e.links[0])
                 .map((r) => (
                   <label
                     key={r.key}

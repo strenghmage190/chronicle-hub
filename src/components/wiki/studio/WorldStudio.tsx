@@ -1,5 +1,6 @@
 "use client";
 
+import {npcPortrait} from "./wikiMedia";
 import { wikiStyle } from "@/lib/wiki/wikiStyle";
 import { WikiFields } from "./WikiAppearance";
 import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
@@ -251,7 +252,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   }
   const infobox = a && <WorldInfobox key={a.id} a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>;
   const style=wikiStyle(a?.wikiStyle);
-  const header=a && <EntityCoverHeader design={style} compact={kind === "npc"} coverSeed={campaign.system === "beyonders" ? a.id : undefined} title={a.name} avatarUrl={a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
+  const header=a && <EntityCoverHeader kind={kind} design={style} compact={kind === "npc"} coverSeed={campaign.system === "beyonders" ? a.id : undefined} title={a.name} avatarUrl={kind==="npc"?npcPortrait(a)?.url??a.avatarUrl:a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
         subtitle={a[subtitleKey] ?? a.district} tags={stripInternalWikiTags(a.tags)} badges={<FogSeal state={fog}/>} dead={a.status==="dead"}
         canEdit={gm} editMode={edit} onToggleEditMode={next=>{
           if(next && !edit) setEditor({id:a.id,base:a,patch:{}}); else if(!next && discard()) setEditor(null);
@@ -304,7 +305,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
             {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
               {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
           </>,
-          gallery: !!a.gallery?.length && <EntityGallery portraitUrl={a[avatarKey]} images={a.gallery} editMode={false} onSpotlightImage={gallerySpotlight}/>,
+          gallery: !!a.gallery?.length && <EntityGallery key={a.id} portraitUrl={a[avatarKey]} images={a.gallery} editMode={false} onSpotlightImage={gallerySpotlight}/>,
           info: infobox,
           links: <>
             <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
@@ -391,7 +392,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     </header>}
     {edit && a && source && status==="ready" && <div hidden={!!creation||!!forge}>
       <WikiEditDialog key={JSON.stringify([a.id,generation])}
-        npcDirty={npcDirty} sectionClipboard={sectionClipboard} navigateRecord={navigateRecord}
+        npcDirty={npcDirty} sectionClipboard={sectionClipboard} navigateRecord={navigateRecord} createLinked={quickCreate}
         collaboration={<WikiPresence kind={kind} id={a.id}/>}
         conflict={live && conflicts.length>0 ? <Conflicts base={source} live={live} patch={editor.patch} choose={(key,keep)=>setEditor({id:a.id,...resolveWikiConflict(source,editor.patch,live,key,keep)})}/> : null}
         npcPanel={kind==="npc"?<WikiNpcBook a={a} world={world} change={change} onDirty={setNpcDirty}/>:null} a={a} kind={kind} world={world} source={source} patch={editor.patch} change={change} replace={patch=>setEditor({...editor,base:source,patch})} save={save} duplicate={duplicate}

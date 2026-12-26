@@ -1,3 +1,4 @@
+import { npcPortrait } from "./wikiMedia";
 import { GrantedPreview } from "./WikiCollaboration";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
@@ -60,13 +61,14 @@ export function WikiPlayerPreview({
       ) : (
         <>
           <EntityCoverHeader
+            kind={kind}
             design={design}
             compact={kind === "npc"}
             coverSeed={system === "beyonders" ? a.id : undefined}
             title={a.name}
             avatarUrl={
               kind === "npc"
-                ? a.avatarUrl
+                ? (npcPortrait(a)?.url ?? a.avatarUrl)
                 : kind === "location"
                   ? a.imageUrl
                   : a.crestUrl

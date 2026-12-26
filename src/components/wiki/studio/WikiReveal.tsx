@@ -1,3 +1,4 @@
+import { WikiAccessCenter } from "./WikiAccessCenter";
 import { RevokeProjection } from "./WikiCollaboration";
 import {
   visibleWikiFields,
@@ -25,6 +26,8 @@ import { fogLabels, relations } from "./WorldIndex";
 
 export function WikiReveal({
   active = true,
+  blocked = false,
+  onAccessChange,
   a,
   world,
   kind,
@@ -33,6 +36,8 @@ export function WikiReveal({
   players,
 }: {
   active?: boolean;
+  blocked?: boolean;
+  onAccessChange?: () => void;
   a: Article;
   world: WorldData;
   kind: Kind;
@@ -42,6 +47,7 @@ export function WikiReveal({
 }) {
   const { campaign, member } = useCampaign();
 
+  const [groupReader, setGroupReader] = useState("");
   const [previewUid, setPreviewUid] = useState("");
   const [target, setTarget] = useState("");
   const [group, applyGroup] = useState<{ name: string; uids: string[] }>();
@@ -50,6 +56,22 @@ export function WikiReveal({
   const [queue, setQueue] = useState<
     Awaited<ReturnType<typeof pendingDeliveries>>
   >([]);
+  useEffect(() => {
+    if (!queue.length) return;
+    const timer = setTimeout(
+      () =>
+        setQueue((rows) => rows.filter((r) => r.end.toMillis() > Date.now())),
+      Math.max(
+        1,
+        Math.min(
+          2147483647,
+          queue[0].end.toMillis() - Date.now() + 5,
+          ...queue.map((r) => r.end.toMillis() - Date.now() + 5),
+        ),
+      ),
+    );
+    return () => clearTimeout(timer);
+  }, [queue]);
   const record = kind + ":" + a.id;
   const [cursor, page] =
     useState<Awaited<ReturnType<typeof wikiPage>>["cursor"]>();
@@ -277,7 +299,55 @@ export function WikiReveal({
             ))}
           </select>
         </label>
+        <WikiAccessCenter
+          blocked={blocked}
+          players={players}
+          world={world}
+          refresh={() => {
+            setAttempt((n) => n + 1);
+            onAccessChange?.();
+          }}
+        />
+        {group && (
+          <details>
+            <summary>Conferir visão de cada integrante de {group.name}</summary>
+            <p>
+              A projeção à direita é igual para todos os integrantes. Abaixo, a
+              Wiki com os acessos extras individuais.
+            </p>
+            <label>
+              Integrante
+              <select
+                className="input-dark"
+                value={group.uids.includes(groupReader) ? groupReader : ""}
+                onChange={(e) => setGroupReader(e.target.value)}
+              >
+                <option value="">Escolha um jogador</option>
+                {players
+                  .filter((p) => group.uids.includes(p.uid))
+                  .map((p) => (
+                    <option key={p.uid} value={p.uid}>
+                      {p.displayName || p.uid}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {active &&
+              group.uids.includes(groupReader) &&
+              players.some((p) => p.uid === groupReader) && (
+                <WikiPlayerPreview
+                  key={groupReader + ":" + attempt}
+                  a={a}
+                  kind={kind}
+                  world={world}
+                  statusLabels={statusLabels}
+                  reader={groupReader}
+                />
+              )}
+          </details>
+        )}
         <WikiPlayerPreview
+          key={attempt}
           reader={
             active ? players.find((p) => p.uid === previewUid)?.uid : undefined
           }
