@@ -6,7 +6,7 @@ import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
 import dynamic from "next/dynamic";
 import { LoadingRows } from "@/components/layout/SectionLoading";
 import { useContext, useCallback, useEffect, useMemo, useState } from "react";
-import { Eye, EyeOff, Plus, Terminal } from "lucide-react";
+import { Eye, EyeOff, Lock, Plus, Terminal } from "lucide-react";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
 import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
 import { preserveInternalStandingTag, stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
