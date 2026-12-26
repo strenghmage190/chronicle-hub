@@ -37,6 +37,8 @@ describe("criação de registros", () => {
       roleTitle: "Médica",
       publicBio: "História",
       secret: "oculto",
+      appearance: "Casaco",
+      gallery: [{ id: "a", url: "/img", caption: "Retrato" }],
       createdAt: 15,
     };
     const copy = makeDraft("generic", "npc", template, undefined, source);
@@ -48,6 +50,8 @@ describe("criação de registros", () => {
       relationship: "neutral",
       publicBio: "História",
     });
+    expect(fields.appearance).toBe("Casaco");
+    expect(fields.gallery).toEqual(source.gallery);
     expect(JSON.stringify(fields)).not.toContain("oculto");
     expect(fields).not.toHaveProperty("createdAt");
     expect(fields).not.toHaveProperty("id");

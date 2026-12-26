@@ -227,7 +227,49 @@ export function articleFields(
   const fields: Partial<Article> = {
     tags: source ? stripInternalWikiTags(source.tags) : [...template.tags],
   };
-  if (source?.wikiStyle) fields.wikiStyle = source.wikiStyle;
+  if (source) {
+    // A cópia começa oculta. Nunca propague o documento inteiro nem os dados da Forja.
+    const allowed: (keyof Article)[] = ["wikiStyle", "gallery"];
+    if (kind === "npc")
+      allowed.push(
+        "quote",
+        "appearance",
+        "personality",
+        "motivations",
+        "secondaryFactionIds",
+        "frequentLocationIds",
+        "affiliation",
+        "roleTitle",
+      );
+    if (kind === "location")
+      allowed.push(
+        "imageUrl",
+        "atmosphere",
+        "rules",
+        "hooks",
+        "district",
+        "controllerNpcId",
+        "factionId",
+      );
+    if (kind === "faction")
+      allowed.push(
+        "motto",
+        "leaderName",
+        "leaderNpcId",
+        "headquartersLocationId",
+        "territories",
+        "territoryLocationIds",
+        "alliedFactionIds",
+        "rivalFactionIds",
+      );
+    const editable = new Set(
+      compactFields(kind, template).map((field) => field.key),
+    );
+    for (const key of allowed) {
+      if (source[key] !== undefined && !editable.has(key as FieldKey))
+        Object.assign(fields, { [key]: source[key] });
+    }
+  }
   if (source?.coverUrl && kind !== "location")
     fields.coverUrl = source.coverUrl;
   if (kind === "npc")

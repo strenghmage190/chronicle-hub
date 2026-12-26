@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { ArrowDown, ArrowUp, RotateCcw, Plus, Trash2 } from "lucide-react";
 import {
   frames,
@@ -8,11 +8,12 @@ import {
   wikiStyle,
   type WikiStyle,
 } from "@/lib/wiki/wikiStyle";
-import type { Kind, Article } from "./worldData";
+import { WorldContext, type Kind, type Article } from "./worldData";
 import { EntityCoverHeader } from "./EntityCoverHeader";
 
 const suggestions = {
   npc: [
+    "Retrato alternativo",
     "Apelidos",
     "Nome verdadeiro",
     "Pronúncia",
@@ -28,6 +29,7 @@ const suggestions = {
     "Aparições por sessão",
   ],
   faction: [
+    "Bandeira",
     "Cores oficiais",
     "Hierarquia",
     "Cargos",
@@ -50,15 +52,36 @@ const suggestions = {
     "Planta baixa",
   ],
 };
+export const pictures = new Set([
+  "Imagem diurna",
+  "Imagem noturna",
+  "Planta baixa",
+  "Bandeira",
+  "Retrato alternativo",
+]);
 export function WikiFields({
+  article,
   kind,
   value,
   change,
 }: {
   kind: Kind;
   value: WikiStyle;
+  article?: Article;
   change?: (s: WikiStyle) => void;
 }) {
+  const world = useContext(WorldContext);
+  const gallery = article?.gallery ?? [];
+  const campaignFields = change
+    ? (world?.articles[kind] ?? []).flatMap((record) =>
+        wikiStyle(record.wikiStyle).fields.map((f) => f.label),
+      )
+    : [];
+  function photo(f: WikiStyle["fields"][number]) {
+    return pictures.has(f.label)
+      ? gallery.find((img) => img.id === f.value)
+      : undefined;
+  }
   const { fields, hideEmpty } = value;
   const [label, setLabel] = useState("");
   if (!change)
@@ -69,7 +92,20 @@ export function WikiFields({
             (!hideEmpty || f.value) && (
               <div key={i}>
                 <dt>{f.label}</dt>
-                <dd className="whitespace-pre-wrap">{f.value || "—"}</dd>
+                <dd className="whitespace-pre-wrap">
+                  {photo(f) ? (
+                    <img
+                      className="mt-2 max-h-80 w-full object-contain"
+                      loading="lazy"
+                      alt={photo(f)?.caption || f.label}
+                      src={photo(f)?.url}
+                    />
+                  ) : pictures.has(f.label) ? (
+                    "Escolha uma imagem da galeria"
+                  ) : (
+                    f.value || "—"
+                  )}
+                </dd>
               </div>
             ),
         )}
@@ -86,19 +122,44 @@ export function WikiFields({
         <div className="flex items-end gap-2" key={i}>
           <label className="min-w-0 flex-1">
             {f.label}
-            <textarea
-              rows={2}
-              maxLength={2000}
-              value={f.value}
-              onChange={(e) =>
-                change({
-                  ...value,
-                  fields: fields.map((v, j) =>
-                    i === j ? { ...v, value: e.target.value } : v,
-                  ),
-                })
-              }
-            />
+            {pictures.has(f.label) ? (
+              <select
+                value={f.value}
+                onChange={(e) =>
+                  change({
+                    ...value,
+                    fields: fields.map((v, j) =>
+                      i === j ? { ...v, value: e.target.value } : v,
+                    ),
+                  })
+                }
+              >
+                <option value="">
+                  {gallery.length
+                    ? "Escolher imagem"
+                    : "Adicione imagens em Narrativa"}
+                </option>
+                {gallery.map((img, j) => (
+                  <option key={img.id} value={img.id}>
+                    {img.caption || "Imagem " + (j + 1)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <textarea
+                rows={2}
+                maxLength={2000}
+                value={f.value}
+                onChange={(e) =>
+                  change({
+                    ...value,
+                    fields: fields.map((v, j) =>
+                      i === j ? { ...v, value: e.target.value } : v,
+                    ),
+                  })
+                }
+              />
+            )}
           </label>
           <button
             type="button"
@@ -136,9 +197,11 @@ export function WikiFields({
             />
           </label>
           <datalist id="wiki-suggestions">
-            {suggestions[kind].map((s) => (
-              <option key={s} value={s} />
-            ))}
+            {Array.from(new Set([...suggestions[kind], ...campaignFields])).map(
+              (s) => (
+                <option key={s} value={s} />
+              ),
+            )}
           </datalist>
           <button
             type="submit"
@@ -180,6 +243,7 @@ export function WikiAppearance({
     <div className="grid gap-5 md:grid-cols-2">
       <div className="space-y-4">
         <EntityCoverHeader
+          avatarFallback={a.name}
           design={value}
           title={a.name}
           coverUrl={a.coverUrl}

@@ -1,3 +1,4 @@
+import { pictures } from "./WikiAppearance";
 import { useEffect, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
@@ -72,7 +73,7 @@ export function WikiReveal({
     ...wikiStyle(a.wikiStyle).fields.map((f, i) => ({
       key: "custom" + i,
       label: clean(f.label),
-      value: clean(f.value),
+      value: pictures.has(f.label) ? "" : clean(f.value),
     })),
   ].filter((r) => r.value);
   const avatar = a.avatarUrl ?? a.crestUrl ?? a.imageUrl;

@@ -346,6 +346,7 @@ export function WikiEditDialog({
             Duplicar como novo registro
           </button>
           <WikiFields
+            article={a}
             kind={kind}
             value={style}
             change={(wikiStyle) => change({ wikiStyle })}
@@ -449,6 +450,7 @@ export function WikiEditDialog({
                       record.motivations,
                     ].map((v, i) => v && <p key={i}>{v}</p>)}
                     <WikiFields
+                      article={record}
                       kind={kind}
                       value={wikiStyle(record.wikiStyle)}
                     />

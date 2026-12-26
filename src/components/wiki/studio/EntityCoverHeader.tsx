@@ -1,7 +1,7 @@
 "use client";
 
 import { CoverArt } from "@/components/rpg";
-import { BookOpen, Edit3, Radio, Trash2 } from "lucide-react";
+import { Edit3, Radio, Trash2 } from "lucide-react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useState, type ReactNode } from "react";
 
@@ -81,7 +81,7 @@ export function EntityCoverHeader({
 
       {/* Header Content */}
       <div className="relative px-4 pb-4 sm:px-6 sm:pb-5">
-        <div className={`flex flex-col gap-3 @min-[36rem]/cover:flex-row @min-[36rem]/cover:justify-between ${compactHeader ? "items-start pt-4 @min-[36rem]/cover:items-center" : "-mt-10 sm:-mt-12 @min-[36rem]/cover:items-end"}`}>
+        <div className={`flex gap-3 ${editMode?"flex-row justify-between":"flex-col"} @min-[36rem]/cover:flex-row @min-[36rem]/cover:justify-between ${compactHeader ? "items-start pt-4 @min-[36rem]/cover:items-center" : "-mt-10 sm:-mt-12 @min-[36rem]/cover:items-end"}`}>
           <div className={`flex min-w-0 max-w-full gap-3.5 ${compactHeader ? "items-center" : "items-end"}`}>
             {(avatarUrl !== undefined || avatarFallback) && (
               <div data-wiki-frame={design?.frame} className={`${compactHeader ? "size-16" : "size-20 sm:size-24"} shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg`}>
@@ -101,7 +101,7 @@ export function EntityCoverHeader({
 
             <div className="min-w-0 pb-0.5">
               {compactHeader && badges}
-              <h2 className="font-display [overflow-wrap:anywhere] text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+              <h2 className="font-display line-clamp-2 [overflow-wrap:anywhere] text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
                 {design?.symbol && <span className="mr-2">{design.symbol}</span>}{title || "Sem título"}
               </h2>
               {subtitle && (
@@ -115,32 +115,10 @@ export function EntityCoverHeader({
           {/* Action Controls */}
           <div className="flex flex-wrap items-center gap-2 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11 @min-[36rem]/cover:shrink-0 @min-[36rem]/cover:max-w-[55%]">
             {canEdit && !editMode && (
-              <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
-                <button
-                  type="button"
-                  onClick={() => onToggleEditMode(false)}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
-                    !editMode
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  Leitura
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleEditMode(true)}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
-                    editMode
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  Edição
-                </button>
-              </div>
+              <button type="button" onClick={()=>onToggleEditMode(true)}
+                className="world-shortcut min-h-11">
+                <Edit3 size={16}/>Editar registro
+              </button>
             )}
 
             {extraActions}
@@ -161,7 +139,7 @@ export function EntityCoverHeader({
               <button
                 type="button"
                 onClick={onDelete}
-                title="Excluir"
+                title="Excluir definitivamente" aria-label="Excluir definitivamente"
                 className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-red-500/30 bg-red-500/10 px-2.5 text-red-400 hover:bg-red-500/20"
               >
                 <Trash2 className="h-4 w-4" />
@@ -171,7 +149,7 @@ export function EntityCoverHeader({
         </div>
 
         {editMode && canEdit && (
-          <div className="mt-4 grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/70 p-3.5 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-2">
             <label>Nome<input aria-label="Nome" maxLength={120} value={title} onChange={e => onTitle?.(e.target.value)} /></label>
             {onSubtitle && <label>{subtitleLabel}<input maxLength={subtitleLabel === "Lema" ? 300 : 400} value={subtitle ?? ""} onChange={e => onSubtitle(e.target.value)} /></label>}
             {onCover && <ImageUpload label="Banner 16:9" aspect={16/9} value={coverUrl ?? null} onChange={onCover} />}

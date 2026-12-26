@@ -272,7 +272,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       {kind==="location" && <nav aria-label="Caminho do local" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
         {getLocationAncestors(world.locations,a.id).map(l=><button type="button" className="hover:text-[var(--accent)]" key={l.id} onClick={()=>select(l.id)}>{l.name} ›</button>)}<span className="font-medium text-[var(--text-primary)]">{a.name}</span></nav>}
       {header}
-      <WikiFields kind={kind} value={style}/>
+      <WikiFields article={a} kind={kind} value={style}/>
       {kind === "npc" && infobox}
       <div className={kind === "npc" ? "min-w-0 space-y-5" : "grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]"}>
         <main className="min-w-0 space-y-5">
