@@ -35,21 +35,109 @@ function bounded(v: unknown, min: number, max: number, fallback: number) {
     ? Math.max(min, Math.min(max, Math.round(v)))
     : fallback;
 }
+export const wikiFieldTypes = {
+  text: "Texto",
+  number: "Número",
+  select: "Escolha única",
+  multi: "Múltipla escolha",
+  progress: "Progresso",
+  date: "Data",
+  relation: "Vínculo com verbete",
+  image: "Imagem",
+  audio: "Áudio",
+  roll: "Rolagem local",
+  checklist: "Lista de tarefas",
+};
+export type WikiFieldType = keyof typeof wikiFieldTypes;
+export type WikiField = {
+  label: string;
+  value: string;
+  type?: WikiFieldType;
+  group?: string;
+  options?: string;
+  max?: number;
+  recipients?: string[];
+};
+export type WikiFieldPreset = { title: string; fields: WikiField[] };
+export const pictures = new Set([
+  "Imagem diurna",
+  "Imagem noturna",
+  "Planta baixa",
+  "Bandeira",
+  "Retrato alternativo",
+]);
+export const isWikiPicture = (f: WikiField) =>
+  f.type === "image" || (!f.type && pictures.has(f.label));
+export const hasOptions = (type?: WikiFieldType) =>
+  type === "select" || type === "multi" || type === "checklist";
+export const fieldOptions = (f: WikiField) =>
+  Array.from(
+    new Set(
+      (f.options || "")
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  );
+
+export function normalizeWikiFields(input: unknown, privateMode = false) {
+  const fields: WikiField[] = [];
+  if (Array.isArray(input))
+    for (const field of input) {
+      if (
+        !field ||
+        typeof field.label !== "string" ||
+        (field.type !== undefined &&
+          (typeof field.type !== "string" ||
+            !Object.hasOwn(wikiFieldTypes, field.type)))
+      )
+        continue;
+      if (!privateMode && field.recipients !== undefined) continue;
+      const f: WikiField = {
+        label: clip(field.label, 60),
+        value: clip(field.value, 2000),
+      };
+      if (field.type) f.type = field.type;
+      if (typeof field.group === "string" && field.group)
+        f.group = clip(field.group, 60);
+      if (hasOptions(f.type)) f.options = clip(field.options, 1500);
+      if (f.type === "progress") f.max = bounded(field.max, 1, 999999, 100);
+      if (privateMode && Array.isArray(field.recipients))
+        f.recipients = field.recipients.filter(
+          (uid: unknown) => typeof uid === "string" && uid,
+        );
+      fields.push(f);
+      if (fields.length === 30) break;
+    }
+  return fields;
+}
+
+export function presetFields(fields: WikiField[]) {
+  return normalizeWikiFields(fields).map((f) => ({ ...f, value: "" }));
+}
+
+export function formatWikiField(f: WikiField) {
+  if (isWikiPicture(f) || f.type === "audio" || f.type === "relation")
+    return "";
+  if (f.type === "checklist" || f.type === "multi") {
+    const selected = f.value.split("\n");
+    const options = fieldOptions(f);
+    return f.type === "checklist"
+      ? options.map((o) => (selected.includes(o) ? "☑ " : "☐ ") + o).join("\n")
+      : options.filter((o) => selected.includes(o)).join(", ");
+  }
+  if (!f.value) return "";
+  if (f.type === "date") return f.value.split("-").reverse().join("/");
+  if (f.type === "progress") return f.value + " / " + (f.max ?? 100);
+  return f.value;
+}
+
 export function wikiStyle(input: unknown) {
   const s = (input && typeof input === "object" ? input : {}) as Record<
     string,
     unknown
   >;
-  const fields: { label: string; value: string }[] = [];
-  if (Array.isArray(s.fields))
-    for (const field of s.fields) {
-      if (field && typeof field === "object" && typeof field.label === "string")
-        fields.push({
-          label: clip(field.label, 60),
-          value: clip(field.value, 2000),
-        });
-      if (fields.length === 30) break;
-    }
+  const fields = normalizeWikiFields(s.fields);
   return {
     color:
       typeof s.color === "string" && /^#[a-f0-9]{6}$/i.test(s.color)
