@@ -7,14 +7,17 @@ import { memo, useId, useRef, useState, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
 import {
   mentionDraft,
+  extractMentionedTargets,
   parseMentionSegments,
   type WikiMentionTarget,
 } from "@/lib/wiki/mentions";
 import {
   parseEditorialBlocks,
+  narrativeLines,
   type EditorialBlock,
 } from "@/lib/wiki/wikiBlocks";
 import { cn } from "@/lib/utils";
+import { dialogueSpeaker } from "@/lib/wiki/narrative";
 import type { StoryReference } from "./studio/wikiEditor";
 
 const GalleryViewer = dynamic(() =>
@@ -233,6 +236,8 @@ export const MentionText = memo(function MentionText({
   isStoryteller = false,
   screenShareMode = false,
   readingTools = false,
+  gallery,
+  timeline,
 }: {
   text: string;
   targets: WikiMentionTarget[];
@@ -244,6 +249,8 @@ export const MentionText = memo(function MentionText({
   isStoryteller?: boolean;
   screenShareMode?: boolean;
   readingTools?: boolean;
+  gallery?: ReactNode;
+  timeline?: ReactNode;
 }) {
   const [book, setBook] = useState(false);
   const sectionId = useId();
@@ -258,6 +265,22 @@ export const MentionText = memo(function MentionText({
   }
 
   const blocks = parseEditorialBlocks(text);
+  const notes = blocks.filter((block) => block.kind === "nota");
+  const characters = readingTools
+    ? extractMentionedTargets(
+        narrativeLines(blocks).join("\n"),
+        targets,
+      ).filter((t) => t.type === "npc")
+    : [];
+  if (readingTools)
+    for (const block of blocks) {
+      if (block.kind !== "dialogue") continue;
+      for (const line of block.lines) {
+        const target = dialogueSpeaker(line.speaker, targets);
+        if (target?.type === "npc" && !characters.includes(target))
+          characters.push(target);
+      }
+    }
   function paragraph(line: string, key: string) {
     const token = line.trim();
     if (!/^\[\[(?:sessao|evento):[^\]]+\]\]$/.test(token))
@@ -325,6 +348,21 @@ export const MentionText = memo(function MentionText({
               </nav>
             </details>
           )}
+          {!!characters.length && (
+            <details className="min-w-0">
+              <summary className="min-h-11 cursor-pointer py-3 font-semibold">
+                Personagens · {characters.length}
+              </summary>
+              <nav
+                aria-label="Índice de personagens"
+                className="flex flex-wrap gap-1 pb-3"
+              >
+                {characters.map((t) => (
+                  <MentionLink key={t.id} target={t} />
+                ))}
+              </nav>
+            </details>
+          )}
           {!book && (
             <button
               type="button"
@@ -337,6 +375,38 @@ export const MentionText = memo(function MentionText({
         </div>
       )}
       {blocks.map((block, bIdx) => {
+        if (block.kind === "nota") {
+          const n = notes.indexOf(block) + 1;
+          return (
+            <sup key={bIdx}>
+              <a
+                className="inline-flex min-h-11 min-w-11 items-center underline"
+                aria-label={"Nota " + n}
+                id={sectionId + "ref" + n}
+                href={"#" + sectionId + "nota" + n}
+              >
+                [{n}]
+              </a>
+            </sup>
+          );
+        }
+        if (block.kind === "galeria" || block.kind === "cronologia") {
+          return (
+            <section key={bIdx}>
+              {block.title && (
+                <h4 className="font-display">
+                  {paragraph(block.title, "title")}
+                </h4>
+              )}
+              {block.kind === "galeria"
+                ? (gallery ?? "Nenhuma imagem pública.")
+                : (timeline ?? "Nenhum evento visível vinculado.")}
+              {block.lines.map((line, i) => (
+                <p key={i}>{paragraph(line, "embed" + i)}</p>
+              ))}
+            </section>
+          );
+        }
         if (block.kind === "heading") {
           return block.level === 2 ? (
             <h4
@@ -477,11 +547,40 @@ export const MentionText = memo(function MentionText({
           block.kind === "documento" ||
           block.kind === "abrir"
         ) {
-          const body = block.lines.map((line, i) => (
-            <p className="min-h-[1lh]" key={i}>
-              {paragraph(line, "line" + i)}
-            </p>
-          ));
+          const body = block.lines.map((line, i) => {
+            const field = line.match(/^\s*(Assinatura|Selo|Censura):\s*(.+)$/i);
+            const label = field?.[1].toLowerCase();
+            if (field && block.kind === "documento" && label === "censura")
+              return (
+                <details key={line + i}>
+                  <summary className="min-h-11 cursor-pointer font-sans text-xs py-3">
+                    <span aria-hidden className="mr-2 bg-current px-8" />{" "}
+                    Revelar trecho
+                  </summary>
+                  {paragraph(field[2], "redaction" + i)}
+                </details>
+              );
+            if (field && block.kind === "carta" && label !== "censura")
+              return (
+                <footer key={i} className="text-right">
+                  <span
+                    className={
+                      label === "selo"
+                        ? "inline-block border-4 border-double border-[var(--accent)] px-3 py-1 font-display not-italic"
+                        : "vvd-fx-handwritten text-lg"
+                    }
+                  >
+                    <span className="sr-only">{field[1]} </span>
+                    {paragraph(field[2], "signature" + i)}
+                  </span>
+                </footer>
+              );
+            return (
+              <p className="min-h-[1lh]" key={i}>
+                {paragraph(line, "line" + i)}
+              </p>
+            );
+          });
           if (block.kind === "abrir")
             return (
               <details
@@ -606,6 +705,28 @@ export const MentionText = memo(function MentionText({
           </p>
         );
       })}
+      {notes.length > 0 && (
+        <footer className="border-t border-[var(--border)] pt-3 text-xs">
+          <h4 className="font-display">Notas de rodapé</h4>
+          <ol>
+            {notes.map((block, i) => (
+              <li id={sectionId + "nota" + (i + 1)} tabIndex={-1} key={i}>
+                <a
+                  className="inline-flex min-h-11 min-w-11 items-center underline"
+                  href={"#" + sectionId + "ref" + (i + 1)}
+                  aria-label={"Voltar à chamada " + (i + 1)}
+                >
+                  [{i + 1}]
+                </a>
+                {paragraph(
+                  [block.title, ...block.lines].join(" ").trim(),
+                  "note" + i,
+                )}
+              </li>
+            ))}
+          </ol>
+        </footer>
+      )}
     </div>
   );
   return (

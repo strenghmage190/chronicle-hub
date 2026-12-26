@@ -1,4 +1,10 @@
-import type { mentionDraft } from "./mentions";
+import { galleryMetadata } from "./galleryMetadata";
+import type { EntityGalleryImage } from "@/lib/v5/types";
+import {
+  type mentionDraft,
+  parseMentionSegments,
+  type WikiMentionTarget,
+} from "./mentions";
 
 function cells(line: string) {
   return line
@@ -103,4 +109,50 @@ export function paragraphChanges(previous: string, next: string) {
     if (before !== after) changes.push({ index, before, after });
   }
   return changes;
+}
+
+export function brokenMentions(text: string, targets: WikiMentionTarget[]) {
+  const issues: { start: number; label: string }[] = [];
+  let start = 0;
+  for (const part of parseMentionSegments(text, targets)) {
+    if (part.kind === "mention") {
+      start += part.raw.startsWith("@{")
+        ? part.target.name.length + 1
+        : part.raw.length;
+    } else {
+      if (part.raw) issues.push({ start, label: part.value });
+      else
+        for (const match of part.value.matchAll(
+          /(?<![\p{L}\p{N}._%+-])@[\p{L}\p{N}_-]+/gu,
+        )) {
+          issues.push({ start: start + match.index, label: match[0] });
+        }
+      start += part.value.length;
+    }
+  }
+  return issues;
+}
+
+export function publicGallery(images: EntityGalleryImage[]) {
+  return images
+    .filter(
+      (image) =>
+        image.recipients === undefined && image.expiresAt === undefined,
+    )
+    .map((image) => ({
+      id: image.id,
+      url: image.url,
+      caption: image.caption,
+      album: image.album,
+      favorite: image.favorite,
+      ...galleryMetadata(image),
+    }));
+}
+
+export function dialogueSpeaker(name: string, targets: WikiMentionTarget[]) {
+  const parts = parseMentionSegments(
+    name.startsWith("@") ? name : "@" + name,
+    targets,
+  );
+  if (parts.length === 1 && parts[0].kind === "mention") return parts[0].target;
 }

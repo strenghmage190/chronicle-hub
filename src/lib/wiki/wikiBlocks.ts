@@ -47,15 +47,17 @@ const QUOTE_PREFIX_RE = /^>\s?/;
 const CALLOUT_PREFIX_RE = /^!>\s?/;
 const IMAGE_LINE_RE = /^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/;
 const DIRECTIVE_START_RE =
-  /^:::(radar|dialogo|tabela|audio|spotify|spoiler|carta|documento|diario|abrir)(?:\s+(.*))?$/i;
+  /^:::(radar|dialogo|tabela|audio|spotify|spoiler|carta|documento|diario|abrir|nota|galeria|cronologia)(?:\s+(.*))?$/i;
 
 export type EditorialBlock =
   | { kind: "grid"; rows: string[][] }
   | {
-      kind: "carta" | "documento" | "diario" | "abrir";
+      kind:
+        "carta" | "documento" | "diario" | "abrir" | "galeria" | "cronologia";
       title: string;
       lines: string[];
     }
+  | { kind: "nota"; title: string; lines: string[] }
   | { kind: "heading"; level: 2 | 3; text: string }
   | { kind: "quote"; lines: string[] }
   | { kind: "callout"; lines: string[] }
@@ -100,6 +102,9 @@ export function parseEditorialBlocks(raw: string): EditorialBlock[] {
         dirKind === "carta" ||
         dirKind === "documento" ||
         dirKind === "diario" ||
+        dirKind === "nota" ||
+        dirKind === "galeria" ||
+        dirKind === "cronologia" ||
         dirKind === "abrir"
       ) {
         blocks.push({ kind: dirKind, title: header, lines: bodyLines });
@@ -274,7 +279,8 @@ export function parseDialogueBlock(
       rest = tsMatch[2].trim();
     }
 
-    const colonIdx = rest.indexOf(":");
+    const speakerToken = rest.match(/^@\{npc:[^{}\s]+\}/)?.[0];
+    const colonIdx = rest.indexOf(":", speakerToken?.length ?? 0);
     if (colonIdx <= 0) {
       parsed.push({
         speaker: "Narrador",
@@ -285,7 +291,9 @@ export function parseDialogueBlock(
     }
 
     const speaker =
-      rest.slice(0, colonIdx).trim().slice(0, 60) || "Desconhecido";
+      speakerToken ||
+      rest.slice(0, colonIdx).trim().slice(0, 60) ||
+      "Desconhecido";
     const text = rest.slice(colonIdx + 1).trim();
     if (!text) continue;
     parsed.push({ speaker, text, ...(timestamp ? { timestamp } : {}) });
@@ -443,13 +451,14 @@ export function extractVariantsFromText(raw: string): {
   baseText: string;
   variants: EntityTextVariant[];
 } {
-  if (!raw.includes(":::variante")) {
+  if (!/:::variante/i.test(raw)) {
     return { baseText: raw, variants: [] };
   }
 
   const lines = raw.replace(/\r\n/g, "\n").split("\n");
   const baseLines: string[] = [];
   const variants: EntityTextVariant[] = [];
+  let innerBlocks = 0;
   let currentVariant: { name: string; lines: string[] } | null = null;
 
   for (const line of lines) {
@@ -462,7 +471,8 @@ export function extractVariantsFromText(raw: string): {
       continue;
     }
     if (currentVariant) {
-      if (trimmed === ":::") {
+      if (DIRECTIVE_START_RE.test(trimmed)) innerBlocks++;
+      if (trimmed === ":::" && innerBlocks === 0) {
         variants.push({
           id: `var-${variants.length + 1}`,
           name: currentVariant.name,
@@ -470,6 +480,7 @@ export function extractVariantsFromText(raw: string): {
         });
         currentVariant = null;
       } else {
+        if (trimmed === ":::") innerBlocks--;
         currentVariant.lines.push(line);
       }
       continue;
@@ -692,4 +703,53 @@ export function runWikiTerminalCommand(
       `Comando desconhecido: "${cmd}". Digite "help" para ver as opções.`,
     ],
   };
+}
+
+// Keep the reading index and print copy out of closed passages and media URLs.
+export function narrativeLines(
+  blocks: EditorialBlock[],
+  privateCopy = false,
+): string[] {
+  let note = 0;
+  return blocks.flatMap((block) => {
+    switch (block.kind) {
+      case "heading":
+        return [block.text];
+      case "paragraph":
+      case "quote":
+      case "callout":
+        return block.lines;
+      case "list":
+        return block.items;
+      case "grid":
+        return block.rows.map((row) => row.join(" · "));
+      case "carta":
+      case "diario":
+        return [block.title, ...block.lines];
+      case "documento":
+        return [
+          block.title,
+          ...block.lines.map((line) =>
+            !privateCopy && /^\s*Censura:/i.test(line) ? "[censurado]" : line,
+          ),
+        ];
+      case "nota":
+        return [
+          `[${++note}] ${[block.title, ...block.lines].join(" ").trim()}`,
+        ];
+      case "dialogue":
+        return [
+          block.title,
+          ...block.lines.map((line) => line.speaker + ": " + line.text),
+        ];
+      case "abrir":
+        return privateCopy ? [block.title, ...block.lines] : [];
+      case "spoiler":
+        return privateCopy ? [block.title, block.content] : [];
+      case "table":
+        return [block.table.title, ...block.table.rows.map((row) => row.text)];
+      default:
+        return [];
+    }
+  });
 }

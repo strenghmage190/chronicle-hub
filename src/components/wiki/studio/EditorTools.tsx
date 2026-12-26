@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { mentionDraft, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import {
   paragraphChanges,
+  brokenMentions,
   readingStats,
   searchText,
 } from "@/lib/wiki/narrative";
@@ -30,6 +31,7 @@ export function EditorTools({
   const latest = useRef(value);
   const draft = mentionDraft(value, targets);
   const { words, minutes } = readingStats(draft.text);
+  const issues = brokenMentions(value, targets);
   const hits = searchText(draft, query);
   const current = hits.length ? index % hits.length : 0;
   const [history, setHistory] = useState(false);
@@ -88,6 +90,25 @@ export function EditorTools({
   const snapshots = versions.at(-1) === value ? versions : [...versions, value];
   return (
     <>
+      {issues.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 font-sans text-xs">
+          Menções sem destino · {issues.length}
+          {issues.slice(0, 8).map(({ label, start }) => (
+            <button
+              key={start}
+              type="button"
+              className="min-h-11 min-w-11 underline decoration-wavy underline-offset-4 [overflow-wrap:anywhere]"
+              onClick={() => {
+                const field = editor.current?.querySelector("textarea");
+                field?.focus();
+                field?.setSelectionRange(start, start + label.length);
+              }}
+            >
+              <mark>{label}</mark>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-2 font-sans text-xs text-[var(--text-secondary)]">
         <span className="mr-auto font-mono-num">
           {words} {words === 1 ? "palavra" : "palavras"} · {minutes} min

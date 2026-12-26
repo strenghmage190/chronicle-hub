@@ -1,4 +1,8 @@
-import {FieldAnnotations} from "./WikiAnnotations";
+import Link from "next/link";
+import { publicGallery } from "@/lib/wiki/narrative";
+import { wikiPageProps } from "./WikiAppearancePage";
+import { NarrativePrint } from "./blocks/NarrativePrint";
+import { FieldAnnotations } from "./WikiAnnotations";
 import { useContext, useRef, useMemo, useState } from "react";
 import { templatesFor } from "./worldTemplates";
 import { MentionText } from "../MentionText";
@@ -82,7 +86,7 @@ export function WorldNarrative({
           }))
         : []),
       ...(world?.sessions ?? [])
-        .filter((s) => s.isPublished)
+        .filter((s) => s.campaignId === article.campaignId && s.isPublished)
         .map((s) => ({
           type: "sessao" as const,
           label: `Sessão ${s.sessionNumber} · ${s.title}`,
@@ -90,7 +94,7 @@ export function WorldNarrative({
           href: `/c/${encodeURIComponent(s.campaignId)}/diary?selected=${encodeURIComponent(s.id)}`,
         })),
       ...(world?.events ?? [])
-        .filter((e) => e.isVisible)
+        .filter((e) => e.campaignId === article.campaignId && e.isVisible)
         .map((e) => ({
           type: "evento" as const,
           label: `Evento · ${e.title}`,
@@ -98,10 +102,11 @@ export function WorldNarrative({
           href: `/c/${encodeURIComponent(e.campaignId)}/timeline?selected=${encodeURIComponent(e.id)}`,
         })),
     ],
-    [world?.sessions, world?.events, targets, edit],
+    [world?.sessions, world?.events, targets, edit, article.campaignId],
   );
   const [expanded, setExpanded] = useState<string[]>([]);
   const [activeVariantId, setActiveVariantId] = useState<string>("main");
+  const [compareId, setCompareId] = useState("");
   const preset = templatesFor(system, kind).find((t) =>
     t.tags.some((tag) => article.tags?.includes(tag)),
   );
@@ -158,45 +163,83 @@ export function WorldNarrative({
     [article, primaryKey],
   );
 
+  const accounts = [
+    { id: "main", name: "Principal", content: primaryParsed.baseText },
+    ...primaryParsed.variants,
+  ];
+  const current = accounts.find((v) => v.id === activeVariantId) ?? accounts[0];
+  const compared = accounts.find(
+    (v) => v.id === compareId && v.id !== current.id,
+  );
+  const published =
+    kind === "npc"
+      ? article.visibilityState === "revealed"
+      : article.isVisible === true;
+  const images = publicGallery(article.gallery ?? []);
+  const linked =
+    kind === "npc"
+      ? "linkedNpcIds"
+      : kind === "location"
+        ? "linkedLocationIds"
+        : "linkedFactionIds";
+  const events = (world?.events ?? [])
+    .filter(
+      (event) =>
+        event.campaignId === article.campaignId &&
+        event.isVisible &&
+        event[linked]?.includes(article.id),
+    )
+    .sort((a, b) => a.orderIndex - b.orderIndex);
+  const timeline =
+    events.length || world?.moreEvents ? (
+      <>
+        <ol className="border-l-2 border-[var(--accent)] pl-4">
+          {events.map((event) => (
+            <li key={event.id}>
+              <Link
+                className="inline-flex min-h-11 items-center gap-2 hover:underline"
+                href={`/c/${encodeURIComponent(event.campaignId)}/timeline?selected=${encodeURIComponent(event.id)}`}
+              >
+                <span className="font-mono-num text-xs">
+                  {event.inGameDate}
+                </span>
+                {event.title}
+              </Link>
+            </li>
+          ))}
+        </ol>
+        {world?.moreEvents && (
+          <button
+            type="button"
+            className="min-h-11 underline"
+            onClick={world.loadMoreEvents}
+          >
+            Buscar mais eventos
+          </button>
+        )}
+      </>
+    ) : null;
+  const readingProps = {
+    targets,
+    references,
+    latestPublishedSession,
+    screenShareMode,
+    isStoryteller: gm,
+    onSpotlightImage: spotlight,
+    timeline,
+    gallery: images.length ? (
+      <EntityGallery
+        images={images}
+        editMode={false}
+        onSpotlightImage={spotlight}
+      />
+    ) : null,
+  };
   return (
     <div
       className="min-w-0 space-y-5"
       data-wiki-system={!edit ? system : undefined}
-      data-wiki-texture={
-        !edit && design.texture !== "theme" ? design.texture : undefined
-      }
-      style={
-        edit
-          ? undefined
-          : ({
-              "--wiki-intensity": (design.intensity ?? 100) + "%",
-              "--wiki-marker": design.color || undefined,
-              "--wiki-body":
-                design.font === "sans"
-                  ? "var(--font-inter)"
-                  : design.font === "mono"
-                    ? "var(--font-jetbrains)"
-                    : design.font === "display"
-                      ? "var(--font-display)"
-                      : undefined,
-              "--wiki-leading": design.leading
-                ? design.leading / 100
-                : undefined,
-              "--wiki-size": design.fontSize
-                ? design.fontSize + "px"
-                : undefined,
-              ...(design.palette && {
-                backgroundColor: design.palette.paper,
-                color: design.palette.ink,
-                padding: "1rem",
-                "--text-primary": design.palette.ink,
-                "--text-secondary": design.palette.ink,
-                "--text-muted": design.palette.ink,
-                "--bg-surface": design.palette.paper,
-                "--bg-raised": design.palette.paper,
-              }),
-            } as React.CSSProperties)
-      }
+      {...(!edit && wikiPageProps(design))}
     >
       {!edit && kind === "npc" && article.quote?.trim() && (
         <blockquote className="rounded-xl border-l-2 border-[var(--accent)] bg-[var(--bg-raised)]/40 px-4 py-3 text-sm italic text-[var(--text-secondary)]">
@@ -242,17 +285,31 @@ export function WorldNarrative({
           ))}
         </div>
       ) : null}
+      {!edit && showPrimary && accounts.length > 1 && (
+        <label className="flex flex-wrap items-center gap-2 font-sans text-xs">
+          Comparar relatos
+          <select
+            className="input-dark min-h-11 max-w-full px-2"
+            value={compared?.id ?? ""}
+            onChange={(event) => setCompareId(event.target.value)}
+          >
+            <option value="">Somente o relato selecionado</option>
+            {accounts
+              .filter((v) => v.id !== current.id)
+              .map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
       {sections[kind].map(([key, label, maxLength, placeholder]) => {
         if (!edit && !sectionVisible(design, key)) return null;
         const rawText = article[key] ?? "";
-        const text =
-          !edit && key === primaryKey && primaryParsed.variants.length > 0
-            ? activeVariantId === "main"
-              ? primaryParsed.baseText
-              : (primaryParsed.variants.find((v) => v.id === activeVariantId)
-                  ?.content ?? primaryParsed.baseText)
-            : rawText;
-        if (!text.trim() && !edit && hideEmpty) return null;
+        const text = !edit && key === primaryKey ? current.content : rawText;
+        const comparison = key === primaryKey && compared;
+        if (!text.trim() && !edit && hideEmpty && !comparison) return null;
         if (
           edit &&
           key !== primaryKey &&
@@ -271,7 +328,12 @@ export function WorldNarrative({
             </button>
           );
         return (
-          <section key={key}>
+          <section
+            key={key}
+            style={
+              edit ? undefined : { marginBlockEnd: decoration[key]?.spacing }
+            }
+          >
             <h3
               className="studio-heading"
               style={
@@ -306,16 +368,36 @@ export function WorldNarrative({
                 placeholder={placeholder}
               />
             ) : (
-              <MentionText
-                readingTools
-                references={references}
-                text={text}
-                targets={targets}
-                onSpotlightImage={spotlight}
-                latestPublishedSession={latestPublishedSession}
-                isStoryteller={gm}
-                screenShareMode={screenShareMode}
-              />
+              <div
+                className={comparison ? "grid gap-5 lg:grid-cols-2" : undefined}
+              >
+                {(comparison
+                  ? [current, comparison]
+                  : [{ id: current.id, name: current.name, content: text }]
+                ).map((account) => (
+                  <div key={account.id} className="min-w-0">
+                    {comparison && (
+                      <h4 className="font-display [overflow-wrap:anywhere]">
+                        {account.name}
+                      </h4>
+                    )}
+                    <MentionText
+                      readingTools
+                      {...readingProps}
+                      text={account.content}
+                    />
+                    {!preview && !screenShareMode && account.content.trim() && (
+                      <NarrativePrint
+                        label={article.name + " · " + label}
+                        text={account.content}
+                        targets={targets}
+                        gm={gm}
+                        published={published}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
             )}
           </section>
         );
@@ -331,6 +413,7 @@ export function WorldNarrative({
       {!preview && !separateGallery && (edit || !!article.gallery?.length) && (
         <div tabIndex={-1} ref={gallery}>
           <EntityGallery
+            npc={kind === "npc"}
             key={article.id}
             portraitUrl={
               kind === "npc"

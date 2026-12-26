@@ -366,6 +366,12 @@ export function RichWikiEditor({
           </div>
         )}
       </div>
+      {!disabled && /^\s*Censura:/im.test(value) && (
+        <p className="font-sans text-xs text-[var(--text-secondary)]">
+          Qualquer leitor pode revelar o trecho censurado. Guarde segredos no
+          cofre do Mestre.
+        </p>
+      )}
       {!disabled && (
         <EditorTools
           editor={editor}

@@ -54,12 +54,50 @@ export const SLASH_COMMANDS: SlashCommandItem[] = [
       description:
         id === "abrir"
           ? "O leitor abre o trecho público individualmente"
-          : "Título e corpo em destaque",
+          : id === "documento"
+            ? "A censura é visual e pública. Guarde segredos no cofre."
+            : "Título e corpo em destaque",
       category: "Bloco",
       icon: FileText,
-      snippet: () => ":::" + id + " Título\nEscreva o texto aqui.\n:::\n",
+      snippet: () =>
+        ":::" +
+        id +
+        " Título\nEscreva o texto aqui.\n" +
+        (id === "carta"
+          ? "Assinatura: Remetente\nSelo: Monograma\n"
+          : id === "documento"
+            ? "Censura: Trecho público revelável\n"
+            : "") +
+        ":::\n",
     }),
   ),
+  {
+    id: "nota",
+    command: "/nota",
+    label: "Nota de rodapé",
+    description: "Insere uma chamada numerada e a nota no fim da seção",
+    category: "Bloco",
+    icon: FileText,
+    snippet: () => ":::nota\nTexto da nota\n:::\n",
+  },
+  {
+    id: "album",
+    command: "/album",
+    label: "Galeria incorporada",
+    description: "Mostra a galeria pública do verbete no texto",
+    category: "Bloco",
+    icon: Images,
+    snippet: () => ":::galeria\n:::\n",
+  },
+  {
+    id: "cronologia",
+    command: "/cronologia",
+    label: "Cronologia incorporada",
+    description: "Eventos visíveis ligados ao verbete, em ordem de jogo",
+    category: "Bloco",
+    icon: Clock,
+    snippet: () => ":::cronologia\n:::\n",
+  },
   {
     id: "grade",
     command: "/grade",
@@ -82,7 +120,7 @@ export const SLASH_COMMANDS: SlashCommandItem[] = [
     id: "dialogo",
     command: "/dialogo",
     label: "Diálogo / Gravação",
-    description: "Falas com falante, link da Wiki e timestamp",
+    description: "Use @personagem antes dos dois-pontos para mostrar o retrato",
     category: "Widget",
     icon: MessageSquareQuote,
     snippet: () =>
