@@ -56,6 +56,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const [tab, setTab] = useSheetTab<Tab>(`ordem-dossie-${edition}`, "combat", allowed.map(({ id }) => id));
   const scope = useContext(SheetScope);
   const favoritesKey = edition === "arquivo" ? `ordem:pericias-favoritas:${scope}` : `ordem:pericias-favoritas:${scope}:${edition}`;
+  const [attributeFilter, changeFilter] = useState("");
   const [favorites, setFavorites] = useState<string[]>([]);
   useEffect(() => {
     try {
@@ -178,7 +179,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
 
   const surface = { host, skin, edition };
   const skillProps = {
-    ...surface, element, base, value, bag, onRoll,
+    ...surface, element, base, value, bag, onRoll, attributeFilter, changeFilter,
     update: (key: string, next: number) => {
       const attributes = normalizeOrdemData(character.systemData).attributes;
       const path = standard ? (Object.hasOwn(attributes, key) ? "attributes." : "skills.") : prefix + "values.";
@@ -254,7 +255,6 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             <OrdemCombat {...surface} bag={bag} savedAmmo={ammo} useSceneWeapon={false} convert={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
-            {standard && <button type="button" className="ordem-live-extra" onClick={openClassic}>Arsenal da ficha clássica</button>}
           </div>
           <div hidden={tab !== "grimoire"}>
             <OrdemGrimoire {...surface} stats={meters} update={update} value={value} startScene={finishScene}

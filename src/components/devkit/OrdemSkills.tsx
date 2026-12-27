@@ -5,7 +5,12 @@ import { OrdemCombat } from "./OrdemCombat";
 import { createPortal } from "react-dom";
 import { OrdemRollModal, Ritual, vertices } from "./OrdemRollModal";
 import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
-import { ChevronDown, Dices, Search, Star } from "lucide-react";
+import {
+  Anvil, Atom, BadgeCheck, BicepsFlexed, BookOpen, Brain, BriefcaseBusiness, Car, ChevronDown,
+  Compass, Crosshair, Dices, Drama, Eye, EyeOff, Feather, Flame, Footprints, Handshake,
+  HeartPulse, KeyRound, Laptop, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
+  Shield, Ship, Sparkles, Star, Swords, Target, Wrench, Zap, type LucideIcon,
+} from "lucide-react";
 import { ORDEM_ATTRIBUTES, ORDEM_SKILLS, ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
@@ -15,7 +20,29 @@ type Surface = {
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
 };
-export const vigiliaAttributes = [
+export const skillIcons: Record<string, LucideIcon> = {
+  Acrobacia: Feather, Adestramento: PawPrint, Animais: PawPrint, Aptidão: Wrench,
+  Artes: Palette, Atletismo: Footprints, Atualidades: Newspaper, Bruxaria: Sparkles,
+  Ciências: Atom, Crime: KeyRound, Diplomacia: Handshake, Disciplina: Shield,
+  Enganação: Drama, Fortitude: Shield, Furtividade: EyeOff, Iniciativa: Zap,
+  Inspecionar: Search, Intimidação: Flame, Intimidar: Flame, Intuição: Brain,
+  Investigação: Search, Luta: Swords, Medicina: HeartPulse, Metalurgia: Anvil,
+  Ocultismo: ScanEye, Percepção: Eye, Persuasão: Handshake, Pilotagem: Car,
+  "Pilotagem · Aérea": Plane, "Pilotagem · Aquática": Ship, "Pilotagem · Terrestre": Car,
+  Pontaria: Crosshair, Profissão: BriefcaseBusiness, Reflexos: Zap, Religião: BookOpen,
+  Sobrevivência: Compass, Tática: Target, Tecnologia: Laptop, Vigor: BicepsFlexed, Vontade: Brain,
+};
+
+type IndexOptions = {
+  part?: "attributes" | "skills";
+  favorites?: string[];
+  toggleFavorite?: (skill: string) => void;
+  onRoll?: Parameters<typeof OrdemRollModal>[0]["onRoll"];
+  attributeFilter?: string;
+  changeFilter?: (key: string) => void;
+};
+
+const vigiliaAttributes = [
   { key: "fis", label: "Físico", short: "FÍS" },
   { key: "men", label: "Mente", short: "MEN" },
   { key: "emo", label: "Emoção", short: "EMO" },
@@ -25,11 +52,11 @@ const vigiliaSkills = {
   men: ["Aptidão", "Bruxaria", "Inspecionar", "Medicina", "Metalurgia", "Percepção", "Sobrevivência"],
   emo: ["Animais", "Disciplina", "Enganação", "Intimidar", "Intuição", "Persuasão"],
 };
-export const betaList = Object.entries(vigiliaSkills)
+const betaList = Object.entries(vigiliaSkills)
   .flatMap(([attr, names]) => names.map(name => ({ name, attr })))
   .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 const baseList = ORDEM_SKILLS.map(name => ({ name: String(name), attr: ORDEM_SKILL_ATTRIBUTE[name] }));
-export const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
+const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
   ? ["Aérea", "Aquática", "Terrestre"].map(type => ({ ...skill, name: "Pilotagem · " + type }))
   : [skill]);
 
@@ -57,8 +84,11 @@ export function useSkillSample(edition: Edition, effects: Effect[]) {
   return { value, update, base };
 }
 
-export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse, part, onRoll, favorites, toggleFavorite }:
-  Surface & ReturnType<typeof useSkillSample> & { edition: Edition; element: string; bag: Bag; consumeCurse?: () => void; part?: "attributes" | "skills"; onRoll?: Parameters<typeof OrdemRollModal>[0]["onRoll"]; favorites?: string[]; toggleFavorite?: (skill: string) => void }) {
+export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
+  Surface & ReturnType<typeof useSkillSample> & IndexOptions & {
+    edition: Edition; element: string; bag: Bag; consumeCurse?: () => void;
+  }) {
+  const { part } = options;
   const [compact, setCompact] = useState(false);
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
   const style = { "--ritual": `url("${symbol}")` } as CSSProperties;
@@ -67,18 +97,15 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   return <>
     <section className="ol-sheet os-panel" aria-label={part === "skills" ? "Perícias" : part === "attributes" ? "Atributos" : "Atributos e perícias"}
       data-layout={compact ? "linha" : "ritual"} style={style}>
-      <SkillIndex part={part} favorites={favorites} toggleFavorite={toggleFavorite} onRoll={onRoll} base={base} {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
+      <SkillIndex {...options} base={base} {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
     {!part && <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} convert={converted} />}
   </>;
 }
 
-function SkillIndex({ edition, value, base, convert, setConvert, update, compact, toggle, host, skin, part, onRoll, favorites, toggleFavorite }: Surface & {
-  part?: "attributes" | "skills";
-  favorites?: string[];
-  toggleFavorite?: (skill: string) => void;
-  onRoll?: Parameters<typeof OrdemRollModal>[0]["onRoll"];
+function SkillIndex({ edition, value, base, convert, setConvert, update, compact, toggle, host, skin,
+  part, onRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   compact: boolean;
   toggle: () => void;
   edition: Edition;
@@ -93,7 +120,10 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   const legacy = edition === "legado";
   const attrs = beta ? vigiliaAttributes : ORDEM_ATTRIBUTES;
   const list = beta ? betaList : legacy ? legacyList : baseList;
-  const [filter, setFilter] = useState("");
+  const [localFilter, setLocalFilter] = useState("");
+  const filter = attributeFilter ?? localFilter;
+  const setFilter = changeFilter ?? setLocalFilter;
+  const [expanded, setExpanded] = useState("");
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const selected = attrs.find(a => a.key === filter);
@@ -142,20 +172,47 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
       </header>
       {legacy && <label className="os-convert"><input type="checkbox" checked={convert}
         onChange={e => setConvert(e.target.checked)} />Trocar cada d20 extra por +3</label>}
-      <ul className={part === "skills" ? "chronicle-scroll" : undefined}>
-        {visible.map(({ name, attr }) => <li key={name}>
-          {toggleFavorite && <button type="button" className="os-favorite" aria-label={`Favoritar ${name}`}
-            aria-pressed={favorites?.includes(name) ?? false} onClick={() => toggleFavorite(name)}>
-            <Star size={15} fill={favorites?.includes(name) ? "currentColor" : "none"} aria-hidden />
-          </button>}
-          <small>{attrs.find(a => a.key === attr)?.short}</small>
-          <button type="button" className="os-skill" aria-label={`Rolar ${name}`} aria-haspopup="dialog"
-            onClick={() => setTarget({ name, attr })}>
-            <Dices size={15} />{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
-            <span>{pool(edition, value(attr), value(name), convert ? value(attr) - 1 : 0).formula}</span>
-          </button>
-          {picker(name, name)}
-        </li>)}
+      {part && selected && <button type="button" className="os-clear" onClick={() => setFilter("")}>
+        {selected.label} · Limpar filtro
+      </button>}
+      <ul className={part ? "chronicle-scroll os-index" : undefined}>
+        {visible.map(({ name, attr }) => {
+          const short = attrs.find(a => a.key === attr)?.short;
+          const formula = pool(edition, value(attr), value(name), convert ? value(attr) - 1 : 0).formula;
+          const Icon = skillIcons[name] ?? BadgeCheck;
+          const favorite = favorites?.includes(name);
+          const open = expanded === name;
+          if (part) return <li key={name} data-open={open}>
+            <button type="button" className="os-entry" aria-expanded={open}
+              onClick={() => setExpanded(open ? "" : name)}>
+              {favorite ? <Star size={17} fill="currentColor" aria-label="Favorita" /> : <Icon size={17} aria-hidden />}
+              <span>{name}</span>
+              <small>{short}</small>
+              <b className="font-mono-num">{beta ? "d" : "+"}{value(name)}</b>
+            </button>
+            <button type="button" className="os-die" aria-label={`Rolar ${name}`} title={`${name} · ${formula}`}
+              aria-haspopup="dialog" onClick={() => setTarget({ name, attr })}>
+              <i aria-hidden style={{ maskImage: `url("/images/ordem/icons/dices/d${beta ? value(name) : 20}.svg")` }} />
+            </button>
+            {open && <div className="os-training">
+              <label>{beta ? "Dado" : "Treino"}{picker(name, name)}</label>
+              <span className="font-mono-num">{formula}</span>
+              <button type="button" aria-label={`Favoritar ${name}`} title="Favoritar" aria-pressed={favorite}
+                onClick={() => toggleFavorite?.(name)}>
+                <Star size={17} fill={favorite ? "currentColor" : "none"} aria-hidden />
+              </button>
+            </div>}
+          </li>;
+          return <li key={name}>
+            <small>{short}</small>
+            <button type="button" className="os-skill" aria-label={`Rolar ${name}`} aria-haspopup="dialog"
+              onClick={() => setTarget({ name, attr })}>
+              <Dices size={15} />{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
+              <span>{formula}</span>
+            </button>
+            {picker(name, name)}
+          </li>;
+        })}
       </ul>
       {!visible.length && <p role="status">Nenhuma perícia encontrada.</p>}
       {!part && !selected && !q && <button className="os-more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
