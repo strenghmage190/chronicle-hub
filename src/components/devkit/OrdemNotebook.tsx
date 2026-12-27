@@ -1,0 +1,108 @@
+"use client";
+
+import { useState } from "react";
+import { Paperclip, Plus, Trash2, Bookmark, BookOpenText } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
+import { safeUuid } from "@/lib/utils";
+import type { Edition } from "./ordemIdentity";
+import { journalPreview, sections, type Journal, type Page, type Section } from "./ordemJournal";
+import "./ordem-notebook.css";
+
+const covers = { arquivo: "Arquivo pessoal", vigilia: "Diário de vigília", legado: "Memórias do legado" };
+const prompts = {
+  História: "Onde você estava quando tudo começou?",
+  Aparência: "O que alguém reconheceria à distância?",
+  Personalidade: "O que você faz quando sente medo?",
+  Vínculos: "O que une vocês? Ficou alguma promessa?",
+  Anotações: "Registre uma pista, uma dúvida ou algo que não quer esquecer.",
+};
+
+export function NotebookStrip({ journal, open }: { journal: Journal; open: () => void }) {
+  const preview = journalPreview(journal);
+  return <button className="oj-strip" aria-haspopup="dialog" onClick={open}>
+    <Paperclip size={17} aria-hidden /><b>Anotações</b>
+    <span>{preview || "Abrir caderno"}</span>
+  </button>;
+}
+
+export function Notebook({ journal, edition, save, close }: {
+  journal: Journal; edition: Edition; save: (journal: Journal) => void; close: () => void;
+}) {
+  const [draft, setDraft] = useState(journal);
+  const [section, setSection] = useState<Section>(() =>
+    journal.pages.find(p => p.id === journal.pin)?.kind ?? "História");
+  const [selection, setSelection] = useState<Partial<Record<Section, string | null>>>({ [section]: journal.pin });
+  function select(id: string | null) {
+    setSelection({ ...selection, [section]: id });
+  }
+  const [discard, setDiscard] = useState(false);
+  const pages = draft.pages.filter(p => p.kind === section);
+  const page = pages.find(p => p.id === selection[section]) ?? pages[0];
+  const multiple = section === "Vínculos" || section === "Anotações";
+  const bond = section === "Vínculos";
+  const pinned = !!page && draft.pin === page.id;
+  const label = bond ? "vínculo" : "anotação";
+  function edit(patch: Partial<Pick<Page, "text" | "title">>) {
+    setDraft({ ...draft, pages: draft.pages.map(p => p === page ? { ...p, ...patch } : p) });
+  }
+  function add() {
+    const id = safeUuid();
+    setDraft({ ...draft, pages: [...draft.pages, { id, kind: section, title: "", text: "" }] });
+    select(id);
+  }
+  function remove() {
+    setDraft({ pages: draft.pages.filter(p => p !== page), pin: pinned ? null : draft.pin });
+    select(null);
+  }
+  function cancel() {
+    if (discard) setDiscard(false);
+    else if (draft !== journal) setDiscard(true);
+    else close();
+  }
+  const subject = page && multiple && <input name="subject" aria-label={bond ? "Pessoa e relação" : "Título"}
+    placeholder={bond ? "Pessoa e relação" : "Título"} value={page.title} maxLength={96}
+    onChange={e => edit({ title: e.target.value })} />;
+  return <Modal open onClose={cancel} eyebrow={covers[edition]} maxWidthClass="max-w-lg"
+    title={discard ? "Descartar alterações?" : section} frameClassName="ol-sheet oj-modal"
+    footer={<div className="ol-actions">
+      <button onClick={cancel}>{discard ? "Voltar" : "Cancelar"}</button>
+      {discard ? <button className="ol-danger" onClick={close}>Descartar</button>
+        : <button className="ol-primary" onClick={() => {
+          const kept = draft.pages.filter(p => !["Anotações", "Vínculos"].includes(p.kind) || p.text.trim() || p.title.trim());
+          save({ pages: kept, pin: kept.some(p => p.id === draft.pin) ? draft.pin : null });
+          close();
+        }}>Salvar</button>}
+    </div>}>
+    {discard ? <p>As mudanças em todas as páginas abertas serão perdidas.</p> : <>
+      <div className="oj-index" role="group" aria-label="Páginas pessoais">
+        {sections.map(kind => <button key={kind} aria-pressed={kind === section}
+          onClick={() => setSection(kind)}>{kind}</button>)}
+      </div>
+      {multiple && <div className="oj-tools">
+        {pages.length === 1 && subject}
+        {pages.length > 1 && <select aria-label={bond ? "Escolher vínculo" : "Escolher anotação"}
+          value={page.id} onChange={e => select(e.target.value)}>
+          {pages.map((p, i) => <option key={p.id} value={p.id}>
+            {i + 1} · {p.title.trim() || p.text.trim().slice(0, 40) || "Sem título"}
+          </option>)}
+        </select>}
+        <button onClick={add} aria-label={"Adicionar " + label} title={"Adicionar " + label}>
+          <Plus size={18} />{!page && "Adicionar " + label}</button>
+        {page && <button onClick={remove} aria-label={"Excluir " + label} title={"Excluir " + label}>
+          <Trash2 size={16} /></button>}
+      </div>}
+      {page ? <div key={page.id} className="oj-leaf">
+        {pages.length > 1 && subject}
+        <textarea rows={6} aria-label={"Texto · " + section} placeholder={prompts[section]}
+          value={page.text} onChange={e => edit({ text: e.target.value })} />
+        <div className="oj-margin">
+          <button aria-pressed={pinned} onClick={() => setDraft({ ...draft, pin: pinned ? null : page.id })}>
+            <Bookmark size={17} fill={pinned ? "currentColor" : "none"} />
+            {pinned ? "Fixado no monitor" : "Fixar no monitor"}
+          </button>
+          <span aria-hidden>F. {String(draft.pages.indexOf(page) + 1).padStart(2, "0")}</span>
+        </div>
+      </div> : <div className="oj-empty"><BookOpenText size={32} />{prompts[section]}</div>}
+    </>}
+  </Modal>;
+}

@@ -2,6 +2,8 @@
 
 import { createPortal } from "react-dom";
 import { Credential, CredentialModal } from "./OrdemCredential";
+import { Notebook, NotebookStrip } from "./OrdemNotebook";
+import { sampleJournal } from "./ordemJournal";
 import { sampleIdentity } from "./ordemIdentity";
 import { useState, useId, type CSSProperties } from "react";
 import { Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
@@ -26,6 +28,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
   const beta = edition === "vigilia";
   const low = critical || empty;
   return {
+    journal: sampleJournal(edition, empty, long),
     identity: sampleIdentity(edition, empty, long),
     pvMax: beta ? 22 : tracks.pv.max,
     pv: low ? 0 : beta ? 18 : 26,
@@ -134,7 +137,7 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
   restore: () => void;
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
-  const [dialog, setDialog] = useState<"identity" | "progress" | null>(null);
+  const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | null>(null);
   const editorId = useId();
   const beta = edition === "vigilia";
   const { pvMax } = values;
@@ -178,13 +181,16 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
       <header className="om-head">
         <Credential identity={values.identity} open={() => setDialog("identity")} />
         {dialog && host && createPortal(<div {...skin}>
-          <CredentialModal edition={edition} values={values} progress={dialog === "progress"}
-            close={() => setDialog(null)} update={update} />
+          {dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
+            save={journal => update({ journal })} close={() => setDialog(null)} />
+            : <CredentialModal edition={edition} values={values} progress={dialog === "progress"}
+            close={() => setDialog(null)} update={update} />}
         </div>, host)}
         <button type="button" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">
           <RotateCcw size={17} /><span>Restaurar</span>
         </button>
       </header>
+      <NotebookStrip journal={values.journal} open={() => setDialog("notes")} />
       <div className="om-main">{vital.map(meter)}</div>
       <div className="om-index" data-beta={beta}>
         {secondary.map(({ id, name, display }) => (
