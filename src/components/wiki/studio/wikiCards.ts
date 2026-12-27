@@ -14,7 +14,7 @@ export function cardDetails(entry: WikiMentionTarget, row: Article | undefined, 
 
 export function countSecrets(cards: {links:string[]; deleted?:boolean}[], vault: string[]) {
   const counts = new Map<string, number>();
-  for (const key of vault) counts.set(key, 1);
+  for (const key of vault) counts.set(key, (counts.get(key) ?? 0) + 1);
   for (const card of cards) {
     if (!card.deleted) for (const key of new Set(card.links)) counts.set(key, (counts.get(key) ?? 0) + 1);
   }

@@ -1,3 +1,4 @@
+import { saveSecretBlocks } from "./wikiSecrets";
 import { wikiSecretKeys, loadDesk, writeCards, accessRecords } from "./wikiWorkspace";
 import {
   scheduleDelivery,
@@ -99,19 +100,20 @@ it.skipIf(!host)(
         })
       ).ok,
     ).toBe(true);
-    const apps = ["gm", "player", "other", "co"].map((uid) =>
+    const users = ["gm", "player", "other", "co", "outsider", "anonymous"];
+    const apps = users.map((uid) =>
       initializeApp({ projectId }, uid + campaign),
     );
     const clients = apps.map((app, i) => {
       const client = getFirestore(app),
         [address, port] = host!.split(":");
       connectFirestoreEmulator(client, address, Number(port), {
-        mockUserToken: { sub: ["gm", "player", "other", "co"][i] },
+        ...(users[i] === "anonymous" ? {} : { mockUserToken: { sub: users[i] } }),
       });
       return client;
     });
     try {
-      const [gm, player, , co] = clients;
+      const [gm, player, other, co, outsider, anonymous] = clients;
       expect(
         (
           await fetch(url + "/members/co", {
@@ -320,18 +322,48 @@ it.skipIf(!host)(
         hideEmpty: false,
         fields: [{ label: "Voz", value: "grave" }],
       });
+      const hidden = {id:"first",title:"Pista",text:"Cofre",recipients:[]};
+      const single = {id:"second",title:"Local",text:"Porto",recipients:["player"]};
+      const all = {id:"third",title:"Encontro",text:"Hoje",recipients:"all" as const};
+      const blocks = [hidden, single, all];
+      const grant = (client:Firestore, category="discoveries", uid="table") =>
+        read(client, "wikiAccess/npc/records/"+id+"/"+category, uid);
+      const denied = { code: "permission-denied" };
+      await saveSecretBlocks(campaign,"npc",id,[],blocks);
+      expect((await read(gm,"secrets","npc_"+id))?.content).toBe("teste");
+      expect(await wikiSecretKeys(campaign)).toHaveLength(4);
+      expect((await read(co,"wikiSecrets","npc_"+id))?.items).toEqual(blocks);
+      expect((await grant(player,"secrets","player"))?.items).toEqual([{id:"second",title:"Local",text:"Porto"}]);
+      expect((await grant(other))?.items).toEqual([{id:"third",title:"Encontro",text:"Hoje"}]);
+      expect(await grant(other,"secrets","other")).toBeUndefined();
+      for (const client of [outsider,anonymous]) {
+        await expect(grant(client)).rejects.toMatchObject(denied);
+        await expect(read(client,"wikiSecrets","npc_"+id)).rejects.toMatchObject(denied);
+      }
+      await expect(saveSecretBlocks(campaign,"npc",id,blocks,[{...single,recipients:["outsider"]}])).rejects.toThrow("jogadores");
+      await expect(grant(other,"secrets","player")).rejects.toMatchObject(denied);
+      await expect(read(player,"wikiSecrets","npc_"+id)).rejects.toMatchObject(denied);
+      await expect(setDoc(ref(player,"wikiAccess/npc/records/"+id+"/discoveries","table"),{items:[]})).rejects.toMatchObject(denied);
+      await expect(getDocFromServer(doc(player,"campaigns",safeUuid(),"wikiAccess","npc","records",id,"discoveries","table"))).rejects.toMatchObject(denied);
+      await expect(saveSecretBlocks(campaign,"npc",id,[],[])).rejects.toThrow("outra janela");
       await updateNpc(
         campaign,
         id,
         { visibilityState: "partial" },
         { wikiStyle: style },
       );
-      const denied = { code: "permission-denied" };
+      await expect(grant(player)).rejects.toMatchObject(denied);
+      await expect(grant(player,"secrets","player")).rejects.toMatchObject(denied);
+      await saveSecretBlocks(campaign,"npc",id,blocks,[hidden]);
+      await expect(saveSecretBlocks(campaign,"npc",id,[hidden],[all])).rejects.toThrow("Revele");
       expect((await read(player, "npcs", id))?.wikiStyle).toBeUndefined();
       await expect(read(player, "npcDetails", id)).rejects.toMatchObject(
         denied,
       );
       await updateNpc(campaign, id, { visibilityState: "revealed" });
+      expect(await grant(player)).toBeUndefined();
+      expect(await grant(player,"secrets","player")).toBeUndefined();
+      await saveSecretBlocks(campaign,"npc",id,[hidden],[]);
       expect((await read(player, "npcDetails", id))?.wikiStyle).toEqual(style);
       const image = {
         id: "photo",
@@ -662,7 +694,16 @@ it.skipIf(!host)(
         ["factions", f],
       ]) {
         await expect(read(player, col, key)).rejects.toMatchObject(denied);
+        const kind = col === "locations" ? "location" : "faction";
+        const published = () => read(player,"wikiAccess/"+kind+"/records/"+key+"/discoveries","table");
+        await expect(saveSecretBlocks(campaign,kind,key,[],[all])).rejects.toThrow("Revele");
         await updateDoc(ref(gm, col, key), { isVisible: true });
+        db = co;
+        await saveSecretBlocks(campaign,kind,key,[],[all]);
+        expect((await published())?.items).toHaveLength(1);
+        db = gm;
+        await saveSecretBlocks(campaign,kind,key,[all],[]);
+        expect(await published()).toBeUndefined();
         expect((await read(player, col, key))?.wikiStyle).toEqual(style);
         await expect(
           updateDoc(ref(player, col, key), { wikiStyle: style }),

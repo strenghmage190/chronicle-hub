@@ -41,7 +41,7 @@ export function projectWikiAccess<T extends Grant>(
   campaign: string,
   kind: Kind,
   id: string,
-  type: "images" | "fields",
+  type: "images" | "fields" | "secrets" | "discoveries",
   before: T[],
   next: T[],
 ) {
@@ -76,7 +76,7 @@ export function projectWikiAccess<T extends Grant>(
       createdAt: serverTimestamp(),
       summary:
         "Permissões · " +
-        (type === "images" ? "Imagens" : "Campos") +
+        ({images:"Imagens",fields:"Campos",secrets:"Segredos individuais",discoveries:"Segredos da mesa"})[type] +
         " · " +
         JSON.stringify(permissions(before)) +
         " → " +

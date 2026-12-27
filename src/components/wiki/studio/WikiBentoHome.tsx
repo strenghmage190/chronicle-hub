@@ -219,7 +219,7 @@ export function WikiBentoHome({
                   {!!entry.tags.length && <p className="wiki-tags">{entry.tags.join(" · ")}</p>}
                   {master && <div className="wiki-counts">
                     <span title="Referências nos registros carregados"><Link2 size={14}/> {references?.get(key) ?? 0} <span className="sr-only">referências</span></span>
-                    <span title="Segredos da Mesa e nota do Cofre"><LockKeyhole size={13}/> {secrets ? secrets.get(key) ?? 0 : "—"} <span className="sr-only">segredos</span></span>
+                    <span title="Blocos, segredos da Mesa e nota do Cofre"><LockKeyhole size={13}/> {secrets ? secrets.get(key) ?? 0 : "—"} <span className="sr-only">segredos</span></span>
                   </div>}
                 </div>}
                 {session && <div className="wiki-quick">

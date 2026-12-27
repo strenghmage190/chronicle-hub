@@ -2607,9 +2607,12 @@ service cloud.firestore {
             (kind == 'location' && get(/databases/$(database)/documents/campaigns/$(campaignId)/locations/$(id)).data.isVisible) ||
             (kind == 'faction' && get(/databases/$(database)/documents/campaigns/$(campaignId)/factions/$(id)).data.isVisible);
         }
-        allow get: if isCampaignMember(campaignId) && request.auth.uid == uid && visibleRecord();
+        allow get: if isCampaignMember(campaignId) && visibleRecord() &&
+          ((category == 'discoveries' && uid == 'table') ||
+           (category in ['fields','images','secrets'] && request.auth.uid == uid));
         allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
-          category in ['fields','images'] && request.resource.data.keys().hasOnly(['items','deadlines']) && request.resource.data.get('deadlines',[]) is list && request.resource.data.get('deadlines',[]).size() <= 30 &&
+          (category in ['fields','images','secrets'] || (category == 'discoveries' && uid == 'table')) &&
+          request.resource.data.keys().hasOnly(['items','deadlines']) && request.resource.data.get('deadlines',[]) is list && request.resource.data.get('deadlines',[]).size() <= 30 &&
           request.resource.data.items is list && request.resource.data.items.size() <= 30;
         allow delete: if canWriteCampaign() && isStoryteller(campaignId);
         match /temporary/{expiry} {
@@ -2620,6 +2623,12 @@ service cloud.firestore {
             request.resource.data.until is timestamp && request.resource.data.items is list && request.resource.data.items.size() <= 30;
           allow delete: if canWriteCampaign() && isStoryteller(campaignId);
         }
+      }
+      match /wikiSecrets/{key} {
+        allow get, list: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.keys().hasOnly(['items']) &&
+          request.resource.data.items is list && request.resource.data.items.size() <= 30;
       }
       match /wikiFields/{key} {
         allow get, list: if isStoryteller(campaignId);

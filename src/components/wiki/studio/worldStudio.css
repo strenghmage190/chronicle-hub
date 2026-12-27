@@ -699,3 +699,19 @@
 @container (max-width: 21rem) {
   .wiki-modes svg { display: none; }
 }
+
+.wiki-secret-blocks input[type=checkbox] { accent-color: var(--accent); }
+.wiki-secret-blocks button, .wiki-secret-blocks :is(input:not([type=checkbox]),select) { min-height: 44px; }
+.wiki-secret-block {
+  display: grid;
+  gap: .5rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent-muted);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+.wiki-secret-block[data-private=true] {
+  background: color-mix(in srgb, var(--bg-surface) 90%, var(--accent));
+}

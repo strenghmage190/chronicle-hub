@@ -16,3 +16,7 @@ it("separa tipos, ignora segredos excluídos e soma o cofre", () => {
   const counts = countSecrets([{links:["npc:1","location:1"]},{links:["npc:1"],deleted:true}],["npc:1"]);
   expect([...counts]).toEqual([["npc:1",2],["location:1",1]]);
 });
+
+it("soma a nota antiga e cada bloco do mesmo verbete", () => {
+  expect(countSecrets([], ["npc:1","npc:1","npc:1"]).get("npc:1")).toBe(3);
+});

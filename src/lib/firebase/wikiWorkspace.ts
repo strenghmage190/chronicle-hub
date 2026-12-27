@@ -37,11 +37,14 @@ export async function loadDesk<T extends Entry = Entry>(
 // Only requested by the GM density. Never retain the vault text in the catalog.
 export async function wikiSecretKeys(campaign: string) {
   const secrets = collection(root(campaign), "secrets");
-  const snapshot = await getDocsFromServer(query(secrets, where("entityType", "in", ["npc","location","faction"])));
+  const [snapshot, blocks] = await Promise.all([
+    getDocsFromServer(query(secrets, where("entityType", "in", ["npc","location","faction"]))),
+    getDocsFromServer(collection(root(campaign), "wikiSecrets")),
+  ]);
   return snapshot.docs.flatMap(doc => {
     const { entityType, entityId, content } = doc.data();
     return typeof content === "string" && content.trim() ? [entityType + ":" + entityId] : [];
-  });
+  }).concat(blocks.docs.flatMap(d => d.data().items.map(() => d.id.replace("_", ":"))));
 }
 
 // Each update touches only the cards the GM changed. Move a legacy entry on its first edit.

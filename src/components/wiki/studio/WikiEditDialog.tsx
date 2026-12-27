@@ -1606,8 +1606,8 @@ export function WikiEditDialog({
             {secret && visited.has("secret") && (
               <div data-pane="secret" hidden={tab !== "secret"}>
                 <p className="mb-3 text-sm">
-                  Somente o Mestre. As notas são salvas separadamente do
-                  registro.
+                  Cada bloco tem acesso próprio. A nota do Cofre permanece privada.
+                  Salve essas alterações separadamente do verbete.
                 </p>
                 <details open>
                   <summary>Segredos do Mestre</summary>

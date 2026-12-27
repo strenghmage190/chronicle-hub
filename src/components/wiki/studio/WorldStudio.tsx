@@ -50,6 +50,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { publishDueWiki, saveWikiArticle, setWikiArchived, recordReveal, subscribePrivateImages } from "@/lib/firebase/wikiStudio";
+import { WikiSecretBlocks } from "./WikiSecretBlocks";
 import { WikiRestrictedFields } from "./WikiRestrictedFields";
 import type {Tab} from "./wikiEditTools";
 import { draftConflicts,resolveWikiConflict,patchDiff } from "./wikiRevision";
@@ -265,6 +266,10 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         onSpotlight={edit ? undefined : spotlight && (()=>void spotlight(a[avatarKey] ?? a.coverUrl ?? null,a[subtitleKey] ?? "",a.publicBio || a.philosophy || a.description))}/>;
   const story=(open?:()=>void,restrict?:(img:EntityGalleryImage)=>void)=>a && <WorldNarrative separateGallery={!edit} onRestrict={restrict} onOpenSecret={open} sectionOrder={style.order} hideEmpty={style.hideEmpty} createNpc={gm && !screenShareMode ? name=>quickCreate("npc",name) : undefined} key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={screenShareMode ? world.targets.filter(t=>t.published) : world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>;
   const combat=a && kind==="npc" && gm && !screenShareMode && <NpcEnemyStatblockPanel key={a.id} campaign={campaign.id} npc={a.id} name={a.name} system={system} legacy={!!(a.quickStats || a.systemProfile?.["VD ou NEX"])}/>;
+  const blocks=a && !screenShareMode && (gm || fog==="revealed") && (
+    <WikiSecretBlocks campaign={campaign.id} kind={kind} id={a.id} uid={member.uid} gm={gm}
+      archived={campaign.archived} revealed={fog==="revealed"}/>
+  );
   const secret=a && gm && !screenShareMode && <SecretNotesPanel campaignId={campaign.id} entityType={kind} entityId={a.id} entityTitle={a.name} onDirtyChange={setSecretDirty}/>;
   const duplicate=()=>{if(a&&!busy&&(!dirty||window.confirm("Duplicar com as alterações atuais? Ao criar a cópia, as alterações no original serão descartadas.")))setCreation({source:a,returnTo:document.activeElement instanceof HTMLElement?document.activeElement:undefined})};
   const detail = status !== "ready" ?
@@ -315,9 +320,10 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
             {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
           </>,
         }}>
+          {blocks}
           {!screenShareMode && <WikiRestrictedFields campaign={campaign.id} kind={kind} article={a} uid={member.uid} readerUid={gm?undefined:member.uid}/>}
           {!gm && <SharedImages campaign={campaign.id} kind={kind} id={a.id} uid={member.uid}/>}
-          {gm && (
+          {gm && !screenShareMode && (
               <section className="wiki-secrets-vault space-y-4" aria-label="Segredos do Mestre">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2.5">
                   <span className="font-mono-num inline-flex items-center gap-1.5 rounded bg-amber-950/70 px-2 py-0.5 text-[11px] font-bold tracking-wider text-amber-200 uppercase">
@@ -399,7 +405,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         collaboration={<WikiPresence kind={kind} id={a.id}/>}
         conflict={live && conflicts.length>0 ? <Conflicts base={source} live={live} patch={editor.patch} choose={(key,keep)=>setEditor({id:a.id,...resolveWikiConflict(source,editor.patch,live,key,keep)})}/> : null}
         npcPanel={kind==="npc"?<WikiNpcBook a={a} world={world} change={change} onDirty={setNpcDirty}/>:null} a={a} kind={kind} world={world} source={source} patch={editor.patch} change={change} replace={patch=>setEditor({...editor,base:source,patch})} save={save} duplicate={duplicate}
-        secretDirty={secretDirty} onDelete={remove} close={()=>{if(!creation&&!forge)setEditor(null)}} busy={busy} header={header} links={infobox} story={story} combat={combat} secret={secret} statusLabels={statusLabels}/>
+        secretDirty={secretDirty} onDelete={remove} close={()=>{if(!creation&&!forge)setEditor(null)}} busy={busy} header={header} links={infobox} story={story} combat={combat} secret={secret && <>{blocks}{secret}</>} statusLabels={statusLabels}/>
     </div>}
     {gm && tools && !screenShareMode && <WikiTools open world={world} kind={kind} selectedId={selected} onClose={()=>setTools(false)} onSelect={id=>{setTools(false);select(id)}}/>}
     {gm && generating && <NpcDraftDialog close={()=>setGenerating(false)} saved={id=>{setGenerating(false);navigate(id)}}/>}
