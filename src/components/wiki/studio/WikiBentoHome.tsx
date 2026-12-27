@@ -1,15 +1,22 @@
 "use client";
 
-import { ArrowUpRight, ChevronLeft, ChevronRight, Map as MapIcon, Pencil, Plus, Search } from "lucide-react";
+import { ArrowUpRight, BookOpen, Circle, Clock3, Eye, EyeOff, Link2, LockKeyhole, Pin, Tv, Users, ChevronLeft, ChevronRight, Map as MapIcon, Pencil, Plus, Search } from "lucide-react";
 import { FullscreenButton } from "@/components/shared/StudioFullscreen";
 import { defaultWikiLayout, defaultShortcuts, wikiDestinations, type wikiSections, type WikiLayout, type WikiCard } from "@/lib/wiki/homeLayout";
 import dynamic from "next/dynamic";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { WikiHomeEditor } from "./WikiHomeEditor";
 import Link from "next/link";
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { mentionSearch, type WikiMentionTarget } from "@/lib/wiki/mentions";
-import { names, routes, type Kind, type useWorldData } from "./worldData";
+import { names, routes, referenceSources, type Kind, type useWorldData } from "./worldData";
+import { useWikiPins } from "./WikiPins";
+import { cardDetails, countReferences, countSecrets } from "./wikiCards";
+import { loadDesk, wikiSecretKeys } from "@/lib/firebase/wikiWorkspace";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import type { Card } from "./WikiDesk";
+import { WikiSessionClocks } from "./WikiSessionClocks";
+import { fogLabels } from "./WorldIndex";
 import type { WorldTemplate } from "./worldTemplates";
 
 const WikiLayoutEditor = dynamic(() => import("./WikiLayoutEditor"));
@@ -22,7 +29,8 @@ interface WikiBentoHomeProps {
   world: ReturnType<typeof useWorldData>;
   shared: boolean;
   canCustomize: boolean;
-  index: ReactNode;
+  index: (prepare: boolean) => ReactNode;
+  onProject: (entry: WikiMentionTarget) => void;
   category: Kind | null;
   actions: ReactNode;
   shortcuts: WorldTemplate[];
@@ -59,12 +67,37 @@ export function CustomCard({ card, base }: { card: WikiCard; base: string }) {
 }
 
 export function WikiBentoHome({
-  base, title, banner, factionLabel, world, shared, canCustomize, index, category, actions, shortcuts, onCreateFromTemplate,
+  base, title, banner, factionLabel, world, shared, canCustomize, index, onProject, category, actions, shortcuts, onCreateFromTemplate,
 }: WikiBentoHomeProps) {
-  const { campaign } = useCampaign();
+  const { campaign, isStoryteller } = useCampaign();
+  const gm = isStoryteller && canCustomize && !shared;
+  const [mode, setMode] = useState("read");
+  const [density, setDensity] = useState("detail");
+  const [npcOnly, filterNpcs] = useState(false);
+  const [clocks, showClocks] = useState(false);
+  const prepare = gm && mode === "prepare";
+  const session = gm && mode === "session";
+  const master = gm && density === "master";
+  const pins = useWikiPins(session);
+  const [secrets, setSecrets] = useState<Map<string, number>>();
+  const [failure, setFailure] = useState("");
+  const [attempt, retry] = useState(0);
+  const { setReferencesActive } = world;
+  useEffect(() => {
+    if (!master) return;
+    let active = true;
+    setReferencesActive(true);
+    setSecrets(undefined);
+    setFailure("");
+    Promise.all([loadDesk<Card>(campaign.id, undefined, "secret"), wikiSecretKeys(campaign.id)])
+      .then(([cards, vault]) => { if (active) setSecrets(countSecrets(cards, vault)); })
+      .catch(e => { if (active) setFailure(formatFirebaseError(e)); });
+    return () => { active = false; setReferencesActive(false); };
+  }, [master, campaign.id, setReferencesActive, attempt]);
+  const references = useMemo(() => master ? countReferences(referenceSources(world), world.targets) : null, [world, master]);
   const [editor, setEditor] = useState<"banner" | "featured" | "layout" | null>(null);
   const [draft, preview] = useState<WikiLayout | null>(null);
-  const editing = canCustomize && !category && editor === "layout" && !!draft;
+  const editing = prepare && !category && editor === "layout" && !!draft;
   const layout = category ? defaultWikiLayout : editing ? draft : world.layout || defaultWikiLayout;
   const bannerHidden = layout.hidden?.includes("banner");
   const links = layout.shortcuts ?? defaultShortcuts;
@@ -78,21 +111,18 @@ export function WikiBentoHome({
     { kind: "location", label: "Locais" },
   ] as const;
   const entries = useMemo(() => {
-    const media = {
-      npc: new Map(world.npcs.map(n => [n.id, { cover: n.details?.coverUrl, rank: n.wikiRank }])),
-      faction: new Map(world.factions.map(f => [f.id, { cover: f.coverUrl, rank: f.wikiRank }])),
-      location: new Map(world.locations.map(l => [l.id, { cover: l.coverUrl, rank: l.wikiRank }])),
-    };
-    return world.targets.filter(entry => !shared || entry.published).map(entry => {
-      const info = media[entry.type].get(entry.id);
-      return { ...entry, image: info?.cover || entry.image, rank: info?.rank ?? 0 };
-    });
-  }, [world.targets, world.npcs, world.factions, world.locations, shared]);
+    const rows = new Map(Object.entries(world.articles).flatMap(([kind, articles]) =>
+      articles.map(row => [kind + ":" + row.id, row] as const)));
+    return world.targets.filter(entry => !shared || entry.published).map(entry => ({
+      ...entry, ...cardDetails(entry, rows.get(entry.type + ":" + entry.id), gm),
+    }));
+  }, [world.targets, world.articles, gm, shared]);
   const chosen = entries.filter(entry => entry.rank > 0).sort((a, b) => a.rank - b.rank);
-  const targets = category ? entries.filter(entry => entry.type === category) : entries;
+  const filter = session && npcOnly ? "npc" : category;
+  const targets = filter ? entries.filter(entry => entry.type === filter) : entries;
   const matches = !layout.hidden?.includes("search") && query.trim() ? mentionSearch(targets, query.trim()) : targets;
   const lists = groups.map(({ kind }) => matches.filter(item => item.type === kind));
-  const cards: WikiMentionTarget[] = [];
+  const cards: typeof entries = [];
   // Intercale as categorias para que muitos NPCs não escondam os locais.
   const rows = Math.max(...lists.map(list => list.length));
   for (let row = 0; row < rows && cards.length < limit; row++) {
@@ -111,12 +141,12 @@ export function WikiBentoHome({
 
   const toolbar = !editing && (
     <div className={bannerHidden ? "flex flex-wrap justify-end gap-2" : "wiki-banner-actions"}>
-      {canCustomize && !bannerHidden && (
+      {prepare && !bannerHidden && (
         <button type="button" className="wiki-change-banner world-shortcut" onClick={() => setEditor("banner")}>
           <Pencil size={15} aria-hidden /> Alterar banner
         </button>
       )}
-      {canCustomize && !category && (
+      {prepare && !category && (
         <button type="button" className="world-shortcut" disabled={!world.layout} onClick={() => { preview(layout); setEditor("layout"); }}>
           <Pencil size={15} aria-hidden /> Editar layout
         </button>
@@ -152,10 +182,10 @@ export function WikiBentoHome({
                 aria-current={category === kind ? "page" : undefined}>{label}</Link>
             ))}
           </nav>
-          <details>
+          {(prepare || !gm) && <details>
             <summary className="world-shortcut cursor-pointer">{shared ? "Tela compartilhada" : "Ferramentas"}</summary>
             {actions}
-          </details>
+          </details>}
         </div>
       </>
     ),
@@ -167,21 +197,42 @@ export function WikiBentoHome({
             {pending ? "Carregando acervo…" : query.trim() ? "Nenhum verbete encontrado." : "Nenhum verbete disponível."}
           </p>
         ) : (
-          <div className="wiki-cards" data-columns={layout.columns}>
-            {cards.map(entry => (
-              <Link key={entry.href} href={entry.href} className="wiki-art relative">
-                <Artwork item={entry} />
-                <ArrowUpRight className="absolute top-2 right-2 rounded-full bg-[var(--bg-base)] p-1" size={24} aria-hidden />
-                <div className="wiki-caption">
-                  <span>{names[entry.type]}</span>
-                  <h2 className="font-display line-clamp-2">{entry.name}</h2>
-                </div>
-              </Link>
-            ))}
+          <div className="wiki-cards" data-density={density} data-columns={layout.columns}>
+            {cards.map(entry => {
+              const key = entry.type + ":" + entry.id;
+              const pin = {kind: entry.type, id: entry.id, name: entry.name};
+              const pinned = pins.has(pin);
+              const badge = gm && (prepare || session || master);
+              const Fog = entry.state === "hidden" ? LockKeyhole : entry.state === "partial" ? EyeOff : Eye;
+              const pinLabel = (pinned ? "Desafixar do Escudo" : "Fixar no Escudo") + " · " + entry.name;
+              return <article className="wiki-entry" key={key}>
+                <Link href={entry.href} className="wiki-art relative">
+                  <Artwork item={entry} />
+                  {badge && <span className="wiki-fog" data-state={entry.state}><Fog size={13}/>{fogLabels[entry.state]}</span>}
+                  <div className="wiki-caption">
+                    <span>{names[entry.type]}</span>
+                    <h2 className="font-display line-clamp-2">{entry.name}</h2>
+                  </div>
+                </Link>
+                {density !== "compact" && <div className="wiki-entry-info">
+                  {entry.subtitle && entry.subtitle !== names[entry.type] && <p>{entry.subtitle}</p>}
+                  {!!entry.tags.length && <p className="wiki-tags">{entry.tags.join(" · ")}</p>}
+                  {master && <div className="wiki-counts">
+                    <span title="Referências nos registros carregados"><Link2 size={14}/> {references?.get(key) ?? 0} <span className="sr-only">referências</span></span>
+                    <span title="Segredos da Mesa e nota do Cofre"><LockKeyhole size={13}/> {secrets ? secrets.get(key) ?? 0 : "—"} <span className="sr-only">segredos</span></span>
+                  </div>}
+                </div>}
+                {session && <div className="wiki-quick">
+                  <button type="button" aria-pressed={pinned} aria-label={pinLabel} title={pinLabel} onClick={() => pins.toggle(pin)}><Pin size={16}/></button>
+                  {entry.state === "revealed" && <button type="button" aria-label={"Projetar na TV · " + entry.name}
+                    title="Projetar na TV" onClick={() => onProject(entry)}><Tv size={17}/></button>}
+                </div>}
+              </article>;
+            })}
           </div>
         )}
         {matches.length > cards.length && <button type="button" className="world-shortcut" onClick={() => setLimit(limit + 18)}>Mostrar mais</button>}
-        {shortcuts.length > 0 && (
+        {prepare && shortcuts.length > 0 && (
           <details>
             <summary className="min-h-11 cursor-pointer text-sm">Criar a partir de um modelo</summary>
             <div className="flex flex-wrap gap-2">
@@ -229,7 +280,7 @@ export function WikiBentoHome({
       ) : (
         <span aria-hidden className="wiki-monogram font-display">{title.slice(0, 1)}</span>
       )}
-      {canCustomize && !editing && (
+      {prepare && !editing && (
         <button type="button" className="wiki-pick world-shortcut" disabled={pending || failed}
           onClick={() => setEditor("featured")}>
           <Pencil size={15} aria-hidden /> Escolher destaques
@@ -251,18 +302,39 @@ export function WikiBentoHome({
 
   return (
     <>
-      {canCustomize && editor && editor !== "layout" && (
+      {prepare && editor && editor !== "layout" && (
         <WikiHomeEditor mode={editor} entries={entries} featured={chosen}
           close={() => { setEditor(null); setSlide(0); }} />
       )}
       <div className="wiki-home">
+        <header className="wiki-command">
+          {gm && <div role="group" aria-label="Modo da Wiki" className="wiki-modes">
+            {([["read","Leitura",BookOpen],["prepare","Preparação",Pencil],["session","Sessão",Circle]] as const).map(([id,label,Icon]) =>
+              <button key={id} type="button" aria-pressed={mode === id} onClick={() => {
+                setMode(id); filterNpcs(false); showClocks(false);
+                if (id === "read" && master) setDensity("detail");
+              }}><Icon size={id === "session" ? 10 : 15} fill={id === "session" ? "currentColor" : "none"}/>{label}</button>)}
+          </div>}
+          {session && <div className="wiki-session">
+            <button type="button" aria-pressed={npcOnly} onClick={() => filterNpcs(!npcOnly)}><Users size={16}/>Só NPCs</button>
+            <button type="button" aria-expanded={clocks} onClick={() => showClocks(!clocks)}><Clock3 size={16}/>Relógios</button>
+          </div>}
+          <label>Cartões <select value={density} onChange={e => setDensity(e.target.value)}>
+            <option value="compact">Compacto</option>
+            <option value="detail">Detalhado</option>
+            {gm && <option value="master">Mestre</option>}
+          </select></label>
+        </header>
+        {session && clocks && <WikiSessionClocks campaign={campaign.id}/>}
+        {session && pins.error && <p role="alert">Não foi possível acessar os itens fixados neste navegador.</p>}
+        {master && failure && <p role="alert">{failure} <button type="button" className="world-shortcut" onClick={() => retry(v => v + 1)}>Tentar novamente</button></p>}
         <div className="wiki-layout" data-position={layout.position}>
           {hidden || layout.position === "top" ? null : category && !shared ? (
-            <aside className="wiki-index chronicle-scroll" aria-label="Índice da Wiki">{index}</aside>
+            <aside className="wiki-index chronicle-scroll" aria-label="Índice da Wiki">{index(prepare)}</aside>
           ) : feature}
           <section className="wiki-catalog chronicle-scroll" aria-label="Acervo da campanha">
             {bannerHidden && toolbar}
-            {layout.hidden?.includes("search") && <div>{actions}</div>}
+            {(prepare || !gm) && layout.hidden?.includes("search") && <div>{actions}</div>}
             {blocks}
           </section>
         </div>

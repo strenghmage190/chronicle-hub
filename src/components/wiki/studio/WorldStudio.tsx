@@ -3,7 +3,7 @@
 import {npcPortrait} from "./wikiMedia";
 import { wikiStyle } from "@/lib/wiki/wikiStyle";
 import { WikiFields } from "./WikiAppearance";
-import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
+import { mentionDraft, publicLines, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getSystemMeta } from "@/lib/systems/catalog";
@@ -73,7 +73,7 @@ import { WikiArticleLayout } from "./WikiArticleLayout";
 import { EntityGallery } from "./EntityGallery";
 import { WorldNarrative } from "./WorldNarrative";
 import { WorldInfobox } from "./WorldInfobox";
-import { backlinks, createArticle, routes, WorldContext, type Article, type Kind } from "./worldData";
+import { backlinks, createArticle, names, routes, WorldContext, type Article, type Kind } from "./worldData";
 import "./worldStudio.css";
 
 export function WorldStudio({ kind }: {kind: Kind}) {
@@ -227,17 +227,20 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   }
   const avatarKey=kind==="npc" ? "avatarUrl" : kind==="faction" ? "crestUrl" : "imageUrl";
   const subtitleKey=kind==="npc" ? "quote" : "motto";
-  const spotlight=gm && user && a ? async (url:string|null, caption:string,body="")=>{
-    if (!window.confirm("Projetar este conteúdo para toda a mesa agora?")) return;
+  async function project(target: Pick<WikiMentionTarget, "id" | "type" | "name">, url:string|null, caption:string, body="") {
+    if (!gm || screenShareMode || !user || campaign.archived) return;
+    if (!window.confirm(`Projetar “${target.name}” para toda a mesa agora?`)) return;
     try {
-      await publishSpotlight(campaign.id,{kind,title:a.name,subtitle:caption,imageUrl:url,body:mentionDraft(publicLines(body),world.targets.filter(t=>t.published)).text,triggeredBy:user.uid});
-      await recordReveal(campaign.id,kind,a.id,user.uid,"Projeção para a mesa · "+caption);
+      await publishSpotlight(campaign.id,{kind:target.type,title:target.name,subtitle:caption,imageUrl:url,body:mentionDraft(publicLines(body),world.targets.filter(t=>t.published)).text,triggeredBy:user.uid});
+      await recordReveal(campaign.id,target.type,target.id,user.uid,"Projeção para a mesa · "+caption);
       pushToast({title:"Projetado para a mesa",variant:"success"});
     } catch(err) {error(err);}
-  } : undefined;
-  const list = status === "loading" ? <LoadingRows label="Carregando registros…"/> :
+  }
+  const spotlight=gm && user && a ? (url:string|null, caption:string,body="")=>
+    project({id:a.id,type:kind,name:a.name},url,caption,body) : undefined;
+  const renderIndex = (prepare: boolean) => status === "loading" ? <LoadingRows label="Carregando registros…"/> :
     status === "error" ? <p role="alert">Não foi possível carregar os registros.</p> :
-    <WorldIndex uid={member.uid} kind={kind} world={world} gm={gm} campaignId={campaign.id} screenShareMode={screenShareMode} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
+    <WorldIndex uid={member.uid} kind={kind} world={world} gm={gm && prepare} campaignId={campaign.id} screenShareMode={screenShareMode} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
   const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
   const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");
   const records: Article[] = world.articles[kind];
@@ -435,13 +438,14 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         world={world}
         shared={screenShareMode}
         category={category}
-        index={list}
+        index={renderIndex}
+        onProject={entry => void project(entry, entry.image ?? null, names[entry.type])}
         actions={controls}
         shortcuts={gm && !screenShareMode ? shortcuts : []}
         onCreateFromTemplate={t => start(undefined, t)}
       />
     ) : (
-      <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
+      <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={renderIndex(true)} detail={detail}/>
     )}
   </div>;
 }

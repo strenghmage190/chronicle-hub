@@ -92,10 +92,8 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
 export const WorldContext = createContext<ReturnType<typeof useWorldData> | null>(null);
 export type WorldData = Omit<ReturnType<typeof useWorldData>, "layout" | "status" | "setReferencesActive" | "moreEvents" | "loadMoreEvents">;
 
-export function backlinks(world: WorldData, campaign: string, kind: Kind, id: string) {
-  const base = `/c/${campaign}`;
-  const result = [];
-  const sources = [
+export function referenceSources(world: WorldData) {
+  return [
     ...world.npcs.filter(n => n.details).map(n => ({ kind: "npc", id: n.id, label: n.name, kindLabel: "NPC",
       text: [n.details?.publicBio, n.details?.quote, n.details?.appearance, n.details?.personality, n.details?.motivations].join("\n"), route: "npcs" })),
     ...world.factions.map(f => ({ kind: "faction", id: f.id, label: f.name, kindLabel: "Facção", text: [f.motto, f.philosophy, f.territories].join("\n"), route: "factions" })),
@@ -104,6 +102,12 @@ export function backlinks(world: WorldData, campaign: string, kind: Kind, id: st
     ...world.docs.map(d => ({ kind: "document", id: d.id, label: d.title, kindLabel: "Documento", text: d.description, route: "documents" })),
     ...world.events.map(e => ({ kind: "event", id: e.id, label: e.title, kindLabel: "Evento", text: e.summary, route: "timeline" })),
   ];
+}
+
+export function backlinks(world: WorldData, campaign: string, kind: Kind, id: string) {
+  const base = `/c/${campaign}`;
+  const result = [];
+  const sources = referenceSources(world);
   for (const s of sources) {
     if (kind === s.kind && id === s.id) continue;
     const excerpt = mentionExcerpt(s.text, world.targets, {type:kind,id});

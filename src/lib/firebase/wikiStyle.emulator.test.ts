@@ -1,4 +1,4 @@
-import { loadDesk, writeCards, accessRecords } from "./wikiWorkspace";
+import { wikiSecretKeys, loadDesk, writeCards, accessRecords } from "./wikiWorkspace";
 import {
   scheduleDelivery,
   watchDelivery,
@@ -188,7 +188,18 @@ it.skipIf(!host)(
       await expect(read(player, "wikiCards", "legacy")).rejects.toMatchObject({
         code: "permission-denied",
       });
+      const clock = { ...revised, type: "clock", id: "threat", ticks: 0, max: 4 };
+      await writeCards(campaign, [], [clock]);
+      expect(await loadDesk(campaign, undefined, "clock")).toEqual([clock]);
+      await writeCards(campaign, [clock], [{ ...clock, revision: 2, ticks: 1 }]);
+      await setDoc(ref(gm, "secrets", "npc_" + id), {
+        entityType: "npc", entityId: id, content: "teste", updatedAt: serverTimestamp(), updatedBy: "gm",
+      });
+      expect(await wikiSecretKeys(campaign)).toEqual(["npc:" + id]);
       db = player;
+      await expect(wikiSecretKeys(campaign)).rejects.toMatchObject({ code: "permission-denied" });
+      await expect(loadDesk(campaign, undefined, "clock")).rejects.toMatchObject({ code: "permission-denied" });
+      await expect(writeCards(campaign, [clock], [{ ...clock, revision: 2, ticks: 1 }])).rejects.toMatchObject({ code: "permission-denied" });
       await expect(accessRecords(campaign)).rejects.toMatchObject({
         code: "permission-denied",
       });

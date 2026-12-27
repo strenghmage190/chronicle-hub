@@ -17,12 +17,13 @@ const root = (c: string) => doc(requireFirebaseDb(), "campaigns", c);
 export async function loadDesk<T extends Entry = Entry>(
   campaign: string,
   key?: string,
+  type?: "clock" | "secret",
 ) {
   const cards = collection(root(campaign), "wikiCards");
   const [old, snapshot] = await Promise.all([
     loadWikiSetting<T[]>(campaign, "desk"),
     getDocsFromServer(
-      key ? query(cards, where("links", "array-contains", key)) : cards,
+      key ? query(cards, where("links", "array-contains", key)) : type ? query(cards, where("type", "==", type)) : cards,
     ),
   ]);
   const rows = new Map(
@@ -31,8 +32,18 @@ export async function loadDesk<T extends Entry = Entry>(
       .map((r) => [r.id, r]),
   );
   for (const d of snapshot.docs) rows.set(d.id, d.data() as T);
-  return [...rows.values()];
+  return [...rows.values()].filter(row => !type || ("type" in row && row.type === type));
 }
+// Only requested by the GM density. Never retain the vault text in the catalog.
+export async function wikiSecretKeys(campaign: string) {
+  const secrets = collection(root(campaign), "secrets");
+  const snapshot = await getDocsFromServer(query(secrets, where("entityType", "in", ["npc","location","faction"])));
+  return snapshot.docs.flatMap(doc => {
+    const { entityType, entityId, content } = doc.data();
+    return typeof content === "string" && content.trim() ? [entityType + ":" + entityId] : [];
+  });
+}
+
 // Each update touches only the cards the GM changed. Move a legacy entry on its first edit.
 export async function writeCards<T extends Entry>(
   c: string,

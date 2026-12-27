@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import type { Kind } from "./worldData";
 type Pin = { kind: Kind; id: string; name: string };
-export function WikiPins({ item }: { item?: Pin }) {
+export function useWikiPins(active = true) {
   const { campaign, member, isStoryteller } = useCampaign();
   const key = JSON.stringify(["wiki-pins", campaign.id, member.uid]);
   const [pins, set] = useState<Pin[]>([]),
     [error, fail] = useState(false);
   useEffect(() => {
+    if (!active || !isStoryteller) return;
     function read() {
       try {
         const value = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -19,8 +20,7 @@ export function WikiPins({ item }: { item?: Pin }) {
     read();
     window.addEventListener("storage", read);
     return () => window.removeEventListener("storage", read);
-  }, [key]);
-  if (!isStoryteller) return null;
+  }, [key, active, isStoryteller]);
   function has(row: Pin) {
     return pins.some((p) => p.id === row.id && p.kind === row.kind);
   }
@@ -35,6 +35,12 @@ export function WikiPins({ item }: { item?: Pin }) {
       fail(true);
     }
   }
+  return { pins, has, toggle, error, isStoryteller, campaign };
+}
+
+export function WikiPins({ item }: { item?: Pin }) {
+  const { pins, has, toggle, error, isStoryteller, campaign } = useWikiPins();
+  if (!isStoryteller) return null;
   if (error) return <p role="alert">Favoritos locais indisponíveis.</p>;
   if (item)
     return (

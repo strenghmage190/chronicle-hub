@@ -1,3 +1,4 @@
+import { ClockControl } from "./ClockControl";
 import WikiConnections from "./WikiConnections";
 import { loadDesk, writeCards } from "@/lib/firebase/wikiWorkspace";
 import { wikiSearchKey } from "@/lib/wiki/mentions";
@@ -888,35 +889,7 @@ export default function WikiDesk({
                     <small key={l}>Referência indisponível</small>
                   );
                 })}
-              {r.type === "clock" && (
-                <div className="flex items-center gap-2">
-                  <div
-                    className="chronicle-progress w-1/3"
-                    aria-label={r.title}
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuenow={r.ticks}
-                    aria-valuemax={r.max}
-                  >
-                    <div
-                      className="chronicle-progress-fill"
-                      style={{ width: (r.ticks * 100) / r.max + "%" }}
-                    />
-                  </div>
-                  {r.ticks}/{r.max}
-                  {[-1, 1].map((n) => (
-                    <button
-                      className="world-shortcut"
-                      type="button"
-                      key={n}
-                      disabled={r.ticks + n < 0 || r.ticks + n > r.max}
-                      onClick={() => save({ ...r, ticks: r.ticks + n })}
-                    >
-                      {n > 0 ? "+" : "−"}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {r.type === "clock" && <ClockControl card={r} save={save} />}
               {r.type === "suggest" &&
                 !r.decision &&
                 r.links[0] === key &&
