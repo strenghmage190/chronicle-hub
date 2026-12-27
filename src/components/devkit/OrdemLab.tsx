@@ -10,6 +10,7 @@ import { useStress } from "./stress";
 import "./ordem-lab.css";
 import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
 import { OrdemInventory } from "./OrdemInventoryPanel";
+import { OrdemGrimoire } from "./OrdemGrimoire";
 import { initialBag, inventorySummary, type Bag } from "./ordemInventory";
 import { OrdemSkills, useSkillSample } from "./OrdemSkills";
 
@@ -276,7 +277,11 @@ export function OrdemLab() {
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills {...skills} edition={edition} element={element} host={host} skin={skin} bag={bag} />
+        <OrdemSkills {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
+          ...prev, [edition]: { ...prev[edition], cursed: false },
+        })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
+        <OrdemGrimoire key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
+          value={skills.value} update={patch => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }))} />
         <OrdemInventory key={`bag-${edition}`} edition={edition} host={host} skin={skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}
           heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],

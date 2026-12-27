@@ -27,6 +27,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
     pv: low ? 0 : beta ? 18 : 26,
     sanMax: tracks.san.max,
     used: [] as string[],
+    cursed: false,
     san: low ? 0 : 18,
     pe: low ? 0 : 12,
     pd: low ? 0 : 15,

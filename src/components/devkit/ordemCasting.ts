@@ -13,12 +13,13 @@ export type Art = {
   detail: string;
   glyph?: string;
   circle?: number;
+  curse?: boolean;
   once?: "cena" | "missão";
   forms: Form[];
 };
 export type CastingStats = {
   pe: number; pd: number; san: number; sanMax: number; pv: number; pvMax: number;
-  determination: boolean; used: string[];
+  determination: boolean; used: string[]; cursed?: boolean; nex?: number;
 };
 
 const heal: Art = {
@@ -49,7 +50,10 @@ export const grimoire: Record<Edition, Art[]> = {
       { label: "Base", cost: 3, text: "Surja junto a um aliado visível em alcance curto, marcado no interlúdio." },
       { label: "Discente", cost: 6, text: "Alcance médio. Escolha um aliado visível entre os marcados no interlúdio." },
     ],
-  }, heal, surge, guide],
+  }, heal, surge, {
+    name: "Golpes Amaldiçoados", kind: "Habilidade", detail: "Ocultista · NEX 35%", glyph: "Amaldiçoar Arma com Sangue", curse: true,
+    forms: [{ label: "Ativar", cost: 2, text: "Substitua Luta ou Pontaria por Ocultismo no próximo ataque. O efeito termina após a rolagem." }],
+  }],
   vigilia: [{
     name: "Runa de Brenna", kind: "Ritual", detail: "Ação livre · Uso único", once: "missão",
     forms: [
@@ -70,16 +74,19 @@ export const grimoire: Record<Edition, Art[]> = {
 };
 
 export function restriction(art: Art, index: number, stats: CastingStats) {
+  if (art.curse && stats.cursed) return "Preparado para o próximo ataque";
+  if (art.curse && (stats.nex ?? 0) < 35) return "Requer NEX 35%";
   if (stats.used.includes(art.name)) return art.once === "cena" ? "Usado nesta cena" : "Usado nesta missão";
   if (art.forms[index].cost > (stats.determination ? stats.pd : stats.pe)) return stats.determination ? "PD insuficientes" : "PE insuficientes";
   return "";
 }
 
-export function cast(art: Art, index: number, stats: CastingStats, check: number | null, roll: (sides: number) => number) {
+export function cast(art: Art, index: number, stats: CastingStats, check: { total: number; outcome: string } | null, roll: (sides: number) => number) {
   const { dice, cost, restore, label } = art.forms[index];
   const patch: Partial<CastingStats> = {};
   const lines: string[] = [];
-  const failure = check !== null && check < 20 + cost;
+  const failure = check !== null && check.outcome.startsWith("Falha");
+  if (art.curse) patch.cursed = true;
   if (art.once) patch.used = [...stats.used, art.name];
   if (cost) {
     if (stats.determination) patch.pd = Math.max(0, stats.pd - cost * (failure ? 2 : 1));
@@ -87,7 +94,7 @@ export function cast(art: Art, index: number, stats: CastingStats, check: number
       patch.pe = stats.pe - cost;
       if (failure) {
         patch.san = Math.max(0, stats.san - cost);
-        if (check <= 15 + cost) patch.sanMax = Math.max(1, stats.sanMax - 1);
+        if (check.total <= 15 + cost && stats.sanMax > 1) patch.sanMax = Math.max(1, stats.sanMax - 1);
       }
     }
     lines.push(stats.determination ? `−${stats.pd - patch.pd!} PD` : `−${cost} PE`);

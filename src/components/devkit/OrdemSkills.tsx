@@ -55,8 +55,8 @@ export function useSkillSample(edition: Edition) {
   return { value, update };
 }
 
-export function OrdemSkills({ edition, element, host, skin, bag, value, update }:
-  Surface & ReturnType<typeof useSkillSample> & { edition: Edition; element: string; bag: Bag }) {
+export function OrdemSkills({ edition, element, host, skin, bag, value, update, consumeCurse }:
+  Surface & ReturnType<typeof useSkillSample> & { edition: Edition; element: string; bag: Bag; consumeCurse?: () => void }) {
   const [compact, setCompact] = useState(false);
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
   const style = { "--ritual": `url("${symbol}")` } as CSSProperties;
@@ -68,7 +68,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, update }
       <SkillIndex {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    <OrdemCombat {...surface} bag={bag} edition={edition} value={value} convert={converted} />
+    <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} convert={converted} />
   </>;
 }
 

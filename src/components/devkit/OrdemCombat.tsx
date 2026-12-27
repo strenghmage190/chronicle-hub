@@ -8,12 +8,12 @@ import type { Bag } from "./ordemInventory";
 import type { Edition } from "./ordemRoll";
 import "./ordem-combat.css";
 
-type Sample = { edition: Edition; value: (key: string) => number; convert: boolean };
+type Sample = { edition: Edition; value: (key: string) => number; convert: boolean; consumeCurse?: () => void };
 const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random() * sides));
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ host, skin, edition, value, convert, bag }: Sample & {
+export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeCurse }: Sample & {
   bag: Bag;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
@@ -29,12 +29,12 @@ export function OrdemCombat({ host, skin, edition, value, convert, bag }: Sample
     {!weapons.length && <p>Equipe uma arma no inventário para atacar.</p>}
     {weapons.map(w => {
       const n = value(attribute(edition, w));
-      const attack = attackPool(edition, w, n, value(w.skill), convert ? n - 1 : 0);
+      const attack = attackPool(edition, w, n, value(consumeCurse ? "Ocultismo" : w.skill), convert ? n - 1 : 0);
       return <article key={w.name}>
         <span className="oc-print" style={{ backgroundImage: `url("/images/ordem/icons/armament/${w.icon}.svg")` }} />
         <div className="oc-name"><b>{w.name}</b><small>{w.detail}</small></div>
         <div className="oc-stats">
-          <div className="oc-stat"><small>{w.skill}</small>{attack.formula}</div>
+          <div className="oc-stat"><small>{consumeCurse ? "Ocultismo" : w.skill}</small>{attack.formula}</div>
           <div className="oc-stat"><small>Dano</small>{damage(w, value("for"), false).formula}</div>
         </div>
         {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar exemplo"}
@@ -46,13 +46,13 @@ export function OrdemCombat({ host, skin, edition, value, convert, bag }: Sample
       </article>;
     })}
     {active && weapons.includes(active) && host && createPortal(<div {...skin}>
-      <AttackModal weapon={active} edition={edition} value={value} convert={convert}
+      <AttackModal consumeCurse={consumeCurse} weapon={active} edition={edition} value={value} convert={convert}
         rounds={remaining(active)} change={count => change(active, count)} close={() => setActive(null)} />
     </div>, host)}
   </section>;
 }
 
-function AttackModal({ weapon, edition, value, convert, rounds, change, close }: Sample & {
+function AttackModal({ weapon, edition, value, convert, rounds, change, close, consumeCurse }: Sample & {
   weapon: Weapon;
   rounds?: number;
   change: (count: number) => void;
@@ -66,7 +66,9 @@ function AttackModal({ weapon, edition, value, convert, rounds, change, close }:
   const [rolls, setRolls] = useState<number[]>([]);
   const [wounds, setWounds] = useState<number[] | null>(null);
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
-  const dice = attackPool(edition, weapon, n, value(weapon.skill), trade);
+  const [charged, setCharged] = useState(!!consumeCurse);
+  const skill = charged ? "Ocultismo" : weapon.skill;
+  const dice = attackPool(edition, weapon, n, value(skill), trade);
   const result = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
   const harm = damage(weapon, value("for"), !!result?.critical, rolls);
   const total = wounds ? wounds.reduce((sum, die) => sum + die, harm.fixed) : null;
@@ -75,6 +77,7 @@ function AttackModal({ weapon, edition, value, convert, rounds, change, close }:
   const outcome = result?.critical ? "Acerto crítico" : result?.success ? "Acerto" : result?.outcome ?? "Ataque";
   function advance() {
     if (impact || (result && !result.success)) {
+      setCharged(false);
       setRolls([]);
       setWounds(null);
     } else if (result) {
@@ -83,13 +86,14 @@ function AttackModal({ weapon, edition, value, convert, rounds, change, close }:
       change(weapon.capacity);
     } else {
       setRolls(roll(dice.faces));
+      consumeCurse?.();
       if (rounds !== undefined) change(rounds - 1);
     }
   }
   const action = impact || (result && !result.success) ? "Novo ataque" :
     result ? (beta ? "Calcular dano" : "Rolar dano") : rounds === 0 ? "Recarregar" : "Rolar ataque";
 
-  return <Modal open title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${weapon.skill}`}
+  return <Modal open title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${skill}`}
     frameClassName="ol-sheet or-modal oc-modal" maxWidthClass="max-w-md" onClose={close}
     footer={<div className="ol-actions">
       <button type="button" className="ol-primary" disabled={!valid && !reload} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{action}</button>
