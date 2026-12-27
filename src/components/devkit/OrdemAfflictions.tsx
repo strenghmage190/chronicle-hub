@@ -1,3 +1,4 @@
+import { ranks } from "./ordemIdentity";
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Brain, Check, Dices, HeartCrack, Minus, Plus, Stethoscope } from "lucide-react";
@@ -191,7 +192,7 @@ function TestModal({ kind, edition, stats, update, close, value }: Props & { kin
       </div>
       <label className="oe-rank">Patamar
         <select value={stats.rank} onChange={e => update({ rank: Number(e.target.value) })}>
-          {["Iniciante", "Veterano +1", "Elite +2", "Lenda +3"].map((name, i) => <option value={i} key={name}>{name}</option>)}
+          {ranks.map((name, i) => <option value={i} key={name}>{name}</option>)}
         </select>
       </label>
     </>}

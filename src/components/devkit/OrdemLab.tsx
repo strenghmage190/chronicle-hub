@@ -2,12 +2,14 @@
 
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Fingerprint, Archive, FileSearch, Pencil, Stamp, Trash2, LockKeyhole, Users } from "lucide-react";
+import { ArrowUpRight, Archive, FileSearch, Pencil, Stamp, Trash2, LockKeyhole, Users } from "lucide-react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { Modal } from "@/components/ui/Modal";
 import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import "./ordem-lab.css";
+import { Portrait } from "./OrdemCredential";
+import type { Identity } from "./ordemIdentity";
 import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
 import { OrdemInventory } from "./OrdemInventoryPanel";
 import { nextScene } from "./ordemEffects";
@@ -58,20 +60,21 @@ const readings: Record<string, string> = {
   Medo: "O reflexo do vidro mostra a sala vazia, mesmo com a equipe diante dele.",
 };
 
-function AgentPrint() {
+function AgentPrint({ identity }: { identity: Identity }) {
   return (
     <span className="ol-print" aria-hidden="true">
-      <span className="ol-fingerprint"><Fingerprint strokeWidth={1.3} />HP-0317</span>
+      <span className="ol-fingerprint"><Portrait photo={identity.photo} />HP-0317</span>
     </span>
   );
 }
 
-function CaseCards({ edition, element, tape, host, skin }: {
+function CaseCards({ identity, edition, element, tape, host, skin }: {
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
   edition: keyof typeof studies;
   element: string;
   tape: string;
+  identity: Identity;
 }) {
   const stress = useStress();
   const labels = studies[edition];
@@ -85,8 +88,8 @@ function CaseCards({ edition, element, tape, host, skin }: {
   const long = stress === "Texto Longo";
   const cards = {
     agent: {
-      title: long ? "Helena de Albuquerque Figueiredo" : "Helena Prado",
-      status: assigned ? "Responsável pelo caso" : "Investigadora",
+      title: identity.name || "Sem identificação",
+      status: assigned ? "Responsável pelo caso" : identity.origin || "Sem registro",
       action: assigned ? "Remover atribuição" : "Atribuir caso",
       toggle: () => setAssigned(!assigned),
     },
@@ -115,7 +118,7 @@ function CaseCards({ edition, element, tape, host, skin }: {
         {(Object.keys(cards) as Study[]).map(key => (
           <button key={key} className="ol-sheet ol-card" data-piece={key}
             aria-haspopup="dialog" onClick={() => setActive(key)}>
-            {key === "agent" ? <AgentPrint /> : (
+            {key === "agent" ? <AgentPrint identity={identity} /> : (
               <span className="ol-print" aria-hidden="true" data-lit={key === "photo" && lit} />
             )}
             <span className="ol-caption">
@@ -139,9 +142,9 @@ function CaseCards({ edition, element, tape, host, skin }: {
           <div className="ol-detail" data-piece={active}>
             {active === "agent" && <>
               <div className="ol-badge">
-                <AgentPrint />
+                <AgentPrint identity={identity} />
                 <dl>
-                  <dt>Função</dt><dd>Investigadora</dd>
+                  <dt>{edition === "vigilia" ? "Vocação" : "Origem"}</dt><dd>{identity.origin || "—"}</dd>
                   <dt>Último contato</dt><dd className="font-mono-num">03h17 · Estação</dd>
                   <dt>Vínculo</dt><dd role="status">{assigned ? "Responsável pelo caso" : "Sem atribuição"}</dd>
                 </dl>
@@ -157,7 +160,7 @@ function CaseCards({ edition, element, tape, host, skin }: {
             {active === "report" && <article>
               <div className="ol-file"><span>Livro de ocorrências</span><strong role="status">{cards.report.status}</strong></div>
               <p>Às <b className="font-mono-num">03h14</b>, a central recebeu um chamado de {revealed
-                ? "Helena Prado" : <span className="ol-redaction" role="img" aria-label="Nome oculto" />}.</p>
+                ? cards.agent.title : <span className="ol-redaction" role="img" aria-label="Nome oculto" />}.</p>
               <p>Às <b className="font-mono-num">03h17</b>, o operador reconheceu a mesma voz na fita. A linha estava {revealed
                 ? "desligada desde meia-noite" : <span className="ol-redaction" role="img" aria-label="Trecho oculto" />}.</p>
             </article>}
@@ -180,9 +183,9 @@ export function OrdemLab() {
   const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
   const [paper, setPaper] = useState("manila");
   const [samples, setSamples] = useState(() => ({
-    arquivo: sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio"),
-    vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio"),
-    legado: sampleMeters("legado", stress === "Alerta Crítico", stress === "Vazio"),
+    arquivo: sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
+    vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
+    legado: sampleMeters("legado", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
   }));
   const [manual, setManual] = useState<number | null>(null);
   const values = samples[edition];
@@ -318,7 +321,7 @@ export function OrdemLab() {
             </button>
           </div>
         </section>
-        {title && <CaseCards edition={edition} tape={title} element={element}
+        {title && <CaseCards identity={values.identity} edition={edition} tape={title} element={element}
           host={host} skin={skin} />}
       </div>
       {host && dialog && createPortal(

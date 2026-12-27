@@ -163,13 +163,7 @@
   border-bottom: 2px solid currentColor;
   padding: 0 0 8px;
 }
-.om-head > div > span {
-  font: 700 12px var(--label);
-  text-transform: uppercase;
-  letter-spacing: .14em;
-}
-.ordem-lab .om-head h4 { margin: 4px 0 0; }
-.om-head button {
+.om-head > button:last-child {
   min-width: 44px;
   font: 600 13px var(--font-inter), sans-serif;
   border: 1px solid currentColor;
@@ -279,12 +273,9 @@
   .om-main .om-track { margin: 0; height: 36px; }
   .om-main .om-value { width: auto; font-size: 12px; gap: 2px; }
   .dk .ordem-lab .om-main input[type="number"] { font-size: 25px; }
-  .om-head button span { display: none; }
-  .om-head > div > span { font-size: 10px; }
+  .om-head > button:last-child span { display: none; }
   .om-panel .om-main .om-label label { font-size: 12px; column-gap: 4px; }
   .om-main .om-value small { display: none; }
-  .om-panel .om-head h4 { font-size: 19px; }
-  .om-head > div > span { letter-spacing: .04em; }
 }
 
 /* Uma marca por ponto no diário de campo. */

@@ -1,7 +1,10 @@
 "use client";
 
+import { createPortal } from "react-dom";
+import { Credential, CredentialModal } from "./OrdemCredential";
+import { sampleIdentity } from "./ordemIdentity";
 import { useState, useId, type CSSProperties } from "react";
-import { Activity, Brain, BatteryCharging, Flame, Eye, Backpack, RotateCcw, BarChart3, ChevronDown } from "lucide-react";
+import { Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
 import { OrdemAfflictions } from "./OrdemAfflictions";
@@ -15,16 +18,15 @@ const tracks = {
   san: { label: "Sanidade", unit: "SAN", icon: Brain, max: 24 },
   pe: { label: "Esforço", unit: "PE", icon: BatteryCharging, max: 18 },
   pd: { label: "Determinação", unit: "PD", icon: Flame, max: 20 },
-  nex: { label: "Exposição", unit: "NEX", icon: Eye, max: 99 },
-  level: { label: "Nível", unit: "", icon: BarChart3, max: 10 },
   load: { label: "Carga avulsa", unit: "", icon: Backpack, max: 15 },
 };
 type Track = keyof typeof tracks;
 
-export function sampleMeters(edition: Edition, critical: boolean, empty: boolean) {
+export function sampleMeters(edition: Edition, critical: boolean, empty: boolean, long = false) {
   const beta = edition === "vigilia";
   const low = critical || empty;
   return {
+    identity: sampleIdentity(edition, empty, long),
     pvMax: beta ? 22 : tracks.pv.max,
     pv: low ? 0 : beta ? 18 : 26,
     sanMax: tracks.san.max,
@@ -66,14 +68,8 @@ function Meter({ id, value, max, status, change }: {
 }) {
   const { label, unit, icon: Icon } = tracks[id];
   const [input, setInput] = useState<string | null>(null);
-  const min = id === "level" ? 1 : 0;
-  const step = id === "nex" ? 5 : 1;
-  const clamp = (number: number) => {
-    if (id === "nex" && number >= 99) return 99;
-    return Math.max(min, Math.min(max, Math.round(number / step) * step));
-  };
-
-  const deltas = [-step, step];
+  const clamp = (number: number) => Math.max(0, Math.min(max, Math.round(number)));
+  const deltas = [-1, 1];
   return (
     <div className="om-meter" data-track={id} data-empty={value === 0}
       style={{ "--depletion": 1 - value / max } as CSSProperties}>
@@ -82,7 +78,7 @@ function Meter({ id, value, max, status, change }: {
           <Icon size={19} aria-hidden />
           {label}
           <span className="font-mono-num om-value">
-            <input type="number" aria-label={label} min={min} max={max} step="any" inputMode="numeric"
+            <input type="number" aria-label={label} min={0} max={max} step="any" inputMode="numeric"
               value={input ?? value} onFocus={e => e.currentTarget.select()}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => {
@@ -97,14 +93,14 @@ function Meter({ id, value, max, status, change }: {
                 if (Number.isFinite(number) && clamp(number) !== value) change(clamp(number));
                 setInput(null);
               }} />
-            <span>{id === "nex" ? "%" : `/ ${max}`}</span>
+            <span>{`/ ${max}`}</span>
             {unit && <small>{unit}</small>}
           </span>
         </label>
       </div>
       <div className="om-controls">
         {deltas.map(delta => {
-          const next = id === "nex" && value === 99 && delta < 0 ? 95 : clamp(value + delta);
+          const next = clamp(value + delta);
           return <button key={delta} type="button" className="font-mono-num"
             aria-label={`${delta < 0 ? "Diminuir" : "Aumentar"} ${label}`}
             disabled={next === value} onClick={() => change(next)}>
@@ -112,8 +108,8 @@ function Meter({ id, value, max, status, change }: {
           </button>;
         })}
         <div className="om-track" role="meter" aria-label={label}
-          aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}
-          aria-valuetext={id === "nex" ? `${value}%` : `${value} de ${max} ${unit}`}>
+          aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}
+          aria-valuetext={`${value} de ${max} ${unit}`}>
           <ResourceFill current={value} max={max} className="om-fill" />
           {id === "pv" && <svg aria-hidden="true" viewBox="0 0 400 60" preserveAspectRatio="none">
             <path d={value === 0 ? "M0 32H400" :
@@ -138,6 +134,7 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
   restore: () => void;
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
+  const [dialog, setDialog] = useState<"identity" | "progress" | null>(null);
   const editorId = useId();
   const beta = edition === "vigilia";
   const { pvMax } = values;
@@ -179,10 +176,11 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
   return (
     <section className="ol-sheet om-panel" aria-label="Medidores do agente">
       <header className="om-head">
-        <div>
-          <span>{beta ? "Diário de vigília" : edition === "legado" ? "Registro de exposição" : "Monitor de campo"}</span>
-          <h4 className="font-display">Helena Prado</h4>
-        </div>
+        <Credential identity={values.identity} open={() => setDialog("identity")} />
+        {dialog && host && createPortal(<div {...skin}>
+          <CredentialModal edition={edition} values={values} progress={dialog === "progress"}
+            close={() => setDialog(null)} update={update} />
+        </div>, host)}
         <button type="button" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">
           <RotateCcw size={17} /><span>Restaurar</span>
         </button>
@@ -190,8 +188,9 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
       <div className="om-main">{vital.map(meter)}</div>
       <div className="om-index" data-beta={beta}>
         {secondary.map(({ id, name, display }) => (
-          <button type="button" key={id} aria-expanded={expanded === id} aria-controls={editorId}
-            onClick={() => setExpanded(expanded === id ? null : id)}>
+          <button type="button" key={id} aria-expanded={id === "load" ? expanded === id : undefined}
+            aria-controls={id === "load" ? editorId : undefined} aria-haspopup={id !== "load" ? "dialog" : undefined}
+            onClick={() => id === "load" ? setExpanded(expanded === id ? null : id) : setDialog("progress")}>
             {name} <b className="font-mono-num">{display}</b><ChevronDown size={13} aria-hidden />
           </button>
         ))}
