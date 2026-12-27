@@ -733,19 +733,148 @@
 }
 
 @media screen and (width < 64rem) {
-  .ordem-sheet-root .sheet-mobile-pages {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: var(--z-nav);
-    padding-bottom: calc(.25rem + env(safe-area-inset-bottom));
-  }
   .ordem-sheet-root .sheet-cockpit { padding-bottom: calc(2.75rem + env(safe-area-inset-bottom)); }
-  @media (width < 48rem) {
-    .ordem-sheet-root .sheet-mobile-pages { bottom: 4rem; }
-  }
 }
 .ordem-sheet-root .sheet-index {
   display: grid;
   grid-template-columns: repeat(2, minmax(0,1fr));
 }
 .ordem-sheet-root .sheet-index button { padding-inline: .25rem; }
+
+/* Divisórias de pasta e índice de consulta da ficha. */
+.ordem-dossier-tabs {
+  position: relative;
+  z-index: 1;
+  gap: .25rem;
+  flex-wrap: wrap;
+  padding: .5rem .5rem 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.ordem-dossier-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  flex: 1 1 auto;
+  min-height: 2.75rem;
+  padding-inline: .4rem;
+  border: 1px solid transparent;
+  border-radius: 3px 3px 0 0;
+  color: var(--text-secondary);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.ordem-dossier-tabs button:hover {
+  background: var(--accent-soft);
+}
+
+.ordem-dossier-tabs button[aria-pressed="true"] {
+  border-color: var(--border);
+  background: var(--bg-base);
+  box-shadow: inset 0 -3px var(--accent);
+  color: var(--text-primary);
+}
+
+.ordem-dossier-tabs-mobile {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-bottom: .25rem;
+}
+
+.ordem-skill-group {
+  padding: .55rem 0 .3rem;
+  color: var(--text-secondary);
+  font: 600 .75rem var(--font-space-grotesk), sans-serif;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.ordem-skill-entry { border-top: 1px solid var(--border); }
+
+.ordem-skill-line {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2rem 2rem 2.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: .8125rem;
+}
+
+.ordem-skill-line > button { min-height: 2.75rem; }
+.ordem-skill-attribute { font-size: .6875rem; color: var(--text-secondary); }
+.ordem-skill-icon { display: grid; place-items: center; color: var(--text-secondary); }
+.ordem-skill-icon:is(:hover, [aria-pressed="true"]) { color: var(--accent); }
+.ordem-skill-icon:disabled { opacity: .55; }
+
+.ordem-skill-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  align-items: center;
+  padding: .25rem .375rem .5rem;
+  background: var(--bg-base);
+  font-size: .75rem;
+}
+
+.ordem-case-notebook {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--border);
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  padding-inline-start: max(1.375rem, 2vw);
+  background: var(--bg-base);
+}
+
+.ordem-case-notebook > * + * { margin-block-start: 1rem; }
+
+.ordem-case-notebook::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: url("/images/ordem/papers/lab-xerox.webp") center / cover;
+  mask-image: linear-gradient(115deg, black, transparent 28% 76%, black);
+  opacity: calc(.08 + .20 * var(--exposure));
+}
+
+.ordem-case-notebook::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: .75rem;
+  border-inline-start: 1px solid var(--accent);
+  opacity: .4;
+  pointer-events: none;
+  content: "";
+}
+
+.ordem-sheet-root[data-fx="off"] .ordem-case-notebook::before,
+[data-fx="off"] .ordem-case-notebook::before {
+  display: none;
+}
+
+.ordem-case-field {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  padding: .5rem;
+  background: repeating-linear-gradient(
+    var(--bg-surface) 0 calc(1.5rem - 1px),
+    var(--border) calc(1.5rem - 1px) 1.5rem
+  );
+  background-origin: content-box;
+  line-height: 1.5rem;
+  font-size: .875rem;
+  color: var(--text-primary);
+}
+
+@media screen and (min-width: 64rem) {
+  .ordem-sheet-root .sheet-cockpit-columns > aside:last-child { overflow-y: hidden; }
+  .ordem-skill-list { overscroll-behavior-y: contain; }
+}
+
+@media print {
+  .ordem-skill-line { grid-template-columns: minmax(0, 1fr) 3rem 2rem; }
+}

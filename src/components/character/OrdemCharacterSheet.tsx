@@ -1,5 +1,5 @@
 "use client";
-import { SheetTabs, useSheetPrinting, useSheetTab } from "./shared/SheetTabs";
+import { SheetScope, SheetTabs, useSheetPrinting, useSheetTab } from "./shared/SheetTabs";
 
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
 import "./ordem-sheet.css";
@@ -16,19 +16,19 @@ import {
   BookOpen,
   Coffee,
   Dices,
-  Flame,
   Lock,
   Pencil,
   Plus,
   Search,
-  Sparkles,
+  Star,
+  Swords,
   Trash2,
   Zap,
 } from "lucide-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { OrdemCompendiumTab } from "@/components/character/OrdemCompendiumDrawer";
 import { OrdemRitualCard } from "@/components/character/OrdemRitualCard";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
@@ -75,7 +75,6 @@ import {
   subscribeCharacter,
 } from "@/lib/firebase/characters";
 import {
-  ORDEM_ATTRIBUTES,
   ORDEM_CLASSES,
   ORDEM_ELEMENTS,
   ORDEM_ITEM_CATEGORIES,
@@ -97,7 +96,6 @@ import {
   calcOrdemUsedLoad,
   normalizeOrdemData,
   type OrdemAttributeKey,
-  type OrdemClass,
   type OrdemElement,
   type OrdemInventoryItem,
   type OrdemItemCategory,
@@ -113,7 +111,14 @@ import { ORDEM_ELEMENT_SYMBOLS } from "@/lib/systems/ordemAssets";
 import { cn, safeUuid } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
-type OrdemCenterTab = "rituals" | "abilities" | "inventory" | "secrets";
+const ordemTabs = [
+  { id: "combat", label: "Combate", icon: Swords },
+  { id: "grimoire", label: "Grimório", icon: BookOpen },
+  { id: "inventory", label: "Inventário", icon: Backpack },
+  { id: "case", label: "Caso", icon: BookMarked },
+  { id: "secrets", label: "Segredos", icon: Lock },
+] as const;
+type OrdemCenterTab = (typeof ordemTabs)[number]["id"];
 
 function makeId(): string {
   return safeUuid();
@@ -139,7 +144,36 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const printing = useSheetPrinting();
   const [editingItem, editItem] = useState<{ id: string; cursed: boolean } | null>(null);
   const editingItemId = printing ? null : editingItem?.id;
-  const [centerTab, setCenterTab] = useSheetTab<OrdemCenterTab>("operações", "rituals", isStoryteller ? ["rituals","abilities","inventory","secrets"] : ["rituals","abilities","inventory"]);
+  const visibleTabs = ordemTabs.filter(({ id }) => id !== "secrets" || isStoryteller);
+  const [centerTab, setCenterTab] = useSheetTab<OrdemCenterTab>(
+    "dossie", "combat", visibleTabs.map(({ id }) => id),
+  );
+  const scope = useContext(SheetScope);
+  const favoritesKey = `ordem:pericias-favoritas:${scope}`;
+  const [favoriteSkills, setFavoriteSkills] = useState<string[]>([]);
+  const [expandedSkill, setExpandedSkill] = useState<string>();
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(favoritesKey) ?? "[]");
+      if (scope && Array.isArray(saved)) {
+        setFavoriteSkills(ORDEM_SKILLS.filter((skill) => saved.includes(skill)));
+      }
+    } catch {
+      // Preferências locais são opcionais.
+    }
+  }, [favoritesKey, scope]);
+
+  function toggleFavoriteSkill(skill: string) {
+    const next = favoriteSkills.includes(skill)
+      ? favoriteSkills.filter((favorite) => favorite !== skill)
+      : [...favoriteSkills, skill];
+    setFavoriteSkills(next);
+    try {
+      if (scope) localStorage.setItem(favoritesKey, JSON.stringify(next));
+    } catch {
+      // A seleção continua disponível durante esta sessão.
+    }
+  }
   const [paperMode, setPaperMode] = useState<"slate" | "manila">("slate");
 
   useEffect(() => {
@@ -162,7 +196,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       return next;
     });
   }, []);
-  const [skillFilter, setSkillFilter] = useState<"auto" | "trained" | "all">("auto");
+  const [skillFilter, setSkillFilter] = useState<"auto" | "trained" | "all">("all");
   const [skillAttrFilter, setSkillAttrFilter] = useState<OrdemAttributeKey | "all">("all");
   const [skillSearch, setSkillSearch] = useState("");
   const [ritualElementFilter, setRitualElementFilter] = useState<OrdemElement | "Todos">("Todos");
@@ -694,7 +728,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 className="font-display w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-base font-bold text-[var(--text-primary)]"
               />
             ) : (
-              <h1 className="font-display ordem-mental-glitch truncate text-lg font-bold text-[var(--text-primary)]">
+              <h1 className="font-display ordem-mental-glitch wrap-anywhere text-lg font-bold text-[var(--text-primary)]">
                 {character.name}
               </h1>
             )}
@@ -1495,40 +1529,27 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           {ordem.classe === "Sobrevivente" ? `ESTÁGIO ${ordem.survivorStage ?? 1}` : `NEX ${ordem.nex}%`}
         </span>
       </div>
-      {/* Abas com underline aceso */}
-      <div className="no-print lg:sticky lg:top-0 lg:z-[var(--z-sticky)] flex flex-wrap items-center gap-1 border-b border-[var(--border)] bg-[var(--bg-surface)] px-3 pt-2">
-        {(
-          [
-            { id: "rituals", label: `Rituais (${ordem.rituals.length})`, icon: Flame },
-            { id: "abilities", label: `Poderes (${ordem.abilities.length})`, icon: Sparkles },
-            { id: "inventory", label: `Inventário (${usedLoad}/${maxLoad})`, icon: Backpack },
-            ...(isStoryteller ? [{ id: "secrets" as const, label: "Segredos", icon: Lock }] : []),
-          ] as const
-        ).map((t) => {
-          const Icon = t.icon;
-          const active = centerTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setCenterTab(t.id)}
-              className={cn(
-                "relative inline-flex min-h-11 flex-auto justify-center whitespace-nowrap items-center gap-1 px-1 py-2.5 text-xs font-semibold transition",
-                active
-                  ? "text-[var(--ordem-ink,#e6dfd3)] after:absolute after:right-2 after:bottom-0 after:left-2 after:h-0.5 after:rounded-full after:bg-[var(--accent)] after:shadow-[0_0_10px_rgba(197,160,89,0.75)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
-              )}
-            >
-              <Icon className={cn("h-3.5 w-3.5", active && "text-[var(--accent)]")} />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+      <nav aria-label="Seções do dossiê" className="ordem-dossier-tabs no-print hidden lg:flex">
+        {visibleTabs.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" aria-pressed={centerTab === id} onClick={() => setCenterTab(id)}>
+            <Icon size={15} aria-hidden />
+            {label}
+          </button>
+        ))}
+      </nav>
 
-      <div className="p-4">
-        <div className={centerTab === "rituals" ? "min-w-0" : "hidden print:block"}>
+      <div className="space-y-5 p-3 sm:p-4">
+        <section aria-label="Combate" className={centerTab === "combat" ? "min-w-0 space-y-4" : "hidden"}>
+          {centerTab === "combat" && <InventoryArsenal characterId={characterId} canEdit={canEdit} />}
+          <div className="ordem-dossier-panel bg-[var(--bg-base)]/60 p-3">
+            <h2 className="font-display text-sm font-semibold">Defesa e movimento</h2>
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+              <div><dt className="text-[var(--text-secondary)]">Defesa</dt><dd className="font-mono-num">{ordem.defense}</dd></div>
+              <div><dt className="text-[var(--text-secondary)]">Deslocamento</dt><dd className="font-mono-num">{ordem.movement || "—"}</dd></div>
+            </dl>
+          </div>
+        </section>
+        <div className={centerTab === "grimoire" ? "min-w-0" : "hidden print:block"}>
           {" "}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1664,7 +1685,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             )}
           </div>
         </div>
-        <div className={centerTab === "abilities" ? "min-w-0" : "hidden print:block"}>
+        <div className={centerTab === "grimoire" ? "min-w-0" : "hidden print:block"}>
           {" "}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1678,7 +1699,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     setCompendiumTab("abilities");
                     setCompendiumOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-950/40 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/50"
+                  className="ordem-tactical-btn inline-flex min-h-11 items-center gap-1 border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
                 >
                   <BookOpen className="h-3.5 w-3.5" /> Compêndio
                 </button>
@@ -1703,7 +1724,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         true,
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-[var(--radius-control)] bg-amber-700 px-2.5 py-1.5 text-xs font-semibold text-white"
+                    className="ordem-tactical-btn inline-flex min-h-11 items-center gap-1 bg-[var(--accent)] px-2.5 text-xs font-semibold text-[var(--accent-foreground)]"
                   >
                     <Plus className="h-3.5 w-3.5" /> Habilidade
                   </button>
@@ -1951,31 +1972,46 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 ),
               },
               { id: "cursed", label: "Amaldiçoados", count: cursed.length, content: equipment(cursed) },
-              {
-                id: "notes",
-                label: "Diário",
-                content: (
-                  <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
-                    <div className="flex items-center gap-2">
-                      <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
-                      <h4 className="font-display text-sm font-semibold text-[var(--text-primary)]">
-                        Diário & Pistas do Agente
-                      </h4>
-                    </div>
-                    <textarea
-                      rows={4}
-                      disabled={!canEdit}
-                      value={character.personalNotes}
-                      onChange={(e) => queuePatch({ personalNotes: e.target.value })}
-                      placeholder="Anotações de investigação, contatos da Ordo Realitas..."
-                      className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-2.5 text-xs text-[var(--text-primary)]"
-                    />
-                  </div>
-                ),
-              },
             ]}
           />
         </div>
+        <section aria-label="Caso" className={cn("ordem-case-notebook", centerTab !== "case" && "hidden print:block")}>
+          <div className="space-y-2">
+            <label htmlFor="ordem-case-notes" className="font-display block text-base font-semibold">Diário e pistas do agente</label>
+            <textarea
+              id="ordem-case-notes"
+              maxLength={20000}
+              rows={6}
+              readOnly={!canEdit}
+              value={character.personalNotes ?? ""}
+              onChange={(event) => queuePatch({ personalNotes: event.target.value })}
+              placeholder="Anotações da investigação..."
+              className="ordem-case-field"
+            />
+          </div>
+          {([
+            ["backstory", "História"],
+            ["appearance", "Aparência"],
+            ["personality", "Personalidade"],
+            ["goal", "Objetivo"],
+          ] as const).map(([key, label]) => (
+            <div key={key} className="space-y-2">
+              <label htmlFor={`ordem-case-${key}`} className="font-display block text-sm font-semibold">{label}</label>
+              <textarea
+                id={`ordem-case-${key}`}
+                maxLength={20000}
+                rows={3}
+                readOnly={!canEdit}
+                value={ordem.dossierMeta?.[key] ?? ""}
+                onChange={(event) => queuePatch({}, false, { [`dossierMeta.${key}`]: event.target.value })}
+                className="ordem-case-field"
+              />
+            </div>
+          ))}
+          <Link href={`/c/${campaign.id}/relations`} className="no-print ordem-tactical-btn inline-flex min-h-11 items-center self-start px-3">
+            Vínculos da campanha
+          </Link>
+        </section>
         {!printing && centerTab === "secrets" && isStoryteller ? (
           <SecretNotesPanel
             campaignId={campaign.id}
@@ -1988,15 +2024,20 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     </div>
   );
 
+  const visibleFavorites = printing ? [] : filteredSkills.filter((skill) => favoriteSkills.includes(skill));
+  const indexedSkills = printing ? ORDEM_SKILLS : [
+    ...visibleFavorites,
+    ...filteredSkills.filter((skill) => !favoriteSkills.includes(skill)),
+  ];
   const rightColumn = (
     <div className="ordem-dossier-surface ordem-dossier-panel flex flex-col gap-2.5 border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl lg:h-full lg:min-h-0">
       <div className="ordem-folder-tab -mx-3.5 -mt-3.5 mb-0.5">
-        <span>PERÍCIAS // TREINAMENTO</span>
+        <span>ÍNDICE DE PERÍCIAS</span>
         <span>{ORDEM_SKILLS.length} REGISTROS</span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
-          Perícias ({ORDEM_SKILLS.length})
+          Perícias
         </h2>
         <div className="flex flex-wrap items-center gap-1">
           <button
@@ -2004,7 +2045,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             disabled={!canEdit}
             aria-pressed={directRollMode}
             onClick={() => setDirectRollMode((v) => !v)}
-            title="Quando ativo, clicar na perícia ou atributo rola imediatamente (Shift+Clique ou ± abre modificadores)"
+            title="O botão de dados rola imediatamente. Shift+Clique abre modificadores."
             className={cn(
               "inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-control)] border px-2 py-0.5 text-[10px] font-bold transition",
               directRollMode
@@ -2018,6 +2059,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           <div className="flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px]">
             <button
               type="button"
+              aria-pressed={effectiveSkillFilter === "trained"}
               onClick={() => setSkillFilter("trained")}
               className={cn(
                 "ordem-tactical-btn min-h-8 rounded px-1.5 py-0.5 font-semibold transition",
@@ -2030,6 +2072,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             </button>
             <button
               type="button"
+              aria-pressed={effectiveSkillFilter === "all"}
               onClick={() => setSkillFilter("all")}
               className={cn(
                 "ordem-tactical-btn min-h-8 rounded px-1.5 py-0.5 font-semibold transition",
@@ -2080,7 +2123,12 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5">
+      <div
+        role="region"
+        aria-label="Lista de perícias"
+        tabIndex={0}
+        className="ordem-skill-list chronicle-scroll min-h-0 flex-1 lg:overflow-y-auto lg:pr-1"
+      >
         {!printing && filteredSkills.length === 0 ? (
           <div className="rounded-[2px] border border-dashed border-[var(--border)] bg-[var(--bg-base)]/60 p-4 text-center">
             <p className="ordem-typewriter text-[11px] text-[var(--text-muted)]">
@@ -2099,125 +2147,81 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             </button>
           </div>
         ) : null}
-        {(printing ? ORDEM_SKILLS : filteredSkills).map((skill) => {
+        {indexedSkills.map((skill, index) => {
           const bonus = ordem.skills[skill] ?? 0;
           const attrKey = ORDEM_SKILL_ATTRIBUTE[skill] ?? "int";
-          const stripeClass =
-            attrKey === "for" || attrKey === "vig"
-              ? "bg-rose-500/80"
-              : attrKey === "agi"
-                ? "bg-emerald-400/75"
-                : attrKey === "int"
-                  ? "bg-indigo-400/80"
-                  : "bg-[var(--ordem-gold-muted,#c5a059)]";
-          return (
-            <div
-              key={skill}
-              data-training={bonus}
-              className={cn(
-                "group flex items-center justify-between gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-2 py-1.5 transition",
-                bonus === 0 && "opacity-75 hover:opacity-100"
-              )}
-            >
-              <span aria-hidden="true" className={cn("w-1 shrink-0 self-stretch rounded-full", stripeClass)} />
-              <button
-                type="button"
-                disabled={!canEdit}
-                onClick={(e) => {
-                  const attrVal = ordem.attributes[attrKey] ?? 1;
-                  if (e.shiftKey || !directRollMode) {
-                    setModifierTarget({
-                      label: skill,
-                      subtitle: attrKey.toUpperCase(),
-                      attrVal,
-                      bonus,
-                    });
-                    return;
-                  }
-                  executeDirectOrdemRoll({
-                    label: skill,
-                    subtitle: attrKey.toUpperCase(),
-                    attrVal,
-                    bonus,
-                  });
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  if (!canEdit) return;
-                  setModifierTarget({
-                    label: skill,
-                    subtitle: attrKey.toUpperCase(),
-                    attrVal: ordem.attributes[attrKey] ?? 1,
-                    bonus,
-                  });
-                }}
-                title={`Rolar ${skill} (${attrKey.toUpperCase()} + ${bonus}) · Shift+Clique para modificadores`}
-                className="flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left text-xs text-[var(--text-primary)] transition hover:text-[var(--ordem-ink,#e6dfd3)]"
-              >
-                <Dices className="no-print h-3 w-3 shrink-0 text-[var(--text-muted)]" />
-                <span className="font-semibold wrap-anywhere">{skill}</span>
-                <span className="shrink-0 rounded bg-white/5 px-1 py-0.5 text-[9px] font-bold text-[var(--text-muted)] uppercase">
-                  {attrKey}
-                </span>
-                {bonus === 0 && ORDEM_TRAINED_ONLY_SKILLS.has(skill) ? (
-                  <span className="shrink-0 text-[9px] text-amber-300">Exige treino</span>
-                ) : null}
-              </button>
+          const attrVal = ordem.attributes[attrKey] ?? 1;
+          const roll = { label: skill, subtitle: attrKey.toUpperCase(), attrVal, bonus };
+          const favorite = favoriteSkills.includes(skill);
+          const expanded = expandedSkill === skill;
+          const needsTraining = bonus === 0 && ORDEM_TRAINED_ONLY_SKILLS.has(skill);
 
-                <div className="flex shrink-0 items-center gap-1">
+          return (
+            <Fragment key={skill}>
+              {!printing && index === 0 && visibleFavorites.length > 0 && <h3 className="ordem-skill-group">Favoritas</h3>}
+              {!printing && index === visibleFavorites.length && <h3 className="ordem-skill-group">Perícias</h3>}
+              <div className="ordem-skill-entry">
+                <div className="ordem-skill-line">
                   <button
                     type="button"
-                    disabled={!canEdit}
-                    aria-label={`Modificadores de ${skill}`}
-                    title="Abrir modificadores (±1d20, bônus, secreta)"
-                    onClick={() =>
-                      setModifierTarget({
-                        label: skill,
-                        subtitle: attrKey.toUpperCase(),
-                        attrVal: ordem.attributes[attrKey] ?? 1,
-                        bonus,
-                      })
-                    }
-                    className="no-print flex size-9 items-center justify-center rounded border border-[var(--border)] bg-black/30 text-sm font-bold text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--ordem-ink-bright,#ece7de)] group-hover:opacity-100"
+                    className="no-print ordem-skill-icon"
+                    aria-label={`Favoritar ${skill}`}
+                    aria-pressed={favorite}
+                    onClick={() => toggleFavoriteSkill(skill)}
                   >
-                    ±
+                    <Star size={15} fill={favorite ? "currentColor" : "none"} aria-hidden />
                   </button>
                   <button
                     type="button"
-                    disabled={!canEdit}
-                    onClick={() => {
-                      if (!canEdit) return;
-                      const nextRank: OrdemTrainingBonus =
-                        bonus === 0 ? 5 : bonus === 5 ? 10 : bonus === 10 ? 15 : 0;
-                      updateOrdem(
-                        {
-                          skills: {
-                            ...ordem.skills,
-                            [skill]: nextRank,
-                          },
-                        },
-                        true
-                      );
-                    }}
-                    aria-label={`Treinamento de ${skill}: ${bonus === 0 ? "Destreinado" : "+" + bonus}`}
-                    title={canEdit ? "Clique para alternar treinamento (0 → +5 → +10 → +15)" : undefined}
-                    className={cn(
-                      "ordem-training-badge font-mono-num inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold transition",
-                      bonus >= 15
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
-                        : bonus >= 10
-                          ? "border-[var(--ordem-gold,#d4af37)]/60 bg-[var(--ordem-gold,#d4af37)]/20 text-[var(--ordem-gold-bright,#f3d478)]"
-                          : bonus >= 5
-                            ? "border-[var(--ordem-crimson,#c81d25)]/60 bg-[var(--ordem-crimson,#c81d25)]/20 text-rose-100"
-                            : "border-transparent text-[var(--text-muted)]",
-                      canEdit && "hover:border-[var(--accent)]"
-                    )}
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedSkill(expanded ? undefined : skill)}
+                    className="text-left font-semibold wrap-anywhere"
                   >
-                    <span className="ordem-punch-dot" data-trained={bonus >= 5 ? "true" : "false"} aria-hidden="true" />
-                    {bonus === 15 ? "Expert +15" : bonus === 10 ? "Veterano +10" : bonus === 5 ? "Treinado +5" : "Destreinado"}
+                    {skill}
+                    {needsTraining && <small className="block font-normal text-[var(--text-secondary)]">Exige treino</small>}
+                  </button>
+                  <span className="ordem-skill-attribute">{attrKey.toUpperCase()}</span>
+                  <span className="font-mono-num text-right">{bonus > 0 ? `+${bonus}` : bonus}</span>
+                  <button
+                    type="button"
+                    className="no-print ordem-skill-icon"
+                    aria-label={`Rolar ${skill}`}
+                    disabled={!canEdit}
+                    onClick={(event) => {
+                      if (event.shiftKey || !directRollMode) setModifierTarget(roll);
+                      else executeDirectOrdemRoll(roll);
+                    }}
+                    title={`Rolar ${skill} · Shift+Clique para modificadores`}
+                  >
+                    <Dices size={16} aria-hidden />
                   </button>
                 </div>
-            </div>
+                {expanded && !printing && (
+                  <div className="ordem-skill-details">
+                    <label className="flex items-center gap-2">
+                      Treinamento
+                      <select
+                        className="min-h-11 border border-[var(--border)] bg-[var(--bg-base)] px-2"
+                        aria-label={`Treinamento de ${skill}`}
+                        disabled={!canEdit}
+                        value={bonus}
+                        onChange={(event) => updateOrdem({
+                          skills: { ...ordem.skills, [skill]: Number(event.target.value) as OrdemTrainingBonus },
+                        }, true)}
+                      >
+                        <option value={0}>Destreinado</option>
+                        <option value={5}>Treinado +5</option>
+                        <option value={10}>Veterano +10</option>
+                        <option value={15}>Expert +15</option>
+                      </select>
+                    </label>
+                    {canEdit && <button type="button" className="ordem-tactical-btn min-h-11 px-2" onClick={() => setModifierTarget(roll)}>
+                      Modificadores
+                    </button>}
+                  </div>
+                )}
+              </div>
+            </Fragment>
           );
         })}
       </div>
@@ -2275,11 +2279,25 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         }) : undefined
       }
       onPrint={() => window.print()}
-      mobileLabels={{
-        vitals: "Agente",
-        center: "Operações",
-        skills: "Perícias",
-      }}
+      mobileNavigation={(pane, selectPane) => (
+        <nav aria-label="Seções da ficha" className="ordem-dossier-tabs ordem-dossier-tabs-mobile">
+          <button type="button" aria-pressed={pane === "vitals"} onClick={() => selectPane("vitals")}>Agente</button>
+          <button type="button" aria-pressed={pane === "skills"} onClick={() => selectPane("skills")}>Perícias</button>
+          {visibleTabs.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={pane === "center" && centerTab === id}
+              onClick={() => {
+                setCenterTab(id);
+                selectPane("center");
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       leftColumn={leftColumn}
       centerColumn={centerColumn}
       rightColumn={rightColumn}
