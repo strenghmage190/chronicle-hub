@@ -567,25 +567,52 @@ button.ordem-live-edition:hover,
 }
 .ordem-combat-actions > div { display: contents; }
 .ordem-combat-actions button {
+  --tone: color-mix(in srgb, var(--ink) 55%, var(--stamp));
   display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  justify-content: center;
-  gap: .1rem .6rem;
-  min-height: 54px;
-  font: 600 .85rem var(--heading);
+  justify-items: center;
+  grid-template-rows: 44px auto;
+  gap: .35rem;
+  padding-block: .35rem .15rem;
+  font: 600 .82rem var(--heading, sans-serif);
 }
-.ordem-combat-actions button + button, .ordem-combat-actions > button { border-left: 1px dashed var(--line); }
-.ordem-combat-actions svg { grid-row: span 2; color: var(--stamp); width: 22px; }
-.ordem-combat-actions b { font: 700 1.15rem var(--label, monospace); }
-.ordem-combat-actions b[data-unavailable="true"] { font: 500 .75rem var(--heading, sans-serif); }
-.ordem-combat-actions button:enabled:is(:hover,:focus-visible) {
-  background: color-mix(in srgb, var(--stamp) 12%, transparent);
-  color: var(--stamp);
+.ordem-combat-actions > button { --tone: var(--stamp); }
+.ordem-combat-actions > div button:nth-child(2) { --tone: color-mix(in srgb, var(--ink) 65%, #608fad); }
+.ordem-combat-actions button :is(svg,b),
+.ordem-combat-actions button::before,
+.ordem-combat-actions button::after { grid-area: 1 / 1; }
+.ordem-combat-actions button::before {
+  content: "";
+  width: 44px;
+  border-radius: 50%;
+  color: var(--tone);
+  border: 1px solid color-mix(in srgb, currentColor 65%, transparent);
+  outline: 1px dashed currentColor;
+  outline-offset: -4px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
 }
-@container (width < 25rem) {
-  .ordem-combat-actions button { grid-template-columns: 1fr; justify-items: center; gap: .2rem; font-size: .78rem; }
-  .ordem-combat-actions svg { grid-row: auto; width: 18px; height: 18px; }
+.ordem-combat-actions button::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  transform: translateY(-3px) rotate(45deg);
+  background: var(--tone);
+}
+.ordem-combat-actions svg { align-self: center; color: var(--tone); width: 23px; height: 23px; }
+.ordem-combat-actions b {
+  align-self: end;
+  transform: translate(19px, 3px);
+  min-width: 22px;
+  padding-inline: 3px;
+  border: 1px solid var(--tone);
+  border-radius: 1rem;
+  background: var(--stock);
+  color: var(--ink);
+  font: 700 .8rem/20px var(--heading, sans-serif);
+}
+.ordem-combat-actions b[data-unavailable="true"] { transform: translateY(4px); font-size: .68rem; }
+.ordem-combat-actions button:enabled:is(:hover,:focus-visible)::before {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  border-color: currentColor;
 }
 @media screen and (width < 48rem) {
   .ordem-live-root[data-page="combat"]:has(.ordem-combat-actions) .od-strip > button:first-child { display: none; }
