@@ -1736,6 +1736,46 @@
   padding: .25rem;
   scroll-padding-inline: .25rem;
 }
+.chrono-month-nav {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  padding-block-end: .25rem;
+  font-size: .75rem;
+  color: var(--text-secondary);
+}
+.chrono-month-nav span { margin-inline-end: auto; }
+.chrono-month-nav button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--vvd-border-subtle);
+  border-radius: var(--vvd-radius-sm);
+  color: var(--text-primary);
+  background: var(--vvd-elevated);
+}
+.chrono-month-nav button:disabled { opacity: .45; }
+.chrono-calendar .vvd-calendar-cell { container-type: inline-size; }
+.chrono-day-events {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  width: 100%;
+  min-width: 0;
+}
+.chrono-day-event-title {
+  display: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+  font-size: .6875rem;
+  line-height: 1.2;
+}
+@container (min-width: 76px) {
+  .chrono-day-event-title { display: block; }
+}
 .chrono-weekday-short { display: none; }
 .chrono-day-number {
   display: flex;
@@ -1776,6 +1816,20 @@
 }
 .chrono-calendar-inspector { display: grid; gap: 1rem; overflow-wrap: anywhere; }
 .chrono-inspector-width { display: none; width: 100%; min-height: 36px; }
+.chrono-world-details {
+  border: 1px solid var(--vvd-border-subtle);
+  border-radius: var(--vvd-radius-sm);
+}
+.chrono-world-details summary {
+  align-content: center;
+  min-height: 44px;
+  padding-inline: .6rem;
+  cursor: pointer;
+  font-size: .8125rem;
+  color: var(--text-primary);
+}
+.chrono-world-details[open] summary { border-bottom: 1px solid var(--vvd-border-subtle); }
+.chrono-world-body { padding: .6rem; }
 .chrono-calendar-agenda { border-top: 1px solid var(--vvd-border-subtle); padding-top: .75rem; }
 @container (max-width: 520px) {
   .chrono-weekday-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1876,7 +1930,7 @@
   box-shadow: var(--vvd-shadow-raised);
 }
 .chrono-calendar-nav .chrono-switch { border: none; padding: 0; }
-@container (max-width: 520px) {
+@container (width < 840px) {
   .chrono-calendar-nav { position: static; }
 }
 .chrono-toolbar, .chrono-extra-tools {
@@ -2578,7 +2632,14 @@
 }
 @container (max-width: 699px) {
   .vvd-timeline-dock { position: static; }
-  .vvd-timeline-zoom-rail { margin-top: .5rem; }
+  .vvd-timeline-grid .vvd-timeline-scroll { margin-inline-end: 0; }
+  .vvd-timeline-grid .vvd-timeline-track { padding-block: 3.5rem .35rem; }
+  .vvd-timeline-zoom-rail {
+    position: absolute;
+    top: .5rem;
+    right: .5rem;
+    flex-direction: row;
+  }
   .chrono-toolbar .chrono-range { flex-basis: 100%; }
   .chrono-controls .chrono-tool { flex: 1 1 40%; }
   .chrono-count { display: none; }

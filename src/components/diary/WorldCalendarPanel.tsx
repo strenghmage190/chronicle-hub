@@ -4,7 +4,7 @@ import { CalendarClock, CalendarOverview } from "./CalendarExtras";
 import { markerProps, markerIcons } from "./MarkerStyle";
 import { Eclipse, Calendar, ChevronLeft, ChevronRight, Moon, Plus, Trash2 } from "lucide-react";
 import { useRulerEdits } from "./useRulerEdits";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CalendarOptions, Banner } from "./CalendarOptions";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -67,6 +67,50 @@ export function WorldCalendarPanel({
   const columns = calendar.weekDays.length;
   const offset = calendar.resetWeek ? 0 : ((firstDay % columns) + columns) % columns;
   const gridStyle = { gridTemplateColumns: `repeat(${columns}, minmax(44px, 1fr))` };
+
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const monthScrollRef = useRef<HTMLDivElement>(null);
+  const [worldOpen, setWorldOpen] = useState(false);
+  const [monthEdges, setMonthEdges] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const board = calendarRef.current;
+    if (!board || !visible) return;
+    let previousWide: boolean | undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry.contentRect.width) return;
+      const wide = entry.contentRect.width >= 840;
+      if (wide !== previousWide) {
+        previousWide = wide;
+        setWorldOpen(wide);
+      }
+    });
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  function updateMonthEdges() {
+    const area = monthScrollRef.current;
+    if (!area) return;
+    const left = area.scrollLeft > 1;
+    const right = area.scrollWidth - area.clientWidth - area.scrollLeft > 1;
+    setMonthEdges((previous) =>
+      previous.left === left && previous.right === right ? previous : { left, right },
+    );
+  }
+
+  useEffect(() => {
+    const area = monthScrollRef.current;
+    if (!area || !visible || mode !== "month") return;
+    const observer = new ResizeObserver(updateMonthEdges);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [columns, mode, visible]);
+
+  function scrollMonth(direction: number) {
+    const area = monthScrollRef.current;
+    if (area) area.scrollBy({ left: direction * area.clientWidth * 0.75 });
+  }
 
   const eventsByDay = useMemo(() => {
     const map = new Map<number, (TimelineEvent | SessionEntry)[]>();
@@ -136,7 +180,11 @@ export function WorldCalendarPanel({
   };
 
   return (
-    <div className="chrono-calendar" style={{ "--panel-size": width + "px" } as React.CSSProperties}>
+    <div
+      ref={calendarRef}
+      className="chrono-calendar"
+      style={{ "--panel-size": width + "px" } as React.CSSProperties}
+    >
       <section className="vvd-surface chrono-calendar-board">
         {target && (
           <div className="chrono-move" role="status">
@@ -242,7 +290,30 @@ export function WorldCalendarPanel({
             }}
           />
         )}
+        {mode === "month" && (monthEdges.left || monthEdges.right) && (
+          <div className="chrono-month-nav" role="group" aria-label="Rolar dias do mês">
+            <span>Deslize para ver mais dias</span>
+            <button
+              type="button"
+              aria-label="Ver dias à esquerda"
+              disabled={!monthEdges.left}
+              onClick={() => scrollMonth(-1)}
+            >
+              <ChevronLeft size={16} aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label="Ver dias à direita"
+              disabled={!monthEdges.right}
+              onClick={() => scrollMonth(1)}
+            >
+              <ChevronRight size={16} aria-hidden />
+            </button>
+          </div>
+        )}
         <div
+          ref={monthScrollRef}
+          onScroll={updateMonthEdges}
           hidden={mode !== "month"}
           className="chrono-month-scroll chronicle-scroll"
           role="region"
@@ -325,7 +396,10 @@ export function WorldCalendarPanel({
                     })}
                   </span>
                   {dayEvents.length > 0 ? (
-                    <span className="chrono-day-count font-mono-num">{dayEvents.length}</span>
+                    <span className="chrono-day-events">
+                      <span className="chrono-day-count font-mono-num">{dayEvents.length}</span>
+                      <span className="chrono-day-event-title">{dayEvents[0].title}</span>
+                    </span>
                   ) : null}
                 </button>
               );
@@ -366,41 +440,6 @@ export function WorldCalendarPanel({
             {calendar.weekDays[(offset + Math.min(selectedDay, monthDays) - 1) % columns]} ·{" "}
             {calendar.hoursPerDay ?? 24} h
           </p>
-          {(sky.season || sky.eclipse) && (
-            <p className="chrono-sky">
-              {sky.season}
-              {sky.eclipse && (
-                <span>
-                  <Eclipse size={15} />
-                  {sky.eclipse}
-                </span>
-              )}
-            </p>
-          )}
-          {moons.map((moon, index) => {
-            const phase = getMoonPhase(
-              { ...calendar, moonCycleDays: moon.cycle },
-              selectedAbsDay - moon.shift,
-            );
-            if (!phase || (moon.fullOnly && phase.index !== 2)) return null;
-            return (
-              <div key={index} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                <Moon className="size-4 shrink-0" aria-hidden />
-                {moon.name} · {phase.label}
-              </div>
-            );
-          })}
-
-          {visible && (
-            <CalendarClock
-              campaignId={campaignId}
-              calendar={calendar}
-              events={events}
-              day={selectedAbsDay}
-              gm={isStoryteller}
-              select={onSelectEvent}
-            />
-          )}
           <div className="chrono-calendar-agenda space-y-2">
             <p className="text-xs font-semibold text-[var(--text-secondary)]">
               Eventos nesta data ({selectedEvents.length})
@@ -524,6 +563,50 @@ export function WorldCalendarPanel({
             Novo evento nesta data
           </button>
         ) : null}
+        <details
+          className="chrono-world-details"
+          open={worldOpen}
+          onToggle={(e) => setWorldOpen(e.currentTarget.open)}
+        >
+          <summary>Clima, luas e relógio</summary>
+          <div className="chrono-world-body space-y-3">
+            {(sky.season || sky.eclipse) && (
+              <p className="chrono-sky">
+                {sky.season}
+                {sky.eclipse && (
+                  <span>
+                    <Eclipse size={15} />
+                    {sky.eclipse}
+                  </span>
+                )}
+              </p>
+            )}
+            {moons.map((moon, index) => {
+              const phase = getMoonPhase(
+                { ...calendar, moonCycleDays: moon.cycle },
+                selectedAbsDay - moon.shift,
+              );
+              if (!phase || (moon.fullOnly && phase.index !== 2)) return null;
+              return (
+                <div key={index} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                  <Moon className="size-4 shrink-0" aria-hidden />
+                  {moon.name} · {phase.label}
+                </div>
+              );
+            })}
+
+            {visible && (
+              <CalendarClock
+                campaignId={campaignId}
+                calendar={calendar}
+                events={events}
+                day={selectedAbsDay}
+                gm={isStoryteller}
+                select={onSelectEvent}
+              />
+            )}
+          </div>
+        </details>
       </aside>
     </div>
   );
