@@ -244,7 +244,7 @@ export default function WikiDesk({
   function save(row: Card) {
     return run(async () => {
       if (!cards) return;
-      let next = { ...row, title: row.title.trim() };
+      const next = { ...row, title: row.title.trim() };
       if (!row.url && row.type === "document") {
         const { createCampaignDocument } =
           await import("@/lib/firebase/documents");
