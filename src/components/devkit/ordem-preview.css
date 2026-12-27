@@ -1,0 +1,81 @@
+.ol-controls .op-toggle, .op-nav button {
+  min-height: 44px;
+  padding: 6px 11px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ol-controls .op-toggle {
+  background: var(--stock);
+  color: var(--ink);
+  border: 1px solid;
+}
+.op-nav {
+  display: flex;
+  background: var(--stock);
+  color: var(--ink);
+  border-block: 1px solid var(--line);
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.op-nav button { flex: 1; color: var(--ink); font-family: var(--label); }
+.ol-desk .op-nav button[aria-pressed="true"], .ol-controls .op-toggle[aria-pressed="true"] {
+  background: var(--stamp);
+  color: var(--stamp-ink);
+}
+.op-nav button:hover, .op-toggle:hover { text-decoration: underline; }
+.ol-desk[data-page] { padding: clamp(6px, 1.4cqi, 18px); }
+.ol-desk[data-page]:not([data-page="os"]) > .os-panel,
+.ol-desk[data-page]:not([data-page="oi"]) > .oi-panel,
+.ol-desk[data-page]:not([data-page="og"]) > .og-panel,
+.ol-desk[data-page]:not([data-page="oc"]) > .oc-panel,
+.ol-desk[data-page]:not([data-page="case"]) > :is(.op-case,.ol-cards) { display: none; }
+.ol-desk[data-page] > .ol-sheet { max-width: none; margin: 0 0 12px; }
+.ordem-lab:has(> .ol-desk[data-page]) { container-type: inline-size; }
+@container (min-width: 810px) {
+  .ol-desk[data-page] {
+    display: grid;
+    align-items: start;
+    gap: 12px;
+    grid-template-columns: minmax(300px, 34%) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  .ol-desk[data-page] > * { min-width: 0; grid-column: 2; margin-bottom: 0; }
+  .ol-desk[data-page] > .om-panel { grid-area: 1 / 1 / 4 / 2; }
+}
+@container (max-width: 809px) {
+  .ol-desk[data-page] { display: flex; flex-direction: column; }
+  .ol-desk[data-page] > * { order: 2; width: 100%; }
+  .ol-desk[data-page] > .om-panel { order: 0; }
+  .ol-desk[data-page] > .op-nav { order: 1; }
+  .op-nav button { font-size: 13px; padding-inline: 6px; }
+}
+.ordem-lab[data-fx="on"] .ol-sheet::after {
+  opacity: calc(var(--bond) + var(--wear) * .53);
+}
+[data-fx="on"] .om-head::before {
+  content: "";
+  pointer-events: none;
+  z-index: -1;
+  position: absolute;
+  inset: -12px;
+  background: url("/images/ordem/papers/lab-sangue.webp") left center/cover;
+  opacity: calc(var(--physical) * .5);
+  mask-image: linear-gradient(110deg, black, transparent 44%);
+}
+[data-fx="on"] .om-main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--seal) right center / auto 85% no-repeat;
+  opacity: calc(var(--mental) * .19);
+}
+[data-fx="on"] .om-main { isolation: isolate; }
+@container (min-width: 810px) {
+  .ordem-lab .ol-desk[data-page="os"] > .ol-sheet.oc-panel { display: block; }
+}
+@container (max-width: 410px) {
+  .op-nav button { flex-basis: 28%; }
+  .op-nav button:nth-child(n+4) { flex-basis: 42%; }
+}

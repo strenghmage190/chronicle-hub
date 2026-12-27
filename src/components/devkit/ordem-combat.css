@@ -87,7 +87,7 @@
   from { transform: rotate(-28deg) scale(.15); opacity: 0; }
   65% { transform: rotate(-28deg) scale(1.06); }
 }
-@container (max-width: 630px) {
+@container (max-width: 596px) {
   .oc-panel article { grid-template-columns: 44px 1fr 88px; gap: 6px; padding-block: 9px; }
   .oc-name b { font-size: 17px; }
   .oc-print { width: 42px; }

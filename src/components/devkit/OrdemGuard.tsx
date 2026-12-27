@@ -4,6 +4,7 @@ import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Shield, HeartPulse, ShieldHalf, Swords, Footprints } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { OrdemAffinity } from "./OrdemAffinity";
 import { defenses } from "./ordemGuard";
 import type { Edition } from "./ordemRoll";
 import type { sampleMeters } from "./OrdemMeters";
@@ -80,6 +81,7 @@ export function OrdemGuard({ stats, value, edition, update, host, skin, armor, s
         {beta ? "Armadura" : "Defesa"} <b>{beta ? armor : guard.defense}</b></button>
       <button aria-haspopup="dialog" data-alert={alert} onClick={() => setMode("survival")}><HeartPulse size={16} />
         {alert ? "Em risco" : "Socorro"}</button>
+      {!beta && <OrdemAffinity stats={stats} update={update} edition={edition} host={host} skin={skin} />}
     </div>
     {mode && host && createPortal(<div {...skin}>
       <Modal open onClose={close} maxWidthClass="max-w-md" frameClassName="ol-sheet od-modal"

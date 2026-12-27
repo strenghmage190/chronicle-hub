@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import "./ordem-lab.css";
+import "./ordem-preview.css";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
 import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
@@ -23,6 +24,7 @@ const editions = {
   vigilia: "Ordem II · Contos da Vigília",
   legado: "Renascimento Legado",
 };
+const pages = { os: "Perícias", oc: "Combate", og: "Grimório", oi: "Inventário", case: "Caso" };
 const states = ["Íntegra", "Perturbada", "Instável", "Comprometida", "Ruptura"];
 const dialogs = {
   inspect: "Exame da evidência",
@@ -182,6 +184,8 @@ function CaseCards({ identity, edition, element, tape, host, skin }: {
 export function OrdemLab() {
   const stress = useStress();
   const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
+  const [assembled, setAssembled] = useState(false);
+  const [page, setPage] = useState("os");
   const [paper, setPaper] = useState("manila");
   const [samples, setSamples] = useState(() => ({
     arquivo: sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
@@ -246,6 +250,8 @@ export function OrdemLab() {
     "data-element": element,
     style: {
       "--wear": damage / 4,
+      "--physical": manual === null ? wear.physical : damage / 4,
+      "--bond": values.nex >= 50 && values.affinity === element ? .17 : 0,
       "--mental": manual === null ? wear.mental : damage / 4,
       "--fatigue": manual === null ? wear.fatigue : damage / 4,
       "--seal": `url("${symbol}")`,
@@ -266,6 +272,9 @@ export function OrdemLab() {
   return (
     <div {...skin}>
       <div className="ol-controls">
+        <button className="op-toggle" aria-pressed={assembled} onClick={() => setAssembled(!assembled)}>
+          {assembled ? "Voltar à bancada" : "Prévia da ficha"}
+        </button>
         <label>Variante
           <select value={edition} onChange={e => { setEdition(e.target.value as keyof typeof studies); setManual(null); }}>
             {Object.entries(editions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -290,7 +299,11 @@ export function OrdemLab() {
         <label><input type="checkbox" checked={scar} onChange={e => setScar(e.target.checked)} />Cicatriz</label>
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>
-      <div className="ol-desk">
+      <div className="ol-desk" data-page={assembled ? page : undefined}>
+        {assembled && <div role="group" className="op-nav" aria-label="Seções da ficha">
+          {Object.entries(pages).map(([id, name]) =>
+            <button key={id} aria-pressed={page === id} onClick={() => setPage(id)}>{name}</button>)}
+        </div>}
         <OrdemMeters spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
           update={updateSample}
           restore={() => {
@@ -298,7 +311,7 @@ export function OrdemLab() {
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
+        <OrdemSkills key={edition + "-skills"} {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
         <OrdemGrimoire startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
@@ -307,7 +320,7 @@ export function OrdemLab() {
           load={load} extra={values.load} missing={values.pvMax - values.pv}
           heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],
             pv: Math.min(prev[edition].pvMax, prev[edition].pv + amount) } }))} />
-        <section className="ol-sheet">
+        <section className="ol-sheet op-case">
           <div className="ol-file">
             <span>{record.kind} · 03h17</span>
             <strong role="status">{!title ? "Sem registro" : archived ? "Arquivada" : record.reviewed ? "Revisada" : "Em análise"}</strong>
