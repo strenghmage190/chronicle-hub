@@ -1731,6 +1731,26 @@
 .chrono-calendar-controls { gap: .25rem; }
 .chrono-calendar-controls button:disabled { opacity: .45; }
 .chrono-calendar-controls select { width: auto; min-width: 5rem; }
+.chrono-agenda-shortcut { display: none; }
+.chrono-agenda-heading { scroll-margin-block-start: 1rem; }
+.chrono-agenda-heading:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+@container (width < 840px) {
+  .chrono-agenda-shortcut {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+    padding-inline: .5rem;
+    font-size: .8125rem;
+    font-weight: 650;
+    color: var(--text-primary);
+    border-radius: var(--vvd-radius-sm);
+  }
+  .chrono-agenda-shortcut:hover { background: var(--vvd-accent-soft); }
+}
 .chrono-month-scroll {
   overflow-x: auto;
   padding: .25rem;

@@ -2,9 +2,9 @@
 
 import { CalendarClock, CalendarOverview } from "./CalendarExtras";
 import { markerProps, markerIcons } from "./MarkerStyle";
-import { Eclipse, Calendar, ChevronLeft, ChevronRight, Moon, Plus, Trash2 } from "lucide-react";
+import { Eclipse, Calendar, ChevronDown, ChevronLeft, ChevronRight, Moon, Plus, Trash2 } from "lucide-react";
 import { useRulerEdits } from "./useRulerEdits";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CalendarOptions, Banner } from "./CalendarOptions";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -70,6 +70,16 @@ export function WorldCalendarPanel({
 
   const calendarRef = useRef<HTMLDivElement>(null);
   const monthScrollRef = useRef<HTMLDivElement>(null);
+  const agendaHeadingRef = useRef<HTMLHeadingElement>(null);
+  const agendaId = useId();
+  const [todayRequest, setTodayRequest] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!todayRequest) return;
+    const today = monthScrollRef.current?.querySelector<HTMLButtonElement>('[aria-current="date"]');
+    today?.focus({ preventScroll: true });
+    today?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  }, [todayRequest]);
   const [worldOpen, setWorldOpen] = useState(false);
   const [monthEdges, setMonthEdges] = useState({ left: false, right: false });
 
@@ -250,9 +260,13 @@ export function WorldCalendarPanel({
             <button
               type="button"
               onClick={() => {
-                setViewYear(calendar.currentYear);
-                setViewMonth(calendar.currentMonth);
-                setSelectedDay(calendar.currentDay);
+                choose({
+                  year: calendar.currentYear,
+                  monthIndex: calendar.currentMonth,
+                  day: calendar.currentDay,
+                });
+                setMode("month");
+                setTodayRequest((request) => request + 1);
               }}
               className="min-h-[44px] rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--vvd-accent)]"
             >
@@ -275,6 +289,18 @@ export function WorldCalendarPanel({
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
+          <button
+            type="button"
+            className="chrono-agenda-shortcut"
+            aria-controls={agendaId}
+            onClick={() => {
+              const heading = agendaHeadingRef.current;
+              heading?.focus({ preventScroll: true });
+              heading?.scrollIntoView({ block: "start", behavior: "instant" });
+            }}
+          >
+            Ver eventos do dia <ChevronDown size={16} aria-hidden />
+          </button>
         </header>
 
         {mode !== "month" && (
@@ -440,10 +466,14 @@ export function WorldCalendarPanel({
             {calendar.weekDays[(offset + Math.min(selectedDay, monthDays) - 1) % columns]} ·{" "}
             {calendar.hoursPerDay ?? 24} h
           </p>
-          <div className="chrono-calendar-agenda space-y-2">
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+          <div id={agendaId} className="chrono-calendar-agenda space-y-2">
+            <h5
+              ref={agendaHeadingRef}
+              tabIndex={-1}
+              className="chrono-agenda-heading text-xs font-semibold text-[var(--text-secondary)]"
+            >
               Eventos nesta data ({selectedEvents.length})
-            </p>
+            </h5>
             {selectedEvents.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">Nenhum marco registrado neste dia.</p>
             ) : (

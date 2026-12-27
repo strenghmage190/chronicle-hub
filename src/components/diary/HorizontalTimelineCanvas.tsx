@@ -38,7 +38,15 @@ import { EffectControl, SessionRecord, useEffects } from "./NarrativeControls";
 import { ageAt, timeWindow, todayOf, type TimeScale } from "@/lib/diary/narrative";
 import Link from "next/link";
 import { useRulerEdits } from "./useRulerEdits";
-import { useLayoutEffect, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import {
   dateFromDay,
   eventDate,
@@ -272,13 +280,30 @@ export function HorizontalTimelineCanvas({
       node.removeEventListener("touchmove", pinch);
     };
   }, [zoom]);
+  const keepSelectedInView = useCallback(() => {
+    const node = scrollerRef.current;
+    const marker = selectedMarkerRef.current;
+    if (!selectedId || !node?.clientWidth || !marker) return false;
+
+    const left = node.getBoundingClientRect().left + node.clientLeft;
+    const bounds = marker.getBoundingClientRect();
+    if (bounds.left < left + 4 || bounds.right > left + node.clientWidth - 4) {
+      node.scrollLeft += (bounds.left + bounds.right - node.clientWidth) / 2 - left;
+    }
+
+    const aligned = marker.getBoundingClientRect();
+    setAnchor((aligned.left + aligned.right) / 2 - left);
+    return true;
+  }, [selectedId]);
+
   useLayoutEffect(() => {
     const point = zoomPoint.current;
     const node = scrollerRef.current;
     const rect = node?.querySelector(".vvd-timeline-ruler")?.getBoundingClientRect();
     if (node && point && rect) node.scrollLeft += rect.left + point.fraction * rect.width - point.x;
     zoomPoint.current = null;
-  }, [zoom]);
+    keepSelectedInView();
+  }, [zoom, keepSelectedInView]);
 
   const eraSpans = useMemo(() => computeEraSpans(events), [events]);
 
@@ -967,7 +992,7 @@ export function HorizontalTimelineCanvas({
             type="button"
             onClick={() => {
               setZoom(1);
-              if (scrollerRef.current) scrollerRef.current.scrollLeft = 0;
+              if (!keepSelectedInView() && scrollerRef.current) scrollerRef.current.scrollLeft = 0;
             }}
             title="Resetar enquadramento"
             aria-label="Resetar enquadramento"
