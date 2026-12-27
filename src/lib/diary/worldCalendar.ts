@@ -216,6 +216,9 @@ export function normalizeWorldCalendar(
     beforeZero: String(raw.beforeZero ?? "").slice(0, 30),
     afterZero: String(raw.afterZero ?? "").slice(0, 30),
     hoursPerDay: bounded(raw.hoursPerDay ?? 24, 1, 100),
+    currentHour: bounded(raw.currentHour,0,bounded(raw.hoursPerDay??24,1,100)-1),
+    climate: raw.climate && ["polar","desert","tropical"].includes(raw.climate)?raw.climate:"temperate",
+    seasonNames: Array.isArray(raw.seasonNames)?raw.seasonNames.slice(0,4).map(s=>String(s??"").trim().slice(0,30)):[],
     resetWeek: raw.resetWeek === true,
     precision: raw.precision === "year" || raw.precision === "month" ? raw.precision : "day",
     banners: Array.isArray(raw.banners) ? raw.banners.slice(0, 20).map(cleanBanner) : [],
@@ -442,7 +445,8 @@ export function skyForDate(calendar: WorldCalendarConfig, date: WorldDateInput) 
   const first = (year:number) => getAbsoluteDay(calendar,{year,monthIndex:0,day:1});
   const day = absolute - first(date.year);
   const quarter = Math.floor(4 * day / (first(date.year+1) - first(date.year)));
-  const season = offset < 0 ? null : seasons[(offset+quarter)%4];
+  const index=(offset+quarter)%4;
+  const season = offset < 0 ? null : calendar.seasonNames?.[index] || seasons[index];
   const moon = calendarMoons(calendar)[0];
   let eclipse: string | null = null;
   // Fictional alignments, anchored at day zero plus the offset of the primary moon.

@@ -2,7 +2,7 @@ import { defaultArticleLayout, defaultWikiLayout, type WikiLayout } from "@/lib/
 import { createFaction, createLocation, createNpc, saveWikiHighlights, saveWikiLayout } from "./wiki";
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
-import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { collection,query,where,getDocs,connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { createCampaign, joinCampaignByCode, removeCampaignMember, updateCampaignSettings, updateCampaignMemberRole } from "./campaigns";
 
@@ -193,3 +193,40 @@ it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alte
   expect((await getDocFromServer(doc(campaign, "factions", faction))).get("wikiRank")).toBe(1);
   expect((await getDocFromServer(campaign)).get("wikiBannerUrl")).toBeNull();
 }, 30000);
+
+it.skipIf(!host)("isola destinatários, movimenta lotes e dispara a Wiki só na hora marcada",async()=>{
+  const {createTimelineEvent,applyRulerChanges,updateTimelineEvent}=await import("./timeline");
+  const {advanceHour,setEffect,executeEffect}=await import("./narrative");
+  const {normalizeWorldCalendar}=await import("../diary/worldCalendar");
+  const gm=client("time-owner"),player=client("time-reader"),other=client("time-other");
+  db=gm.connection;
+  const {id,inviteCode}=await createCampaign(gm.user,{name:"Horas",system:"generic",theme:"obsidian"});
+  for(const who of [player,other]){db=who.connection;await joinCampaignByCode(who.user,inviteCode)}
+  db=gm.connection;
+  const worldCalendar=normalizeWorldCalendar({currentYear:0,currentDay:1,currentMonth:0,currentHour:0,seasonNames:["Sal"]});
+  await updateCampaignSettings(id,{worldCalendar});
+  const data={title:"Noite",summary:"",era:"Arco",inGameDate:"",eventType:"lore" as const,isVisible:false,orderIndex:0,calendarYear:0,calendarMonth:0,calendarDay:1,hour:1,linkedNpcIds:[],linkedLocationIds:[],linkedFactionIds:[]};
+  const secret=await createTimelineEvent(id,{...data,recipientUid:player.user.uid});
+  const second=await createTimelineEvent(id,data);
+  const ref=(who:typeof gm)=>doc(who.connection,"campaigns",id,"timelineEvents",secret);
+  expect((await getDocFromServer(ref(player))).get("title")).toBe("Noite");
+  const inbox=(who:typeof gm)=>getDocs(query(collection(who.connection,"campaigns",id,"timelineEvents"),where("recipientUid","==",player.user.uid)));
+  expect((await inbox(player)).size).toBe(1);
+  await expect(inbox(other)).rejects.toMatchObject({code:"permission-denied"});
+  await expect(getDocFromServer(ref(other))).rejects.toMatchObject({code:"permission-denied"});
+  await expect(updateTimelineEvent(id,secret,{isVisible:true})).rejects.toMatchObject({code:"permission-denied"});
+  const moves=[secret,second].map(id=>({id,before:{orderIndex:0},after:{orderIndex:5}}));
+  await applyRulerChanges(id,moves);
+  await expect(applyRulerChanges(id,[{...moves[0],before:{orderIndex:5},after:{orderIndex:9}},moves[1]])).rejects.toThrow();
+  expect((await getDocFromServer(ref(gm))).get("orderIndex")).toBe(5);
+  const npc=await createNpc(id,{name:"Dália",visibilityState:"hidden",status:"alive",relationship:"neutral",avatarUrl:null,roleTitle:"",affiliation:"",factionId:null,locationId:null,publicBio:""});
+  const target=doc(db,"campaigns",id,"npcs",npc);
+  await setEffect(id,second,{kind:"npcs",target:npc,faction:""});
+  await expect(getDocFromServer(doc(player.connection,"campaigns",id,"timelineEffects",second))).rejects.toMatchObject({code:"permission-denied"});
+  await executeEffect(id,second);
+  expect((await getDocFromServer(target)).get("visibilityState")).toBe("hidden");
+  await advanceHour(id,worldCalendar);
+  await executeEffect(id,second);
+  expect((await getDocFromServer(target)).get("visibilityState")).toBe("revealed");
+  expect((await getDocFromServer(doc(db,"campaigns",id,"timelineEffects",second))).exists()).toBe(false);
+},30000);

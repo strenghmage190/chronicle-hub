@@ -36,6 +36,8 @@ function sanitizeOptionalInt(value: number | null | undefined, min: number, max:
 export async function createTimelineEvent(
   campaignId: string,
   input: {
+    branch?:string; chapter?:string; causeId?:string; recipientUid?:string;
+    significance?:TimelineEvent["significance"]; hour?:number;
     markerIcon?: TimelineEvent["markerIcon"];
     markerColor?: string;
     markerBackground?: TimelineEvent["markerBackground"];
@@ -108,6 +110,7 @@ export async function updateTimelineEvent(
   patch: Partial<
     Pick<
       TimelineEvent,
+      | "branch" | "chapter" | "causeId" | "recipientUid" | "significance" | "hour"
       | "markerColor" | "markerIcon" | "markerBackground"
       | "repeat"
       | "tags"
@@ -189,6 +192,7 @@ export async function deleteTimelineEvent(
   const db = requireFirebaseDb();
   const batch = writeBatch(db);
   batch.delete(doc(db, "campaigns", campaignId, "timelineEvents", eventId));
+  batch.delete(doc(db,"campaigns",campaignId,"timelineEffects",eventId));
   recordChange(batch, campaignId, eventId, "Exclusão");
   await batch.commit();
 }
@@ -198,7 +202,8 @@ export function subscribeTimelineEvents(
   isStoryteller: boolean,
   onData: (events: TimelineEvent[]) => void,
   onError?: (err: Error) => void,
-  pageSize = 40
+  pageSize = 40,
+  viewerUid?: string
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -206,6 +211,17 @@ export function subscribeTimelineEvents(
     return () => {};
   }
 
+  if (!isStoryteller && viewerUid) {
+    let shared:TimelineEvent[]=[];
+    let personal:TimelineEvent[]=[];
+    const emit=()=>onData([...new Map([...shared,...personal].map(e=>[e.id,e])).values()].sort((a,b)=>a.orderIndex-b.orderIndex));
+    const stopShared=subscribeTimelineEvents(campaignId,false,rows=>{shared=rows;emit()},err=>{shared=[];emit();onError?.(err)},pageSize);
+    const ref=collection(db,"campaigns",campaignId,"timelineEvents");
+    const stopPrivate=onSnapshot(query(ref,where("recipientUid","==",viewerUid),limit(pageSize)),snap=>{
+      personal=snap.docs.map(d=>({...d.data(),id:d.id} as TimelineEvent));emit();
+    },err=>{personal=[];emit();onError?.(err)});
+    return ()=>{stopShared();stopPrivate()};
+  }
   return subscribeCached<TimelineEvent[]>(
     `timeline:${campaignId}:${isStoryteller ? "gm" : "player"}:${pageSize}`,
     (emitData, emitError) => {
@@ -233,6 +249,12 @@ export function subscribeTimelineEvents(
 
 function eventExtras(input: Partial<TimelineEvent>) {
   return {
+    ...(input.branch!==undefined && {branch:input.branch.trim().slice(0,60)}),
+    ...(input.chapter!==undefined && {chapter:input.chapter.trim().slice(0,60)}),
+    ...(input.causeId!==undefined && {causeId:input.causeId}),
+    ...(input.recipientUid!==undefined && {recipientUid:input.recipientUid}),
+    ...(input.hour!==undefined && {hour:sanitizeOptionalInt(input.hour,0,99)??0}),
+    ...(input.significance!==undefined && {significance:input.significance}),
     ...(input.markerColor !== undefined && {markerColor: /^#[0-9a-f]{6}$/i.test(input.markerColor) ? input.markerColor : ""}),
     ...(input.markerBackground !== undefined && {markerBackground:input.markerBackground}),
     ...(input.markerIcon !== undefined && {markerIcon:input.markerIcon}),
@@ -257,16 +279,24 @@ export type RulerPatch = Partial<Pick<TimelineEvent,
 >>;
 
 export async function applyRulerChange(campaignId: string, eventId: string, expected: RulerPatch, next: RulerPatch) {
-  const db = requireFirebaseDb();
-  const ref = doc(db, "campaigns", campaignId, "timelineEvents", eventId);
+  await applyRulerChanges(campaignId,[{id:eventId,before:expected,after:next}]);
+}
+
+export async function applyRulerChanges(campaignId:string,changes:{id:string;before:RulerPatch;after:RulerPatch}[]){
+  const db=requireFirebaseDb();
+  if(changes.length>100) throw Error("Selecione até 100 eventos.");
   await runTransaction(db, async tx => {
-    const snapshot = await tx.get(ref);
+    const snapshots=await Promise.all(changes.map(change=>tx.get(doc(db,"campaigns",campaignId,"timelineEvents",change.id))));
+    for(const [i,snapshot] of snapshots.entries()){
+    const {id:eventId,before:expected,after:next}=changes[i];
+    const ref=snapshot.ref;
     if (!snapshot.exists() || Object.entries(expected).some(([key, value]) =>
       (snapshot.get(key) ?? (key === "durationDays" ? 0 : null)) !== value)) {
       throw new Error("Marco alterado por outra pessoa.");
     }
     tx.update(ref, { ...next, updatedAt: serverTimestamp() });
     recordChange(tx, campaignId, eventId, next.title != null ? "Edição rápida" : next.durationDays != null ? "Duração" : next.calendarDay != null ? "Data" : "Ordem", next.title ?? snapshot.get("title"), expected, next);
+    }
   });
 }
 

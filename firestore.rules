@@ -1268,7 +1268,7 @@ service cloud.firestore {
       return c is map &&
           c.keys().hasOnly(['name', 'currentYear', 'currentMonth', 'currentDay', 'weekDays', 'months', 'eras', 'moonCycleDays', 'moonName',
             'leapEvery', 'leapMonth', 'startYear', 'endYear', 'hoursPerDay', 'resetWeek', 'precision',
-            'beforeZero', 'afterZero', 'moons', 'banners','firstSeason','eclipseEvery']) &&
+            'beforeZero', 'afterZero', 'moons', 'banners','firstSeason','eclipseEvery','currentHour','seasonNames','climate']) &&
           validCalendarOptions(c) &&
           isValidString(c.name, 1, 100) &&
           isValidIntRange(c.currentYear, -100000, 100000) &&
@@ -1286,6 +1286,9 @@ service cloud.firestore {
         isValidIntRange(c.get('leapEvery', 0), 0, 1000) &&
         isValidIntRange(c.get('leapMonth', 0), 0, 23) &&
         c.get('resetWeek', false) is bool &&
+        isValidIntRange(c.get('currentHour',0),0,c.get('hoursPerDay',24)-1) &&
+        c.get('seasonNames',[]) is list && c.get('seasonNames',[]).size() <= 4 &&
+        c.get('climate','temperate') in ['temperate','polar','tropical','desert'] &&
         c.get('firstSeason','off') in ['off','spring','summer','autumn','winter'] &&
         isValidIntRange(c.get('eclipseEvery',0),0,1000) &&
         c.get('precision', 'day') in ['day', 'month', 'year'] &&
@@ -1312,9 +1315,14 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay', 'tags', 'comments', 'durationDays', 'bannerId', 'repeat','markerIcon','markerColor','markerBackground'])) &&
+      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay', 'tags', 'comments', 'durationDays', 'bannerId', 'repeat','markerIcon','markerColor','markerBackground','recipientUid','chapter','branch','hour','significance','causeId'])) &&
         isValidString(data.get('tags', ''), 0, 300) &&
         isValidString(data.get('bannerId', ''), 0, 40) &&
+        isValidString(data.get('chapter',''),0,60) && isValidString(data.get('branch',''),0,60) &&
+        isValidIntRange(data.get('hour',0),0,99) && data.get('significance','normal') in ['normal','birth','holiday'] &&
+        isValidString(data.get('causeId',''),0,128) &&
+        (data.get('recipientUid','') == '' || (data.isVisible == false && isValidString(data.recipientUid,1,128) &&
+          data.recipientUid in get(/databases/$(database)/documents/campaigns/$(expectedCampaignId)).data.memberIds)) &&
         data.get('markerIcon','auto') in ['auto','star','moon','crown','flag','skull','flame'] &&
         data.get('markerBackground','theme') in ['theme','tint','stripes','dots'] &&
         (data.get('markerColor','') == '' || (data.markerColor is string && data.markerColor.matches('^#[0-9a-fA-F]{6}$'))) &&
@@ -3029,12 +3037,22 @@ service cloud.firestore {
           request.resource.data.before is map && request.resource.data.after is map;
       }
 
+      match /timelineEffects/{eventId} {
+        allow read: if isStoryteller(campaignId);
+        allow delete: if isStoryteller(campaignId) && canWriteCampaign();
+        allow create, update: if isStoryteller(campaignId) && canWriteCampaign() &&
+          request.resource.data.keys().hasOnly(['kind','target','faction']) &&
+          request.resource.data.kind in ['npcs','locations','factions','mapPins','mapTerritories'] &&
+          request.resource.data.target.matches('^[^/]{1,128}$') &&
+          request.resource.data.faction.matches('^[^/]{0,128}$');
+      }
+
       match /timelineEvents/{eventId} {
         function appendComment() {
           let previous = resource.data.get('comments', []);
           let next = request.resource.data.comments;
           let note = next[previous.size()];
-          return (isStoryteller(campaignId) || (resource.data.isVisible == true && isCampaignMember(campaignId))) &&
+          return (isStoryteller(campaignId) || ((resource.data.isVisible == true || resource.data.recipientUid == request.auth.uid) && isCampaignMember(campaignId))) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments', 'updatedAt']) &&
             request.resource.data.updatedAt == request.time && next is list &&
             next.size() == previous.size() + 1 && next.size() <= 100 &&
@@ -3049,7 +3067,7 @@ service cloud.firestore {
         allow update: if canWriteCampaign() && appendComment();
 
         allow read: if isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+          (isCampaignMember(campaignId) && (resource.data.isVisible == true || resource.data.recipientUid == request.auth.uid));
 
         allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
           request.resource.data.get('comments', []) == [] &&
@@ -3057,6 +3075,7 @@ service cloud.firestore {
 
         allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          (resource.data.get('recipientUid','') == '' || resource.data.recipientUid == request.resource.data.recipientUid) &&
           request.resource.data.get('comments', []) == resource.data.get('comments', []) &&
           isValidTimelineEvent(request.resource.data, campaignId));
 

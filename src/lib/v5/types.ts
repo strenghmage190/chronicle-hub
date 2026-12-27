@@ -213,6 +213,9 @@ export interface CalendarBanner {
 }
 
 export interface WorldCalendarConfig {
+  currentHour?: number;
+  climate?: "temperate"|"tropical"|"polar"|"desert";
+  seasonNames?: string[];
   firstSeason?: "off" | "spring" | "summer" | "autumn" | "winter";
   eclipseEvery?: number;
   hoursPerDay?: number;
@@ -581,6 +584,12 @@ export type TimelineEventType =
   | "lore";
 
 export interface TimelineEvent {
+  recipientUid?: string;
+  branch?: string;
+  chapter?: string;
+  causeId?: string;
+  significance?: "normal"|"birth"|"holiday";
+  hour?: number;
   markerIcon?: "auto" | "star" | "moon" | "crown" | "flag" | "skull" | "flame";
   markerColor?: string;
   markerBackground?: "theme" | "tint" | "stripes" | "dots";
