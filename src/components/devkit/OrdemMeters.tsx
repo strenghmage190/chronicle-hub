@@ -4,6 +4,8 @@ import { useState, useId, type CSSProperties } from "react";
 import { Activity, Brain, BatteryCharging, Flame, Eye, Backpack, RotateCcw, BarChart3, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
+import { OrdemAfflictions } from "./OrdemAfflictions";
+import type { Effect } from "./ordemEffects";
 import "./ordem-meters.css";
 
 type Edition = "arquivo" | "vigilia" | "legado";
@@ -35,6 +37,8 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
     level: beta ? 3 : 6,
     load: 0,
     determination: beta,
+    effects: [] as Effect[],
+    rank: 0,
     injuries: 0,
     traumas: 0,
   };
@@ -48,7 +52,9 @@ export function meterWear(values: Values) {
     ? 1 - values.pd / tracks.pd.max
     : 1 - values.san / values.sanMax;
   const fatigue = values.determination ? 0 : 1 - values.pe / tracks.pe.max;
-  return { physical, mental, fatigue, stage: Math.floor(Math.max(physical, mental, fatigue * .75) * 4) };
+  const strain = values.effects.length;
+  const damage = Math.floor(Math.max(physical, mental, fatigue * .75) * 4);
+  return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
 }
 
 function Meter({ id, value, max, status, change }: {
@@ -120,14 +126,18 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ edition, values, update, restore, load }: {
+export function OrdemMeters({ edition, values, update, restore, load, host, skin, value, startScene }: {
+  startScene: () => void;
+  host: HTMLElement | null;
+  skin: React.HTMLAttributes<HTMLDivElement>;
+  value: (key: string) => number;
   load: { used: number; limit: number | null };
   edition: Edition;
   values: Values;
   update: (patch: Partial<Values>) => void;
   restore: () => void;
 }) {
-  const [expanded, setExpanded] = useState<Track | "injuries" | "traumas" | null>(null);
+  const [expanded, setExpanded] = useState<Track | null>(null);
   const editorId = useId();
   const beta = edition === "vigilia";
   const { pvMax } = values;
@@ -153,8 +163,6 @@ export function OrdemMeters({ edition, values, update, restore, load }: {
   const secondary = beta
     ? [
         { id: "level", name: "Nível", display: values.level },
-        { id: "injuries", name: "Lesão", display: values.injuries },
-        { id: "traumas", name: "Trauma", display: values.traumas },
       ] as const
     : [
         { id: "nex", name: "NEX", display: values.nex + "%" },
@@ -180,13 +188,14 @@ export function OrdemMeters({ edition, values, update, restore, load }: {
         </button>
       </header>
       <div className="om-main">{vital.map(meter)}</div>
-      <div className="om-index">
+      <div className="om-index" data-beta={beta}>
         {secondary.map(({ id, name, display }) => (
           <button type="button" key={id} aria-expanded={expanded === id} aria-controls={editorId}
             onClick={() => setExpanded(expanded === id ? null : id)}>
             {name} <b className="font-mono-num">{display}</b><ChevronDown size={13} aria-hidden />
           </button>
         ))}
+        <OrdemAfflictions startScene={startScene} edition={edition} stats={values} update={update} host={host} skin={skin} value={value} />
       </div>
       <div id={editorId} hidden={!expanded} className="om-editor" onKeyDown={event => {
         if (event.key === "Escape") {
@@ -194,18 +203,7 @@ export function OrdemMeters({ edition, values, update, restore, load }: {
           setExpanded(null);
         }
       }}>
-        {expanded === "injuries" || expanded === "traumas" ? (
-          <div className="om-tests">
-            Testes de {expanded === "injuries" ? "lesão" : "trauma"} na cena
-            <span className="om-controls">
-              <button type="button" disabled={!values[expanded]} onClick={() => update({ [expanded]: values[expanded] - 1 })}
-                aria-label={expanded === "injuries" ? "Remover teste de lesão" : "Remover teste de trauma"}>−</button>
-              <button type="button" onClick={() => update({ [expanded]: values[expanded] + 1 })}
-                aria-label={expanded === "injuries" ? "Registrar teste de lesão" : "Registrar teste de trauma"}>+</button>
-              <output className="font-mono-num">{values[expanded]}</output>
-            </span>
-          </div>
-        ) : expanded && meter(expanded)}
+        {expanded && meter(expanded)}
       </div>
       {edition === "arquivo" && <label className="om-option">
         <input type="checkbox" checked={values.determination}

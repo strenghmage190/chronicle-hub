@@ -11,6 +11,7 @@ type Props = {
   edition: Edition;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
+  startScene: () => void;
   stats: CastingStats;
   update: (patch: Partial<CastingStats>) => void;
   value: (key: string) => number;
@@ -43,7 +44,7 @@ function Seal({ art, spent }: { art: Art; spent: boolean }) {
   </div>;
 }
 
-export function OrdemGrimoire({ edition, host, skin, stats, update, value }: Props) {
+export function OrdemGrimoire({ edition, host, skin, stats, update, value, startScene }: Props) {
   const [active, setActive] = useState<Art | null>(null);
   const [form, setForm] = useState(0);
   const [receipt, setReceipt] = useState<string[] | null>(null);
@@ -82,7 +83,7 @@ export function OrdemGrimoire({ edition, host, skin, stats, update, value }: Pro
         </button>
       </li>)}
     </ul>
-    {used.length > 0 && <button className="og-reset" type="button" onClick={() => update({ used: [] })}>
+    {used.length > 0 && <button className="og-reset" type="button" onClick={beta ? () => update({ used: [] }) : startScene}>
       <RotateCcw size={15} />{beta ? "Renovar usos da missão" : "Nova cena"}
     </button>}
     {active && host && createPortal(<div {...skin}>

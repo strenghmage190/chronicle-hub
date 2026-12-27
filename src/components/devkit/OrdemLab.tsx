@@ -10,6 +10,7 @@ import { useStress } from "./stress";
 import "./ordem-lab.css";
 import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
 import { OrdemInventory } from "./OrdemInventoryPanel";
+import { nextScene } from "./ordemEffects";
 import { OrdemGrimoire } from "./OrdemGrimoire";
 import { initialBag, inventorySummary, type Bag } from "./ordemInventory";
 import { OrdemSkills, useSkillSample } from "./OrdemSkills";
@@ -185,7 +186,14 @@ export function OrdemLab() {
   }));
   const [manual, setManual] = useState<number | null>(null);
   const values = samples[edition];
-  const skills = useSkillSample(edition);
+  const skills = useSkillSample(edition, values.effects);
+  function startScene() {
+    setSamples(prev => {
+      const sample = prev[edition];
+      return { ...prev, [edition]: { ...sample, effects: nextScene(sample.effects),
+        injuries: 0, traumas: 0, used: edition === "vigilia" ? sample.used : [] } };
+    });
+  }
   const [bags, setBags] = useState(() => ({
     arquivo: initialBag("arquivo", stress === "Vazio"),
     vigilia: initialBag("vigilia", stress === "Vazio"),
@@ -270,7 +278,7 @@ export function OrdemLab() {
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>
       <div className="ol-desk">
-        <OrdemMeters load={load} key={edition} edition={edition} values={values}
+        <OrdemMeters startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
           update={patch => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }))}
           restore={() => {
             setManual(null);
@@ -280,7 +288,7 @@ export function OrdemLab() {
         <OrdemSkills {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
-        <OrdemGrimoire key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
+        <OrdemGrimoire startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={patch => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }))} />
         <OrdemInventory key={`bag-${edition}`} edition={edition} host={host} skin={skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}

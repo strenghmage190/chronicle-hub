@@ -1,0 +1,118 @@
+.om-panel .om-index { flex-wrap: wrap; }
+.om-index > button[aria-haspopup] { color: var(--stamp); }
+.om-index .oe-strip {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px dotted var(--line);
+  min-width: 0;
+}
+.oe-strip small { margin-left: auto; font: 12px var(--label); }
+.om-index .oe-strip button { flex: none; font-size: 13px; }
+.oe-strip button b { color: var(--stamp); }
+.om-index .oe-strip button[data-kind] {
+  flex: 1;
+  min-width: 0;
+  font: 700 12px var(--label);
+  color: var(--stamp);
+  border: 0;
+  padding: 4px;
+  background: color-mix(in srgb, var(--stamp) 9%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.ordem-lab .oe-modal h2 { font-size: clamp(22px,5vw,30px); margin: 0; }
+.oe-modal .ol-actions button { flex: 1; }
+.oe-modal button { min-height: 44px; cursor: pointer; }
+.oe-case, .oe-count, .ordem-lab .oe-rank, .oe-list button, .oe-list form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.oe-case { gap: 18px; border-bottom: 1px dashed var(--line); padding-bottom: 12px; }
+.oe-case strong, .oe-result strong { font: 700 19px var(--heading); }
+.oe-case small { display: block; color: var(--stamp); font: 700 15px var(--label); margin-top: 6px; }
+.oe-plate {
+  position: relative;
+  isolation: isolate;
+  flex-shrink: 0;
+  width: min(34%, 120px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  transform: rotate(-4deg);
+  background: #521418;
+  color: #fff0db;
+  mask: url("/images/ordem/papers/lab-faixa.webp") center/100% 100%;
+}
+.oe-plate::before, .oe-plate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/images/ordem/papers/lab-pulso.webp") center/cover;
+  opacity: .55;
+  mix-blend-mode: screen;
+}
+.oe-plate::after {
+  inset: 13%;
+  background: transparent;
+  border: 3px double currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #ffeebb29;
+}
+.oe-plate svg { width: 74%; height: 74%; stroke-width: 1.9; }
+.oe-case[data-kind="traumas"] .oe-plate { background: #231e38; transform: rotate(3deg); }
+.oe-case[data-kind="traumas"] .oe-plate::before { background-image: url("/images/ordem/papers/lab-fratura.webp"); }
+[data-edition-study="vigilia"] .oe-plate { background-color: #08251e; border-radius: 50% 4%; }
+[data-edition-study="legado"] .oe-plate { color: #ffd960; background-color: #191714; border-bottom: 6px solid; }
+[data-fx="off"] .oe-plate::before { display: none; }
+.oe-count, .ordem-lab .oe-rank { margin-top: 10px; font: 700 14px var(--label); }
+.oe-count button { border: 1px solid var(--line); width: 44px; font-size: 18px; }
+.oe-count button:first-child { margin-left: auto; }
+.dk .oe-rank select, .dk .oe-list form input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--stock);
+  border: 1px solid var(--line);
+  min-height: 44px;
+  font-size: 15px;
+  padding: 5px;
+}
+.oe-result { display: grid; gap: 6px; font-size: 14px; }
+.oe-result:not(:empty) { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.oe-result b {
+  justify-self: end;
+  transform: rotate(-4deg);
+  text-transform: uppercase;
+  font: 700 15px var(--label);
+  color: var(--stamp);
+  border: 3px double;
+  padding: 4px 9px;
+}
+.oe-list h3 { font: 700 15px var(--label); text-transform: uppercase; margin: 12px 0 4px; }
+.oe-list button { width: 100%; text-align: left; justify-content: space-between; padding: 8px 0; border-bottom: 1px dotted var(--line); font-weight: 600; }
+.oe-list button b, .oe-result strong { color: var(--stamp); }
+.oe-list small { display: block; font-size: 13px; font-weight: 400; margin-top: 3px; }
+.oe-list button svg { flex-shrink: 0; }
+.oe-list form { margin-top: 10px; }
+.oe-list form button { width: 44px; justify-content: center; }
+@container (max-width: 355px) {
+  .om-index > button { font-size: 12px; }
+  .om-index:not([data-beta="true"]) > button { flex-basis: 50%; }
+  .om-index:not([data-beta="true"]) > button:nth-child(3) { border-left: none; }
+  .om-index .oe-strip button[data-kind]:nth-child(3) { display: none; }
+  .oe-strip small { font-size: 11px; }
+}
+.ordem-lab .oe-duration { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+.oe-duration input { width: 18px; height: 18px; accent-color: var(--stamp); }
+@container (max-width: 245px) {
+  .om-index[data-beta="true"] > button svg { display: none; }
+  .om-index[data-beta="true"] > button { gap: 3px; font-size: 11px; }
+  .oe-strip > button:first-child svg { display: none; }
+}

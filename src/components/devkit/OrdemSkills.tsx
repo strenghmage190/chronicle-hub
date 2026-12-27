@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import type { Effect } from "./ordemEffects";
 import type { Bag } from "./ordemInventory";
 import { OrdemCombat } from "./OrdemCombat";
 import { createPortal } from "react-dom";
@@ -46,16 +47,17 @@ const rituals: Record<string, string> = {
   Energia: "Chamas do Caos", Medo: "Cinerária",
 };
 
-export function useSkillSample(edition: Edition) {
+export function useSkillSample(edition: Edition, effects: Effect[]) {
   const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
   const empty = useStress() === "Vazio";
-  const value = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
+  const base = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
+  const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length);
   const update = (key: string, n: number) =>
     setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }));
-  return { value, update };
+  return { value, update, base };
 }
 
-export function OrdemSkills({ edition, element, host, skin, bag, value, update, consumeCurse }:
+export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse }:
   Surface & ReturnType<typeof useSkillSample> & { edition: Edition; element: string; bag: Bag; consumeCurse?: () => void }) {
   const [compact, setCompact] = useState(false);
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
@@ -65,17 +67,18 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, update, 
   return <>
     <section className="ol-sheet os-panel" aria-label="Atributos e perícias"
       data-layout={compact ? "linha" : "ritual"} style={style}>
-      <SkillIndex {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
+      <SkillIndex base={base} {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
     <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} convert={converted} />
   </>;
 }
 
-function SkillIndex({ edition, value, convert, setConvert, update, compact, toggle, host, skin }: Surface & {
+function SkillIndex({ edition, value, base, convert, setConvert, update, compact, toggle, host, skin }: Surface & {
   compact: boolean;
   toggle: () => void;
   edition: Edition;
+  base: (key: string) => number;
   value: (key: string) => number;
   convert: boolean;
   setConvert: (next: boolean) => void;
@@ -98,7 +101,7 @@ function SkillIndex({ edition, value, convert, setConvert, update, compact, togg
 
   function picker(key: string, label: string, attribute = false) {
     const choices = beta ? dice : attribute ? [0, 1, 2, 3, 4, 5] : [0, 5, 10, 15];
-    return <select aria-label={label} value={value(key)} disabled={stress === "Vazio"}
+    return <select aria-label={label} value={base(key)} disabled={stress === "Vazio"}
       onChange={e => update(key, Number(e.target.value))}>
       {choices.map(n => <option key={n} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}</option>)}
     </select>;
@@ -121,7 +124,7 @@ function SkillIndex({ edition, value, convert, setConvert, update, compact, togg
           <b>{beta && "d"}{value(a.key)}</b><span>{beta ? a.label : a.short}</span>
         </button>)}
       </div>
-      {selected && <div className="os-edit">{selected.label}{picker(selected.key, selected.label, true)}
+      {selected && <div className="os-edit">{selected.label}{base(selected.key) !== value(selected.key) && " (base)"}{picker(selected.key, selected.label, true)}
         <button type="button" className="os-roll" aria-haspopup="dialog" aria-label={`Rolar ${selected.label}`}
           onClick={() => setTarget({ attr: selected.key })}><Dices size={16} />Rolar</button>
         <button type="button" onClick={() => setFilter("")}>Limpar</button></div>}

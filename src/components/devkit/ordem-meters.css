@@ -119,8 +119,6 @@
   background: repeating-linear-gradient(90deg,transparent 0 22%,var(--stock) 22% 25%);
 }
 .om-editor .om-track { height: 14px; }
-.om-tests { align-self: end; font-size: 14px; font-weight: 700; }
-.om-tests output { text-align: center; font-size: 22px; }
 .om-warning {
   display: inline-block;
   margin-top: 8px;
@@ -322,7 +320,7 @@
   padding-block: 6px;
   border-bottom: 1px dashed var(--line);
 }
-.om-editor :is(.om-meter,.om-tests) {
+.om-editor .om-meter {
   display: grid;
   align-items: center;
   grid-template-columns: 1fr 1fr;
@@ -333,5 +331,5 @@
   .om-index button { font-size: 12px; gap: 3px; }
   .om-index b { font-size: 13px; }
   .om-index button svg { width: 10px; }
-  .om-editor :is(.om-meter,.om-tests) { grid-template-columns: 1fr; }
+  .om-editor .om-meter { grid-template-columns: 1fr; }
 }
