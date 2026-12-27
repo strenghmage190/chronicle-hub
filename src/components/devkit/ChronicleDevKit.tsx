@@ -537,7 +537,7 @@ export function ChronicleDevKit({
           : spec.group === section),
     );
   const labTitle = "Arquivo Ordo Realitas · Estudos de interface";
-  const labRefs = "Medidores, barras, vida, sanidade, esforço, determinação, NEX, carga, cards, credencial, fotografia, relatório, ritual, botões, campos, modais, deterioração, Ordem II, Renascimento Legado";
+  const labRefs = "Atributos, perícias, treinamento, medidores, barras, vida, sanidade, esforço, determinação, NEX, carga, cards, credencial, fotografia, relatório, ritual, botões, campos, modais, deterioração, Ordem II, Renascimento Legado";
   if (system === "ordem_paranormal" && (query.trim()
     ? norm(labTitle + " " + labRefs).includes(norm(query.trim()))
     : section === 0 || section === 2 || section === 4)) {

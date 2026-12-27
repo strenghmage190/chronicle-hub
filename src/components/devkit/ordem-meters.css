@@ -255,6 +255,7 @@
 .om-main [data-track="san"] .om-track {
   mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100% no-repeat;
 }
+[data-paper="manila"] .om-main [data-track="pe"] .om-fill { background-color: #bd7418; }
 .om-main [data-track="pe"] .om-track { height: 34px; }
 .om-panel:has(.om-option) { padding-bottom: 12px; }
 [data-edition-study="vigilia"] .om-main button { border-radius: 50%; }
@@ -266,7 +267,8 @@
 [data-edition-study="legado"] .om-main .om-label svg { color: var(--signal); }
 [data-edition-study="legado"] .om-main button { border-radius: 0; box-shadow: 2px 2px #dfad16; }
 [data-edition-study="legado"] .om-main .om-track {
-  mask: url("/images/ordem/papers/lab-rasgo.webp") center / 100% 100% no-repeat;
+  mask: none;
+  clip-path: polygon(0 8%, 23% 3%, 26% 7%, 68% 0, 85% 5%, 100% 2%, 99% 88%, 76% 96%, 72% 91%, 32% 100%, 1% 94%);
   transform: rotate(-1deg);
 }
 [data-edition-study="legado"] .om-main [data-track="pe"] .om-track::after {
