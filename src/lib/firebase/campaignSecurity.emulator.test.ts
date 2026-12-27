@@ -1,10 +1,10 @@
 import { defaultArticleLayout, defaultWikiLayout, type WikiLayout } from "@/lib/wiki/homeLayout";
+import { createFaction, createLocation, createNpc, saveWikiHighlights, saveWikiLayout } from "./wiki";
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { createCampaign, joinCampaignByCode, removeCampaignMember, updateCampaignSettings, updateCampaignMemberRole } from "./campaigns";
-import { createFaction, createLocation, createNpc, saveWikiHighlights, saveWikiLayout } from "./wiki";
 
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
@@ -75,7 +75,7 @@ it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alte
   const picks = [{ type: "npc", id: npc }, { type: "location", id: location }, { type: "faction", id: faction }] as const;
   await saveWikiHighlights(id, [], [...picks]);
   const cards = Array.from({ length: 6 }, (_, i) => ({
-    title: "Nota " + i, text: "", link: "https://example.org/story", width: 2, image: "/images/test.webp",
+    title: "Nota " + i, ...(i === 0 ? { hidden: true, heading: false } : {}), text: "", link: "https://example.org/story", width: 2, image: "/images/test.webp",
   }));
   await updateCampaignSettings(id, { wikiBannerUrl: "/images/wiki.webp" });
   const layout: WikiLayout = { position: "right", hidden: ["title"], columns: 4, featuredIndex: 2, shortcuts: ["map"], blocks: ["title", ...cards, "banner", "search", "catalog"] };

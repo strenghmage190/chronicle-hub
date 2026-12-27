@@ -98,7 +98,7 @@ export function WikiBentoHome({
   const [editor, setEditor] = useState<"banner" | "featured" | "layout" | null>(null);
   const [draft, preview] = useState<WikiLayout | null>(null);
   const editing = prepare && !category && editor === "layout" && !!draft;
-  const layout = category ? defaultWikiLayout : editing ? draft : world.layout || defaultWikiLayout;
+  const layout = category || shared ? defaultWikiLayout : editing ? draft : world.layout || defaultWikiLayout;
   const bannerHidden = layout.hidden?.includes("banner");
   const links = layout.shortcuts ?? defaultShortcuts;
   const hidden = layout.position === "hidden";
