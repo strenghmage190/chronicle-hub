@@ -4,7 +4,7 @@ import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Archive, FileSearch, Pencil, Stamp } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { ORDEM_ELEMENT_SYMBOLS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
+import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import "./ordem-lab.css";
 
@@ -46,16 +46,21 @@ export function OrdemLab() {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const findHost = useCallback((node: HTMLDivElement | null) => setHost(node?.closest<HTMLElement>(".dk") ?? null), []);
   const symbol = getOrdemElementCutoutSrc(element, paper === "manila" ? "dark" : "light");
+  const wornPaper = element === "Sangue" ? ORDEM_PAPERS[5] : ORDEM_PAPERS[6];
   const skin = {
     className: "ordem-lab",
     "data-edition-study": edition,
     "data-paper": paper,
     "data-fx": focus ? "off" : "on",
     "data-scar": scar,
+    "data-element": element,
     style: {
       "--wear": damage / 4,
       "--seal": `url("${symbol}")`,
       "--desk": `url("${ORDEM_SCENES.desk}")`,
+      "--strip": `url("${ORDEM_PAPERS[1]}")`,
+      "--manifestation": damage ? `url("/images/ordem/papers/lab-${element.toLowerCase()}.webp")` : "none",
+      "--worn": damage ? `url("${wornPaper}")` : "none",
       "--paper": `url("${ORDEM_SCENES.manilaPaper}")`,
     } as CSSProperties,
   };
