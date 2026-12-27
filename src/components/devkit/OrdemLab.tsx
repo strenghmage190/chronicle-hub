@@ -2,7 +2,7 @@
 
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Archive, FileSearch, Pencil, Stamp, Trash2, LockKeyhole, Users } from "lucide-react";
+import { ArrowUpRight, Fingerprint, Archive, FileSearch, Pencil, Stamp, Trash2, LockKeyhole, Users } from "lucide-react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { Modal } from "@/components/ui/Modal";
 import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
@@ -37,9 +37,141 @@ function Cassette() {
   );
 }
 
+const studies = {
+  arquivo: { agent: "Credencial", photo: "Fotografia", report: "Relatório", ritual: "Ritual" },
+  vigilia: { agent: "Vigilante", photo: "Vestígio", report: "Relato", ritual: "Inscrição" },
+  legado: { agent: "Identificação", photo: "Negativo", report: "Documento", ritual: "Fragmento ritual" },
+};
+type Study = keyof typeof studies.arquivo;
+
+const readings: Record<string, string> = {
+  Conhecimento: "Os ponteiros formam letras. Lidas de trás para frente, elas repetem o nome da investigadora.",
+  Energia: "Cada estalo na fita coincide com uma faísca entre os ponteiros.",
+  Sangue: "As marcas no mostrador pulsam no mesmo ritmo da respiração gravada.",
+  Morte: "A poeira se acumula em espiral. O centro do relógio parece envelhecer mais depressa.",
+  Medo: "O reflexo do vidro mostra a sala vazia, mesmo com a equipe diante dele.",
+};
+
+function AgentPrint() {
+  return (
+    <span className="ol-print" aria-hidden="true">
+      <span className="ol-fingerprint"><Fingerprint strokeWidth={1.3} />HP-0317</span>
+    </span>
+  );
+}
+
+function CaseCards({ edition, element, tape, host, skin }: {
+  host: HTMLElement | null;
+  skin: React.HTMLAttributes<HTMLDivElement>;
+  edition: keyof typeof studies;
+  element: string;
+  tape: string;
+}) {
+  const stress = useStress();
+  const labels = studies[edition];
+  const [active, setActive] = useState<Study | null>(null);
+  const close = () => setActive(null);
+  const [assigned, setAssigned] = useState(false);
+  const [lit, setLit] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [traced, setTraced] = useState<string[]>([]);
+  const analyzed = traced.includes(element);
+  const long = stress === "Texto Longo";
+  const cards = {
+    agent: {
+      title: long ? "Helena de Albuquerque Figueiredo" : "Helena Prado",
+      status: assigned ? "Responsável pelo caso" : "Investigadora",
+      action: assigned ? "Remover atribuição" : "Atribuir caso",
+      toggle: () => setAssigned(!assigned),
+    },
+    photo: {
+      title: long ? "Corredor da estação de retransmissão" : "Porta de serviço",
+      status: lit ? "Exposição corrigida" : "03h16 · Subexposta",
+      action: lit ? "Voltar ao original" : "Clarear fotografia",
+      toggle: () => setLit(!lit),
+    },
+    report: {
+      title: "Plantão da madrugada",
+      status: revealed ? "Sem tarjas" : "Acesso restrito",
+      action: revealed ? "Repor tarjas" : "Revelar trechos",
+      toggle: () => setRevealed(!revealed),
+    },
+    ritual: {
+      title: "Eco das horas",
+      status: analyzed ? element + " · Analisado" : element,
+      action: analyzed ? "Ocultar leitura" : "Analisar símbolo",
+      toggle: () => setTraced(analyzed ? traced.filter(name => name !== element) : [...traced, element]),
+    },
+  };
+  return (
+    <>
+      <div className="ol-cards" role="group" aria-label="Peças do caso">
+        {(Object.keys(cards) as Study[]).map(key => (
+          <button key={key} className="ol-sheet ol-card" data-piece={key}
+            aria-haspopup="dialog" onClick={() => setActive(key)}>
+            {key === "agent" ? <AgentPrint /> : (
+              <span className="ol-print" aria-hidden="true" data-lit={key === "photo" && lit} />
+            )}
+            <span className="ol-caption">
+              <span className="ol-kind">{labels[key]}</span>
+              <strong className="font-display">{cards[key].title}</strong>
+              <span>{cards[key].status}</span>
+            </span>
+            <ArrowUpRight aria-hidden size={18} />
+          </button>
+        ))}
+      </div>
+      {active && host && createPortal(
+        <div {...skin}>
+        <Modal open onClose={close} frameClassName="ol-sheet ol-case-modal"
+          maxWidthClass={active === "photo" ? "max-w-xl" : "max-w-lg"}
+          eyebrow={labels[active]} title={cards[active].title}
+          footer={<div className="ol-actions">
+            <button onClick={close}>Fechar</button>
+            <button className="ol-primary" onClick={cards[active].toggle}>{cards[active].action}</button>
+          </div>}>
+          <div className="ol-detail" data-piece={active}>
+            {active === "agent" && <>
+              <div className="ol-badge">
+                <AgentPrint />
+                <dl>
+                  <dt>Função</dt><dd>Investigadora</dd>
+                  <dt>Último contato</dt><dd className="font-mono-num">03h17 · Estação</dd>
+                  <dt>Vínculo</dt><dd role="status">{assigned ? "Responsável pelo caso" : "Sem atribuição"}</dd>
+                </dl>
+              </div>
+              <aside className="ol-note"><strong>Depoimento</strong>
+                <p>“A chave estava comigo. Ainda assim, alguém abriu por dentro.”</p>
+              </aside>
+            </>}
+            {active === "photo" && <figure>
+              <div className="ol-print" role="img" aria-label="Porta entreaberta em um corredor escuro" data-lit={lit} />
+              <figcaption role="status">{lit ? "A luz vem da fechadura." : "03h16 · Corredor da estação"}</figcaption>
+            </figure>}
+            {active === "report" && <article>
+              <div className="ol-file"><span>Livro de ocorrências</span><strong role="status">{cards.report.status}</strong></div>
+              <p>Às <b className="font-mono-num">03h14</b>, a central recebeu um chamado de {revealed
+                ? "Helena Prado" : <span className="ol-redaction" role="img" aria-label="Nome oculto" />}.</p>
+              <p>Às <b className="font-mono-num">03h17</b>, o operador reconheceu a mesma voz na fita. A linha estava {revealed
+                ? "desligada desde meia-noite" : <span className="ol-redaction" role="img" aria-label="Trecho oculto" />}.</p>
+            </article>}
+            {active === "ritual" && <>
+              <div className="ol-print" aria-hidden="true" data-traced={analyzed} />
+              <div className="ol-file"><span>{element}</span><strong>{analyzed ? "Analisado" : "Em análise"}</strong></div>
+              <p role="status">{analyzed ? readings[element] : "Uma inscrição interrompe o círculo entre a terceira e a quarta hora."}</p>
+            </>}
+            <p className="ol-source">Gravação vinculada · {tape}</p>
+          </div>
+        </Modal>
+        </div>, host
+      )}
+    </>
+  );
+}
+
 export function OrdemLab() {
   const stress = useStress();
-  const [edition, setEdition] = useState("arquivo");
+  const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
   const [paper, setPaper] = useState("manila");
   const [damage, setDamage] = useState(stress === "Alerta Crítico" ? 4 : 0);
   const [element, setElement] = useState("Conhecimento");
@@ -73,6 +205,7 @@ export function OrdemLab() {
       "--wear": damage / 4,
       "--seal": `url("${symbol}")`,
       "--desk": `url("${ORDEM_SCENES.desk}")`,
+      "--slip": `url("${ORDEM_PAPERS[3]}")`,
       "--strip": `url("${ORDEM_PAPERS[1]}")`,
       "--manifestation": damage ? `url("/images/ordem/papers/lab-${element.toLowerCase()}.webp")` : "none",
       "--worn": damage ? `url("${wornPaper}")` : "none",
@@ -89,7 +222,7 @@ export function OrdemLab() {
     <div {...skin}>
       <div className="ol-controls">
         <label>Variante
-          <select value={edition} onChange={e => setEdition(e.target.value)}>
+          <select value={edition} onChange={e => setEdition(e.target.value as keyof typeof studies)}>
             {Object.entries(editions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
@@ -136,6 +269,8 @@ export function OrdemLab() {
             </button>
           </div>
         </section>
+        {title && <CaseCards edition={edition} tape={title} element={element}
+          host={host} skin={skin} />}
       </div>
       {host && dialog && createPortal(
         <div {...skin}>

@@ -406,3 +406,157 @@
 @container (max-width: 400px) {
   .ol-pair { grid-template-columns: 1fr; }
 }
+
+/* Anexos do caso */
+.ordem-lab { --agent-print: url("/images/ordem/papers/lab-quadro.webp"); }
+.ordem-lab[data-edition-study="vigilia"] { --agent-print: url("/images/ordem/papers/lab-mata.webp"); }
+.ordem-lab[data-edition-study="legado"] { --agent-print: url("/images/ordem/papers/lab-xerox.webp"); }
+.ol-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  max-width: 850px;
+  margin: 28px auto 0;
+}
+.ol-desk .ol-card {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  align-items: stretch;
+  padding: 10px;
+  width: 100%;
+  margin: 0;
+  text-align: left;
+}
+.ol-card > svg { position: absolute; right: 13px; top: 14px; }
+.ol-card .ol-caption {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 15px;
+  font-size: 13px;
+}
+.ol-card .ol-kind, .ol-badge dt, .ol-detail .ol-source {
+  font: 700 12px/1.4 var(--label);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--stamp);
+}
+.ol-card .ol-kind { padding-right: 14px; }
+.ol-card .ol-caption strong {
+  font: 700 clamp(20px, 2.5cqi, 26px)/1.1 var(--heading);
+}
+.ol-card:enabled:is(:hover,:focus-visible) .ol-caption strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.dk .ol-card:focus-visible { outline: 3px solid #ffdb8a; outline-offset: 4px; }
+.ol-card .ol-print {
+  min-height: 152px;
+  background-size: cover;
+}
+.ol-print {
+  display: block;
+  position: relative;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+[data-piece="agent"] .ol-print {
+  background-image: var(--agent-print);
+  background-size: cover;
+  border-bottom: 12px solid var(--stamp);
+}
+.ol-fingerprint {
+  position: absolute;
+  inset: 12% 8% 6%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  background: var(--slip) center / 100% 100% no-repeat;
+  color: #25201b;
+  font: bold 12px var(--font-jetbrains), monospace;
+  filter: drop-shadow(1px 3px 3px #0006);
+  transform: rotate(-3deg);
+}
+.ol-fingerprint svg { width: min(58%, 64px); height: auto; }
+[data-piece="photo"] .ol-print {
+  background-image: url("/images/ordem/papers/lab-porta.webp");
+  background-color: #171412;
+  border: 6px solid #f4eddb;
+  border-bottom-width: 18px;
+  box-shadow: 1px 2px 5px #0006;
+}
+.ol-card[data-piece="photo"] .ol-print { transform: rotate(-3deg); }
+[data-piece="photo"] .ol-print[data-lit="true"] { background-blend-mode: screen; filter: brightness(1.85); }
+.ol-card[data-piece="report"] .ol-print {
+  background-image: url("/images/ordem/papers/lab-sigilo.webp");
+  background-size: 100% 100%;
+}
+[data-piece="ritual"] .ol-print {
+  background-image: url("/images/ordem/papers/lab-relogio.webp");
+  background-size: cover;
+  background-position: right center;
+  background-color: var(--stock);
+  background-blend-mode: multiply;
+}
+[data-paper="slate"] [data-piece="ritual"] .ol-print { background-blend-mode: soft-light; }
+[data-piece="ritual"] .ol-print::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--seal) center/contain no-repeat;
+  opacity: .7;
+}
+.ol-detail[data-piece="ritual"] .ol-print { height: 175px; margin-bottom: 16px; }
+.ol-detail .ol-print[data-traced="true"]::before {
+  background-color: color-mix(in srgb, var(--stock) 80%, transparent);
+  opacity: 1;
+}
+.ol-badge {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 20px;
+}
+.ol-badge dd { margin: 2px 0 10px; }
+.ol-detail figure { max-width: 340px; margin: auto; }
+.ol-detail figure .ol-print {
+  background-size: contain;
+  height: min(42dvh, 420px);
+}
+.ol-detail figcaption { font: 600 22px/1.3 var(--font-signature), cursive; margin-top: 8px; }
+.ol-detail .ol-source { margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.ol-redaction {
+  display: inline-block;
+  vertical-align: middle;
+  width: 8em;
+  max-width: 100%;
+  height: 1.4em;
+  background: var(--ink);
+  mask: center / 100% 100% no-repeat url("/images/ordem/papers/lab-tarja.webp");
+}
+.ol-case-modal .ol-actions .ol-primary {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+}
+.ordem-lab[data-edition-study="vigilia"] .ol-card .ol-print {
+  border-radius: 60px 60px 0 0;
+}
+.ordem-lab[data-edition-study="legado"] .ol-card .ol-caption strong { text-transform: uppercase; }
+.ordem-lab[data-edition-study="legado"] .ol-kind {
+  background: #ffd04b;
+  color: #151411;
+  padding: 3px 6px;
+  transform: rotate(-2deg);
+}
+@container (max-width: 730px) {
+  .ol-cards { grid-template-columns: 1fr; gap: 16px; }
+  .ol-card .ol-caption { padding: 18px 8px 10px 14px; }
+}
+@media (max-width: 420px) {
+  .ol-case-modal .ol-actions { display: grid; grid-template-columns: 1fr; }
+  .ol-case-modal .ol-actions .ol-primary { width: 100%; }
+}
