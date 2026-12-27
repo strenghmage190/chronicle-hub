@@ -4,6 +4,7 @@ import { Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { arsenal, attackPool, damage, hit, type Weapon } from "./ordemCombat";
 import { RollStage } from "./OrdemRollModal";
+import type { Bag } from "./ordemInventory";
 import type { Edition } from "./ordemRoll";
 import "./ordem-combat.css";
 
@@ -12,18 +13,20 @@ const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random(
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ host, skin, edition, value, convert }: Sample & {
+export function OrdemCombat({ host, skin, edition, value, convert, bag }: Sample & {
+  bag: Bag;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
 }) {
   const [ammo, setAmmo] = useState<Record<string, number>>({});
   const [active, setActive] = useState<Weapon | null>(null);
-  const weapons = arsenal[edition];
+  const weapons = arsenal[edition].filter(w => w.name === "Balista" || bag[w.name]?.equipped);
   const remaining = (w: Weapon) => ammo[w.name] ?? w.capacity;
   const change = (w: Weapon, count: number) => setAmmo(old => ({ ...old, [w.name]: count }));
 
   return <section className="ol-sheet oc-panel" aria-label="Combate">
     <header><Swords size={18} /> Combate <small>Armas em uso</small></header>
+    {!weapons.length && <p>Equipe uma arma no inventário para atacar.</p>}
     {weapons.map(w => {
       const n = value(attribute(edition, w));
       const attack = attackPool(edition, w, n, value(w.skill), convert ? n - 1 : 0);

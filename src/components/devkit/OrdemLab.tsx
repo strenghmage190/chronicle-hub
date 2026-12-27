@@ -9,7 +9,9 @@ import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutou
 import { useStress } from "./stress";
 import "./ordem-lab.css";
 import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
-import { OrdemSkills } from "./OrdemSkills";
+import { OrdemInventory } from "./OrdemInventoryPanel";
+import { initialBag, inventorySummary, type Bag } from "./ordemInventory";
+import { OrdemSkills, useSkillSample } from "./OrdemSkills";
 
 const editions = {
   arquivo: "Ordem Paranormal",
@@ -182,6 +184,15 @@ export function OrdemLab() {
   }));
   const [manual, setManual] = useState<number | null>(null);
   const values = samples[edition];
+  const skills = useSkillSample(edition);
+  const [bags, setBags] = useState(() => ({
+    arquivo: initialBag("arquivo", stress === "Vazio"),
+    vigilia: initialBag("vigilia", stress === "Vazio"),
+    legado: initialBag("legado", stress === "Vazio"),
+  }));
+  const bag = bags[edition];
+  const updateBag = (next: Bag) => setBags(prev => ({ ...prev, [edition]: next }));
+  const load = inventorySummary(edition, bag, skills.value("for"), values.load);
   const wear = meterWear(values);
   const damage = manual ?? wear.stage;
   const [element, setElement] = useState("Conhecimento");
@@ -258,13 +269,18 @@ export function OrdemLab() {
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>
       <div className="ol-desk">
-        <OrdemMeters key={edition} edition={edition} values={values}
+        <OrdemMeters load={load} key={edition} edition={edition} values={values}
           update={patch => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }))}
           restore={() => {
             setManual(null);
+            updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills edition={edition} element={element} host={host} skin={skin} />
+        <OrdemSkills {...skills} edition={edition} element={element} host={host} skin={skin} bag={bag} />
+        <OrdemInventory key={`bag-${edition}`} edition={edition} host={host} skin={skin} bag={bag} update={updateBag}
+          load={load} extra={values.load} missing={values.pvMax - values.pv}
+          heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],
+            pv: Math.min(prev[edition].pvMax, prev[edition].pv + amount) } }))} />
         <section className="ol-sheet">
           <div className="ol-file">
             <span>{record.kind} · 03h17</span>

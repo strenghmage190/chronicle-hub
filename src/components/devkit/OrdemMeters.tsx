@@ -15,7 +15,7 @@ const tracks = {
   pd: { label: "Determinação", unit: "PD", icon: Flame, max: 20 },
   nex: { label: "Exposição", unit: "NEX", icon: Eye, max: 99 },
   level: { label: "Nível", unit: "", icon: BarChart3, max: 10 },
-  load: { label: "Carga", unit: "", icon: Backpack, max: 15 },
+  load: { label: "Carga avulsa", unit: "", icon: Backpack, max: 15 },
 };
 type Track = keyof typeof tracks;
 
@@ -30,7 +30,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
     pd: low ? 0 : 15,
     nex: empty ? 0 : 35,
     level: beta ? 3 : 6,
-    load: empty ? 0 : 7,
+    load: 0,
     determination: beta,
     injuries: 0,
     traumas: 0,
@@ -117,7 +117,8 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ edition, values, update, restore }: {
+export function OrdemMeters({ edition, values, update, restore, load }: {
+  load: { used: number; limit: number | null };
   edition: Edition;
   values: Values;
   update: (patch: Partial<Values>) => void;
@@ -154,11 +155,14 @@ export function OrdemMeters({ edition, values, update, restore }: {
       ] as const
     : [
         { id: "nex", name: "NEX", display: values.nex + "%" },
-        { id: "load", name: "Carga", display: values.load + "/" + tracks.load.max },
+        { id: "load", name: "Carga", display: load.used + "/" + load.limit },
       ] as const;
 
+  const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
   function meter(id: Track) {
-    return <Meter key={id} id={id} max={id === "pv" ? pvMax : tracks[id].max}
+    if (id === "load" && !free && !values.load) return <p>Sem espaço para carga avulsa.</p>;
+    const max = id === "load" ? values.load + free : id === "pv" ? pvMax : tracks[id].max;
+    return <Meter key={id} id={id} max={max}
       value={values[id]} status={alerts[id]} change={value => update({ [id]: value })} />;
   }
   return (

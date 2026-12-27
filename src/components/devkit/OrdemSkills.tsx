@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import type { Bag } from "./ordemInventory";
 import { OrdemCombat } from "./OrdemCombat";
 import { createPortal } from "react-dom";
 import { OrdemRollModal, Ritual, vertices } from "./OrdemRollModal";
@@ -45,22 +46,29 @@ const rituals: Record<string, string> = {
   Energia: "Chamas do Caos", Medo: "Cinerária",
 };
 
-export function OrdemSkills({ edition, element, host, skin }: Surface & { edition: Edition; element: string }) {
+export function useSkillSample(edition: Edition) {
   const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
+  const empty = useStress() === "Vazio";
+  const value = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
+  const update = (key: string, n: number) =>
+    setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }));
+  return { value, update };
+}
+
+export function OrdemSkills({ edition, element, host, skin, bag, value, update }:
+  Surface & ReturnType<typeof useSkillSample> & { edition: Edition; element: string; bag: Bag }) {
   const [compact, setCompact] = useState(false);
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
   const style = { "--ritual": `url("${symbol}")` } as CSSProperties;
   const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
-  const empty = useStress() === "Vazio";
-  const value = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
   const [converted, setConverted] = useState(false);
   return <>
     <section className="ol-sheet os-panel" aria-label="Atributos e perícias"
       data-layout={compact ? "linha" : "ritual"} style={style}>
       <SkillIndex {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
-        update={(key, n) => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }))} />
+        update={update} />
     </section>
-    <OrdemCombat {...surface} edition={edition} value={value} convert={converted} />
+    <OrdemCombat {...surface} bag={bag} edition={edition} value={value} convert={converted} />
   </>;
 }
 
