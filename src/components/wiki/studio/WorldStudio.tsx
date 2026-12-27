@@ -298,7 +298,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
           ) : null}
       <WikiArticleLayout campaignId={campaign.id} uid={member.uid} gm={gm} target={{type:kind,id:a.id}}
         base={base} edit={edit} shared={screenShareMode} archived={campaign.archived} revealed={fog === "revealed"}
-        key={JSON.stringify([a.id,screenShareMode,edit])}
+        key={JSON.stringify([campaign.id, member.uid, kind, a.id, gm, screenShareMode, edit])}
         sections={{
           story: <>
             {story()}
@@ -426,7 +426,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       </VvdStageFrame>
     ) : home ? (
       <WikiBentoHome
-        key={category ?? "all"}
+        key={`${campaign.id}:${member.uid}:${category}:${gm}:${screenShareMode}`}
         base={base}
         title={campaign.name}
         banner={campaign.wikiBannerUrl || campaign.wallpaperUrl}
