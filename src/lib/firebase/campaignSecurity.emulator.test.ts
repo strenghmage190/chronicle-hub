@@ -57,3 +57,32 @@ it.skipIf(!host)("aplica a cota de convites por conta nas regras do banco", asyn
   await expect(setDoc(ref, { code, startedAt: serverTimestamp(), count: 1 }))
     .rejects.toMatchObject({ code: "permission-denied" });
 });
+
+it.skipIf(!host)("compartilha calendário e comentários só com o público autorizado", async () => {
+  const { updateCampaignSettings } = await import("./campaigns");
+  const { createTimelineEvent, commentOnEvent, updateTimelineEvent } = await import("./timeline");
+  const { getDefaultWorldCalendar } = await import("../diary/worldCalendar");
+  const gm = client("calendar-gm");
+  const player = client("calendar-player");
+  db = gm.connection;
+  const { id, inviteCode } = await createCampaign(gm.user, { name: "Tempo", system: "generic", theme: "obsidian" });
+  const worldCalendar = { ...getDefaultWorldCalendar("generic"), currentYear: 0, moons: [], leapEvery: 4 };
+  await updateCampaignSettings(id, { worldCalendar });
+  const event = await createTimelineEvent(id, {
+    title: "Eclipse", era: "Antiga", orderIndex: 0, summary: "", inGameDate: "",
+    tags: "céu", durationDays: 3, calendarYear: 0, calendarMonth: 0, calendarDay: 1,
+    eventType: "lore", isVisible: false, linkedNpcIds: [], linkedFactionIds: [], linkedLocationIds: [],
+  });
+  await commentOnEvent(id, event, "Oculto");
+  db = player.connection;
+  await joinCampaignByCode(player.user, inviteCode);
+  const ref = doc(db, "campaigns", id, "timelineEvents", event);
+  expect((await getDocFromServer(doc(db, "campaigns", id))).get("worldCalendar.currentYear")).toBe(0);
+  await expect(getDocFromServer(ref)).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(updateCampaignSettings(id, { worldCalendar: { ...worldCalendar, currentYear: 1 } })).rejects.toMatchObject({ code: "permission-denied" });
+  db = gm.connection;
+  await updateTimelineEvent(id, event, { isVisible: true });
+  db = player.connection;
+  expect((await getDocFromServer(ref)).get("comments")).toEqual(["Oculto"]);
+  await expect(commentOnEvent(id, event, "Outro")).rejects.toMatchObject({ code: "permission-denied" });
+}, 30000);

@@ -1,6 +1,7 @@
 import type { CampaignSystem } from "@/lib/systems/types";
 import type {
   TimelineEvent,
+  CalendarBanner,
   WorldCalendarConfig,
   WorldCalendarEra,
   WorldCalendarMonth,
@@ -194,18 +195,29 @@ export function normalizeWorldCalendar(
     0,
     Math.min(months.length - 1, Math.trunc(Number(raw.currentMonth ?? fallback.currentMonth)))
   );
-  const maxDay = months[currentMonth]?.days ?? 30;
-  const currentDay = Math.max(
-    1,
-    Math.min(maxDay, Math.trunc(Number(raw.currentDay ?? fallback.currentDay) || 1))
-  );
-
+  const currentYear = bounded(raw.currentYear ?? fallback.currentYear, -100000, 100000);
+  const leapEvery = bounded(raw.leapEvery, 0, 1000);
+  const leapMonth = bounded(raw.leapMonth, 0, months.length - 1);
+  const maxDay = monthLength({ months, leapEvery, leapMonth }, currentYear, currentMonth);
+  const currentDay = bounded(raw.currentDay ?? fallback.currentDay, 1, maxDay);
+  const startYear = raw.startYear == null ? null : bounded(raw.startYear, -100000, 100000);
+  const endYear = raw.endYear == null ? null : bounded(raw.endYear, startYear ?? -100000, 100000);
+  const moons = Array.isArray(raw.moons) ? raw.moons.slice(0, 8).map(m => ({
+    name: String(m?.name || "Lua").trim().slice(0, 60),
+    cycle: Math.max(1, Math.min(365, Number(m?.cycle) || 28)),
+    shift: bounded(m?.shift, -365, 365),
+    fullOnly: m?.fullOnly === true,
+  })) : undefined;
   return {
     name: String(raw.name || fallback.name).trim().slice(0, 100) || fallback.name,
-    currentYear: Math.max(
-      -100000,
-      Math.min(100000, Math.trunc(Number(raw.currentYear ?? fallback.currentYear)))
-    ),
+    currentYear, leapEvery, leapMonth, startYear, endYear,
+    beforeZero: String(raw.beforeZero ?? "").slice(0, 30),
+    afterZero: String(raw.afterZero ?? "").slice(0, 30),
+    hoursPerDay: bounded(raw.hoursPerDay ?? 24, 1, 100),
+    resetWeek: raw.resetWeek === true,
+    precision: raw.precision === "year" || raw.precision === "month" ? raw.precision : "day",
+    banners: Array.isArray(raw.banners) ? raw.banners.slice(0, 20).map(cleanBanner) : [],
+    ...(moons && { moons }),
     currentMonth,
     currentDay,
     weekDays,
@@ -228,15 +240,67 @@ export function getYearLengthDays(config: WorldCalendarConfig): number {
   return config.months.reduce((sum, m) => sum + Math.max(1, m.days), 0);
 }
 
+function bounded(value: unknown, min: number, max: number) {
+  return Math.max(min, Math.min(max, Math.trunc(Number(value) || 0)));
+}
+
+function cleanBanner(b: CalendarBanner, index: number): CalendarBanner {
+  return {
+    id: String(b?.id || index).slice(0, 40),
+    name: String(b?.name || "Faixa").slice(0, 60),
+    color: /^#[0-9a-f]{6}$/i.test(b?.color) ? b.color : "#b48347",
+    shape: ["plain", "pennant", "scallop", "ribbon"].includes(b?.shape) ? b.shape : "plain",
+    pattern: ["stripes", "dots", "cross", "grid", "checker", "image"].includes(b?.pattern) ? b.pattern : "plain",
+    image: typeof b?.image === "string" && /^(https:\/\/|\/images\/)/.test(b.image) ? b.image.slice(0, 1500) : "",
+  };
+}
+
+export function calendarMoons(config: WorldCalendarConfig) {
+  return config.moons ?? (config.moonCycleDays
+    ? [{ name: config.moonName || "Lua", cycle: config.moonCycleDays, shift: 0, fullOnly: false }]
+    : []);
+}
+
+export function monthLength(config: Pick<WorldCalendarConfig, "months" | "leapEvery" | "leapMonth">, year: number, month: number) {
+  const leap = config.leapEvery && year % config.leapEvery === 0 && month === config.leapMonth;
+  return (config.months[month]?.days ?? 30) + (leap ? 1 : 0);
+}
+
 export function getAbsoluteDay(config: WorldCalendarConfig, date: WorldDateInput): number {
-  const yearDays = getYearLengthDays(config);
-  const monthIdx = Math.max(0, Math.min(config.months.length - 1, date.monthIndex));
-  let daysBeforeMonth = 0;
-  for (let i = 0; i < monthIdx; i += 1) {
-    daysBeforeMonth += config.months[i]?.days ?? 30;
+  // Count leap days before the year, including year zero when moving forward.
+  const leaps = config.leapEvery ? Math.ceil(date.year / config.leapEvery) : 0;
+  let days = date.year * getYearLengthDays(config) + leaps;
+  const month = bounded(date.monthIndex, 0, config.months.length - 1);
+  for (let i = 0; i < month; i++) days += monthLength(config, date.year, i);
+  return days + bounded(date.day, 1, monthLength(config, date.year, month)) - 1;
+}
+
+export function dateFromDay(config: WorldCalendarConfig, day: number): WorldDateInput {
+  let low = -100000;
+  let high = 100001;
+  while (high - low > 1) {
+    const year = Math.floor((low + high) / 2);
+    if (getAbsoluteDay(config, { year, monthIndex: 0, day: 1 }) <= day) low = year;
+    else high = year;
   }
-  const dayInMonth = Math.max(1, Math.min(config.months[monthIdx]?.days ?? 30, date.day));
-  return date.year * yearDays + daysBeforeMonth + (dayInMonth - 1);
+  let remaining = day - getAbsoluteDay(config, { year: low, monthIndex: 0, day: 1 });
+  let monthIndex = 0;
+  while (monthIndex < config.months.length - 1 && remaining >= monthLength(config, low, monthIndex)) {
+    remaining -= monthLength(config, low, monthIndex++);
+  }
+  return { year: low, monthIndex, day: bounded(remaining + 1, 1, monthLength(config, low, monthIndex)) };
+}
+
+export function eventDate(config: WorldCalendarConfig, event: TimelineEvent) {
+  const { calendarYear: year, calendarMonth: monthIndex, calendarDay: day } = event;
+  if (year == null || monthIndex == null || day == null || !config.months[monthIndex] ||
+      day < 1 || day > monthLength(config, year, monthIndex)) return null;
+  return { year, monthIndex, day };
+}
+
+export function yearLabel(config: WorldCalendarConfig, year: number) {
+  const suffix = year < 0 ? config.beforeZero : config.afterZero;
+  return suffix ? Math.abs(year) + " " + suffix : "Ano " + year;
 }
 
 export function getMoonPhase(config: WorldCalendarConfig, absoluteDay: number): MoonPhaseInfo | null {
@@ -259,7 +323,7 @@ export function getMoonPhase(config: WorldCalendarConfig, absoluteDay: number): 
 export function formatWorldDate(config: WorldCalendarConfig, date: WorldDateInput): string {
   const month = config.months[date.monthIndex];
   const monthName = month?.name ?? `Mês ${date.monthIndex + 1}`;
-  return `${date.day} de ${monthName} · Ano ${date.year}`;
+  return `${date.day} de ${monthName} · ${yearLabel(config, date.year)}`;
 }
 
 export function computeEraSpans(events: TimelineEvent[]): TimelineEraSpan[] {

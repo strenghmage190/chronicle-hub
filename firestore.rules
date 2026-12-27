@@ -653,9 +653,13 @@ service cloud.firestore {
         (!('etmosProezas' in data) || (data.system == 'etmos' && data.etmosProezas is bool)) &&
         (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
         (!('playerCartographyMode' in data) || data.playerCartographyMode is bool) &&
-        (!('worldCalendar' in data) || data.worldCalendar == null || (
+        (!('worldCalendar' in data) || data.worldCalendar == null ||
+          (resource != null && !data.diff(resource.data).affectedKeys().hasAny(['worldCalendar'])) || (
           data.worldCalendar is map &&
-          data.worldCalendar.keys().hasOnly(['name', 'currentYear', 'currentMonth', 'currentDay', 'weekDays', 'months', 'eras', 'moonCycleDays', 'moonName']) &&
+          data.worldCalendar.keys().hasOnly(['name', 'currentYear', 'currentMonth', 'currentDay', 'weekDays', 'months', 'eras', 'moonCycleDays', 'moonName',
+            'leapEvery', 'leapMonth', 'startYear', 'endYear', 'hoursPerDay', 'resetWeek', 'precision',
+            'beforeZero', 'afterZero', 'moons', 'banners']) &&
+          validCalendarOptions(data.worldCalendar) &&
           isValidString(data.worldCalendar.name, 1, 100) &&
           isValidIntRange(data.worldCalendar.currentYear, -100000, 100000) &&
           isValidIntRange(data.worldCalendar.currentMonth, 0, 50) &&
@@ -1211,6 +1215,19 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function validCalendarOptions(c) {
+      return isValidIntRange(c.get('hoursPerDay', 24), 1, 100) &&
+        isValidIntRange(c.get('leapEvery', 0), 0, 1000) &&
+        isValidIntRange(c.get('leapMonth', 0), 0, 23) &&
+        c.get('resetWeek', false) is bool &&
+        c.get('precision', 'day') in ['day', 'month', 'year'] &&
+        (c.get('startYear', null) == null || isValidIntRange(c.startYear, -100000, 100000)) &&
+        (c.get('endYear', null) == null || isValidIntRange(c.endYear, -100000, 100000)) &&
+        isValidString(c.get('beforeZero', ''), 0, 30) && isValidString(c.get('afterZero', ''), 0, 30) &&
+        c.get('moons', []) is list && c.get('moons', []).size() <= 8 &&
+        c.get('banners', []) is list && c.get('banners', []).size() <= 20;
+    }
+
     function isValidTimelineEvent(data, expectedCampaignId) {
       let fields = [
         'campaignId',
@@ -1227,7 +1244,11 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay'])) &&
+      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay', 'tags', 'comments', 'durationDays', 'bannerId'])) &&
+        isValidString(data.get('tags', ''), 0, 300) &&
+        isValidString(data.get('bannerId', ''), 0, 40) &&
+        isValidIntRange(data.get('durationDays', 0), 0, 100000) &&
+        data.get('comments', []) is list && data.get('comments', []).size() <= 100 &&
         (!('evidenceObject' in data) || isValidString(data.evidenceObject,0,160)) &&
         hasRequiredFields(data, fields) &&
         data.campaignId is string &&

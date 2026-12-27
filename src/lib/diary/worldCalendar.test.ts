@@ -4,6 +4,8 @@ import {
   computeEraSpans,
   formatWorldDate,
   getAbsoluteDay,
+  dateFromDay,
+  monthLength,
   getDefaultWorldCalendar,
   getMoonPhase,
   normalizeWorldCalendar,
@@ -30,6 +32,20 @@ function makeEvent(partial: Partial<TimelineEvent>): TimelineEvent {
 }
 
 describe("worldCalendar", () => {
+  it("preserva dias, anos negativos, ano zero e intercalação nas duas direções", () => {
+    const cal = normalizeWorldCalendar({
+      leapEvery: 4, leapMonth: 1, currentYear: 0, currentMonth: 1, currentDay: 29,
+      months: [{ name: "A", days: 31 }, { name: "B", days: 28 }],
+      resetWeek: false, moons: [], moonCycleDays: null,
+    });
+    expect(cal.currentDay).toBe(29);
+    expect(cal.moons).toEqual([]);
+    for (const year of [-100000, -4, -1, 0, 1, 4, 100000]) {
+      const date = { year, monthIndex: 1, day: year % 4 === 0 ? 29 : 28 };
+      expect(monthLength(cal, year, 1)).toBe(date.day);
+      expect(dateFromDay(cal, getAbsoluteDay(cal, date))).toEqual(date);
+    }
+  });
   it("fornece presets coerentes e fallback seguro para campanhas antigas", () => {
     const assim = getDefaultWorldCalendar("assimilacao");
     expect(assim.months).toHaveLength(4);

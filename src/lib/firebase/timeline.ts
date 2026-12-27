@@ -1,5 +1,6 @@
 import {
   addDoc,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -34,6 +35,9 @@ function sanitizeOptionalInt(value: number | null | undefined, min: number, max:
 export async function createTimelineEvent(
   campaignId: string,
   input: {
+    tags?: string;
+    bannerId?: string;
+    durationDays?: number;
     evidenceObject?:string;
     era: string;
     orderIndex: number;
@@ -65,6 +69,7 @@ export async function createTimelineEvent(
 
   const ref = await addDoc(collection(db, "campaigns", campaignId, "timelineEvents"), {
     campaignId,
+    ...eventExtras(input),
     ...(input.evidenceObject && {evidenceObject:input.evidenceObject.trim().slice(0,160)}),
     era: (input.era.trim() || "Era Atual").slice(0, 100),
     orderIndex,
@@ -94,6 +99,9 @@ export async function updateTimelineEvent(
   patch: Partial<
     Pick<
       TimelineEvent,
+      | "tags"
+      | "bannerId"
+      | "durationDays"
       | "evidenceObject"
       | "era"
       | "orderIndex"
@@ -155,6 +163,7 @@ export async function updateTimelineEvent(
 
   await updateDoc(doc(db, "campaigns", campaignId, "timelineEvents", eventId), {
     ...sanitized,
+    ...eventExtras(patch),
     updatedAt: serverTimestamp(),
   });
 }
@@ -203,4 +212,20 @@ export function subscribeTimelineEvents(
     onData,
     onError
   );
+}
+
+function eventExtras(input: Partial<TimelineEvent>) {
+  return {
+    ...(input.tags !== undefined && { tags: input.tags.trim().slice(0, 300) }),
+    ...(input.bannerId !== undefined && { bannerId: input.bannerId.slice(0, 40) }),
+    ...(input.durationDays !== undefined && { durationDays: sanitizeOptionalInt(input.durationDays, 0, 100000) ?? 0 }),
+  };
+}
+
+export async function commentOnEvent(campaignId: string, eventId: string, message: string) {
+  if (!message.trim()) return;
+  await updateDoc(doc(requireFirebaseDb(), "campaigns", campaignId, "timelineEvents", eventId), {
+    comments: arrayUnion(message.trim().slice(0, 1000)),
+    updatedAt: serverTimestamp(),
+  });
 }

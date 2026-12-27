@@ -196,7 +196,34 @@ export interface WorldCalendarEra {
   color?: string;
 }
 
+export interface CalendarMoon {
+  name: string;
+  cycle: number;
+  shift: number;
+  fullOnly: boolean;
+}
+
+export interface CalendarBanner {
+  id: string;
+  name: string;
+  color: string;
+  shape: "plain" | "pennant" | "scallop" | "ribbon";
+  pattern: "plain" | "stripes" | "dots" | "cross" | "grid" | "checker" | "image";
+  image: string;
+}
+
 export interface WorldCalendarConfig {
+  hoursPerDay?: number;
+  resetWeek?: boolean;
+  leapEvery?: number;
+  leapMonth?: number;
+  moons?: CalendarMoon[];
+  banners?: CalendarBanner[];
+  precision?: "day" | "month" | "year";
+  startYear?: number | null;
+  endYear?: number | null;
+  beforeZero?: string;
+  afterZero?: string;
   name: string;
   currentYear: number;
   currentMonth: number;
@@ -528,6 +555,10 @@ export type TimelineEventType =
   | "lore";
 
 export interface TimelineEvent {
+  tags?: string;
+  bannerId?: string;
+  durationDays?: number;
+  comments?: string[];
   evidenceObject?:string;
   id: string;
   campaignId: string;
