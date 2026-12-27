@@ -21,6 +21,7 @@ import {
   Hand,
   Lock,
   MapPin,
+  MessageCircle,
   Maximize2,
   Minus,
   MousePointer2,
@@ -1005,10 +1006,10 @@ export function HorizontalTimelineCanvas({
             </button>
             <button
               type="button"
-              className="btn-ghost-glass min-h-11 text-xs"
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs"
               onClick={() => addAt("comment")}
             >
-              Comentar aqui
+              <MessageCircle className="h-4 w-4" aria-hidden /> Comentar aqui
             </button>
             <button
               type="button"
@@ -1029,83 +1030,86 @@ export function HorizontalTimelineCanvas({
           <article
             style={{ "--anchor": anchor + "px" } as CSSProperties}
             key={selectedItem.id}
-            className="vvd-popover-card vvd-timeline-detail chronicle-scroll p-4 [overflow-wrap:anywhere]"
+            className="vvd-popover-card vvd-timeline-detail chrono-preview"
           >
-            {banner && <Banner banner={banner} />}
-            <div className="flex flex-col gap-3">
-              {selectedItem.kind === "event" && selectedItem.event.coverUrl ? (
-                <div className="h-40 w-full shrink-0 overflow-hidden rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] sm:h-32">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selectedItem.event.coverUrl}
-                    alt={selectedItem.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
+            <div className="chrono-preview-head">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  <span>{selectedItem.era}</span>
+                  <span>·</span>
+                  <span>
+                    {selectedItem.kind === "session" ? "Sessão" : TYPE_LABELS[selectedItem.event.eventType]}
+                  </span>
+                  {!selectedItem.isVisible ? (
+                    <span className="inline-flex items-center gap-1 rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-200">
+                      <Lock className="h-3 w-3" /> {event?.recipientUid ? "Individual" : "Só Mestre"}
+                    </span>
+                  ) : null}
                 </div>
-              ) : null}
+                <h4 title={selectedItem.title} className="chrono-preview-title font-display">
+                  {selectedItem.title}
+                </h4>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {selectedItem.kind === "session"
+                    ? selectedItem.session.inGameDate || selectedItem.session.realDate || "Sem data"
+                    : selectedItem.event.inGameDate ||
+                      (selectedDate
+                        ? formatWorldDate(worldCalendar, selectedDate)
+                        : `Marco #${selectedItem.startIndex}`)}
+                </p>
+                {selectedItem.endIndex > selectedItem.startIndex ? (
+                  <p className="font-mono-num text-xs text-[var(--text-secondary)]">
+                    {dated
+                      ? "Até " +
+                        formatWorldDate(worldCalendar, dateFromDay(worldCalendar, selectedItem.endIndex))
+                      : "#" + selectedItem.startIndex + " a #" + selectedItem.endIndex}
+                  </p>
+                ) : null}
+              </div>
 
-              <div className="min-w-0 flex-1 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      <span>{selectedItem.era}</span>
-                      <span>·</span>
-                      <span>
-                        {selectedItem.kind === "session"
-                          ? "Sessão"
-                          : TYPE_LABELS[selectedItem.event.eventType]}
-                      </span>
-                      {!selectedItem.isVisible ? (
-                        <span className="inline-flex items-center gap-1 rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-200">
-                          <Lock className="h-3 w-3" /> {event?.recipientUid ? "Individual" : "Só Mestre"}
-                        </span>
-                      ) : null}
-                    </div>
-                    <h4 className="font-display mt-1 text-lg font-bold text-[var(--text-primary)]">
-                      {selectedItem.title}
-                    </h4>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      {selectedItem.kind === "session"
-                        ? selectedItem.session.inGameDate || selectedItem.session.realDate || "Sem data"
-                        : selectedItem.event.inGameDate ||
-                          (selectedDate
-                            ? formatWorldDate(worldCalendar, selectedDate)
-                            : `Marco #${selectedItem.startIndex}`)}
-                    </p>
-                    {selectedItem.endIndex > selectedItem.startIndex ? (
-                      <p className="font-mono-num text-xs text-[var(--text-secondary)]">
-                        {dated
-                          ? "Até " +
-                            formatWorldDate(worldCalendar, dateFromDay(worldCalendar, selectedItem.endIndex))
-                          : "#" + selectedItem.startIndex + " a #" + selectedItem.endIndex}
-                      </p>
-                    ) : null}
+              {selectedDate && (
+                <button
+                  type="button"
+                  title="Ver no calendário"
+                  aria-label="Ver no calendário"
+                  onClick={() => onViewDate(selectedDate)}
+                  className="btn-ghost-glass inline-grid size-11 shrink-0 place-items-center"
+                >
+                  <Calendar className="size-4" aria-hidden />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  selectedMarkerRef.current?.focus();
+                  setSelectedId(null);
+                }}
+                aria-label="Fechar prévia do marco"
+                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div
+              className="chrono-preview-body chronicle-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Detalhes do marco"
+            >
+              <div className="min-w-0 space-y-2.5">
+                {banner && <Banner banner={banner} />}
+
+                {selectedItem.kind === "event" && selectedItem.event.coverUrl ? (
+                  <div className="h-40 w-full shrink-0 overflow-hidden rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] sm:h-32">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={selectedItem.event.coverUrl}
+                      alt={selectedItem.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
                   </div>
-
-                  {selectedDate && (
-                    <button
-                      type="button"
-                      title="Ver no calendário"
-                      aria-label="Ver no calendário"
-                      onClick={() => onViewDate(selectedDate)}
-                      className="btn-ghost-glass inline-grid size-11 shrink-0 place-items-center"
-                    >
-                      <Calendar className="size-4" aria-hidden />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      selectedMarkerRef.current?.focus();
-                      setSelectedId(null);
-                    }}
-                    aria-label="Fechar prévia do marco"
-                    className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
+                ) : null}
 
                 <p className="rpg-prose max-w-prose whitespace-pre-wrap text-sm text-[var(--text-secondary)]">
                   {event?.summary?.startsWith(`/c/${campaignId}/map?pin=`) ? (

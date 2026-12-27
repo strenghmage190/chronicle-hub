@@ -136,11 +136,8 @@ export function WorldCalendarPanel({
   };
 
   return (
-    <div
-      style={{ "--panel-size": width + "px" } as React.CSSProperties}
-      className="chrono-calendar grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
-    >
-      <section className="vvd-surface min-w-0 p-2 sm:p-5">
+    <div className="chrono-calendar" style={{ "--panel-size": width + "px" } as React.CSSProperties}>
+      <section className="vvd-surface chrono-calendar-board">
         {target && (
           <div className="chrono-move" role="status">
             Escolha a nova data de {target.title}
@@ -166,7 +163,7 @@ export function WorldCalendarPanel({
             Refazer mudança de data
           </button>
         )}
-        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <header className="chrono-calendar-header">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {calendar.name}
@@ -177,7 +174,7 @@ export function WorldCalendarPanel({
             </h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="chrono-calendar-controls">
             <select
               aria-label="Vista do calendário"
               className="input-dark min-h-11 text-xs"
@@ -245,7 +242,13 @@ export function WorldCalendarPanel({
             }}
           />
         )}
-        <div hidden={mode !== "month"} className="chronicle-scroll overflow-x-auto p-1">
+        <div
+          hidden={mode !== "month"}
+          className="chrono-month-scroll chronicle-scroll"
+          role="region"
+          aria-label="Dias do mês"
+          tabIndex={0}
+        >
           {/* Weekdays Header */}
           <div
             style={gridStyle}
@@ -253,7 +256,10 @@ export function WorldCalendarPanel({
           >
             {calendar.weekDays.map((dayLabel, i) => (
               <div key={`${dayLabel}-${i}`} className="truncate py-1" title={dayLabel}>
-                {dayLabel}
+                <span className="chrono-weekday-full">{dayLabel}</span>
+                <abbr className="chrono-weekday-short" aria-hidden="true">
+                  {Array.from(dayLabel).slice(0, 3).join("")}
+                </abbr>
               </div>
             ))}
           </div>
@@ -287,7 +293,7 @@ export function WorldCalendarPanel({
                   onClick={() => void moveTo(day)}
                   className="vvd-calendar-cell flex min-h-[54px] flex-col items-start justify-between p-1.5 text-left sm:min-h-[68px] sm:p-2"
                 >
-                  <span className="font-mono-num flex w-full items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="chrono-day-number font-mono-num">
                     <span>{day}</span>
                     {skies[index].eclipse && (
                       <Eclipse
@@ -296,16 +302,9 @@ export function WorldCalendarPanel({
                         className="text-[var(--vvd-accent)]"
                       />
                     )}
-                    {isToday ? (
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-                        title="Data atual da campanha"
-                      />
-                    ) : null}
                   </span>
 
-                  <span className="flex flex-wrap gap-1">
+                  <span className="chrono-day-moons">
                     {moons.map((moon, i) => {
                       const phase = getMoonPhase(
                         { ...calendar, moonCycleDays: moon.cycle },
@@ -326,9 +325,7 @@ export function WorldCalendarPanel({
                     })}
                   </span>
                   {dayEvents.length > 0 ? (
-                    <span className="font-mono-num mt-1 inline-flex items-center gap-1 rounded bg-[var(--vvd-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-primary)]">
-                      {dayEvents.length}
-                    </span>
+                    <span className="chrono-day-count font-mono-num">{dayEvents.length}</span>
                   ) : null}
                 </button>
               );
@@ -338,27 +335,17 @@ export function WorldCalendarPanel({
       </section>
 
       {/* Selected Day Sidebar */}
-      <aside className="vvd-surface flex min-w-0 flex-col justify-between gap-4 p-4 sm:p-5">
+      <aside className="vvd-surface chrono-calendar-inspector">
         <div className="space-y-3">
           <input
             type="range"
-            className="hidden lg:block w-full accent-[var(--vvd-accent)]"
+            className="chrono-inspector-width accent-[var(--vvd-accent)]"
             aria-label="Largura do painel do dia"
             value={width}
             min={270}
             max={470}
             onChange={(e) => setWidth(Number(e.target.value))}
           />
-          {visible && (
-            <CalendarClock
-              campaignId={campaignId}
-              calendar={calendar}
-              events={events}
-              day={selectedAbsDay}
-              gm={isStoryteller}
-              select={onSelectEvent}
-            />
-          )}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -404,7 +391,17 @@ export function WorldCalendarPanel({
             );
           })}
 
-          <div className="space-y-2 pt-1">
+          {visible && (
+            <CalendarClock
+              campaignId={campaignId}
+              calendar={calendar}
+              events={events}
+              day={selectedAbsDay}
+              gm={isStoryteller}
+              select={onSelectEvent}
+            />
+          )}
+          <div className="chrono-calendar-agenda space-y-2">
             <p className="text-xs font-semibold text-[var(--text-secondary)]">
               Eventos nesta data ({selectedEvents.length})
             </p>
@@ -570,10 +567,11 @@ export function CalendarSettings({
       open
       onClose={() => onCloseConfig()}
       title="Configurar Calendário do Mundo"
+      bodyClassName="chrono-settings-body"
       maxWidthClass="max-w-lg"
       frameClassName="chrono-drawer"
       footer={
-        <div className="flex flex-wrap justify-between gap-2">
+        <div className="chrono-settings-actions">
           {stale && !saving && (
             <p role="alert">O calendário mudou. Reabra as configurações para usar a versão atual.</p>
           )}

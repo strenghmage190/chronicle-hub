@@ -1684,7 +1684,12 @@
   overflow-wrap: anywhere;
 }
 .chrono-overview span { color: var(--text-secondary); }
-.chrono-weather { padding-bottom: .75rem; border-bottom: 1px solid var(--vvd-border); }
+.chrono-weather {
+  padding: .65rem;
+  border: 1px solid var(--vvd-border-subtle);
+  border-radius: var(--vvd-radius-sm);
+  background: var(--vvd-bg);
+}
 .chrono-weather strong { margin-right: auto; color: var(--text-primary); }
 :is(.chrono-overview,.chrono-weather,.chrono-range) button:is(:hover,[aria-pressed="true"]) {
   background: var(--vvd-accent-soft);
@@ -1699,9 +1704,94 @@
 .chrono-mini span { inset-block: 12px; border: 1px solid var(--vvd-accent); border-radius: var(--vvd-radius-sm); background: var(--vvd-accent-soft); }
 .chrono-mini input { inset: 0; width: 100%; height: 100%; cursor: ew-resize; opacity: 0; }
 .chrono-mini:focus-within { outline: 2px solid var(--vvd-accent); outline-offset: -2px; }
-@media (min-width: 1024px) {
-  .chrono-calendar { grid-template-columns: minmax(0,1fr) var(--panel-size,320px); }
-  .rpg-modal-frame.chrono-drawer { resize: horizontal; min-width: 22rem; max-width: 70vw; }
+.chrono-view { container-type: inline-size; }
+.chrono-calendar {
+  display: grid;
+  gap: .75rem;
+  align-items: start;
+  min-width: 0;
+}
+.chrono-calendar-board, .chrono-calendar-inspector {
+  min-width: 0;
+  padding: clamp(.625rem, 2cqi, 1.125rem);
+}
+.chrono-calendar-header, .chrono-calendar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.chrono-calendar-header {
+  justify-content: space-between;
+  gap: .75rem;
+  border-bottom: 1px solid var(--vvd-border-subtle);
+  margin-bottom: .75rem;
+  padding-bottom: .65rem;
+  overflow-wrap: anywhere;
+}
+.chrono-calendar-controls { gap: .25rem; }
+.chrono-calendar-controls button:disabled { opacity: .45; }
+.chrono-calendar-controls select { width: auto; min-width: 5rem; }
+.chrono-month-scroll {
+  overflow-x: auto;
+  padding: .25rem;
+  scroll-padding-inline: .25rem;
+}
+.chrono-weekday-short { display: none; }
+.chrono-day-number {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  justify-content: space-between;
+  width: 100%;
+  font-size: .75rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+.chrono-day-number > span {
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  min-height: 1.25rem;
+  border-radius: var(--vvd-radius-sm);
+}
+.chrono-calendar [aria-current="date"] .chrono-day-number > span {
+  box-shadow: inset 0 -2px var(--vvd-accent);
+  background: var(--vvd-accent-soft);
+}
+.chrono-calendar .vvd-calendar-cell[aria-pressed="true"] { border-color: var(--text-primary); }
+@media (hover: hover) {
+  .chrono-calendar .vvd-calendar-cell:hover { border-color: var(--vvd-accent); }
+}
+.chrono-day-moons { display: flex; flex-wrap: wrap; gap: .15rem; color: var(--text-secondary); }
+.chrono-day-moons:empty { display: none; }
+.chrono-day-count {
+  min-width: 1.15rem;
+  border-radius: var(--vvd-radius-sm);
+  padding-inline: .2rem;
+  text-align: center;
+  font-size: .6875rem;
+  font-weight: 650;
+  background: var(--vvd-accent-soft);
+  color: var(--text-primary);
+}
+.chrono-calendar-inspector { display: grid; gap: 1rem; overflow-wrap: anywhere; }
+.chrono-inspector-width { display: none; width: 100%; min-height: 36px; }
+.chrono-calendar-agenda { border-top: 1px solid var(--vvd-border-subtle); padding-top: .75rem; }
+@container (max-width: 520px) {
+  .chrono-weekday-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .chrono-weekday-short { display: inline; }
+  .chrono-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+}
+@container (min-width: 840px) {
+  .chrono-calendar { grid-template-columns: minmax(0,1fr) min(var(--panel-size,320px), 46%); }
+  .chrono-inspector-width { display: block; }
+}
+.chrono-workspace :is(button, summary, input, textarea, select, a, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+.chrono-workspace :is(.vvd-calendar-cell, .chrono-month-scroll, .chrono-preview-body):focus-visible {
+  outline-offset: -2px;
 }
 
 .chrono-workspace { gap: .35rem; }
@@ -1786,6 +1876,9 @@
   box-shadow: var(--vvd-shadow-raised);
 }
 .chrono-calendar-nav .chrono-switch { border: none; padding: 0; }
+@container (max-width: 520px) {
+  .chrono-calendar-nav { position: static; }
+}
 .chrono-toolbar, .chrono-extra-tools {
   width: 100%;
   padding: .25rem .25rem .6rem;
@@ -1924,7 +2017,10 @@
   max-height: none;
   border: 0;
   margin: 0;
-  padding: clamp(1rem,4vw,4rem);
+  padding: max(clamp(.8rem,4vw,4rem),env(safe-area-inset-top))
+    max(clamp(.8rem,4vw,4rem),env(safe-area-inset-right))
+    max(clamp(.8rem,4vw,4rem),env(safe-area-inset-bottom))
+    max(clamp(.8rem,4vw,4rem),env(safe-area-inset-left));
   background: radial-gradient(ellipse at 50% 10%,var(--vvd-accent-soft),transparent 65%),var(--vvd-bg);
   color: var(--text-primary);
 }
@@ -1947,9 +2043,10 @@
   align-self: center;
   text-align: center;
   max-height: 100%;
-  padding: 1.5rem 0;
+  padding: clamp(.5rem,3vh,1.5rem) .25rem;
   overflow: auto;
   overflow-wrap: anywhere;
+  overscroll-behavior: contain;
 }
 .chrono-show article p { color: var(--text-secondary); letter-spacing: .08em; }
 .chrono-show h2 { margin: .75rem auto 1.5rem; font-size: clamp(2rem,6vw,6rem); line-height: 1.1; text-wrap: balance; }
@@ -2284,6 +2381,39 @@
   color: var(--text-primary);
 }
 
+.vvd-timeline-detail.chrono-preview {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.chrono-preview-head {
+  display: flex;
+  align-items: start;
+  gap: .3rem;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--vvd-border-subtle);
+  padding: .75rem .8rem;
+}
+.chrono-preview-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-block: .2rem;
+  font-size: 1.125rem;
+  line-height: 1.22;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.chrono-preview-body {
+  overflow: auto;
+  min-height: 0;
+  padding: .8rem;
+  overscroll-behavior: contain;
+}
+.chrono-preview-body .story-context:empty { display: none; }
+
 .chrono-menu {
   position: relative;
   display: grid;
@@ -2327,7 +2457,7 @@
     z-index: var(--z-popover);
     left: clamp(1rem, calc(var(--anchor) - var(--card-size) / 2), calc(100% - var(--card-size) - 5rem));
     top: 0.75rem;
-    max-height: 13.75rem;
+    max-height: 14.75rem;
     margin: 0;
   }
 
@@ -2359,9 +2489,29 @@
 
 .rpg-modal-frame.chrono-drawer {
   margin-inline-start: auto;
-  height: 96dvh;
-  max-height: 96dvh;
+  height: 92dvh;
+  max-height: 92dvh;
 }
+@media (min-width: 640px) {
+  .rpg-modal-frame.chrono-drawer {
+    width: min(100%,32rem);
+    height: calc(100dvh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    resize: horizontal;
+    min-width: 22rem;
+    max-width: 70vw;
+  }
+}
+.chrono-settings-body { overscroll-behavior: contain; }
+.chrono-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.chrono-settings-actions [role="alert"] { flex: 0 0 100%; }
+.chrono-settings-actions > div { margin-inline-start: auto; }
 
 .chrono-drawer :is(input, select):not([type="checkbox"]) {
   min-height: 44px;
@@ -2400,7 +2550,9 @@
   justify-content: space-between;
   gap: .75rem;
   min-height: 48px;
-  padding-inline: .75rem;
+  padding: .6rem .75rem;
+  margin-inline: -.6rem;
+  border-radius: var(--vvd-radius-sm);
 }
 .chrono-options summary::-webkit-details-marker { display: none; }
 .chrono-options summary::after {
@@ -2446,8 +2598,12 @@
 }
 
 .chrono-options details {
-  border-block-start: 1px solid var(--vvd-border-subtle);
+  padding: 0 .6rem;
+  border: 1px solid var(--vvd-border-subtle);
+  border-radius: var(--vvd-radius-sm);
+  background: var(--vvd-surface);
 }
+.chrono-options details + details { margin-top: .4rem; }
 
 .chrono-options summary {
   cursor: pointer;
@@ -2465,6 +2621,7 @@
 
 .chrono-options label .input-dark {
   width: 52%;
+  min-width: 0;
   padding-inline: 0.5rem;
 }
 
