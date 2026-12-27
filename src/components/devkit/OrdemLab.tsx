@@ -11,6 +11,7 @@ import "./ordem-lab.css";
 import "./ordem-preview.css";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
+import { OrdemShield } from "./OrdemShield";
 import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
 import { OrdemInventory } from "./OrdemInventoryPanel";
 import { nextScene } from "./ordemEffects";
@@ -184,7 +185,8 @@ function CaseCards({ identity, edition, element, tape, host, skin }: {
 export function OrdemLab() {
   const stress = useStress();
   const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
-  const [assembled, setAssembled] = useState(false);
+  const [view, setView] = useState("lab");
+  const assembled = view === "sheet";
   const [page, setPage] = useState("os");
   const [paper, setPaper] = useState("manila");
   const [samples, setSamples] = useState(() => ({
@@ -272,8 +274,11 @@ export function OrdemLab() {
   return (
     <div {...skin}>
       <div className="ol-controls">
-        <button className="op-toggle" aria-pressed={assembled} onClick={() => setAssembled(!assembled)}>
+        <button className="op-toggle" aria-pressed={assembled} onClick={() => setView(assembled ? "lab" : "sheet")}>
           {assembled ? "Voltar à bancada" : "Prévia da ficha"}
+        </button>
+        <button className="op-toggle" aria-pressed={view === "shield"} onClick={() => setView(view === "shield" ? "lab" : "shield")}>
+          {view === "shield" ? "Voltar à bancada" : "Escudo do Mestre"}
         </button>
         <label>Variante
           <select value={edition} onChange={e => { setEdition(e.target.value as keyof typeof studies); setManual(null); }}>
@@ -285,12 +290,12 @@ export function OrdemLab() {
             <option value="manila">Manila</option><option value="slate">Ardósia</option>
           </select>
         </label>
-        <label>Desgaste
+        {view !== "shield" && <label>Desgaste
           <select value={manual ?? "auto"} onChange={e => setManual(e.target.value === "auto" ? null : Number(e.target.value))}>
             <option value="auto">Automático · {states[wear.stage]}</option>
             {states.map((name, i) => <option key={name} value={i}>{name}</option>)}
           </select>
-        </label>
+        </label>}
         <label>Manifestação
           <select value={element} onChange={e => updateSample({ manifestation: e.target.value })}>
             {Object.keys(ORDEM_ELEMENT_SYMBOLS).map(name => <option key={name}>{name}</option>)}
@@ -299,7 +304,10 @@ export function OrdemLab() {
         <label><input type="checkbox" checked={scar} onChange={e => setScar(e.target.checked)} />Cicatriz</label>
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>
-      <div className="ol-desk" data-page={assembled ? page : undefined}>
+      <div hidden={view !== "shield"}>
+        <OrdemShield edition={edition} stats={values} tape={<Cassette />} />
+      </div>
+      <div className="ol-desk" hidden={view === "shield"} data-page={assembled ? page : undefined}>
         {assembled && <div role="group" className="op-nav" aria-label="Seções da ficha">
           {Object.entries(pages).map(([id, name]) =>
             <button key={id} aria-pressed={page === id} onClick={() => setPage(id)}>{name}</button>)}
