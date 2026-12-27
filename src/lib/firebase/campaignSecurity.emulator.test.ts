@@ -100,7 +100,21 @@ it.skipIf(!host)("compartilha calendário e comentários só com o público auto
   const { publishWorldClock } = await import("./live");
   await publishWorldClock(id, { day: 2 });
   expect((await getDocFromServer(doc(db, "campaigns", id))).get("worldCalendar.currentDay")).toBe(worldCalendar.currentDay + 1);
-  const { createSessionEntry } = await import("./diary");
+  const { createSessionEntry, updateSessionEntry } = await import("./diary");
+  const legacy = await createSessionEntry(id, {
+    sessionNumber: 2, title: "Antes", inGameDate: "Na primeira noite", realDate: "",
+    activeQuests: [], isPublished: false, summary: "",
+  });
+  await updateSessionEntry(id, legacy, { title: "Prólogo" });
+  const legacyRef = doc(db, "campaigns", id, "sessions", legacy);
+  const saved = await getDocFromServer(legacyRef);
+  expect(saved.get("title")).toBe("Prólogo");
+  expect(saved.get("inGameDate")).toBe("Na primeira noite");
+  expect(saved.get("isPublished")).toBe(false);
+  expect(saved.get("calendarYear")).toBeUndefined();
+  await expect(updateSessionEntry(id, legacy, { calendarYear: 0 })).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(getDocFromServer(doc(player.connection, "campaigns", id, "sessions", legacy)))
+    .rejects.toMatchObject({ code: "permission-denied" });
   const session = await createSessionEntry(id, { sessionNumber: 1, title: "Dia", inGameDate: "", realDate: "",
     activeQuests: [], isPublished: true, summary: "", calendarYear: 0, calendarMonth: 0, calendarDay: 1 });
   expect((await getDocFromServer(doc(player.connection, "campaigns", id, "sessions", session))).get("calendarYear")).toBe(0);
