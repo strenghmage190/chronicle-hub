@@ -1,4 +1,4 @@
-import { useState, type HTMLAttributes } from "react";
+import { useState, type ReactNode, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -13,7 +13,8 @@ const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random(
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ onRoll, host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ actions, onRoll, host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+  actions?: ReactNode;
   bag: Bag;
   savedAmmo?: Record<string, number>;
   onAmmo?: (name: string, count: number) => void;
@@ -36,6 +37,7 @@ export function OrdemCombat({ onRoll, host, skin, edition, value, convert, bag, 
 
   return <section className="ol-sheet oc-panel" aria-label="Combate">
     <header><Swords size={18} /> Combate <small>Armas em uso</small></header>
+    {actions}
     {!weapons.length && (openInventory ? <div className="oc-empty">
       <p>Equipe uma arma no inventário para atacar.</p>
       <button type="button" onClick={openInventory}><Backpack size={17} aria-hidden />Abrir inventário</button>

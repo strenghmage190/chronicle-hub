@@ -18,11 +18,12 @@ type Props = {
   update: (patch: Partial<Stats>) => void;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
+  combatBar?: HTMLElement | null;
   armor: number;
   spend: () => void;
   applyDamage?: (patch: Partial<Stats>, spendArmor: boolean) => void;
 };
-export function OrdemGuard({ stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
+export function OrdemGuard({ combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
   const [mode, setMode] = useState<"defense" | "survival" | null>(null);
   const [amount, setAmount] = useState("");
   const [cover, setCover] = useState(0);
@@ -76,9 +77,23 @@ export function OrdemGuard({ stats, value, edition, update, host, skin, armor, s
         : help + " · DT " + (20 + 5 * (body ? state.aid : state.calm)) + (body && count === 2 ? " · Verificar lesão opcional." : "")}</small>
     </div>;
   }
+  function openDefense() {
+    setReduction(block);
+    setMode("defense");
+  }
   return <>
+    {combatBar && !beta && createPortal(<>
+      <button type="button" aria-haspopup="dialog" onClick={openDefense}>
+        <Shield aria-hidden /><span>Defesa</span><b>{guard.defense}</b>
+      </button>
+      <button type="button" aria-haspopup="dialog" onClick={openDefense}
+        title={reaction ? reaction + " usada nesta rodada" : value("Reflexos") ? "Ver reações" : "Exige treino em Reflexos"}>
+        <Footprints aria-hidden /><span>Esquiva</span>
+        <b data-unavailable={!!reaction || !value("Reflexos")}>{reaction ? "Sem reação" : value("Reflexos") ? guard.dodge : "Sem treino"}</b>
+      </button>
+    </>, combatBar)}
     <div className="od-strip">
-      <button aria-haspopup="dialog" onClick={() => { setReduction(block); setMode("defense"); }}><Shield size={16} />
+      <button aria-haspopup="dialog" onClick={openDefense}><Shield size={16} />
         {beta ? "Armadura" : "Defesa"} <b>{beta ? armor : guard.defense}</b></button>
       <button aria-haspopup="dialog" data-alert={alert} onClick={() => setMode("survival")}><HeartPulse size={16} />
         {alert ? "Em risco" : "Socorro"}</button>

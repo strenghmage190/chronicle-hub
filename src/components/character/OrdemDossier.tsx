@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
+import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun, Zap } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import Link from "next/link";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
@@ -128,6 +128,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const [tools, setTools] = useState(false);
   const [quickRoll, setQuickRoll] = useState("");
   const [quickAttack, setQuickAttack] = useState("");
+  const [combatBar, setCombatBar] = useState<HTMLDivElement | null>(null);
   const [quickSkill, setQuickSkill] = useState("");
   const [quickNotes, setQuickNotes] = useState(false);
   const pane = page === "skills" ? "skills" : page === "agent" || page === "resources" || page === "attributes" ? "vitals" : "center";
@@ -349,7 +350,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={finishScene} load={load} value={value}
+        <OrdemMeters combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={finishScene} load={load} value={value}
           peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
           spend={() => saveFields(bagFields(spendArmor(bag)))}
           applyDamage={(patch, spendsArmor) => update(patch, spendsArmor ? bagFields(spendArmor(bag)) : {})}
@@ -391,9 +392,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             <OrdemCombat {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
               openInventory={() => navigate("inventory")} useSceneWeapon={false} convert={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
+              actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
+                <div ref={setCombatBar} />
+                <button type="button" aria-label="Rolar iniciativa" aria-haspopup="dialog" onClick={() => setQuickSkill("Iniciativa")}>
+                  <Zap aria-hidden /><span>Iniciativa</span><b>+{value("Iniciativa")}</b>
+                </button>
+              </div>}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
-            {(!vigilia || !!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
-              {!vigilia && <button type="button" onClick={() => setQuickSkill("Iniciativa")}>Rolar iniciativa</button>}
+            {(!!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
               {bag.Cicatrizante?.quantity > 0 && <button type="button" onClick={() => setHealing(true)}>
                 Cicatrizante ×{bag.Cicatrizante.quantity}</button>}
               {!!attacks.length && <><h3>Últimas rolagens de combate</h3>

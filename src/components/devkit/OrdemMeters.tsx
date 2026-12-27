@@ -133,7 +133,7 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
@@ -154,6 +154,7 @@ export function OrdemMeters({ rankStamp, onAdjust, edition, values, update, rest
   pdLimit?: number;
   learned?: string[];
   finishScene?: (patch: Partial<Values>) => void;
+  combatBar?: HTMLElement | null;
   applyDamage?: (patch: Partial<Values>, spendArmor: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
@@ -215,7 +216,7 @@ export function OrdemMeters({ rankStamp, onAdjust, edition, values, update, rest
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vital.map(meter)}</div>
       {editLimits}
-      <OrdemGuard edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      <OrdemGuard combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
       <div className="om-index" data-beta={beta}>
         {secondary.map(({ id, name, display }) => (

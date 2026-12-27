@@ -552,10 +552,42 @@ button.ordem-live-edition:hover,
   background: color-mix(in srgb, currentColor 9%, transparent);
 }
 .ordem-team small { font-variant-numeric: tabular-nums; }
-.ordem-encounter > button + button { margin-left: 1rem; }
 .ordem-live-root .os-attrs { --ritual: var(--seal); }
 .ordem-live-notebook { container-type: inline-size; }
 @container (width < 34rem) {
   .ordem-live-notebook .oj-index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ordem-live-notebook .oj-index button { padding-inline: 2px; overflow-wrap: anywhere; }
+}
+
+.ordem-combat-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  padding-block: .5rem;
+}
+.ordem-combat-actions > div { display: contents; }
+.ordem-combat-actions button {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: .1rem .6rem;
+  min-height: 54px;
+  font: 600 .85rem var(--heading);
+}
+.ordem-combat-actions button + button, .ordem-combat-actions > button { border-left: 1px dashed var(--line); }
+.ordem-combat-actions svg { grid-row: span 2; color: var(--stamp); width: 22px; }
+.ordem-combat-actions b { font: 700 1.15rem var(--label, monospace); }
+.ordem-combat-actions b[data-unavailable="true"] { font: 500 .75rem var(--heading, sans-serif); }
+.ordem-combat-actions button:enabled:is(:hover,:focus-visible) {
+  background: color-mix(in srgb, var(--stamp) 12%, transparent);
+  color: var(--stamp);
+}
+@container (width < 25rem) {
+  .ordem-combat-actions button { grid-template-columns: 1fr; justify-items: center; gap: .2rem; font-size: .78rem; }
+  .ordem-combat-actions svg { grid-row: auto; width: 18px; height: 18px; }
+}
+@media screen and (width < 48rem) {
+  .ordem-live-root[data-page="combat"]:has(.ordem-combat-actions) .od-strip > button:first-child { display: none; }
+  .ordem-live-root[data-page="combat"]:has(.ordem-combat-actions) .od-strip > button:nth-child(2) { border-left: none; }
 }

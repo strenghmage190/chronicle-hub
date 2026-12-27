@@ -46,7 +46,7 @@
 .oc-panel article small { display: block; font: 12px var(--font-inter), sans-serif; color: var(--ink); }
 .oc-stats { display: contents; }
 .oc-stat { font: 700 15px var(--label); color: var(--stamp); }
-.oc-panel button[aria-haspopup] { grid-column: 6; justify-content: center; }
+.oc-panel article button[aria-haspopup] { grid-column: 6; justify-content: center; }
 .oc-panel article button { min-height: 44px; padding: 4px; font-size: 13px; cursor: pointer; }
 .oc-panel article button[aria-haspopup] {
   font: 700 14px var(--label);
