@@ -1,5 +1,6 @@
 import { createContext, useEffect, useMemo, useState } from "react";
-import { createFaction, createLocation, createNpc, subscribeCampaignFactions, subscribeCampaignLocations, subscribeCampaignNpcs, type CreateNpcInput } from "@/lib/firebase/wiki";
+import type { WikiLayout } from "@/lib/wiki/homeLayout";
+import { subscribeWikiLayout, createFaction, createLocation, createNpc, subscribeCampaignFactions, subscribeCampaignLocations, subscribeCampaignNpcs, type CreateNpcInput } from "@/lib/firebase/wiki";
 import { subscribeMapPins, subscribeMapZones } from "@/lib/firebase/map";
 import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";
@@ -25,6 +26,7 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   const [status, setStatus] = useState<Record<Kind, "loading" | "ready" | "error">>({
     npc: "loading", location: "loading", faction: "loading",
   });
+  const [layout, setLayout] = useState<WikiLayout | null>(null);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
@@ -51,6 +53,7 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
       });
     }
     const stops = [
+      subscribeWikiLayout(campaign, uid, gm, setLayout, onError),
       watch("npc", subscribeCampaignNpcs, rows => setNpcs(gm ? rows : rows.filter(n => n.visibilityState !== "hidden")
         .map(n => n.visibilityState === "partial" ? { ...n, details: null } : n))),
       watch("location", subscribeCampaignLocations, setLocations),
@@ -75,11 +78,11 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   }, [campaign, gm, uid, onError, eventLimit, referencesActive]);
   const targets = useMemo(() => buildCampaignMentionTargets(campaign, npcs, factions, locations), [campaign, npcs, factions, locations]);
   const articles = useMemo(() => ({ npc: npcs.map(n => ({ ...n.details, ...n })), location: locations, faction: factions }), [npcs, locations, factions]);
-  return { status, setReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
+  return { layout, status, setReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
 }
 
 export const WorldContext = createContext<ReturnType<typeof useWorldData> | null>(null);
-export type WorldData = Omit<ReturnType<typeof useWorldData>, "status" | "setReferencesActive" | "moreEvents" | "loadMoreEvents">;
+export type WorldData = Omit<ReturnType<typeof useWorldData>, "layout" | "status" | "setReferencesActive" | "moreEvents" | "loadMoreEvents">;
 
 export function backlinks(world: WorldData, campaign: string, kind: Kind, id: string) {
   const base = `/c/${campaign}`;

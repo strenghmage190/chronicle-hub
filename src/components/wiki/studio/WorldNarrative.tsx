@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { templatesFor } from "./worldTemplates";
 import { MentionText } from "../MentionText";
 import dynamic from "next/dynamic";
-import { EntityGallery } from "./EntityGallery";
 import type { Article, Kind } from "./worldData";
 import type { WikiMentionTarget } from "@/lib/wiki/mentions";
 import { extractVariantsFromText } from "@/lib/wiki/wikiBlocks";
@@ -117,6 +116,5 @@ export function WorldNarrative({
         <MentionText text={text} targets={targets} onSpotlightImage={spotlight} latestPublishedSession={latestPublishedSession} isStoryteller={gm} screenShareMode={screenShareMode} />}
     </section>;
   })}
-    <EntityGallery images={article.gallery ?? []} editMode={edit} onChange={gallery=>change({gallery})} onSpotlightImage={spotlight}/>
   </div>;
 }

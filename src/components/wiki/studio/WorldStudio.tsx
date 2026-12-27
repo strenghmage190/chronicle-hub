@@ -10,6 +10,8 @@ import { getLatestPublishedSessionNumber } from "@/lib/wiki/wikiBlocks";
 import { preserveInternalStandingTag, stripInternalWikiTags } from "@/lib/wiki/wikiLivingHelpers";
 import { PublicDossiers } from "./NightDossiers";
 import { WikiBentoHome } from "./WikiBentoHome";
+import { WikiArticleLayout } from "./WikiArticleLayout";
+import { EntityGallery } from "./EntityGallery";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
 
@@ -44,7 +46,7 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { deleteNpc, deleteFaction, deleteLocation, updateNpc, updateFaction, updateLocation } from "@/lib/firebase/wiki";
 import { Mycelium } from "../../character/AssimFieldTheme";
-import { getSystemWikiLabels } from "@/lib/systems/catalog";
+import { getSystemMeta, getSystemWikiLabels } from "@/lib/systems/catalog";
 import { getLocationAncestors, wouldCreateLocationCycle } from "@/lib/wiki/locationHierarchy";
 import { EntityCoverHeader } from "./EntityCoverHeader";
 import { WorldSplitWorkspace } from "./WorldSplitWorkspace";
@@ -219,16 +221,19 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       {selected && <p role="status">{status === "loading" ? "Abrindo registro…" : "Registro indisponível."}</p>}
     </div> : !a && !selected ? (
       <WikiBentoHome
-        campaignId={campaign.id}
-        activeKind={kind}
+        key={JSON.stringify([kind, params?.get("index"), screenShareMode])}
+        base={base}
+        title={campaign.name}
+        banner={campaign.wikiBannerUrl || campaign.wallpaperUrl}
+        factionLabel={getSystemMeta(system).factionLabel}
         world={world}
-        gm={gm}
-        revealedCount={revealed}
-        totalCount={records.length}
-        shortcuts={shortcuts}
-        onSelectArticle={(id) => select(id)}
-        onCreateFromTemplate={(t) => start(undefined, t)}
-        onOpenTerminal={() => setWikiSkin("terminal")}
+        shared={screenShareMode}
+        canCustomize={gm && !campaign.archived && !screenShareMode}
+        category={kind === "npc" && params?.get("index") !== "1" ? null : kind}
+        index={list}
+        actions={<button type="button" className="world-shortcut" onClick={() => setWikiSkin("terminal")}><Terminal size={15} /> Modo Terminal</button>}
+        shortcuts={gm && !screenShareMode ? shortcuts : []}
+        onCreateFromTemplate={t => start(undefined, t)}
       />
     ) : !a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
     <Icon size={32} strokeWidth={1.25} className="text-[var(--text-secondary)]"/>
@@ -260,22 +265,33 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
         onTags={tags=>change({tags:preserveInternalStandingTag(a.tags, tags)})} onDelete={remove}
         onSpotlight={spotlight && (()=>void spotlight(a[avatarKey] ?? a.coverUrl ?? null,a[subtitleKey] ?? "",a.publicBio || a.philosophy || a.description))}
         extraActions={edit && <button type="button" className="btn-accent" disabled={!dirty || !a.name.trim()} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button>}/>
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
-        <main className="min-w-0 space-y-5">
-          {gm ? (
-            <div className="wiki-public-banner">
-              <span>{system === "vtm_v5" ? fog === "hidden" ? "Oculto da mesa" : fog === "partial" ? "Revelação parcial" : "Revelado à mesa" : "Conteúdo Público"}</span>
-              {screenShareMode ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                  Tela compartilhada ativa
-                </span>
-              ) : null}
-            </div>
+      {gm ? (
+        <div className="wiki-public-banner">
+          <span>{system === "vtm_v5" ? fog === "hidden" ? "Oculto da mesa" : fog === "partial" ? "Revelação parcial" : "Revelado à mesa" : "Conteúdo Público"}</span>
+          {screenShareMode ? (
+            <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Tela compartilhada ativa
+            </span>
           ) : null}
-          <WorldNarrative createNpc={gm && !screenShareMode ? name=>quickCreate("npc",name) : undefined} key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={screenShareMode ? world.targets.filter(t=>t.published) : world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>
-          {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
-            {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
+        </div>
+      ) : null}
+      <WikiArticleLayout campaignId={campaign.id} uid={member.uid} gm={gm} target={{type:kind,id:a.id}}
+        base={base} edit={edit} shared={screenShareMode} archived={campaign.archived} revealed={fog === "revealed"}
+        key={JSON.stringify([a.id, screenShareMode, edit])}
+        sections={{
+          story: <>
+            <WorldNarrative createNpc={gm && !screenShareMode ? name=>quickCreate("npc",name) : undefined} key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={screenShareMode ? world.targets.filter(t=>t.published) : world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight} latestPublishedSession={latestPublishedSession} screenShareMode={screenShareMode}/>
+            {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
+              {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
+          </>,
+          gallery: <EntityGallery images={a.gallery ?? []} editMode={edit} onChange={gallery=>change({gallery})} onSpotlightImage={gallerySpotlight}/>,
+          info: <WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>,
+          links: <>
+            <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
+            {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
+          </>,
+        }}>
           {gm && (
             screenShareMode ? (
               <section className="wiki-secrets-redacted flex flex-wrap items-center justify-between gap-3" aria-label="Segredos ocultos">
@@ -320,12 +336,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
               </section>
             )
           )}
-        </main>
-        <div className="min-w-0 space-y-4"><WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>
-          <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
-          {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
-        </div>
-      </div>
+      </WikiArticleLayout>
     </fieldset>;
   return <div data-night-wiki={system === "vtm_v5" ? kind : undefined} className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
     <header className="flex flex-wrap items-center justify-between gap-4">
@@ -386,7 +397,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
           onExitTerminal={() => setWikiSkin("studio")}
         />
       </VvdStageFrame>
-    ) : (
+    ) : !selected ? detail : (
       <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
     )}
   </div>;

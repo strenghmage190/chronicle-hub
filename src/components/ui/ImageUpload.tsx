@@ -33,6 +33,7 @@ interface ImageUploadProps {
   enableAssimilacaoLibrary?: boolean;
   enableBeyondersLibrary?: boolean;
   initialLibraryOpen?: boolean;
+  onCroppedFile?: (file: File) => void;
   onUploadingChange?: (uploading: boolean) => void;
 }
 
@@ -48,6 +49,7 @@ export function ImageUpload({
   enableAssimilacaoLibrary,
   enableBeyondersLibrary,
   initialLibraryOpen = false,
+  onCroppedFile,
   onUploadingChange,
 }: ImageUploadProps) {
   const [draft, setDraft] = useState(value ?? "");
@@ -284,7 +286,8 @@ export function ImageUpload({
           aspect={aspect}
           onClose={() => setPendingFile(null)}
           onConfirm={async (croppedFile) => {
-            await uploadFile(croppedFile);
+            if (onCroppedFile) onCroppedFile(croppedFile);
+            else await uploadFile(croppedFile);
             setPendingFile(null);
           }}
         />
