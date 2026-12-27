@@ -1,6 +1,9 @@
 "use client";
 
 import {
+  Undo2,
+  Redo2,
+  Layers,
   BookOpen,
   Building2,
   Calendar,
@@ -24,7 +27,8 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useRulerEdits } from "./useRulerEdits";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   dateFromDay,
   eventDate,
@@ -70,7 +74,7 @@ interface HorizontalTimelineCanvasProps {
   onDeleteEvent: (event: TimelineEvent) => void;
   onToggleEventVisibility: (event: TimelineEvent) => void;
   onEditSession: (session: SessionEntry) => void;
-  focusEvent?: { id: string } | null;
+  focusEvent?: { id: string; session?: boolean } | null;
   visible: boolean;
   onViewDate: (date: { year: number; monthIndex: number; day: number }) => void;
 }
@@ -129,11 +133,74 @@ export function HorizontalTimelineCanvas({
   const [dragging, setDragging] = useState(false);
   const dragOrigin = useRef<{ x: number; scrollLeft: number } | null>(null);
 
+  const edits = useRulerEdits(campaignId, worldCalendar);
+  const [search, setSearch] = useState("");
+  const [link, setLink] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [texture, setTexture] = useState("dots");
+  const [intensity, setIntensity] = useState(28);
+  const [tone, setTone] = useState("theme");
+  const appearanceKey = "chrono-style:" + campaignId;
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(appearanceKey);
+      if (!saved) return;
+      const values = JSON.parse(saved);
+      if (["theme", "soft", "deep"].includes(values.tone)) setTone(values.tone);
+      if (["dots", "grid", "none"].includes(values.texture)) setTexture(values.texture);
+      if (Number.isInteger(values.intensity)) setIntensity(Math.max(0, Math.min(60, values.intensity)));
+    } catch {
+      /* Private browsing can disable local storage. */
+    }
+  }, [appearanceKey]);
+  function appearance(next: { tone?: string; texture?: string; intensity?: number }) {
+    if (next.tone) setTone(next.tone);
+    if (next.texture) setTexture(next.texture);
+    if (next.intensity != null) setIntensity(next.intensity);
+    try {
+      localStorage.setItem(appearanceKey, JSON.stringify({ tone, texture, intensity, ...next }));
+    } catch {
+      /* Keep the preference for this session. */
+    }
+  }
+  const zoomPoint = useRef<{ x: number; fraction: number } | null>(null);
+  useEffect(() => {
+    const node = scrollerRef.current;
+    if (!node) return;
+    function wheel(e: WheelEvent) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const rect = node?.querySelector(".vvd-timeline-ruler")?.getBoundingClientRect();
+      const next = Math.max(0.5, Math.min(2.75, zoom - Math.sign(e.deltaY) * 0.25));
+      if (!rect?.width || next === zoom || e.clientX < rect.left || e.clientX > rect.right) return;
+      e.preventDefault();
+      zoomPoint.current = { x: e.clientX, fraction: (e.clientX - rect.left) / rect.width };
+      setZoom(next);
+    }
+    node.addEventListener("wheel", wheel, { passive: false });
+    return () => node.removeEventListener("wheel", wheel);
+  }, [zoom]);
+  useLayoutEffect(() => {
+    const point = zoomPoint.current;
+    const node = scrollerRef.current;
+    const rect = node?.querySelector(".vvd-timeline-ruler")?.getBoundingClientRect();
+    if (node && point && rect) node.scrollLeft += rect.left + point.fraction * rect.width - point.x;
+    zoomPoint.current = null;
+  }, [zoom]);
+
   const eraSpans = useMemo(() => computeEraSpans(events), [events]);
 
   const ordered = useMemo<TimelineNodeItem[]>(() => {
     const out: TimelineNodeItem[] = [];
+    const query = search.trim().replace(/^#/, "").toLocaleLowerCase("pt-BR");
     for (const ev of events) {
+      if (query && ![ev.title, ev.summary, ev.tags].join(" ").toLocaleLowerCase("pt-BR").includes(query))
+        continue;
+      if (
+        link &&
+        !ev.linkedNpcIds?.some((id) => "npc:" + id === link) &&
+        !ev.linkedLocationIds?.some((id) => "loc:" + id === link)
+      )
+        continue;
       const era = ev.era?.trim() || "Era Atual";
       if (eraFilter !== "all" && era !== eraFilter) continue;
       if (typeFilter !== "all" && typeFilter !== ev.eventType) continue;
@@ -153,6 +220,8 @@ export function HorizontalTimelineCanvas({
       });
     }
     for (const s of sessions) {
+      if (link || (query && ![s.title, s.summary].join(" ").toLocaleLowerCase("pt-BR").includes(query)))
+        continue;
       const era = s.era?.trim() || "Sessões da Mesa";
       if (eraFilter !== "all" && era !== eraFilter) continue;
       if (typeFilter !== "all" && typeFilter !== "session") continue;
@@ -169,16 +238,21 @@ export function HorizontalTimelineCanvas({
       });
     }
     return out;
-  }, [events, sessions, eraFilter, typeFilter]);
+  }, [events, sessions, eraFilter, typeFilter, search, link]);
 
   const datedItems = useMemo(
     () =>
       ordered.flatMap((item) => {
-        if (item.kind !== "event") return [];
-        const date = eventDate(worldCalendar, item.event);
+        const date = eventDate(worldCalendar, item.kind === "event" ? item.event : item.session);
         if (!date) return [];
         const start = getAbsoluteDay(worldCalendar, date);
-        return [{ ...item, startIndex: start, endIndex: start + (item.event.durationDays ?? 0) }];
+        return [
+          {
+            ...item,
+            startIndex: start,
+            endIndex: start + (item.kind === "event" ? (item.event.durationDays ?? 0) : 0),
+          },
+        ];
       }),
     [ordered, worldCalendar],
   );
@@ -194,37 +268,66 @@ export function HorizontalTimelineCanvas({
     : ordered;
   const pxPerUnit = 8 * zoom;
   const axisPixels = Math.round(930 * zoom);
-  const layout = packTimelineTracks<TimelineNodeItem>(
-    items,
-    dated ? (184 * ruler.span) / axisPixels : Math.ceil(184 / pxPerUnit),
+  const { minIndex, maxIndex } = dated ? ruler : packTimelineTracks(items, 23);
+  const span = Math.max(1, maxIndex - minIndex);
+  const axisWidth = dated ? axisPixels : Math.max(axisPixels, Math.round(span * pxPerUnit));
+  const clusters = new Map<string, number>();
+  const hidden = new Set<string>();
+  if (!expanded) {
+    const points = items
+      .filter((i) => i.endIndex === i.startIndex)
+      .sort((a, b) => a.startIndex - b.startIndex);
+    for (let i = 0; i < points.length;) {
+      let j = i + 1;
+      while (j < points.length && ((points[j].startIndex - points[i].startIndex) * axisWidth) / span < 44)
+        j++;
+      if (j - i >= 3 && !points.slice(i, j).some((point) => point.id === selectedId)) {
+        clusters.set(points[i].id, j - i);
+        for (let k = i + 1; k < j; k++) hidden.add(points[k].id);
+      }
+      i = j;
+    }
+  }
+  const { packed, laneCount } = packTimelineTracks<TimelineNodeItem>(
+    items.filter((i) => !hidden.has(i.id)),
+    (184 * span) / axisWidth,
   );
-  const { packed, laneCount } = layout;
-  const { minIndex, maxIndex } = dated ? ruler : layout;
   const selectedItem = items.find((item) => item.id === selectedId);
   const event = selectedItem?.kind === "event" ? selectedItem.event : null;
-  const selectedDate = event && eventDate(worldCalendar, event);
+  const selectedDate =
+    selectedItem &&
+    eventDate(worldCalendar, selectedItem.kind === "event" ? selectedItem.event : selectedItem.session);
   const banner = worldCalendar.banners?.find((b) => b.id === event?.bannerId);
 
   useEffect(() => {
     if (!focusEvent) return;
+    setSearch("");
+    setLink("");
     setDated(false);
     setEraFilter("all");
     setTypeFilter("all");
     setPlacement(null);
-    setSelectedId(`event:${focusEvent.id}`);
+    setSelectedId(`${focusEvent.session ? "session" : "event"}:${focusEvent.id}`);
   }, [focusEvent]);
 
   useEffect(() => {
-    if (visible && focusEvent && selectedId === `event:${focusEvent.id}`) {
+    if (
+      visible &&
+      focusEvent &&
+      selectedId === `${focusEvent.session ? "session" : "event"}:${focusEvent.id}`
+    ) {
       const marker = selectedMarkerRef.current;
       marker?.focus();
       if (marker && scrollerRef.current) {
-        setAnchor(marker.getBoundingClientRect().left + marker.offsetWidth / 2 - scrollerRef.current.getBoundingClientRect().left);
+        setAnchor(
+          marker.getBoundingClientRect().left +
+            marker.offsetWidth / 2 -
+            scrollerRef.current.getBoundingClientRect().left,
+        );
       }
     }
   }, [focusEvent, selectedId, visible]);
-  const span = Math.max(1, maxIndex - minIndex);
-  const axisWidth = dated ? axisPixels : Math.max(300, Math.round(span * pxPerUnit));
+
   const laneHeight = 58;
   const position = (index: number) => `${((index - minIndex) / span) * 100}%`;
   const tickStep = Math.max(1, Math.ceil(span / 5));
@@ -365,6 +468,9 @@ export function HorizontalTimelineCanvas({
 
       <div
         className="vvd-timeline-grid"
+        data-texture={texture}
+        data-tone={tone}
+        style={{ "--chrono-intensity": intensity + "%" } as CSSProperties}
         onClick={(e) => {
           if ((e.target as Element).closest("button, .vvd-timeline-detail, a")) return;
           setPlacement(null);
@@ -398,6 +504,9 @@ export function HorizontalTimelineCanvas({
                 </p>
               ) : null}
               {packed.map(({ item, lane }) => {
+                const count = clusters.get(item.id);
+                const draggable =
+                  !count && isStoryteller && item.kind === "event" && interactionMode === "select";
                 const selected = selectedId === item.id;
                 const Icon =
                   item.kind === "session" ? Calendar : (TYPE_ICONS[item.event.eventType] ?? Sparkles);
@@ -422,8 +531,19 @@ export function HorizontalTimelineCanvas({
                       ref={selected ? selectedMarkerRef : undefined}
                       type="button"
                       data-selected={selected || undefined}
+                      data-draggable={draggable || undefined}
+                      onPointerDown={(e) => {
+                        edits.moved.current = false;
+                        if (draggable && item.kind === "event")
+                          edits.start(e, item.event, false, span, dated ? ruler.snap : undefined);
+                      }}
                       aria-pressed={selected}
                       onClick={(e) => {
+                        if (e.detail && edits.moved.current) return;
+                        if (count) {
+                          setExpanded(true);
+                          return;
+                        }
                         setAnchor(
                           e.currentTarget.getBoundingClientRect().left +
                             84 -
@@ -432,17 +552,39 @@ export function HorizontalTimelineCanvas({
                         setPlacement(null);
                         setSelectedId(selected ? null : item.id);
                       }}
-                      title={item.title}
+                      title={count ? "Expandir marcos" : item.title}
                       className={cn(
                         "vvd-event-pill absolute flex min-h-11 items-center gap-2 px-2.5 py-1.5 text-left",
                         !item.isVisible && "border-dashed",
                       )}
                     >
-                      {flag && <Banner banner={flag} />}
-                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                      <span className="min-w-0 flex-1 truncate text-xs font-semibold">{item.title}</span>
-                      {!item.isVisible ? <Lock className="h-3 w-3 shrink-0" aria-label="Oculto" /> : null}
+                      {count ? (
+                        <>
+                          <Layers size={16} />
+                          {count} marcos
+                        </>
+                      ) : (
+                        <>
+                          {flag && <Banner banner={flag} />}
+                          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          <span className="min-w-0 flex-1 truncate text-xs font-semibold">{item.title}</span>
+                          {!item.isVisible ? <Lock className="h-3 w-3 shrink-0" aria-label="Oculto" /> : null}
+                        </>
+                      )}
                     </button>
+                    {draggable && duration > 0 && item.kind === "event" && (
+                      <button
+                        type="button"
+                        className="chrono-resize"
+                        aria-label={"Ajustar fim de " + item.title}
+                        onPointerDown={(e) =>
+                          edits.start(e, item.event, true, span, dated ? ruler.snap : undefined)
+                        }
+                        onClick={(e) => {
+                          if (!e.detail || !edits.moved.current) onEditEvent(item.event);
+                        }}
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -645,13 +787,32 @@ export function HorizontalTimelineCanvas({
                 </div>
 
                 <p className="rpg-prose max-w-prose whitespace-pre-wrap text-sm text-[var(--text-secondary)]">
+                  {event?.summary?.startsWith(`/c/${campaignId}/map?pin=`) ? (
+                    <Link href={event.summary.split(/\s/)[0]} className="timeline-chip">
+                      <MapPin size={14} /> Abrir no mapa
+                    </Link>
+                  ) : null}
                   {selectedItem.kind === "session"
                     ? selectedItem.session.summary || "Sem resumo registrado."
-                    : selectedItem.event.summary || "Sem descrição registrada."}
+                    : event?.summary?.startsWith(`/c/${campaignId}/map?pin=`)
+                      ? event.summary.replace(/^\S+/, "")
+                      : selectedItem.event.summary || "Sem descrição registrada."}
                 </p>
 
                 {event && (
-                  <EventNotes key={event.id} event={event} campaignId={campaignId} editable={isStoryteller} />
+                  <EventNotes
+                    key={event.id}
+                    event={event}
+                    campaignId={campaignId}
+                    editable={isStoryteller}
+                    onEdit={(title, summary) =>
+                      edits.save({
+                        id: event.id,
+                        before: { title: event.title, summary: event.summary },
+                        after: { title, summary },
+                      })
+                    }
+                  />
                 )}
                 {/* Linked Wiki Chips */}
                 {selectedItem.kind === "event" ? (
@@ -767,8 +928,82 @@ export function HorizontalTimelineCanvas({
       </div>
       {/* Floating Bottom Spatial Dock */}
       <div className="vvd-timeline-dock" role="group" aria-label="Ferramentas da linha do tempo">
+        {edits.error && (
+          <p role="alert" className="w-full text-xs">
+            {edits.error}
+          </p>
+        )}
         {filterOpen ? (
           <div className="flex w-full flex-wrap items-center justify-center gap-1 border-b border-[var(--vvd-border-subtle)] pb-2">
+            <input
+              type="search"
+              className="input-dark min-h-11 max-w-full text-xs"
+              aria-label="Buscar marcos"
+              placeholder="Título, resumo ou #etiqueta"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                filterEra(eraFilter);
+              }}
+            />
+            <select
+              className="input-dark min-h-11 max-w-full text-xs"
+              aria-label="Personagem ou local"
+              value={link}
+              onChange={(e) => {
+                setLink(e.target.value);
+                filterEra(eraFilter);
+              }}
+            >
+              <option value="">Personagens e locais</option>
+              <optgroup label="Personagens">
+                {npcs.map((n) => (
+                  <option key={n.id} value={"npc:" + n.id}>
+                    {n.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Locais">
+                {locations.map((l) => (
+                  <option key={l.id} value={"loc:" + l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+            <select
+              className="input-dark min-h-11 text-xs"
+              aria-label="Fundo"
+              value={tone}
+              onChange={(e) => appearance({ tone: e.target.value })}
+            >
+              <option value="theme">Fundo do tema</option>
+              <option value="soft">Suave</option>
+              <option value="deep">Escuro</option>
+            </select>
+            <select
+              className="input-dark min-h-11 text-xs"
+              aria-label="Textura"
+              value={texture}
+              onChange={(e) => appearance({ texture: e.target.value })}
+            >
+              <option value="dots">Pontos</option>
+              <option value="grid">Grade</option>
+              <option value="none">Liso</option>
+            </select>
+            {texture !== "none" && (
+              <label className="flex min-h-11 items-center gap-2 text-xs">
+                Intensidade
+                <input
+                  type="range"
+                  min="0"
+                  max="60"
+                  value={intensity}
+                  onChange={(e) => appearance({ intensity: +e.target.value })}
+                />
+              </label>
+            )}
+            <div className="basis-full" />
             {(
               [
                 { id: "all", label: "Todos" },
@@ -806,6 +1041,7 @@ export function HorizontalTimelineCanvas({
         <div className="flex items-center gap-1 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/70 p-0.5">
           <button
             type="button"
+            title="Selecionar e arrastar marcos"
             onClick={() => setInteractionMode("select")}
             aria-pressed={interactionMode === "select"}
             className={cn(
@@ -816,10 +1052,11 @@ export function HorizontalTimelineCanvas({
             )}
           >
             <MousePointer2 className="h-3.5 w-3.5" aria-hidden />
-            Selecionar
+            <span className="sr-only">Selecionar</span>
           </button>
           <button
             type="button"
+            title="Mover a régua"
             onClick={() => setInteractionMode("pan")}
             aria-pressed={interactionMode === "pan"}
             className={cn(
@@ -830,25 +1067,55 @@ export function HorizontalTimelineCanvas({
             )}
           >
             <Hand className="h-3.5 w-3.5" aria-hidden />
-            Mover
+            <span className="sr-only">Mover</span>
           </button>
         </div>
 
         <button
           type="button"
           aria-expanded={filterOpen}
+          title="Filtros e aparência"
           onClick={() => setFilterOpen((v) => !v)}
           className={cn(
             "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
-            typeFilter !== "all" || filterOpen
+            typeFilter !== "all" || search || link || filterOpen
               ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
               : "border-[var(--vvd-border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
           )}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-          Filtrar{typeFilter !== "all" ? " •" : ""}
+          <span className="sr-only">Filtrar</span>
         </button>
 
+        {(expanded || clusters.size > 0) && (
+          <button
+            type="button"
+            className="btn-ghost-glass min-h-11 px-2 text-xs"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Agrupar" : "Expandir"}
+          </button>
+        )}
+        {isStoryteller && (
+          <>
+            <button
+              type="button"
+              title="Desfazer na régua"
+              disabled={!edits.undo || edits.busy}
+              onClick={edits.undo}
+            >
+              <Undo2 size={16} />
+            </button>
+            <button
+              type="button"
+              title="Refazer na régua"
+              disabled={!edits.redo || edits.busy}
+              onClick={edits.redo}
+            >
+              <Redo2 size={16} />
+            </button>
+          </>
+        )}
         <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">
           {items.length} {items.length === 1 ? "marco" : "marcos"}
         </span>
@@ -858,11 +1125,15 @@ export function HorizontalTimelineCanvas({
             type="button"
             onClick={() => {
               const today = getAbsoluteDay(worldCalendar, {
-                year: worldCalendar.currentYear, monthIndex: worldCalendar.currentMonth, day: worldCalendar.currentDay,
+                year: worldCalendar.currentYear,
+                monthIndex: worldCalendar.currentMonth,
+                day: worldCalendar.currentDay,
               });
               onCreateEvent({
                 era: eraFilter === "all" ? undefined : eraFilter,
-                date: dated ? dateFromDay(worldCalendar, ruler.snap(Math.max(minIndex, Math.min(maxIndex, today)))) : undefined,
+                date: dated
+                  ? dateFromDay(worldCalendar, ruler.snap(Math.max(minIndex, Math.min(maxIndex, today))))
+                  : undefined,
               });
             }}
             className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"

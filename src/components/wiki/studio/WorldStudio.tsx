@@ -298,6 +298,12 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       {kind==="location" && <nav aria-label="Caminho do local" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
         {getLocationAncestors(world.locations,a.id).map(l=><button type="button" className="hover:text-[var(--accent)]" key={l.id} onClick={()=>select(l.id)}>{l.name} ›</button>)}<span className="font-medium text-[var(--text-primary)]">{a.name}</span></nav>}
       {header}
+      {gm && !screenShareMode && !campaign.archived && !edit && (
+        <Link className="btn-ghost-glass inline-flex min-h-11 items-center px-3 text-xs"
+          href={`${base}/diary?view=horizontal&newEvent=${kind}&sourceId=${encodeURIComponent(a.id)}`}>
+          Criar evento na cronologia
+        </Link>
+      )}
       <WikiFields article={a} kind={kind} value={style}/>
           {gm ? (
             <div className="wiki-public-banner">

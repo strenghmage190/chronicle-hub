@@ -1,3 +1,4 @@
+import { dateFromDay, getAbsoluteDay, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 import {
   addDoc,
   collection,
@@ -336,7 +337,9 @@ export async function publishWorldClock(
 ): Promise<void> {
   const db = requireFirebaseDb();
   const normalized = normalizeWorldClock(input);
-  await setDoc(doc(db, "campaigns", campaignId, "liveState", "worldClock"), {
+  const campaign = doc(db, "campaigns", campaignId);
+  const clock = doc(campaign, "liveState", "worldClock");
+  const values = {
     day: normalized.day,
     period: normalized.period,
     clockText: normalized.clockText,
@@ -345,6 +348,24 @@ export async function publishWorldClock(
     dawnCountdown: normalized.dawnCountdown,
     notes: normalized.notes,
     updatedAt: serverTimestamp(),
+  };
+  await runTransaction(db, async tx => {
+    const previous = await tx.get(clock);
+    const delta = normalized.day - (previous.get("day") ?? 1);
+    if (delta) {
+      const snapshot = await tx.get(campaign);
+      const calendar = normalizeWorldCalendar(snapshot.get("worldCalendar"), snapshot.get("system"));
+      const current = getAbsoluteDay(calendar, {
+        year: calendar.currentYear, monthIndex: calendar.currentMonth, day: calendar.currentDay,
+      });
+      const date = dateFromDay(calendar, current + delta);
+      if (getAbsoluteDay(calendar, date) !== current + delta) throw new Error("Data fora do calendário.");
+      tx.update(campaign, {
+        worldCalendar: { ...calendar, currentYear: date.year, currentMonth: date.monthIndex, currentDay: date.day },
+        updatedAt: serverTimestamp(),
+      });
+    }
+    tx.set(clock, values);
   });
 }
 

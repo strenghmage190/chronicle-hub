@@ -62,7 +62,7 @@ it.skipIf(!host)("aplica a cota de convites por conta nas regras do banco", asyn
 
 it.skipIf(!host)("compartilha calendário e comentários só com o público autorizado", async () => {
   const { updateCampaignSettings } = await import("./campaigns");
-  const { createTimelineEvent, commentOnEvent, updateTimelineEvent } = await import("./timeline");
+  const { createTimelineEvent, applyRulerChange, commentOnEvent, updateTimelineEvent } = await import("./timeline");
   const { getDefaultWorldCalendar } = await import("../diary/worldCalendar");
   const gm = client("calendar-gm");
   const player = client("calendar-player");
@@ -81,12 +81,29 @@ it.skipIf(!host)("compartilha calendário e comentários só com o público auto
   const ref = doc(db, "campaigns", id, "timelineEvents", event);
   expect((await getDocFromServer(doc(db, "campaigns", id))).get("worldCalendar.currentYear")).toBe(0);
   await expect(getDocFromServer(ref)).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(commentOnEvent(id, event, "Antes")).rejects.toMatchObject({ code: "permission-denied" });
   await expect(updateCampaignSettings(id, { worldCalendar: { ...worldCalendar, currentYear: 1 } })).rejects.toMatchObject({ code: "permission-denied" });
   db = gm.connection;
   await updateTimelineEvent(id, event, { isVisible: true });
   db = player.connection;
   expect((await getDocFromServer(ref)).get("comments")).toEqual(["Oculto"]);
-  await expect(commentOnEvent(id, event, "Outro")).rejects.toMatchObject({ code: "permission-denied" });
+  await commentOnEvent(id, event, "Outro");
+  expect((await getDocFromServer(ref)).get("comments")).toEqual(["Oculto", "Outro"]);
+  await expect(updateTimelineEvent(id, event, { title: "Troca" })).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(setDoc(ref, { comments: ["Troca", "Outro", "Mais"], updatedAt: serverTimestamp() }, { merge: true }))
+    .rejects.toMatchObject({ code: "permission-denied" });
+  db = gm.connection;
+  await applyRulerChange(id, event, { calendarDay: 1 }, { calendarDay: 4 });
+  await expect(applyRulerChange(id, event, { calendarDay: 1 }, { calendarDay: 2 })).rejects.toThrow("Marco alterado");
+  await applyRulerChange(id, event, { calendarDay: 4 }, { calendarDay: 1 });
+  expect((await getDocFromServer(ref)).get("comments")).toEqual(["Oculto", "Outro"]);
+  const { publishWorldClock } = await import("./live");
+  await publishWorldClock(id, { day: 2 });
+  expect((await getDocFromServer(doc(db, "campaigns", id))).get("worldCalendar.currentDay")).toBe(worldCalendar.currentDay + 1);
+  const { createSessionEntry } = await import("./diary");
+  const session = await createSessionEntry(id, { sessionNumber: 1, title: "Dia", inGameDate: "", realDate: "",
+    activeQuests: [], isPublished: true, summary: "", calendarYear: 0, calendarMonth: 0, calendarDay: 1 });
+  expect((await getDocFromServer(doc(player.connection, "campaigns", id, "sessions", session))).get("calendarYear")).toBe(0);
 }, 30000);
 
 it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alterações por jogadores", async () => {

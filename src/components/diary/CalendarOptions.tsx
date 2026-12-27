@@ -36,7 +36,7 @@ export function CalendarOptions({
   }
   return (
     <div className="chrono-options">
-      <details>
+      <details name="chrono-options">
         <summary>Régua e numeração dos anos</summary>
         <label>
           Precisão
@@ -77,7 +77,7 @@ export function CalendarOptions({
           </label>
         ))}
       </details>
-      <details>
+      <details name="chrono-options">
         <summary>Eras · {draft.eras.length}</summary>
         {draft.eras.map((era, index) => (
           <div className="chrono-row" key={era.id}>
@@ -127,7 +127,7 @@ export function CalendarOptions({
           + Adicionar era
         </button>
       </details>
-      <details>
+      <details name="chrono-options">
         <summary>Dias, semanas e anos bissextos</summary>
         <label>
           Horas por dia
@@ -205,7 +205,7 @@ export function CalendarOptions({
           </label>
         )}
       </details>
-      <details>
+      <details name="chrono-options">
         <summary>Luas · {moons.length}</summary>
         {moons.map((moon, index) => {
           const edit = (patch: Partial<typeof moon>) =>
@@ -271,7 +271,7 @@ export function CalendarOptions({
           + Adicionar lua
         </button>
       </details>
-      <details>
+      <details name="chrono-options">
         <summary>Bandeiras · {banners.length}</summary>
         {banners.map((banner, i) => (
           <fieldset key={banner.id}>

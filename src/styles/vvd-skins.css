@@ -1631,14 +1631,25 @@
 
 /* Cronologia · régua e marcos sobre a mesa da campanha */
 .vvd-timeline-grid {
+  --chrono-ink: color-mix(in srgb, var(--text-secondary) var(--chrono-intensity, 28%), transparent);
+  --chrono-texture: radial-gradient(circle, var(--chrono-ink) 1px, transparent 1.5px);
   --timeline-line: color-mix(in srgb, var(--text-secondary) 52%, var(--vvd-bg));
   position: relative;
   background-color: var(--vvd-bg);
   background-image:
-    radial-gradient(circle, color-mix(in srgb, var(--text-secondary) 28%, transparent) 1px, transparent 1.5px),
+    var(--chrono-texture),
     radial-gradient(ellipse at 38% 52%, var(--vvd-accent-soft), transparent 75%);
   background-size: 22px 22px, 100% 100%;
 }
+
+.vvd-timeline-grid[data-texture="grid"] {
+  --chrono-texture: linear-gradient(var(--chrono-ink) 1px, transparent 1px), linear-gradient(90deg, var(--chrono-ink) 1px, transparent 1px);
+  background-size: 22px 22px, 22px 22px, 100% 100%;
+}
+
+.vvd-timeline-grid[data-texture="none"] { --chrono-texture: none; }
+.vvd-timeline-grid[data-tone="soft"] { background-color: var(--vvd-elevated); }
+.vvd-timeline-grid[data-tone="deep"] { background-color: color-mix(in srgb, var(--vvd-bg) 70%, black); }
 
 .vvd-timeline-scroll {
   touch-action: pan-x pan-y;
@@ -1673,6 +1684,49 @@
 
 .vvd-timeline-marker .vvd-event-pill {
   pointer-events: auto;
+}
+
+.vvd-event-pill[data-draggable], .chrono-resize {
+  touch-action: none;
+  cursor: grab;
+}
+
+.chrono-resize {
+  position: absolute;
+  pointer-events: auto;
+  cursor: ew-resize;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  right: -22px;
+  bottom: -12px;
+}
+
+.chrono-resize::before {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 16px;
+  margin: auto;
+  background: var(--vvd-accent);
+  border: 2px solid var(--vvd-bg);
+  border-radius: var(--vvd-radius-sm);
+}
+
+.vvd-timeline-marker:has([data-preview]), .vvd-timeline-marker[data-preview] { z-index: 3; }
+.vvd-timeline-marker[data-preview]::after, .chrono-resize[data-preview]::after {
+  content: attr(data-preview);
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: max-content;
+  height: auto;
+  translate: -50% 100%;
+  font-size: 0.75rem;
+  padding: 0.3rem 0.6rem;
+  color: var(--text-primary);
+  background: var(--vvd-elevated);
+  border-radius: var(--vvd-radius-sm);
 }
 
 .vvd-timeline-marker::before {
@@ -1816,7 +1870,22 @@
   }
 }
 
+.vvd-timeline-dock button[title] {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-primary);
+  border-radius: var(--vvd-radius-sm);
+}
+
+.vvd-timeline-dock button[title]:disabled { opacity: .4; }
+.vvd-timeline-dock button[title]:enabled:hover { background: var(--vvd-accent-soft); }
+
 .vvd-timeline-dock {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 4;
   margin: 0.75rem auto;
   padding: 0.35rem 0.6rem;
   border-radius: var(--vvd-radius);
@@ -1824,6 +1893,22 @@
   max-width: calc(100% - 1.5rem);
   flex-wrap: wrap;
   justify-content: center;
+}
+
+.vvd-stage-fullscreen .vvd-timeline-scroll {
+  display: grid;
+  align-items: center;
+  min-height: 60dvh;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chrono-view:not([hidden]) { animation: chrono-open 150ms ease-out; }
+  [data-fx="off"] .chrono-view { animation: none; }
+}
+
+@keyframes chrono-open {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
 }
 
 .vvd-timeline-stage {

@@ -113,3 +113,11 @@ describe("worldCalendar", () => {
     });
   });
 });
+
+it("preserva o limite de 100 dias e a virada do ano em um mês bissexto cheio", () => {
+  const calendar = normalizeWorldCalendar({
+    ...getDefaultWorldCalendar(), months: [{name: "Sol", days: 100}], leapEvery: 4, leapMonth: 0,
+  });
+  expect(monthLength(calendar, 0, 0)).toBe(100);
+  expect(dateFromDay(calendar, 100)).toEqual({year: 1, monthIndex: 0, day: 1});
+});

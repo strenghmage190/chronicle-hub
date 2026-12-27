@@ -689,20 +689,7 @@ service cloud.firestore {
         (!('playerCartographyMode' in data) || data.playerCartographyMode is bool) &&
         (!('worldCalendar' in data) || data.worldCalendar == null ||
           (resource != null && !data.diff(resource.data).affectedKeys().hasAny(['worldCalendar'])) || (
-          data.worldCalendar is map &&
-          data.worldCalendar.keys().hasOnly(['name', 'currentYear', 'currentMonth', 'currentDay', 'weekDays', 'months', 'eras', 'moonCycleDays', 'moonName',
-            'leapEvery', 'leapMonth', 'startYear', 'endYear', 'hoursPerDay', 'resetWeek', 'precision',
-            'beforeZero', 'afterZero', 'moons', 'banners']) &&
-          validCalendarOptions(data.worldCalendar) &&
-          isValidString(data.worldCalendar.name, 1, 100) &&
-          isValidIntRange(data.worldCalendar.currentYear, -100000, 100000) &&
-          isValidIntRange(data.worldCalendar.currentMonth, 0, 50) &&
-          isValidIntRange(data.worldCalendar.currentDay, 1, 100) &&
-          data.worldCalendar.weekDays is list && data.worldCalendar.weekDays.size() >= 1 && data.worldCalendar.weekDays.size() <= 14 &&
-          data.worldCalendar.months is list && data.worldCalendar.months.size() >= 1 && data.worldCalendar.months.size() <= 24 &&
-          data.worldCalendar.eras is list && data.worldCalendar.eras.size() <= 20 &&
-          (!('moonCycleDays' in data.worldCalendar) || data.worldCalendar.moonCycleDays == null || isValidIntRange(data.worldCalendar.moonCycleDays, 1, 365)) &&
-          (!('moonName' in data.worldCalendar) || isValidString(data.worldCalendar.moonName, 0, 60))
+          validWorldCalendar(data.worldCalendar)
         )) &&
         (!('journalCover' in data) || data.journalCover == null || (
           data.journalCover is map &&
@@ -1180,7 +1167,7 @@ service cloud.firestore {
     function isValidSessionEntry(data, expectedCampaignId) {
       let allowed = [
         'campaignId',
-        'sessionNumber',
+        'sessionNumber', 'calendarYear', 'calendarMonth', 'calendarDay',
         'title',
         'realDate',
         'inGameDate',
@@ -1207,6 +1194,9 @@ service cloud.firestore {
       ];
       return hasOnlyAllowedFields(data, allowed) &&
         hasRequiredFields(data, required) &&
+        ((data.get('calendarYear', null) == null && data.get('calendarMonth', null) == null && data.get('calendarDay', null) == null) ||
+          (isValidIntRange(data.calendarYear, -100000, 100000) && isValidIntRange(data.calendarMonth, 0, 23) &&
+          isValidIntRange(data.calendarDay, 1, 100))) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidIntRange(data.sessionNumber, 1, 9999) &&
@@ -1272,6 +1262,23 @@ service cloud.firestore {
         data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function validWorldCalendar(c) {
+      return c is map &&
+          c.keys().hasOnly(['name', 'currentYear', 'currentMonth', 'currentDay', 'weekDays', 'months', 'eras', 'moonCycleDays', 'moonName',
+            'leapEvery', 'leapMonth', 'startYear', 'endYear', 'hoursPerDay', 'resetWeek', 'precision',
+            'beforeZero', 'afterZero', 'moons', 'banners']) &&
+          validCalendarOptions(c) &&
+          isValidString(c.name, 1, 100) &&
+          isValidIntRange(c.currentYear, -100000, 100000) &&
+          isValidIntRange(c.currentMonth, 0, 50) &&
+          isValidIntRange(c.currentDay, 1, 100) &&
+          c.weekDays is list && c.weekDays.size() >= 1 && c.weekDays.size() <= 14 &&
+          c.months is list && c.months.size() >= 1 && c.months.size() <= 24 &&
+          c.eras is list && c.eras.size() <= 20 &&
+          (!('moonCycleDays' in c) || c.moonCycleDays == null || isValidIntRange(c.moonCycleDays, 1, 365)) &&
+          (!('moonName' in c) || isValidString(c.moonName, 0, 60));
     }
 
     function validCalendarOptions(c) {
@@ -2270,6 +2277,11 @@ service cloud.firestore {
         isStrongInvite(request.resource.data.inviteCode) &&
         isValidCampaign(request.resource.data);
 
+      // Calendar-only saves avoid evaluating unrelated campaign settings.
+      allow update: if isStoryteller(campaignId) && resource.data.get('archived', false) == false &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['worldCalendar', 'updatedAt']) &&
+        request.resource.data.updatedAt == request.time && validWorldCalendar(request.resource.data.worldCalendar);
+
       allow update: if isAuthenticated() &&
         isValidCampaign(request.resource.data) &&
         areImmutableFieldsUnchanged(['storytellerId', 'createdAt']) &&
@@ -3001,6 +3013,17 @@ service cloud.firestore {
 
       // 16. Unified Campaign Timeline Events
       match /timelineEvents/{eventId} {
+        function appendComment() {
+          let previous = resource.data.get('comments', []);
+          let next = request.resource.data.comments;
+          return resource.data.isVisible == true && isCampaignMember(campaignId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments', 'updatedAt']) &&
+            request.resource.data.updatedAt == request.time && next is list &&
+            next.size() == previous.size() + 1 && next.size() <= 100 &&
+            next == previous.concat([next[previous.size()]]) && isValidString(next[previous.size()], 1, 1000);
+        }
+        allow update: if canWriteCampaign() && appendComment();
+
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 

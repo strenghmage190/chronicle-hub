@@ -8,6 +8,7 @@ import {
   limit,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   updateDoc,
   where,
@@ -227,5 +228,23 @@ export async function commentOnEvent(campaignId: string, eventId: string, messag
   await updateDoc(doc(requireFirebaseDb(), "campaigns", campaignId, "timelineEvents", eventId), {
     comments: arrayUnion(message.trim().slice(0, 1000)),
     updatedAt: serverTimestamp(),
+  });
+}
+
+export type RulerPatch = Partial<Pick<TimelineEvent,
+  "calendarYear" | "calendarMonth" | "calendarDay" | "durationDays" | "inGameDate" |
+  "orderIndex" | "endOrderIndex" | "title" | "summary"
+>>;
+
+export async function applyRulerChange(campaignId: string, eventId: string, expected: RulerPatch, next: RulerPatch) {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "timelineEvents", eventId);
+  await runTransaction(db, async tx => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists() || Object.entries(expected).some(([key, value]) =>
+      (snapshot.get(key) ?? (key === "durationDays" ? 0 : null)) !== value)) {
+      throw new Error("Marco alterado por outra pessoa.");
+    }
+    tx.update(ref, { ...next, updatedAt: serverTimestamp() });
   });
 }

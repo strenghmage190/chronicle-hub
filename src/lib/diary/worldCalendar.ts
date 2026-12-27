@@ -263,12 +263,12 @@ export function calendarMoons(config: WorldCalendarConfig) {
 
 export function monthLength(config: Pick<WorldCalendarConfig, "months" | "leapEvery" | "leapMonth">, year: number, month: number) {
   const leap = config.leapEvery && year % config.leapEvery === 0 && month === config.leapMonth;
-  return (config.months[month]?.days ?? 30) + (leap ? 1 : 0);
+  return Math.min(100, (config.months[month]?.days ?? 30) + (leap ? 1 : 0));
 }
 
 export function getAbsoluteDay(config: WorldCalendarConfig, date: WorldDateInput): number {
   // Count leap days before the year, including year zero when moving forward.
-  const leaps = config.leapEvery ? Math.ceil(date.year / config.leapEvery) : 0;
+  const leaps = config.leapEvery && config.months[config.leapMonth ?? 0]?.days < 100 ? Math.ceil(date.year / config.leapEvery) : 0;
   let days = date.year * getYearLengthDays(config) + leaps;
   const month = bounded(date.monthIndex, 0, config.months.length - 1);
   for (let i = 0; i < month; i++) days += monthLength(config, date.year, i);
@@ -291,7 +291,7 @@ export function dateFromDay(config: WorldCalendarConfig, day: number): WorldDate
   return { year: low, monthIndex, day: bounded(remaining + 1, 1, monthLength(config, low, monthIndex)) };
 }
 
-export function eventDate(config: WorldCalendarConfig, event: TimelineEvent) {
+export function eventDate(config: WorldCalendarConfig, event: Pick<TimelineEvent, "calendarYear" | "calendarMonth" | "calendarDay">) {
   const { calendarYear: year, calendarMonth: monthIndex, calendarDay: day } = event;
   if (year == null || monthIndex == null || day == null || !config.months[monthIndex] ||
       day < 1 || day > monthLength(config, year, monthIndex)) return null;

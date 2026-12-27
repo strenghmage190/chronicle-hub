@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { ChronicleCrestSvg } from "@/components/rpg";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
@@ -34,7 +34,7 @@ import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
 import "./diary-timeline.css";
 import { Settings2 } from "lucide-react";
-import { formatWorldDate, monthLength, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
+import { eventDate, type WorldDateInput, formatWorldDate, monthLength, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 
 const QuillManuscriptStudio = dynamic(
   () => import("../documents/QuillManuscriptStudio").then((m) => m.QuillManuscriptStudio),
@@ -178,7 +178,7 @@ function DiaryWorkspace({
     ? standaloneChronologyView
     : requestedView === "calendar" ? "calendar" : "horizontal";
   const [calendarSettings, setCalendarSettings] = useState(false);
-  const [timelineFocus, setTimelineFocus] = useState<{ id: string } | null>(null);
+  const [timelineFocus, setTimelineFocus] = useState<{ id: string; session?: boolean } | null>(null);
   const [calendarFocus, setCalendarFocus] = useState<{
     date: { year: number; monthIndex: number; day: number };
     revision: number;
@@ -213,6 +213,7 @@ function DiaryWorkspace({
   const [sessionEra, setSessionEra] = useState("");
   const [sessionTitle, setSessionTitle] = useState("");
   const [realDate, setRealDate] = useState("");
+  const [sessionDate, setSessionDate] = useState<WorldDateInput | null>(null);
   const [inGameDate, setInGameDate] = useState("");
   const [sessionSummary, setSessionSummary] = useState("");
   const [quests, setQuests] = useState<SessionQuest[]>([]);
@@ -379,6 +380,7 @@ function DiaryWorkspace({
     [sessions, isStoryteller]
   );
 
+  const today = { year: worldCalendar.currentYear, monthIndex: worldCalendar.currentMonth, day: worldCalendar.currentDay };
   const openCreateSession = () => {
     const nextNum =
       sessions.length > 0 ? Math.max(...sessions.map((s) => s.sessionNumber)) + 1 : 1;
@@ -387,7 +389,8 @@ function DiaryWorkspace({
     setSessionEra(allEras[0] ?? "Arco Atual");
     setSessionTitle("");
     setRealDate(new Date().toISOString().slice(0, 10));
-    setInGameDate("");
+    setSessionDate(today);
+    setInGameDate(formatWorldDate(worldCalendar, today));
     setSessionSummary("");
     setQuests([]);
     setNewQuestText("");
@@ -403,6 +406,7 @@ function DiaryWorkspace({
     setSessionEra(entry.era ?? "");
     setSessionTitle(entry.title);
     setRealDate(entry.realDate);
+    setSessionDate(eventDate(worldCalendar, entry));
     setInGameDate(entry.inGameDate);
     setSessionSummary(entry.summary);
     setQuests(entry.activeQuests ?? []);
@@ -432,6 +436,9 @@ function DiaryWorkspace({
         era: sessionEra,
         title: sessionTitle,
         realDate,
+        calendarYear: sessionDate?.year ?? null,
+        calendarMonth: sessionDate?.monthIndex ?? null,
+        calendarDay: sessionDate?.day ?? null,
         inGameDate,
         summary: sessionSummary,
         activeQuests: quests,
@@ -496,6 +503,36 @@ function DiaryWorkspace({
     setEventCalDay(prefillDate ? String(prefillDate.day) : "");
     setEventEditorOpen(true);
   };
+
+  const sourceRequest = params?.get("newEvent");
+  const handledSource = useRef<string | null>(null);
+  useEffect(() => {
+    if (!sourceRequest) {
+      handledSource.current = null;
+      return;
+    }
+    if (!isStoryteller || campaign.archived || activeView !== "horizontal" ||
+        handledSource.current === sourceRequest || eventEditorOpen) return;
+    const query = new URLSearchParams(window.location.search);
+    const source = query.get("sourceId");
+    if (!source || !["npc", "location", "faction", "pin"].includes(sourceRequest)) return;
+    handledSource.current = sourceRequest;
+    openCreateEvent({ ...today, label: formatWorldDate(worldCalendar, today) });
+    setEventVisible(false);
+    if (sourceRequest === "npc") setEventNpcIds([source]);
+    if (sourceRequest === "location") setEventLocationIds([source]);
+    if (sourceRequest === "faction") setEventFactionIds([source]);
+    if (sourceRequest === "pin") {
+      setEventSummary(`/c/${campaign.id}/map?pin=${encodeURIComponent(source)}&map=${encodeURIComponent(query.get("map") ?? "main")}`);
+      const location = query.get("location");
+      const npc = query.get("npc");
+      if (location) setEventLocationIds([location]);
+      if (npc) setEventNpcIds([npc]);
+    }
+    const url = new URL(window.location.href);
+    for (const key of ["newEvent", "sourceId", "map", "location", "npc"]) url.searchParams.delete(key);
+    window.history.replaceState(null, "", url);
+  }, [sourceRequest, activeView, campaign.id, campaign.archived, isStoryteller, eventEditorOpen, worldCalendar]);
 
   const openEditEvent = (ev: TimelineEvent) => {
     setEditingEvent(ev);
@@ -748,7 +785,7 @@ function DiaryWorkspace({
         >
           {calendarSettings && isStoryteller && <CalendarSettings campaignId={campaign.id} system={campaign.system}
             calendar={worldCalendar} onCloseConfig={() => setCalendarSettings(false)} />}
-          <div hidden={chronologyView !== "horizontal"}>
+          <div className="chrono-view" hidden={chronologyView !== "horizontal"}>
             <HorizontalTimelineCanvas
               campaignId={campaign.id}
               sessions={sessions}
@@ -778,7 +815,7 @@ function DiaryWorkspace({
               }}
             />
           </div>
-          <div hidden={chronologyView !== "calendar"}>
+          <div className="chrono-view" hidden={chronologyView !== "calendar"}>
             <WorldCalendarPanel
               key={JSON.stringify([calendarFocus?.revision, worldCalendar])}
               campaignId={campaign.id}
@@ -786,6 +823,11 @@ function DiaryWorkspace({
               calendar={worldCalendar}
               events={events}
               isStoryteller={isStoryteller}
+              sessions={sessions}
+              onSelectSession={session => {
+                setTimelineFocus({ id: session.id, session: true });
+                switchChronologyView("horizontal");
+              }}
               initialDate={calendarFocus?.date}
               onCreateEventForDate={(date) => openCreateEvent(date)}
               onSelectEvent={(event) => {
@@ -1407,6 +1449,15 @@ function DiaryWorkspace({
                 className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            {sessionDate && <span>{formatWorldDate(worldCalendar, sessionDate)}</span>}
+            <button type="button" className="btn-ghost-glass min-h-11 px-3" onClick={() => {
+              setSessionDate(today);
+              setInGameDate(formatWorldDate(worldCalendar, today));
+            }}>Usar data da campanha</button>
+            {sessionDate && <button type="button" className="min-h-11" onClick={() => setSessionDate(null)}>Desvincular data</button>}
           </div>
 
           <div className="space-y-1">

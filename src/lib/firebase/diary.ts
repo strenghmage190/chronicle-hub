@@ -65,6 +65,9 @@ export async function createSessionEntry(
     era: (input.era ?? "").trim().slice(0, 100),
     title: input.title.trim().slice(0, 160),
     realDate: input.realDate.trim().slice(0, 32),
+    ...(input.calendarYear != null && {
+      calendarYear: input.calendarYear, calendarMonth: input.calendarMonth ?? null, calendarDay: input.calendarDay ?? null,
+    }),
     inGameDate: input.inGameDate.trim().slice(0, 120),
     summary: input.summary.trim().slice(0, 20000),
     activeQuests: input.activeQuests.slice(0, 50),
@@ -88,7 +91,7 @@ export async function updateSessionEntry(
       | "era"
       | "title"
       | "realDate"
-      | "inGameDate"
+      | "inGameDate" | "calendarYear" | "calendarMonth" | "calendarDay"
       | "summary"
       | "activeQuests"
       | "linkedNpcIds"

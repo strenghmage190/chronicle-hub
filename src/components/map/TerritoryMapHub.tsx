@@ -3330,6 +3330,15 @@ export function TerritoryMapHub() {
                       </p>
                     ) : null}
                   </div>
+                  {isStoryteller && !campaign.archived && !isPlayerMapView && (
+                    <Link className="btn-ghost-glass inline-flex min-h-11 items-center px-3 text-xs"
+                      href={{ pathname: `/c/${campaign.id}/diary`, query: {
+                        view: "horizontal", newEvent: "pin", sourceId: selectedPin.id, map: activeMapId,
+                        location: selectedPin.locationId ?? "", npc: selectedPin.npcId ?? "",
+                      } }}>
+                      Criar evento na cronologia
+                    </Link>
+                  )}
                   <div className="rpg-prose text-xs">
                     <MentionText
                       text={selectedPin.description || linkedLocation?.description || ""}

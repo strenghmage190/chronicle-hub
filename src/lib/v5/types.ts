@@ -455,6 +455,9 @@ export interface SessionQuest {
 }
 
 export interface SessionEntry {
+  calendarYear?: number | null;
+  calendarMonth?: number | null;
+  calendarDay?: number | null;
   id: string;
   campaignId: string;
   sessionNumber: number;

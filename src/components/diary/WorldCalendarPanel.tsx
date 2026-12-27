@@ -19,13 +19,15 @@ import {
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import type { CampaignSystem } from "@/lib/systems/types";
-import type { TimelineEvent, WorldCalendarConfig } from "@/lib/v5/types";
+import type { SessionEntry, TimelineEvent, WorldCalendarConfig } from "@/lib/v5/types";
 
 interface WorldCalendarPanelProps {
   campaignId: string;
   system?: CampaignSystem;
   calendar: WorldCalendarConfig;
   events: TimelineEvent[];
+  sessions?: SessionEntry[];
+  onSelectSession?: (session: SessionEntry) => void;
   isStoryteller: boolean;
   initialDate?: { year: number; monthIndex: number; day: number };
   onCreateEventForDate: (date: { year: number; monthIndex: number; day: number; label: string }) => void;
@@ -34,7 +36,7 @@ interface WorldCalendarPanelProps {
 
 export function WorldCalendarPanel({
   calendar,
-  events,
+  events, sessions = [], onSelectSession,
   isStoryteller,
   initialDate,
   onCreateEventForDate,
@@ -49,17 +51,18 @@ export function WorldCalendarPanel({
   const activeMonth = calendar.months[viewMonth] ?? calendar.months[0];
   const monthDays = monthLength(calendar, viewYear, viewMonth);
   const firstDay = getAbsoluteDay(calendar, { year: viewYear, monthIndex: viewMonth, day: 1 });
+  const moons = calendarMoons(calendar);
   const columns = calendar.weekDays.length;
   const offset = calendar.resetWeek ? 0 : ((firstDay % columns) + columns) % columns;
   const gridStyle = { gridTemplateColumns: `repeat(${columns}, minmax(44px, 1fr))` };
 
   const eventsByDay = useMemo(() => {
-    const map = new Map<number, TimelineEvent[]>();
-    for (const ev of events) {
+    const map = new Map<number, (TimelineEvent | SessionEntry)[]>();
+    for (const ev of [...events, ...sessions]) {
       const date = eventDate(calendar, ev);
       if (!date) continue;
       const start = getAbsoluteDay(calendar, date) - firstDay + 1;
-      const end = Math.min(monthDays, start + (ev.durationDays ?? 0));
+      const end = Math.min(monthDays, start + ("durationDays" in ev ? ev.durationDays ?? 0 : 0));
       for (let day = Math.max(1, start); day <= end; day++) {
         const list = map.get(day) ?? [];
         list.push(ev);
@@ -67,7 +70,7 @@ export function WorldCalendarPanel({
       }
     }
     return map;
-  }, [calendar, events, firstDay, monthDays]);
+  }, [calendar, events, sessions, firstDay, monthDays]);
 
   const selectedAbsDay = getAbsoluteDay(calendar, {
     year: viewYear,
@@ -192,6 +195,15 @@ export function WorldCalendarPanel({
                     ) : null}
                   </span>
 
+                  <span className="flex flex-wrap gap-1">
+                    {moons.map((moon, i) => {
+                      const phase = getMoonPhase({ ...calendar, moonCycleDays: moon.cycle }, firstDay + index - moon.shift);
+                      if (!phase || (moon.fullOnly && phase.index !== 2)) return null;
+                      return <span key={i} role="img" aria-label={moon.name + " · " + phase.label}
+                        title={moon.name + " · " + phase.label} className="text-sm leading-none">
+                        {["○", "◐", "●", "◑"][phase.index]}</span>;
+                    })}
+                  </span>
                   {dayEvents.length > 0 ? (
                     <span className="font-mono-num mt-1 inline-flex items-center gap-1 rounded bg-[var(--vvd-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-primary)]">
                       {dayEvents.length}
@@ -227,7 +239,7 @@ export function WorldCalendarPanel({
             {calendar.weekDays[(offset + Math.min(selectedDay, monthDays) - 1) % columns]} ·{" "}
             {calendar.hoursPerDay ?? 24} h
           </p>
-          {calendarMoons(calendar).map((moon, index) => {
+          {moons.map((moon, index) => {
             const phase = getMoonPhase(
               { ...calendar, moonCycleDays: moon.cycle },
               selectedAbsDay - moon.shift,
@@ -249,7 +261,10 @@ export function WorldCalendarPanel({
               <p className="text-xs text-[var(--text-muted)]">Nenhum marco registrado neste dia.</p>
             ) : (
               <div className="space-y-2">
-                {selectedEvents.map((ev) => (
+                {selectedEvents.map((ev) => "sessionNumber" in ev ? (
+                  <button key={"session:" + ev.id} type="button" className="btn-ghost-glass min-h-11 w-full text-left text-xs"
+                    onClick={() => onSelectSession?.(ev)}>Sessão {ev.sessionNumber} · {ev.title}</button>
+                ) : (
                   <button
                     key={ev.id}
                     type="button"
@@ -370,6 +385,19 @@ export function CalendarSettings({
       }
     >
       <form id="world-calendar-form" onSubmit={handleSaveConfig} className="space-y-4">
+        <label className="block text-xs">Modelo de calendário
+          <select className="input-dark mt-1 w-full" value="" onChange={e => {
+            if (e.target.value) setDraft(getDefaultWorldCalendar(e.target.value as CampaignSystem));
+          }}>
+            <option value="">Escolher modelo…</option>
+            <option value="vtm_v5">Vampiro V5 / V20</option>
+            <option value="ordem_paranormal">Ordem Paranormal</option>
+            <option value="beyonders">Beyonders</option>
+            <option value="assimilacao">Assimilação</option>
+            <option value="etmos">Etmos</option>
+            <option value="generic">Sistema Livre</option>
+          </select>
+        </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs text-[var(--text-secondary)]">
             <span>Nome do Calendário</span>
@@ -422,11 +450,10 @@ export function CalendarSettings({
         </div>
         <CalendarOptions draft={draft} setDraft={setDraft} />
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-secondary)]">
-              Meses ({draft.months.length}/24)
-            </span>
+        <div className="chrono-options">
+          <details name="chrono-options">
+          <summary>Meses · {draft.months.length}/24</summary>
+          <div className="flex justify-end">
             <button
               type="button"
               disabled={draft.months.length >= 24}
@@ -490,6 +517,7 @@ export function CalendarSettings({
               </div>
             ))}
           </div>
+          </details>
         </div>
       </form>
     </Modal>
