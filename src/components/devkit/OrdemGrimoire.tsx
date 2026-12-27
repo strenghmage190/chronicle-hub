@@ -61,12 +61,12 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
   const [filter, setFilter] = useState("");
   const arts = [...(owned ?? grimoire[edition])];
   const category = (art: Art) => art.group || (art.kind === "Poder" ? "Poder paranormal" : art.kind);
-  const tags = (art: Art) => [category(art), art.book, ...(favorites?.includes(art.name) ? ["Favoritos"] : []),
+  const tags = (art: Art) => [category(art), art.branch, art.book, ...(favorites?.includes(art.name) ? ["Favoritos"] : []),
     ...(art.circle ? [art.circle + "º círculo", art.detail.split(" · ")[0]] : [])].filter((t): t is string => !!t);
   if (favorites) arts.sort((a,b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name)));
   const filters = Array.from(new Set(arts.flatMap(tags)));
   const visible = arts.filter(art => (!filters.includes(filter) || tags(art).includes(filter)) &&
-    normalizeSkill(art.name + " " + art.detail).includes(normalizeSkill(query)));
+    normalizeSkill([art.name, art.detail, art.group, art.book].join(" ")).includes(normalizeSkill(query)));
   const sections = new Map<string, Art[]>();
   for (const art of visible) {
     const title = powers ? category(art) : "";
@@ -116,7 +116,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
           onClick={() => { setActive(art); setForm(0); setReceipt(null); }}>
           <Sigil art={art} />
-          <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
+          <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
           {art.forms[0].cost > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
           <b>{used.includes(art.name) ? "Usado" : art.curse && stats.cursed ? "Pronto" : cost(art)}</b>
         </button>

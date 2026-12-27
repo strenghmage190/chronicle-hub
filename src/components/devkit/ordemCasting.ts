@@ -14,6 +14,7 @@ export type Art = {
   glyph?: string;
   group?: string;
   book?: string;
+  branch?: string;
   reference?: boolean;
   circle?: number;
   curse?: boolean;

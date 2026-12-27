@@ -114,7 +114,7 @@
   .omob-fab::after { inset: 8px; border-style: solid; opacity: .45; }
   [data-left="true"] .omob-fab { right: auto; left: calc(1rem + env(safe-area-inset-left)); }
   .ordem-live-root:has([role="dialog"]) :is(.omob-fab,.omob-recent) { display: none; }
-  .ordem-live-root .sheet-cockpit:has(.sheet-cockpit-columns :is(input:not([type="checkbox"]),textarea):focus) { --dock: 0px; }
+  .ordem-live-root .sheet-cockpit:not(:has(.oa-collection)):has(.sheet-cockpit-columns :is(input:not([type="checkbox"]),textarea):focus) { --dock: 0px; }
   .ordem-live-root:has(.sheet-cockpit-columns :is(input:not([type="checkbox"]),textarea):focus) :is(.omob-fab,.omob-recent) { display: none; }
   .omob:has(dialog[open]) .omob-fab { opacity: 0; }
   .omob-drawer {

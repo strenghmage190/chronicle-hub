@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { CompendiumItemSchema } from "@/lib/compendium/schema";
-import { fromCatalog, sectionOf, toGear } from "./ordemAcervo";
+import { fromCatalog, sectionOf, simpleDamage, toGear } from "./ordemAcervo";
 
 const entry = (categoria: string, fields = {}) => CompendiumItemSchema.parse({
   categoria, nome: "Eco", sistema: "ordem_paranormal", id: "a.b", ...fields,
@@ -22,4 +22,16 @@ it("mantém custo zero, distingue custo ausente e protege os caminhos da mochila
   const item = toGear(fromCatalog(entry("Arma", { equipamento: { campos: { Espaços: "0" } } })));
   expect(item.spaces).toBe(0);
   expect(item.key).not.toContain(".");
+});
+
+it("guarda a trilha da habilidade sem oferecer uma trilha inteira como poder", () => {
+  const power = fromCatalog(entry("Habilidade de trilha", { subcategoria: "Agente Secreto" }));
+  expect(power.branch).toBe("Agente Secreto");
+  expect(sectionOf(entry("Trilha"))).toBeNull();
+});
+
+it("só automatiza o dano simples que o painel de combate consegue representar", () => {
+  expect(simpleDamage("2d6")).toEqual({ count: 2, sides: 6 });
+  expect(simpleDamage("2d6+1d4")).toBeUndefined();
+  expect(simpleDamage("999999d20")).toBeUndefined();
 });

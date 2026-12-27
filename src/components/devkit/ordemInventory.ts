@@ -9,7 +9,7 @@ export type Item = {
   kind: "Arma" | "Proteção" | "Ferramenta" | "Suprimento" | "Relíquia";
   icon: string;
   description: string;
-  action?: "Empunhar" | "Vestir";
+  action?: "Empunhar" | "Vestir" | "Equipar";
   category?: string;
   armor?: number;
   extra?: number;
