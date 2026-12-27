@@ -28,11 +28,13 @@ import { gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
 import { grimoire } from "../devkit/ordemCasting";
 import { catalog, inventorySummary, spendArmor, type Bag } from "@/components/devkit/ordemInventory";
 import type { Edition } from "@/components/devkit/ordemRoll";
+import { TableIcon } from "./ordemNavIcons";
+import { SheetVisibility } from "./shared/SheetVisibility";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { SheetScope, useSheetTab } from "./shared/SheetTabs";
 import { SecretNotesPanel } from "./SecretNotesPanel";
 import { ordemEdition, ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
-import { OrdemMobile, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage, type Resource } from "./OrdemMobile";
+import { OrdemMobile, tracks, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage, type Resource } from "./OrdemMobile";
 import { arsenal as weapons, type CombatRecord } from "@/components/devkit/ordemCombat";
 import "@/components/devkit/ordem-lab.css";
 import "./ordem-live-dossier.css";
@@ -53,9 +55,13 @@ function Party({ campaignId, current }: { campaignId: string; current: string })
   return <nav className="ordem-team" aria-label="Equipe da campanha">
     {team.map(agent => {
       const id = ordemEdition(agent.systemData?.ordemEdition);
-      const { meters, peLimit, pdLimit } = readOrdemDossier(agent, id);
+      const { meters, peLimit, pdLimit, portrait } = readOrdemDossier(agent, id);
+      const photo = sanitizeImageUrl(portrait) ?? sanitizeImageUrl(agent.avatarUrl);
       return <Link key={agent.id} href={`/c/${campaignId}/characters/${agent.id}`} prefetch={false}
         aria-current={current === agent.id ? "page" : undefined}>
+        <span className="ordem-party-photo" aria-hidden>
+          {photo ? <img src={photo} alt="" loading="lazy" /> : agent.name.slice(0, 1)}
+        </span>
         <strong>{agent.name}</strong>
         <small>PV {meters.pv}/{meters.pvMax} · {meters.determination
           ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</small>
@@ -127,7 +133,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const [page, selectPage] = useSheetTab<MobilePage>("ordem-mobile-" + edition, preferred || "agent",
     ["agent", "attributes", "skills", "resources", ...allowed.map(t => t.id)], !!preferred);
   const [showParty, setShowParty] = useState(false);
-  const party = isStoryteller && <Party key={campaign.id} campaignId={campaign.id} current={character.id} />;
+  const partyId = useId();
+  const party = <Party key={campaign.id} campaignId={campaign.id} current={character.id} />;
   const [healing, setHealing] = useState(false);
   const [tools, setTools] = useState(false);
   const [quickRoll, setQuickRoll] = useState("");
@@ -329,7 +336,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const nav = <nav aria-label="Seções do dossiê" className="ordem-live-tabs">
     {allowed.map(({ id, label, icon: Icon }) => <button key={id} type="button"
       aria-pressed={tab === id} onClick={() => { setTab(id); selectPage(id); }} aria-label={label} title={label}>
-      <Icon aria-hidden size={18} /><span>{label}</span></button>)}
+      <Icon aria-hidden size={25} strokeWidth={1.55} /><span>{label}</span></button>)}
   </nav>;
   function limit(label: string, amount: number, change: (next: number) => void) {
     return <label key={label}>{label}
@@ -348,7 +355,29 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
     <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
       saveStatusText={saveStatusText} onRetrySave={retry}
-      headerStatus={<><span className="ordem-live-summary font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>
+      visibilityAction={<>
+        <button type="button" className="ordem-table" popoverTarget={partyId} aria-expanded={showParty}
+          aria-label="Mesa" title={character.isPrivate ? "Mesa · ficha privada" : "Mesa · fichas e visibilidade"}>
+          <TableIcon size={19} strokeWidth={1.65} aria-hidden />Mesa
+          {character.isPrivate && <small>Privada</small>}
+        </button>
+        <div popover="auto" id={partyId} className="ordem-live-options ordem-party" aria-label="Mesa"
+          onToggle={e => setShowParty(e.currentTarget.matches(":popover-open"))}>
+          <header>Fichas da mesa</header>
+          {showParty && party}
+          <div className="ordem-privacy" onClick={e => {
+            if ((e.target as Element).closest("button")) e.currentTarget.parentElement?.hidePopover();
+          }}><SheetVisibility /></div>
+          {isStoryteller && <Link href={`/c/${campaign.id}/session`} prefetch={false}><TableIcon size={17} />Escudo do Mestre</Link>}
+        </div>
+      </>}
+      headerStatus={<><span className="ordem-live-summary">
+        {(meters.determination ? ["pv", "pd"] as const : ["pv", "san", "pe"] as const).map(key => {
+          const [label, Icon] = tracks[key];
+          return <span key={key} data-track={key} title={label}><Icon size={16} aria-hidden />
+            {key.toUpperCase()} <b>{meters[key]}/{limits[key]}</b></span>;
+        })}
+      </span>
         <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
           options={options} configure={configure} photo={photo}
           limits={limits}
@@ -367,10 +396,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           aria-pressed={focus} onClick={() => configure({ ...options, focus: !focus })}><Focus size={18} aria-hidden /></button>
         <button className="sheet-tool" type="button" title="Mais opções" aria-label="Mais opções"
           popoverTarget={optionsId}><Ellipsis size={20} aria-hidden /></button>
-        <div className="ordem-live-options" popover="auto" id={optionsId} onToggle={e => { if (!e.currentTarget.matches(":popover-open")) setShowParty(false); }}>
-          {isStoryteller && <button type="button" aria-expanded={showParty} onClick={() => setShowParty(!showParty)}>
-            <Archive size={17} aria-hidden />Trocar ficha</button>}
-          {showParty && party}
+        <div className="ordem-live-options" popover="auto" id={optionsId}>
           <a href={`/c/${campaign.id}/relations`}><GitBranch size={17} aria-hidden />Relações da campanha</a>
           <button type="button" onClick={event => { event.currentTarget.parentElement?.hidePopover(); print(); }}>
             <Printer size={17} aria-hidden />Imprimir PDF</button>
@@ -437,6 +463,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           </fieldset>
           {(tab === "grimoire" || tab === "powers" || tab === "inventory") && <OrdemAcervo
             key={JSON.stringify([campaign.id, character.id, edition, section, canEdit])}
+            balance={section === "inventory" ? (load.limit === null ? `Armadura ${load.armor}` : `Carga ${load.used}/${load.limit}`)
+              : meters.determination ? `${meters.pd} PD` : `${meters.pe} PE`}
             campaignId={campaign.id} section={section} edition={edition} canEdit={canEdit} add={addEntry}
             remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
             owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>

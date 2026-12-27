@@ -129,18 +129,20 @@ button.ordem-live-edition:hover,
 .ordem-live-nav { container-type: inline-size; }
 .ordem-live-tabs {
   display: flex;
-  background: var(--bg-base);
+  background: linear-gradient(180deg, var(--bg-surface), var(--bg-base));
   border-bottom: 1px solid var(--border);
 }
 .ordem-live-tabs button {
   position: relative;
   display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex: 1 0 44px;
-  gap: .35rem;
-  min-height: 46px;
-  font-size: .8125rem;
+  min-width: 44px;
+  gap: .25rem;
+  padding: .55rem .15rem .75rem;
+  font-size: clamp(.71rem, 2.4cqi, .86rem);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -149,17 +151,42 @@ button.ordem-live-edition:hover,
   color: var(--accent);
   background: linear-gradient(transparent, var(--accent-soft));
 }
+.ordem-live-tabs button[aria-pressed="true"]::before,
 .ordem-live-tabs button[aria-pressed="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 4% 0;
-  height: 5px;
+  bottom: -2px;
   background: currentColor;
+}
+.ordem-live-tabs button[aria-pressed="true"]::before {
+  inset-inline: 0;
+  height: 4px;
   mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100%;
 }
-@container (width < 33rem) {
-  .ordem-live-nav button[aria-pressed="false"] span { display: none; }
-  .ordem-live-nav button[aria-pressed="true"] { flex-basis: 7rem; }
+.ordem-live-tabs button[aria-pressed="true"]::after {
+  width: 8px;
+  height: 8px;
+  bottom: -4px;
+  transform: rotate(45deg);
+  outline: 2px solid var(--bg-base);
+}
+@container (width < 23rem) {
+  .ordem-live-tabs button { padding-inline: 0; font-size: .69rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ordem-live-root[data-fx="on"][data-reduced="false"] :is(.ordem-live-tabs,.omob-grid) {
+    & .on-detail { transform-origin: center; transition: transform 180ms ease-out; }
+    & button:active svg { transform: scale(.94); }
+    @media (hover: hover) and (pointer: fine) {
+      & button:hover .on-detail { transform: scale(1.2); }
+      & button:hover .lucide-ordem-combat .on-detail { transform: rotate(14deg); }
+      & button:hover .lucide-ordem-grimoire .on-detail { transform: translateY(-2px); }
+      & button:hover .lucide-ordem-powers .on-detail { animation: ordem-blink 200ms ease-out; }
+      & button:hover .lucide-ordem-inventory .on-detail { transform: rotate(45deg); }
+      & button:hover .lucide-ordem-case .on-detail { transform: translateX(2px); }
+      & button:hover .lucide-ordem-secret .on-detail { transform: rotate(-20deg); }
+    }
+  }
 }
 @media (width < 52rem) {
   .ordem-live-root .sheet-tools { width: 100%; flex-wrap: nowrap; }
@@ -225,9 +252,12 @@ button.ordem-live-edition:hover,
 .ordem-live-root .os-list li select { flex: 0 0 3rem; }
 
 .ordem-live-root[data-paper="manila"] {
-  --accent: #e2ad84;
+  --accent: #ffac99;
   --accent-foreground: #21160f;
 }
+
+.ordem-live-root[data-paper="manila"][data-edition-study="vigilia"] { --accent: #b7e0ce; }
+.ordem-live-root[data-paper="manila"][data-edition-study="legado"] { --accent: #ffcf42; }
 
 .ordem-live-root :is(button, select, input, textarea, summary):focus-visible {
   outline: 2px solid var(--accent);
@@ -510,13 +540,7 @@ button.ordem-live-edition:hover,
   }
   .ordem-live-root .om-panel .om-main .om-label { min-height: 36px; }
   .ordem-live-root .om-panel .om-main .om-controls { gap: 0; }
-  .ordem-live-root .ordem-live-nav button { flex-direction: column; gap: .1rem; min-height: 56px; }
-  .ordem-live-root .ordem-live-nav button span { display: inline; font-size: .75rem; }
-  .ordem-live-root .ordem-live-nav button[aria-pressed="true"] { flex-basis: 44px; }
-  @container (width >= 33rem) {
-    .ordem-live-root .ordem-live-nav button { flex-direction: row; gap: .4rem; min-height: 48px; }
-    .ordem-live-root .ordem-live-nav button span { font-size: .85rem; }
-  }
+
 }
 
 .ordem-live-root .ordem-rank {
@@ -532,7 +556,65 @@ button.ordem-live-edition:hover,
 }
 .ordem-photos { min-width: 0; flex: 1; }
 .ordem-photos summary { padding-block: .75rem; cursor: pointer; }
-.ordem-live-options:has(.ordem-team) { width: min(20rem, 94vw); max-height: 70dvh; overflow-y: auto; }
+.ordem-live-options.ordem-party {
+  width: min(21rem, 94vw);
+  inset: 4rem auto auto max(3vw, (100vw - 98rem) / 2);
+  max-height: 75dvh;
+  overflow-y: auto;
+}
+.ordem-party header {
+  padding: .6rem .75rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  font: 700 .85rem var(--label, monospace);
+}
+.ordem-party .ordem-privacy button {
+  background: none;
+  box-shadow: none;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  justify-content: flex-start;
+  color: var(--text-primary);
+}
+.ordem-party .ordem-privacy button span { display: inline; }
+.ordem-party .ordem-privacy button:is(:hover,:focus-visible) { background: var(--accent-soft); }
+.ordem-party .ordem-privacy button::after { content: "Alterar visibilidade"; margin-left: auto; font-size: .76rem; color: var(--text-secondary); }
+.ordem-party-photo {
+  grid-row: 1 / span 2;
+  width: 36px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+.ordem-party-photo img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.ordem-live-root .ordem-table {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding-inline: .55rem;
+  min-height: 44px;
+  font-size: .8rem;
+  color: var(--text-secondary);
+}
+.ordem-table :is(svg,small) { color: var(--accent); }
+.ordem-live-root .ordem-table:is(:hover,[aria-expanded="true"]) { color: var(--accent); background: var(--accent-soft); }
+@media screen and (width >= 64rem) {
+  .ordem-live-root .sheet-cockpit > header > div:first-child { gap: .25rem; }
+  .ordem-live-root .sheet-cockpit > header > div:first-child > a { font-size: .8rem; }
+  .ordem-table { order: -1; }
+  .ordem-live-root .sheet-cockpit > header > div:first-child > a { order: -2; }
+  .ordem-live-root .sheet-cockpit > header [role="status"] { margin-inline: .5rem; }
+  .ordem-live-summary, .ordem-live-summary > span { display: flex; align-items: center; gap: 1rem; }
+  .ordem-live-summary > span { gap: .35rem; font-size: .75rem; font-variant-numeric: tabular-nums; }
+  .ordem-live-summary svg { color: #f5c165; }
+  .ordem-live-summary [data-track="pv"] svg { color: #ff857d; }
+  .ordem-live-summary :is([data-track="pd"], [data-track="san"]) svg { color: #b9afff; }
+}
+
 .ordem-live-skin .ordem-team {
   display: grid;
   max-height: 40dvh;
@@ -541,7 +623,8 @@ button.ordem-live-edition:hover,
 }
 .ordem-live-skin .ordem-team a {
   display: grid;
-  gap: .15rem;
+  grid-template-columns: 36px minmax(0,1fr);
+  gap: .15rem .7rem;
   padding: .6rem .8rem;
   min-height: 50px;
   overflow-wrap: anywhere;
@@ -620,30 +703,56 @@ button.ordem-live-edition:hover,
   .ordem-live-root[data-page="combat"]:has(.ordem-combat-actions) .od-strip > button:nth-child(2) { border-left: none; }
 }
 
-.ordem-live-root .oa-sources {
-  display: flex;
-  container-type: inline-size;
-  background: var(--stock);
-  border-block: 1px solid var(--line);
-}
-.oa-sources button {
+.ordem-live-root .oa-container { container-type: inline-size; }
+.ordem-live-root .oa-container :is(.og-panel,.oi-panel) { padding: 0; margin: 0; }
+.oa-heading {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: .4rem;
-  flex: 1 1 auto;
-  min-height: 46px;
-  padding: .3rem;
-  font-size: .85rem;
+  gap: .5rem;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+.ordem-live-root .oa-container .oa-heading h2 { margin: 0; text-decoration: none; font: 700 1rem var(--label, monospace); text-transform: uppercase; }
+.oa-heading b { margin-left: auto; font-size: .85rem; white-space: nowrap; }
+.oa-heading :is(b,svg) { color: var(--stamp); }
+.oa-heading button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.oa-heading button::before {
+  content: "";
+  width: 1px;
+  height: 20px;
+  position: absolute;
+  left: 0;
+  background: var(--line);
+}
+.oa-sources {
+  display: flex;
+  gap: clamp(.5rem, 4cqi, 1.6rem);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: .5rem;
+}
+.oa-sources button {
+  min-height: 44px;
+  font-size: clamp(.76rem, 3.2cqi, .87rem);
   color: var(--ink);
 }
-.oa-sources svg, .oa-collection summary svg { color: var(--stamp); flex-shrink: 0; }
 .oa-sources button[aria-pressed="true"] {
-  box-shadow: inset 0 -2px var(--stamp);
-  background: color-mix(in srgb, var(--stamp) 10%, transparent);
   color: var(--stamp);
+  box-shadow: inset 0 -2px var(--stamp);
+  font-weight: 600;
 }
-.oa-sources button:hover, .oa-collection summary:hover { background: color-mix(in srgb, var(--stamp) 14%, transparent); }
+.oa-collection summary svg { color: var(--stamp); flex-shrink: 0; }
+.oa-sources button:hover, .oa-heading button:hover, .oa-collection summary:hover { background: color-mix(in srgb, var(--stamp) 10%, transparent); }
+@container (width < 25rem) {
+  .oa-sources { gap: 0; justify-content: space-between; }
+  .oa-heading { gap: .3rem; }
+  .ordem-live-root .oa-container .oa-heading h2 { font-size: .9rem; }
+}
 .oa-collection { overflow-wrap: anywhere; container-type: inline-size; }
 .oa-collection :is(.oa-query, .oa-count, summary), .ordem-live-root .ordem-art-filter {
   display: flex;
@@ -688,15 +797,6 @@ button.ordem-live-edition:hover,
 .ordem-live-root .ordem-art-filter { margin-block: .5rem; }
 .ordem-art-filter button { justify-content: center; width: 44px; }
 .ordem-live-root .og-panel li button span { min-width: 0; overflow-wrap: anywhere; }
-@container (width < 29rem) {
-  .oa-sources button { flex-direction: column; font-size: .75rem; min-height: 60px; gap: .2rem; }
-  .ordem-live-root .ordem-live-tabs:has(button:nth-child(6)) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .ordem-live-root .ordem-live-tabs:has(button:nth-child(6)) button { flex-direction: row; min-height: 44px; }
-}
-@container (width < 21rem) {
-  .oa-sources button { font-size: .72rem; padding-inline: .1rem; }
-
-}
 .og-category {
   display: flex;
   align-items: center;

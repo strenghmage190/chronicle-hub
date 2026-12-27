@@ -1,6 +1,6 @@
 import { safeUuid } from "@/lib/utils";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BookOpen, Check, ChevronDown, Feather, Library, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
 import { useOfficialCatalog } from "@/lib/compendium/officialCatalogAsync";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { subscribeHomebrewItems } from "@/lib/firebase/homebrew";
@@ -10,21 +10,23 @@ import { OrdemSigil } from "../devkit/OrdemSigil";
 import { catalog } from "../devkit/ordemInventory";
 import { grimoire } from "../devkit/ordemCasting";
 import { fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
+import { GrimoireIcon, InventoryIcon, PowersIcon } from "./ordemNavIcons";
 import { ordemEditions } from "./ordemDossierData";
 
 type Props = {
   section: Section; campaignId: string; edition: Edition; canEdit: boolean; children: ReactNode;
-  owned: string[]; add: (entry: RecordEntry) => void; remaining: number | null; unit: string;
+  balance: string; owned: string[]; add: (entry: RecordEntry) => void; remaining: number | null; unit: string;
 };
 const kinds = {
   grimoire: ["Ritual"],
   powers: ["Poder paranormal", "Habilidade de trilha", "Poder de classe", "Poder de origem", "Poder geral", "Habilidade"],
   inventory: ["Equipamento", "Arma", "Proteção", "Item amaldiçoado", "Suprimento"],
 };
-const tabs = [
-  ["own", "Meus registros", BookOpen], ["official", "Compêndio", Library],
-  ["homebrew", "Homebrew", Feather], ["create", "Criar", Plus],
-] as const;
+const tabs = {
+  grimoire: { title: "Grimório", own: "Meus rituais", icon: GrimoireIcon },
+  powers: { title: "Poderes", own: "Meus poderes", icon: PowersIcon },
+  inventory: { title: "Inventário", own: "Meus itens", icon: InventoryIcon },
+};
 const labels = { grimoire: "Adicionar ao grimório", powers: "Adicionar aos poderes", inventory: "Adicionar à mochila" };
 
 function nativeEntries(edition: Edition, section: Section): RecordEntry[] {
@@ -41,7 +43,9 @@ function nativeEntries(edition: Edition, section: Section): RecordEntry[] {
 
 export function OrdemAcervo(props: Props) {
   const { section, canEdit, children, owned, add, remaining } = props;
-  const [tab, setTab] = useState<typeof tabs[number][0]>("own");
+  const { title, own, icon: Icon } = tabs[section];
+  const sources = [["own", own], ["official", "Compêndio"], ["homebrew", "Homebrew"]] as const;
+  const [tab, setTab] = useState<typeof sources[number][0] | "create">("own");
   const names = new Set(owned.map(normalizeSkill));
   function blocked(e: RecordEntry) {
     if (names.has(normalizeSkill(e.name))) return "Já registrado";
@@ -53,19 +57,26 @@ export function OrdemAcervo(props: Props) {
     add(e);
     setTab("own");
   }
-  return <>
+  const creating = tab === "create";
+  return <section className="ol-sheet oa-container" aria-label={title}>
+    <header className="oa-heading">
+      <Icon size={20} aria-hidden /><h2>{title}</h2><b>{props.balance}</b>
+      {canEdit && <button type="button" aria-label={creating ? "Cancelar criação" : "Criar"}
+        title={creating ? "Cancelar criação" : "Criar nesta ficha"} aria-expanded={creating}
+        onClick={() => setTab(creating ? "own" : "create")}>
+        {creating ? <X size={19} /> : <Plus size={20} />}
+      </button>}
+    </header>
     <nav className="oa-sources" aria-label="Fontes da ficha">
-      {tabs.map(([id, label, Icon]) => (canEdit || id !== "create") && <button type="button" key={id}
-        aria-pressed={tab === id} onClick={() => setTab(id)}>
-        <Icon aria-hidden size={16} />{id === "own" && section === "inventory" ? "Meus itens" : label}
-      </button>)}
+      {sources.map(([id, label]) => <button type="button" key={id}
+        aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
     </nav>
     {tab === "own" && children}
-    {tab !== "own" && <section className="ol-sheet oa-collection">
+    {tab !== "own" && <section className="oa-collection">
       {tab === "create" ? canEdit && <CreateEntry {...props} blocked={blocked} save={save} /> :
         <Browse key={tab} {...props} homebrew={tab === "homebrew"} blocked={blocked} save={save} />}
     </section>}
-  </>;
+  </section>;
 }
 
 type Actions = { blocked: (e: RecordEntry) => string; save: (e: RecordEntry) => void };

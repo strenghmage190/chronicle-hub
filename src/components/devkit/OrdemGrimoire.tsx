@@ -83,10 +83,10 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
     setReceipt(lines);
   }
 
-  return <section className="ol-sheet og-panel" aria-label="Rituais, poderes e habilidades">
-    <header><BookOpen size={18} />{powers ? "Poderes e habilidades" : beta ? "Livro da Vigília" : edition === "legado" ? "Códice legado" : "Grimório"}
+  return <section className={owned ? "og-panel" : "ol-sheet og-panel"} aria-label="Rituais, poderes e habilidades">
+    {!owned && <header><BookOpen size={18} />{powers ? "Poderes e habilidades" : beta ? "Livro da Vigília" : edition === "legado" ? "Códice legado" : "Grimório"}
       <b>{balance} {unit}</b>
-    </header>
+    </header>}
     {favorite && <input type="search" className="og-search" placeholder={powers ? "Buscar poderes" : "Buscar no grimório"} aria-label={powers ? "Buscar poderes" : "Buscar no grimório"} value={query} onChange={e => setQuery(e.target.value)} />}
     {!arts.length && <p>{powers ? "Nenhum poder registrado." : "Nenhum ritual registrado."} Abra o Compêndio para começar.</p>}
     {favorite && arts.length > 0 && <div className="ordem-art-filter">

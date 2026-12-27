@@ -85,11 +85,11 @@ export function OrdemInventory({ equipment, healing, closeHealing, readOnly, edi
     setReceipt(`${dice.join(" + ")} + 2 · Recuperou ${Math.min(amount, missing)} PV`);
   }
 
-  return <section className="ol-sheet oi-panel" aria-label="Inventário">
-    <header>
+  return <section className={equipment ? "oi-panel" : "ol-sheet oi-panel"} aria-label="Inventário">
+    {!equipment && <header>
       <Backpack size={18} />Inventário
       <b>{limit === null ? `Armadura ${armor}` : `Carga ${used}/${limit}`}</b>
-    </header>
+    </header>}
     {limit !== null && <div className="oi-gauge" aria-hidden="true">
       {Array.from({ length: limit }, (_, i) => <i key={i} data-filled={i < used} />)}
     </div>}
