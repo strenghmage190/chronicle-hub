@@ -1,11 +1,17 @@
 import { useState, type CSSProperties } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { createPortal } from "react-dom";
+import { OrdemRollModal, Ritual, vertices } from "./OrdemRollModal";
+import { pool, type Edition } from "./ordemRoll";
+import { ChevronDown, Dices, Search } from "lucide-react";
 import { ORDEM_ATTRIBUTES, ORDEM_SKILLS, ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import "./ordem-skills.css";
 
-type Edition = "arquivo" | "vigilia" | "legado";
+type Surface = {
+  host: HTMLElement | null;
+  skin: React.HTMLAttributes<HTMLDivElement>;
+};
 const vigiliaAttributes = [
   { key: "fis", label: "Físico", short: "FÍS" },
   { key: "men", label: "Mente", short: "MEN" },
@@ -34,27 +40,24 @@ const betaExample: Record<string, number> = {
 const dice = [4, 6, 8, 10, 12];
 const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-const vertices: Record<string, [number, number]> = {
-  agi: [120, 24], for: [211, 90], int: [176, 198], pre: [64, 198], vig: [29, 90],
-  fis: [120, 24], men: [203, 168], emo: [37, 168],
-};
 const rituals: Record<string, string> = {
   Conhecimento: "Aprimoramento Mental", Morte: "Âncora Temporal", Sangue: "Armadura de Sangue",
   Energia: "Chamas do Caos", Medo: "Cinerária",
 };
 
-export function OrdemSkills({ edition, element }: { edition: Edition; element: string }) {
+export function OrdemSkills({ edition, element, host, skin }: Surface & { edition: Edition; element: string }) {
   const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
   const [compact, setCompact] = useState(false);
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
+  const style = { "--ritual": `url("${symbol}")` } as CSSProperties;
   return <section className="ol-sheet os-panel" aria-label="Atributos e perícias"
-    data-layout={compact ? "linha" : "ritual"} style={{ "--ritual": `url("${symbol}")` } as CSSProperties}>
-    <SkillIndex compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} values={samples[edition]}
+    data-layout={compact ? "linha" : "ritual"} style={style}>
+    <SkillIndex host={host} skin={{ ...skin, style: { ...skin.style, ...style } }} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} values={samples[edition]}
       update={(key, n) => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }))} />
   </section>;
 }
 
-function SkillIndex({ edition, values, update, compact, toggle }: {
+function SkillIndex({ edition, values, update, compact, toggle, host, skin }: Surface & {
   compact: boolean;
   toggle: () => void;
   edition: Edition;
@@ -86,13 +89,8 @@ function SkillIndex({ edition, values, update, compact, toggle }: {
     </select>;
   }
 
-  function test(attr: string, name: string) {
-    const n = value(attr);
-    const bonus = value(name);
-    if (beta) return `d${n} + d${bonus}`;
-    if (!n) return `2d20 ↓ +${bonus}`;
-    return legacy && convert ? `1d20 +${bonus + 3 * (n - 1)}` : `${n}d20 +${bonus}`;
-  }
+  const [target, setTarget] = useState<{ attr: string; name?: string } | null>(null);
+  const attribute = attrs.find(a => a.key === target?.attr);
 
   return <div className="os-grid">
     <div className="os-diagram">
@@ -100,20 +98,7 @@ function SkillIndex({ edition, values, update, compact, toggle }: {
         <button type="button" onClick={toggle}>{compact ? "Ver ritual" : "Ver em linha"}</button>
       </header>
       <div className="os-attrs">
-        {!compact && <svg aria-hidden="true" viewBox="0 0 240 240" fill="none" stroke="currentColor">
-          <g className="os-rings">
-            <circle cx="120" cy="120" r="97" strokeWidth="2" />
-            <circle cx="120" cy="120" r="104" strokeDasharray="1 5" strokeWidth="6" />
-            <circle cx="120" cy="120" r="86" />
-            <path strokeWidth="1.5" d={beta ? "M120 24 203 168H37Z M120 216 37 72H203Z"
-              : legacy ? "M120 24 211 90 176 198 64 198 29 90Z M29 90 176 198 120 24 64 198 211 90"
-              : "M120 24 176 198 29 90H211L64 198Z"} />
-            {legacy && <path strokeWidth="3" d="M38 212 85 136 76 142 164 56 151 86 205 14 M35 220 89 142" />}
-          </g>
-          {selected && <line x1="120" y1="120" x2={vertices[selected.key][0]} y2={vertices[selected.key][1]}
-            strokeWidth="5" strokeLinecap="round" />}
-          <circle cx="120" cy="120" r="35" strokeWidth={selected ? 3 : 1} fill={selected ? "var(--stamp)" : "var(--stock)"} />
-        </svg>}
+        {!compact && <Ritual edition={edition} selected={selected?.key} />}
         {attrs.map(a => <button type="button" key={a.key}
           style={compact ? undefined : { left: vertices[a.key][0] / 2.4 + "%", top: vertices[a.key][1] / 2.4 + "%" }} aria-pressed={selected === a}
           aria-label={a.label + " " + (beta ? "d" : "") + value(a.key)}
@@ -122,7 +107,9 @@ function SkillIndex({ edition, values, update, compact, toggle }: {
         </button>)}
       </div>
       {selected && <div className="os-edit">{selected.label}{picker(selected.key, selected.label, true)}
-        <button type="button" onClick={() => setFilter("")}>Limpar filtro</button></div>}
+        <button type="button" className="os-roll" aria-haspopup="dialog" aria-label={`Rolar ${selected.label}`}
+          onClick={() => setTarget({ attr: selected.key })}><Dices size={16} />Rolar</button>
+        <button type="button" onClick={() => setFilter("")}>Limpar</button></div>}
       {!selected && <p>Toque no atributo para filtrar</p>}
     </div>
     <div className="os-list">
@@ -135,8 +122,11 @@ function SkillIndex({ edition, values, update, compact, toggle }: {
       <ul>
         {visible.map(({ name, attr }) => <li key={name}>
           <small>{attrs.find(a => a.key === attr)?.short}</small>
-          <span>{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
-            <output>{test(attr, name)}</output></span>
+          <button type="button" className="os-skill" aria-label={`Rolar ${name}`} aria-haspopup="dialog"
+            onClick={() => setTarget({ name, attr })}>
+            <Dices size={15} />{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
+            <span>{pool(edition, value(attr), value(name), convert ? value(attr) - 1 : 0).formula}</span>
+          </button>
           {picker(name, name)}
         </li>)}
       </ul>
@@ -145,5 +135,10 @@ function SkillIndex({ edition, values, update, compact, toggle }: {
         {all ? "Recolher" : `Ver todas as ${list.length} perícias`} <ChevronDown size={14} aria-hidden />
       </button>}
     </div>
+    {host && target && attribute && createPortal(
+      <div {...skin}>
+        <OrdemRollModal edition={edition} attribute={attribute} skill={target.name}
+          skills={betaList} value={value} convert={convert} close={() => setTarget(null)} />
+      </div>, host)}
   </div>;
 }

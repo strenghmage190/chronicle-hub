@@ -264,7 +264,7 @@ export function OrdemLab() {
             setManual(null);
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills edition={edition} element={element} />
+        <OrdemSkills edition={edition} element={element} host={host} skin={skin} />
         <section className="ol-sheet">
           <div className="ol-file">
             <span>{record.kind} · 03h17</span>

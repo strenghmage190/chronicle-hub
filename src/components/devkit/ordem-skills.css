@@ -116,12 +116,12 @@
   font-weight: 600;
 }
 .os-panel small { min-width: 32px; font: 700 12px var(--label); color: var(--stamp); }
-.os-panel li span { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
-.os-panel output { margin-left: auto; font: 12px var(--font-typewriter), monospace; }
+.os-panel .os-skill { text-align: left; min-width: 0; flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.os-skill span { margin-left: auto; font: 12px var(--font-typewriter), monospace; }
 .os-more { width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
 .os-more[aria-expanded="true"] svg { transform: rotate(180deg); }
 @container (max-width: 340px) {
-  .os-panel output { width: 100%; }
+  .os-skill span { width: 100%; }
   .os-panel header span { font-size: 11px; }
   .os-panel strong { font-size: 14px; }
 }
