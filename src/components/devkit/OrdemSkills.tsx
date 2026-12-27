@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { ORDEM_ATTRIBUTES, ORDEM_SKILLS, ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
+import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import "./ordem-skills.css";
 
@@ -33,13 +34,29 @@ const betaExample: Record<string, number> = {
 const dice = [4, 6, 8, 10, 12];
 const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-export function OrdemSkills({ edition }: { edition: Edition }) {
+const vertices: Record<string, [number, number]> = {
+  agi: [120, 24], for: [211, 90], int: [176, 198], pre: [64, 198], vig: [29, 90],
+  fis: [120, 24], men: [203, 168], emo: [37, 168],
+};
+const rituals: Record<string, string> = {
+  Conhecimento: "Aprimoramento Mental", Morte: "Âncora Temporal", Sangue: "Armadura de Sangue",
+  Energia: "Chamas do Caos", Medo: "Cinerária",
+};
+
+export function OrdemSkills({ edition, element }: { edition: Edition; element: string }) {
   const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
-  return <SkillIndex key={edition} edition={edition} values={samples[edition]}
-    update={(key, n) => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }))} />;
+  const [compact, setCompact] = useState(false);
+  const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
+  return <section className="ol-sheet os-panel" aria-label="Atributos e perícias"
+    data-layout={compact ? "linha" : "ritual"} style={{ "--ritual": `url("${symbol}")` } as CSSProperties}>
+    <SkillIndex compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} values={samples[edition]}
+      update={(key, n) => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }))} />
+  </section>;
 }
 
-function SkillIndex({ edition, values, update }: {
+function SkillIndex({ edition, values, update, compact, toggle }: {
+  compact: boolean;
+  toggle: () => void;
   edition: Edition;
   values: Record<string, number>;
   update: (key: string, n: number) => void;
@@ -77,34 +94,56 @@ function SkillIndex({ edition, values, update }: {
     return legacy && convert ? `1d20 +${bonus + 3 * (n - 1)}` : `${n}d20 +${bonus}`;
   }
 
-  return <section className="ol-sheet os-panel" aria-label="Atributos e perícias">
-    <header><strong>Atributos</strong><span>Filtrar por atributo</span></header>
-    <div className="os-attrs">
-      {attrs.map(a => <button type="button" key={a.key} aria-pressed={selected === a}
-        aria-label={a.label + " " + (beta ? "d" : "") + value(a.key)}
-        onClick={() => setFilter(selected === a ? "" : a.key)}>
-        <b>{beta && "d"}{value(a.key)}</b><span>{beta ? a.label : a.short}</span>
-      </button>)}
+  return <div className="os-grid">
+    <div className="os-diagram">
+      <header><strong>Atributos</strong>
+        <button type="button" onClick={toggle}>{compact ? "Ver ritual" : "Ver em linha"}</button>
+      </header>
+      <div className="os-attrs">
+        {!compact && <svg aria-hidden="true" viewBox="0 0 240 240" fill="none" stroke="currentColor">
+          <g className="os-rings">
+            <circle cx="120" cy="120" r="97" strokeWidth="2" />
+            <circle cx="120" cy="120" r="104" strokeDasharray="1 5" strokeWidth="6" />
+            <circle cx="120" cy="120" r="86" />
+            <path strokeWidth="1.5" d={beta ? "M120 24 203 168H37Z M120 216 37 72H203Z"
+              : legacy ? "M120 24 211 90 176 198 64 198 29 90Z M29 90 176 198 120 24 64 198 211 90"
+              : "M120 24 176 198 29 90H211L64 198Z"} />
+            {legacy && <path strokeWidth="3" d="M38 212 85 136 76 142 164 56 151 86 205 14 M35 220 89 142" />}
+          </g>
+          {selected && <line x1="120" y1="120" x2={vertices[selected.key][0]} y2={vertices[selected.key][1]}
+            strokeWidth="5" strokeLinecap="round" />}
+          <circle cx="120" cy="120" r="35" strokeWidth={selected ? 3 : 1} fill={selected ? "var(--stamp)" : "var(--stock)"} />
+        </svg>}
+        {attrs.map(a => <button type="button" key={a.key}
+          style={compact ? undefined : { left: vertices[a.key][0] / 2.4 + "%", top: vertices[a.key][1] / 2.4 + "%" }} aria-pressed={selected === a}
+          aria-label={a.label + " " + (beta ? "d" : "") + value(a.key)}
+          onClick={() => setFilter(selected === a ? "" : a.key)}>
+          <b>{beta && "d"}{value(a.key)}</b><span>{beta ? a.label : a.short}</span>
+        </button>)}
+      </div>
+      {selected && <div className="os-edit">{selected.label}{picker(selected.key, selected.label, true)}
+        <button type="button" onClick={() => setFilter("")}>Limpar filtro</button></div>}
+      {!selected && <p>Toque no atributo para filtrar</p>}
     </div>
-    {selected && <div className="os-edit">{selected.label}{picker(selected.key, selected.label, true)}
-      <button type="button" onClick={() => setFilter("")}>Limpar filtro</button></div>}
-    <header><strong>Perícias</strong>
-      <label><Search size={16} aria-hidden /><input type="search" aria-label="Buscar perícia"
-        placeholder="Buscar" value={query} onChange={e => setQuery(e.target.value)} /></label>
-    </header>
-    {legacy && <label className="os-convert"><input type="checkbox" checked={convert}
-      onChange={e => setConvert(e.target.checked)} />Trocar cada d20 extra por +3</label>}
-    <ul>
-      {visible.map(({ name, attr }) => <li key={name}>
-        <small>{attrs.find(a => a.key === attr)?.short}</small>
-        <span>{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
-          <output>{test(attr, name)}</output></span>
-        {picker(name, name)}
-      </li>)}
-    </ul>
-    {!visible.length && <p role="status">Nenhuma perícia encontrada.</p>}
-    {!selected && !q && <button className="os-more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
-      {all ? "Recolher" : `Ver todas as ${list.length} perícias`} <ChevronDown size={14} aria-hidden />
-    </button>}
-  </section>;
+    <div className="os-list">
+      <header><strong>Perícias</strong>
+        <label><Search size={16} aria-hidden /><input type="search" aria-label="Buscar perícia"
+          placeholder="Buscar" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      </header>
+      {legacy && <label className="os-convert"><input type="checkbox" checked={convert}
+        onChange={e => setConvert(e.target.checked)} />Trocar cada d20 extra por +3</label>}
+      <ul>
+        {visible.map(({ name, attr }) => <li key={name}>
+          <small>{attrs.find(a => a.key === attr)?.short}</small>
+          <span>{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
+            <output>{test(attr, name)}</output></span>
+          {picker(name, name)}
+        </li>)}
+      </ul>
+      {!visible.length && <p role="status">Nenhuma perícia encontrada.</p>}
+      {!selected && !q && <button className="os-more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
+        {all ? "Recolher" : `Ver todas as ${list.length} perícias`} <ChevronDown size={14} aria-hidden />
+      </button>}
+    </div>
+  </div>;
 }

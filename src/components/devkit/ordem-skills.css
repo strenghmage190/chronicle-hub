@@ -125,3 +125,65 @@
   .os-panel header span { font-size: 11px; }
   .os-panel strong { font-size: 14px; }
 }
+
+.os-diagram p { font: 12px var(--label); text-align: center; margin-block: 6px; }
+.os-diagram header button { text-decoration: underline; text-underline-offset: 3px; }
+[data-layout="linha"] .os-diagram p { display: none; }
+[data-layout="ritual"] .os-attrs {
+  position: relative;
+  width: min(100%, 246px);
+  aspect-ratio: 1;
+  margin: 10px auto;
+  padding: 0;
+  color: var(--stamp);
+}
+[data-layout="ritual"] .os-attrs svg {
+  width: 100%;
+  opacity: .78;
+}
+[data-layout="ritual"] .os-attrs::after {
+  content: "";
+  position: absolute;
+  inset: 38%;
+  background: var(--stamp);
+  mask: var(--ritual) center / contain no-repeat;
+  pointer-events: none;
+}
+[data-layout="ritual"] .os-attrs:has([aria-pressed="true"])::after { background: var(--stamp-ink); }
+[data-fx="on"] .os-rings {
+  mask: linear-gradient(black, black), url("/images/ordem/papers/lab-fissura.webp") left center / calc(var(--wear) * 90%) 54% no-repeat;
+  mask-composite: subtract;
+}
+[data-fx="on"] [data-layout="ritual"] .os-attrs::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  background: var(--seal) center / contain no-repeat;
+  transform: rotate(-12deg);
+  opacity: calc(.06 + var(--wear) * .24);
+}
+[data-layout="ritual"] .os-attrs button {
+  position: absolute;
+  margin: -22px 0 0 -22px;
+  border: none;
+  width: 44px;
+  padding: 0;
+}
+[data-layout="ritual"] .os-attrs button span {
+  position: absolute;
+  top: 94%;
+  white-space: nowrap;
+  width: max-content;
+  line-height: 1.1;
+  padding-inline: 3px;
+  background: var(--stock);
+}
+[data-layout="ritual"] .os-attrs b::before { background-color: var(--stock); }
+[data-edition-study="legado"] .os-attrs svg circle { stroke-dasharray: 73 8 16 3; }
+@container (min-width: 607px) {
+  [data-layout="ritual"] .os-grid {
+    display: grid;
+    grid-template-columns: 264px minmax(0,1fr);
+    gap: 26px;
+  }
+}
