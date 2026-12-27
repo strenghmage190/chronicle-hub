@@ -124,6 +124,10 @@ export function WorldInfobox({ a, kind, world, edit, gm, base, change, create, s
     </>}
     {(pins.length>0 || kind==="location" && (gm || subMap)) && <section><h3 className="studio-heading">No mapa</h3>
       {pins.map(p=><Link key={p.id} className="studio-ref" href={`${base}/map?map=${encodeURIComponent(p.mapId ?? "main")}&${kind==="location" ? "location="+encodeURIComponent(a.id) : "pin="+encodeURIComponent(p.id)}`}>{kind==="location" ? "Ver no mapa · " : ""}{p.label}</Link>)}
+      {kind==="location" && pins.filter(p=>p.ambientAudioUrl && (gm||(!p.isSecret && p.isVisible && (!p.visibilityMode||p.visibilityMode==="always_visible")))).map(p=><button key={"ambient-"+p.id} type="button" className="world-shortcut" onClick={async()=>{
+        const {ambientEngine}=await import("@/lib/audio/ambientEngine");
+        await ambientEngine.playAmbient(p.ambientAudioUrl!,p.ambientAudioLabel||p.label);
+      }}>Ouvir ambiente · {p.ambientAudioLabel||p.label}</button>)}
       {kind==="location" && !pins.length && gm && <Link className="studio-ref" href={`${base}/map?placeLocation=${encodeURIComponent(a.id)}`}>Marcar no mapa</Link>}
       {kind==="location" && subMap && <Link className="studio-ref border-[var(--accent)]/50 bg-[var(--accent)]/15 font-semibold text-[var(--accent)]" href={`${base}/map?map=${encodeURIComponent(subMap)}`}>Abrir planta interna</Link>}
     </section>}

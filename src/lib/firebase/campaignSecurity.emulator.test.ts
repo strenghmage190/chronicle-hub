@@ -1,8 +1,10 @@
+import { defaultArticleLayout, defaultWikiLayout, type WikiLayout } from "@/lib/wiki/homeLayout";
+import { createFaction, createLocation, createNpc, saveWikiHighlights, saveWikiLayout } from "./wiki";
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
-import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc } from "firebase/firestore";
+import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { createCampaign, joinCampaignByCode, removeCampaignMember, updateCampaignMemberRole } from "./campaigns";
+import { createCampaign, joinCampaignByCode, removeCampaignMember, updateCampaignSettings, updateCampaignMemberRole } from "./campaigns";
 
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
@@ -85,4 +87,70 @@ it.skipIf(!host)("compartilha calendário e comentários só com o público auto
   db = player.connection;
   expect((await getDocFromServer(ref)).get("comments")).toEqual(["Oculto"]);
   await expect(commentOnEvent(id, event, "Outro")).rejects.toMatchObject({ code: "permission-denied" });
+}, 30000);
+
+it.skipIf(!host)("personaliza a Wiki sem revelar destaques ocultos e impede alterações por jogadores", async () => {
+  const owner = client("wiki-owner");
+  const deputy = client("wiki-deputy");
+  const player = client("wiki-reader");
+  db = owner.connection;
+  const { id, inviteCode } = await createCampaign(owner.user, { name: "Wiki", system: "beyonders", theme: "dark-fantasy" });
+  const npc = await createNpc(id, {
+    name: "Segredo", avatarUrl: null, visibilityState: "hidden", status: "alive", relationship: "neutral",
+    roleTitle: "", affiliation: "", factionId: null, locationId: null, publicBio: "",
+  });
+  const faction = await createFaction(id, { name: "Ordem", crestUrl: null, philosophy: "", leaderName: "", territories: "", isVisible: true });
+  const location = await createLocation(id, { name: "Porto", district: "", imageUrl: null, factionId: null, controllerNpcId: null, rules: "", description: "", isVisible: true });
+  const picks = [{ type: "npc", id: npc }, { type: "location", id: location }, { type: "faction", id: faction }] as const;
+  await saveWikiHighlights(id, [], [...picks]);
+  const cards = Array.from({ length: 6 }, (_, i) => ({
+    title: "Nota " + i, ...(i === 0 ? { hidden: true, heading: false } : {}), text: "", link: "https://example.org/story", width: 2, image: "/images/test.webp",
+  }));
+  await updateCampaignSettings(id, { wikiBannerUrl: "/images/wiki.webp" });
+  const layout: WikiLayout = { position: "right", hidden: ["title"], columns: 4, featuredIndex: 2, shortcuts: ["map"], blocks: ["title", ...cards, "banner", "search", "catalog"] };
+  await saveWikiLayout(id, layout, defaultWikiLayout);
+  await expect(updateDoc(doc(db, "campaigns", id, "wikiSettings", "home"), { featuredIndex: 11 })).rejects.toMatchObject({ code: "permission-denied" });
+  const article: WikiLayout = { position: "left", hidden: ["gallery"], blocks: [...cards, ...defaultArticleLayout.blocks] };
+  for (const pick of picks) await saveWikiLayout(id, article, defaultArticleLayout, pick);
+  await expect(saveWikiLayout(id, layout, defaultWikiLayout)).rejects.toThrow("outra janela");
+  await expect(updateDoc(doc(db, "campaigns", id, "wikiSettings", "home"), {
+    blocks: ["banner", "title", "search", "catalog", { ...cards[0], link: "javascript:alert(1)" }],
+  })).rejects.toMatchObject({ code: "permission-denied" });
+  db = deputy.connection;
+  await joinCampaignByCode(deputy.user, inviteCode);
+  db = player.connection;
+  await joinCampaignByCode(player.user, inviteCode);
+  const campaign = doc(db, "campaigns", id);
+  const place = doc(campaign, "locations", location);
+  expect((await getDocFromServer(campaign)).get("wikiBannerUrl")).toBe("/images/wiki.webp");
+  expect((await getDocFromServer(doc(campaign, "wikiSettings", "home"))).get("blocks")[1]).toEqual(cards[0]);
+  expect((await getDocFromServer(place)).get("wikiRank")).toBe(2);
+  const denied = { code: "permission-denied" };
+  await expect(getDocFromServer(doc(campaign, "npcs", npc))).rejects.toMatchObject(denied);
+  await expect(getDocFromServer(doc(campaign, "npcs", npc, "wikiSettings", "layout"))).rejects.toMatchObject(denied);
+  expect((await getDocFromServer(doc(place, "wikiSettings", "layout"))).data()).toEqual(article);
+  await expect(saveWikiLayout(id, defaultArticleLayout, article, picks[1])).rejects.toMatchObject(denied);
+  await expect(saveWikiHighlights(id, [], [picks[1]])).rejects.toMatchObject(denied);
+  await expect(saveWikiLayout(id, defaultWikiLayout, layout)).rejects.toMatchObject(denied);
+  await expect(updateCampaignSettings(id, { wikiBannerUrl: null })).rejects.toMatchObject(denied);
+  db = owner.connection;
+  const npcRef = doc(db, "campaigns", id, "npcs", npc);
+  const npcLayout = doc(campaign, "npcs", npc, "wikiSettings", "layout");
+  await updateDoc(npcRef, { visibilityState: "partial" });
+  await expect(getDocFromServer(npcLayout)).rejects.toMatchObject(denied);
+  await updateDoc(npcRef, { visibilityState: "revealed" });
+  expect((await getDocFromServer(npcLayout)).data()).toEqual(article);
+  await updateDoc(npcRef, { visibilityState: "hidden" });
+  await expect(getDocFromServer(npcLayout)).rejects.toMatchObject(denied);
+  await expect(updateDoc(doc(db, place.path), { wikiRank: 7 })).rejects.toMatchObject(denied);
+  await expect(updateDoc(doc(db, campaign.path), { wikiBannerUrl: "javascript:alert(1)" })).rejects.toMatchObject(denied);
+  await updateCampaignMemberRole(id, deputy.user.uid, "storyteller");
+  db = deputy.connection;
+  await saveWikiLayout(id, defaultWikiLayout, layout);
+  await saveWikiLayout(id, defaultArticleLayout, article, picks[2]);
+  await saveWikiHighlights(id, [...picks], [picks[2]]);
+  await updateCampaignSettings(id, { wikiBannerUrl: null });
+  expect((await getDocFromServer(place)).get("wikiRank")).toBeUndefined();
+  expect((await getDocFromServer(doc(campaign, "factions", faction))).get("wikiRank")).toBe(1);
+  expect((await getDocFromServer(campaign)).get("wikiBannerUrl")).toBeNull();
 }, 30000);

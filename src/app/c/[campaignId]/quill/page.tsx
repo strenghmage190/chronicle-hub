@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
+import { DiaryHub } from "@/components/diary/DiaryHub";
 
-export default async function QuillPage({ params }: { params: Promise<{ campaignId: string }> }) {
-  const { campaignId } = await params;
-  redirect(`/c/${encodeURIComponent(campaignId)}/diary?view=quill`);
+export default function QuillPage() {
+  return <DiaryHub standaloneView="quill" />;
 }

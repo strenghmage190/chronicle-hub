@@ -1,0 +1,45 @@
+.wiki-book {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.wiki-book :is(.wiki-cue, article) {
+  border-inline-start: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 0.85rem;
+}
+.wiki-book article {
+  border-color: var(--border);
+  background: var(--bg-surface);
+}
+.wiki-book button {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 0.4rem 0.75rem;
+  min-height: 44px;
+}
+.wiki-book button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.wiki-book label,
+.wiki-book small {
+  display: block;
+  margin-block: 0.4rem;
+}
+.wiki-book :is(input:not([type="checkbox"]), textarea, select) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+.wiki-book ul {
+  border-inline-start: 1px solid var(--accent);
+  padding-inline-start: 1rem;
+  margin: 0.5rem;
+}

@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
@@ -150,6 +150,14 @@ function TreesView() {
   const [newTreeCharId, setNewTreeCharId] = useState<string>("");
   const [newTreeVisible, setNewTreeVisible] = useState<boolean>(isStoryteller);
   const [creatingTree, setCreatingTree] = useState(false);
+  const [treeError, setTreeError] = useState("");
+  const newTreeForm = useId();
+  const creatingRef = useRef(false);
+  const closeNewTree = () => {
+    if (creatingRef.current) return;
+    setTreeError("");
+    setNewTreeOpen(false);
+  };
 
   // Member Modal state
   const [memberModalState, setMemberModalState] = useState<{
@@ -532,7 +540,9 @@ function TreesView() {
 
   const handleCreateTree = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTreeName.trim()) return;
+    if (!newTreeName.trim() || creatingRef.current) return;
+    creatingRef.current = true;
+    setTreeError("");
     setCreatingTree(true);
     try {
       const initialMembers: FamilyTreeMember[] = [];
@@ -577,12 +587,9 @@ function TreesView() {
       setNewTreeDesc("");
       pushToast({ title: "Árvore criada", variant: "success" });
     } catch (err) {
-      pushToast({
-        title: "Não foi possível criar a árvore",
-        description: err instanceof Error ? err.message : "Verifique as permissões.",
-        variant: "error",
-      });
+      setTreeError("Não foi possível criar a árvore. " + formatFirebaseError(err));
     } finally {
+      creatingRef.current = false;
       setCreatingTree(false);
     }
   };
@@ -911,124 +918,140 @@ function TreesView() {
       {/* Create New Tree Modal */}
       <Modal
         open={newTreeOpen}
-        onClose={() => setNewTreeOpen(false)}
+        onClose={closeNewTree}
         title="Nova Árvore / Linhagem"
         maxWidthClass="max-w-lg"
-      >
-        <form onSubmit={handleCreateTree} className="space-y-4">
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Nome da Árvore *
-            </span>
-            <input
-              type="text"
-              required
-              maxLength={120}
-              value={newTreeName}
-              onChange={(e) => setNewTreeName(e.target.value)}
-              placeholder={etmos ? "Ex: Guardiões da Mata" : "Ex: Família Moretti ou Linhagem do Príncipe"}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
-            />
-          </label>
-
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">Modo</span>
-            <select
-              value={newTreeMode}
-              onChange={(e) => setNewTreeMode(e.target.value as FamilyTreeMode)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
-            >
-              <option value="family">Família (Casais, múltiplos casamentos e filhos)</option>
-              <option value="bloodline">{etmos ? "Linhagem por geração" : "Linhagem de Sangue (Senhor → Crias por Geração)"}</option>
-              {isStoryteller && (
-                <option value="hierarchy">Hierarquia / Organograma de Facção</option>
-              )}
-            </select>
-          </label>
-
-          {isStoryteller && (
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">Escopo</span>
-              <select
-                value={newTreeScope}
-                onChange={(e) => setNewTreeScope(e.target.value as FamilyTreeScope)}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+        footer={
+          <div className="space-y-2">
+            {treeError && <p role="alert" className="text-sm">{treeError}</p>}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={creatingTree}
+                onClick={closeNewTree}
+                className="min-h-11 rounded-[var(--radius-control)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-secondary)]"
               >
-                <option value="campaign">Árvore da Crônica (Mestre)</option>
-                <option value="character">Árvore de Personagem</option>
-              </select>
-            </label>
-          )}
-
-          {(newTreeScope === "character" || !isStoryteller) && ownCharacters.length > 0 && (
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form={newTreeForm}
+                disabled={creatingTree || !newTreeName.trim()}
+                className="min-h-11 rounded-[var(--radius-control)] bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-foreground)] hover:opacity-90 disabled:opacity-50"
+              >
+                {creatingTree ? "Criando..." : "Criar Árvore"}
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <form id={newTreeForm} onSubmit={handleCreateTree} aria-busy={creatingTree}>
+          <fieldset disabled={creatingTree} className="min-w-0 space-y-4 font-sans">
             <label className="block space-y-1">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Personagem (card inicial)
+                Nome da Árvore *
               </span>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                value={newTreeName}
+                onChange={(e) => setNewTreeName(e.target.value)}
+                placeholder={etmos ? "Ex: Guardiões da Mata" : "Ex: Família Moretti ou Linhagem do Príncipe"}
+                className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">Modo</span>
               <select
-                value={newTreeCharId}
-                onChange={(e) => setNewTreeCharId(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                aria-describedby={newTreeForm + "-mode"}
+                value={newTreeMode}
+                onChange={(e) => setNewTreeMode(e.target.value as FamilyTreeMode)}
+                className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               >
-                <option value="">Começar vazia</option>
-                {ownCharacters.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.clan || "Ficha"})
-                  </option>
-                ))}
+                <option value="family">Família</option>
+                <option value="bloodline">{etmos ? "Linhagem por geração" : "Linhagem de Sangue"}</option>
+                {isStoryteller && (
+                  <option value="hierarchy">Hierarquia de facção</option>
+                )}
               </select>
             </label>
-          )}
+            <p id={newTreeForm + "-mode"} className="text-sm text-[var(--text-secondary)]">
+              {newTreeMode === "family"
+                ? "Organize casais, uniões e filhos de diferentes relacionamentos."
+                : newTreeMode === "hierarchy"
+                  ? "Mostre quem lidera cada ramo da organização."
+                  : etmos ? "Ligue antecessores e sucessores por geração." : "Ligue cada Senhor às suas Crias por geração."}
+            </p>
 
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
-              Descrição (opcional)
-            </span>
-            <textarea
-              rows={2}
-              maxLength={1000}
-              value={newTreeDesc}
-              onChange={(e) => setNewTreeDesc(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
-            />
-          </label>
+            {isStoryteller && (
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">Escopo</span>
+                <select
+                  value={newTreeScope}
+                  onChange={(e) => setNewTreeScope(e.target.value as FamilyTreeScope)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                >
+                  <option value="campaign">Árvore da Crônica (Mestre)</option>
+                  <option value="character">Árvore de Personagem</option>
+                </select>
+              </label>
+            )}
 
-          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2.5">
-            <span className="text-xs font-medium text-[var(--text-primary)]">
-              {newTreeVisible
-                ? "Visível para toda a mesa"
-                : "Privada (Só Você e o Mestre)"}
-            </span>
-            <input
-              type="checkbox"
-              checked={newTreeVisible}
-              onChange={(e) => setNewTreeVisible(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
-            />
-          </label>
+            {(newTreeScope === "character" || !isStoryteller) && ownCharacters.length > 0 && (
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  Personagem (card inicial)
+                </span>
+                <select
+                  value={newTreeCharId}
+                  onChange={(e) => setNewTreeCharId(e.target.value)}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                >
+                  <option value="">Começar vazia</option>
+                  {ownCharacters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.clan || "Ficha"})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setNewTreeOpen(false)}
-              className="min-h-[42px] rounded-xl border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-secondary)]"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={creatingTree || !newTreeName.trim()}
-              className="min-h-[42px] rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-foreground)] hover:opacity-90 disabled:opacity-50"
-            >
-              {creatingTree ? "Criando..." : "Criar Árvore"}
-            </button>
-          </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                Descrição (opcional)
+              </span>
+              <textarea
+                rows={2}
+                maxLength={1000}
+                value={newTreeDesc}
+                onChange={(e) => setNewTreeDesc(e.target.value)}
+                className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              />
+            </label>
+
+            <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2.5">
+              <span className="text-xs font-medium text-[var(--text-primary)]">
+                {newTreeVisible
+                  ? "Visível para toda a mesa"
+                  : "Privada (Só Você e o Mestre)"}
+              </span>
+              <input
+                type="checkbox"
+                checked={newTreeVisible}
+                onChange={(e) => setNewTreeVisible(e.target.checked)}
+                className="h-4 w-4 accent-[var(--accent)]"
+              />
+            </label>
+          </fieldset>
         </form>
       </Modal>
 
       {/* Add / Edit Member Modal */}
-      {activeTree && (
-        <TreeMemberModal night={night}
+      {activeTree && canEditActiveTree && (
+        <TreeMemberModal key={activeTree.id} night={night}
           etmos={etmos}
           open={memberModalState.open}
           onClose={() => setMemberModalState({ open: false, kind: "root" })}

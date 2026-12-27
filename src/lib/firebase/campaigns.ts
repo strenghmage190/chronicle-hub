@@ -1,4 +1,5 @@
 import { normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
+import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import type { User } from "firebase/auth";
 import {
   arrayRemove,
@@ -337,6 +338,7 @@ export async function updateCampaignSettings(
       | "system"
       | "theme"
       | "wallpaperUrl"
+      | "wikiBannerUrl"
       | "wallpaperOpacity"
       | "wallpaperBlur"
       | "ecdiseCaseUrl"
@@ -383,6 +385,11 @@ export async function updateCampaignSettings(
   }
   if (patch.wallpaperBlur !== undefined) {
     sanitized.wallpaperBlur = clampInt(patch.wallpaperBlur, 0, 24);
+  }
+  if (patch.wikiBannerUrl !== undefined) {
+    const url = sanitizeImageUrl(patch.wikiBannerUrl);
+    if (patch.wikiBannerUrl !== null && !url) throw new Error("Banner inválido.");
+    sanitized.wikiBannerUrl = url;
   }
   if (patch.wallpaperUrl !== undefined) {
     sanitized.wallpaperUrl = patch.wallpaperUrl?.trim()

@@ -259,6 +259,7 @@ export interface Campaign {
   system?: CampaignSystem;
   theme?: CampaignTheme;
   wallpaperUrl?: string | null;
+  wikiBannerUrl?: string | null;
   wallpaperOpacity?: number;
   wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
@@ -330,6 +331,8 @@ export type NpcLifeStatus = "alive" | "dead" | "missing" | "torpor";
 export type NpcRelationship = "ally" | "neutral" | "hostile" | "unknown";
 
 export interface NpcPublic {
+  archived?: "archive" | "trash";
+  wikiRank?: number;
   id: string;
   campaignId: string;
   name: string;
@@ -342,6 +345,17 @@ export interface NpcPublic {
 }
 
 export interface EntityGalleryImage {
+  alt?: string;
+  category?: string;
+  portraitFor?: NpcLifeStatus;
+  bytes?: number;
+  desktop?: { x: number; y: number; zoom: number };
+  mobile?: { x: number; y: number; zoom: number };
+  favorite?:boolean;
+  privateCaption?:string;
+  album?: string;
+  expiresAt?: string;
+  recipients?: string[];
   id: string;
   url: string;
   caption: string;
@@ -374,6 +388,7 @@ export interface NpcDetail {
   secondaryFactionIds?: string[];
   frequentLocationIds?: string[];
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   updatedAt?: unknown;
 }
@@ -383,6 +398,8 @@ export interface NpcComposite extends NpcPublic {
 }
 
 export interface CampaignFaction {
+  archived?: "archive" | "trash";
+  wikiRank?: number;
   id: string;
   campaignId: string;
   name: string;
@@ -399,12 +416,15 @@ export interface CampaignFaction {
   alliedFactionIds?: string[];
   rivalFactionIds?: string[];
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }
 
 export interface CampaignLocation {
+  archived?: "archive" | "trash";
+  wikiRank?: number;
   coverUrl?: string | null;
   id: string;
   campaignId: string;
@@ -422,6 +442,7 @@ export interface CampaignLocation {
   hooks?: string;
   linkedSubMapId?: string | null;
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   createdAt?: unknown;
   updatedAt?: unknown;

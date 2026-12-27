@@ -43,9 +43,8 @@ const QuillManuscriptStudio = dynamic(
 
 const diaryTabs = [
   { id: "timeline", label: "Sessões", icon: <FileText /> },
-  { id: "quill", label: "Escrita", icon: <Feather /> },
+  { id: "quill", label: "Quill", icon: <Feather /> },
   { id: "horizontal", label: "Cronologia", icon: <Clock /> },
-  { id: "book", label: "Livro", icon: <BookOpen /> },
   { id: "moments", label: "Momentos", icon: <Sparkles /> },
 ] as const;
 
@@ -67,10 +66,6 @@ const WorldCalendarPanel = dynamic(
 );
 const CalendarSettings = dynamic(
   () => import("./WorldCalendarPanel").then(m => m.CalendarSettings),
-  { ssr: false }
-);
-const LoreJournalBook = dynamic(
-  () => import("./LoreJournalBook").then((m) => m.LoreJournalBook),
   { ssr: false }
 );
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -149,7 +144,7 @@ type TimelineItem =
   | { kind: "session"; sortKey: number; era: string; data: SessionEntry }
   | { kind: "event"; sortKey: number; era: string; data: TimelineEvent };
 
-export function DiaryHub(props: { standaloneView?: "book" | "calendar" }) {
+export function DiaryHub(props: { standaloneView?: "quill" | "calendar" }) {
   const { campaign, member, isStoryteller } = useCampaign();
   return <DiaryWorkspace key={`${campaign.id}:${member.uid}:${isStoryteller}`} {...props} />;
 }
@@ -157,7 +152,7 @@ export function DiaryHub(props: { standaloneView?: "book" | "calendar" }) {
 function DiaryWorkspace({
   standaloneView,
 }: {
-  standaloneView?: "book" | "calendar";
+  standaloneView?: "quill" | "calendar";
 } = {}) {
   const { campaign, member, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
@@ -172,7 +167,8 @@ function DiaryWorkspace({
   const [loading, setLoading] = useState(true);
   const params = useSearchParams();
   const selected = params?.get("selected");
-  const requestedView = params?.get("view");
+  const requested = params?.get("view");
+  const requestedView = requested === "book" ? "quill" : requested;
   const view = selected ? "timeline" : requestedView === "calendar"
     ? "horizontal"
     : diaryTabs.find(tab => tab.id === requestedView)?.id ?? "timeline";
@@ -650,7 +646,7 @@ function DiaryWorkspace({
           activeId={view}
           onChange={setView}
           tabs={diaryTabs}
-          rightSlot={activeView === "horizontal" || activeView === "book" ? quickActions : null}
+          rightSlot={activeView === "horizontal" ? quickActions : null}
         />
       )}
       {(openedQuill || activeView === "quill") && (
@@ -798,23 +794,6 @@ function DiaryWorkspace({
               }}
             />
           </div>
-        </VvdStageFrame>
-      ) : null}
-
-      {activeView === "book" ? (
-        <VvdStageFrame
-          title={`Grimório · ${campaign.name}`}
-          subtitle="Leitura em livro de 2 páginas, anotações com caneta e ficha lateral."
-          icon={<BookOpen className="h-4 w-4" />}
-        >
-          <LoreJournalBook
-            sessions={sessions}
-            events={events}
-            npcs={npcs}
-            factions={factions}
-            locations={locations}
-            isStoryteller={isStoryteller}
-          />
         </VvdStageFrame>
       ) : null}
 

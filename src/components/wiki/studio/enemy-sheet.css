@@ -390,6 +390,27 @@
   .enemy-damage .enemy-stepper button { flex: 1; }
 }
 
+.wiki-forge .studio-segments [aria-pressed="true"],
+.wiki-forge .studio-mobile-card,
+.wiki-forge .studio-card [aria-current] {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+@media (max-width: 639px) {
+  .wiki-forge .studio-main :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, summary, button) {
+    min-height: 44px;
+  }
+  .wiki-forge .studio-footer-inner {
+    align-items: start;
+    gap: .4rem;
+  }
+  .wiki-forge .studio-mobile-card {
+    flex-shrink: 0;
+    max-width: 7rem;
+  }
+}
 .enemy-numbers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));

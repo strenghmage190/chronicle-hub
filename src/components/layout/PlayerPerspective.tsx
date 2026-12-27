@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { loadPerspective, type Section } from "@/lib/firebase/playerPerspective";
 import { ArrowLeft, ArrowRight, ChevronDown, Eye, RefreshCw, Users } from "lucide-react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { Modal } from "@/components/ui/Modal";
-import { getFirebaseApp, getFirebaseAuth } from "@/lib/firebase/config";
 import { TurnSeal } from "@/components/live/TurnSeal";
 
 const sections = {
@@ -19,11 +18,7 @@ const sections = {
   mapTerritories: "Territórios",
   relations: "Relações",
 };
-type ResponsePage = {
-  members: { uid: string; name: string }[];
-  rows: { id: string; title: string; body: string; audience: string[] }[];
-  cursor: string | null;
-};
+type ResponsePage = Awaited<ReturnType<typeof loadPerspective>>;
 const button = "btn-ghost-glass inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm";
 
 export default function PlayerPerspective({
@@ -31,8 +26,8 @@ export default function PlayerPerspective({
 }: {
   onClose: () => void;
 }) {
-  const { campaign, member } = useCampaign();
-  const [category, setCategory] = useState("npcs");
+  const { campaign, member, isStoryteller } = useCampaign();
+  const [category, setCategory] = useState<Section>("npcs");
   const [player, setPlayer] = useState("");
   const [focusId, setFocusId] = useState("");
   const [cursors, setCursors] = useState<string[]>([]);
@@ -49,6 +44,8 @@ export default function PlayerPerspective({
     cursors,
     refresh,
     campaign.memberIds,
+    campaign.playerCartographyMode,
+    isStoryteller,
   ]);
   const cursor = cursors.at(-1) ?? null;
   const current = result?.scope === scope ? result : undefined;
@@ -56,30 +53,17 @@ export default function PlayerPerspective({
   useEffect(() => {
     let active = true;
     setResult(undefined);
-    async function fetchPage() {
-      const app = getFirebaseApp();
-      if (!app || getFirebaseAuth()?.currentUser?.uid !== member.uid)
-        throw Error();
-      const call = httpsCallable<unknown, ResponsePage>(
-        getFunctions(app),
-        "campaignPerspective",
-      );
-      const { data } = await call({
-        campaignId: campaign.id,
-        category,
-        player,
-        cursor,
-      });
-      if (active && getFirebaseAuth()?.currentUser?.uid === member.uid)
-        setResult({ scope, page: data });
-    }
-    void fetchPage().catch(() => {
-      if (active) setResult({ scope });
-    });
+    if (!isStoryteller) return;
+    void loadPerspective(campaign.id, member.uid, category, player, cursor).then(
+      page => { if (active) setResult({ scope, page }); },
+      () => { if (active) setResult({ scope }); },
+    );
     return () => {
       active = false;
     };
-  }, [scope, campaign.id, member.uid, category, player, cursor]);
+  }, [scope, campaign.id, member.uid, category, player, cursor, isStoryteller]);
+
+  if (!isStoryteller) return null;
 
   function selectPerspective(uid: string) {
     setFocusId("");
@@ -114,7 +98,7 @@ export default function PlayerPerspective({
       emblem={<TurnSeal system={campaign.system ?? "vtm_v5"} />}
       subtitle={
         player
-          ? "Você vê apenas o que você e o jogador podem consultar."
+          ? "Prévia de trechos visíveis para você e para o jogador."
           : "Abra um registro para ver quem tem acesso ou escolha um jogador."
       }
     >
@@ -146,7 +130,7 @@ export default function PlayerPerspective({
             onChange={(e) => {
               setFocusId("");
               setCursors([]);
-              setCategory(e.target.value);
+              setCategory(e.target.value as Section);
             }}
           >
             {Object.entries(sections).map(([id, label]) => (

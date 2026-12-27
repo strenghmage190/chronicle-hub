@@ -15,6 +15,7 @@ interface SecretNotesPanelProps {
   entityType: SecretEntityType;
   entityId: string;
   entityTitle?: string;
+  onDirtyChange?: (dirty:boolean)=>void;
 }
 
 export function SecretNotesPanel(props: SecretNotesPanelProps) {
@@ -34,6 +35,7 @@ function ScopedNotes({
   entityType,
   entityId,
   entityTitle,
+  onDirtyChange,
   uid,
 }: SecretNotesPanelProps & { uid: string }) {
   const { pushToast } = useToast();
@@ -65,6 +67,11 @@ function ScopedNotes({
   );
   useSyncExternalStore(queue.subscribe, queue.getVersion, queue.getVersion);
   const pending = queue.getPatch().content;
+  const dirty = manual !== undefined || pending !== undefined;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
   useEffect(() => {
     setLoading(true);
     setError("");
@@ -109,7 +116,7 @@ function ScopedNotes({
       content={manual ?? pending ?? saved}
       loading={loading}
       saving={queue.getState() === "saving"}
-      isDirty={manual !== undefined || pending !== undefined}
+      isDirty={dirty}
       onChange={(content) => {
         if (!automatic) {
           setManual(content);

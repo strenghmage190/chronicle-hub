@@ -1,5 +1,6 @@
 import { createContext, useEffect, useMemo, useState } from "react";
-import { createFaction, createLocation, createNpc, subscribeCampaignFactions, subscribeCampaignLocations, subscribeCampaignNpcs, type CreateNpcInput } from "@/lib/firebase/wiki";
+import type { WikiLayout } from "@/lib/wiki/homeLayout";
+import { subscribeWikiLayout, createFaction, createLocation, createNpc, subscribeCampaignFactions, subscribeCampaignLocations, subscribeCampaignNpcs, type CreateNpcInput } from "@/lib/firebase/wiki";
 import { subscribeMapPins, subscribeMapZones } from "@/lib/firebase/map";
 import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";
@@ -25,15 +26,18 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   const [status, setStatus] = useState<Record<Kind, "loading" | "ready" | "error">>({
     npc: "loading", location: "loading", faction: "loading",
   });
-  const [npcs, setNpcs] = useState<NpcComposite[]>([]);
-  const [locations, setLocations] = useState<CampaignLocation[]>([]);
-  const [factions, setFactions] = useState<CampaignFaction[]>([]);
+  const [layout, setLayout] = useState<WikiLayout | null>(null);
+  const [allNpcs, setNpcs] = useState<NpcComposite[]>([]);
+  const [allLocations, setLocations] = useState<CampaignLocation[]>([]);
+  const [allFactions, setFactions] = useState<CampaignFaction[]>([]);
   const [pins, setPins] = useState<CampaignMapPin[]>([]);
   const [zones, setZones] = useState<CampaignMapZone[]>([]);
   const [trees, setTrees] = useState<FamilyTreeRecord[]>([]);
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
   const [docs, setDocs] = useState<DiscoveredDocument[]>([]);
   const [referencesActive, setReferencesActive] = useState(false);
+  const [countReferencesActive, setCountReferencesActive] = useState(false);
+  const sourcesActive = referencesActive || (gm && countReferencesActive);
   const [eventLimit, setEventLimit] = useState(40);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   useEffect(() => {
@@ -51,6 +55,7 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
       });
     }
     const stops = [
+      subscribeWikiLayout(campaign, uid, gm, setLayout, () => setLayout(null)),
       watch("npc", subscribeCampaignNpcs, rows => setNpcs(gm ? rows : rows.filter(n => n.visibilityState !== "hidden")
         .map(n => n.visibilityState === "partial" ? { ...n, details: null } : n))),
       watch("location", subscribeCampaignLocations, setLocations),
@@ -59,32 +64,44 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
     return () => stops.forEach(stop => stop());
   }, [campaign, gm, uid, onError]);
 
-  // The index uses only the three entity lists. Links belong to the selected article.
+  // Only the article and tools need maps and family trees. Cards count textual sources.
   useEffect(() => {
     if (!uid || !referencesActive) return;
     const stops = [
       subscribeMapPins(campaign, gm, setPins, onError), subscribeMapZones(campaign, gm, setZones, onError),
       subscribeFamilyTrees(campaign, gm, uid, setTrees, onError),
-      subscribeCampaignSessions(campaign, gm, setSessions, onError),
-      subscribeCampaignDocuments(campaign, gm, uid, setDocs, onError),
     ];
     return () => stops.forEach(stop => stop());
   }, [campaign, gm, uid, onError, referencesActive]);
   useEffect(() => {
-    if (uid && referencesActive) return subscribeTimelineEvents(campaign, gm, setEvents, onError, eventLimit);
-  }, [campaign, gm, uid, onError, eventLimit, referencesActive]);
+    if (!uid || !sourcesActive) return;
+    const stops = [
+      subscribeCampaignSessions(campaign, gm, setSessions, onError),
+      subscribeCampaignDocuments(campaign, gm, uid, setDocs, onError),
+    ];
+    return () => stops.forEach(stop => stop());
+  }, [campaign, gm, uid, onError, sourcesActive]);
+  useEffect(() => {
+    if (uid && sourcesActive) return subscribeTimelineEvents(campaign, gm, setEvents, onError, eventLimit);
+  }, [campaign, gm, uid, onError, eventLimit, sourcesActive]);
+  const npcs=useMemo(()=>allNpcs.filter(n=>!n.archived),[allNpcs]);
+  const locations=useMemo(()=>allLocations.filter(n=>!n.archived),[allLocations]);
+  const factions=useMemo(()=>allFactions.filter(n=>!n.archived),[allFactions]);
+  const archived=useMemo(()=>({
+    npc:allNpcs.filter(n=>n.archived).map(n=>({...n.details,...n})),
+    location:allLocations.filter(n=>n.archived),
+    faction:allFactions.filter(n=>n.archived)
+  }),[allNpcs,allLocations,allFactions]);
   const targets = useMemo(() => buildCampaignMentionTargets(campaign, npcs, factions, locations), [campaign, npcs, factions, locations]);
   const articles = useMemo(() => ({ npc: npcs.map(n => ({ ...n.details, ...n })), location: locations, faction: factions }), [npcs, locations, factions]);
-  return { status, setReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
+  return { layout, archived, status, setReferencesActive, setCountReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
 }
 
 export const WorldContext = createContext<ReturnType<typeof useWorldData> | null>(null);
-export type WorldData = Omit<ReturnType<typeof useWorldData>, "status" | "setReferencesActive" | "moreEvents" | "loadMoreEvents">;
+export type WorldData = Omit<ReturnType<typeof useWorldData>, "layout" | "status" | "setReferencesActive" | "setCountReferencesActive" | "moreEvents" | "loadMoreEvents">;
 
-export function backlinks(world: WorldData, campaign: string, kind: Kind, id: string) {
-  const base = `/c/${campaign}`;
-  const result = [];
-  const sources = [
+export function referenceSources(world: WorldData) {
+  return [
     ...world.npcs.filter(n => n.details).map(n => ({ kind: "npc", id: n.id, label: n.name, kindLabel: "NPC",
       text: [n.details?.publicBio, n.details?.quote, n.details?.appearance, n.details?.personality, n.details?.motivations].join("\n"), route: "npcs" })),
     ...world.factions.map(f => ({ kind: "faction", id: f.id, label: f.name, kindLabel: "Facção", text: [f.motto, f.philosophy, f.territories].join("\n"), route: "factions" })),
@@ -93,6 +110,12 @@ export function backlinks(world: WorldData, campaign: string, kind: Kind, id: st
     ...world.docs.map(d => ({ kind: "document", id: d.id, label: d.title, kindLabel: "Documento", text: d.description, route: "documents" })),
     ...world.events.map(e => ({ kind: "event", id: e.id, label: e.title, kindLabel: "Evento", text: e.summary, route: "timeline" })),
   ];
+}
+
+export function backlinks(world: WorldData, campaign: string, kind: Kind, id: string) {
+  const base = `/c/${campaign}`;
+  const result = [];
+  const sources = referenceSources(world);
   for (const s of sources) {
     if (kind === s.kind && id === s.id) continue;
     const excerpt = mentionExcerpt(s.text, world.targets, {type:kind,id});

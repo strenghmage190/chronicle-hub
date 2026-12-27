@@ -216,6 +216,7 @@ const location: WorldData["locations"][number] = {
 
 function demoWorld(): WorldData {
   return {
+    archived: { npc: [], location: [], faction: [] },
     npcs: [], locations: [location], factions: [], pins: [], zones: [], trees: [], sessions: [], docs: [], events: [],
     targets: [{ id: location.id, name: location.name, type: "location", href: "/c/devkit/locations?selected=doca" }],
     articles: { npc: [], faction: [], location: [location] },
