@@ -70,7 +70,7 @@ export function meterWear(values: Values) {
   return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
 }
 
-function Meter({ id, value, max, status, change }: {
+export function Meter({ id, value, max, status, change }: {
   id: Track;
   value: number;
   max: number;
@@ -133,21 +133,7 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ edition, values, update, restore, spend, load, host, skin, value, startScene }: {
-  startScene: () => void;
-  host: HTMLElement | null;
-  skin: React.HTMLAttributes<HTMLDivElement>;
-  value: (key: string) => number;
-  spend: () => void;
-  load: { armor: number; used: number; limit: number | null };
-  edition: Edition;
-  values: Values;
-  update: (patch: Partial<Values>) => void;
-  restore: () => void;
-}) {
-  const [expanded, setExpanded] = useState<Track | null>(null);
-  const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
-  const editorId = useId();
+export function vitalRows(values: Values, edition: Edition) {
   const beta = edition === "vigilia";
   const { pvMax } = values;
   const status = computeOrdemVitalStatus({
@@ -169,6 +155,28 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
     if (!values.pd && !values.danger.mad) alerts.pd = "Sem determinação";
   }
   const vital: Track[] = values.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
+  return vital.map(id => ({
+    id, value: values[id], unit: tracks[id].unit, status: alerts[id],
+    max: id === "pv" ? pvMax : id === "san" ? values.sanMax : tracks[id].max,
+  }));
+}
+
+export function OrdemMeters({ edition, values, update, restore, spend, load, host, skin, value, startScene }: {
+  startScene: () => void;
+  host: HTMLElement | null;
+  skin: React.HTMLAttributes<HTMLDivElement>;
+  value: (key: string) => number;
+  spend: () => void;
+  load: { armor: number; used: number; limit: number | null };
+  edition: Edition;
+  values: Values;
+  update: (patch: Partial<Values>) => void;
+  restore: () => void;
+}) {
+  const [expanded, setExpanded] = useState<"load" | null>(null);
+  const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
+  const editorId = useId();
+  const beta = edition === "vigilia";
   const secondary = beta
     ? [
         { id: "level", name: "Nível", display: values.level },
@@ -179,12 +187,6 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
       ] as const;
 
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
-  function meter(id: Track) {
-    if (id === "load" && !free && !values.load) return <p>Sem espaço para carga avulsa.</p>;
-    const max = id === "load" ? values.load + free : id === "pv" ? pvMax : id === "san" ? values.sanMax : tracks[id].max;
-    return <Meter key={id} id={id} max={max}
-      value={values[id]} status={alerts[id]} change={value => update({ [id]: value })} />;
-  }
   return (
     <section className="ol-sheet om-panel" aria-label="Medidores do agente">
       <header className="om-head">
@@ -202,7 +204,8 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
         </button>
       </header>
       <NotebookStrip journal={values.journal} open={() => setDialog("notes")} />
-      <div className="om-main">{vital.map(meter)}</div>
+      <div className="om-main">{vitalRows(values, edition).map(row =>
+        <Meter key={row.id} {...row} change={value => update({ [row.id]: value })} />)}</div>
       <OrdemGuard edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} />
       <div className="om-index" data-beta={beta}>
@@ -221,7 +224,8 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
           setExpanded(null);
         }
       }}>
-        {expanded && meter(expanded)}
+        {expanded && (!free && !values.load ? <p>Sem espaço para carga avulsa.</p> :
+          <Meter id="load" value={values.load} max={values.load + free} change={load => update({ load })} />)}
       </div>
       <div className="or-foot">
         <button className="or-open" aria-haspopup="dialog" onClick={() => setDialog("rest")}>

@@ -305,7 +305,7 @@ export function OrdemLab() {
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>
       <div hidden={view !== "shield"}>
-        <OrdemShield edition={edition} stats={values} tape={<Cassette />} />
+        <OrdemShield edition={edition} stats={values} host={host} skin={skin} updateSample={updateSample} value={skills.value} armor={load.armor} tape={<Cassette />} />
       </div>
       <div className="ol-desk" hidden={view === "shield"} data-page={assembled ? page : undefined}>
         {assembled && <div role="group" className="op-nav" aria-label="Seções da ficha">

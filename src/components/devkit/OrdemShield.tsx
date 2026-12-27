@@ -5,10 +5,10 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { ORDEM_MEMBRANE_RULES as stages } from "@/lib/systems/ordemRules";
 import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
-import { Portrait } from "./OrdemCredential";
+import { FieldTeam, fieldSamples } from "./OrdemFieldTeam";
 import type { Edition } from "./ordemIdentity";
 import type { sampleMeters } from "./OrdemMeters";
-import { pdMax, peMax } from "./ordemRest";
+import { danger, defenses } from "./ordemGuard";
 import { ShieldSeal, type SealName } from "./OrdemShieldSeal";
 import { changePressure, initialPressure, type Pressure } from "./ordemShield";
 import "./ordem-shield.css";
@@ -71,26 +71,20 @@ function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Parti
   </section>;
 }
 
-function squad(stats: ReturnType<typeof sampleMeters>, beta: boolean) {
-  return [
-    { name: stats.identity.name, role: stats.identity.role || stats.identity.trail, hp: stats.pv, max: stats.pvMax,
-      mind: stats.determination ? stats.pd : stats.san, total: stats.determination ? pdMax : stats.sanMax, pe: stats.pe },
-    { name: "Rui Alves", role: beta ? "Executor" : "Guerreiro", hp: 8, max: 30, mind: 14, total: 20, pe: 6 },
-    { name: "Lia Costa", role: beta ? "Vigilante" : "Graduado", hp: 19, max: 22, mind: 5, total: 20, pe: 13 },
-  ];
-}
-
-function scene(critical: boolean) {
-  return { pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
+function scene(critical: boolean, edition: Edition) {
+  return { team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
     tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, prompt: 0 };
 }
 
-export function OrdemShield({ edition, stats, tape }: {
+export function OrdemShield({ edition, stats, tape, host, skin, updateSample, value, armor }: {
+  host: HTMLElement | null; skin: React.HTMLAttributes<HTMLDivElement>;
+  updateSample: (patch: Partial<ReturnType<typeof sampleMeters>>) => void;
+  value: (key: string) => number; armor: number;
   edition: Edition; stats: ReturnType<typeof sampleMeters>; tape: ReactNode;
 }) {
   const stress = useStress();
   const critical = stress === "Alerta Crítico";
-  const [scenes, setScenes] = useState(() => ({ arquivo: scene(critical), vigilia: scene(critical), legado: scene(critical) }));
+  const [scenes, setScenes] = useState(() => ({ arquivo: scene(critical, "arquivo"), vigilia: scene(critical, "vigilia"), legado: scene(critical, "legado") }));
   const active = scenes[edition];
   const { pressure, mode, tool, turn, prompt } = active;
   function update(patch: Partial<typeof active>) {
@@ -99,7 +93,15 @@ export function OrdemShield({ edition, stats, tape }: {
   const beta = edition === "vigilia";
   const empty = stress === "Vazio";
   const [mission, photo, headline, note] = missions[edition];
-  const agents = empty ? [] : squad(stats, beta);
+  const agents = empty ? [] : [stats, ...active.team];
+  const vulnerable = stats.effects.some(effect => effect.name === "Vulnerável");
+  const guard = beta ? armor : defenses(edition, value, stats.protection - (vulnerable ? 2 : 0)).defense;
+  function adjust(index: number, patch: Partial<typeof stats>) {
+    if (!index) return updateSample(patch);
+    update({ team: active.team.map((agent, i) => i !== index - 1 ? agent : {
+      ...agent, ...patch, danger: beta ? agent.danger : danger(agent, patch),
+    }) });
+  }
   const level = pressure.membrane;
   const prompts = [note, "O relógio voltou a marcar 03h17.", "Há uma sombra a mais na fotografia."];
   return <fieldset disabled={stress === "Desabilitado"} className="osh" aria-label="Escudo do Mestre"
@@ -118,21 +120,8 @@ export function OrdemShield({ edition, stats, tape }: {
       </header>
       <PressureBar pressure={pressure} set={patch => update({ pressure: changePressure(pressure, patch) })}/>
       <div className="osh-columns">
-        <section className="ol-sheet osh-team">
-          <div className="osh-line">Equipe em campo <b>{agents.length}</b></div>
-          {empty && <p>Sem agentes em campo.</p>}
-          {agents.map((agent, i) => <article key={i}>
-            <div className="osh-name">{i === 0 ? <Portrait photo={stats.identity.photo}/> :
-              <ShieldSeal name={i === 1 ? "combate" : "credencial"}/>}
-              <div><b>{agent.name}</b><small>{agent.role}</small></div>
-            </div>
-            {([["PV", agent.hp, agent.max], [stats.determination ? "PD" : "SAN", agent.mind, agent.total],
-              ...(stats.determination ? [] : [["PE", agent.pe, peMax]])] as [string,number,number][]).map(([key, n, max]) =>
-              <div key={key} className="osh-gauge" data-vital={key}>
-                {key}<i><em style={{ width: n / max * 100 + "%" }} /></i><b>{n}/{max}</b>
-              </div>)}
-          </article>)}
-        </section>
+        <FieldTeam key={edition} edition={edition} agents={agents} guard={guard} adjust={adjust}
+          host={host} skin={skin} stage={level} />
         <section className="ol-sheet osh-board" data-mode={mode}>
           <div className="osh-line">{mode === "pista" ? "Pistas" : mode === "combate" ? "Iniciativa" : "Notas do Mestre"}
             <b>{mode === "combate" ? "Rodada " + (1 + Math.floor(turn / (agents.length || 1))) : "03h17"}</b>
@@ -142,7 +131,7 @@ export function OrdemShield({ edition, stats, tape }: {
             onChange={e => update({ notes: e.target.value })}/> : empty ? <p>{mode === "pista" ? "Nenhuma pista nesta cena." : "Sem participantes."}</p> :
             mode === "combate" ? agents.map((agent, i) => <div className="osh-actor" key={i} aria-current={turn % agents.length === i}>
                 {turn % agents.length === i ? <ShieldSeal name="combate"/> : <span>{i + 1}</span>}
-                {agent.name}<b>{agent.hp} PV</b>
+                {agent.identity.name}<b>{agent.pv} PV</b>
               </div>) : <div className="osh-evidence">
               <figure><div/><figcaption>{photo}<small>01 · Revelada</small></figcaption></figure>
               <article><small>Arquivo · 02</small><b>{headline}</b><i/><strong>Oculta</strong></article>
@@ -157,7 +146,7 @@ export function OrdemShield({ edition, stats, tape }: {
           <Selector labels={tools} current={tool} choose={tool => update({ tool })} title="Ferramentas do Mestre"/>
           {tool === "rolagem" && (empty ? <p>Nenhuma rolagem.</p> : <>
             <div className="osh-line">Último teste</div>
-            <div className="osh-name"><ShieldSeal name="rolagem"/><div><b>{agents[0].name}</b>
+            <div className="osh-name"><ShieldSeal name="rolagem"/><div><b>{agents[0].identity.name}</b>
               <small>{beta ? "Inspecionar · DT 7" : "Investigação · DT 20"}</small></div></div>
             <div className="osh-result">{beta ? "6 + 5 = 11" : "17 + 10 = 27"} <strong>Sucesso</strong></div>
             <p>Rui · {beta ? "Vigor" : "Fortitude"} <b>14</b></p><p>Lia · {beta ? "Bruxaria" : "Ocultismo"} <b>12</b></p>

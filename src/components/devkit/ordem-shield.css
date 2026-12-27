@@ -30,7 +30,7 @@
 .osh button:enabled:hover { background-color: color-mix(in srgb,var(--stamp) 13%,transparent); }
 .osh button:disabled { opacity: .5; cursor: default; }
 .osh button:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
-.osh .osh-seal { width: 35px; height: 35px; flex: none; color: var(--stamp); }
+:is(.osh,.osh-mini) .osh-seal { width: 35px; height: 35px; flex: none; color: var(--stamp); }
 .osh-seal :is(.osh-round,.osh-triangle,.osh-pentagon) { display: none; }
 [data-edition-study="vigilia"] .osh-triangle,
 [data-edition-study="legado"] .osh-pentagon,
@@ -122,8 +122,7 @@
 .osh-columns { display: grid; grid-template-columns: 22% minmax(0,1fr) 28%; gap: 12px; }
 .osh-line { justify-content: space-between; border-bottom: 1px solid; padding-bottom: 8px; }
 .osh-line b { color: var(--stamp); }
-.osh-team article { padding: 13px 0; }
-.osh-team article + article, .osh-tools p { border-top: 1px dashed var(--line); }
+.osh-file + .osh-file, .osh-tools p { border-top: 1px dashed var(--line); }
 .osh-name { margin-bottom: 9px; font: 700 16px/1.25 var(--heading); }
 .osh-name .oi-photo { width: 34px; }
 .osh-gauge {
@@ -251,4 +250,32 @@
   .osh-evidence figure div { aspect-ratio: 2; }
   .osh-tools .osh-tabs { display: grid; grid-template-columns: 1fr 1fr; }
   .osh-tabs button { overflow-wrap: normal; }
+}
+
+.osh .osh-file {
+  display: block;
+  width: 100%;
+  padding: 9px 0;
+  text-align: left;
+}
+.osh-file .osh-name { margin-bottom: 5px; gap: 6px; font-size: 15px; }
+.osh-file .osh-name small { font: 500 11px/1.4 var(--font-inter),sans-serif; }
+.osh-file small span { white-space: nowrap; }
+.osh-file .osh-name > svg { margin-left: auto; flex: none; color: var(--stamp); }
+.osh-file .osh-gauge { line-height: 1.4; }
+.osh-flag { display: block; margin-top: 4px; font: 700 12px/1.35 var(--label); color: var(--stamp); }
+.osh-mini .rpg-modal-head { align-items: center; gap: 12px; padding: 14px; }
+.ordem-lab .osh-mini .rpg-modal-head h2 { font-size: clamp(21px,4vw,27px); margin-bottom: 3px; }
+.osh-mini .rpg-modal-head p { color: var(--ink); }
+.osh-mini .chronicle-scroll { padding: 0 16px 6px; }
+.osh-stats, .osh-nav, .osh-nav button { display: flex; align-items: center; gap: 6px; }
+.osh-stats, .osh-nav { justify-content: space-between; font: 700 14px var(--label); }
+.osh-stats { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.osh-stats b { margin-left: auto; }
+.osh-nav { border-top: 1px dashed var(--line); margin-top: 6px; }
+.osh-nav button { min-height: 44px; cursor: pointer; color: var(--stamp); }
+.osh-mini .om-panel { margin: 0; padding: 0; }
+@container (min-width: 340px) {
+  .osh-mini .om-panel .om-main .om-meter { grid-template-columns: 134px 1fr; gap: 10px; }
+  .osh-mini .om-main .om-value { width: 100%; }
 }
