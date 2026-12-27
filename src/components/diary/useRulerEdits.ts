@@ -33,6 +33,29 @@ export function useRulerEdits(campaignId: string, calendar: WorldCalendarConfig)
     }
   }
 
+  function moveDate(event: TimelineEvent, next: ReturnType<typeof dateFromDay>) {
+    const date = eventDate(calendar, event);
+    if (!date) return Promise.reject(new Error("Data inválida"));
+    return save({
+      id: event.id,
+      before: {
+        calendarYear: date.year,
+        calendarMonth: date.monthIndex,
+        calendarDay: date.day,
+        inGameDate: event.inGameDate,
+      },
+      after: {
+        calendarYear: next.year,
+        calendarMonth: next.monthIndex,
+        calendarDay: next.day,
+        inGameDate:
+          event.inGameDate === formatWorldDate(calendar, date)
+            ? formatWorldDate(calendar, next).slice(0, 120)
+            : event.inGameDate,
+      },
+    });
+  }
+
   function start(
     e: PointerEvent<HTMLButtonElement>,
     event: TimelineEvent,
@@ -81,22 +104,8 @@ export function useRulerEdits(campaignId: string, calendar: WorldCalendarConfig)
         before = { durationDays: duration };
         after = { durationDays: target - from };
       } else if (date) {
-        const next = dateFromDay(calendar, target);
-        before = {
-          calendarYear: date.year,
-          calendarMonth: date.monthIndex,
-          calendarDay: date.day,
-          inGameDate: event.inGameDate,
-        };
-        after = {
-          calendarYear: next.year,
-          calendarMonth: next.monthIndex,
-          calendarDay: next.day,
-          inGameDate:
-            event.inGameDate === formatWorldDate(calendar, date)
-              ? formatWorldDate(calendar, next)
-              : event.inGameDate,
-        };
+        void moveDate(event, dateFromDay(calendar, target)).catch(() => {});
+        return;
       } else {
         before = { orderIndex: from, endOrderIndex: event.endOrderIndex ?? null };
         after = {
@@ -112,6 +121,7 @@ export function useRulerEdits(campaignId: string, calendar: WorldCalendarConfig)
   }
 
   return {
+    moveDate,
     busy,
     error,
     start,

@@ -408,3 +408,27 @@ export function packTimelineTracks<T extends HorizontalTimelineInput>(
     maxIndex,
   };
 }
+
+// Only the latest start before this month and a start inside it can extend the covered days.
+export function occurrenceDays(calendar: WorldCalendarConfig, item: Pick<TimelineEvent,
+  "calendarYear" | "calendarMonth" | "calendarDay" | "repeat" | "durationDays">, year: number, monthIndex: number) {
+  const date = eventDate(calendar, item);
+  if (!date) return [];
+  const first = getAbsoluteDay(calendar, { year, monthIndex, day: 1 });
+  const length = monthLength(calendar, year, monthIndex);
+  const count = calendar.months.length;
+  const origin = date.year * count + date.monthIndex;
+  const current = year * count + monthIndex;
+  if (current < origin) return [];
+  const step = item.repeat === "yearly" ? count : item.repeat === "monthly" ? 1 : 0;
+  const last = step ? origin + Math.floor((current - origin) / step) * step : origin;
+  const days = new Set<number>();
+  for (const index of step && last > origin ? [last - step, last] : [last]) {
+    const y = Math.floor(index / count);
+    const m = index - y * count;
+    const start = getAbsoluteDay(calendar, {year:y, monthIndex:m, day:date.day}) - first + 1;
+    const end = Math.min(length, start + (item.durationDays ?? 0));
+    for (let i = Math.max(1,start); i <= end; i++) days.add(i);
+  }
+  return [...days];
+}

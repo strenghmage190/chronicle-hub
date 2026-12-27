@@ -1,8 +1,8 @@
 import {
-  addDoc,
+  writeBatch, getDocs, type DocumentReference,
   arrayUnion,
   collection,
-  deleteDoc,
+
   doc,
   onSnapshot,
   limit,
@@ -14,7 +14,7 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
-import type { TimelineEvent, TimelineEventType } from "@/lib/v5/types";
+import type { CampaignMember, TimelineEvent, TimelineEventType } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
 
@@ -36,6 +36,7 @@ function sanitizeOptionalInt(value: number | null | undefined, min: number, max:
 export async function createTimelineEvent(
   campaignId: string,
   input: {
+    repeat?: TimelineEvent["repeat"];
     tags?: string;
     bannerId?: string;
     durationDays?: number;
@@ -68,7 +69,9 @@ export async function createTimelineEvent(
   const cleanCalMonth = sanitizeOptionalInt(input.calendarMonth, 0, 50);
   const cleanCalDay = sanitizeOptionalInt(input.calendarDay, 1, 100);
 
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "timelineEvents"), {
+  const ref = doc(collection(db, "campaigns", campaignId, "timelineEvents"));
+  const batch = writeBatch(db);
+  batch.set(ref, {
     campaignId,
     ...eventExtras(input),
     ...(input.evidenceObject && {evidenceObject:input.evidenceObject.trim().slice(0,160)}),
@@ -91,6 +94,8 @@ export async function createTimelineEvent(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+  recordChange(batch, campaignId, ref.id, "Criação", input.title);
+  await batch.commit();
   return ref.id;
 }
 
@@ -100,6 +105,7 @@ export async function updateTimelineEvent(
   patch: Partial<
     Pick<
       TimelineEvent,
+      | "repeat"
       | "tags"
       | "bannerId"
       | "durationDays"
@@ -162,11 +168,14 @@ export async function updateTimelineEvent(
   if (patch.linkedFactionIds !== undefined) sanitized.linkedFactionIds = patch.linkedFactionIds.slice(0, 30);
   if (patch.isVisible !== undefined) sanitized.isVisible = patch.isVisible;
 
-  await updateDoc(doc(db, "campaigns", campaignId, "timelineEvents", eventId), {
+  const batch = writeBatch(db);
+  batch.update(doc(db, "campaigns", campaignId, "timelineEvents", eventId), {
     ...sanitized,
     ...eventExtras(patch),
     updatedAt: serverTimestamp(),
   });
+  recordChange(batch, campaignId, eventId, patch.isVisible == null || patch.title != null ? "Edição" : patch.isVisible ? "Revelado" : "Ocultado", patch.title);
+  await batch.commit();
 }
 
 export async function deleteTimelineEvent(
@@ -174,7 +183,10 @@ export async function deleteTimelineEvent(
   eventId: string
 ): Promise<void> {
   const db = requireFirebaseDb();
-  await deleteDoc(doc(db, "campaigns", campaignId, "timelineEvents", eventId));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "campaigns", campaignId, "timelineEvents", eventId));
+  recordChange(batch, campaignId, eventId, "Exclusão");
+  await batch.commit();
 }
 
 export function subscribeTimelineEvents(
@@ -217,16 +229,17 @@ export function subscribeTimelineEvents(
 
 function eventExtras(input: Partial<TimelineEvent>) {
   return {
+    ...(input.repeat !== undefined && { repeat: input.repeat }),
     ...(input.tags !== undefined && { tags: input.tags.trim().slice(0, 300) }),
     ...(input.bannerId !== undefined && { bannerId: input.bannerId.slice(0, 40) }),
     ...(input.durationDays !== undefined && { durationDays: sanitizeOptionalInt(input.durationDays, 0, 100000) ?? 0 }),
   };
 }
 
-export async function commentOnEvent(campaignId: string, eventId: string, message: string) {
+export async function commentOnEvent(campaignId: string, eventId: string, message: string, member: Pick<CampaignMember,"uid"|"displayName">, reply: number | null = null) {
   if (!message.trim()) return;
   await updateDoc(doc(requireFirebaseDb(), "campaigns", campaignId, "timelineEvents", eventId), {
-    comments: arrayUnion(message.trim().slice(0, 1000)),
+    comments: arrayUnion({ uid:member.uid, author:member.displayName, time:Date.now(), text:message.trim().slice(0,1000), reply }),
     updatedAt: serverTimestamp(),
   });
 }
@@ -246,5 +259,19 @@ export async function applyRulerChange(campaignId: string, eventId: string, expe
       throw new Error("Marco alterado por outra pessoa.");
     }
     tx.update(ref, { ...next, updatedAt: serverTimestamp() });
+    recordChange(tx, campaignId, eventId, next.title != null ? "Edição rápida" : next.durationDays != null ? "Duração" : next.calendarDay != null ? "Data" : "Ordem", next.title ?? snapshot.get("title"), expected, next);
   });
+}
+
+function recordChange(tx: { set(ref: DocumentReference, data: Record<string, unknown>): unknown }, campaignId:string, eventId:string, action:string, title = "", before: RulerPatch = {}, after: RulerPatch = {}) {
+  const ref = doc(collection(requireFirebaseDb(), "campaigns", campaignId, "timelineHistory"));
+  tx.set(ref, {eventId, action, title:title.slice(0,160), before, after, time:serverTimestamp()});
+}
+
+export async function readTimelineHistory(campaignId: string) {
+  const history = collection(requireFirebaseDb(), "campaigns", campaignId, "timelineHistory");
+  const snap = await getDocs(query(history, orderBy("time","desc"), limit(50)));
+  return snap.docs.map(row => ({id: row.id, ...row.data()} as {
+    id:string; eventId:string; action:string; title:string; time:{toDate:()=>Date}; before:RulerPatch; after:RulerPatch;
+  }));
 }

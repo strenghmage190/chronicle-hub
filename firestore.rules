@@ -1310,9 +1310,10 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay', 'tags', 'comments', 'durationDays', 'bannerId'])) &&
+      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay', 'tags', 'comments', 'durationDays', 'bannerId', 'repeat'])) &&
         isValidString(data.get('tags', ''), 0, 300) &&
         isValidString(data.get('bannerId', ''), 0, 40) &&
+        data.get('repeat', 'none') in ['none', 'monthly', 'yearly'] &&
         isValidIntRange(data.get('durationDays', 0), 0, 100000) &&
         data.get('comments', []) is list && data.get('comments', []).size() <= 100 &&
         (!('evidenceObject' in data) || isValidString(data.evidenceObject,0,160)) &&
@@ -3012,15 +3013,33 @@ service cloud.firestore {
       }
 
       // 16. Unified Campaign Timeline Events
+      match /timelineHistory/{changeId} {
+        allow read: if isStoryteller(campaignId);
+        allow create: if isStoryteller(campaignId) && canWriteCampaign() &&
+          request.resource.data.keys().hasOnly(['eventId','action','title','before','after','time']) &&
+          request.resource.data.time == request.time &&
+          isValidString(request.resource.data.eventId, 1, 128) &&
+          isValidString(request.resource.data.title, 0, 160) &&
+          isValidString(request.resource.data.action, 1, 32) &&
+          request.resource.data.before is map && request.resource.data.after is map;
+      }
+
       match /timelineEvents/{eventId} {
         function appendComment() {
           let previous = resource.data.get('comments', []);
           let next = request.resource.data.comments;
-          return resource.data.isVisible == true && isCampaignMember(campaignId) &&
+          let note = next[previous.size()];
+          return (isStoryteller(campaignId) || (resource.data.isVisible == true && isCampaignMember(campaignId))) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments', 'updatedAt']) &&
             request.resource.data.updatedAt == request.time && next is list &&
             next.size() == previous.size() + 1 && next.size() <= 100 &&
-            next == previous.concat([next[previous.size()]]) && isValidString(next[previous.size()], 1, 1000);
+            next == previous.concat([note]) && note is map &&
+            note.keys().hasOnly(['uid','author','time','text','reply']) &&
+            note.uid == request.auth.uid &&
+            note.author == get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.displayName &&
+            note.time is int && note.time >= request.time.toMillis() - 300000 && note.time <= request.time.toMillis() + 300000 &&
+            (note.reply == null || isValidIntRange(note.reply, 0, previous.size() - 1)) &&
+            isValidString(note.text, 1, 1000);
         }
         allow update: if canWriteCampaign() && appendComment();
 
@@ -3028,10 +3047,12 @@ service cloud.firestore {
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
         allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          request.resource.data.get('comments', []) == [] &&
           isValidTimelineEvent(request.resource.data, campaignId));
 
         allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          request.resource.data.get('comments', []) == resource.data.get('comments', []) &&
           isValidTimelineEvent(request.resource.data, campaignId));
 
         allow delete: if canWriteCampaign() && (isStoryteller(campaignId));

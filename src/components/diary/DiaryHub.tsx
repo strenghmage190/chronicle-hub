@@ -231,6 +231,7 @@ function DiaryWorkspace({
   const [eventInGameDate, setEventInGameDate] = useState("");
   const [eventTags, setEventTags] = useState("");
   const [bannerId, setBannerId] = useState("");
+  const [repeat,setRepeat] = useState<NonNullable<TimelineEvent["repeat"]>>("none");
   const [durationDays, setDurationDays] = useState(0);
   const [eventTitle, setEventTitle] = useState("");
   const [eventType, setEventType] = useState<TimelineEventType>("milestone");
@@ -492,6 +493,7 @@ function DiaryWorkspace({
     setEventOrderIndex(placement?.start ?? Math.min(100000, nextOrder));
     setEventTags("");
     setBannerId("");
+    setRepeat("none");
     setDurationDays(placement?.durationDays ?? 0);
     setEventInGameDate(prefillDate?.label ?? "");
     setEventTitle(placement?.comment ? "Comentário" : "");
@@ -548,6 +550,7 @@ function DiaryWorkspace({
     setEventTitle(ev.title);
     setEventTags(ev.tags ?? "");
     setBannerId(ev.bannerId ?? "");
+    setRepeat(ev.repeat ?? "none");
     setDurationDays(ev.durationDays ?? 0);
     setEventType(ev.eventType);
     setEventSummary(ev.summary);
@@ -573,13 +576,17 @@ function DiaryWorkspace({
       const parsedYear = eventCalYear.trim() ? Number(eventCalYear) : null;
       const parsedMonth = eventCalMonth.trim() ? Number(eventCalMonth) : null;
       const parsedDay = eventCalDay.trim() ? Number(eventCalDay) : null;
+      if (repeat !== "none" && (parsedYear == null || parsedMonth == null || parsedDay == null)) {
+        pushToast({title:"Informe a data inicial para repetir o evento.",variant:"error"});
+        return;
+      }
       if (parsedYear != null && parsedMonth != null && parsedDay != null &&
           (!worldCalendar.months[parsedMonth] || parsedDay > monthLength(worldCalendar, parsedYear, parsedMonth))) {
         pushToast({ title: "Confira o dia e o mês do calendário.", variant: "error" });
         return;
       }
       const payload = {
-        tags: eventTags, bannerId, durationDays,
+        tags: eventTags, bannerId, durationDays, repeat,
         era: eventEra,
         orderIndex: eventOrderIndex,
         endOrderIndex: parsedEnd !== null && Number.isFinite(parsedEnd) ? Math.max(eventOrderIndex, parsedEnd) : null,
@@ -793,6 +800,7 @@ function DiaryWorkspace({
             calendar={worldCalendar} onCloseConfig={() => setCalendarSettings(false)} />}
           <div className="chrono-view" hidden={chronologyView !== "horizontal"}>
             <HorizontalTimelineCanvas
+              member={member}
               campaignId={campaign.id}
               sessions={sessions}
               events={events}
@@ -1718,6 +1726,14 @@ function DiaryWorkspace({
               <label className="block text-xs">Duração no calendário em dias adicionais
                 <input type="number" min={0} max={100000} className="input-dark mt-1 w-full"
                   value={durationDays} onChange={e => setDurationDays(Number(e.target.value))} />
+              </label>
+              <label className="block text-xs">Repetir no calendário
+                <select className="input-dark mt-1 min-h-11 w-full" value={repeat} onChange={e=>setRepeat(e.target.value as typeof repeat)}>
+                  <option value="none">Não repetir</option>
+                  <option value="monthly">Todo mês</option>
+                  <option value="yearly">Todo ano · festividade</option>
+                </select>
+                {repeat !== "none" && <span>Em meses mais curtos, a ocorrência cai no último dia. Editar altera a série inteira.</span>}
               </label>
               <ImageUpload
                 label="Arte de capa do marco"

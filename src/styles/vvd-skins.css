@@ -1999,6 +1999,67 @@
   min-width: 0;
 }
 
+.chrono-comment {
+  border-inline-start: 2px solid var(--vvd-accent);
+  padding-inline-start: .75rem;
+  color: var(--text-secondary);
+}
+
+.chrono-comment p { margin-top: .3rem; color: var(--text-primary); }
+.chrono-comment blockquote { background: var(--vvd-accent-soft); padding: .4rem; }
+
+.chrono-grip {
+  min-width: 44px;
+  min-height: 44px;
+  cursor: grab;
+  touch-action: none;
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+}
+
+.chrono-grip[aria-pressed="true"], .vvd-timeline-dock button[aria-pressed="true"],
+.chrono-move, .chrono-calendar [data-drop] {
+  background: var(--vvd-accent-soft);
+  color: var(--text-primary);
+  border-radius: var(--vvd-radius-sm);
+}
+.chrono-calendar [data-drop] { outline: 2px solid var(--vvd-accent); }
+.chrono-move { padding-inline: .65rem; font-size: .8125rem; }
+.chrono-drawer .chrono-options summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 48px;
+  padding-inline: .75rem;
+}
+.chrono-options summary::-webkit-details-marker { display: none; }
+.chrono-options summary::after {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  flex-shrink: 0;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+.chrono-options details[open] > summary {
+  background: var(--vvd-accent-soft);
+  border-radius: var(--vvd-radius-sm);
+  margin-bottom: .6rem;
+}
+.chrono-options details[open] > summary::after { transform: rotate(135deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .vvd-timeline-detail, .chrono-options details[open] > :not(summary) {
+    animation: chrono-open 140ms ease-out;
+  }
+  [data-fx="off"] :is(.vvd-timeline-detail, .chrono-options details[open] > :not(summary)) { animation: none; }
+}
+@container (max-width: 699px) {
+  .vvd-timeline-dock { position: static; }
+  .vvd-timeline-detail { max-height: 56dvh; }
+}
+
 .chrono-options {
   font-size: 0.8125rem;
   color: var(--text-primary);

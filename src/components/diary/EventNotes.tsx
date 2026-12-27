@@ -1,22 +1,27 @@
 import { useState } from "react";
 import { commentOnEvent } from "@/lib/firebase/timeline";
-import type { TimelineEvent } from "@/lib/v5/types";
+import type { CampaignMember, TimelineEvent } from "@/lib/v5/types";
 
 export function EventNotes({
   event,
   campaignId,
+  member,
   editable,
   onEdit,
 }: {
   event: TimelineEvent;
   campaignId: string;
+  member: CampaignMember;
   editable: boolean;
   onEdit: (title: string, summary: string) => Promise<void>;
 }) {
   const [mode, setMode] = useState<"comment" | "edit" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const comments = Array.isArray(event.comments) ? event.comments.filter((c) => typeof c === "string") : [];
+  const [reply, setReply] = useState<number | null>(null);
+  const comments = Array.isArray(event.comments) ? event.comments : [];
+  const body = (entry: (typeof comments)[number]) =>
+    typeof entry === "string" ? entry : String(entry?.text ?? "");
   return (
     <div className="space-y-2 text-xs">
       {event.tags && (
@@ -32,10 +37,37 @@ export function EventNotes({
             ))}
         </p>
       )}
-      {comments.map((text, i) => (
-        <p key={i} className="whitespace-pre-wrap border-l-2 border-[var(--vvd-accent)] pl-2">
-          {text}
-        </p>
+      {event.repeat && event.repeat !== "none" && (
+        <p>Repete {event.repeat === "monthly" ? "todo mês" : "todo ano"} · editar altera a série inteira.</p>
+      )}
+      {comments.map((entry, i) => (
+        <div key={i} className="chrono-comment">
+          {entry && typeof entry === "object" && (
+            <>
+              <strong>{String(entry.author ?? "")}</strong> ·{" "}
+              {new Date(Number(entry.time)).toLocaleString("pt-BR", {
+                dateStyle: "short",
+                timeStyle: "short",
+              })}
+              {Number.isInteger(entry.reply) && entry.reply != null && entry.reply < i && (
+                <blockquote>↳ {body(comments[entry.reply]).slice(0, 90)}</blockquote>
+              )}
+            </>
+          )}
+          <p className="whitespace-pre-wrap">{body(entry)}</p>
+          {!mode && comments.length < 100 && (
+            <button
+              type="button"
+              className="min-h-11 underline"
+              onClick={() => {
+                setReply(i);
+                setMode("comment");
+              }}
+            >
+              Responder
+            </button>
+          )}
+        </div>
       ))}
       {mode ? (
         <form
@@ -50,7 +82,8 @@ export function EventNotes({
             setError(false);
             try {
               if (mode === "edit") await onEdit(title, text);
-              else await commentOnEvent(campaignId, event.id, text);
+              else await commentOnEvent(campaignId, event.id, text, member, reply);
+              setReply(null);
               setMode(null);
             } catch {
               setError(true);
@@ -69,6 +102,7 @@ export function EventNotes({
               defaultValue={event.title}
             />
           )}
+          {reply != null && <p>Respondendo a “{body(comments[reply]).slice(0, 90)}”</p>}
           <textarea
             className="input-dark w-full"
             name="text"
@@ -81,7 +115,15 @@ export function EventNotes({
           <button disabled={busy} className="btn-ghost-glass min-h-11 px-3">
             Salvar
           </button>
-          <button disabled={busy} type="button" className="min-h-11 px-3" onClick={() => setMode(null)}>
+          <button
+            disabled={busy}
+            type="button"
+            className="min-h-11 px-3"
+            onClick={() => {
+              setReply(null);
+              setMode(null);
+            }}
+          >
             Cancelar
           </button>
         </form>

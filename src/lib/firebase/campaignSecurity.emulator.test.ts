@@ -62,7 +62,7 @@ it.skipIf(!host)("aplica a cota de convites por conta nas regras do banco", asyn
 
 it.skipIf(!host)("compartilha calendário e comentários só com o público autorizado", async () => {
   const { updateCampaignSettings } = await import("./campaigns");
-  const { createTimelineEvent, applyRulerChange, commentOnEvent, updateTimelineEvent } = await import("./timeline");
+  const { createTimelineEvent, readTimelineHistory, applyRulerChange, commentOnEvent, updateTimelineEvent } = await import("./timeline");
   const { getDefaultWorldCalendar } = await import("../diary/worldCalendar");
   const gm = client("calendar-gm");
   const player = client("calendar-player");
@@ -72,23 +72,27 @@ it.skipIf(!host)("compartilha calendário e comentários só com o público auto
   await updateCampaignSettings(id, { worldCalendar });
   const event = await createTimelineEvent(id, {
     title: "Eclipse", era: "Antiga", orderIndex: 0, summary: "", inGameDate: "",
-    tags: "céu", durationDays: 3, calendarYear: 0, calendarMonth: 0, calendarDay: 1,
+    repeat:"yearly", tags: "céu", durationDays: 3, calendarYear: 0, calendarMonth: 0, calendarDay: 1,
     eventType: "lore", isVisible: false, linkedNpcIds: [], linkedFactionIds: [], linkedLocationIds: [],
   });
-  await commentOnEvent(id, event, "Oculto");
+  const author = {uid:gm.user.uid, displayName:gm.user.uid};
+  const reader = {uid:player.user.uid, displayName:player.user.uid};
+  await commentOnEvent(id, event, "Oculto", author);
   db = player.connection;
   await joinCampaignByCode(player.user, inviteCode);
   const ref = doc(db, "campaigns", id, "timelineEvents", event);
   expect((await getDocFromServer(doc(db, "campaigns", id))).get("worldCalendar.currentYear")).toBe(0);
   await expect(getDocFromServer(ref)).rejects.toMatchObject({ code: "permission-denied" });
-  await expect(commentOnEvent(id, event, "Antes")).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(commentOnEvent(id, event, "Antes", reader)).rejects.toMatchObject({ code: "permission-denied" });
   await expect(updateCampaignSettings(id, { worldCalendar: { ...worldCalendar, currentYear: 1 } })).rejects.toMatchObject({ code: "permission-denied" });
   db = gm.connection;
   await updateTimelineEvent(id, event, { isVisible: true });
   db = player.connection;
-  expect((await getDocFromServer(ref)).get("comments")).toEqual(["Oculto"]);
-  await commentOnEvent(id, event, "Outro");
-  expect((await getDocFromServer(ref)).get("comments")).toEqual(["Oculto", "Outro"]);
+  expect((await getDocFromServer(ref)).get("comments")).toMatchObject([{text:"Oculto",uid:author.uid}]);
+  await expect(commentOnEvent(id,event,"Forjado",author)).rejects.toMatchObject({code:"permission-denied"});
+  await expect(readTimelineHistory(id)).rejects.toMatchObject({code:"permission-denied"});
+  await commentOnEvent(id, event, "Outro", reader, 0);
+  expect((await getDocFromServer(ref)).get("comments")).toMatchObject([{text:"Oculto"}, {text:"Outro", reply:0, author:reader.displayName}]);
   await expect(updateTimelineEvent(id, event, { title: "Troca" })).rejects.toMatchObject({ code: "permission-denied" });
   await expect(setDoc(ref, { comments: ["Troca", "Outro", "Mais"], updatedAt: serverTimestamp() }, { merge: true }))
     .rejects.toMatchObject({ code: "permission-denied" });
@@ -96,7 +100,8 @@ it.skipIf(!host)("compartilha calendário e comentários só com o público auto
   await applyRulerChange(id, event, { calendarDay: 1 }, { calendarDay: 4 });
   await expect(applyRulerChange(id, event, { calendarDay: 1 }, { calendarDay: 2 })).rejects.toThrow("Marco alterado");
   await applyRulerChange(id, event, { calendarDay: 4 }, { calendarDay: 1 });
-  expect((await getDocFromServer(ref)).get("comments")).toEqual(["Oculto", "Outro"]);
+  expect((await getDocFromServer(ref)).get("comments")).toMatchObject([{text:"Oculto"}, {text:"Outro", reply:0, author:reader.displayName}]);
+  expect((await readTimelineHistory(id))[0]).toMatchObject({action:"Data",after:{calendarDay:1}});
   const { publishWorldClock } = await import("./live");
   await publishWorldClock(id, { day: 2 });
   expect((await getDocFromServer(doc(db, "campaigns", id))).get("worldCalendar.currentDay")).toBe(worldCalendar.currentDay + 1);

@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar, ChevronLeft, ChevronRight, Moon, Plus, Trash2 } from "lucide-react";
+import { useRulerEdits } from "./useRulerEdits";
 import { useMemo, useState, type FormEvent } from "react";
 import { CalendarOptions, Banner } from "./CalendarOptions";
 import { Modal } from "@/components/ui/Modal";
@@ -10,7 +11,7 @@ import {
   monthLength,
   normalizeWorldCalendar,
   yearLabel,
-  eventDate,
+  occurrenceDays,
   formatWorldDate,
   getAbsoluteDay,
   getDefaultWorldCalendar,
@@ -35,8 +36,11 @@ interface WorldCalendarPanelProps {
 }
 
 export function WorldCalendarPanel({
+  campaignId,
   calendar,
-  events, sessions = [], onSelectSession,
+  events,
+  sessions = [],
+  onSelectSession,
   isStoryteller,
   initialDate,
   onCreateEventForDate,
@@ -59,19 +63,25 @@ export function WorldCalendarPanel({
   const eventsByDay = useMemo(() => {
     const map = new Map<number, (TimelineEvent | SessionEntry)[]>();
     for (const ev of [...events, ...sessions]) {
-      const date = eventDate(calendar, ev);
-      if (!date) continue;
-      const start = getAbsoluteDay(calendar, date) - firstDay + 1;
-      const end = Math.min(monthDays, start + ("durationDays" in ev ? ev.durationDays ?? 0 : 0));
-      for (let day = Math.max(1, start); day <= end; day++) {
+      for (const day of occurrenceDays(calendar, ev, viewYear, viewMonth)) {
         const list = map.get(day) ?? [];
         list.push(ev);
         map.set(day, list);
       }
     }
     return map;
-  }, [calendar, events, sessions, firstDay, monthDays]);
+  }, [calendar, events, sessions, viewYear, viewMonth]);
 
+  const edits = useRulerEdits(campaignId, calendar);
+  const [moving, setMoving] = useState<string | null>(null);
+  const target = moving && events.find((event) => event.id === moving);
+  const moveTo = async (day: number) => {
+    setSelectedDay(day);
+    setMoving(null);
+    if (isStoryteller && target) {
+      await edits.moveDate(target, { year: viewYear, monthIndex: viewMonth, day }).catch(() => {});
+    }
+  };
   const selectedAbsDay = getAbsoluteDay(calendar, {
     year: viewYear,
     monthIndex: viewMonth,
@@ -99,8 +109,33 @@ export function WorldCalendarPanel({
   };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="chrono-calendar grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section className="vvd-surface min-w-0 p-2 sm:p-5">
+        {target && (
+          <div className="chrono-move" role="status">
+            Escolha a nova data de {target.title}
+            {target.repeat && target.repeat !== "none" ? " (série inteira)" : ""}.
+            <button type="button" className="min-h-11 px-3 underline" onClick={() => setMoving(null)}>
+              Cancelar
+            </button>
+          </div>
+        )}
+        {edits.error && <p role="alert">{edits.error}</p>}
+        {edits.undo && (
+          <button type="button" className="min-h-11 underline" disabled={edits.busy} onClick={edits.undo}>
+            Desfazer mudança de data
+          </button>
+        )}
+        {edits.redo && (
+          <button
+            type="button"
+            className="min-h-11 px-2 underline"
+            disabled={edits.busy}
+            onClick={edits.redo}
+          >
+            Refazer mudança de data
+          </button>
+        )}
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -181,7 +216,8 @@ export function WorldCalendarPanel({
                       ? `${day} · ${dayEvents.length} ${dayEvents.length === 1 ? "marco" : "marcos"}`
                       : String(day)
                   }
-                  onClick={() => setSelectedDay(day)}
+                  data-chrono-day={day}
+                  onClick={() => void moveTo(day)}
                   className="vvd-calendar-cell flex min-h-[54px] flex-col items-start justify-between p-1.5 text-left sm:min-h-[68px] sm:p-2"
                 >
                   <span className="font-mono-num flex w-full items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
@@ -197,11 +233,22 @@ export function WorldCalendarPanel({
 
                   <span className="flex flex-wrap gap-1">
                     {moons.map((moon, i) => {
-                      const phase = getMoonPhase({ ...calendar, moonCycleDays: moon.cycle }, firstDay + index - moon.shift);
+                      const phase = getMoonPhase(
+                        { ...calendar, moonCycleDays: moon.cycle },
+                        firstDay + index - moon.shift,
+                      );
                       if (!phase || (moon.fullOnly && phase.index !== 2)) return null;
-                      return <span key={i} role="img" aria-label={moon.name + " · " + phase.label}
-                        title={moon.name + " · " + phase.label} className="text-sm leading-none">
-                        {["○", "◐", "●", "◑"][phase.index]}</span>;
+                      return (
+                        <span
+                          key={i}
+                          role="img"
+                          aria-label={moon.name + " · " + phase.label}
+                          title={moon.name + " · " + phase.label}
+                          className="text-sm leading-none"
+                        >
+                          {["○", "◐", "●", "◑"][phase.index]}
+                        </span>
+                      );
                     })}
                   </span>
                   {dayEvents.length > 0 ? (
@@ -261,25 +308,83 @@ export function WorldCalendarPanel({
               <p className="text-xs text-[var(--text-muted)]">Nenhum marco registrado neste dia.</p>
             ) : (
               <div className="space-y-2">
-                {selectedEvents.map((ev) => "sessionNumber" in ev ? (
-                  <button key={"session:" + ev.id} type="button" className="btn-ghost-glass min-h-11 w-full text-left text-xs"
-                    onClick={() => onSelectSession?.(ev)}>Sessão {ev.sessionNumber} · {ev.title}</button>
-                ) : (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onClick={() => onSelectEvent(ev)}
-                    className="w-full rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] p-2.5 text-left transition hover:border-[var(--vvd-accent)]"
-                  >
-                    {calendar.banners
-                      ?.filter((b) => b.id === ev.bannerId)
-                      .map((b) => (
-                        <Banner key={b.id} banner={b} />
-                      ))}
-                    <p className="truncate text-xs font-semibold text-[var(--text-primary)]">{ev.title}</p>
-                    <p className="truncate text-[11px] text-[var(--text-muted)]">{ev.era}</p>
-                  </button>
-                ))}
+                {selectedEvents.map((ev) =>
+                  "sessionNumber" in ev ? (
+                    <button
+                      key={"session:" + ev.id}
+                      type="button"
+                      className="btn-ghost-glass min-h-11 w-full text-left text-xs"
+                      onClick={() => onSelectSession?.(ev)}
+                    >
+                      Sessão {ev.sessionNumber} · {ev.title}
+                    </button>
+                  ) : (
+                    <div key={ev.id} className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onSelectEvent(ev)}
+                        className="min-w-0 w-full rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] p-2.5 text-left transition hover:border-[var(--vvd-accent)]"
+                      >
+                        {calendar.banners
+                          ?.filter((b) => b.id === ev.bannerId)
+                          .map((b) => (
+                            <Banner key={b.id} banner={b} />
+                          ))}
+                        <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {ev.title}
+                        </p>
+                        <p className="truncate text-[11px] text-[var(--text-muted)]">
+                          {ev.era}
+                          {ev.repeat === "yearly" ? " · Anual" : ev.repeat === "monthly" ? " · Mensal" : ""}
+                        </p>
+                      </button>
+                      {isStoryteller && (
+                        <button
+                          type="button"
+                          className="chrono-grip"
+                          disabled={edits.busy}
+                          aria-label={"Mover " + ev.title}
+                          title={"Mover " + ev.title}
+                          aria-pressed={moving === ev.id}
+                          onClick={(e) => {
+                            if (!e.detail) setMoving(ev.id);
+                          }}
+                          onPointerDown={(e) => {
+                            if (!e.isPrimary || e.button !== 0) return;
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                            setMoving(ev.id);
+                          }}
+                          onPointerMove={(e) => {
+                            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                            const hit = document
+                              .elementFromPoint(e.clientX, e.clientY)
+                              ?.closest<HTMLElement>("[data-chrono-day]");
+                            e.currentTarget
+                              .closest(".chrono-calendar")
+                              ?.querySelector("[data-drop]")
+                              ?.removeAttribute("data-drop");
+                            if (hit) hit.dataset.drop = "true";
+                          }}
+                          onLostPointerCapture={(e) =>
+                            e.currentTarget
+                              .closest(".chrono-calendar")
+                              ?.querySelector("[data-drop]")
+                              ?.removeAttribute("data-drop")
+                          }
+                          onPointerCancel={() => setMoving(null)}
+                          onPointerUp={(e) => {
+                            const hit = document
+                              .elementFromPoint(e.clientX, e.clientY)
+                              ?.closest<HTMLElement>("[data-chrono-day]");
+                            if (hit) void moveTo(Number(hit.dataset.chronoDay));
+                          }}
+                        >
+                          ⠿
+                        </button>
+                      )}
+                    </div>
+                  ),
+                )}
               </div>
             )}
           </div>
@@ -385,10 +490,15 @@ export function CalendarSettings({
       }
     >
       <form id="world-calendar-form" onSubmit={handleSaveConfig} className="space-y-4">
-        <label className="block text-xs">Modelo de calendário
-          <select className="input-dark mt-1 w-full" value="" onChange={e => {
-            if (e.target.value) setDraft(getDefaultWorldCalendar(e.target.value as CampaignSystem));
-          }}>
+        <label className="block text-xs">
+          Modelo de calendário
+          <select
+            className="input-dark mt-1 w-full"
+            value=""
+            onChange={(e) => {
+              if (e.target.value) setDraft(getDefaultWorldCalendar(e.target.value as CampaignSystem));
+            }}
+          >
             <option value="">Escolher modelo…</option>
             <option value="vtm_v5">Vampiro V5 / V20</option>
             <option value="ordem_paranormal">Ordem Paranormal</option>
@@ -452,71 +562,71 @@ export function CalendarSettings({
 
         <div className="chrono-options">
           <details name="chrono-options">
-          <summary>Meses · {draft.months.length}/24</summary>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              disabled={draft.months.length >= 24}
-              onClick={() =>
-                setDraft({
-                  ...draft,
-                  months: [...draft.months, { name: `Mês ${draft.months.length + 1}`, days: 30 }],
-                })
-              }
-              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Adicionar mês
-            </button>
-          </div>
-          <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
-            {draft.months.map((m, idx) => (
-              <div key={`month-${idx}`} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  aria-label={"Nome do mês " + (idx + 1)}
-                  maxLength={40}
-                  value={m.name}
-                  onChange={(e) => {
-                    const next = [...draft.months];
-                    next[idx] = { ...m, name: e.target.value };
-                    setDraft({ ...draft, months: next });
-                  }}
-                  className="input-dark min-w-0 flex-1 rounded-[var(--vvd-radius-sm)] px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  aria-label={"Dias de " + m.name}
-                  value={m.days}
-                  onChange={(e) => {
-                    const next = [...draft.months];
-                    next[idx] = { ...m, days: Math.max(1, Math.min(100, Number(e.target.value) || 1)) };
-                    setDraft({ ...draft, months: next });
-                  }}
-                  className="input-dark font-mono-num w-20 rounded-[var(--vvd-radius-sm)] px-2.5 py-1.5 text-xs"
-                />
-                <button
-                  type="button"
-                  disabled={draft.months.length <= 1}
-                  onClick={() => {
-                    const next = draft.months.filter((_, i) => i !== idx);
-                    setDraft({
-                      ...draft,
-                      months: next,
-                      currentMonth: Math.min(draft.currentMonth, next.length - 1),
-                      leapMonth: Math.min(draft.leapMonth ?? 0, next.length - 1),
-                    });
-                  }}
-                  aria-label={`Remover mês ${m.name}`}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:text-rose-300 disabled:opacity-40"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
+            <summary>Meses · {draft.months.length}/24</summary>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={draft.months.length >= 24}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    months: [...draft.months, { name: `Mês ${draft.months.length + 1}`, days: 30 }],
+                  })
+                }
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Adicionar mês
+              </button>
+            </div>
+            <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
+              {draft.months.map((m, idx) => (
+                <div key={`month-${idx}`} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    aria-label={"Nome do mês " + (idx + 1)}
+                    maxLength={40}
+                    value={m.name}
+                    onChange={(e) => {
+                      const next = [...draft.months];
+                      next[idx] = { ...m, name: e.target.value };
+                      setDraft({ ...draft, months: next });
+                    }}
+                    className="input-dark min-w-0 flex-1 rounded-[var(--vvd-radius-sm)] px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    aria-label={"Dias de " + m.name}
+                    value={m.days}
+                    onChange={(e) => {
+                      const next = [...draft.months];
+                      next[idx] = { ...m, days: Math.max(1, Math.min(100, Number(e.target.value) || 1)) };
+                      setDraft({ ...draft, months: next });
+                    }}
+                    className="input-dark font-mono-num w-20 rounded-[var(--vvd-radius-sm)] px-2.5 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={draft.months.length <= 1}
+                    onClick={() => {
+                      const next = draft.months.filter((_, i) => i !== idx);
+                      setDraft({
+                        ...draft,
+                        months: next,
+                        currentMonth: Math.min(draft.currentMonth, next.length - 1),
+                        leapMonth: Math.min(draft.leapMonth ?? 0, next.length - 1),
+                      });
+                    }}
+                    aria-label={`Remover mês ${m.name}`}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:text-rose-300 disabled:opacity-40"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
           </details>
         </div>
       </form>

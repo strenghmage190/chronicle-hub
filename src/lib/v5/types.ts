@@ -582,7 +582,8 @@ export interface TimelineEvent {
   tags?: string;
   bannerId?: string;
   durationDays?: number;
-  comments?: string[];
+  repeat?: "none" | "monthly" | "yearly";
+  comments?: (string | { uid: string; author: string; time: number; text: string; reply: number | null })[];
   evidenceObject?:string;
   id: string;
   campaignId: string;

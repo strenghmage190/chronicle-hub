@@ -1,6 +1,9 @@
 "use client";
 
 import {
+  History,
+  Download,
+  ListChecks,
   Undo2,
   Redo2,
   Layers,
@@ -41,9 +44,11 @@ import {
 } from "@/lib/diary/worldCalendar";
 import { dateRuler } from "@/lib/diary/dateRuler";
 import { Banner } from "./CalendarOptions";
+import { TimelineHistory } from "./TimelineHistory";
 import { EventNotes } from "./EventNotes";
 import { cn } from "@/lib/utils";
 import type {
+  CampaignMember,
   CampaignFaction,
   CampaignLocation,
   NpcComposite,
@@ -54,6 +59,7 @@ import type {
 } from "@/lib/v5/types";
 
 interface HorizontalTimelineCanvasProps {
+  member: CampaignMember;
   campaignId: string;
   sessions: SessionEntry[];
   events: TimelineEvent[];
@@ -101,6 +107,7 @@ const TYPE_LABELS: Record<TimelineEventType, string> = {
 };
 
 export function HorizontalTimelineCanvas({
+  member,
   campaignId,
   sessions,
   events,
@@ -124,6 +131,13 @@ export function HorizontalTimelineCanvas({
   const [zoom, setZoom] = useState(1);
   const [eraFilter, setEraFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<TimelineEventType | "session" | "all">("all");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [multiple, setMultiple] = useState(false);
+  const [checked, setChecked] = useState<string[]>([]);
+  function stopSelecting() {
+    setChecked([]);
+    setMultiple(false);
+  }
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placement, setPlacement] = useState<number | null>(null);
@@ -176,8 +190,38 @@ export function HorizontalTimelineCanvas({
       zoomPoint.current = { x: e.clientX, fraction: (e.clientX - rect.left) / rect.width };
       setZoom(next);
     }
+    let initialDistance = 0;
+    function pinch(e: TouchEvent) {
+      if (e.touches.length !== 2) {
+        initialDistance = 0;
+        return;
+      }
+      const [a, b] = e.touches;
+      const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const rect = node?.querySelector(".vvd-timeline-ruler")?.getBoundingClientRect();
+      if (!rect?.width) return;
+      if (e.cancelable) e.preventDefault();
+      if (!initialDistance || e.type === "touchstart") {
+        initialDistance = distance;
+        return;
+      }
+      if (Math.abs(distance - initialDistance) < 24) return;
+      const x = (a.clientX + b.clientX) / 2;
+      const next = Math.min(2.75, Math.max(0.5, zoom + Math.sign(distance - initialDistance) * 0.25));
+      if (next !== zoom) {
+        zoomPoint.current = { x, fraction: (x - rect.left) / rect.width };
+        setZoom(next);
+      }
+      initialDistance = distance;
+    }
     node.addEventListener("wheel", wheel, { passive: false });
-    return () => node.removeEventListener("wheel", wheel);
+    node.addEventListener("touchstart", pinch, { passive: false });
+    node.addEventListener("touchmove", pinch, { passive: false });
+    return () => {
+      node.removeEventListener("wheel", wheel);
+      node.removeEventListener("touchstart", pinch);
+      node.removeEventListener("touchmove", pinch);
+    };
   }, [zoom]);
   useLayoutEffect(() => {
     const point = zoomPoint.current;
@@ -273,7 +317,7 @@ export function HorizontalTimelineCanvas({
   const axisWidth = dated ? axisPixels : Math.max(axisPixels, Math.round(span * pxPerUnit));
   const clusters = new Map<string, number>();
   const hidden = new Set<string>();
-  if (!expanded) {
+  if (!expanded && !multiple) {
     const points = items
       .filter((i) => i.endIndex === i.startIndex)
       .sort((a, b) => a.startIndex - b.startIndex);
@@ -292,6 +336,39 @@ export function HorizontalTimelineCanvas({
     items.filter((i) => !hidden.has(i.id)),
     (184 * span) / axisWidth,
   );
+  const exporting = multiple ? items.filter((item) => checked.includes(item.id)) : items;
+  function download() {
+    const rows = [...exporting]
+      .sort((a, b) => a.startIndex - b.startIndex)
+      .flatMap((item) => {
+        if (!isStoryteller && !item.isVisible) return [];
+        const source = item.kind === "event" ? item.event : item.session;
+        const date = eventDate(worldCalendar, source);
+        return [
+          {
+            tipo: item.kind === "session" ? "Sessão" : TYPE_LABELS[item.event.eventType],
+            titulo: item.title,
+            era: item.era,
+            resumo: source.summary,
+            data: date ? formatWorldDate(worldCalendar, date) : source.inGameDate,
+            ordem: item.kind === "event" ? item.event.orderIndex : item.session.sessionNumber,
+            ...(item.kind === "event" && {
+              fim: item.event.endOrderIndex,
+              diasAdicionais: item.event.durationDays,
+              repeticao: item.event.repeat,
+              etiquetas: item.event.tags,
+            }),
+            visivel: item.isVisible,
+          },
+        ];
+      });
+    const url = URL.createObjectURL(new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "cronologia.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const selectedItem = items.find((item) => item.id === selectedId);
   const event = selectedItem?.kind === "event" ? selectedItem.event : null;
   const selectedDate =
@@ -301,6 +378,7 @@ export function HorizontalTimelineCanvas({
 
   useEffect(() => {
     if (!focusEvent) return;
+    stopSelecting();
     setSearch("");
     setLink("");
     setDated(false);
@@ -403,6 +481,23 @@ export function HorizontalTimelineCanvas({
     <div
       className="vvd-timeline-stage"
       onKeyDown={(e) => {
+        if ((e.target as HTMLElement).closest("input,select,textarea,[contenteditable=true],[role=dialog]"))
+          return;
+        const mod = e.metaKey || e.ctrlKey;
+        if (mod && isStoryteller && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
+          e.preventDefault();
+          if (!edits.busy) void (e.shiftKey || e.key.toLowerCase() === "y" ? edits.redo : edits.undo)?.();
+          return;
+        }
+        if (mod || e.altKey) return;
+        if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(2.75, z + 0.25));
+        if (e.key === "-") setZoom((z) => Math.max(0.5, z - 0.25));
+        if (e.key === "0") setZoom(1);
+        if (e.key === "Escape" && multiple) {
+          e.stopPropagation();
+          stopSelecting();
+          return;
+        }
         if (e.key !== "Escape" || (!selectedItem && placement === null)) return;
         e.stopPropagation();
         (selectedMarkerRef.current ?? axisRef.current)?.focus();
@@ -410,6 +505,9 @@ export function HorizontalTimelineCanvas({
         setPlacement(null);
       }}
     >
+      {historyOpen && isStoryteller && (
+        <TimelineHistory campaignId={campaignId} events={events} close={() => setHistoryOpen(false)} />
+      )}
       {/* Top Controls: Era Filter Pills */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] px-3 py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -506,8 +604,12 @@ export function HorizontalTimelineCanvas({
               {packed.map(({ item, lane }) => {
                 const count = clusters.get(item.id);
                 const draggable =
-                  !count && isStoryteller && item.kind === "event" && interactionMode === "select";
-                const selected = selectedId === item.id;
+                  !multiple &&
+                  !count &&
+                  isStoryteller &&
+                  item.kind === "event" &&
+                  interactionMode === "select";
+                const selected = multiple ? checked.includes(item.id) : selectedId === item.id;
                 const Icon =
                   item.kind === "session" ? Calendar : (TYPE_ICONS[item.event.eventType] ?? Sparkles);
                 const bottom = lane * laneHeight + 18;
@@ -542,6 +644,15 @@ export function HorizontalTimelineCanvas({
                         if (e.detail && edits.moved.current) return;
                         if (count) {
                           setExpanded(true);
+                          return;
+                        }
+                        if (multiple || e.shiftKey || e.metaKey || e.ctrlKey) {
+                          setMultiple(true);
+                          setSelectedId(null);
+                          setPlacement(null);
+                          setChecked((list) =>
+                            list.includes(item.id) ? list.filter((id) => id !== item.id) : [...list, item.id],
+                          );
                           return;
                         }
                         setAnchor(
@@ -801,6 +912,7 @@ export function HorizontalTimelineCanvas({
 
                 {event && (
                   <EventNotes
+                    member={member}
                     key={event.id}
                     event={event}
                     campaignId={campaignId}
@@ -1087,7 +1199,45 @@ export function HorizontalTimelineCanvas({
           <span className="sr-only">Filtrar</span>
         </button>
 
-        {(expanded || clusters.size > 0) && (
+        <button
+          type="button"
+          title="Seleção múltipla"
+          aria-pressed={multiple}
+          onClick={() => {
+            if (multiple) stopSelecting();
+            else {
+              setSelectedId(null);
+              setPlacement(null);
+              setMultiple(true);
+            }
+          }}
+        >
+          <ListChecks size={17} />
+        </button>
+        {multiple && (
+          <button
+            type="button"
+            className="min-h-11 px-2 text-xs"
+            onClick={() => setChecked(items.map((item) => item.id))}
+          >
+            Marcar todos
+          </button>
+        )}
+        <button type="button" disabled={!exporting.length} title="Exportar JSON" onClick={download}>
+          <Download size={16} />
+        </button>
+        {isStoryteller && (
+          <button type="button" title="Histórico" onClick={() => setHistoryOpen(true)}>
+            <History size={16} />
+          </button>
+        )}
+        {filterOpen && (
+          <p className="w-full text-center text-xs">
+            + / − zoom · 0 restaurar · Shift + clique para selecionar · Esc para sair
+            {isStoryteller && " · Ctrl Z / Ctrl Y para desfazer e refazer"}
+          </p>
+        )}
+        {!multiple && (expanded || clusters.size > 0) && (
           <button
             type="button"
             className="btn-ghost-glass min-h-11 px-2 text-xs"
@@ -1117,7 +1267,9 @@ export function HorizontalTimelineCanvas({
           </>
         )}
         <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">
-          {items.length} {items.length === 1 ? "marco" : "marcos"}
+          {multiple
+            ? exporting.length + " de " + items.length
+            : items.length + (items.length === 1 ? " marco" : " marcos")}
         </span>
 
         {isStoryteller ? (

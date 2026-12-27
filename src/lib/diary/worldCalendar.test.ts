@@ -2,7 +2,7 @@ import { dateRuler } from "./dateRuler";
 import { describe, expect, it } from "vitest";
 import type { TimelineEvent } from "@/lib/v5/types";
 import {
-  computeEraSpans,
+  computeEraSpans, occurrenceDays,
   formatWorldDate,
   getAbsoluteDay,
   dateFromDay,
@@ -120,4 +120,16 @@ it("preserva o limite de 100 dias e a virada do ano em um mês bissexto cheio", 
   });
   expect(monthLength(calendar, 0, 0)).toBe(100);
   expect(dateFromDay(calendar, 100)).toEqual({year: 1, monthIndex: 0, day: 1});
+});
+
+it("projeta festas sem duplicar marcos em meses curtos e respeita o início", () => {
+  const c = normalizeWorldCalendar({...getDefaultWorldCalendar(), months:[{name:"A",days:30},{name:"B",days:20}]});
+  const ev = makeEvent({});
+  Object.assign(ev,{calendarYear:0,calendarMonth:0,calendarDay:30,durationDays:2,repeat:"monthly"});
+  expect(occurrenceDays(c,ev,-1,1)).toEqual([]);
+  expect(occurrenceDays(c,ev,0,1)).toEqual([1,2,20]);
+  ev.repeat="yearly";
+  expect(occurrenceDays(c,ev,2,0)).toEqual([30]);
+  ev.repeat="none";
+  expect(occurrenceDays(c,ev,2,0)).toEqual([]);
 });
