@@ -21,6 +21,7 @@ interface WorldCalendarPanelProps {
   calendar: WorldCalendarConfig;
   events: TimelineEvent[];
   isStoryteller: boolean;
+  initialDate?: { year: number; monthIndex: number; day: number };
   onCreateEventForDate: (date: { year: number; monthIndex: number; day: number; label: string }) => void;
   onSelectEvent: (event: TimelineEvent) => void;
 }
@@ -31,15 +32,16 @@ export function WorldCalendarPanel({
   calendar,
   events,
   isStoryteller,
+  initialDate,
   onCreateEventForDate,
   onSelectEvent,
 }: WorldCalendarPanelProps) {
   const { pushToast } = useToast();
-  const [viewYear, setViewYear] = useState(calendar.currentYear);
+  const [viewYear, setViewYear] = useState(initialDate?.year ?? calendar.currentYear);
   const [viewMonth, setViewMonth] = useState(
-    Math.max(0, Math.min(calendar.months.length - 1, calendar.currentMonth))
+    Math.max(0, Math.min(calendar.months.length - 1, initialDate?.monthIndex ?? calendar.currentMonth))
   );
-  const [selectedDay, setSelectedDay] = useState<number>(calendar.currentDay);
+  const [selectedDay, setSelectedDay] = useState(initialDate?.day ?? calendar.currentDay);
   const [configOpen, setConfigOpen] = useState(false);
 
   // Config draft state

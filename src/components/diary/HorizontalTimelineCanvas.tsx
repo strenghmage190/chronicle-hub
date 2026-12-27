@@ -4,6 +4,7 @@ import {
   BookOpen,
   Building2,
   Calendar,
+  CalendarRange,
   Compass,
   Edit3,
   Eye,
@@ -15,6 +16,7 @@ import {
   Minus,
   MousePointer2,
   Plus,
+  SlidersHorizontal,
   Sparkles,
   Swords,
   Trash2,
@@ -22,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   computeEraSpans,
   formatWorldDate,
@@ -49,12 +51,14 @@ interface HorizontalTimelineCanvasProps {
   locations: CampaignLocation[];
   worldCalendar: WorldCalendarConfig;
   isStoryteller: boolean;
-  onCreateEvent: () => void;
+  onCreateEvent: (placement?: { start: number; end?: number; era?: string }) => void;
   onEditEvent: (event: TimelineEvent) => void;
   onDeleteEvent: (event: TimelineEvent) => void;
   onToggleEventVisibility: (event: TimelineEvent) => void;
   onEditSession: (session: SessionEntry) => void;
-  onSwitchToCalendar?: () => void;
+  focusEvent?: { id: string } | null;
+  visible: boolean;
+  onViewDate: (date: { year: number; monthIndex: number; day: number }) => void;
 }
 
 type TimelineNodeItem = HorizontalTimelineInput &
@@ -62,6 +66,8 @@ type TimelineNodeItem = HorizontalTimelineInput &
     | { kind: "event"; event: TimelineEvent }
     | { kind: "session"; session: SessionEntry }
   );
+
+const MAX_EVENT_ORDER = 100_000;
 
 const TYPE_ICONS: Record<TimelineEventType, typeof Sparkles> = {
   milestone: Sparkles,
@@ -93,7 +99,9 @@ export function HorizontalTimelineCanvas({
   onDeleteEvent,
   onToggleEventVisibility,
   onEditSession,
-  onSwitchToCalendar,
+  focusEvent,
+  visible,
+  onViewDate,
 }: HorizontalTimelineCanvasProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -101,6 +109,9 @@ export function HorizontalTimelineCanvas({
   const [typeFilter, setTypeFilter] = useState<TimelineEventType | "session" | "all">("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [placement, setPlacement] = useState<number | null>(null);
+  const axisRef = useRef<HTMLButtonElement>(null);
+  const selectedMarkerRef = useRef<HTMLButtonElement>(null);
   const [interactionMode, setInteractionMode] = useState<"select" | "pan">("pan");
   const [dragging, setDragging] = useState(false);
   const dragOrigin = useRef<{ x: number; scrollLeft: number } | null>(null);
@@ -110,7 +121,8 @@ export function HorizontalTimelineCanvas({
   const items = useMemo<TimelineNodeItem[]>(() => {
     const out: TimelineNodeItem[] = [];
     for (const ev of events) {
-      if (eraFilter !== "all" && ev.era !== eraFilter) continue;
+      const era = ev.era?.trim() || "Era Atual";
+      if (eraFilter !== "all" && era !== eraFilter) continue;
       if (typeFilter !== "all" && typeFilter !== ev.eventType) continue;
       const end =
         typeof ev.endOrderIndex === "number" && ev.endOrderIndex >= ev.orderIndex
@@ -120,7 +132,7 @@ export function HorizontalTimelineCanvas({
         id: `event:${ev.id}`,
         kind: "event",
         title: ev.title,
-        era: ev.era || "Era Atual",
+        era,
         startIndex: ev.orderIndex,
         endIndex: end,
         isVisible: ev.isVisible,
@@ -146,33 +158,56 @@ export function HorizontalTimelineCanvas({
     return out;
   }, [events, sessions, eraFilter, typeFilter]);
 
+  const pxPerUnit = 8 * zoom;
   const { packed, laneCount, minIndex, maxIndex } = useMemo(
-    () => packTimelineTracks(items, 12),
-    [items]
+    () => packTimelineTracks(items, Math.ceil(184 / pxPerUnit)),
+    [items, pxPerUnit]
   );
 
-  const selectedItem = useMemo(
-    () => items.find((i) => i.id === selectedId) ?? null,
-    [items, selectedId]
+  const selectedItem = items.find((item) => item.id === selectedId);
+  const event = selectedItem?.kind === "event" ? selectedItem.event : null;
+  const selectedDate =
+    event && typeof event.calendarYear === "number" &&
+    typeof event.calendarMonth === "number" && typeof event.calendarDay === "number"
+      ? { year: event.calendarYear, monthIndex: event.calendarMonth, day: event.calendarDay }
+      : null;
+
+  useEffect(() => {
+    if (!focusEvent) return;
+    setEraFilter("all");
+    setTypeFilter("all");
+    setPlacement(null);
+    setSelectedId(`event:${focusEvent.id}`);
+  }, [focusEvent]);
+
+  useEffect(() => {
+    if (visible && focusEvent && selectedId === `event:${focusEvent.id}`) {
+      selectedMarkerRef.current?.focus();
+    }
+  }, [focusEvent, selectedId, visible]);
+  const span = maxIndex - minIndex;
+  const axisWidth = Math.max(300, Math.round(span * pxPerUnit));
+  const laneHeight = 58;
+  const position = (index: number) => `${((index - minIndex) / span) * 100}%`;
+  const tickStep = Math.max(1, Math.ceil(span / 5));
+  const rulerTicks = Array.from(
+    { length: Math.floor(span / tickStep) + 1 },
+    (_, i) => minIndex + i * tickStep
   );
 
-  const spanRange = Math.max(20, maxIndex - minIndex + 16);
-  const pxPerUnit = 14 * zoom;
-  const canvasWidth = Math.max(760, Math.round(spanRange * pxPerUnit) + 180);
-  const laneHeight = 52;
-  const trackAreaHeight = Math.max(180, laneCount * laneHeight + 48);
-  const rulerTicks = useMemo(() => {
-    const count = 6;
-    const step = (maxIndex - minIndex) / Math.max(1, count - 1);
-    return Array.from({ length: count }, (_, i) => Math.round(minIndex + step * i));
-  }, [minIndex, maxIndex]);
+  const filterEra = (era: string) => {
+    setEraFilter(era);
+    setSelectedId(null);
+    setPlacement(null);
+    if (scrollerRef.current) scrollerRef.current.scrollLeft = 0;
+  };
 
   const npcMap = useMemo(() => new Map(npcs.map((n) => [n.id, n])), [npcs]);
   const factionMap = useMemo(() => new Map(factions.map((f) => [f.id, f])), [factions]);
   const locationMap = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (interactionMode !== "pan") return;
+    if (interactionMode !== "pan" || e.pointerType !== "mouse" || e.button !== 0) return;
     if ((e.target as HTMLElement).closest("button, a")) return;
     if (!scrollerRef.current) return;
     setDragging(true);
@@ -193,84 +228,164 @@ export function HorizontalTimelineCanvas({
     dragOrigin.current = null;
   };
 
-  if (items.length === 0) {
-    return (
-      <div className="vvd-timeline-stage flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-        <Calendar className="h-9 w-9 text-[var(--vvd-accent)]" />
-        <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-          Nenhum marco na linha do tempo horizontal
-        </h3>
-        <p className="max-w-md text-sm text-[var(--text-secondary)]">
-          Adicione eventos históricos ou sessões para visualizar as eras, durações e conexões em sequência horizontal.
-        </p>
-        {isStoryteller ? (
+  return (
+    <div className="vvd-timeline-stage">
+      {/* Top Controls: Era Filter Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] px-3 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={onCreateEvent}
-            className="btn-accent mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-[var(--vvd-radius-sm)] px-4 text-xs font-semibold"
+            onClick={() => filterEra("all")}
+            aria-pressed={eraFilter === "all"}
+            className={cn(
+              "min-h-11 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
+              eraFilter === "all"
+                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]"
+            )}
           >
-            <Plus className="h-4 w-4" />
-            Criar primeiro marco
+            Todas as eras
           </button>
-        ) : null}
+          {eraSpans.map((span) => {
+            const color = span.color || `var(--vvd-era-${span.colorIndex})`;
+            const active = eraFilter === span.era;
+            return (
+              <button
+                key={span.era}
+                type="button"
+                onClick={() => filterEra(active ? "all" : span.era)}
+                aria-pressed={active}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-medium transition",
+                  active
+                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                    : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]"
+                )}
+              >
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: color }}
+                  aria-hidden
+                />
+                <span className="max-w-[140px] truncate">{span.era}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-    );
-  }
 
-  return (
-    <div className="space-y-4">
-      <div className="vvd-timeline-stage">
-        {/* Top Controls: Era Filter Pills */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] px-3 py-2.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setEraFilter("all")}
-              aria-pressed={eraFilter === "all"}
-              className={cn(
-                "min-h-11 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
-                eraFilter === "all"
-                  ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                  : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]"
-              )}
+      <div className="vvd-timeline-grid">
+        <div
+          ref={scrollerRef}
+          tabIndex={0}
+          role="region"
+          aria-label="Régua de sequência da campanha"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={stopDragging}
+          onPointerCancel={stopDragging}
+          onPointerLeave={stopDragging}
+          className={cn(
+            "chronicle-scroll vvd-timeline-scroll overflow-x-auto select-none",
+            interactionMode === "pan"
+              ? dragging
+                ? "cursor-grabbing"
+                : "cursor-grab"
+              : "cursor-default"
+          )}
+        >
+          <div className="vvd-timeline-track" style={{ minWidth: axisWidth + 184 }}>
+            <div className="relative" style={{ height: Math.max(128, laneCount * laneHeight + 16) }}>
+              {items.length === 0 ? (
+                <p className="vvd-timeline-empty text-sm text-[var(--text-secondary)]">
+                  {events.length || sessions.length
+                    ? "Nenhum marco com esses filtros."
+                    : "A linha do tempo ainda não tem marcos."}
+                </p>
+              ) : null}
+              {packed.map(({ item, lane }) => {
+                const selected = selectedId === item.id;
+                const Icon = item.kind === "session" ? Calendar : TYPE_ICONS[item.event.eventType] ?? Sparkles;
+                const bottom = lane * laneHeight + 18;
+                const duration = item.endIndex - item.startIndex;
+
+                return (
+                  <div key={item.id} className="vvd-timeline-marker" data-selected={selected || undefined}
+                    style={{ left: position(item.startIndex), width: position(minIndex + duration), height: bottom }}>
+                    {duration > 0 ? (
+                      <span
+                        aria-hidden
+                        className="vvd-timeline-duration"
+                      />
+                    ) : null}
+                    <button
+                      ref={selected ? selectedMarkerRef : undefined}
+                      type="button"
+                      data-selected={selected || undefined}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setPlacement(null);
+                        setSelectedId(selected ? null : item.id);
+                      }}
+                      title={item.title}
+                      className={cn(
+                        "vvd-event-pill absolute flex min-h-11 items-center gap-2 px-2.5 py-1.5 text-left",
+                        !item.isVisible && "border-dashed"
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate text-xs font-semibold">{item.title}</span>
+                      {!item.isVisible ? <Lock className="h-3 w-3 shrink-0" aria-label="Oculto" /> : null}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div
+              className="vvd-timeline-ruler font-mono-num"
+              style={{ "--timeline-tick-gap": position(minIndex + tickStep / 5) } as CSSProperties}
             >
-              Todas as Eras ({items.length})
-            </button>
-            {eraSpans.map((span) => {
-              const color = span.color || `var(--vvd-era-${span.colorIndex})`;
-              const active = eraFilter === span.era;
-              return (
+              {isStoryteller ? (
                 <button
-                  key={span.era}
+                  ref={axisRef}
                   type="button"
-                  onClick={() => setEraFilter(active ? "all" : span.era)}
-                  aria-pressed={active}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-medium transition",
-                    active
-                      ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                      : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]"
-                  )}
+                  className="vvd-timeline-axis-target"
+                  aria-label="Adicionar à régua"
+                  aria-expanded={placement !== null}
+                  onClick={(event) => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+                    setSelectedId(null);
+                    const index = event.detail === 0 ? minIndex : Math.round(minIndex + ratio * span);
+                    setPlacement(Math.max(0, Math.min(MAX_EVENT_ORDER, index)));
+                  }}
+                  onPointerMove={(event) => {
+                    const left = event.clientX - event.currentTarget.getBoundingClientRect().left;
+                    event.currentTarget.style.setProperty("--axis-pointer", `${left}px`);
+                  }}
                 >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: color }}
-                    aria-hidden
-                  />
-                  <span className="max-w-[140px] truncate">{span.era}</span>
+                  <Plus className="vvd-timeline-axis-cursor" aria-hidden />
                 </button>
-              );
-            })}
+              ) : null}
+              {rulerTicks.map((tick) => (
+                <span key={tick} className="vvd-timeline-ruler-tick" style={{ left: position(tick) }} aria-hidden>
+                  #{tick}
+                </span>
+              ))}
+              {placement !== null ? (
+                <span className="vvd-timeline-placement" style={{ left: position(placement) }} aria-hidden />
+              ) : null}
+            </div>
           </div>
         </div>
-
-        {/* Floating Vertical Zoom Rail (right side on sm+) */}
-        <div className="vvd-timeline-zoom-rail mx-3 mt-2 w-fit sm:m-0" role="group" aria-label="Zoom da linha do tempo">
+        <div className="vvd-timeline-zoom-rail" role="group" aria-label="Zoom da linha do tempo">
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(2.75, Number((z + 0.25).toFixed(2))))}
+            disabled={zoom >= 2.75}
             aria-label="Ampliar zoom da linha do tempo"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)] disabled:opacity-45"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -280,8 +395,9 @@ export function HorizontalTimelineCanvas({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+            disabled={zoom <= 0.5}
             aria-label="Reduzir zoom da linha do tempo"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)] disabled:opacity-45"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -293,242 +409,52 @@ export function HorizontalTimelineCanvas({
             }}
             title="Resetar enquadramento"
             aria-label="Resetar enquadramento"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-secondary)] hover:border-[var(--vvd-accent)] disabled:opacity-45"
           >
             <Maximize2 className="h-4 w-4" />
           </button>
         </div>
+      </div>
 
-        {/* Scrollable Horizontal Canvas */}
-        <div
-          ref={scrollerRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={stopDragging}
-          onPointerLeave={stopDragging}
-          className={cn(
-            "chronicle-scroll vvd-timeline-grid relative overflow-x-auto select-none sm:pr-16",
-            interactionMode === "pan"
-              ? dragging
-                ? "cursor-grabbing"
-                : "cursor-grab"
-              : "cursor-default"
-          )}
-        >
-          <div className="relative px-8 py-6" style={{ width: `${canvasWidth}px` }}>
-            {/* Pills Area */}
-            <div className="relative" style={{ height: `${trackAreaHeight}px` }}>
-              {packed.map(({ item, lane }) => {
-                const left = (item.startIndex - minIndex) * pxPerUnit + 12;
-                const rawSpan = Math.max(0, item.endIndex - item.startIndex) * pxPerUnit;
-                const width = Math.max(168, rawSpan + 120);
-                const top = lane * laneHeight;
-                const selected = selectedId === item.id;
-                const Icon =
-                  item.kind === "session"
-                    ? Calendar
-                    : TYPE_ICONS[item.event.eventType] ?? Sparkles;
-
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-selected={selected || undefined}
-                    aria-pressed={selected}
-                    onClick={() => setSelectedId(selected ? null : item.id)}
-                    style={{
-                      left: `${left}px`,
-                      top: `${top}px`,
-                      width: `${width}px`,
-                    }}
-                    className={cn(
-                      "vvd-event-pill absolute flex min-h-11 items-center gap-2 px-2.5 py-1.5 text-left",
-                      !item.isVisible && "border-dashed opacity-85"
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--vvd-accent)]" />
-                    <span className="min-w-0 flex-1 truncate text-xs font-semibold">
-                      {item.title}
-                    </span>
-                    {!item.isVisible ? (
-                      <Lock className="h-3 w-3 shrink-0 text-amber-400" aria-label="Oculto" />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Numeric Axis Ruler */}
-            <div className="vvd-timeline-ruler font-mono-num" aria-hidden>
-              {rulerTicks.map((tick) => (
-                <span key={tick} className="vvd-timeline-ruler-tick">
-                  #{tick}
-                </span>
-              ))}
-            </div>
-
-            {/* Era Bands Rail */}
-            <div className="relative mt-2 h-16 border-t border-[var(--vvd-border-subtle)] pt-3">
-              {eraSpans.length > 0 ? (
-                eraSpans.map((span) => {
-                  const left = (span.minIndex - minIndex) * pxPerUnit + 12;
-                  const width = Math.max(
-                    160,
-                    (span.maxIndex - span.minIndex) * pxPerUnit + 140
-                  );
-                  const bg = span.color || `var(--vvd-era-${span.colorIndex})`;
-                  return (
-                    <button
-                      key={span.era}
-                      type="button"
-                      onClick={() =>
-                        setEraFilter((prev) => (prev === span.era ? "all" : span.era))
-                      }
-                      aria-pressed={eraFilter === span.era}
-                      style={{ left, width, "--timeline-era-color": bg } as CSSProperties}
-                      className="vvd-era-band absolute top-3 flex min-h-11 items-center justify-between gap-2 px-3 text-xs font-bold"
-                    >
-                      <span className="truncate">{span.era}</span>
-                      <span className="font-mono-num shrink-0 text-xs">
-                        {span.count}
-                      </span>
-                    </button>
-                  );
-                })
-              ) : (
-                <div className="vvd-era-band flex min-h-11 items-center px-3 text-xs font-bold">
-                  Linha do Tempo da Campanha
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Floating Bottom Spatial Dock */}
-        <div className="vvd-timeline-dock flex-wrap" role="toolbar" aria-label="Ferramentas da linha do tempo">
-          {filterOpen ? (
-            <div className="flex w-full flex-wrap items-center justify-center gap-1 border-b border-[var(--vvd-border-subtle)] pb-2">
-              {(
-                [
-                  { id: "all", label: "Todos" },
-                  { id: "session", label: "Sessões" },
-                  { id: "milestone", label: "Marcos" },
-                  { id: "mystery", label: "Mistérios" },
-                  { id: "combat", label: "Confrontos" },
-                  { id: "political", label: "Política" },
-                  { id: "lore", label: "Lore" },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={typeFilter === f.id}
-                  onClick={() => setTypeFilter(f.id)}
-                  className={cn(
-                    "min-h-9 rounded-[var(--vvd-radius-sm)] px-2 text-[11px] font-semibold transition",
-                    typeFilter === f.id
-                      ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  )}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="flex items-center gap-1 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/70 p-0.5">
-            <button
-              type="button"
-              onClick={() => setInteractionMode("select")}
-              aria-pressed={interactionMode === "select"}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold transition",
-                interactionMode === "select"
-                  ? "bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              )}
-            >
-              <MousePointer2 className="h-3.5 w-3.5" aria-hidden />
-              Selecionar
-            </button>
-            <button
-              type="button"
-              onClick={() => setInteractionMode("pan")}
-              aria-pressed={interactionMode === "pan"}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold transition",
-                interactionMode === "pan"
-                  ? "bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              )}
-            >
-              <Hand className="h-3.5 w-3.5" aria-hidden />
-              Mover
-            </button>
-          </div>
-
+      {placement !== null && isStoryteller ? (
+        <div className="vvd-popover-card vvd-timeline-detail flex flex-wrap items-center gap-2 p-3"
+          role="group" aria-label={`Adicionar na posição ${placement}`}>
+          <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">#{placement}</span>
+          <button type="button" className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs"
+            onClick={() => {
+              setPlacement(null);
+              onCreateEvent({ start: placement, era: eraFilter === "all" ? undefined : eraFilter });
+            }}>
+            <Plus className="h-4 w-4" aria-hidden /> Adicionar evento
+          </button>
           <button
             type="button"
-            aria-expanded={filterOpen}
-            onClick={() => setFilterOpen((v) => !v)}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
-              typeFilter !== "all" || filterOpen
-                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                : "border-[var(--vvd-border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            )}
+            disabled={placement >= MAX_EVENT_ORDER}
+            className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs disabled:opacity-50"
+            onClick={() => {
+              setPlacement(null);
+              onCreateEvent({
+                start: placement,
+                end: Math.min(MAX_EVENT_ORDER, placement + tickStep),
+                era: eraFilter === "all" ? undefined : eraFilter,
+              });
+            }}
           >
-            Filtrar{typeFilter !== "all" ? " •" : ""}
+            <CalendarRange className="h-4 w-4" aria-hidden /> Adicionar período
           </button>
-
-          <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">
-            {items.length} {items.length === 1 ? "marco" : "marcos"}
-          </span>
-
-          {onSwitchToCalendar ? (
-            <div
-              role="radiogroup"
-              aria-label="Visualização"
-              className="flex items-center gap-0.5 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/70 p-0.5"
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={true}
-                className="min-h-10 rounded-[var(--vvd-radius-sm)] bg-[var(--vvd-accent-soft)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                Linha do tempo
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={false}
-                onClick={onSwitchToCalendar}
-                className="inline-flex min-h-10 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                <Calendar className="h-3.5 w-3.5" aria-hidden />
-                Calendário
-              </button>
-            </div>
-          ) : null}
-
-          {isStoryteller ? (
-            <button
-              type="button"
-              onClick={onCreateEvent}
-              className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden />
-              Novo Marco
-            </button>
-          ) : null}
+          <button type="button" className="btn-ghost-glass inline-grid size-11 place-items-center" aria-label="Fechar opções da régua"
+            onClick={() => {
+              setPlacement(null);
+              axisRef.current?.focus();
+            }}>
+            <X className="h-4 w-4" aria-hidden />
+          </button>
         </div>
-      </div>
+      ) : null}
 
       {/* Selected Event / Session Preview Card */}
       {selectedItem ? (
-        <article className="vvd-popover-card overflow-hidden p-4 [overflow-wrap:anywhere] sm:p-5">
+        <article className="vvd-popover-card vvd-timeline-detail overflow-hidden p-4 [overflow-wrap:anywhere] sm:p-5">
           <div className="flex flex-col gap-4 sm:flex-row">
             {selectedItem.kind === "event" && selectedItem.event.coverUrl ? (
               <div className="h-40 w-full shrink-0 overflow-hidden rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] sm:h-36 sm:w-52">
@@ -562,25 +488,25 @@ export function HorizontalTimelineCanvas({
                   <h4 className="font-display mt-1 text-lg font-bold text-[var(--text-primary)]">
                     {selectedItem.title}
                   </h4>
-                  <p className="text-xs text-[var(--vvd-accent)]">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     {selectedItem.kind === "session"
                       ? selectedItem.session.inGameDate || selectedItem.session.realDate || "Sem data"
                       : selectedItem.event.inGameDate ||
-                        (typeof selectedItem.event.calendarYear === "number" &&
-                        typeof selectedItem.event.calendarMonth === "number" &&
-                        typeof selectedItem.event.calendarDay === "number"
-                          ? formatWorldDate(worldCalendar, {
-                              year: selectedItem.event.calendarYear,
-                              monthIndex: selectedItem.event.calendarMonth,
-                              day: selectedItem.event.calendarDay,
-                            })
-                          : `Marco #${selectedItem.event.orderIndex}`)}
+                        (selectedDate ? formatWorldDate(worldCalendar, selectedDate) : `Marco #${selectedItem.startIndex}`)}
                   </p>
+                  {selectedItem.endIndex > selectedItem.startIndex ? (
+                    <p className="font-mono-num text-xs text-[var(--text-secondary)]">
+                      #{selectedItem.startIndex} a #{selectedItem.endIndex}
+                    </p>
+                  ) : null}
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setSelectedId(null)}
+                  onClick={() => {
+                    selectedMarkerRef.current?.focus();
+                    setSelectedId(null);
+                  }}
                   aria-label="Fechar prévia do marco"
                   className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:border-[var(--vvd-accent)] hover:text-[var(--text-primary)]"
                 >
@@ -642,6 +568,16 @@ export function HorizontalTimelineCanvas({
                 </div>
               ) : null}
 
+              {selectedDate ? (
+                <button
+                  type="button"
+                  onClick={() => onViewDate(selectedDate)}
+                  className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs"
+                >
+                  <Calendar className="h-3.5 w-3.5" aria-hidden /> Ver no calendário
+                </button>
+              ) : null}
+
               {/* Storyteller Actions */}
               {isStoryteller ? (
                 <div className="flex flex-wrap gap-2 pt-2">
@@ -695,6 +631,105 @@ export function HorizontalTimelineCanvas({
           </div>
         </article>
       ) : null}
+      {/* Floating Bottom Spatial Dock */}
+      <div className="vvd-timeline-dock" role="group" aria-label="Ferramentas da linha do tempo">
+        {filterOpen ? (
+          <div className="flex w-full flex-wrap items-center justify-center gap-1 border-b border-[var(--vvd-border-subtle)] pb-2">
+            {(
+              [
+                { id: "all", label: "Todos" },
+                { id: "session", label: "Sessões" },
+                { id: "milestone", label: "Marcos" },
+                { id: "mystery", label: "Mistérios" },
+                { id: "combat", label: "Confrontos" },
+                { id: "political", label: "Política" },
+                { id: "lore", label: "Lore" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={typeFilter === f.id}
+                onClick={() => {
+                  setTypeFilter(f.id);
+                  setPlacement(null);
+                  setSelectedId(null);
+                  if (scrollerRef.current) scrollerRef.current.scrollLeft = 0;
+                }}
+                className={cn(
+                  "min-h-11 rounded-[var(--vvd-radius-sm)] px-2 text-[11px] font-semibold transition",
+                  typeFilter === f.id
+                    ? "bg-[var(--vvd-accent)] text-[var(--vvd-accent-ink)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="flex items-center gap-1 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)]/70 p-0.5">
+          <button
+            type="button"
+            onClick={() => setInteractionMode("select")}
+            aria-pressed={interactionMode === "select"}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold transition",
+              interactionMode === "select"
+                ? "bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            )}
+          >
+            <MousePointer2 className="h-3.5 w-3.5" aria-hidden />
+            Selecionar
+          </button>
+          <button
+            type="button"
+            onClick={() => setInteractionMode("pan")}
+            aria-pressed={interactionMode === "pan"}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold transition",
+              interactionMode === "pan"
+                ? "bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            )}
+          >
+            <Hand className="h-3.5 w-3.5" aria-hidden />
+            Mover
+          </button>
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={filterOpen}
+          onClick={() => setFilterOpen((v) => !v)}
+          className={cn(
+            "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
+            typeFilter !== "all" || filterOpen
+              ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+              : "border-[var(--vvd-border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          )}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+          Filtrar{typeFilter !== "all" ? " •" : ""}
+        </button>
+
+        <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">
+          {items.length} {items.length === 1 ? "marco" : "marcos"}
+        </span>
+
+        {isStoryteller ? (
+          <button
+            type="button"
+            onClick={() => onCreateEvent()}
+            className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Novo Marco
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

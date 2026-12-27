@@ -44,12 +44,11 @@ const diaryTabs = [
   { id: "timeline", label: "Sessões", icon: <FileText /> },
   { id: "quill", label: "Escrita", icon: <Feather /> },
   { id: "horizontal", label: "Cronologia", icon: <Clock /> },
-  { id: "calendar", label: "Calendário", icon: <Calendar /> },
   { id: "book", label: "Livro", icon: <BookOpen /> },
   { id: "moments", label: "Momentos", icon: <Sparkles /> },
 ] as const;
 
-function setView(view: typeof diaryTabs[number]["id"]) {
+function setView(view: typeof diaryTabs[number]["id"] | "calendar") {
   const url = new URL(window.location.href);
   url.searchParams.delete("selected");
   if (view === "timeline") url.searchParams.delete("view");
@@ -169,8 +168,24 @@ function DiaryWorkspace({
   const params = useSearchParams();
   const selected = params?.get("selected");
   const requestedView = params?.get("view");
-  const view = selected ? "timeline" : diaryTabs.find(tab => tab.id === requestedView)?.id ?? "timeline";
-  const activeView = standaloneView ?? view;
+  const view = selected ? "timeline" : requestedView === "calendar"
+    ? "horizontal"
+    : diaryTabs.find(tab => tab.id === requestedView)?.id ?? "timeline";
+  const activeView = standaloneView === "calendar" ? "horizontal" : standaloneView ?? view;
+  const [standaloneChronologyView, setStandaloneChronologyView] = useState<"horizontal" | "calendar">("calendar");
+  const chronologyView = standaloneView === "calendar"
+    ? standaloneChronologyView
+    : requestedView === "calendar" ? "calendar" : "horizontal";
+  const [timelineFocus, setTimelineFocus] = useState<{ id: string } | null>(null);
+  const [calendarFocus, setCalendarFocus] = useState<{
+    date: { year: number; monthIndex: number; day: number };
+    revision: number;
+  } | null>(null);
+
+  const switchChronologyView = (next: "horizontal" | "calendar") => {
+    if (standaloneView === "calendar") setStandaloneChronologyView(next);
+    else setView(next);
+  };
   // Preserve unsaved text while browsing other diary sections.
   const [openedQuill, setOpenedQuill] = useState(false);
   useEffect(() => {
@@ -448,12 +463,15 @@ function DiaryWorkspace({
     }
   };
 
-  const openCreateEvent = (prefillDate?: { year: number; monthIndex: number; day: number; label: string }) => {
+  const openCreateEvent = (
+    prefillDate?: { year: number; monthIndex: number; day: number; label: string },
+    placement?: { start: number; end?: number; era?: string },
+  ) => {
     const nextOrder =
       events.length > 0 ? Math.max(...events.map((ev) => ev.orderIndex)) + 10 : 10;
     setEditingEvent(null);
-    setEventEra(allEras[0] ?? "Era Atual");
-    setEventOrderIndex(nextOrder);
+    setEventEra(placement?.era ?? allEras[0] ?? "Era Atual");
+    setEventOrderIndex(placement?.start ?? nextOrder);
     setEventInGameDate(prefillDate?.label ?? "");
     setEventTitle("");
     setEventType("milestone");
@@ -462,7 +480,7 @@ function DiaryWorkspace({
     setEventFactionIds([]);
     setEventLocationIds([]);
     setEventVisible(true);
-    setEventEndOrderIndex("");
+    setEventEndOrderIndex(placement?.end != null ? String(placement.end) : "");
     setEventEraColor("");
     setEventCoverUrl(null);
     setEventCalYear(prefillDate ? String(prefillDate.year) : "");
@@ -579,14 +597,16 @@ function DiaryWorkspace({
       ) : null}
       {isStoryteller ? (
         <>
-          <button
-            type="button"
-            onClick={() => openCreateEvent()}
-            className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
-          >
-            <Clock className="h-3.5 w-3.5 text-amber-400" />
-            Novo Evento
-          </button>
+          {activeView !== "horizontal" ? (
+            <button
+              type="button"
+              onClick={() => openCreateEvent()}
+              className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
+            >
+              <Clock className="h-3.5 w-3.5 text-amber-400" />
+              Novo Evento
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={openCreateSession}
@@ -609,7 +629,7 @@ function DiaryWorkspace({
           activeId={view}
           onChange={setView}
           tabs={diaryTabs}
-          rightSlot={activeView === "horizontal" || activeView === "calendar" || activeView === "book" ? quickActions : null}
+          rightSlot={activeView === "horizontal" || activeView === "book" ? quickActions : null}
         />
       )}
       {(openedQuill || activeView === "quill") && (
@@ -678,58 +698,74 @@ function DiaryWorkspace({
 
       {activeView === "horizontal" ? (
         <VvdStageFrame
-          title="Linha do Tempo Horizontal"
-          subtitle="Arraste na horizontal, dê zoom e clique nos marcos para abrir os detalhes."
+          title="Cronologia"
           icon={<Clock className="h-4 w-4" />}
+          actions={
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Visualização da cronologia">
+              {([{ id: "horizontal", label: "Linha do tempo", Icon: Clock },
+                { id: "calendar", label: "Calendário", Icon: Calendar }] as const).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={chronologyView === id}
+                  onClick={() => switchChronologyView(id)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold",
+                    chronologyView === id
+                      ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
+                      : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden />
+                  {label}
+                </button>
+              ))}
+            </div>
+          }
         >
-          <HorizontalTimelineCanvas
-            campaignId={campaign.id}
-            sessions={sessions}
-            events={events}
-            npcs={npcs}
-            factions={factions}
-            locations={locations}
-            worldCalendar={worldCalendar}
-            isStoryteller={isStoryteller}
-            onCreateEvent={() => openCreateEvent()}
-            onEditEvent={openEditEvent}
-            onDeleteEvent={(ev) => {
-              void deleteTimelineEvent(campaign.id, ev.id);
-            }}
-            onToggleEventVisibility={(ev) => {
-              void updateTimelineEvent(campaign.id, ev.id, { isVisible: !ev.isVisible });
-            }}
-            onEditSession={openEditSession}
-            onSwitchToCalendar={() => setView("calendar")}
-          />
-        </VvdStageFrame>
-      ) : null}
-
-      {activeView === "calendar" ? (
-        <VvdStageFrame
-          title={worldCalendar.name || "Calendário do Mundo"}
-          subtitle="Fases lunares, meses customizados e eventos in-game."
-          icon={<Calendar className="h-4 w-4" />}
-          actions={isStoryteller ? (
-            <button
-              type="button"
-              onClick={() => openCreateEvent()}
-              className="btn-accent inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Novo Evento
-            </button>
-          ) : undefined}
-        >
-          <WorldCalendarPanel
-            campaignId={campaign.id}
-            system={campaign.system}
-            calendar={worldCalendar}
-            events={events}
-            isStoryteller={isStoryteller}
-            onCreateEventForDate={(date) => openCreateEvent(date)}
-            onSelectEvent={(ev) => openEditEvent(ev)}
-          />
+          <div hidden={chronologyView !== "horizontal"}>
+            <HorizontalTimelineCanvas
+              campaignId={campaign.id}
+              sessions={sessions}
+              events={events}
+              npcs={npcs}
+              factions={factions}
+              locations={locations}
+              worldCalendar={worldCalendar}
+              isStoryteller={isStoryteller}
+              onCreateEvent={(placement) => openCreateEvent(undefined, placement)}
+              onEditEvent={openEditEvent}
+              onDeleteEvent={(ev) => {
+                void deleteTimelineEvent(campaign.id, ev.id);
+              }}
+              onToggleEventVisibility={(ev) => {
+                void updateTimelineEvent(campaign.id, ev.id, { isVisible: !ev.isVisible });
+              }}
+              onEditSession={openEditSession}
+              focusEvent={timelineFocus}
+              visible={chronologyView === "horizontal"}
+              onViewDate={(date) => {
+                setCalendarFocus((previous) => ({ date, revision: (previous?.revision ?? 0) + 1 }));
+                switchChronologyView("calendar");
+              }}
+            />
+          </div>
+          <div hidden={chronologyView !== "calendar"}>
+            <WorldCalendarPanel
+              key={calendarFocus?.revision ?? 0}
+              campaignId={campaign.id}
+              system={campaign.system}
+              calendar={worldCalendar}
+              events={events}
+              isStoryteller={isStoryteller}
+              initialDate={calendarFocus?.date}
+              onCreateEventForDate={(date) => openCreateEvent(date)}
+              onSelectEvent={(event) => {
+                setTimelineFocus({ id: event.id });
+                switchChronologyView("horizontal");
+              }}
+            />
+          </div>
         </VvdStageFrame>
       ) : null}
 
