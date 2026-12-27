@@ -1,4 +1,5 @@
 "use client";
+import { OrdemCombatSeal } from "./OrdemCombatSeal";
 
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
@@ -84,11 +85,11 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   return <>
     {combatBar && !beta && createPortal(<>
       <button type="button" aria-haspopup="dialog" onClick={openDefense}>
-        <Shield aria-hidden /><span>Defesa</span><b>{guard.defense}</b>
+        <OrdemCombatSeal action="defense" /><span>Defesa</span><b>{guard.defense}</b>
       </button>
       <button type="button" aria-haspopup="dialog" onClick={openDefense}
         title={reaction ? reaction + " usada nesta rodada" : value("Reflexos") ? "Ver reações" : "Exige treino em Reflexos"}>
-        <Footprints aria-hidden /><span>Esquiva</span>
+        <OrdemCombatSeal action="dodge" /><span>Esquiva</span>
         <b data-unavailable={!!reaction || !value("Reflexos")}>{reaction ? "Sem reação" : value("Reflexos") ? guard.dodge : "Sem treino"}</b>
       </button>
     </>, combatBar)}

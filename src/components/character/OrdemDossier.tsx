@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun, Zap } from "lucide-react";
+import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import Link from "next/link";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
@@ -17,6 +17,7 @@ import { changedSheetFields } from "@/lib/systems/sheetPatch";
 import { OrdemMeters, meterWear } from "@/components/devkit/OrdemMeters";
 import { OrdemSkills, vigiliaAttributes } from "@/components/devkit/OrdemSkills";
 import { OrdemCombat } from "@/components/devkit/OrdemCombat";
+import { OrdemCombatSeal } from "@/components/devkit/OrdemCombatSeal";
 import { OrdemInventory } from "@/components/devkit/OrdemInventoryPanel";
 import { OrdemGrimoire } from "@/components/devkit/OrdemGrimoire";
 import { Notebook } from "@/components/devkit/OrdemNotebook";
@@ -395,7 +396,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
                 <div ref={setCombatBar} />
                 <button type="button" aria-label="Rolar iniciativa" aria-haspopup="dialog" onClick={() => setQuickSkill("Iniciativa")}>
-                  <Zap aria-hidden /><span>Iniciativa</span><b>+{value("Iniciativa")}</b>
+                  <OrdemCombatSeal action="initiative" /><span>Iniciativa</span><b>+{value("Iniciativa")}</b>
                 </button>
               </div>}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />

@@ -570,34 +570,17 @@ button.ordem-live-edition:hover,
   --tone: color-mix(in srgb, var(--ink) 55%, var(--stamp));
   display: grid;
   justify-items: center;
-  grid-template-rows: 44px auto;
+  grid-template-rows: 52px auto;
   gap: .35rem;
   padding-block: .35rem .15rem;
   font: 600 .82rem var(--heading, sans-serif);
 }
 .ordem-combat-actions > button { --tone: var(--stamp); }
 .ordem-combat-actions > div button:nth-child(2) { --tone: color-mix(in srgb, var(--ink) 65%, #608fad); }
-.ordem-combat-actions button :is(svg,b),
-.ordem-combat-actions button::before,
-.ordem-combat-actions button::after { grid-area: 1 / 1; }
-.ordem-combat-actions button::before {
-  content: "";
-  width: 44px;
-  border-radius: 50%;
-  color: var(--tone);
-  border: 1px solid color-mix(in srgb, currentColor 65%, transparent);
-  outline: 1px dashed currentColor;
-  outline-offset: -4px;
-  background: color-mix(in srgb, currentColor 6%, transparent);
-}
-.ordem-combat-actions button::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  transform: translateY(-3px) rotate(45deg);
-  background: var(--tone);
-}
-.ordem-combat-actions svg { align-self: center; color: var(--tone); width: 23px; height: 23px; }
+.ordem-combat-actions button :is(svg,b) { grid-area: 1 / 1; }
+.ordem-combat-actions svg { color: var(--tone); width: 52px; height: 52px; }
+.ordem-combat-actions :is(svg, .oc-emblem, .oc-orbit) { transition: none; }
+.ordem-combat-actions .oc-glint { opacity: 0; }
 .ordem-combat-actions b {
   align-self: end;
   transform: translate(19px, 3px);
@@ -610,9 +593,27 @@ button.ordem-live-edition:hover,
   font: 700 .8rem/20px var(--heading, sans-serif);
 }
 .ordem-combat-actions b[data-unavailable="true"] { transform: translateY(4px); font-size: .68rem; }
-.ordem-combat-actions button:enabled:is(:hover,:focus-visible)::before {
-  background: color-mix(in srgb, currentColor 18%, transparent);
-  border-color: currentColor;
+.ordem-combat-actions button:enabled:is(:focus-visible,:active) { color: var(--tone); }
+@media (prefers-reduced-motion: no-preference) {
+  .ordem-live-root[data-fx="on"]:not([data-reduced="true"]) .ordem-combat-actions {
+    & svg, & .oc-emblem, & .oc-orbit { transition: transform 160ms ease-out; }
+    & button:enabled:active svg { transform: scale(.9); }
+    @media (hover: hover) and (pointer: fine) {
+      & button:enabled:hover {
+        & .oc-orbit { transform: rotate(45deg); }
+        & [data-action="defense"] .oc-emblem { transform: scale(1.12); }
+        & [data-action="dodge"] .oc-emblem { animation: ordem-blink 200ms ease-out; }
+        & [data-action="initiative"] .oc-emblem { transform: translate(1px, -2px) rotate(8deg); }
+        & .oc-glint { animation: ordem-glint 250ms ease-out; }
+      }
+    }
+  }
+}
+@keyframes ordem-blink { 45% { transform: scaleY(.12); } }
+@keyframes ordem-glint {
+  from { transform: translate(-11px, 11px); }
+  35% { opacity: .9; }
+  to { transform: translate(11px, -11px); opacity: 0; }
 }
 @media screen and (width < 48rem) {
   .ordem-live-root[data-page="combat"]:has(.ordem-combat-actions) .od-strip > button:first-child { display: none; }
