@@ -5,7 +5,7 @@ import { Stamp } from "../character/etmos/Stamp";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
-import { Activity, Check, ChevronDown, Lock, Unlock } from "lucide-react";
+import { Activity, Check, ChevronDown, Lock } from "lucide-react";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { SceneFavors } from "@/components/session/SceneFavors";
 import { InspectorTabs } from "./CombatRoster";
@@ -31,7 +31,7 @@ export function InitiativeInspector({
   campaignId,
   renderSheet,
   conditions,
-  sceneReserves, sceneName, duration, toggle,
+  ordemControls, sceneReserves, sceneName, duration, toggle,
 }: {
   entry: InitiativeEntry;
   char?: CharacterData;
@@ -41,6 +41,7 @@ export function InitiativeInspector({
   renderSheet?: (c: CharacterData) => ReactNode;
   conditions: string[];
   sceneName:string;
+  ordemControls?: ReactNode;
   sceneReserves?:ReactNode;
   duration?:ReactNode;
   toggle(label: string): void;
@@ -116,28 +117,13 @@ export function InitiativeInspector({
       {tab === "Combate" && (
         <>
           {entry.npcId && system.startsWith("vtm") && <SceneFavors campaign={campaignId} system={system} npcId={entry.npcId} name={entry.name} scene={sceneName}/>}
+          {entry.kind === "pc" && ordemControls}
           {system === "ordem_paranormal" && block?.fearEnigma?.trim() && (
-            <div className="rounded-lg border border-[var(--border)] bg-black/25 p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-200">
-                  {entry.conditions.includes("Enigma de Medo resolvido") ? (
-                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <Lock className="h-3.5 w-3.5 text-rose-400" />
-                  )}
-                  Enigma de Medo
-                </span>
-                <button
-                  type="button"
-                  className="btn-ghost-glass min-h-10 rounded px-2.5 text-xs font-semibold"
-                  aria-pressed={entry.conditions.includes("Enigma de Medo resolvido")}
-                  onClick={() => toggle("Enigma de Medo resolvido")}
-                >
-                  {entry.conditions.includes("Enigma de Medo resolvido") ? "Restaurar selo" : "Destrancar enigma"}
-                </button>
-              </div>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{block.fearEnigma}</p>
-            </div>
+            <details className="combat-conditions">
+              <summary><Lock size={16}/> Enigma de Medo · Privado</summary>
+              <p className="my-2 whitespace-pre-wrap text-sm">{block.fearEnigma}</p>
+              {ordemControls}
+            </details>
           )}
           {!threat && !char && !entry.npcId && !beast && !sceneReserves && (
             <div className="encounter-empty-enemy">
@@ -149,7 +135,12 @@ export function InitiativeInspector({
               </p>
             </div>
           )}
-          {!threat && entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
+          {!threat && entry.npcId && (
+            !current ? <p role="status">Carregando ficha…</p> :
+            current.error ? <p role="alert">{current.error} <button type="button" onClick={() => reload(n => n + 1)}>Tentar novamente</button></p> :
+            block && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name}
+              block={block} ordemDesk={system === "ordem_paranormal" && block.system === system} />
+          )}
           {!threat && (
             <div className="encounter-inspector-actions">
               <button

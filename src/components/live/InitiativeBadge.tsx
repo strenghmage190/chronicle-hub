@@ -3,7 +3,7 @@ import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge"
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { etmosSummary, normalizeEtmos } from "@/lib/systems/etmos";
 import { normalizeGenericData } from "@/lib/systems/generic";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { calcOrdemPdMax, normalizeOrdemData } from "@/lib/systems/ordem";
 import { normalizeV20Data } from "@/lib/systems/v20";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData, InitiativeEntry } from "@/lib/v5/types";
@@ -20,6 +20,10 @@ function getCharacterLiveBadge(char: CharacterData, sys: CampaignSystem, proezas
   }
   if (sys === "ordem_paranormal") {
     const ordem = normalizeOrdemData(char.systemData);
+    if (ordem.optionalRules?.determinationPoints) {
+      const max = ordem.pdMax ?? calcOrdemPdMax(ordem.classe, ordem.nex, ordem.attributes.pre, ordem.survivorStage ?? 1);
+      return `PV ${ordem.pvCurrent}/${ordem.pvMax} · PD ${ordem.pdCurrent ?? max}/${max}`;
+    }
     return `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax} · PE ${ordem.peCurrent}`;
   }
   if (sys === "assimilacao") {

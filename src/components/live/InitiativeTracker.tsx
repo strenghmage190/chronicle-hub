@@ -99,6 +99,9 @@ export function InitiativeTracker({
   const npcsById = useMemo(() => new Map(npcs.map(npc => [npc.id, npc])), [npcs]);
 
   const {scene,saving,save:persist}=useInitiative(campaignId)
+  const ordem = system === "ordem_paranormal";
+  const [reactions, setReactions] = useState<Record<string, number>>({});
+  const [resolved, setResolved] = useState<Record<string, boolean>>({});
   const [draftName,setDraftName]=useState<string>()
   const state=scene??DEFAULT_INITIATIVE_STATE
   const [prep,setPrep] = useState<{entries:InitiativeEntry[]; source:CampaignInitiativeState} | null>(null);
@@ -124,7 +127,7 @@ export function InitiativeTracker({
     );
     const existingNames = new Set(state.entries.map((e) => e.name.toLowerCase()));
     const additions: InitiativeEntry[] = characters
-      .filter((c) => (system !== "beyonders" || (c.system ?? system) === "beyonders") && !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
+      .filter((c) => ((!ordem && system !== "beyonders") || (c.system ?? system) === system) && !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
       .map((c) => ({
         id: makeId(),
         name: c.name,
@@ -215,7 +218,7 @@ export function InitiativeTracker({
     const ordered = sorted(entries);
     const current = state.entries[state.turnIndex]?.id;
     const index = ordered.findIndex(e => e.id === current);
-    void persist({...state,active:system === "assimilacao" && !ordered.length ? false : state.active,entries:ordered.map(e=>e.deadlines?.some(d=>!ordered.some(x=>x.id===d.anchor)) ? {...e,deadlines:e.deadlines.map(d=>ordered.some(x=>x.id===d.anchor)?d:{...d,due:true})} : e),turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
+    void persist({...state,active:(system === "assimilacao" || ordem) && !ordered.length ? false : state.active,entries:ordered.map(e=>e.deadlines?.some(d=>!ordered.some(x=>x.id===d.anchor)) ? {...e,deadlines:e.deadlines.map(d=>ordered.some(x=>x.id===d.anchor)?d:{...d,due:true})} : e),turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
   };
   const sortEntries = () => replaceEntries(state.entries);
   const stepTurn = (delta: number) => {
@@ -247,6 +250,7 @@ export function InitiativeTracker({
 
   const live = state.active && current;
   const field = system === "assimilacao";
+  const stepDisabled = (field && !live) || ((field || ordem) && saving);
   const endScene = () => setJournal({
     title: state.sceneName, round: state.round,
     names: state.entries.map(e => e.name), revision: state.updatedAt,
@@ -276,8 +280,8 @@ export function InitiativeTracker({
             </button>}
           </div>
           {current && <div className="encounter-step">
-            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" disabled={(field && (!live || saving)) || (state.round <= 1 && position === 1)} onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
-            <button type="button" className="btn-accent" disabled={field && (!live || saving)} onClick={() => stepTurn(1)}>Próximo turno <ChevronRight size={16}/></button>
+            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" disabled={stepDisabled || (state.round <= 1 && position === 1)} onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
+            <button type="button" className="btn-accent" disabled={stepDisabled} onClick={() => stepTurn(1)}>Próximo turno <ChevronRight size={16}/></button>
           </div>}
         </div>}
         {current && <div className="turn-track" aria-hidden="true">
@@ -404,6 +408,18 @@ export function InitiativeTracker({
               const reserves=entry.sceneResources;
               const changeReserves=(items:NonNullable<InitiativeEntry["sceneResources"]>)=>persist({...state,entries:state.entries.map(e=>e.id===id?{...e,sceneResources:items}:e)});
               return <InitiativeInspector sceneName={state.sceneName} key={id} entry={inspected} char={linked} portrait={npc?.avatarUrl} system={system} campaignId={campaignId}
+                ordemControls={ordem && <>
+                  {entry.kind === "pc" && <button type="button" className="btn-ghost-glass px-3"
+                    aria-pressed={reactions[id] === state.round}
+                    onClick={() => setReactions(prev => ({ ...prev, [id]: prev[id] === state.round ? 0 : state.round }))}>
+                    {reactions[id] === state.round ? "Reação usada" : "Reação livre"} · Rodada {state.round}
+                  </button>}
+                  {entry.npcId && <button type="button" className="btn-ghost-glass px-3"
+                    aria-pressed={!!resolved[id]}
+                    onClick={() => setResolved(prev => ({ ...prev, [id]: !prev[id] }))}>
+                    {resolved[id] ? "Enigma resolvido · Reabrir" : "Marcar enigma como resolvido"}
+                  </button>}
+                </>}
                 sceneReserves={system === "etmos" ? <>
                   {entry.id !== current?.id && <button type="button" className="btn-ghost-glass p-2"
                     aria-pressed={entry.conditions.includes(actions[3])}
