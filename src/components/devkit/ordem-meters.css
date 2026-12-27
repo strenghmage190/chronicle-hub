@@ -178,20 +178,7 @@
   padding-inline: 10px;
   color: inherit;
 }
-.om-main {
-  --ink: #f5ecd9;
-  --stock: #1c1d1e;
-  --line: #ffffff4d;
-  --pulse: #ff7369;
-  --mind: #c0bbf5;
-  --signal: #f3bf63;
-  color: var(--ink);
-  position: relative;
-  padding: 8px clamp(12px, 3cqi, 26px);
-  border: 4px double #80786a;
-  background: linear-gradient(#101212ad,#141413b8), url("/images/ordem/papers/lab-grafite.webp") center / cover;
-  box-shadow: 0 3px 5px #0006, inset 0 0 14px #000b;
-}
+.om-main { position: relative; }
 .om-main .om-meter {
   display: grid;
   grid-template-columns: 136px 1fr;
@@ -223,18 +210,18 @@
 }
 .om-main .om-controls button:first-child { grid-column: 2; grid-row: 1; }
 .om-main .om-controls button {
-  border-radius: 3px;
-  border: 1px solid #666154;
-  box-shadow: inset 0 1px #ffffff26, 0 3px 0 #000;
-  background: linear-gradient(#3c3b37,#262625);
-  color: var(--ink);
+  color: var(--tint);
+  background: transparent;
+  border-color: currentColor;
 }
-.om-main .om-controls button:enabled:is(:focus-visible,:hover) { border-color: var(--tint); color: var(--tint); }
-.om-main .om-controls button:enabled:active { box-shadow: inset 0 2px 4px #000a; }
+.om-main .om-controls button:enabled:is(:focus-visible,:hover) {
+  background: var(--tint);
+  color: var(--stock);
+}
 .om-main .om-track {
   height: 43px;
   margin-right: 10px;
-  background: #393839;
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
   border: none;
 }
 .om-main .om-warning {
@@ -242,15 +229,15 @@
   justify-self: start;
   margin-top: 4px;
   background: var(--pulse);
-  color: #271010;
+  color: var(--stock);
   padding: 4px 10px;
   text-transform: uppercase;
   transform: rotate(-1deg);
 }
 .om-main [data-track="pv"] .om-track {
   background:
-    linear-gradient(#ffb5ab17 1px, transparent 1px) 0 0/12px 12px,
-    linear-gradient(90deg, #ffb5ab17 1px, transparent 1px) 0 0/12px 12px, #160e0f;
+    linear-gradient(color-mix(in srgb, var(--pulse) 16%, transparent) 1px, transparent 1px) 0 0/12px 12px,
+    linear-gradient(90deg, color-mix(in srgb, var(--pulse) 16%, transparent) 1px, transparent 1px) 0 0/12px 12px, color-mix(in srgb, var(--pulse) 13%, transparent);
 }
 [data-track="pv"] .om-track::after { display: none; }
 [data-track="pv"] .om-track svg {
@@ -258,88 +245,32 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  stroke: #ffe2c9;
+  stroke: #fff1dc;
+  filter: drop-shadow(0 1px 1px #400);
   fill: none;
   stroke-linejoin: round;
 }
 [data-track="pv"] .om-track path { vector-effect: non-scaling-stroke; stroke-width: 1.8; }
-[data-track="pv"] .om-fill {
-  background-color: #ad2f2d;
-  border-right: 1px solid #ff8e71;
-}
-[data-track="pv"][data-empty="true"] .om-fill { border: none; }
+[data-track="pv"] .om-fill { background-color: #ad2f2d; }
 .om-main [data-track="san"] .om-track {
-  background: #353040;
   mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100% no-repeat;
 }
-.om-main [data-track="san"] .om-fill { background-color: #a69acb; }
-.om-main [data-track="pe"] .om-track {
-  height: 34px;
-  background: #3a3226;
-}
-.om-main [data-track="pe"] .om-fill { background-color: #f7bb59; }
+.om-main [data-track="pe"] .om-track { height: 34px; }
 .om-panel:has(.om-option) { padding-bottom: 12px; }
-.om-main::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("/images/ordem/papers/lab-ruptura.webp") center 25% / cover;
-  opacity: calc(var(--wear) * .85);
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-.om-main .om-meter { position: relative; }
-[data-fx="off"] .om-main::before { display: none; }
-[data-fx="off"] .om-main { background: #151517; }
-
-[data-edition-study="vigilia"] .om-head {
-  color: #eaf3ed;
-  padding: 12px 14px;
-  background: linear-gradient(90deg,#071813c9,#13282470),url("/images/ordem/papers/lab-bosque.webp") center 56%/cover;
-  border: 4px double #abc0b7;
-}
-[data-edition-study="vigilia"] .om-head button { --accent-muted: white; }
-[data-edition-study="vigilia"] .om-main {
-  background: #0e201e;
-  border: 1px solid #7e9d90;
-  box-shadow: inset 0 0 0 5px #0e201e, inset 0 0 0 6px #7e9d90;
-  --mind: #d7ddbe;
-}
-[data-edition-study="vigilia"] .om-main::before {
-  background-image: url("/images/ordem/papers/lab-mata.webp");
-  opacity: calc(.07 + var(--wear) * .24);
-}
-[data-edition-study="vigilia"] .om-main button {
-  border-radius: 50%;
-  background: #142924;
-  box-shadow: inset 0 0 0 3px #142924, inset 0 0 0 4px #889d95;
-  border-color: #889d95;
-}
+[data-edition-study="vigilia"] .om-main button { border-radius: 50%; }
 [data-edition-study="vigilia"] .om-main .om-meter { grid-template-columns: 170px 1fr; }
 [data-edition-study="vigilia"] .om-main .om-label label { text-transform: none; }
-[data-edition-study="legado"] .om-main {
-  background: #141314;
-  box-shadow: 5px 5px #d5a615;
-  border: none;
-  --mind: #dedbec;
-  --signal: #ffcf36;
-}
-[data-edition-study="legado"] .om-main::before {
-  background-image: url("/images/ordem/papers/lab-xerox.webp");
-  opacity: calc(.06 + var(--wear) * .19);
-  mask-image: linear-gradient(100deg, black, #0001 28% 78%, black);
-}
 [data-edition-study="legado"] .om-main .om-label label {
   font: 800 15px var(--heading);
 }
-[data-edition-study="legado"] .om-main .om-label svg { color: #ffc931; }
+[data-edition-study="legado"] .om-main .om-label svg { color: var(--signal); }
 [data-edition-study="legado"] .om-main button { border-radius: 0; box-shadow: 2px 2px #dfad16; }
 [data-edition-study="legado"] .om-main .om-track {
   mask: url("/images/ordem/papers/lab-rasgo.webp") center / 100% 100% no-repeat;
   transform: rotate(-1deg);
 }
 [data-edition-study="legado"] .om-main [data-track="pe"] .om-track::after {
-  background: repeating-linear-gradient(108deg,transparent 0 4.6%, #141314 4.6% 5.55556%);
+  background: repeating-linear-gradient(108deg,transparent 0 4.6%, var(--stock) 4.6% 5.55556%);
 }
 @container (max-width: 570px) {
   .om-panel .om-main .om-meter { grid-template-columns: 1fr; gap: 0; padding: 3px 0; }
@@ -352,7 +283,6 @@
   .om-head > div > span { font-size: 10px; }
   .om-panel .om-main .om-label label { font-size: 12px; column-gap: 4px; }
   .om-main .om-value small { display: none; }
-  .om-main { padding: 6px 10px; }
   .om-panel .om-head h4 { font-size: 19px; }
   .om-head > div > span { letter-spacing: .04em; }
 }
@@ -360,11 +290,10 @@
 /* Uma marca por ponto no diário de campo. */
 [data-edition-study="vigilia"] [data-track="pv"] .om-track svg { display: none; }
 [data-edition-study="vigilia"] [data-track="pv"] .om-track {
-  background: #493833;
   mask: repeating-linear-gradient(90deg, black 0 3.8%, transparent 3.8% calc(100% / 22));
   clip-path: polygon(0 15%, 50% 0, 100% 15%, 100% 85%, 50% 100%, 0 85%);
 }
-[data-edition-study="vigilia"] [data-track="pv"] .om-fill { background-color: #e26f5b; }
+[data-edition-study="vigilia"] [data-track="pv"] .om-fill { background-color: var(--pulse); }
 
 /* Rodapé de consulta. Só a medida selecionada expõe controles. */
 .om-index {
