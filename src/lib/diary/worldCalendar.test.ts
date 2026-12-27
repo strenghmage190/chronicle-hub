@@ -1,3 +1,4 @@
+import { dateRuler } from "./dateRuler";
 import { describe, expect, it } from "vitest";
 import type { TimelineEvent } from "@/lib/v5/types";
 import {
@@ -46,6 +47,15 @@ describe("worldCalendar", () => {
       expect(dateFromDay(cal, getAbsoluteDay(cal, date))).toEqual(date);
     }
   });
+  it("alinha a régua aos limites e à precisão configurada", () => {
+    const cal = normalizeWorldCalendar({ startYear: -2, endYear: 2, precision: "year" });
+    const ruler = dateRuler(cal, []);
+    expect(dateFromDay(cal, ruler.minIndex).year).toBe(-2);
+    expect(dateFromDay(cal, ruler.maxIndex).year).toBe(2);
+    expect(ruler.snap(17)).toBe(0);
+    expect(ruler.ticks.map(ruler.label)).toContain("Ano 0");
+  });
+
   it("fornece presets coerentes e fallback seguro para campanhas antigas", () => {
     const assim = getDefaultWorldCalendar("assimilacao");
     expect(assim.months).toHaveLength(4);

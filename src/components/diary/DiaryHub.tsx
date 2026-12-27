@@ -33,7 +33,8 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
 import "./diary-timeline.css";
-import { normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
+import { Settings2 } from "lucide-react";
+import { formatWorldDate, monthLength, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 
 const QuillManuscriptStudio = dynamic(
   () => import("../documents/QuillManuscriptStudio").then((m) => m.QuillManuscriptStudio),
@@ -62,6 +63,10 @@ const HorizontalTimelineCanvas = dynamic(
 );
 const WorldCalendarPanel = dynamic(
   () => import("./WorldCalendarPanel").then((m) => m.WorldCalendarPanel),
+  { ssr: false }
+);
+const CalendarSettings = dynamic(
+  () => import("./WorldCalendarPanel").then(m => m.CalendarSettings),
   { ssr: false }
 );
 const LoreJournalBook = dynamic(
@@ -176,6 +181,7 @@ function DiaryWorkspace({
   const chronologyView = standaloneView === "calendar"
     ? standaloneChronologyView
     : requestedView === "calendar" ? "calendar" : "horizontal";
+  const [calendarSettings, setCalendarSettings] = useState(false);
   const [timelineFocus, setTimelineFocus] = useState<{ id: string } | null>(null);
   const [calendarFocus, setCalendarFocus] = useState<{
     date: { year: number; monthIndex: number; day: number };
@@ -226,6 +232,9 @@ function DiaryWorkspace({
   const [eventEra, setEventEra] = useState("Arco Atual");
   const [eventOrderIndex, setEventOrderIndex] = useState(10);
   const [eventInGameDate, setEventInGameDate] = useState("");
+  const [eventTags, setEventTags] = useState("");
+  const [bannerId, setBannerId] = useState("");
+  const [durationDays, setDurationDays] = useState(0);
   const [eventTitle, setEventTitle] = useState("");
   const [eventType, setEventType] = useState<TimelineEventType>("milestone");
   const [eventSummary, setEventSummary] = useState("");
@@ -465,15 +474,18 @@ function DiaryWorkspace({
 
   const openCreateEvent = (
     prefillDate?: { year: number; monthIndex: number; day: number; label: string },
-    placement?: { start: number; end?: number; era?: string },
+    placement?: { start?: number; end?: number; era?: string; durationDays?: number; comment?: boolean },
   ) => {
     const nextOrder =
       events.length > 0 ? Math.max(...events.map((ev) => ev.orderIndex)) + 10 : 10;
     setEditingEvent(null);
     setEventEra(placement?.era ?? allEras[0] ?? "Era Atual");
-    setEventOrderIndex(placement?.start ?? nextOrder);
+    setEventOrderIndex(placement?.start ?? Math.min(100000, nextOrder));
+    setEventTags("");
+    setBannerId("");
+    setDurationDays(placement?.durationDays ?? 0);
     setEventInGameDate(prefillDate?.label ?? "");
-    setEventTitle("");
+    setEventTitle(placement?.comment ? "Comentário" : "");
     setEventType("milestone");
     setEventSummary("");
     setEventNpcIds([]);
@@ -495,6 +507,9 @@ function DiaryWorkspace({
     setEventOrderIndex(ev.orderIndex);
     setEventInGameDate(ev.inGameDate);
     setEventTitle(ev.title);
+    setEventTags(ev.tags ?? "");
+    setBannerId(ev.bannerId ?? "");
+    setDurationDays(ev.durationDays ?? 0);
     setEventType(ev.eventType);
     setEventSummary(ev.summary);
     setEventNpcIds(ev.linkedNpcIds ?? []);
@@ -519,7 +534,13 @@ function DiaryWorkspace({
       const parsedYear = eventCalYear.trim() ? Number(eventCalYear) : null;
       const parsedMonth = eventCalMonth.trim() ? Number(eventCalMonth) : null;
       const parsedDay = eventCalDay.trim() ? Number(eventCalDay) : null;
+      if (parsedYear != null && parsedMonth != null && parsedDay != null &&
+          (!worldCalendar.months[parsedMonth] || parsedDay > monthLength(worldCalendar, parsedYear, parsedMonth))) {
+        pushToast({ title: "Confira o dia e o mês do calendário.", variant: "error" });
+        return;
+      }
       const payload = {
+        tags: eventTags, bannerId, durationDays,
         era: eventEra,
         orderIndex: eventOrderIndex,
         endOrderIndex: parsedEnd !== null && Number.isFinite(parsedEnd) ? Math.max(eventOrderIndex, parsedEnd) : null,
@@ -720,9 +741,17 @@ function DiaryWorkspace({
                   {label}
                 </button>
               ))}
+              {isStoryteller && (
+                <button type="button" className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs"
+                  onClick={() => setCalendarSettings(true)}>
+                  <Settings2 className="size-4" aria-hidden /> Configurar
+                </button>
+              )}
             </div>
           }
         >
+          {calendarSettings && isStoryteller && <CalendarSettings campaignId={campaign.id} system={campaign.system}
+            calendar={worldCalendar} onCloseConfig={() => setCalendarSettings(false)} />}
           <div hidden={chronologyView !== "horizontal"}>
             <HorizontalTimelineCanvas
               campaignId={campaign.id}
@@ -733,7 +762,10 @@ function DiaryWorkspace({
               locations={locations}
               worldCalendar={worldCalendar}
               isStoryteller={isStoryteller}
-              onCreateEvent={(placement) => openCreateEvent(undefined, placement)}
+              onCreateEvent={(placement) => {
+                const date = placement?.date;
+                openCreateEvent(date ? { ...date, label: formatWorldDate(worldCalendar, date) } : undefined, placement);
+              }}
               onEditEvent={openEditEvent}
               onDeleteEvent={(ev) => {
                 void deleteTimelineEvent(campaign.id, ev.id);
@@ -752,7 +784,7 @@ function DiaryWorkspace({
           </div>
           <div hidden={chronologyView !== "calendar"}>
             <WorldCalendarPanel
-              key={calendarFocus?.revision ?? 0}
+              key={JSON.stringify([calendarFocus?.revision, worldCalendar])}
               campaignId={campaign.id}
               system={campaign.system}
               calendar={worldCalendar}
@@ -1629,11 +1661,28 @@ function DiaryWorkspace({
             Visível aos jogadores
           </label>
 
-          <details className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs">Etiquetas
+              <input className="input-dark mt-1 w-full" placeholder="Separe por vírgulas" maxLength={300}
+                value={eventTags} onChange={e => setEventTags(e.target.value)} />
+            </label>
+            <label className="text-xs">Bandeira
+              <select className="input-dark mt-1 w-full" value={bannerId} onChange={e => setBannerId(e.target.value)}>
+                <option value="">Sem bandeira</option>
+                {worldCalendar.banners?.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <details open={!!durationDays || !!eventEndOrderIndex || !!eventCalYear}
+            className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
             <summary className="text-xs font-semibold text-[var(--text-secondary)]">
               Visual, Duração &amp; Calendário do Mundo (opcional)
             </summary>
             <div className="mt-3 space-y-3">
+              <label className="block text-xs">Duração no calendário em dias adicionais
+                <input type="number" min={0} max={100000} className="input-dark mt-1 w-full"
+                  value={durationDays} onChange={e => setDurationDays(Number(e.target.value))} />
+              </label>
               <ImageUpload
                 label="Arte de capa do marco"
                 value={eventCoverUrl}

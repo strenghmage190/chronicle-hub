@@ -1,10 +1,16 @@
 "use client";
 
-import { Calendar, ChevronLeft, ChevronRight, Moon, Plus, Settings2, Trash2 } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, Moon, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
+import { CalendarOptions, Banner } from "./CalendarOptions";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
+  calendarMoons,
+  monthLength,
+  normalizeWorldCalendar,
+  yearLabel,
+  eventDate,
   formatWorldDate,
   getAbsoluteDay,
   getDefaultWorldCalendar,
@@ -27,8 +33,6 @@ interface WorldCalendarPanelProps {
 }
 
 export function WorldCalendarPanel({
-  campaignId,
-  system,
   calendar,
   events,
   isStoryteller,
@@ -36,39 +40,41 @@ export function WorldCalendarPanel({
   onCreateEventForDate,
   onSelectEvent,
 }: WorldCalendarPanelProps) {
-  const { pushToast } = useToast();
   const [viewYear, setViewYear] = useState(initialDate?.year ?? calendar.currentYear);
   const [viewMonth, setViewMonth] = useState(
-    Math.max(0, Math.min(calendar.months.length - 1, initialDate?.monthIndex ?? calendar.currentMonth))
+    Math.max(0, Math.min(calendar.months.length - 1, initialDate?.monthIndex ?? calendar.currentMonth)),
   );
   const [selectedDay, setSelectedDay] = useState(initialDate?.day ?? calendar.currentDay);
-  const [configOpen, setConfigOpen] = useState(false);
-
-  // Config draft state
-  const [draft, setDraft] = useState<WorldCalendarConfig>(calendar);
-  const [saving, setSaving] = useState(false);
 
   const activeMonth = calendar.months[viewMonth] ?? calendar.months[0];
-  const monthDays = Math.max(1, activeMonth?.days ?? 30);
+  const monthDays = monthLength(calendar, viewYear, viewMonth);
+  const firstDay = getAbsoluteDay(calendar, { year: viewYear, monthIndex: viewMonth, day: 1 });
+  const columns = calendar.weekDays.length;
+  const offset = calendar.resetWeek ? 0 : ((firstDay % columns) + columns) % columns;
+  const gridStyle = { gridTemplateColumns: `repeat(${columns}, minmax(44px, 1fr))` };
 
   const eventsByDay = useMemo(() => {
     const map = new Map<number, TimelineEvent[]>();
     for (const ev of events) {
-      if (ev.calendarYear === viewYear && ev.calendarMonth === viewMonth && typeof ev.calendarDay === "number") {
-        const list = map.get(ev.calendarDay) ?? [];
+      const date = eventDate(calendar, ev);
+      if (!date) continue;
+      const start = getAbsoluteDay(calendar, date) - firstDay + 1;
+      const end = Math.min(monthDays, start + (ev.durationDays ?? 0));
+      for (let day = Math.max(1, start); day <= end; day++) {
+        const list = map.get(day) ?? [];
         list.push(ev);
-        map.set(ev.calendarDay, list);
+        map.set(day, list);
       }
     }
     return map;
-  }, [events, viewYear, viewMonth]);
+  }, [calendar, events, firstDay, monthDays]);
 
   const selectedAbsDay = getAbsoluteDay(calendar, {
     year: viewYear,
     monthIndex: viewMonth,
     day: Math.min(selectedDay, monthDays),
   });
-  const selectedMoon = getMoonPhase(calendar, selectedAbsDay);
+
   const selectedEvents = eventsByDay.get(Math.min(selectedDay, monthDays)) ?? [];
 
   const goPrevMonth = () => {
@@ -89,33 +95,6 @@ export function WorldCalendarPanel({
     }
   };
 
-  const openConfig = () => {
-    setDraft(structuredClone(calendar));
-    setConfigOpen(true);
-  };
-
-  const handleSaveConfig = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!isStoryteller) return;
-    setSaving(true);
-    try {
-      await updateCampaignSettings(campaignId, { worldCalendar: draft });
-      setViewYear(draft.currentYear);
-      setViewMonth(Math.max(0, Math.min(draft.months.length - 1, draft.currentMonth)));
-      setSelectedDay(draft.currentDay);
-      setConfigOpen(false);
-      pushToast({ title: "Calendário do mundo salvo!", variant: "success" });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao salvar calendário",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section className="vvd-surface min-w-0 p-2 sm:p-5">
@@ -125,7 +104,7 @@ export function WorldCalendarPanel({
               {calendar.name}
             </p>
             <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
-              {activeMonth?.name} · Ano {viewYear}
+              {activeMonth?.name} · {yearLabel(calendar, viewYear)}
             </h3>
           </div>
 
@@ -133,6 +112,7 @@ export function WorldCalendarPanel({
             <button
               type="button"
               onClick={goPrevMonth}
+              disabled={viewYear <= -100000 && viewMonth === 0}
               aria-label="Mês anterior"
               className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
             >
@@ -152,28 +132,22 @@ export function WorldCalendarPanel({
             <button
               type="button"
               onClick={goNextMonth}
+              disabled={viewYear >= 100000 && viewMonth === calendar.months.length - 1}
               aria-label="Próximo mês"
               className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-            {isStoryteller ? (
-              <button
-                type="button"
-                onClick={openConfig}
-                className="btn-ghost-glass inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
-              >
-                <Settings2 className="h-4 w-4" />
-                Configurar
-              </button>
-            ) : null}
           </div>
         </header>
 
         <div className="chronicle-scroll overflow-x-auto p-1">
           {/* Weekdays Header */}
-          <div className="vvd-calendar-grid mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            {calendar.weekDays.slice(0, 7).map((dayLabel, i) => (
+          <div
+            style={gridStyle}
+            className="vvd-calendar-grid mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+          >
+            {calendar.weekDays.map((dayLabel, i) => (
               <div key={`${dayLabel}-${i}`} className="truncate py-1" title={dayLabel}>
                 {dayLabel}
               </div>
@@ -181,7 +155,7 @@ export function WorldCalendarPanel({
           </div>
 
           {/* Days Grid */}
-          <div className="vvd-calendar-grid">
+          <div style={gridStyle} className="vvd-calendar-grid">
             {Array.from({ length: monthDays }, (_, index) => {
               const day = index + 1;
               const dayEvents = eventsByDay.get(day) ?? [];
@@ -194,18 +168,27 @@ export function WorldCalendarPanel({
               return (
                 <button
                   key={day}
+                  style={day === 1 ? { gridColumnStart: offset + 1 } : undefined}
                   type="button"
                   data-selected={isSelected || undefined}
                   aria-pressed={isSelected}
                   aria-current={isToday ? "date" : undefined}
-                  aria-label={dayEvents.length > 0 ? `${day} · ${dayEvents.length} ${dayEvents.length === 1 ? "marco" : "marcos"}` : String(day)}
+                  aria-label={
+                    dayEvents.length > 0
+                      ? `${day} · ${dayEvents.length} ${dayEvents.length === 1 ? "marco" : "marcos"}`
+                      : String(day)
+                  }
                   onClick={() => setSelectedDay(day)}
                   className="vvd-calendar-cell flex min-h-[54px] flex-col items-start justify-between p-1.5 text-left sm:min-h-[68px] sm:p-2"
                 >
                   <span className="font-mono-num flex w-full items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
                     <span>{day}</span>
                     {isToday ? (
-                      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" title="Data atual da campanha" />
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+                        title="Data atual da campanha"
+                      />
                     ) : null}
                   </span>
 
@@ -240,24 +223,30 @@ export function WorldCalendarPanel({
             <Calendar className="h-5 w-5 shrink-0 text-[var(--vvd-accent)]" />
           </div>
 
-          {selectedMoon ? (
-            <div className="flex items-center gap-2 rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-              <Moon className="h-4 w-4 shrink-0 text-[var(--vvd-accent)]" />
-              <span>
-                {calendar.moonName ? `${calendar.moonName}: ` : ""}
-                <strong className="text-[var(--text-primary)]">{selectedMoon.label}</strong>
-              </span>
-            </div>
-          ) : null}
+          <p className="text-xs text-[var(--text-secondary)]">
+            {calendar.weekDays[(offset + Math.min(selectedDay, monthDays) - 1) % columns]} ·{" "}
+            {calendar.hoursPerDay ?? 24} h
+          </p>
+          {calendarMoons(calendar).map((moon, index) => {
+            const phase = getMoonPhase(
+              { ...calendar, moonCycleDays: moon.cycle },
+              selectedAbsDay - moon.shift,
+            );
+            if (!phase || (moon.fullOnly && phase.index !== 2)) return null;
+            return (
+              <div key={index} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                <Moon className="size-4 shrink-0" aria-hidden />
+                {moon.name} · {phase.label}
+              </div>
+            );
+          })}
 
           <div className="space-y-2 pt-1">
             <p className="text-xs font-semibold text-[var(--text-secondary)]">
               Eventos nesta data ({selectedEvents.length})
             </p>
             {selectedEvents.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)]">
-                Nenhum marco registrado neste dia.
-              </p>
+              <p className="text-xs text-[var(--text-muted)]">Nenhum marco registrado neste dia.</p>
             ) : (
               <div className="space-y-2">
                 {selectedEvents.map((ev) => (
@@ -267,9 +256,12 @@ export function WorldCalendarPanel({
                     onClick={() => onSelectEvent(ev)}
                     className="w-full rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] p-2.5 text-left transition hover:border-[var(--vvd-accent)]"
                   >
-                    <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                      {ev.title}
-                    </p>
+                    {calendar.banners
+                      ?.filter((b) => b.id === ev.bannerId)
+                      .map((b) => (
+                        <Banner key={b.id} banner={b} />
+                      ))}
+                    <p className="truncate text-xs font-semibold text-[var(--text-primary)]">{ev.title}</p>
                     <p className="truncate text-[11px] text-[var(--text-muted)]">{ev.era}</p>
                   </button>
                 ))}
@@ -301,178 +293,205 @@ export function WorldCalendarPanel({
           </button>
         ) : null}
       </aside>
+    </div>
+  );
+}
 
-      {/* Storyteller Calendar Config Modal */}
-      {configOpen ? (
-        <Modal
-          open={configOpen}
-          onClose={() => setConfigOpen(false)}
-          title="Configurar Calendário do Mundo"
-          maxWidthClass="max-w-2xl"
-          footer={
-            <div className="flex flex-wrap justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setDraft(getDefaultWorldCalendar(system))}
-                className="btn-ghost-glass min-h-[44px] rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
-              >
-                Restaurar padrão do sistema
-              </button>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfigOpen(false)}
-                  className="btn-ghost-glass min-h-[44px] rounded-[var(--vvd-radius-sm)] px-4 text-xs font-medium"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  form="world-calendar-form"
-                  disabled={saving || !draft.name.trim()}
-                  className="btn-accent min-h-[44px] rounded-[var(--vvd-radius-sm)] px-5 text-xs font-semibold disabled:opacity-50"
-                >
-                  {saving ? "Salvando..." : "Salvar Calendário"}
-                </button>
-              </div>
-            </div>
-          }
-        >
-          <form id="world-calendar-form" onSubmit={handleSaveConfig} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-xs text-[var(--text-secondary)]">
-                <span>Nome do Calendário</span>
+export function CalendarSettings({
+  campaignId,
+  system,
+  calendar,
+  onCloseConfig,
+}: Pick<WorldCalendarPanelProps, "campaignId" | "system" | "calendar"> & { onCloseConfig: () => void }) {
+  const { pushToast } = useToast();
+  // Config draft state
+  const [draft, setDraft] = useState<WorldCalendarConfig>(calendar);
+  const [original] = useState(calendar);
+  const stale = JSON.stringify(original) !== JSON.stringify(calendar);
+  const [saving, setSaving] = useState(false);
+
+  const handleSaveConfig = async (e: FormEvent) => {
+    e.preventDefault();
+    if (saving || stale) return;
+    setSaving(true);
+    try {
+      const normalized = normalizeWorldCalendar(draft, system);
+      await updateCampaignSettings(campaignId, { worldCalendar: normalized });
+      onCloseConfig();
+      pushToast({ title: "Calendário do mundo salvo!", variant: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao salvar calendário",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={() => onCloseConfig()}
+      title="Configurar Calendário do Mundo"
+      maxWidthClass="max-w-lg"
+      frameClassName="chrono-drawer"
+      footer={
+        <div className="flex flex-wrap justify-between gap-2">
+          {stale && !saving && (
+            <p role="alert">O calendário mudou. Reabra as configurações para usar a versão atual.</p>
+          )}
+          <button
+            type="button"
+            onClick={() => setDraft(getDefaultWorldCalendar(system))}
+            className="btn-ghost-glass min-h-[44px] rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
+          >
+            Restaurar padrão do sistema
+          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => onCloseConfig()}
+              className="btn-ghost-glass min-h-[44px] rounded-[var(--vvd-radius-sm)] px-4 text-xs font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="world-calendar-form"
+              disabled={saving || stale || !draft.name.trim()}
+              className="btn-accent min-h-[44px] rounded-[var(--vvd-radius-sm)] px-5 text-xs font-semibold disabled:opacity-50"
+            >
+              {saving ? "Salvando..." : "Salvar Calendário"}
+            </button>
+          </div>
+        </div>
+      }
+    >
+      <form id="world-calendar-form" onSubmit={handleSaveConfig} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-xs text-[var(--text-secondary)]">
+            <span>Nome do Calendário</span>
+            <input
+              type="text"
+              required
+              maxLength={100}
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              className="input-dark w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="space-y-1 text-xs text-[var(--text-secondary)]">
+            <span>Ano Atual da Campanha</span>
+            <input
+              type="number"
+              value={draft.currentYear}
+              onChange={(e) => setDraft({ ...draft, currentYear: Math.trunc(Number(e.target.value) || 0) })}
+              className="input-dark font-mono-num w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-xs text-[var(--text-secondary)]">
+            <span>Mês Atual</span>
+            <select
+              value={draft.currentMonth}
+              onChange={(e) => setDraft({ ...draft, currentMonth: Number(e.target.value) || 0 })}
+              className="input-dark w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
+            >
+              {draft.months.map((m, i) => (
+                <option key={`${m.name}-${i}`} value={i}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs text-[var(--text-secondary)]">
+            <span>Dia Atual</span>
+            <input
+              type="number"
+              min={1}
+              max={100}
+              value={draft.currentDay}
+              onChange={(e) => setDraft({ ...draft, currentDay: Math.max(1, Number(e.target.value) || 1) })}
+              className="input-dark font-mono-num w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
+            />
+          </label>
+        </div>
+        <CalendarOptions draft={draft} setDraft={setDraft} />
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">
+              Meses ({draft.months.length}/24)
+            </span>
+            <button
+              type="button"
+              disabled={draft.months.length >= 24}
+              onClick={() =>
+                setDraft({
+                  ...draft,
+                  months: [...draft.months, { name: `Mês ${draft.months.length + 1}`, days: 30 }],
+                })
+              }
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Adicionar mês
+            </button>
+          </div>
+          <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
+            {draft.months.map((m, idx) => (
+              <div key={`month-${idx}`} className="flex items-center gap-2">
                 <input
                   type="text"
-                  required
-                  maxLength={100}
-                  value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  className="input-dark w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
+                  aria-label={"Nome do mês " + (idx + 1)}
+                  maxLength={40}
+                  value={m.name}
+                  onChange={(e) => {
+                    const next = [...draft.months];
+                    next[idx] = { ...m, name: e.target.value };
+                    setDraft({ ...draft, months: next });
+                  }}
+                  className="input-dark min-w-0 flex-1 rounded-[var(--vvd-radius-sm)] px-2.5 py-1.5 text-xs"
                 />
-              </label>
-              <label className="space-y-1 text-xs text-[var(--text-secondary)]">
-                <span>Ano Atual da Campanha</span>
-                <input
-                  type="number"
-                  value={draft.currentYear}
-                  onChange={(e) =>
-                    setDraft({ ...draft, currentYear: Math.trunc(Number(e.target.value) || 0) })
-                  }
-                  className="input-dark font-mono-num w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
-                />
-              </label>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="space-y-1 text-xs text-[var(--text-secondary)]">
-                <span>Mês Atual</span>
-                <select
-                  value={draft.currentMonth}
-                  onChange={(e) => setDraft({ ...draft, currentMonth: Number(e.target.value) || 0 })}
-                  className="input-dark w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
-                >
-                  {draft.months.map((m, i) => (
-                    <option key={`${m.name}-${i}`} value={i}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-1 text-xs text-[var(--text-secondary)]">
-                <span>Dia Atual</span>
                 <input
                   type="number"
                   min={1}
                   max={100}
-                  value={draft.currentDay}
-                  onChange={(e) =>
-                    setDraft({ ...draft, currentDay: Math.max(1, Number(e.target.value) || 1) })
-                  }
-                  className="input-dark font-mono-num w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="space-y-1 text-xs text-[var(--text-secondary)]">
-                <span>Ciclo Lunar (dias, 0 = off)</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={365}
-                  value={draft.moonCycleDays ?? 0}
+                  aria-label={"Dias de " + m.name}
+                  value={m.days}
                   onChange={(e) => {
-                    const v = Math.max(0, Number(e.target.value) || 0);
-                    setDraft({ ...draft, moonCycleDays: v === 0 ? null : v });
+                    const next = [...draft.months];
+                    next[idx] = { ...m, days: Math.max(1, Math.min(100, Number(e.target.value) || 1)) };
+                    setDraft({ ...draft, months: next });
                   }}
-                  className="input-dark font-mono-num w-full rounded-[var(--vvd-radius-sm)] px-3 py-2 text-sm"
+                  className="input-dark font-mono-num w-20 rounded-[var(--vvd-radius-sm)] px-2.5 py-1.5 text-xs"
                 />
-              </label>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                  Meses ({draft.months.length}/24)
-                </span>
                 <button
                   type="button"
-                  disabled={draft.months.length >= 24}
-                  onClick={() =>
+                  disabled={draft.months.length <= 1}
+                  onClick={() => {
+                    const next = draft.months.filter((_, i) => i !== idx);
                     setDraft({
                       ...draft,
-                      months: [...draft.months, { name: `Mês ${draft.months.length + 1}`, days: 30 }],
-                    })
-                  }
-                  className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs"
+                      months: next,
+                      currentMonth: Math.min(draft.currentMonth, next.length - 1),
+                      leapMonth: Math.min(draft.leapMonth ?? 0, next.length - 1),
+                    });
+                  }}
+                  aria-label={`Remover mês ${m.name}`}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:text-rose-300 disabled:opacity-40"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  Adicionar mês
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
-                {draft.months.map((m, idx) => (
-                  <div key={`month-${idx}`} className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      maxLength={40}
-                      value={m.name}
-                      onChange={(e) => {
-                        const next = [...draft.months];
-                        next[idx] = { ...m, name: e.target.value };
-                        setDraft({ ...draft, months: next });
-                      }}
-                      className="input-dark flex-1 rounded-[var(--vvd-radius-sm)] px-2.5 py-1.5 text-xs"
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={m.days}
-                      onChange={(e) => {
-                        const next = [...draft.months];
-                        next[idx] = { ...m, days: Math.max(1, Math.min(100, Number(e.target.value) || 1)) };
-                        setDraft({ ...draft, months: next });
-                      }}
-                      className="input-dark font-mono-num w-20 rounded-[var(--vvd-radius-sm)] px-2.5 py-1.5 text-xs"
-                    />
-                    <button
-                      type="button"
-                      disabled={draft.months.length <= 1}
-                      onClick={() => {
-                        const next = draft.months.filter((_, i) => i !== idx);
-                        setDraft({ ...draft, months: next });
-                      }}
-                      aria-label={`Remover mês ${m.name}`}
-                      className="flex size-11 shrink-0 items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] text-[var(--text-muted)] hover:text-rose-300 disabled:opacity-40"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </form>
-        </Modal>
-      ) : null}
-    </div>
+            ))}
+          </div>
+        </div>
+      </form>
+    </Modal>
   );
 }

@@ -265,7 +265,8 @@
   border-radius: var(--vvd-radius);
   border: var(--vvd-border-width) solid var(--vvd-border);
   background-color: var(--vvd-bg);
-  background-image: var(--hub-texture, none);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--text-secondary) 28%, transparent) 1px, transparent 1.5px);
+  background-size: 22px 22px;
   box-shadow: var(--vvd-shadow);
 }
 
@@ -1702,17 +1703,198 @@
 
 .vvd-timeline-dock {
   margin: 0.75rem auto;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--vvd-radius);
   width: fit-content;
   max-width: calc(100% - 1.5rem);
   flex-wrap: wrap;
   justify-content: center;
 }
 
-.vvd-timeline-detail {
-  max-width: 44rem;
-  margin: 0.75rem auto;
-  width: calc(100% - 1.5rem);
+.vvd-timeline-stage {
+  isolation: isolate;
+  container-type: inline-size;
 }
+
+.vvd-timeline-detail {
+  width: calc(100% - 1.5rem);
+  margin: 0.75rem auto;
+  max-height: 48dvh;
+  overflow: auto;
+  background: var(--vvd-surface);
+  box-shadow: var(--vvd-shadow-raised);
+  color: var(--text-primary);
+}
+
+.chrono-menu {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.chrono-menu > span {
+  padding-block: 0.65rem;
+  padding-inline-end: 2.5rem;
+}
+
+.chrono-menu > button:last-child {
+  position: absolute;
+  inset: 0.35rem 0.35rem auto auto;
+}
+
+@container (min-width: 700px) {
+  .vvd-timeline-grid .vvd-timeline-track {
+    padding-block: 13rem 2rem;
+  }
+
+  .vvd-timeline-grid:has(.vvd-timeline-detail) .vvd-timeline-scroll {
+    scroll-padding-top: 16rem;
+  }
+
+  .vvd-timeline-detail {
+    --card-size: 23rem;
+    width: var(--card-size);
+    position: absolute;
+    z-index: var(--z-popover);
+    left: clamp(1rem, calc(var(--anchor) - var(--card-size) / 2), calc(100% - var(--card-size) - 5rem));
+    top: 0.75rem;
+    max-height: 15.5rem;
+    margin: 0;
+  }
+
+  .chrono-menu {
+    --card-size: 16rem;
+  }
+}
+
+.vvd-timeline-stage .vvd-event-pill[data-selected="true"] {
+  background: var(--text-primary);
+  color: var(--bg-base);
+}
+
+.vvd-timeline-axis-target:hover::after {
+  content: attr(data-hint);
+  position: absolute;
+  left: var(--axis-pointer);
+  bottom: 100%;
+  translate: -50% -0.5rem;
+  background: var(--vvd-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--vvd-border);
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--vvd-radius-sm);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 3;
+}
+
+.rpg-modal-frame.chrono-drawer {
+  margin-inline-start: auto;
+  height: 96dvh;
+  max-height: 96dvh;
+}
+
+.chrono-drawer :is(input, select):not([type="checkbox"]) {
+  min-height: 44px;
+  min-width: 0;
+}
+
+.chrono-options {
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+}
+
+.chrono-options details {
+  border-block-start: 1px solid var(--vvd-border-subtle);
+}
+
+.chrono-options summary {
+  cursor: pointer;
+  padding: 1rem 0;
+  font-weight: 600;
+}
+
+.chrono-options label, .chrono-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-block: 0.5rem;
+}
+
+.chrono-options label .input-dark {
+  width: 52%;
+  padding-inline: 0.5rem;
+}
+
+.chrono-row input {
+  flex: 1;
+  padding-inline: 0.5rem;
+}
+
+.chrono-options button {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--text-secondary);
+}
+
+.chrono-options button:hover, .chrono-options summary:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.chrono-options fieldset {
+  padding: 0.75rem;
+  border: 1px solid var(--vvd-border);
+  border-radius: var(--vvd-radius-sm);
+  margin-bottom: 0.5rem;
+}
+
+.chrono-banner {
+  --ink: rgb(0 0 0 / 32%);
+  --line: var(--ink) 0 2px, transparent 2px 10px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: 48px;
+  margin-block-end: 0.5rem;
+}
+
+.chrono-banner > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chrono-banner > span {
+  position: relative;
+  background: var(--vvd-bg);
+  color: var(--text-primary);
+  padding: 0.2rem 0.5rem;
+  max-width: 80%;
+  overflow-wrap: anywhere;
+}
+
+.chrono-banner[data-pattern="dots"] { background-image: radial-gradient(var(--ink) 2px, transparent 2px); background-size: 10px 10px; }
+.chrono-banner[data-pattern="stripes"] { background-image: repeating-linear-gradient(45deg, var(--line)); }
+.chrono-banner[data-pattern="cross"] { background-image: repeating-linear-gradient(45deg, var(--line)), repeating-linear-gradient(-45deg, var(--line)); }
+.chrono-banner[data-pattern="grid"] { background-image: repeating-linear-gradient(0deg, var(--line)), repeating-linear-gradient(90deg, var(--line)); }
+.chrono-banner[data-pattern="checker"] { background-image: repeating-conic-gradient(var(--ink) 0 25%, transparent 25% 50%); background-size: 20px 20px; }
+.chrono-banner[data-shape="ribbon"] { clip-path: polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%); }
+.chrono-banner[data-shape="pennant"] { clip-path: polygon(0 0,100% 0,100% 78%,50% 100%,0 78%); }
+.chrono-banner[data-shape="scallop"] { mask: radial-gradient(12px at 50% 0, transparent 46%, black 50%) 0 -4px / 24px 110%; }
+
+.vvd-event-pill .chrono-banner {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 7px;
+  margin: 0;
+}
+
+.vvd-event-pill .chrono-banner > span { display: none; }
 
 /* Wiki Collapsible Split Rail & Spotlight Carousel */
 .vvd-split-grid {
