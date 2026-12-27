@@ -9,7 +9,7 @@ export const vertices: Record<string, [number, number]> = {
   fis: [120, 24], men: [203, 168], emo: [37, 168],
 };
 
-export function Ritual({ edition, selected }: { edition: Edition; selected?: string }) {
+export function Ritual({ edition, selected, showEmblem }: { edition: Edition; selected?: string; showEmblem?: boolean }) {
   const beta = edition === "vigilia";
   const legacy = edition === "legado";
   return <svg aria-hidden="true" viewBox="0 0 240 240" fill="none" stroke="currentColor">
@@ -25,6 +25,21 @@ export function Ritual({ edition, selected }: { edition: Edition; selected?: str
     {selected && <line x1="120" y1="120" x2={vertices[selected][0]} y2={vertices[selected][1]}
       strokeWidth="5" strokeLinecap="round" />}
     <circle cx="120" cy="120" r="35" strokeWidth={selected ? 3 : 1} fill={selected ? "var(--stamp)" : "var(--stock)"} />
+    {showEmblem && <g transform="translate(120 120)" strokeWidth="2" strokeLinejoin="round"
+      color={selected ? "var(--stamp-ink)" : "var(--stamp)"}>
+      <circle r="30" strokeDasharray="1 4" />
+      {beta ? <>
+        <path d="M-24 0Q0-24 24 0Q0 24-24 0ZM-15-12 0-23 15-12M-15 12 0 23 15 12" />
+        <circle r="9" fill="currentColor" />
+        <path d="M0-8 4 0 0 8-4 0Z" stroke="none" fill={selected ? "var(--stamp)" : "var(--stock)"} />
+      </> : legacy ? <>
+        <path d="M-22 14-12-15 0-23 14-14 22 4 8 21-10 20-16 11M-10 6-6-8 5-13 14 1 5 12-4 13" />
+        <path d="M-17 24 1-5-2 3 19-24 4 5 6-3Z" fill="currentColor" />
+      </> : <>
+        <path d="M0-24 14 19-23-7H23L-14 19ZM0-24 23-7 14 19H-14L-23-7Z" />
+        <path d="M0-5 4 0 0 5-4 0Z" fill="currentColor" />
+      </>}
+    </g>}
   </svg>;
 }
 

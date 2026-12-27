@@ -552,7 +552,7 @@ button.ordem-live-edition:hover,
   background: color-mix(in srgb, currentColor 9%, transparent);
 }
 .ordem-team small { font-variant-numeric: tabular-nums; }
-.ordem-live-root .os-attrs { --ritual: var(--seal); }
+.ordem-live-root:not([data-element=""]) .os-attrs { --ritual: var(--seal); }
 .ordem-live-notebook { container-type: inline-size; }
 @container (width < 34rem) {
   .ordem-live-notebook .oj-index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

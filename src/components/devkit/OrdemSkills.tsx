@@ -102,15 +102,16 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   return <>
     <section className="ol-sheet os-panel" aria-label={part === "skills" ? "Perícias" : part === "attributes" ? "Atributos" : "Atributos e perícias"}
       data-layout={compact ? "linha" : "ritual"} style={style}>
-      <SkillIndex {...options} base={base} {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
+      <SkillIndex {...options} showEmblem={!symbol} base={base} {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
     {!part && <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} convert={converted} />}
   </>;
 }
 
-function SkillIndex({ edition, value, base, convert, setConvert, update, compact, toggle, host, skin,
+function SkillIndex({ showEmblem, edition, value, base, convert, setConvert, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
+  showEmblem: boolean;
   compact: boolean;
   toggle: () => void;
   edition: Edition;
@@ -169,7 +170,7 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
         </button>
       </header>
       <div className="os-attrs">
-        {!compact && <Ritual edition={edition} selected={selected?.key} />}
+        {!compact && <Ritual edition={edition} selected={selected?.key} showEmblem={showEmblem} />}
         {attrs.map(a => <button type="button" key={a.key}
           style={compact ? undefined : { left: vertices[a.key][0] / 2.4 + "%", top: vertices[a.key][1] / 2.4 + "%" }} aria-pressed={selected === a}
           aria-label={a.label + " " + (beta ? "d" : "") + value(a.key)}
