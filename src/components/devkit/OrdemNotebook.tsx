@@ -21,7 +21,7 @@ export function NotebookStrip({ journal, open }: { journal: Journal; open: () =>
   const preview = journalPreview(journal);
   return <button className="oj-strip" aria-haspopup="dialog" onClick={open}>
     <Paperclip size={17} aria-hidden /><b>Anotações</b>
-    <span>{preview || "Abrir caderno"}</span>
+    <span>{preview || <BookOpenText size={17} aria-label="Abrir caderno" />}</span>
   </button>;
 }
 

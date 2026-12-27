@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, RotateCcw, Sparkles } from "lucide-react";
+import { BookOpen, BookPlus, RotateCcw, Sparkles } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { cast, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
@@ -77,8 +77,9 @@ export function OrdemGrimoire({ edition, host, skin, stats, update, value, start
     <header><BookOpen size={18} />{beta ? "Livro da Vigília" : edition === "legado" ? "Códice legado" : "Grimório"}
       <b>{balance} {unit}</b>
     </header>
-    {onLearn && <button type="button" className="og-reset" aria-pressed={showCatalog} onClick={() => setShowCatalog(!showCatalog)}>
-      {showCatalog ? "Meus registros" : "Catálogo de rituais e poderes"}
+    {onLearn && <button type="button" className="og-reset"
+      aria-label={showCatalog ? "Meus registros" : "Catálogo de rituais e poderes"} onClick={() => setShowCatalog(!showCatalog)}>
+      {showCatalog ? <><BookOpen size={16} aria-hidden />Meus registros</> : <><BookPlus size={16} aria-hidden />Catálogo</>}
     </button>}
     {!arts.length && <p>Grimório vazio. Abra o catálogo para registrar um poder ou ritual.</p>}
     <ul>

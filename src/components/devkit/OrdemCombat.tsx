@@ -1,6 +1,6 @@
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
+import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { arsenal, attackPool, damage, hit, type Weapon } from "./ordemCombat";
 import { RollStage } from "./OrdemRollModal";
@@ -13,11 +13,12 @@ const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random(
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, openInventory, useSceneWeapon = true }: Sample & {
   bag: Bag;
   savedAmmo?: Record<string, number>;
   onAmmo?: (name: string, count: number) => void;
   useSceneWeapon?: boolean;
+  openInventory?: () => void;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
 }) {
@@ -32,7 +33,10 @@ export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeC
 
   return <section className="ol-sheet oc-panel" aria-label="Combate">
     <header><Swords size={18} /> Combate <small>Armas em uso</small></header>
-    {!weapons.length && <p>Equipe uma arma no inventário para atacar.</p>}
+    {!weapons.length && (openInventory ? <div className="oc-empty">
+      <p>Equipe uma arma no inventário para atacar.</p>
+      <button type="button" onClick={openInventory}><Backpack size={17} aria-hidden />Abrir inventário</button>
+    </div> : <p>Equipe uma arma no inventário para atacar.</p>)}
     {weapons.map(w => {
       const n = value(attribute(edition, w));
       const attack = attackPool(edition, w, n, value(consumeCurse ? "Ocultismo" : w.skill), convert ? n - 1 : 0);
@@ -42,6 +46,9 @@ export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeC
         <div className="oc-stats">
           <div className="oc-stat"><small>{consumeCurse ? "Ocultismo" : w.skill}</small>{attack.formula}</div>
           <div className="oc-stat"><small>Dano</small>{damage(w, value("for"), false).formula}</div>
+          {openInventory && "threat" in w && <div className="oc-stat">
+            <small>Crítico</small>{edition === "legado" ? "Defesa +10" : w.threat} / ×{w.multiplier}
+          </div>}
         </div>
         {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar arma"}
           disabled={remaining(w) === w.capacity} onClick={() => change(w, w.capacity ?? 0)}>

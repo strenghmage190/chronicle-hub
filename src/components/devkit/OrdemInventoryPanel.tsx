@@ -1,6 +1,6 @@
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { Backpack, Check, Minus, Plus, Search, X } from "lucide-react";
+import { Backpack, Check, ChevronRight, Minus, Plus, Search, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { catalog, type Bag, type Item, type inventorySummary } from "./ordemInventory";
 import { normalizeSkill, type Edition } from "./ordemRoll";
@@ -96,12 +96,12 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
     <ul>
       {items.map(item => {
         const entry = bag[item.name];
-        return <li key={item.name}>
+        return <li key={item.name} data-equipped={!!entry?.equipped}>
           <button type="button" aria-haspopup="dialog" onClick={() => { setReceipt(""); setActive(item); }}>
             <Print item={item} />
             <span>{item.name}<small>{item.kind}{item.armor && ` · +${item.armor} armadura`}</small></span>
             {entry?.equipped && <Check aria-label="Em uso" className="oi-checked" size={19} />}
-            <b>{entry?.quantity ? `×${entry.quantity}` : <Plus size={16} aria-label="Adicionar" />}</b>
+            <b>{entry?.quantity ? `×${entry.quantity}` : <ChevronRight size={16} aria-hidden />}</b>
           </button>
         </li>;
       })}
@@ -131,13 +131,13 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
           </div>
         </div>
         <p>{active.description}</p>
-        <div className="oi-count">
+        {quantity > 0 && <div className="oi-count">
           <span>Quantidade</span>
-          <button type="button" aria-label="Retirar uma unidade" disabled={!quantity} onClick={() => adjust(-1)}><Minus size={17} /></button>
+          <button type="button" aria-label="Retirar uma unidade" onClick={() => adjust(-1)}><Minus size={17} /></button>
           <output>{quantity}</output>
-          <button type="button" aria-label="Adicionar uma unidade" disabled={blocked || !!active.extra && !!quantity}
+          <button type="button" aria-label="Adicionar uma unidade" disabled={blocked || !!active.extra}
             onClick={() => adjust(1)}><Plus size={17} /></button>
-        </div>
+        </div>}
         <div className="oi-feedback" role="status">
           {receipt && <b>{receipt}</b>}
           {busy && quantity > 0 && <span>Guarde um item para liberar uma mão.</span>}

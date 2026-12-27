@@ -1,7 +1,7 @@
 "use client";
 
-import { useContext, useEffect, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { Backpack, BookOpen, BookOpenText, Fingerprint, Lock, Moon, ScanSearch, Sun, Swords } from "lucide-react";
+import { useContext, useEffect, useId, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { Backpack, BookOpen, BookOpenText, Ellipsis, FileText, Fingerprint, Focus, GitBranch, Lock, Printer, Settings2, Moon, ScanSearch, Sun, Swords } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import { logDiceRoll } from "@/lib/firebase/dice";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -71,6 +71,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     setFavorites(next);
     try { localStorage.setItem(favoritesKey, JSON.stringify(next)); } catch { /* armazenamento opcional */ }
   }
+  const optionsId = useId();
   const [paper, setPaper] = useState<"slate" | "manila">("slate");
   const [focus, setFocus] = useState(false);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
@@ -186,15 +187,17 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       saveFields({ [path + key]: next });
     },
   };
+  const themeLabel = paper === "slate" ? "Papel manila" : "Fundo preto";
+  const ThemeIcon = paper === "slate" ? Sun : Moon;
   const nav = (mobile?: { pane: string; select: (pane: "vitals" | "center" | "skills") => void }) => (
     <nav aria-label={mobile ? "Seções da ficha" : "Seções do dossiê"} className="ordem-live-tabs">
       {mobile && <>
-        <button type="button" aria-pressed={mobile.pane === "vitals"} onClick={() => mobile.select("vitals")}><Fingerprint aria-hidden size={16} />Agente</button>
-        <button type="button" aria-pressed={mobile.pane === "skills"} onClick={() => mobile.select("skills")}><ScanSearch aria-hidden size={16} />Perícias</button>
+        <button type="button" aria-pressed={mobile.pane === "vitals"} onClick={() => mobile.select("vitals")} aria-label="Agente" title="Agente"><Fingerprint aria-hidden size={18} /><span>Agente</span></button>
+        <button type="button" aria-pressed={mobile.pane === "skills"} onClick={() => mobile.select("skills")} aria-label="Perícias" title="Perícias"><ScanSearch aria-hidden size={18} /><span>Perícias</span></button>
       </>}
       {allowed.map(({ id, label, icon: Icon }) => <button key={id} type="button"
         aria-pressed={tab === id && (!mobile || mobile.pane === "center")}
-        onClick={() => { setTab(id); mobile?.select("center"); }}><Icon aria-hidden size={16} />{label}</button>)}
+        onClick={() => { setTab(id); mobile?.select("center"); }} aria-label={label} title={label}><Icon aria-hidden size={18} /><span>{label}</span></button>)}
     </nav>
   );
   function limit(label: string, amount: number, change: (next: number) => void) {
@@ -212,20 +215,30 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     <div ref={setHost} />
     <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
     <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
-      saveStatusText={saveStatusText} onRetrySave={retry} onPrint={() => print()}
-      onOpenTree={() => { window.location.href = `/c/${campaign.id}/relations`; }}
-      arsenalAction={arsenal}
-      headerStatus={<span className="font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>}
-      toolbar={<div className="ordem-live-toolbar">
-        <label>Edição<select aria-label="Edição" value={edition} disabled={!canEdit} onChange={event => saveFields({ ordemEdition: event.target.value })}>
-          {Object.entries(ordemEditions).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select></label>
-        <button type="button" onClick={() => setPaper(paper === "slate" ? "manila" : "slate")}>
-          {paper === "slate" ? <Sun size={16} /> : <Moon size={16} />}{paper === "slate" ? "Papel manila" : "Fundo preto"}
-        </button>
-        <button type="button" aria-pressed={focus} onClick={() => setFocus(!focus)}>Modo foco</button>
-        {standard && <button type="button" onClick={openClassic}>Ficha clássica</button>}
-      </div>}
+      saveStatusText={saveStatusText} onRetrySave={retry}
+      headerStatus={<span className="ordem-live-summary font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>}
+      arsenalAction={<>
+        <label className="ordem-live-edition">
+          <span aria-hidden>{edition === "arquivo" ? "Ordem" : edition === "vigilia" ? "Vigília" : "Legado"}</span>
+          <select aria-label="Edição" disabled={!canEdit} value={edition}
+            onChange={event => saveFields({ ordemEdition: event.target.value })}>
+            {Object.entries(ordemEditions).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        {arsenal}
+        <button className="sheet-tool" type="button" title={themeLabel} aria-label={themeLabel}
+          onClick={() => setPaper(paper === "slate" ? "manila" : "slate")}><ThemeIcon size={18} aria-hidden /></button>
+        <button className="sheet-tool" type="button" title="Modo foco" aria-label="Modo foco"
+          aria-pressed={focus} onClick={() => setFocus(!focus)}><Focus size={18} aria-hidden /></button>
+        <button className="sheet-tool" type="button" title="Mais opções" aria-label="Mais opções"
+          popoverTarget={optionsId}><Ellipsis size={20} aria-hidden /></button>
+        <div className="ordem-live-options" popover="auto" id={optionsId}>
+          <a href={`/c/${campaign.id}/relations`}><GitBranch size={17} aria-hidden />Relações da campanha</a>
+          <button type="button" onClick={event => { event.currentTarget.parentElement?.hidePopover(); print(); }}>
+            <Printer size={17} aria-hidden />Imprimir PDF</button>
+          {standard && <button type="button" onClick={openClassic}><FileText size={17} aria-hidden />Ficha clássica</button>}
+        </div>
+      </>}
       mobileNavigation={(pane, select) => nav({ pane, select })}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
         <OrdemMeters {...surface} values={meters} update={update} startScene={finishScene} load={load} value={value}
@@ -236,7 +249,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           portraitEditor={<ImageUpload value={character.avatarUrl ?? null} label="Retrato do agente"
             onChange={avatarUrl => write({ avatarUrl }, true)} />}
           editLimits={<details className="ordem-live-limits">
-            <summary>Limites de recursos</summary>
+            <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />Limites</summary>
             {limit("PV máximos", meters.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
             {meters.determination
               ? limit("PD máximos", pdLimit, next => saveFields({ [standard ? "pdMax" : prefix + "pdLimit"]: next, [standard ? "pdCurrent" : prefix + "meters.pd"]: Math.min(next, meters.pd) }))
@@ -249,10 +262,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <OrdemSkills {...skillProps} part="attributes" />
       </fieldset>}
       centerColumn={<div className="ordem-live-column">
-        <div className="no-print hidden lg:block">{nav()}</div>
+        <div className="ordem-live-nav no-print hidden lg:block">{nav()}</div>
         <fieldset className="ordem-live-column" disabled={!canEdit && tab !== "secret"}>
           <div hidden={tab !== "combat"}>
-            <OrdemCombat {...surface} bag={bag} savedAmmo={ammo} useSceneWeapon={false} convert={false} value={value}
+            <OrdemCombat {...surface} bag={bag} savedAmmo={ammo} openInventory={() => setTab("inventory")} useSceneWeapon={false} convert={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
           </div>

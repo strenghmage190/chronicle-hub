@@ -8,7 +8,7 @@ import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
 import {
   Anvil, Atom, BadgeCheck, BicepsFlexed, BookOpen, Brain, BriefcaseBusiness, Car, ChevronDown,
   Compass, Crosshair, Dices, Drama, Eye, EyeOff, Feather, Flame, Footprints, Handshake,
-  HeartPulse, KeyRound, Laptop, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
+  HeartPulse, KeyRound, Laptop, List, Pentagon, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
   Shield, Ship, Sparkles, Star, Swords, Target, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
 import { ORDEM_ATTRIBUTES, ORDEM_SKILLS, ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
@@ -91,7 +91,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   const { part } = options;
   const [compact, setCompact] = useState(false);
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
-  const style = { "--ritual": `url("${symbol}")` } as CSSProperties;
+  const style = symbol ? { "--ritual": `url("${symbol}")` } as CSSProperties : {};
   const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
   const [converted, setConverted] = useState(false);
   return <>
@@ -124,6 +124,8 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   const filter = attributeFilter ?? localFilter;
   const setFilter = changeFilter ?? setLocalFilter;
   const [expanded, setExpanded] = useState("");
+  const layoutLabel = compact ? "Ver ritual" : "Ver em linha";
+  const LayoutIcon = compact ? Pentagon : List;
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const selected = attrs.find(a => a.key === filter);
@@ -148,7 +150,9 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   return <div className="os-grid" data-part={part}>
     {part !== "skills" && <div className="os-diagram">
       <header><strong>Atributos</strong>
-        <button type="button" onClick={toggle}>{compact ? "Ver ritual" : "Ver em linha"}</button>
+        <button type="button" aria-label={layoutLabel} title={layoutLabel} onClick={toggle}>
+          <LayoutIcon size={18} aria-hidden />
+        </button>
       </header>
       <div className="os-attrs">
         {!compact && <Ritual edition={edition} selected={selected?.key} />}

@@ -146,7 +146,7 @@ export function RollStage({ edition, attr, faces, rolls, result }: {
   result: { total: number; keptIndex: number | null } | null;
 }) {
   return <div className="or-stage" data-rolled={!!result}>
-    <div className="or-seal" aria-hidden="true">
+    <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
       <Ritual edition={edition} selected={attr} />
       {result && <b>{result.total}</b>}
     </div>
