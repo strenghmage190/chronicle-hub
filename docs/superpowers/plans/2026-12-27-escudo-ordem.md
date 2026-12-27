@@ -74,3 +74,7 @@ Ficam para uma segunda entrega o Vidro da Membrana, reprodução de gravações 
 - [x] Em ordem-desk.css, usar a largura disponível para exibir três colunas, duas com lateral alternável ou um painel por vez. Empilhar fila e inspetor no centro.
 - [x] Cobrir renderização nos dois modos, ficha antiga, recursos zerados, PD e filtragem de personagens de outro sistema.
 - [ ] Conferir no navegador os limites da área útil em 720 e 1000 px, legibilidade das pistas, teclado e troca rápida de modo com filtro e rascunho abertos. Usar contas de teste para validar o destino de um teste secreto.
+
+## Revisão dos controles · 27/12/2026
+
+O [exemplo de barra de ferramentas da W3C](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/) agrupa comandos relacionados e identifica botões de ícone por nome. No Escudo, ajustes de recursos e ordenação usam SVG e nome acessível. Mantemos os rótulos visíveis para publicar uma pista, preparar testes com públicos diferentes e encerrar a cena.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Star } from "lucide-react";
+import { ChevronDown, Crosshair, Star } from "lucide-react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { useSceneAction } from "@/components/session/useSceneAction";
@@ -44,6 +44,7 @@ function Ritual({ ritual, data, char }: Omit<Props, "tab"> & {ritual: OrdemRitua
       <OrdemElementSymbol element={ritual.element} />
       <span>{ritual.name}<small>{ritual.element} · {ritual.circle}º círculo</small></span>
       <b className="font-mono-num">{budget.remaining == null ? "Sem custo informado" : `${cost} ${unit}`}</b>
+      <ChevronDown size={16} aria-hidden />
     </summary>
     {parsed.versions.length > 1 && <div className="op-versions">
       {parsed.versions.map(v => <button key={v.key} type="button" disabled={busy} aria-pressed={v.key === version.key}
@@ -93,7 +94,7 @@ export function OrdemInspector({ char, data, tab }: Props) {
         {quickSkills.map(s => <button type="button" key={s} onClick={() => roll(s)}>{s} <b>+{data.skills[s] ?? 0}</b></button>)}
       </div>
       <details open={arsenal} onToggle={e => openArsenal(e.currentTarget.open)}>
-        <summary>Armas da ficha</summary>
+        <summary className="op-weapons-title"><Crosshair size={17} aria-hidden /> Armas da ficha <ChevronDown size={16} aria-hidden /></summary>
         {arsenal && <ArsenalDialog characterId={char.id} canEdit combat={{ammo:!!data.optionalRules?.ammoTracking, strength:data.attributes.for}} />}
       </details>
     </>}
@@ -127,6 +128,7 @@ export function OrdemInspector({ char, data, tab }: Props) {
       {data.abilities.map(a => <details className="op-entry" key={a.id}>
         <summary><OrdemElementSymbol element={a.element}/><span>{a.name}<small>{a.element}</small></span>
           {a.costPe != null && a.costPe !== "" && <b>{/^\d+$/.test(a.costPe) ? `${a.costPe} ${unit}` : a.costPe}</b>}
+          <ChevronDown size={16} aria-hidden />
         </summary>
         <p>{a.description || "Sem descrição na ficha."}</p>
       </details>)}

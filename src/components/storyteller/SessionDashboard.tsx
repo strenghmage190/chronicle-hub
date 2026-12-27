@@ -10,7 +10,10 @@ import { commitClass } from "@/lib/firebase/etmos";
 import { InitiativeProvider } from "../live/useInitiative";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { RollBridge } from "./RollBridge";
-import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus } from "lucide-react";
+import {
+  BookOpen, Check, Clock, Copy, Dices, Eye, EyeOff, Fingerprint, KeyRound, Mail,
+  NotebookPen, Shield, Shuffle, Swords, UserPlus, Users, type LucideIcon,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { VisitedPanel } from "./VisitedPanel";
@@ -607,6 +610,7 @@ function SessionWorkspace() {
   const tableTabs = (
           <ShieldTabs
             label="Mesa"
+            icons={ordemDesk ? [Fingerprint, Swords, Users, NotebookPen] : undefined}
             stamps={campaignSystem === "etmos" ? ["turma", "chama", "sol", "pena"] : undefined}
             shortLabels={fieldDesk ? ["Campo", "Fichas", "Iniciativa", "Notas", "Apoio"]
               : etmos ? ["Turma", "Combate", "Dia letivo", "Notas"]
@@ -707,6 +711,7 @@ function SessionWorkspace() {
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
+            icons={ordemDesk ? [Dices, Mail, Shuffle, BookOpen] : undefined}
             stamps={campaignSystem === "etmos" ? ["dado", "carta", "sol", "livro"] : undefined}
             shortLabels={
               occult
@@ -739,6 +744,7 @@ function SessionWorkspace() {
                 {[false, true].map(secret => (
                   <button key={String(secret)} type="button" className="btn-ghost-glass"
                     onClick={() => requestDiceRoll({ label: "Teste de mesa", npcRoll: true, secret })}>
+                    {secret ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
                     {secret ? "Teste secreto" : "Teste público"}
                   </button>
                 ))}
@@ -1448,6 +1454,7 @@ function ShieldTabs({
   shortLabels,
   segmented = false,
   stamps,
+  icons,
   tabs,
   active,
   select,
@@ -1456,14 +1463,16 @@ function ShieldTabs({
   shortLabels?: string[];
   segmented?: boolean;
   stamps?: StampKind[];
+  icons?: LucideIcon[];
   tabs: string[];
   active: string;
   select: (tab: string) => void;
 }) {
   return (
-    <nav data-shield-tabs onKeyDown={navigateShieldTabs} aria-label={label} className={segmented ? "ws-segments" : "flex flex-wrap gap-1 border-b border-white/15 text-xs"}>
-      {tabs.map((tab, index) => (
-        <button
+    <nav data-shield-tabs data-ordem-tabs={icons ? true : undefined} onKeyDown={navigateShieldTabs} aria-label={label} className={segmented ? "ws-segments" : "flex flex-wrap gap-1 border-b border-white/15 text-xs"}>
+      {tabs.map((tab, index) => {
+        const Icon = icons?.[index];
+        return <button
           type="button"
           key={tab}
           title={shortLabels?.[index] !== tab ? tab : undefined}
@@ -1471,10 +1480,11 @@ function ShieldTabs({
           onClick={() => select(tab)}
           className={segmented ? "btn-ghost-glass" : "border-b-2 border-transparent px-2 py-2.5 text-zinc-400 aria-pressed:border-[var(--accent-muted)] aria-pressed:text-white"}
         >
+          {Icon && <Icon size={17} aria-hidden />}
           {stamps?.[index] && <Stamp kind={stamps[index]} />}
           {shortLabels?.[index] ?? tab}
-        </button>
-      ))}
+        </button>;
+      })}
     </nav>
   );
 }

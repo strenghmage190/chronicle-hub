@@ -26,6 +26,9 @@ import {
   ChevronRight,
   Plus,
   Eye,
+  EyeOff,
+  Flag,
+  SlidersHorizontal,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -253,6 +256,7 @@ export function InitiativeTracker({
   };
 
   const live = state.active && current;
+  const broadcastLabel = live ? "Ocultar faixa de turno" : "Exibir faixa de turno";
   const field = system === "assimilacao";
   const stepDisabled = (field && !live) || ((field || ordem) && saving);
   const endScene = () => setJournal({
@@ -265,10 +269,11 @@ export function InitiativeTracker({
         <div className="encounter-scene-line">
           {system !== "etmos" && <span className="scene-system"><TurnSeal key={cue} system={system} />{field ? (live ? "Ao vivo" : "Preparação") : getSystemMeta(system).shortName}</span>}
           <button className="btn-ghost-glass encounter-broadcast" type="button" disabled={(field || ordem) && (!current || saving)} aria-pressed={state.active}
-            title={ordem ? "A faixa controla a exibição do turno. A fila continua compartilhada com a mesa." : "Alternar a visibilidade da iniciativa para os jogadores"}
+            aria-label={ordem ? broadcastLabel : undefined}
+            title={ordem ? `${broadcastLabel}. A fila continua compartilhada com a mesa.` : "Alternar a visibilidade da iniciativa para os jogadores"}
             onClick={() => void persist({ ...state, active: !state.active })}>
             {system === "etmos" && <Stamp kind="olho" />}
-            {ordem ? (live ? "Ocultar faixa de turno" : "Exibir faixa de turno") : field ? (live ? "Ocultar dos jogadores" : "Mostrar aos jogadores") : state.active ? "Cena ao vivo" : "Ativar na mesa"}
+            {ordem ? (live ? <Eye size={19} aria-hidden /> : <EyeOff size={19} aria-hidden />) : field ? (live ? "Ocultar dos jogadores" : "Mostrar aos jogadores") : state.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>
         </div>
         <h2>{field && !current ? "Preparar iniciativa" : state.sceneName || "Cena em andamento"}</h2>
@@ -301,7 +306,11 @@ export function InitiativeTracker({
         </button>
         {current && <button type="button" className="btn-danger" disabled={saving} onClick={endScene}>Encerrar cena</button>}
       </div> : <details className="encounter-tools" key={state.entries.length ? "populated" : "empty"} open={!state.entries.length && !openBestiary}>
-        <summary>{system === "etmos" && <Stamp kind="livro" />}Preparar cena <span>{openBestiary ? "Nome, ordem e encerramento" : "Participantes e iniciativa"}</span></summary>
+        <summary>
+          {ordem && <SlidersHorizontal size={17} aria-hidden />}
+          {system === "etmos" && <Stamp kind="livro" />}Preparar cena
+          {ordem ? <ChevronRight size={16} aria-hidden /> : <span>{openBestiary ? "Nome, ordem e encerramento" : "Participantes e iniciativa"}</span>}
+        </summary>
         <div className="encounter-setup">
           <label>Nome da cena
             <input type="text" className="input-dark" value={draftName ?? state.sceneName}
@@ -326,10 +335,12 @@ export function InitiativeTracker({
             </button></>}
             <button
               type="button"
+              title={ordem ? "Ordenar por iniciativa" : undefined}
+              aria-label={ordem ? "Ordenar por iniciativa" : undefined}
               onClick={sortEntries}
               className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-medium"
             >
-              <ArrowDownWideNarrow className="h-3.5 w-3.5" /> Ordenar
+              <ArrowDownWideNarrow size={17} aria-hidden />{!ordem && " Ordenar"}
             </button>
           </div>
 
@@ -361,7 +372,7 @@ export function InitiativeTracker({
 
           {state.entries.length > 0 && <button type="button" disabled={saving} className="btn-danger encounter-end"
             onClick={endScene}>
-            Encerrar cena
+            {ordem && <Flag size={16} aria-hidden />} Encerrar cena
           </button>}
         </div>
       </details>}

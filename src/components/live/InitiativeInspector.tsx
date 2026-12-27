@@ -5,7 +5,7 @@ import { Stamp } from "../character/etmos/Stamp";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
-import { Activity, Check, ChevronDown, Lock } from "lucide-react";
+import { Activity, Check, ChevronDown, Dices, Lock, Orbit, Sparkles, Swords } from "lucide-react";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { SceneFavors } from "@/components/session/SceneFavors";
 import { InspectorTabs } from "./CombatRoster";
@@ -107,8 +107,10 @@ export function InitiativeInspector({
       </header>
       {ordem ? (
         <nav className="op-tabs" aria-label="Ficha de combate">
-          {["Combate", "Perícias", "Rituais", "Poderes"].map(name =>
-            <button key={name} type="button" aria-pressed={tab === name} onClick={() => select(name)}>{name}</button>
+          {Object.entries({ Combate: Swords, Perícias: Dices, Rituais: Orbit, Poderes: Sparkles }).map(([name, Icon]) =>
+            <button key={name} type="button" aria-pressed={tab === name} onClick={() => select(name)}>
+              <Icon size={16} aria-hidden />{name}
+            </button>
           )}
         </nav>
       ) : <InspectorTabs etmos={system === "etmos"} tab={tab} select={select} attributeLabel={assim || threat ? "Instintos" : "Atributos"}

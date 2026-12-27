@@ -43,5 +43,7 @@ it("abre a minificha antiga do agente no turno e restringe o inspetor ao mestre"
   const html = render(true);
   for (const label of ["Ficha de combate", "Perícias", "Rituais", "Poderes", "Armas da ficha",
     "Esquiva · DEF 17", "Exige treino em Fortitude", "PE 0"]) expect(html).toContain(label);
+  expect(html).toMatch(/<button[^>]*title="Ordenar por iniciativa"[^>]*><svg/);
+  expect(html).toMatch(/<button[^>]*aria-label="Ocultar faixa de turno"[^>]*><svg/);
   expect(render(false)).toBe("");
 });

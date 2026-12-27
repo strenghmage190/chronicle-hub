@@ -1,6 +1,9 @@
 "use client";
 
-import { RotateCcw, Plus, Search, Swords, X, BookOpen } from "lucide-react";
+import {
+  ArrowUpRight, BookOpen, ChevronDown, Hourglass, Minus, Plus, RotateCcw,
+  Search, SlidersHorizontal, Swords, Users, X,
+} from "lucide-react";
 import { VisitedPanel } from "./VisitedPanel";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
@@ -147,7 +150,9 @@ export default function OrdemDesk({
     <div className="ordem-desk" data-scene={combat ? "combate" : "investigacao"}>
       <div className="ordem-layout">
         <section className="ordem-team ordem-desk-panel" aria-label="Minifichas dos agentes">
-          <h2 className="ordem-desk-header-bar">Equipe em campo · {agents.length}</h2>
+          <h2 className="ordem-desk-header-bar">
+            <Users size={16} aria-hidden /> Equipe em campo <span>{agents.length}</span>
+          </h2>
           <div className="chronicle-scroll ordem-agents">
             {agents.length === 0 ? (
               <p className="py-6 text-center text-xs text-[var(--text-muted)]">
@@ -181,7 +186,7 @@ export default function OrdemDesk({
                   <div
                     key={char.id}
                     className={cn(
-                      "space-y-2 rounded-[var(--radius-control)] border bg-[var(--bg-base)]/80 p-2.5",
+                      "ordem-record space-y-2 border-s-2 p-2.5",
                       vitals.isDying || vitals.isMaddening
                         ? "border-red-500/65"
                         : "border-[var(--border)]"
@@ -193,7 +198,7 @@ export default function OrdemDesk({
                           href={`/c/${cid}/characters/${char.id}`}
                           className="font-display text-base font-bold text-[var(--text-primary)] hover:text-[var(--accent-muted)]"
                         >
-                          {char.name}
+                          {char.name} <ArrowUpRight size={14} className="inline" aria-hidden />
                         </Link>
                         <p className="font-mono-num text-xs text-[var(--text-secondary)]">
                           {ord.classe} ·{" "}
@@ -223,7 +228,9 @@ export default function OrdemDesk({
                     </div>
 
                     <details className="ordem-adjust">
-                      <summary aria-label={`Ajustar recursos de ${char.name}`}>
+                      <summary title="Ajustar recursos e condições">
+                        <span className="sr-only">Ajustar recursos e condições de {char.name}</span>
+                        <span className="ordem-adjust-title"><SlidersHorizontal size={16} aria-hidden /> Ajustes</span>
                         {resources.map(r => (
                           <span key={r.field} className="font-mono-num" data-resource={r.field}>
                             {r.label} <strong>{r.value}/{r.max}</strong>
@@ -232,7 +239,10 @@ export default function OrdemDesk({
                             </span>
                           </span>
                         ))}
-                        <span>{condIds.length ? condIds.map(id => ORDEM_CONDITIONS.find(c => c.id === id)?.name ?? id).join(" · ") : "Ajustar recursos e condições"}</span>
+                        <ChevronDown size={17} aria-hidden />
+                        {!!condIds.length && <span className="ordem-condition-list">
+                          {condIds.map(id => ORDEM_CONDITIONS.find(c => c.id === id)?.name ?? id).join(" · ")}
+                        </span>}
                       </summary>
                       <div className="ordem-agent-vitals font-mono-num">
                         {resources.map(({ field, label, value, max }) => (
@@ -242,10 +252,11 @@ export default function OrdemDesk({
                               <button
                                 key={delta}
                                 type="button"
+                                title={`${delta > 0 ? "+" : "−"}1 ${label}`}
                                 aria-label={`${delta > 0 ? "Adicionar" : "Remover"} ${Math.abs(delta)} ${label} de ${char.name}`}
                                 onClick={() => onAdjustOrdem(char.id, field, delta)}
                               >
-                                {delta > 0 ? "+" : "−"}{Math.abs(delta)}
+                                {delta > 0 ? <Plus size={17} aria-hidden /> : <Minus size={17} aria-hidden />}
                               </button>
                             ))}
                           </div>
@@ -313,11 +324,11 @@ export default function OrdemDesk({
           <div className="ordem-command">
             {combat ? (
               <button type="button" className="ordem-desk-btn" onClick={onOpenForge}>
-                <Swords size={16} /> Forja de ameaças
+                <Swords size={17} aria-hidden /> Forja de ameaças
               </button>
             ) : (
                 <div className="ordem-urgency">
-                  <span className="ordem-typewriter">{state.urgencyCurrent === state.urgencyMax ? "Urgência esgotada" : "Urgência"}</span>
+                  <span className="ordem-typewriter"><Hourglass size={15} aria-hidden />{state.urgencyCurrent === state.urgencyMax ? "Urgência esgotada" : "Urgência"}</span>
                   <div role="group" aria-label="Rodada de urgência">
                     {Array.from({ length: state.urgencyMax }, (_, i) => {
                       const filled = i < state.urgencyCurrent;
@@ -353,7 +364,7 @@ export default function OrdemDesk({
                 </div>
             )}
             <button type="button" className="ordem-desk-btn" onClick={() => setConsult(true)}>
-              <BookOpen size={16} /> Consulta rápida
+              <BookOpen size={17} aria-hidden /> Consulta rápida
             </button>
           </div>
           <div hidden={combat}>

@@ -60,6 +60,8 @@ it("mantém barras zeradas e respeita os recursos de cada agente ao alternar os 
     expect(html).toContain('aria-label="PD de Lu"');
     expect(html).not.toContain('aria-label="SAN de Lu"');
     expect(html).not.toContain("Outro sistema");
+    expect(html).toMatch(/aria-label="Remover 1 PV de Lia"[^>]*><svg/);
+    expect(html).toMatch(/aria-label="Adicionar 1 PD de Lu"[^>]*><svg/);
     expect(html).toContain("0/15");
     expect(html).toContain("width:0%");
     expect(html).toContain("width:25%");

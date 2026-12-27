@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Camera, Disc, Eye, EyeOff, FileText, Fingerprint, MapPin, Package, UserRoundSearch } from "lucide-react";
+import { Camera, Disc, Eye, EyeOff, FilePlus2, FileText, Fingerprint, MapPin, Package, Pencil, Save, UserRoundSearch } from "lucide-react";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { createTimelineEvent, subscribeTimelineEvents, updateTimelineEvent } from "@/lib/firebase/timeline";
@@ -152,9 +152,15 @@ export function InvestigationBoard({ drafts, active = true }: { drafts?: Draft[]
 
           {format === "cassete" ? (
             <div className="flex items-center justify-between rounded border border-white/10 bg-black/45 px-3 py-2 text-[11px] font-mono-num">
-              <span>◉ LADO A</span>
-              <span className="tracking-widest text-amber-300">▓▓░░░▓▓</span>
-              <span>◉</span>
+              <span>LADO A</span>
+              <svg viewBox="0 0 104 24" width="104" height="24" fill="none" stroke="currentColor" aria-hidden="true">
+                <rect x="1" y="1" width="102" height="22" rx="11" opacity=".6" />
+                {[13, 91].map(x => <g key={x} transform={`translate(${x} 12)`}>
+                  <circle r="7" /><circle r="3" strokeDasharray="2 2.71" strokeWidth="4" />
+                </g>)}
+                <path d="M30 9h44v6H30z" opacity=".6" />
+                <path d="M31 12h19" strokeWidth="4" className="text-amber-300" />
+              </svg>
             </div>
           ) : null}
 
@@ -199,11 +205,14 @@ export function InvestigationBoard({ drafts, active = true }: { drafts?: Draft[]
                 })
               }
             >
+              {desk && (c.isVisible ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />)}
               {c.isVisible ? "Ocultar dos agentes" : "Revelar aos agentes"}
             </button>
             <button
               type="button"
               disabled={busy}
+              title={desk ? "Editar pista" : undefined}
+              aria-label={desk ? `Editar pista ${c.title}` : undefined}
               className="btn-ghost-glass min-h-9 px-2.5 text-xs"
               onClick={() => {
                 const parsed = parseClueFormat(c.evidenceObject);
@@ -216,7 +225,7 @@ export function InvestigationBoard({ drafts, active = true }: { drafts?: Draft[]
                 setScene(c.era.slice(prefix.length));
               }}
             >
-              Editar
+              {desk ? <Pencil size={17} aria-hidden /> : "Editar"}
             </button>
           </div>
         )}
@@ -243,7 +252,8 @@ export function InvestigationBoard({ drafts, active = true }: { drafts?: Draft[]
         {moreEvents && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Buscar pistas anteriores</button>}
         {isStoryteller && !writing && (
           <button type="button" className="btn-ghost-glass ml-auto" disabled={busy} onClick={() => prepare()}>
-            {loaded && !clues.length ? "Criar primeira pista" : "+ Nova pista"}
+            {desk && <FilePlus2 size={17} aria-hidden />}
+            {loaded && !clues.length ? "Criar primeira pista" : desk ? "Nova pista" : "+ Nova pista"}
           </button>
         )}
       </header>
@@ -271,7 +281,10 @@ export function InvestigationBoard({ drafts, active = true }: { drafts?: Draft[]
             <button type="button" key={c.id} aria-pressed={current?.id === c.id}
               onClick={() => { select(c.id); examine(mobile); }}>
               <span>{c.title}<small>{c.era.slice(prefix.length)}</small></span>
-              <small>{c.isVisible ? "Revelada" : "Oculta"}</small>
+              <span className="ordem-visibility" title={c.isVisible ? "Revelada" : "Oculta"}>
+                {c.isVisible ? <Eye size={16} aria-hidden /> : <EyeOff size={16} aria-hidden />}
+                <span className="sr-only">{c.isVisible ? "Revelada" : "Oculta"}</span>
+              </span>
             </button>
           ))}
           {!!drafts.length && <details className="ordem-archive">
@@ -474,7 +487,7 @@ export function InvestigationBoard({ drafts, active = true }: { drafts?: Draft[]
 
           <div className="scene-actions">
             <button className="btn-accent min-h-10" disabled={busy}>
-              Salvar pista
+              {desk && <Save size={16} aria-hidden />} Salvar pista
             </button>
             <button
               type="button"
