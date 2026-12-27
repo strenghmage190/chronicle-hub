@@ -2,6 +2,8 @@
 
 import { createPortal } from "react-dom";
 import { Credential, CredentialModal } from "./OrdemCredential";
+import { OrdemGuard } from "./OrdemGuard";
+import { initialDanger } from "./ordemGuard";
 import { OrdemInterlude } from "./OrdemInterlude";
 import { peMax, pdMax } from "./ordemRest";
 import { Notebook, NotebookStrip } from "./OrdemNotebook";
@@ -31,6 +33,9 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
   const low = critical || empty;
   return {
     lastRest: "",
+    protection: 0, reaction: "", blocked: false,
+    danger: initialDanger(low && !beta),
+    manifestation: "Conhecimento", connection: "", affinity: "", pact: "",
     journal: sampleJournal(edition, empty, long),
     identity: sampleIdentity(edition, empty, long),
     pvMax: beta ? 22 : tracks.pv.max,
@@ -128,12 +133,13 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ edition, values, update, restore, load, host, skin, value, startScene }: {
+export function OrdemMeters({ edition, values, update, restore, spend, load, host, skin, value, startScene }: {
   startScene: () => void;
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
   value: (key: string) => number;
-  load: { used: number; limit: number | null };
+  spend: () => void;
+  load: { armor: number; used: number; limit: number | null };
   edition: Edition;
   values: Values;
   update: (patch: Partial<Values>) => void;
@@ -153,14 +159,14 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
   const alerts: Partial<Record<Track, string>> = {};
   if (beta) {
     if (!values.pv) alerts.pv = "Verificar lesão";
-    if (!values.pd) alerts.pd = "Verificar origem do dano emocional";
+    if (!values.pd && !values.danger.mad) alerts.pd = "Verificar origem do dano emocional";
   } else {
-    if (status.isDying) alerts.pv = "Morrendo";
+    if (values.danger.dying) alerts.pv = "Morrendo";
     else if (status.isBloodied) alerts.pv = "Machucado";
-    if (!values.san) alerts.san = "Enlouquecendo";
+    if (values.danger.mad) alerts[values.determination ? "pd" : "san"] = "Enlouquecendo";
     else if (values.san < values.sanMax / 2) alerts.san = "Perturbado";
     if (!values.pe) alerts.pe = "Sem esforço";
-    if (!values.pd) alerts.pd = "Sem determinação";
+    if (!values.pd && !values.danger.mad) alerts.pd = "Sem determinação";
   }
   const vital: Track[] = values.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
   const secondary = beta
@@ -197,6 +203,8 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
       </header>
       <NotebookStrip journal={values.journal} open={() => setDialog("notes")} />
       <div className="om-main">{vital.map(meter)}</div>
+      <OrdemGuard edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+        armor={load.armor} spend={spend} />
       <div className="om-index" data-beta={beta}>
         {secondary.map(({ id, name, display }) => (
           <button type="button" key={id} aria-expanded={id === "load" ? expanded === id : undefined}

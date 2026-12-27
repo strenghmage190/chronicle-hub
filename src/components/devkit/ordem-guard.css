@@ -1,0 +1,65 @@
+.od-strip, .od-row, .od-banner, .od-marks, .ordem-lab .od-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.od-strip {
+  border-block: 1px solid var(--line);
+  margin-top: 8px;
+  gap: 0;
+}
+.od-strip + .om-index { margin-top: 0; border-top: none; }
+.od-strip button { flex: 1; font: 600 14px var(--heading); }
+.od-strip button + button { border-left: 1px dashed var(--line); }
+.od-strip svg, .od-strip b { color: var(--stamp); }
+.od-strip button[data-alert="true"] { color: var(--pulse); font-weight: 800; }
+.od-strip button:hover { text-decoration: underline; }
+.od-modal .chronicle-scroll { display: grid; gap: 12px; }
+.od-modal .ol-actions button, .od-row > * { flex: 1; min-width: 0; }
+.od-banner {
+  padding: 14px 10px;
+  color: var(--stamp-ink);
+  background: var(--stamp) var(--agent-print) center / cover;
+  background-blend-mode: soft-light;
+  font: 700 17px var(--label);
+  clip-path: polygon(0 3%,98% 0,100% 94%,21% 99%,1% 93%);
+}
+.od-banner span { margin-left: auto; }
+.od-row { font-size: 13px; }
+.od-row button, .dk .od-modal :is(input:not([type="checkbox"]),select) {
+  min-height: 44px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  background: var(--stock);
+  color: var(--ink);
+  min-width: 0;
+  width: 100%;
+}
+.od-row button { cursor: pointer; font-weight: 600; }
+.od-row button:disabled { opacity: .62; cursor: default; }
+.od-row button:is([aria-pressed="true"],:enabled:hover) {
+  background: var(--stamp);
+  color: var(--stamp-ink);
+  opacity: 1;
+}
+.od-reactions { align-items: stretch; }
+.od-reactions button { display: grid; justify-items: center; align-content: start; gap: 4px; }
+.od-modal small { display: block; font-size: 13px; font-weight: 400; }
+.od-check { min-height: 44px; }
+.od-check input { width: 18px; height: 18px; accent-color: var(--stamp); }
+.od-result { border-block: 1px dashed var(--line); text-align: center; padding: 10px; font-weight: 700; }
+.od-crisis { display: grid; gap: 9px; }
+.od-crisis strong { font: 700 17px var(--label); }
+.od-crisis[data-active="true"] strong { color: var(--stamp); }
+.od-crisis button:first-child { flex: 0 0 44px; }
+.od-marks { gap: 4px; }
+.od-marks i { height: 13px; flex: 1; background: var(--line); transform: skewX(-10deg); }
+.od-marks i[data-mark="true"] { background: var(--stamp) url("/images/ordem/papers/lab-pulso.webp") center/cover; background-blend-mode: multiply; }
+@container (max-width: 265px) {
+  .od-strip button { font-size: 12px; gap: 4px; }
+}
+@media (max-height: 720px) {
+  .od-modal .chronicle-scroll { gap: 7px; padding-block: 9px; }
+  .od-modal .od-banner { padding-block: 9px; }
+  .od-reactions small { font-size: 12px; }
+}

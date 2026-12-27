@@ -13,7 +13,7 @@ export function defenses(edition: Edition, value: (key: string) => number, modif
 }
 
 export function initialDanger(critical: boolean) {
-  return { dying: critical, mad: critical, turns: 0, mentalTurns: 0 };
+  return { dying: critical, mad: critical, turns: 0, mentalTurns: 0, aid: 0, calm: 0 };
 }
 
 type Vital = {

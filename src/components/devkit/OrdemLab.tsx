@@ -14,7 +14,8 @@ import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
 import { OrdemInventory } from "./OrdemInventoryPanel";
 import { nextScene } from "./ordemEffects";
 import { OrdemGrimoire } from "./OrdemGrimoire";
-import { initialBag, inventorySummary, type Bag } from "./ordemInventory";
+import { danger, initialDanger } from "./ordemGuard";
+import { spendArmor, initialBag, inventorySummary, type Bag } from "./ordemInventory";
 import { OrdemSkills, useSkillSample } from "./OrdemSkills";
 
 const editions = {
@@ -189,11 +190,20 @@ export function OrdemLab() {
   }));
   const [manual, setManual] = useState<number | null>(null);
   const values = samples[edition];
+  function updateSample(patch: Partial<typeof values>) {
+    setSamples(prev => {
+      const sample = prev[edition];
+      return { ...prev, [edition]: { ...sample, ...patch,
+        danger: edition === "vigilia" ? sample.danger : danger(sample, patch) } };
+    });
+  }
   const skills = useSkillSample(edition, values.effects);
   function startScene() {
     setSamples(prev => {
       const sample = prev[edition];
       return { ...prev, [edition]: { ...sample, effects: nextScene(sample.effects),
+        reaction: "", blocked: false,
+        danger: { ...initialDanger(false), dying: sample.danger.dying, mad: sample.danger.mad },
         injuries: 0, traumas: 0, used: edition === "vigilia" ? sample.used : [] } };
     });
   }
@@ -207,7 +217,7 @@ export function OrdemLab() {
   const load = inventorySummary(edition, bag, skills.value("for"), values.load);
   const wear = meterWear(values);
   const damage = manual ?? wear.stage;
-  const [element, setElement] = useState("Conhecimento");
+  const element = values.manifestation;
   const [focus, setFocus] = useState(false);
   const [scar, setScar] = useState(false);
   const [record, setRecord] = useState({
@@ -273,7 +283,7 @@ export function OrdemLab() {
           </select>
         </label>
         <label>Manifestação
-          <select value={element} onChange={e => setElement(e.target.value)}>
+          <select value={element} onChange={e => updateSample({ manifestation: e.target.value })}>
             {Object.keys(ORDEM_ELEMENT_SYMBOLS).map(name => <option key={name}>{name}</option>)}
           </select>
         </label>
@@ -281,8 +291,8 @@ export function OrdemLab() {
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>
       <div className="ol-desk">
-        <OrdemMeters startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
-          update={patch => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }))}
+        <OrdemMeters spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
+          update={updateSample}
           restore={() => {
             setManual(null);
             updateBag(initialBag(edition));
@@ -292,7 +302,7 @@ export function OrdemLab() {
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
         <OrdemGrimoire startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
-          value={skills.value} update={patch => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }))} />
+          value={skills.value} update={updateSample} />
         <OrdemInventory key={`bag-${edition}`} edition={edition} host={host} skin={skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}
           heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],
