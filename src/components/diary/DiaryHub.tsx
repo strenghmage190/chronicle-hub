@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { ChronicleCrestSvg } from "@/components/rpg";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
@@ -286,7 +286,11 @@ function DiaryWorkspace({
     };
   }, [campaign.id, isStoryteller, member.uid, pushToast]);
 
-  useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, setEvents,
+  const [eventsReady, setEventsReady] = useState(false);
+  useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, list => {
+    setEvents(list);
+    setEventsReady(true);
+  },
     err => pushToast({title:"Erro ao carregar eventos", description:formatFirebaseError(err), variant:"error"}), eventLimit),
     [campaign.id, isStoryteller, pushToast, eventLimit]);
 
@@ -380,7 +384,9 @@ function DiaryWorkspace({
     [sessions, isStoryteller]
   );
 
-  const today = { year: worldCalendar.currentYear, monthIndex: worldCalendar.currentMonth, day: worldCalendar.currentDay };
+  const today = useMemo(() => ({
+    year: worldCalendar.currentYear, monthIndex: worldCalendar.currentMonth, day: worldCalendar.currentDay,
+  }), [worldCalendar]);
   const openCreateSession = () => {
     const nextNum =
       sessions.length > 0 ? Math.max(...sessions.map((s) => s.sessionNumber)) + 1 : 1;
@@ -475,7 +481,7 @@ function DiaryWorkspace({
     }
   };
 
-  const openCreateEvent = (
+  const openCreateEvent = useCallback((
     prefillDate?: { year: number; monthIndex: number; day: number; label: string },
     placement?: { start?: number; end?: number; era?: string; durationDays?: number; comment?: boolean },
   ) => {
@@ -502,7 +508,7 @@ function DiaryWorkspace({
     setEventCalMonth(prefillDate ? String(prefillDate.monthIndex) : "");
     setEventCalDay(prefillDate ? String(prefillDate.day) : "");
     setEventEditorOpen(true);
-  };
+  }, [events, allEras]);
 
   const sourceRequest = params?.get("newEvent");
   const handledSource = useRef<string | null>(null);
@@ -511,7 +517,7 @@ function DiaryWorkspace({
       handledSource.current = null;
       return;
     }
-    if (!isStoryteller || campaign.archived || activeView !== "horizontal" ||
+    if (!isStoryteller || campaign.archived || !eventsReady || loading || activeView !== "horizontal" ||
         handledSource.current === sourceRequest || eventEditorOpen) return;
     const query = new URLSearchParams(window.location.search);
     const source = query.get("sourceId");
@@ -532,7 +538,7 @@ function DiaryWorkspace({
     const url = new URL(window.location.href);
     for (const key of ["newEvent", "sourceId", "map", "location", "npc"]) url.searchParams.delete(key);
     window.history.replaceState(null, "", url);
-  }, [sourceRequest, activeView, campaign.id, campaign.archived, isStoryteller, eventEditorOpen, worldCalendar]);
+  }, [sourceRequest, activeView, campaign.id, campaign.archived, isStoryteller, eventEditorOpen, worldCalendar, today, openCreateEvent, eventsReady, loading]);
 
   const openEditEvent = (ev: TimelineEvent) => {
     setEditingEvent(ev);
