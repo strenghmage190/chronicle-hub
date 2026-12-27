@@ -8,7 +8,7 @@ import type { Weapon } from "../devkit/ordemCombat";
 export type Section = "grimoire" | "powers" | "inventory";
 export type RecordEntry = {
   id: string; name: string; section: Section; kind: string; book: string; text: string;
-  branch?: string; element?: string; circle?: number; cost?: number; resource?: string; spaces?: number;
+  glyph?: string; branch?: string; element?: string; circle?: number; cost?: number; resource?: string; spaces?: number;
   category?: string; weapon?: Weapon;
 };
 

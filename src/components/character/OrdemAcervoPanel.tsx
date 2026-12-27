@@ -6,6 +6,7 @@ import type { CompendiumItem } from "@/lib/compendium/schema";
 import { subscribeHomebrewItems } from "@/lib/firebase/homebrew";
 import { ORDEM_ELEMENTS } from "@/lib/systems/ordem";
 import { normalizeSkill, type Edition } from "../devkit/ordemRoll";
+import { OrdemSigil } from "../devkit/OrdemSigil";
 import { catalog } from "../devkit/ordemInventory";
 import { grimoire } from "../devkit/ordemCasting";
 import { fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
@@ -33,7 +34,7 @@ function nativeEntries(edition: Edition, section: Section): RecordEntry[] {
   }));
   return grimoire[edition].filter(a => (a.kind === "Ritual") === (section === "grimoire")).map(a => ({
     id: "native:" + a.name, section, name: a.name, kind: a.kind === "Poder" ? "Poder paranormal" : a.kind,
-    text: a.detail + "\n" + a.forms[0].text, book, circle: a.circle, cost: a.forms[0].cost,
+    text: a.detail + "\n" + a.forms[0].text, book, glyph: a.glyph, circle: a.circle, cost: a.forms[0].cost,
     element: ORDEM_ELEMENTS.find(el => a.detail.startsWith(el)),
   }));
 }
@@ -128,7 +129,7 @@ function Browse({ campaignId, section, edition, canEdit, homebrew, blocked, save
         search(""); selectKind(""); selectBranch(""); selectBook(""); selectCircle(""); selectElement(""); more(32);
       }}>Limpar filtros</button>}</div>
     {matches.slice(0, limit).map(e => <details key={e.id}>
-      <summary><span><small>{[e.kind, e.branch, e.element, e.circle && e.circle + "º círculo", e.book].filter(Boolean).join(" · ")}</small>
+      <summary><OrdemSigil kind={e.kind} name={e.name} glyph={e.glyph} /><span><small>{[e.kind, e.branch, e.element, e.circle && e.circle + "º círculo", e.book].filter(Boolean).join(" · ")}</small>
         {e.name}</span>{blocked(e) === "Já registrado" ? <Check aria-label="Já registrado" size={18} /> : <ChevronDown size={18} />}</summary>
       <p>{e.text || "Sem descrição."}</p>
       {e.kind === "Arma" && !e.id.startsWith("native:") && (!e.weapon || edition === "vigilia") &&

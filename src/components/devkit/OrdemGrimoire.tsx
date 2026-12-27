@@ -1,8 +1,8 @@
-import { useState, type CSSProperties, type HTMLAttributes } from "react";
+import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, LayoutGrid, List, Star, RotateCcw, Sparkles } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
+import { OrdemSigil } from "./OrdemSigil";
 import { cast, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
 import { pool, resolve, normalizeSkill, type Edition } from "./ordemRoll";
 import "./ordem-grimoire.css";
@@ -22,17 +22,6 @@ type Props = {
   favorite?: (name: string) => void;
 };
 
-function Sigil({ art }: { art: Art }) {
-  const src = getOrdemRitualSymbolSrc(art.glyph ?? art.name);
-  return <span className="og-glyph" aria-hidden="true">
-    {src ? <i style={{ "--glyph": `url("${src}")` } as CSSProperties} /> :
-      <svg viewBox="0 0 80 80" stroke="currentColor" strokeWidth="3" fill="none">
-        <path d="M40 3V77M14 24L40 44L66 24M18 60L40 44L62 60M25 9L40 23L55 9M10 49L24 36L40 16L56 36L70 49M28 63L40 71L52 63" />
-        <circle cx="40" cy="44" r="12" />
-      </svg>}
-  </span>;
-}
-
 function Seal({ art, spent }: { art: Art; spent: boolean }) {
   return <div className="og-seal" data-spent={spent} data-erased={spent && art.kind === "Ritual" && !art.circle}>
     <svg className="og-rings os-rings" aria-hidden="true" viewBox="0 0 200 200" fill="none" stroke="currentColor">
@@ -45,7 +34,7 @@ function Seal({ art, spent }: { art: Art; spent: boolean }) {
         <circle cx="68" cy="28" r="3" fill="currentColor" />
       </g>)}
     </svg>
-    <Sigil art={art} />
+    <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
   </div>;
 }
 
@@ -100,7 +89,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
     </header>
     {favorite && <input type="search" className="og-search" placeholder={powers ? "Buscar poderes" : "Buscar no grimório"} aria-label={powers ? "Buscar poderes" : "Buscar no grimório"} value={query} onChange={e => setQuery(e.target.value)} />}
     {!arts.length && <p>{powers ? "Nenhum poder registrado." : "Nenhum ritual registrado."} Abra o Compêndio para começar.</p>}
-    {favorite && arts.length > 0 && <div className="omob-filter ordem-art-filter" data-filtered={true}>
+    {favorite && arts.length > 0 && <div className="ordem-art-filter">
       <select aria-label={powers ? "Filtrar poderes" : "Filtrar grimório"} value={filter} onChange={event => setFilter(event.target.value)}>
         <option value="">Todos os registros</option>
         {filters.map(tag => <option key={tag}>{tag}</option>)}
@@ -115,7 +104,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
       {entries.map(art => <li key={art.name}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
           onClick={() => { setActive(art); setForm(0); setReceipt(null); }}>
-          <Sigil art={art} />
+          <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
           <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
           {art.forms[0].cost > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
           <b>{used.includes(art.name) ? "Usado" : art.curse && stats.cursed ? "Pronto" : cost(art)}</b>

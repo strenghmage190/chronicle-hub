@@ -653,6 +653,9 @@ button.ordem-live-edition:hover,
 }
 .oa-collection :is(.oa-query, details) { border-bottom: 1px solid var(--line); }
 .oa-collection summary { cursor: pointer; min-height: 60px; padding: .55rem .25rem; font-weight: 600; }
+.oa-collection summary > span:nth-child(2) { flex: 1; min-width: 0; }
+.oa-collection summary .og-glyph, .oi-panel .og-glyph { width: 40px; }
+.oi-record .og-glyph { width: min(32%, 108px); }
 .oa-collection summary::-webkit-details-marker { display: none; }
 .oa-collection summary small {
   display: block;
@@ -674,7 +677,7 @@ button.ordem-live-edition:hover,
 .oa-create { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .oa-create :is(strong,button,label:first-of-type,label:last-of-type) { grid-column: 1/-1; }
 .oa-create label { display: grid; gap: .2rem; font-size: .85rem; }
-.oa-create :is(input,textarea,select), .oa-filters select, .ordem-live-root .og-panel .ordem-art-filter select {
+.oa-create :is(input,textarea) {
   min-width: 0;
   padding: .45rem;
   background: color-mix(in srgb, var(--stock) 80%, transparent);
@@ -682,6 +685,7 @@ button.ordem-live-edition:hover,
   color: var(--ink);
   font-size: .9rem;
 }
+.ordem-live-root .ordem-art-filter { margin-block: .5rem; }
 .ordem-art-filter button { justify-content: center; width: 44px; }
 .ordem-live-root .og-panel li button span { min-width: 0; overflow-wrap: anywhere; }
 @container (width < 29rem) {
@@ -691,8 +695,7 @@ button.ordem-live-edition:hover,
 }
 @container (width < 21rem) {
   .oa-sources button { font-size: .72rem; padding-inline: .1rem; }
-  .oa-filters { grid-template-columns: 1fr 1fr; }
-  .oa-filters select:nth-child(3) { grid-column: 1 / -1; }
+
 }
 .og-category {
   display: flex;
@@ -708,4 +711,79 @@ button.ordem-live-edition:hover,
 .og-category span { font-variant-numeric: tabular-nums; color: var(--ink); }
 @container (width < 22rem) {
   .oa-create { grid-template-columns: minmax(0, 1fr); }
+}
+
+.ordem-live-root .oa-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .5rem;
+}
+.ordem-live-root :is(.oa-filters, .oa-create, .ordem-art-filter) select {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: .55rem 2rem .55rem .7rem;
+  cursor: pointer;
+  font: 500 .875rem/1.35 var(--heading, sans-serif);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--stock) 93%, var(--ink));
+  background-image: linear-gradient(45deg, transparent 48%, var(--stamp) 50% 70%, transparent 72%),
+    linear-gradient(-45deg, transparent 48%, var(--stamp) 50% 70%, transparent 72%);
+  background-position: right 16px center, right 11px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+.ordem-live-root :is(.oa-filters,.ordem-art-filter) select:not(:has(option:first-child:checked)) {
+  border-color: var(--stamp);
+  box-shadow: inset 3px 0 var(--stamp);
+  background-color: color-mix(in srgb, var(--stock) 90%, var(--stamp));
+}
+.ordem-live-root :is(.oa-filters,.oa-create,.ordem-art-filter) select:hover { border-color: var(--stamp); }
+.ordem-live-root :is(.oa-filters,.oa-create,.ordem-art-filter) select:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+.ordem-live-root :is(.oa-filters,.oa-create,.ordem-art-filter) option { color: var(--ink); background: var(--stock); }
+@container (width < 31rem) {
+  .ordem-live-root .oa-filters select:last-child:nth-child(3) { grid-column: 1 / -1; }
+}
+@supports (appearance: base-select) {
+  @media (pointer: fine) {
+    .ordem-live-root :is(.oa-filters,.oa-create,.ordem-art-filter) select {
+      appearance: base-select;
+      align-items: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      &::picker-icon { display: none; }
+      &::picker(select) {
+        appearance: base-select;
+        margin-block: 4px;
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: var(--stock);
+        color: var(--ink);
+        box-shadow: 0 8px 18px #0005;
+        max-height: min(45dvh, 22rem);
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+      }
+      & option { min-height: 36px; padding: .4rem .55rem; font-size: .875rem; }
+      & option:is(:hover,:focus-visible) { background: color-mix(in srgb, var(--stamp) 15%, var(--stock)); }
+      & option:checked { color: var(--stamp); font-weight: 700; }
+    }
+  }
+}
+@media (forced-colors: active) {
+  .ordem-live-root :is(.oa-filters,.oa-create,.ordem-art-filter) select { appearance: auto; background-image: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ordem-live-root[data-fx="on"]:not([data-reduced="true"]) .og-orbit { transition: transform 200ms ease-out; }
+  .ordem-live-root[data-fx="on"]:not([data-reduced="true"]) :is(summary,button):active .og-orbit { transform: rotate(45deg); }
+  @media (hover: hover) and (pointer: fine) {
+    .ordem-live-root[data-fx="on"]:not([data-reduced="true"]) :is(summary,button:enabled):hover .og-orbit { transform: rotate(25deg); }
+  }
 }

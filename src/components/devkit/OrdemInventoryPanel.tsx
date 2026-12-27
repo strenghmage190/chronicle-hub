@@ -1,6 +1,7 @@
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Backpack, Check, ChevronRight, Minus, Plus, Search, X } from "lucide-react";
+import { OrdemSigil } from "./OrdemSigil";
 import { Modal } from "@/components/ui/Modal";
 import { catalog, type Bag, type Item, type inventorySummary } from "./ordemInventory";
 import { normalizeSkill, type Edition } from "./ordemRoll";
@@ -24,6 +25,7 @@ type Props = {
 };
 
 function Print({ item }: { item: Item }) {
+  if (item.key) return <OrdemSigil kind={item.kind} name={item.name} />;
   return <span aria-hidden="true" className="oi-print" style={item.icon.includes("/")
     ? { backgroundImage: `url("/images/ordem/icons/${item.icon}.svg")` } : undefined}>
     {item.icon === "helmet" && <svg viewBox="0 0 80 80" fill="currentColor">
