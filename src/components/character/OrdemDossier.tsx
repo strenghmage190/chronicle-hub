@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useId, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { Backpack, BookOpen, BookOpenText, Ellipsis, FileText, Fingerprint, Focus, GitBranch, Lock, Printer, Settings2, Moon, ScanSearch, Sun, Swords } from "lucide-react";
+import { Archive, Check, ChevronDown, Flame, Hourglass, Backpack, BookOpen, BookOpenText, Ellipsis, FileText, Fingerprint, Focus, GitBranch, Lock, Printer, Settings2, Moon, ScanSearch, Sun, Swords } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import { logDiceRoll } from "@/lib/firebase/dice";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -38,6 +38,41 @@ const tabs = [
 type Tab = typeof tabs[number]["id"];
 type Write = (rest: Partial<CharacterData>, immediate?: boolean, fields?: Record<string, unknown>) => void;
 type SkillRoll = Parameters<NonNullable<Parameters<typeof OrdemSkills>[0]["onRoll"]>>[0];
+
+const editionIcons = { arquivo: Archive, vigilia: Flame, legado: Hourglass };
+const editionShort = { arquivo: "Ordem", vigilia: "Vigília", legado: "Legado" };
+
+function EditionPicker({ edition, onChange }: { edition: Edition; onChange?: (id: Edition) => void }) {
+  const panelId = useId();
+  const Icon = editionIcons[edition];
+  const label = <>
+    <Icon size={18} aria-hidden />
+    <span>{ordemEditions[edition]}</span>
+    <span aria-hidden>{editionShort[edition]}</span>
+  </>;
+  if (!onChange) return <span className="ordem-live-edition" title={ordemEditions[edition]}>{label}</span>;
+  return <>
+    <button type="button" className="ordem-live-edition" popoverTarget={panelId}
+      title="Escolher versão de Ordem" aria-label={`Escolher versão de Ordem · ${ordemEditions[edition]}`}>
+      {label}<ChevronDown size={15} aria-hidden />
+    </button>
+    <div id={panelId} className="ordem-live-options ordem-editions" popover="auto"
+      role="group" aria-label="Versão desta ficha">
+      <strong>Versão desta ficha</strong>
+      {(Object.keys(ordemEditions) as Edition[]).map(id => {
+        const Mark = editionIcons[id];
+        return <button type="button" key={id} aria-pressed={id === edition}
+          onClick={event => {
+            event.currentTarget.parentElement?.hidePopover();
+            if (id !== edition) onChange(id);
+          }}>
+          <Mark size={18} aria-hidden />{ordemEditions[id]}
+          {id === edition && <Check size={17} aria-hidden />}
+        </button>;
+      })}
+    </div>
+  </>;
+}
 
 export function OrdemDossier({ character, edition, canEdit, write, openClassic, saveStatusText, retry, arsenal }: {
   character: CharacterData;
@@ -218,13 +253,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       saveStatusText={saveStatusText} onRetrySave={retry}
       headerStatus={<span className="ordem-live-summary font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>}
       arsenalAction={<>
-        <label className="ordem-live-edition">
-          <span aria-hidden>{edition === "arquivo" ? "Ordem" : edition === "vigilia" ? "Vigília" : "Legado"}</span>
-          <select aria-label="Edição" disabled={!canEdit} value={edition}
-            onChange={event => saveFields({ ordemEdition: event.target.value })}>
-            {Object.entries(ordemEditions).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        </label>
+        <EditionPicker edition={edition} onChange={isStoryteller && canEdit
+          ? ordemEdition => saveFields({ ordemEdition }) : undefined} />
         {arsenal}
         <button className="sheet-tool" type="button" title={themeLabel} aria-label={themeLabel}
           onClick={() => setPaper(paper === "slate" ? "manila" : "slate")}><ThemeIcon size={18} aria-hidden /></button>
