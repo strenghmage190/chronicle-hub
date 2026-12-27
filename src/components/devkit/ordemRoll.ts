@@ -16,7 +16,7 @@ export function pool(edition: Edition, attr: number, skill = 0, exchange = 0) {
 export function resolve({ edition, low, bonus }: ReturnType<typeof pool>, rolls: number[], dt: number) {
   const pair = edition === "vigilia";
   const kept = low ? Math.min(...rolls) : Math.max(...rolls);
-  const total = pair ? rolls[0] + rolls[1] : kept + bonus;
+  const total = (pair ? rolls[0] + rolls[1] : kept) + bonus;
   const margin = total - dt;
   let outcome = margin >= 0 ? "Sucesso" : "Falha";
   if (pair && rolls[0] === rolls[1]) {
