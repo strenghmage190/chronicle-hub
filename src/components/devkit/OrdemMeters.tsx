@@ -2,11 +2,13 @@
 
 import { createPortal } from "react-dom";
 import { Credential, CredentialModal } from "./OrdemCredential";
+import { OrdemInterlude } from "./OrdemInterlude";
+import { peMax, pdMax } from "./ordemRest";
 import { Notebook, NotebookStrip } from "./OrdemNotebook";
 import { sampleJournal } from "./ordemJournal";
 import { sampleIdentity } from "./ordemIdentity";
 import { useState, useId, type CSSProperties } from "react";
-import { Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
+import { MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
 import { OrdemAfflictions } from "./OrdemAfflictions";
@@ -18,8 +20,8 @@ type Edition = "arquivo" | "vigilia" | "legado";
 const tracks = {
   pv: { label: "Vida", unit: "PV", icon: Activity, max: 30 },
   san: { label: "Sanidade", unit: "SAN", icon: Brain, max: 24 },
-  pe: { label: "Esforço", unit: "PE", icon: BatteryCharging, max: 18 },
-  pd: { label: "Determinação", unit: "PD", icon: Flame, max: 20 },
+  pe: { label: "Esforço", unit: "PE", icon: BatteryCharging, max: peMax },
+  pd: { label: "Determinação", unit: "PD", icon: Flame, max: pdMax },
   load: { label: "Carga avulsa", unit: "", icon: Backpack, max: 15 },
 };
 type Track = keyof typeof tracks;
@@ -28,6 +30,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
   const beta = edition === "vigilia";
   const low = critical || empty;
   return {
+    lastRest: "",
     journal: sampleJournal(edition, empty, long),
     identity: sampleIdentity(edition, empty, long),
     pvMax: beta ? 22 : tracks.pv.max,
@@ -137,7 +140,7 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
   restore: () => void;
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
-  const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | null>(null);
+  const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
   const editorId = useId();
   const beta = edition === "vigilia";
   const { pvMax } = values;
@@ -181,7 +184,9 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
       <header className="om-head">
         <Credential identity={values.identity} open={() => setDialog("identity")} />
         {dialog && host && createPortal(<div {...skin}>
-          {dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
+          {dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
+            update={update} startScene={startScene} close={() => setDialog(null)} />
+            : dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
             save={journal => update({ journal })} close={() => setDialog(null)} />
             : <CredentialModal edition={edition} values={values} progress={dialog === "progress"}
             close={() => setDialog(null)} update={update} />}
@@ -210,11 +215,16 @@ export function OrdemMeters({ edition, values, update, restore, load, host, skin
       }}>
         {expanded && meter(expanded)}
       </div>
-      {edition === "arquivo" && <label className="om-option">
-        <input type="checkbox" checked={values.determination}
-          onChange={e => update({ determination: e.target.checked })} />
-        Usar Determinação · Sobrevivendo ao Horror
-      </label>}
+      <div className="or-foot">
+        <button className="or-open" aria-haspopup="dialog" onClick={() => setDialog("rest")}>
+          <MoonStar size={17} />{beta ? "Recuperação" : "Interlúdio"}
+        </button>
+        {edition === "arquivo" && <label className="om-option" title="Sobrevivendo ao Horror">
+          <input type="checkbox" checked={values.determination} aria-label="Usar Determinação · Sobrevivendo ao Horror"
+            onChange={e => update({ determination: e.target.checked })} />
+          <span>Usar Determinação</span><b aria-hidden>PD</b>
+        </label>}
+      </div>
     </section>
   );
 }

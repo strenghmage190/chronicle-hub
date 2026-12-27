@@ -41,3 +41,10 @@ it("exige NEX 35% e impede pagar duas vezes pelo mesmo golpe", () => {
   expect(patch).toMatchObject({ cursed: true, pe: 10 });
   expect(restriction(curse, 0, { ...ready, ...patch })).toBeTruthy();
 });
+
+it("usa 2d4 na motivação de grau 2 sem curar quem invoca", () => {
+  const bond = grimoire.vigilia.find(a => a.kind === "Relação")!;
+  const result = cast(bond, 0, stats, null, sides => sides);
+  expect(result.lines).toContain("PD para o aliado · 4 + 4 = 8");
+  expect(result.patch.pd).toBeUndefined();
+});

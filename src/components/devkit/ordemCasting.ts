@@ -69,7 +69,7 @@ export const grimoire: Record<Edition, Art[]> = {
     forms: [{ label: "Ativar", cost: 5, text: "Converta seu dado de pavor em um dado bônus para o teste." }],
   }, {
     name: "Vínculo", kind: "Relação", detail: "Grau 2 · Motivação", glyph: "Vínculo de Sangue 1", once: "missão",
-    forms: [{ label: "Invocar", cost: 0, dice: [2, 6, 0], text: "Descreva a relação e gaste uma ação. A outra pessoa recupera 2d6 PD." }],
+    forms: [{ label: "Invocar", cost: 0, dice: [2, 4, 0], text: "Descreva a relação e gaste uma ação. A outra pessoa recupera 2d4 PD." }],
   }],
 };
 

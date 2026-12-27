@@ -7,7 +7,7 @@
   color: var(--stamp);
 }
 .oj-strip svg { flex: none; transform: rotate(12deg); }
-.oj-strip b { font: 700 13px var(--label); text-transform: uppercase; }
+.oj-strip b { flex: none; font: 700 13px var(--label); text-transform: uppercase; }
 .oj-strip span {
   min-width: 0;
   margin-left: auto;
