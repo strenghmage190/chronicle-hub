@@ -82,18 +82,18 @@ export function WikiBentoHome({
   const [secrets, setSecrets] = useState<Map<string, number>>();
   const [failure, setFailure] = useState("");
   const [attempt, retry] = useState(0);
-  const { setReferencesActive } = world;
+  const { setCountReferencesActive } = world;
   useEffect(() => {
     if (!master) return;
     let active = true;
-    setReferencesActive(true);
+    setCountReferencesActive(true);
     setSecrets(undefined);
     setFailure("");
     Promise.all([loadDesk<Card>(campaign.id, undefined, "secret"), wikiSecretKeys(campaign.id)])
       .then(([cards, vault]) => { if (active) setSecrets(countSecrets(cards, vault)); })
       .catch(e => { if (active) setFailure(formatFirebaseError(e)); });
-    return () => { active = false; setReferencesActive(false); };
-  }, [master, campaign.id, setReferencesActive, attempt]);
+    return () => { active = false; setCountReferencesActive(false); };
+  }, [master, campaign.id, setCountReferencesActive, attempt]);
   const references = useMemo(() => master ? countReferences(referenceSources(world), world.targets) : null, [world, master]);
   const [editor, setEditor] = useState<"banner" | "featured" | "layout" | null>(null);
   const [draft, preview] = useState<WikiLayout | null>(null);

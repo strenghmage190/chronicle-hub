@@ -36,6 +36,8 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
   const [docs, setDocs] = useState<DiscoveredDocument[]>([]);
   const [referencesActive, setReferencesActive] = useState(false);
+  const [countReferencesActive, setCountReferencesActive] = useState(false);
+  const sourcesActive = referencesActive || (gm && countReferencesActive);
   const [eventLimit, setEventLimit] = useState(40);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   useEffect(() => {
@@ -62,20 +64,26 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
     return () => stops.forEach(stop => stop());
   }, [campaign, gm, uid, onError]);
 
-  // The index uses only the three entity lists. Links belong to the selected article.
+  // Only the article and tools need maps and family trees. Cards count textual sources.
   useEffect(() => {
     if (!uid || !referencesActive) return;
     const stops = [
       subscribeMapPins(campaign, gm, setPins, onError), subscribeMapZones(campaign, gm, setZones, onError),
       subscribeFamilyTrees(campaign, gm, uid, setTrees, onError),
-      subscribeCampaignSessions(campaign, gm, setSessions, onError),
-      subscribeCampaignDocuments(campaign, gm, uid, setDocs, onError),
     ];
     return () => stops.forEach(stop => stop());
   }, [campaign, gm, uid, onError, referencesActive]);
   useEffect(() => {
-    if (uid && referencesActive) return subscribeTimelineEvents(campaign, gm, setEvents, onError, eventLimit);
-  }, [campaign, gm, uid, onError, eventLimit, referencesActive]);
+    if (!uid || !sourcesActive) return;
+    const stops = [
+      subscribeCampaignSessions(campaign, gm, setSessions, onError),
+      subscribeCampaignDocuments(campaign, gm, uid, setDocs, onError),
+    ];
+    return () => stops.forEach(stop => stop());
+  }, [campaign, gm, uid, onError, sourcesActive]);
+  useEffect(() => {
+    if (uid && sourcesActive) return subscribeTimelineEvents(campaign, gm, setEvents, onError, eventLimit);
+  }, [campaign, gm, uid, onError, eventLimit, sourcesActive]);
   const npcs=useMemo(()=>allNpcs.filter(n=>!n.archived),[allNpcs]);
   const locations=useMemo(()=>allLocations.filter(n=>!n.archived),[allLocations]);
   const factions=useMemo(()=>allFactions.filter(n=>!n.archived),[allFactions]);
@@ -86,11 +94,11 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   }),[allNpcs,allLocations,allFactions]);
   const targets = useMemo(() => buildCampaignMentionTargets(campaign, npcs, factions, locations), [campaign, npcs, factions, locations]);
   const articles = useMemo(() => ({ npc: npcs.map(n => ({ ...n.details, ...n })), location: locations, faction: factions }), [npcs, locations, factions]);
-  return { layout, archived, status, setReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
+  return { layout, archived, status, setReferencesActive, setCountReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
 }
 
 export const WorldContext = createContext<ReturnType<typeof useWorldData> | null>(null);
-export type WorldData = Omit<ReturnType<typeof useWorldData>, "layout" | "status" | "setReferencesActive" | "moreEvents" | "loadMoreEvents">;
+export type WorldData = Omit<ReturnType<typeof useWorldData>, "layout" | "status" | "setReferencesActive" | "setCountReferencesActive" | "moreEvents" | "loadMoreEvents">;
 
 export function referenceSources(world: WorldData) {
   return [
