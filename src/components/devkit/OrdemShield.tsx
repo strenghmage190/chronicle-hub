@@ -5,6 +5,8 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { ORDEM_MEMBRANE_RULES as stages } from "@/lib/systems/ordemRules";
 import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
+import { ClueBoard } from "./OrdemClueBoard";
+import { initialClues } from "./ordemClues";
 import { FieldTeam, fieldSamples } from "./OrdemFieldTeam";
 import type { Edition } from "./ordemIdentity";
 import type { sampleMeters } from "./OrdemMeters";
@@ -71,8 +73,9 @@ function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Parti
   </section>;
 }
 
-function scene(critical: boolean, edition: Edition) {
-  return { team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
+function scene(critical: boolean, edition: Edition, empty: boolean) {
+  const clues = empty ? [] : initialClues(edition, missions[edition].slice(1));
+  return { clues, team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
     tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, prompt: 0 };
 }
 
@@ -83,16 +86,16 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
   edition: Edition; stats: ReturnType<typeof sampleMeters>; tape: ReactNode;
 }) {
   const stress = useStress();
+  const empty = stress === "Vazio";
   const critical = stress === "Alerta Crítico";
-  const [scenes, setScenes] = useState(() => ({ arquivo: scene(critical, "arquivo"), vigilia: scene(critical, "vigilia"), legado: scene(critical, "legado") }));
+  const [scenes, setScenes] = useState(() => ({ arquivo: scene(critical, "arquivo", empty), vigilia: scene(critical, "vigilia", empty), legado: scene(critical, "legado", empty) }));
   const active = scenes[edition];
   const { pressure, mode, tool, turn, prompt } = active;
   function update(patch: Partial<typeof active>) {
     setScenes(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }));
   }
   const beta = edition === "vigilia";
-  const empty = stress === "Vazio";
-  const [mission, photo, headline, note] = missions[edition];
+  const [mission, , , note] = missions[edition];
   const agents = empty ? [] : [stats, ...active.team];
   const vulnerable = stats.effects.some(effect => effect.name === "Vulnerável");
   const guard = beta ? armor : defenses(edition, value, stats.protection - (vulnerable ? 2 : 0)).defense;
@@ -122,26 +125,19 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
       <div className="osh-columns">
         <FieldTeam key={edition} edition={edition} agents={agents} guard={guard} adjust={adjust}
           host={host} skin={skin} stage={level} />
+        {mode === "pista" ? <ClueBoard key={"pistas-" + edition} clues={active.clues} update={clues => update({ clues })}
+          skin={skin} host={host} stage={level} tape={tape}/> :
         <section className="ol-sheet osh-board" data-mode={mode}>
-          <div className="osh-line">{mode === "pista" ? "Pistas" : mode === "combate" ? "Iniciativa" : "Notas do Mestre"}
+          <div className="osh-line">{mode === "combate" ? "Iniciativa" : "Notas do Mestre"}
             <b>{mode === "combate" ? "Rodada " + (1 + Math.floor(turn / (agents.length || 1))) : "03h17"}</b>
             {mode === "combate" && !empty && <button className="osh-action" onClick={() => update({ turn: turn + 1 })}>Próximo turno</button>}
           </div>
           {mode === "notas" ? <textarea aria-label="Notas da cena" placeholder="Anotações da cena…" value={active.notes}
-            onChange={e => update({ notes: e.target.value })}/> : empty ? <p>{mode === "pista" ? "Nenhuma pista nesta cena." : "Sem participantes."}</p> :
-            mode === "combate" ? agents.map((agent, i) => <div className="osh-actor" key={i} aria-current={turn % agents.length === i}>
+            onChange={e => update({ notes: e.target.value })}/> : empty ? <p>Sem participantes.</p> : agents.map((agent, i) => <div className="osh-actor" key={i} aria-current={turn % agents.length === i}>
                 {turn % agents.length === i ? <ShieldSeal name="combate"/> : <span>{i + 1}</span>}
                 {agent.identity.name}<b>{agent.pv} PV</b>
-              </div>) : <div className="osh-evidence">
-              <figure><div/><figcaption>{photo}<small>01 · Revelada</small></figcaption></figure>
-              <article><small>Arquivo · 02</small><b>{headline}</b><i/><strong>Oculta</strong></article>
-              <div className="osh-tape">{tape}<span>{note}</span><small>03 · Oculta</small></div>
-              <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M83 29Q148 60 190 22Q158 95 198 154"/>
-                <circle cx="83" cy="29" r="5"/><circle cx="190" cy="22" r="5"/><circle cx="198" cy="154" r="5"/>
-              </svg>
-            </div>}
-        </section>
+              </div>)}
+        </section>}
         <aside className="ol-sheet osh-tools">
           <Selector labels={tools} current={tool} choose={tool => update({ tool })} title="Ferramentas do Mestre"/>
           {tool === "rolagem" && (empty ? <p>Nenhuma rolagem.</p> : <>

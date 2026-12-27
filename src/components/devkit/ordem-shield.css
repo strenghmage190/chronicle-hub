@@ -30,7 +30,7 @@
 .osh button:enabled:hover { background-color: color-mix(in srgb,var(--stamp) 13%,transparent); }
 .osh button:disabled { opacity: .5; cursor: default; }
 .osh button:focus-visible { outline: 2px solid var(--stamp); outline-offset: -2px; }
-:is(.osh,.osh-mini) .osh-seal { width: 35px; height: 35px; flex: none; color: var(--stamp); }
+:is(.osh,.osh-mini,.ocl-modal) .osh-seal { width: 35px; height: 35px; flex: none; color: var(--stamp); }
 .osh-seal :is(.osh-round,.osh-triangle,.osh-pentagon) { display: none; }
 [data-edition-study="vigilia"] .osh-triangle,
 [data-edition-study="legado"] .osh-pentagon,
@@ -162,10 +162,10 @@
   box-shadow: 2px 4px 0 #21190ece;
 }
 .osh-evidence figure { transform: rotate(-4deg); grid-row: 1 / span 2; }
-.osh-evidence figure div { aspect-ratio: .88; background: url("/images/ordem/papers/lab-porta.webp") center/cover; }
-[data-edition-study="vigilia"] .osh-evidence figure div { background-image: url("/images/ordem/papers/lab-bosque.webp"); }
-[data-edition-study="legado"] .osh-evidence figure div { background-image: url("/images/ordem/papers/lab-xerox.webp"); }
-.osh-evidence figcaption, .osh-tape span { font: 600 21px/1.15 var(--font-signature),cursive; }
+.ocl-photo { aspect-ratio: .88; background: url("/images/ordem/papers/lab-porta.webp") center/cover; }
+[data-edition-study="vigilia"] .ocl-photo { background-image: url("/images/ordem/papers/lab-bosque.webp"); }
+[data-edition-study="legado"] .ocl-photo { background-image: url("/images/ordem/papers/lab-xerox.webp"); }
+.osh-evidence figcaption, .osh-tape > span { font: 600 21px/1.15 var(--font-signature),cursive; }
 .osh-evidence figcaption { margin-top: 8px; }
 .osh-evidence article { padding-left: 15px; transform: rotate(3deg); }
 .osh-evidence article b { display: block; border-top: 1px solid; font: 700 20px/1.1 var(--heading); margin: 6px 0 10px; padding-top: 6px; }
@@ -244,10 +244,6 @@
   .osh-clock { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px 52px; }
   .osh-clock .osh-status { grid-column: 1/-1; padding-top: 6px; }
   .osh-clock .osh-status div { display: flex; align-items: center; gap: 10px; }
-  .osh-evidence { display: flex; flex-direction: column; padding: 15px 5%; }
-  .osh-evidence > * { width: 100%; }
-  .osh-evidence > svg { display: none; }
-  .osh-evidence figure div { aspect-ratio: 2; }
   .osh-tools .osh-tabs { display: grid; grid-template-columns: 1fr 1fr; }
   .osh-tabs button { overflow-wrap: normal; }
 }
