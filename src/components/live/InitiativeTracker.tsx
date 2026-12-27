@@ -13,6 +13,8 @@ import { SceneJournal } from "./SceneJournal";
 import { ConditionDuration } from "./ConditionDuration";
 import type { SceneRecord } from "@/lib/firebase/sceneJournal";
 import { nextDeadline, markDue } from "@/lib/systems/conditionTurns";
+import { defenseReactions } from "@/lib/systems/ordemCombat";
+import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { TurnSeal } from "./TurnSeal";
 import { CombatRoster } from "./CombatRoster";
@@ -102,7 +104,7 @@ export function InitiativeTracker({
   const {scene,saving,save:persist}=useInitiative(campaignId)
   const ordem = system === "ordem_paranormal";
   const [inspectMobile, setInspectMobile] = useState(false);
-  const [reactions, setReactions] = useState<Record<string, number>>({});
+  const [reactions, setReactions] = useState<Record<string, {round:number; skill:string}>>({});
   const [resolved, setResolved] = useState<Record<string, boolean>>({});
   const [draftName,setDraftName]=useState<string>()
   const state=scene??DEFAULT_INITIATIVE_STATE
@@ -413,15 +415,29 @@ export function InitiativeTracker({
               const npc = entry.npcId ? npcsById.get(entry.npcId) : undefined;
               const inspected = system === "assimilacao" && npc?.visibilityState === "hidden" ? { ...entry, name: npc.name } : entry;
               const linked = findLinkedCharacter(entry);
+              const reaction = reactions[id]?.round === state.round ? reactions[id].skill : "";
+              const options = ordem && linked ? defenseReactions(normalizeOrdemData(linked.systemData)) : [];
               const reserves=entry.sceneResources;
               const changeReserves=(items:NonNullable<InitiativeEntry["sceneResources"]>)=>persist({...state,entries:state.entries.map(e=>e.id===id?{...e,sceneResources:items}:e)});
               return <InitiativeInspector sceneName={state.sceneName} key={id} entry={inspected} char={linked} portrait={npc?.avatarUrl} system={system} campaignId={campaignId}
                 ordemControls={ordem && <>
-                  {entry.kind === "pc" && <button type="button" className="btn-ghost-glass px-3"
-                    aria-pressed={reactions[id] === state.round}
-                    onClick={() => setReactions(prev => ({ ...prev, [id]: prev[id] === state.round ? 0 : state.round }))}>
-                    {reactions[id] === state.round ? "Reação usada" : "Reação livre"} · Rodada {state.round}
-                  </button>}
+                  {entry.kind === "pc" && (linked ? (
+                    <details className="op-reactions">
+                      <summary>{options.find(r => r.skill === reaction)?.label || "Reação livre"} · Rodada {state.round}</summary>
+                      {options.map(r => (
+                        <button key={r.skill} type="button" disabled={reaction ? reaction !== r.skill : !r.trained}
+                          aria-pressed={reaction === r.skill}
+                          onClick={() => setReactions(prev => ({ ...prev, [id]: {round:state.round, skill:reaction ? "" : r.skill} }))}>
+                          {reaction === r.skill ? "Desfazer" : r.label}
+                          <small>{r.trained ? r.when : `Exige treino em ${r.skill}`}</small>
+                        </button>
+                      ))}
+                    </details>
+                  ) : <button type="button" className="btn-ghost-glass px-3"
+                    aria-pressed={!!reaction}
+                    onClick={() => setReactions(prev => ({ ...prev, [id]: {round:state.round, skill:reaction ? "" : "Reação usada"} }))}>
+                    {reaction || "Reação livre"} · Rodada {state.round}
+                  </button>)}
                   {entry.npcId && <button type="button" className="btn-ghost-glass px-3"
                     aria-pressed={!!resolved[id]}
                     onClick={() => setResolved(prev => ({ ...prev, [id]: !prev[id] }))}>

@@ -297,3 +297,73 @@
 .ordem-adjust[open] summary .font-mono-num { display: none; }
 .ordem-adjust[open] summary { align-items: center; }
 .ordem-agent-vitals { margin-bottom: .5rem; }
+
+/* A mesma minificha aparece na coluna da iniciativa e no diálogo móvel. */
+.encounter-inspector:has(.op-tabs) { container: op-inspector / inline-size; }
+.op-tabs, .op-quick, .op-facts, .op-attributes, .op-skill {
+  display: grid;
+  gap: .35rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.op-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container op-inspector (width < 330px) {
+  .op-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.op-agent, .op-reactions, .op-tabs {
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.op-agent { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); }
+:is(.op-agent, .op-reactions, .op-tabs) :is(button, summary, input) {
+  cursor: pointer;
+  min-height: 44px;
+  border-radius: var(--radius-control);
+}
+.op-agent input { cursor: text; width: 100%; }
+:is(.op-agent, .op-reactions, .op-tabs) button:not(.btn-accent) {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  padding: .375rem;
+}
+:is(.op-agent, .op-reactions, .op-tabs) button:enabled:hover { border-color: var(--accent-muted); }
+:is(.op-agent, .op-reactions, .op-tabs) button[aria-pressed=true] {
+  background: var(--accent-soft);
+  color: var(--accent-muted);
+  box-shadow: inset 0 -2px currentColor;
+}
+:is(.op-agent, .op-reactions, .op-tabs) :focus-visible { outline: 2px solid var(--accent-muted); outline-offset: -2px; }
+:is(.op-agent, .op-reactions) button:disabled { opacity: .65; cursor: default; }
+.op-facts span, .op-agent small, .op-reactions small {
+  display: block;
+  font-size: .8125rem;
+  color: var(--text-secondary);
+}
+.op-facts b, .op-attributes b { display: block; color: var(--text-primary); font-size: 1rem; }
+.op-quick button, .op-skill button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+}
+.op-quick b, .op-skill b { color: var(--accent-muted); }
+.op-attributes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.op-skill { grid-template-columns: minmax(0, 1fr) 44px; }
+.op-skill button:last-child { justify-content: center; }
+.op-agent details, .op-reactions, .op-weapon {
+  border-top: 1px solid var(--border);
+  padding-block: .25rem;
+}
+.op-reactions button { width: 100%; margin-top: .25rem; text-align: left; }
+.op-agent summary, .op-reactions summary { padding: .65rem .25rem; font-weight: 600; }
+.op-entry { border-inline-start: 3px solid var(--border-strong); padding-inline: .5rem; }
+.op-entry summary { display: flex; align-items: center; gap: .5rem; }
+.op-entry summary span { flex: 1; }
+.op-entry summary::after { content: "+"; color: var(--accent-muted); }
+.op-entry[open] summary::after { content: "−"; }
+.op-entry p, .op-weapon p { white-space: pre-line; margin-block: .5rem; }
+.op-versions { display: flex; flex-wrap: wrap; gap: .25rem; }
+.op-versions button { flex: auto; }
+.op-entry .btn-accent { width: 100%; }
+.op-entry [role=status], .op-entry [role=alert] { padding-block: .5rem; }
+.op-entry [role=status] button { display: block; margin-top: .5rem; }

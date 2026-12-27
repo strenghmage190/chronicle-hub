@@ -16,6 +16,7 @@ import { sheetRollOptions } from "@/lib/dice/sheetOptions";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { Mycelium } from "../character/AssimFieldTheme";
+import { OrdemInspector } from "./OrdemInspector";
 import { AssimilationInspector } from "./AssimilationInspector";
 import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
@@ -64,20 +65,20 @@ export function InitiativeInspector({
   const beast = system === "etmos" ? profile(entry) : undefined;
   const ordem = char && system === "ordem_paranormal" && normalizeOrdemData(char.systemData);
   const assim = char && system === "assimilacao" && normalizeAssimilacaoData(char.systemData);
-  const identity = ordem ? `${ordem.classe} · NEX ${ordem.nex}%` : assim ? assim.geracao
+  const identity = ordem ? [ordem.classe, ordem.trilha,
+    ordem.classe === "Sobrevivente" ? `Estágio ${ordem.survivorStage ?? 1}` : `NEX ${ordem.nex}%`,
+    ordem.affinity].filter(Boolean).join(" · ") : assim ? assim.geracao
     : char && system === "generic" ? normalizeGenericData(char.systemData).archetype
     : char?.clan || block?.archetype;
-  const attrs = char && !assim ? (sheetRollOptions(system, char)?.attrs ?? []) : [];
-  const powers = ordem
-    ? [...ordem.rituals, ...ordem.abilities].map((a) => a.name)
-    : char && system === "generic"
+  const attrs = char && !assim && !ordem ? (sheetRollOptions(system, char)?.attrs ?? []) : [];
+  const powers = char && system === "generic"
         ? normalizeGenericData(char.systemData).abilities.map((a) => a.name)
         : (char?.disciplines?.flatMap((d) => [d.name, ...d.powers.map((p) => p.name)]) ??
           block?.disciplinesOrPowers ??
           []);
   const avatar = char?.avatarUrl || portrait;
   const symbol =
-    char && system.startsWith("vtm") ? getClanSymbolSrc(char.clan) : getOrdemElementSymbolSrc(block?.element);
+    char && system.startsWith("vtm") ? getClanSymbolSrc(char.clan) : getOrdemElementSymbolSrc(ordem ? ordem.affinity : block?.element);
   return (
     <article className="encounter-inspector space-y-3" data-beast={beast ? true : undefined}>
       <header className="flex items-center gap-3">
@@ -104,15 +105,22 @@ export function InitiativeInspector({
         </div>
         {symbol && <img src={symbol} alt="" className="ml-auto size-7 object-contain" />}
       </header>
-      <InspectorTabs etmos={system === "etmos"} tab={tab} select={select} attributeLabel={assim || threat ? "Instintos" : "Atributos"}
-        powerLabel={beast ? "Aptidões" : system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />
+      {ordem ? (
+        <nav className="op-tabs" aria-label="Ficha de combate">
+          {["Combate", "Perícias", "Rituais", "Poderes"].map(name =>
+            <button key={name} type="button" aria-pressed={tab === name} onClick={() => select(name)}>{name}</button>
+          )}
+        </nav>
+      ) : <InspectorTabs etmos={system === "etmos"} tab={tab} select={select} attributeLabel={assim || threat ? "Instintos" : "Atributos"}
+        powerLabel={beast ? "Aptidões" : system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />}
       {threat && entry.npcId && (
         !current ? <p role="status">Carregando ameaça…</p> :
         current.error ? <div role="alert">{current.error} <button type="button" className="btn-ghost-glass" onClick={()=>reload(n=>n+1)}>Tentar novamente</button></div> :
         block && block.system !== system ? <p>Ficha de outro sistema.</p> :
         <AssimilationThreatInspector key={scope} campaign={campaignId} npc={entry.npcId} name={entry.name} tab={tab} block={block ?? null}/>
       )}
-      {tab === "Combate" && (sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>))}
+      {(ordem || tab === "Combate") && (sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>))}
+      {ordem && char && <OrdemInspector key={JSON.stringify([campaignId, char.id])} char={char} data={ordem} tab={tab} />}
       {assim && char && <AssimilationInspector key={char.id} char={char} data={assim} tab={tab}/>}
       {tab === "Combate" && (
         <>
@@ -141,7 +149,7 @@ export function InitiativeInspector({
             block && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name}
               block={block} ordemDesk={system === "ordem_paranormal" && block.system === system} />
           )}
-          {!threat && (
+          {!threat && !ordem && (
             <div className="encounter-inspector-actions">
               <button
                 type="button"
@@ -181,7 +189,7 @@ export function InitiativeInspector({
           </details>
         </>
       )}
-      {!assim && !threat && tab === "Atributos" && (
+      {!ordem && !assim && !threat && tab === "Atributos" && (
         <div className="flex flex-wrap gap-2">
           {attrs.map((a) => (
             <button
@@ -232,12 +240,17 @@ export function InitiativeInspector({
           )}
         </div>
       )}
-      {!assim && !threat && tab === "Poderes / Rituais" && (
+      {!ordem && !assim && !threat && tab === "Poderes / Rituais" && (
         <div className="space-y-3 text-sm">
           {powers.length > 0 && (
             <div className="enemy-chips">
               {powers.map((p, i) => (
-                <span className="enemy-chip" key={`${p}-${i}`}>{p}</span>
+                system === "ordem_paranormal" && block?.system === system ? (
+                  <button key={i} type="button" className="btn-ghost-glass px-3"
+                    onClick={() => requestDiceRoll({ label:p, characterName:entry.name, npcRoll:true, secret:true })}>
+                    Preparar teste · {p}
+                  </button>
+                ) : <span className="enemy-chip" key={`${p}-${i}`}>{p}</span>
               ))}
             </div>
           )}

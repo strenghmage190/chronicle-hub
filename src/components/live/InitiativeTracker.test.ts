@@ -1,3 +1,4 @@
+import { createDefaultCharacterPayload } from "@/lib/v5/rules";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -24,4 +25,23 @@ it("mantém o ator no empate, identifica a virada e bloqueia avanço durante a g
   expect(html).toContain("Rodada 3 · Lia");
   expect(html).toMatch(/<button[^>]*disabled[^>]*>Próximo turno/);
   expect(html).toContain("Reação livre");
+});
+
+vi.mock("@/components/providers/CampaignProvider", () => ({
+  useCampaign: () => ({ campaign: { id: "a" }, member: { uid: "gm" } }),
+}));
+
+it("abre a minificha antiga do agente no turno e restringe o inspetor ao mestre", () => {
+  const agent = {
+    ...createDefaultCharacterPayload({ campaignId: "a", userId: "u", name: "Rui", playerName: "Rui" }),
+    id: "rui", system: "ordem_paranormal" as const,
+    systemData: { peCurrent: 0, defense: 12, skills: { Reflexos: 5 } },
+  };
+  const render = (isStoryteller: boolean) => renderToStaticMarkup(createElement(InitiativeTracker, {
+    campaignId: "a", characters: [agent], system: "ordem_paranormal", isStoryteller,
+  }));
+  const html = render(true);
+  for (const label of ["Ficha de combate", "Perícias", "Rituais", "Poderes", "Armas da ficha",
+    "Esquiva · DEF 17", "Exige treino em Fortitude", "PE 0"]) expect(html).toContain(label);
+  expect(render(false)).toBe("");
 });
