@@ -1,15 +1,6 @@
 {
   "indexes": [
     {
-      "collectionGroup": "historyEntries",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "point", "order": "ASCENDING" },
-        { "fieldPath": "action", "order": "ASCENDING" },
-        { "fieldPath": "at", "order": "DESCENDING" }
-      ]
-    },
-    {
       "collectionGroup": "playerWhispers",
       "queryScope": "COLLECTION",
       "fields": [
@@ -62,10 +53,6 @@
   ],
   "fieldOverrides": [
     {"collectionGroup": "tvDevices", "fieldPath": "expires", "ttl": true, "indexes": []},
-    {"collectionGroup": "tvAttempts", "fieldPath": "expires", "ttl": true, "indexes": []},
-    {"collectionGroup": "historyPoints", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
-    {"collectionGroup": "historyPayloads", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
-    {"collectionGroup": "historyEntries", "fieldPath": "expiresAt", "ttl": true, "indexes": []},
-    {"collectionGroup": "historyPayloads", "fieldPath": "body", "indexes": []}
+    {"collectionGroup": "tvAttempts", "fieldPath": "expires", "ttl": true, "indexes": []}
   ]
 }

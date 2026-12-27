@@ -2,7 +2,7 @@
 
 import {
   CircleHelp, ChevronDown,
-  ArrowUpRight, History, Tv, Eye, GraduationCap, NotebookTabs,
+  ArrowUpRight, Tv, Eye, GraduationCap, NotebookTabs,
   LogOut,
   Menu,
   Palette,
@@ -30,7 +30,6 @@ import { WorkspaceTabsBar, workspacePath } from "@/components/layout/WorkspaceTa
 
 const PocketDialog = dynamic(() => import("@/components/character/PocketDialog"), {ssr:false});
 const PlayerPerspective = dynamic(() => import("./PlayerPerspective"), {ssr:false});
-const HistoryDialog = dynamic(() => import("@/components/history/HistoryDialog"), {ssr:false});
 const TvManager = dynamic(() => import("@/components/live/TvManager"), {ssr:false});
 const SplitPaneHost = dynamic(
   () => import("@/components/layout/SplitPaneHost").then((m) => m.SplitPaneHost),
@@ -77,7 +76,7 @@ interface NavLinkItem {
   badge?: string;
 }
 
-const actionIcons = { tour: CircleHelp, tutorial: GraduationCap, history: History, preview: Eye, tv: Tv };
+const actionIcons = { tour: CircleHelp, tutorial: GraduationCap, preview: Eye, tv: Tv };
 
 interface NavActionItem {
   type: "action";
@@ -112,7 +111,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const { user } = useAuth();
 
   const [diceOpen, setDiceOpen] = useState(false);
-  const [tool,setTool] = useState<"history"|"tv"|"preview"|"pocket"|null>(null);
+  const [tool,setTool] = useState<"tv"|"preview"|"pocket"|null>(null);
   const [tvMounted,setTvMounted] = useState(false);
   const closeTool = useCallback(()=>setTool(null),[]);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -326,11 +325,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               onClick: () => { setMobileMenuOpen(false); setTvMounted(true); setTool("tv"); },
             },
           ] satisfies NavActionItem[] : []),
-          {
-            type: "action", id: "history", label: "Histórico e lixeira",
-            active: tool === "history",
-            onClick: () => { setMobileMenuOpen(false); setTool("history"); },
-          },
         ],
       },
       {
@@ -967,7 +961,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       </nav>
 
       {isStoryteller && tool==="preview" && <PlayerPerspective key={JSON.stringify([campaign.id,member.uid])} onClose={closeTool}/>}
-      {tool==="history" && <HistoryDialog onClose={closeTool}/>}
       {isStoryteller && tvMounted && <TvManager key={JSON.stringify([campaign.id,member.uid])} campaignId={campaign.id} open={tool==="tv"} onClose={closeTool}/>}
       {isCharacterSheetRoute && tool==="pocket" && <PocketDialog key={JSON.stringify([pathname, member.uid])} id={pathname.split("/").at(-1)!} close={closeTool} dice={handleOpenDice}/>}
       {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
