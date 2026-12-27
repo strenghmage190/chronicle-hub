@@ -205,3 +205,39 @@
   border-color: currentColor;
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
+
+.ordem-command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-bottom: .75rem;
+}
+.ordem-command .ordem-desk-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  padding: .5rem .875rem;
+  font-size: .875rem;
+}
+.ordem-layout {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  grid-template-columns: 256px minmax(0, 1fr);
+}
+.ordem-layout > * { min-width: 0; overflow-wrap: anywhere; }
+.ordem-team button.ordem-desk-header-bar { display: none; width: 100%; }
+.ordem-team .ordem-desk-header-bar { font-size: .75rem; letter-spacing: .08em; }
+.ordem-team select { max-width: 100%; }
+.ordem-desk :is(button, select, input:not([type=checkbox]), summary) { min-height: 44px; }
+.ordem-desk button { min-width: 44px; }
+.ordem-archive { padding: .75rem; font-size: .875rem; }
+@container (width < 1120px) {
+  .ordem-layout { grid-template-columns: 224px minmax(0, 1fr); }
+}
+@container (width < 760px) {
+  .ordem-layout { grid-template-columns: minmax(0, 1fr); }
+  .ordem-team button.ordem-desk-header-bar { display: flex; }
+  .ordem-team h2, .ordem-team[data-expanded="false"] > div { display: none; }
+}

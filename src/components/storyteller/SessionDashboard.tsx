@@ -78,7 +78,7 @@ import {
 import { subscribeNpcDirectory, transformLostInfected } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { applyGenericResourceDelta, normalizeGenericData } from "@/lib/systems/generic";
-import { applyOrdemResourceDelta, normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
+import { applyOrdemResourceDelta, calcOrdemPdMax, normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
 import { applyCharacterTrackerField } from "@/lib/v5/rules";
 import type {
@@ -165,7 +165,7 @@ function SessionWorkspace() {
   const fieldDesk = campaignSystem === "assimilacao";
   const ordemDesk = campaignSystem === "ordem_paranormal";
   const [tableTab, setTableTab] = useState(
-    fieldDesk ? "Mesa de campo" : ordemDesk ? "Central da Ordem" : "Mesa & jogadores"
+    fieldDesk ? "Mesa de campo" : ordemDesk ? "Investigação" : "Mesa & jogadores"
   );
   const [echoRequest, revealEcho] = useState(0);
   const [combatPane, setCombatPane] = useState("Inspetor");
@@ -173,6 +173,7 @@ function SessionWorkspace() {
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
   const combatOpen = tableTab === "Combate & iniciativa";
+  const ordemScene = ordemDesk && (tableTab === "Investigação" || combatOpen);
   const compactCombat = occult && combatOpen;
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
@@ -537,10 +538,12 @@ function SessionWorkspace() {
     switch (char.system ?? campaignSystem) {
       case "ordem_paranormal": {
         const o = normalizeOrdemData(char.systemData);
+        const pdMax = o.pdMax ?? calcOrdemPdMax(o.classe, o.nex, o.attributes.pre, o.survivorStage ?? 1);
         return <><div className="encounter-defense"><Shield size={20} /><span>Defesa</span><strong>{o.defense}</strong></div>
           {bar("PV",o.pvCurrent,o.pvMax,hp,d => handleAdjustOrdem(id,"pv",d))}
+          {o.optionalRules?.determinationPoints ? bar("PD",o.pdCurrent ?? pdMax,pdMax,energy,d => handleAdjustOrdem(id,"pd",d)) : <>
           {bar("SAN",o.sanCurrent,o.sanMax,will,d => handleAdjustOrdem(id,"san",d))}
-          {bar("PE",o.peCurrent,o.peMax,energy,d => handleAdjustOrdem(id,"pe",d))}</>;
+          {bar("PE",o.peCurrent,o.peMax,energy,d => handleAdjustOrdem(id,"pe",d))}</>}</>;
       }
       case "vtm_v5": {
         const track = (label: string, field: "health" | "willpower", color: string) => {
@@ -598,15 +601,23 @@ function SessionWorkspace() {
     setForgedInitiativeId(id);
     setTableTab("Combate & iniciativa");
   };
+  const initiative = <InitiativeTracker proezas={campaign.etmosProezas}
+                campaignId={campaign.id}
+                isStoryteller={isStoryteller}
+                system={campaignSystem}
+                characters={characters}
+                openBestiary={etmos ? () => setForgeOpen(true) : undefined}
+                npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
+              />;
   const tableTabs = (
           <ShieldTabs
             label="Mesa"
             stamps={campaignSystem === "etmos" ? ["turma", "chama", "sol", "pena"] : undefined}
             shortLabels={fieldDesk ? ["Campo", "Fichas", "Iniciativa", "Notas", "Apoio"]
               : etmos ? ["Turma", "Combate", "Dia letivo", "Notas"]
-              : ordemDesk ? ["Central", "Equipe", "Combate", "Investigação", "Notas"]
+              : ordemDesk ? ["Investigação", "Combate", "Equipe", "Notas"]
               : ["Mesa & jogadores", "Combate", "Notas"]}
-            tabs={[...(fieldDesk ? ["Mesa de campo"] : []), ...(ordemDesk ? ["Central da Ordem"] : []), "Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo", ...(fieldDesk ? ["Apoio"] : [])]}
+            tabs={ordemDesk ? ["Investigação", "Combate & iniciativa", "Mesa & jogadores", "Notas do escudo"] : [...(fieldDesk ? ["Mesa de campo"] : []), "Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), "Notas do escudo", ...(fieldDesk ? ["Apoio"] : [])]}
             active={tableTab}
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
@@ -677,10 +688,10 @@ function SessionWorkspace() {
             <Clock size={15} />
             {etmos ? "Relógio" : "Relógio & Som"}
           </button>
-          <button onClick={() => setForgeOpen(true)}>
+          {!(ordemDesk && combatOpen) && <button onClick={() => setForgeOpen(true)}>
             <ShieldSealIcon kind="threat" />
             {campaignSystem === "assimilacao" ? "Forja de Infectados" : "Ameaça"}
-          </button>
+          </button>}
           <strong>Campanha</strong>
           {(!fieldDesk || tableTab !== "Mesa de campo") && invite}
           {campaignSystem!=="etmos" && <button disabled={!characters.length} onClick={openBulkXpModal}>
@@ -784,7 +795,7 @@ function SessionWorkspace() {
           <ShieldActions>{masterActions}</ShieldActions>
         </div>
         {tableTabs}
-      </header> : combatOpen && !etmos ? <header className="combat-topbar">
+      </header> : (ordemDesk || combatOpen && !etmos) ? <header className="combat-topbar">
         <strong title={campaign.name}>{campaign.name}</strong>{tableTabs}
         {openTrayAction}
         <ShieldActions>{masterActions}</ShieldActions>
@@ -871,7 +882,7 @@ function SessionWorkspace() {
           onClose={() => setForgeOpen(false)}
           onSaved={(id, inInitiative) => {
             setForgeOpen(false);
-            if (campaignSystem === "assimilacao" && inInitiative) {
+            if ((fieldDesk || ordemDesk) && inInitiative) {
               setForgedInitiativeId(id);
               setTableTab("Combate & iniciativa");
             }
@@ -889,9 +900,9 @@ function SessionWorkspace() {
             return { ...char.systemData, ...Object.fromEntries(changed) };
           })} />
       </div>}
-      {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+      {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} className={ordemScene ? "grid min-w-0 gap-4" : fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section hidden={fieldDesk && tableTab === "Apoio"} className="min-w-0 space-y-3">
-          {!fieldDesk && (!combatOpen || etmos) && tableTabs}
+          {!fieldDesk && !ordemDesk && (!combatOpen || etmos) && tableTabs}
           {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>
             <VisitedPanel active={tableTab === "Dia letivo & eventos"}>
               <EtmosDesk panel="agenda" {...desk} />
@@ -906,32 +917,22 @@ function SessionWorkspace() {
             } pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb compact campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
-          <div hidden={tableTab !== "Combate & iniciativa"}>
-            <VisitedPanel active={tableTab === "Combate & iniciativa"}>
-              {!occult &&
-              <InitiativeTracker proezas={campaign.etmosProezas}
-                campaignId={campaign.id}
-                isStoryteller={isStoryteller}
-                system={campaignSystem}
+          {ordemDesk ? isStoryteller && (
+            <div hidden={!ordemScene}>
+              <OrdemDesk
+                cid={campaign.id}
+                uid={member.uid}
                 characters={characters}
-                openBestiary={etmos ? () => setForgeOpen(true) : undefined}
-                npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
-              />}
-            </VisitedPanel>
-          </div>
-          {campaignSystem==="ordem_paranormal" && tableTab==="Investigação" && <InvestigationBoard/>}
-          {ordemDesk && (
-            <div hidden={tableTab !== "Central da Ordem"}>
-              <VisitedPanel active={tableTab === "Central da Ordem"}>
-                <OrdemDesk
-                  cid={campaign.id}
-                  uid={member.uid}
-                  characters={characters}
-                  onAdjustOrdem={handleAdjustOrdem}
-                  onOpenDice={() => setRollerOpen(true)}
-                  onOpenForge={() => setForgeOpen(true)}
-                />
-              </VisitedPanel>
+                combat={combatOpen}
+                onAdjustOrdem={handleAdjustOrdem}
+                onOpenForge={() => setForgeOpen(true)}
+                investigation={() => <VisitedPanel active={tableTab === "Investigação"}><InvestigationBoard /></VisitedPanel>}
+                initiative={<VisitedPanel active={combatOpen}>{initiative}</VisitedPanel>}
+              />
+            </div>
+          ) : (
+            <div hidden={!combatOpen}>
+              <VisitedPanel active={combatOpen}>{!occult && initiative}</VisitedPanel>
             </div>
           )}
           <div hidden={tableTab !== "Notas do escudo"}>
