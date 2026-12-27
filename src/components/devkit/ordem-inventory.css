@@ -37,7 +37,7 @@
   mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 94% no-repeat;
 }
 .ordem-lab .oi-tools label { flex: 1; }
-.dk .oi-tools input[type="search"] {
+:is(.dk, .ordem-live-skin) .oi-tools input[type="search"] {
   min-width: 0;
   width: 100%;
   background: transparent;

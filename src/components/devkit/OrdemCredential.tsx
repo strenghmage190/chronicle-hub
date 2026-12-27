@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera, Fingerprint, Pencil, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { ORDEM_CLASSES, ORDEM_ORIGENS } from "@/lib/systems/ordem";
 import { legacyOrigins, milestones, ranks, trailOptions, type Edition, type Identity } from "./ordemIdentity";
 import "./ordem-credential.css";
 
-export function Portrait({ photo }: Pick<Identity, "photo">) {
+export function Portrait({ photo, portraitSrc }: Pick<Identity, "photo"> & { portraitSrc?: string }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
     const src = photo && photo !== "drawing" ? URL.createObjectURL(photo) : "";
@@ -15,7 +15,10 @@ export function Portrait({ photo }: Pick<Identity, "photo">) {
     return () => { if (src) URL.revokeObjectURL(src); };
   }, [photo]);
   return <span className="oi-photo" aria-hidden>
-    {photo === "drawing" ? <svg viewBox="0 0 80 96" fill="#211f1e">
+    {portraitSrc ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={portraitSrc} alt="" />
+    ) : photo === "drawing" ? <svg viewBox="0 0 80 96" fill="#211f1e">
       <path d="M0 96L5 80 20 72Q8 66 14 42Q10 9 35 6Q48 2 55 13Q69 14 66 47L70 69 57 72 75 82 80 96Z"/>
       <path fill="#dec7a3" d="M27 34Q41 31 49 18L58 35 55 53 45 65 45 70 51 72 37 87 26 71 32 66 32 58 26 49Z"/>
       <path d="M22 37L35 35 40 39 30 38ZM45 39L51 35 58 37 50 38ZM30 41L39 41Q34 46 30 41M47 41H55Q49 46 47 41M44 41L46 50H41L44 48ZM37 55L43 53 48 55 42 56ZM29 53L42 65 47 63 32 72ZM16 81L29 68 37 88 54 68 67 83 39 96Z"/>
@@ -24,9 +27,9 @@ export function Portrait({ photo }: Pick<Identity, "photo">) {
   </span>;
 }
 
-export function Credential({ identity, open }: { identity: Identity; open: () => void }) {
+export function Credential({ identity, open, portraitSrc }: { identity: Identity; open: () => void; portraitSrc?: string }) {
   return <button className="oi-id" aria-label={identity.name ? "Editar identidade de " + identity.name : "Editar identidade"} aria-haspopup="dialog" onClick={open}>
-    <Portrait photo={identity.photo} />
+    <Portrait photo={identity.photo} portraitSrc={portraitSrc} />
     <span className="oi-copy">
       <strong className="font-display">{identity.name || "Sem identificação"} <Pencil size={13} /></strong>
       <small>{[identity.origin, identity.role, identity.trail].filter(Boolean).join(" · ") || "Preencher registro"}</small>
@@ -36,9 +39,11 @@ export function Credential({ identity, open }: { identity: Identity; open: () =>
 
 type RecordData = { identity: Identity; level: number; nex: number; rank: number };
 
-export function CredentialModal({ edition, values, progress, close, update }: {
+export function CredentialModal({ edition, values, progress, close, update, portraitSrc, portraitEditor }: {
   edition: Edition; values: RecordData; progress: boolean; close: () => void;
   update: (patch: Partial<RecordData>) => void;
+  portraitSrc?: string;
+  portraitEditor?: ReactNode;
 }) {
   const [draft, setDraft] = useState(values.identity);
   const [rank, setRank] = useState(values.rank);
@@ -59,7 +64,7 @@ export function CredentialModal({ edition, values, progress, close, update }: {
     close();
   }
   function choice(label: string, key: "origin" | "role" | "trail", options: readonly string[]) {
-    return <label>{label}<select value={draft[key]} disabled={!options.length}
+    return <label>{label}<select aria-label={label} value={draft[key]} disabled={!options.length}
       onChange={e => setDraft({ ...draft, [key]: e.target.value, ...(key === "role" ? { trail: "" } : {}) })}>
       <option value="">{options.length ? "A definir" : "Escolha a classe"}</option>
       {options.map(name => <option key={name}>{name}</option>)}
@@ -73,9 +78,9 @@ export function CredentialModal({ edition, values, progress, close, update }: {
         {progress ? "Confirmar" : "Salvar"}</button></div>}>
     <div className="oi-fields">
       <div className="oi-proof">
-        <Portrait photo={draft.photo} />
+        <Portrait photo={draft.photo} portraitSrc={portraitSrc} />
         {progress ? <div><strong>{draft.name || "Sem identificação"}</strong>
-          <small>{[draft.role, draft.trail].filter(Boolean).join(" · ")}</small></div> : <>
+          <small>{[draft.role, draft.trail].filter(Boolean).join(" · ")}</small></div> : portraitEditor ?? <>
           <input hidden ref={file} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Arquivo de retrato"
             onChange={async e => {
               const photo = e.target.files?.[0];
@@ -101,11 +106,11 @@ export function CredentialModal({ edition, values, progress, close, update }: {
       </div>
       {progress ? <>
         <label>{beta ? "Nível" : "Exposição paranormal · NEX"}
-          <select value={amount} onChange={e => setAmount(Number(e.target.value))}>
+          <select aria-label={beta ? "Nível" : "Exposição paranormal · NEX"} value={amount} onChange={e => setAmount(Number(e.target.value))}>
             {steps.map(n => <option key={n} value={n}>{format(n)}</option>)}
           </select>
         </label>
-        {beta && <label>Patamar<select value={rank} onChange={e => setRank(Number(e.target.value))}>
+        {beta && <label>Patamar<select aria-label="Patamar" value={rank} onChange={e => setRank(Number(e.target.value))}>
           {ranks.map((name, i) => <option key={name} value={i}>{name}</option>)}
         </select></label>}
         <div className="oi-path" aria-hidden>{steps.map(n =>

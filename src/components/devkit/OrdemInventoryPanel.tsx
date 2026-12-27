@@ -16,6 +16,7 @@ type Props = {
   extra: number;
   missing: number;
   heal: (amount: number) => void;
+  consumeHealing?: (amount: number, nextBag: Bag) => void;
 };
 
 function Print({ item }: { item: Item }) {
@@ -32,7 +33,7 @@ function Print({ item }: { item: Item }) {
   </span>;
 }
 
-export function OrdemInventory({ edition, host, skin, bag, update, load, extra, missing, heal }: Props) {
+export function OrdemInventory({ edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -59,8 +60,12 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
   function useSpray() {
     const dice = [1 + Math.floor(Math.random() * 8), 1 + Math.floor(Math.random() * 8)];
     const amount = dice[0] + dice[1] + 2;
-    adjust(-1);
-    heal(amount);
+    if (consumeHealing && active) {
+      consumeHealing(amount, { ...bag, [active.name]: { ...slot, quantity: quantity - 1, equipped: false } });
+    } else {
+      adjust(-1);
+      heal(amount);
+    }
     setReceipt(`${dice.join(" + ")} + 2 · Recuperou ${Math.min(amount, missing)} PV`);
   }
 

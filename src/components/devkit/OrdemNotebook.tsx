@@ -25,8 +25,8 @@ export function NotebookStrip({ journal, open }: { journal: Journal; open: () =>
   </button>;
 }
 
-export function Notebook({ journal, edition, save, close }: {
-  journal: Journal; edition: Edition; save: (journal: Journal) => void; close: () => void;
+export function Notebook({ journal, edition, save, close, inline }: {
+  journal: Journal; edition: Edition; save: (journal: Journal) => void; close: () => void; inline?: boolean;
 }) {
   const [draft, setDraft] = useState(journal);
   const [section, setSection] = useState<Section>(() =>
@@ -62,17 +62,22 @@ export function Notebook({ journal, edition, save, close }: {
   const subject = page && multiple && <input name="subject" aria-label={bond ? "Pessoa e relação" : "Título"}
     placeholder={bond ? "Pessoa e relação" : "Título"} value={page.title} maxLength={96}
     onChange={e => edit({ title: e.target.value })} />;
-  return <Modal open onClose={cancel} eyebrow={covers[edition]} maxWidthClass="max-w-lg"
-    title={discard ? "Descartar alterações?" : section} frameClassName="ol-sheet oj-modal"
-    footer={<div className="ol-actions">
+  const footer = <div className="ol-actions">
       <button onClick={cancel}>{discard ? "Voltar" : "Cancelar"}</button>
-      {discard ? <button className="ol-danger" onClick={close}>Descartar</button>
+      {discard ? <button className="ol-danger" onClick={() => {
+        setDraft(journal);
+        setDiscard(false);
+        if (!inline) close();
+      }}>Descartar</button>
         : <button className="ol-primary" onClick={() => {
           const kept = draft.pages.filter(p => !["Anotações", "Vínculos"].includes(p.kind) || p.text.trim() || p.title.trim());
-          save({ pages: kept, pin: kept.some(p => p.id === draft.pin) ? draft.pin : null });
+          const next = { pages: kept, pin: kept.some(p => p.id === draft.pin) ? draft.pin : null };
+          save(next);
+          setDraft(next);
           close();
         }}>Salvar</button>}
-    </div>}>
+    </div>;
+  const content = <>
     {discard ? <p>As mudanças em todas as páginas abertas serão perdidas.</p> : <>
       <div className="oj-index" role="group" aria-label="Páginas pessoais">
         {sections.map(kind => <button key={kind} aria-pressed={kind === section}
@@ -93,7 +98,7 @@ export function Notebook({ journal, edition, save, close }: {
       </div>}
       {page ? <div key={page.id} className="oj-leaf">
         {pages.length > 1 && subject}
-        <textarea rows={6} aria-label={"Texto · " + section} placeholder={prompts[section]}
+        <textarea rows={6} maxLength={16000} aria-label={"Texto · " + section} placeholder={prompts[section]}
           value={page.text} onChange={e => edit({ text: e.target.value })} />
         <div className="oj-margin">
           <button aria-pressed={pinned} onClick={() => setDraft({ ...draft, pin: pinned ? null : page.id })}>
@@ -104,5 +109,15 @@ export function Notebook({ journal, edition, save, close }: {
         </div>
       </div> : <div className="oj-empty"><BookOpenText size={32} />{prompts[section]}</div>}
     </>}
+  </>;
+  if (inline) return <section className="ol-sheet oj-modal ordem-live-notebook" aria-label={covers[edition]}>
+    <h2>{covers[edition]}</h2>
+    {content}
+    {footer}
+  </section>;
+  return <Modal open onClose={cancel} eyebrow={covers[edition]} maxWidthClass="max-w-lg"
+    title={discard ? "Descartar alterações?" : section} frameClassName="ol-sheet oj-modal"
+    footer={footer}>
+    {content}
   </Modal>;
 }

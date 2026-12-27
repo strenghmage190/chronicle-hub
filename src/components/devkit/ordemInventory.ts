@@ -16,9 +16,9 @@ export type Item = {
 };
 
 function weapons(edition: Edition): Item[] {
-  return arsenal[edition].filter(w => w.name !== "Balista").map(w => ({
+  return arsenal[edition].map(w => ({
     name: w.name, kind: "Arma", icon: "armament/" + w.icon,
-    action: "Empunhar", equipped: true,
+    action: "Empunhar", equipped: w.name !== "Balista",
     description: `${w.skill} · ${w.detail}. Quando equipada, aparece em Combate.`,
   }));
 }
@@ -59,7 +59,7 @@ export const catalog: Record<Edition, Item[]> = {
 
 export function initialBag(edition: Edition, empty = false): Bag {
   if (empty) return {};
-  return Object.fromEntries(catalog[edition].map(item => [item.name,
+  return Object.fromEntries(catalog[edition].filter(item => item.name !== "Balista").map(item => [item.name,
     { quantity: item.quantity ?? 1, equipped: !!item.equipped }]));
 }
 

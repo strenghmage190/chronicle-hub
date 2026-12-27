@@ -37,9 +37,10 @@ type Props = {
   value: (key: string) => number;
   convert: boolean;
   close: () => void;
+  onRoll?: (roll: { label: string; formula: string; dice: number[]; total: number; outcome: string; difficulty: number }) => void;
 };
 
-export function OrdemRollModal({ edition, attribute: initial, skill, skills, attrs, value, convert, close }: Props) {
+export function OrdemRollModal({ edition, attribute: initial, skill, skills, attrs, value, convert, close, onRoll }: Props) {
   const beta = edition === "vigilia";
   const [choosing, setChoosing] = useState(false);
   const [query, setQuery] = useState("");
@@ -63,6 +64,10 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
   function roll() {
     const rolls = dice.faces.map(sides => 1 + Math.floor(Math.random() * sides));
     setAttempt({ id: attempt.id + 1, rolls });
+    if (onRoll) {
+      const result = resolve(dice, rolls, Number(dt));
+      onRoll({ label: paired ?? attribute.label, formula: dice.formula, dice: rolls, total: result.total, outcome: result.outcome, difficulty: Number(dt) });
+    }
   }
 
   function back() {

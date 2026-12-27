@@ -51,7 +51,7 @@
   font-size: 12px;
   gap: 3px;
 }
-.dk .ordem-lab .om-meter input[type="number"] {
+:is(.dk .ordem-lab, .ordem-live-skin) .om-meter input[type="number"] {
   min-height: 44px;
   width: 44px;
   appearance: textfield;
@@ -163,7 +163,7 @@
   border-bottom: 2px solid currentColor;
   padding: 0 0 8px;
 }
-.om-head > button:last-child {
+.om-head > .om-restore {
   min-width: 44px;
   font: 600 13px var(--font-inter), sans-serif;
   border: 1px solid currentColor;
@@ -188,7 +188,7 @@
 }
 .om-main .om-value { width: 100%; font-size: 16px; gap: 5px; }
 .om-value small { font-size: 11px; }
-.dk .ordem-lab .om-main input[type="number"] {
+:is(.dk .ordem-lab, .ordem-live-skin) .om-main input[type="number"] {
   font-size: 32px;
   height: 44px;
   line-height: 1;
@@ -272,8 +272,8 @@
   .om-panel .om-main .om-controls button:first-child { grid-column: 1; }
   .om-main .om-track { margin: 0; height: 36px; }
   .om-main .om-value { width: auto; font-size: 12px; gap: 2px; }
-  .dk .ordem-lab .om-main input[type="number"] { font-size: 25px; }
-  .om-head > button:last-child span { display: none; }
+  :is(.dk .ordem-lab, .ordem-live-skin) .om-main input[type="number"] { font-size: 25px; }
+  .om-head > .om-restore span { display: none; }
   .om-panel .om-main .om-label label { font-size: 12px; column-gap: 4px; }
   .om-main .om-value small { display: none; }
 }

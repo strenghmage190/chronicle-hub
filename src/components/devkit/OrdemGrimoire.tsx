@@ -15,6 +15,8 @@ type Props = {
   stats: CastingStats;
   update: (patch: Partial<CastingStats>) => void;
   value: (key: string) => number;
+  learned?: string[];
+  onLearn?: (name: string) => void;
 };
 
 function Sigil({ art }: { art: Art }) {
@@ -44,14 +46,16 @@ function Seal({ art, spent }: { art: Art; spent: boolean }) {
   </div>;
 }
 
-export function OrdemGrimoire({ edition, host, skin, stats, update, value, startScene }: Props) {
+export function OrdemGrimoire({ edition, host, skin, stats, update, value, startScene, learned, onLearn }: Props) {
   const [active, setActive] = useState<Art | null>(null);
   const [form, setForm] = useState(0);
   const [receipt, setReceipt] = useState<string[] | null>(null);
   const beta = edition === "vigilia";
   const unit = stats.determination ? "PD" : "PE";
   const balance = stats.determination ? stats.pd : stats.pe;
-  const arts = grimoire[edition];
+  const [showCatalog, setShowCatalog] = useState(false);
+  const arts = grimoire[edition].filter(art => !learned || showCatalog || learned.includes(art.name));
+  const unlearned = active && learned && !learned.includes(active.name);
   const used = stats.used;
   const cost = (points: number) => points ? `${points} ${unit}` : "1 uso";
   const check = pool(edition, value("int"), value("Ocultismo"));
@@ -73,6 +77,10 @@ export function OrdemGrimoire({ edition, host, skin, stats, update, value, start
     <header><BookOpen size={18} />{beta ? "Livro da Vigília" : edition === "legado" ? "Códice legado" : "Grimório"}
       <b>{balance} {unit}</b>
     </header>
+    {onLearn && <button type="button" className="og-reset" aria-pressed={showCatalog} onClick={() => setShowCatalog(!showCatalog)}>
+      {showCatalog ? "Meus registros" : "Catálogo de rituais e poderes"}
+    </button>}
+    {!arts.length && <p>Grimório vazio. Abra o catálogo para registrar um poder ou ritual.</p>}
     <ul>
       {arts.map(art => <li key={art.name}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
@@ -90,7 +98,9 @@ export function OrdemGrimoire({ edition, host, skin, stats, update, value, start
       <Modal open title={active.name} eyebrow={active.kind + (active.circle ? ` · ${active.circle}º círculo` : "")}
         onClose={() => setActive(null)} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
-          {receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
+          {unlearned ? <button type="button" className="ol-primary" onClick={() => { onLearn?.(active.name); setActive(null); }}>
+            Adicionar ao grimório
+          </button> : receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
             <button className="ol-primary" type="button" onClick={() => invoke(active)}>
               <Sparkles />{action} · {cost(active.forms[form].cost)}
             </button>}

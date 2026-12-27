@@ -21,16 +21,16 @@ export function restLimit(edition: "arquivo" | "legado", nex: number, presence: 
   return edition === "arquivo" ? base : base + presence * (origin === "Profetizado" && nex >= 5 ? 3 : 2);
 }
 
-export function vigilRecovery(stats: Stats, pv: number, pd: number) {
+export function vigilRecovery(stats: Stats, pv: number, pd: number, pdLimit = pdMax) {
   const patch: RestPatch = {};
   if (pv > 0) patch.pv = Math.min(stats.pvMax, stats.pv + Math.floor(pv));
-  if (pd > 0) patch.pd = Math.min(pdMax, stats.pd + Math.floor(pd));
+  if (pd > 0) patch.pd = Math.min(pdLimit, stats.pd + Math.floor(pd));
   return patch;
 }
 
 // OPRPG pp. 92–93 e Sobrevivendo ao Horror (Determinação).
 // Uma refeição modifica a ação correspondente, independentemente da ordem.
-export function recovery(stats: Stats, plan: Plan) {
+export function recovery(stats: Stats, plan: Plan, peLimit = peMax, pdLimit = pdMax) {
   const actions = [plan.first, plan.second];
   const meal = actions.includes("alimentar") ? plan.meal : null;
   const base = { pePerTurn: plan.limit, condition: plan.condition, usePd: stats.determination };
@@ -38,11 +38,11 @@ export function recovery(stats: Stats, plan: Plan) {
   if (actions.includes("dormir")) {
     const { pvGain, peGain } = calcOrdemInterludeRecovery({ ...base, action: "dormir" });
     patch.pv = Math.min(stats.pvMax, stats.pv + pvGain + (meal === "nutritivo" ? plan.limit : 0));
-    if (!stats.determination) patch.pe = Math.min(peMax, stats.pe + peGain + (meal === "energetico" ? plan.limit : 0));
+    if (!stats.determination) patch.pe = Math.min(peLimit, stats.pe + peGain + (meal === "energetico" ? plan.limit : 0));
   }
   if (actions.includes("relaxar")) {
     const { pdGain, sanGain } = calcOrdemInterludeRecovery({ ...base, action: "relaxar", companions: plan.companions });
-    if (stats.determination) patch.pd = Math.min(pdMax, stats.pd + pdGain);
+    if (stats.determination) patch.pd = Math.min(pdLimit, stats.pd + pdGain);
     else patch.san = Math.min(stats.sanMax, stats.san + sanGain + (meal === "favorito" ? 2 : 0));
   }
   return patch;

@@ -18,6 +18,10 @@ type Props = {
   update: (patch: Partial<Values>) => void;
   startScene: () => void;
   close: () => void;
+  finishScene?: (patch: Partial<Values>) => void;
+  learned?: string[];
+  peLimit?: number;
+  pdLimit?: number;
 };
 const meals = { nutritivo: "Nutritivo", energetico: "Energético", favorito: "Favorito", rapido: "Rápido" };
 const names = { pv: "PV", pd: "PD", pe: "PE", san: "SAN" };
@@ -36,7 +40,7 @@ function NumberField({ label, value, min = 0, max, change }: {
     }} /></label>;
 }
 
-export function OrdemInterlude({ edition, stats, presence, update, close, startScene }: Props) {
+export function OrdemInterlude({ edition, stats, presence, update, close, startScene, finishScene, learned, peLimit, pdLimit = pdMax }: Props) {
   const beta = edition === "vigilia";
   const legacy = edition === "legado";
   const { determination, identity } = stats;
@@ -44,7 +48,8 @@ export function OrdemInterlude({ edition, stats, presence, update, close, startS
     first: "dormir", second: "relaxar", condition: "normal", companions: 0, meal: "nutritivo",
     limit: beta || identity.role === "Sobrevivente" ? 1 : restLimit(edition, stats.nex, presence, identity.origin),
   }));
-  const [method, setMethod] = useState(stats.used.includes(rune.name) ? 1 : 0);
+  const canUseRune = !learned || learned.includes(rune.name);
+  const [method, setMethod] = useState(!canUseRune || stats.used.includes(rune.name) ? 1 : 0);
   const [form, setForm] = useState(0);
   const [pv, setPv] = useState(0);
   const [pd, setPd] = useState(0);
@@ -56,7 +61,7 @@ export function OrdemInterlude({ edition, stats, presence, update, close, startS
   const relaxing = selected.includes("relaxar");
   const invoking = beta && method === 0;
   const target = form === 0 ? "pv" : "pd";
-  const patch = beta ? vigilRecovery(stats, method === 2 ? pv : 0, method === 1 ? support : pd) : recovery(stats, plan);
+  const patch = beta ? vigilRecovery(stats, method === 2 ? pv : 0, method === 1 ? support : pd, pdLimit) : recovery(stats, plan, peLimit, pdLimit);
   const changes = (Object.keys(patch) as (keyof RestPatch)[]).map(k => ({
     key: k, from: stats[k], to: patch[k]!,
   }));
@@ -73,7 +78,7 @@ export function OrdemInterlude({ edition, stats, presence, update, close, startS
     return actions.find(a => a.id === id && a.category === "preparo")?.summary;
   }).filter(Boolean);
   const summary = selected.map(id => id === "alimentar" ? meals[plan.meal] : actions.find(a => a.id === id)?.label).filter(Boolean).join(" + ");
-  const full = stats[target] >= (form === 0 ? stats.pvMax : pdMax);
+  const full = stats[target] >= (form === 0 ? stats.pvMax : pdLimit);
   const blocked = invoking ? restriction(rune, form, stats) || (full ? "Recurso já no máximo." : "") : "";
   function apply() {
     if (receipt || blocked) return;
@@ -86,8 +91,12 @@ export function OrdemInterlude({ edition, stats, presence, update, close, startS
     }
     const record = [beta ? vigilActions[method] : summary,
       ...changes.map(c => "+" + (c.to - c.from) + " " + names[c.key]), ...(beta ? [] : hints)].join(" · ");
-    if (!beta) startScene();
-    update({ ...patch, lastRest: record });
+    const completed = { ...patch, lastRest: record };
+    if (!beta && finishScene) finishScene(completed);
+    else {
+      if (!beta) startScene();
+      update(completed);
+    }
     setReceipt(record);
   }
   function actionSlot(slot: "first" | "second") {
@@ -117,7 +126,7 @@ export function OrdemInterlude({ edition, stats, presence, update, close, startS
     {receipt ? <div className="or-record" role="status">{receipt}</div> : <>
       {beta ? <>
         <label>Fonte da recuperação<select value={method} onChange={e => setMethod(Number(e.target.value))}>
-          {vigilActions.map((name, i) => <option key={name} value={i}>{name}</option>)}
+          {vigilActions.map((name, i) => <option key={name} value={i} disabled={i === 0 && !canUseRune}>{name}</option>)}
         </select></label>
         {invoking ? <>
           <label>Recuperar<select value={form} onChange={e => setForm(Number(e.target.value))}>
@@ -130,7 +139,7 @@ export function OrdemInterlude({ edition, stats, presence, update, close, startS
         </> : <>
           <div className="or-pair">
             <NumberField label="Somar PV" value={pv} max={stats.pvMax} change={setPv} />
-            <NumberField label="Somar PD" value={pd} max={pdMax} change={setPd} />
+            <NumberField label="Somar PD" value={pd} max={pdLimit} change={setPd} />
           </div>
           <small>Use os valores definidos pela mesa. A pausa não renova usos de missão.</small>
         </>}

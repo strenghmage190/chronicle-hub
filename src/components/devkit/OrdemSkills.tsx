@@ -5,7 +5,7 @@ import { OrdemCombat } from "./OrdemCombat";
 import { createPortal } from "react-dom";
 import { OrdemRollModal, Ritual, vertices } from "./OrdemRollModal";
 import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
-import { ChevronDown, Dices, Search } from "lucide-react";
+import { ChevronDown, Dices, Search, Star } from "lucide-react";
 import { ORDEM_ATTRIBUTES, ORDEM_SKILLS, ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
@@ -15,7 +15,7 @@ type Surface = {
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
 };
-const vigiliaAttributes = [
+export const vigiliaAttributes = [
   { key: "fis", label: "Físico", short: "FÍS" },
   { key: "men", label: "Mente", short: "MEN" },
   { key: "emo", label: "Emoção", short: "EMO" },
@@ -25,11 +25,11 @@ const vigiliaSkills = {
   men: ["Aptidão", "Bruxaria", "Inspecionar", "Medicina", "Metalurgia", "Percepção", "Sobrevivência"],
   emo: ["Animais", "Disciplina", "Enganação", "Intimidar", "Intuição", "Persuasão"],
 };
-const betaList = Object.entries(vigiliaSkills)
+export const betaList = Object.entries(vigiliaSkills)
   .flatMap(([attr, names]) => names.map(name => ({ name, attr })))
   .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 const baseList = ORDEM_SKILLS.map(name => ({ name: String(name), attr: ORDEM_SKILL_ATTRIBUTE[name] }));
-const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
+export const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
   ? ["Aérea", "Aquática", "Terrestre"].map(type => ({ ...skill, name: "Pilotagem · " + type }))
   : [skill]);
 
@@ -57,24 +57,28 @@ export function useSkillSample(edition: Edition, effects: Effect[]) {
   return { value, update, base };
 }
 
-export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse }:
-  Surface & ReturnType<typeof useSkillSample> & { edition: Edition; element: string; bag: Bag; consumeCurse?: () => void }) {
+export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse, part, onRoll, favorites, toggleFavorite }:
+  Surface & ReturnType<typeof useSkillSample> & { edition: Edition; element: string; bag: Bag; consumeCurse?: () => void; part?: "attributes" | "skills"; onRoll?: Parameters<typeof OrdemRollModal>[0]["onRoll"]; favorites?: string[]; toggleFavorite?: (skill: string) => void }) {
   const [compact, setCompact] = useState(false);
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
   const style = { "--ritual": `url("${symbol}")` } as CSSProperties;
   const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
   const [converted, setConverted] = useState(false);
   return <>
-    <section className="ol-sheet os-panel" aria-label="Atributos e perícias"
+    <section className="ol-sheet os-panel" aria-label={part === "skills" ? "Perícias" : part === "attributes" ? "Atributos" : "Atributos e perícias"}
       data-layout={compact ? "linha" : "ritual"} style={style}>
-      <SkillIndex base={base} {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
+      <SkillIndex part={part} favorites={favorites} toggleFavorite={toggleFavorite} onRoll={onRoll} base={base} {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} convert={converted} />
+    {!part && <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} convert={converted} />}
   </>;
 }
 
-function SkillIndex({ edition, value, base, convert, setConvert, update, compact, toggle, host, skin }: Surface & {
+function SkillIndex({ edition, value, base, convert, setConvert, update, compact, toggle, host, skin, part, onRoll, favorites, toggleFavorite }: Surface & {
+  part?: "attributes" | "skills";
+  favorites?: string[];
+  toggleFavorite?: (skill: string) => void;
+  onRoll?: Parameters<typeof OrdemRollModal>[0]["onRoll"];
   compact: boolean;
   toggle: () => void;
   edition: Edition;
@@ -96,7 +100,8 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   const q = normalize(query);
   const matching = list.filter(({ name, attr }) => (!selected || attr === selected.key) && normalize(name).includes(q));
   const initial = beta ? betaExample : example;
-  const visible = all || selected || q ? matching :
+  const ordered = favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))) : matching;
+  const visible = part || all || selected || q ? ordered :
     [...matching].sort((a, b) => (initial[b.name] ?? 0) - (initial[a.name] ?? 0)).slice(0, 6);
 
   function picker(key: string, label: string, attribute = false) {
@@ -110,8 +115,8 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   const [target, setTarget] = useState<{ attr: string; name?: string } | null>(null);
   const attribute = attrs.find(a => a.key === target?.attr);
 
-  return <div className="os-grid">
-    <div className="os-diagram">
+  return <div className="os-grid" data-part={part}>
+    {part !== "skills" && <div className="os-diagram">
       <header><strong>Atributos</strong>
         <button type="button" onClick={toggle}>{compact ? "Ver ritual" : "Ver em linha"}</button>
       </header>
@@ -129,16 +134,20 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
           onClick={() => setTarget({ attr: selected.key })}><Dices size={16} />Rolar</button>
         <button type="button" onClick={() => setFilter("")}>Limpar</button></div>}
       {!selected && <p>Toque no atributo para filtrar</p>}
-    </div>
-    <div className="os-list">
+    </div>}
+    {part !== "attributes" && <div className="os-list">
       <header><strong>Perícias</strong>
         <label><Search size={16} aria-hidden /><input type="search" aria-label="Buscar perícia"
           placeholder="Buscar" value={query} onChange={e => setQuery(e.target.value)} /></label>
       </header>
       {legacy && <label className="os-convert"><input type="checkbox" checked={convert}
         onChange={e => setConvert(e.target.checked)} />Trocar cada d20 extra por +3</label>}
-      <ul>
+      <ul className={part === "skills" ? "chronicle-scroll" : undefined}>
         {visible.map(({ name, attr }) => <li key={name}>
+          {toggleFavorite && <button type="button" className="os-favorite" aria-label={`Favoritar ${name}`}
+            aria-pressed={favorites?.includes(name) ?? false} onClick={() => toggleFavorite(name)}>
+            <Star size={15} fill={favorites?.includes(name) ? "currentColor" : "none"} aria-hidden />
+          </button>}
           <small>{attrs.find(a => a.key === attr)?.short}</small>
           <button type="button" className="os-skill" aria-label={`Rolar ${name}`} aria-haspopup="dialog"
             onClick={() => setTarget({ name, attr })}>
@@ -149,13 +158,13 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
         </li>)}
       </ul>
       {!visible.length && <p role="status">Nenhuma perícia encontrada.</p>}
-      {!selected && !q && <button className="os-more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
+      {!part && !selected && !q && <button className="os-more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
         {all ? "Recolher" : `Ver todas as ${list.length} perícias`} <ChevronDown size={14} aria-hidden />
       </button>}
-    </div>
+    </div>}
     {host && target && attribute && createPortal(
       <div {...skin}>
-        <OrdemRollModal edition={edition} attribute={attribute} skill={target.name}
+        <OrdemRollModal onRoll={onRoll} edition={edition} attribute={attribute} skill={target.name}
           skills={list} attrs={attrs} value={value} convert={convert} close={() => setTarget(null)} />
       </div>, host)}
   </div>;

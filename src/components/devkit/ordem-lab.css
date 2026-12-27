@@ -298,7 +298,7 @@
 .ordem-lab .ol-sheet > div:last-child { background: transparent; border: none; }
 .ol-sheet .chronicle-scroll p { margin-top: 12px; }
 .ol-sheet .chronicle-scroll .ol-tape { margin-block: 10px 24px; }
-.dk .ordem-lab .ol-sheet input[name] {
+:is(.dk .ordem-lab, .ordem-live-skin) .ol-sheet input[name] {
   border: none;
   border-bottom: 2px solid var(--ink);
   border-radius: 0;
@@ -373,7 +373,7 @@
   grid-template-columns: 1fr 1.45fr;
   gap: 14px;
 }
-.dk .ol-protocol select {
+:is(.dk, .ordem-live-skin) .ol-protocol select {
   background: var(--stock);
   border-radius: 0;
   font-size: 16px;
@@ -479,7 +479,7 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.dk .ol-card:focus-visible { outline: 3px solid #ffdb8a; outline-offset: 4px; }
+:is(.dk, .ordem-live-skin) .ol-card:focus-visible { outline: 3px solid #ffdb8a; outline-offset: 4px; }
 .ol-card .ol-print {
   min-height: 152px;
   background-size: cover;

@@ -26,7 +26,7 @@
 }
 .od-banner span { margin-left: auto; }
 .od-row { font-size: 13px; }
-.od-row button, .dk .od-modal :is(input:not([type="checkbox"]),select) {
+.od-row button, :is(.dk, .ordem-live-skin) .od-modal :is(input:not([type="checkbox"]),select) {
   min-height: 44px;
   padding: 5px;
   border: 1px solid var(--line);

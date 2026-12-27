@@ -13,16 +13,22 @@ const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random(
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeCurse }: Sample & {
+export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, useSceneWeapon = true }: Sample & {
   bag: Bag;
+  savedAmmo?: Record<string, number>;
+  onAmmo?: (name: string, count: number) => void;
+  useSceneWeapon?: boolean;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
 }) {
   const [ammo, setAmmo] = useState<Record<string, number>>({});
   const [active, setActive] = useState<Weapon | null>(null);
-  const weapons = arsenal[edition].filter(w => w.name === "Balista" || bag[w.name]?.equipped);
-  const remaining = (w: Weapon) => ammo[w.name] ?? w.capacity;
-  const change = (w: Weapon, count: number) => setAmmo(old => ({ ...old, [w.name]: count }));
+  const weapons = arsenal[edition].filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.name]?.equipped && bag[w.name]?.quantity));
+  const remaining = (w: Weapon) => (savedAmmo ?? ammo)[w.name] ?? w.capacity;
+  const change = (w: Weapon, count: number) => {
+    if (onAmmo) onAmmo(w.name, count);
+    else setAmmo(old => ({ ...old, [w.name]: count }));
+  };
 
   return <section className="ol-sheet oc-panel" aria-label="Combate">
     <header><Swords size={18} /> Combate <small>Armas em uso</small></header>
@@ -37,7 +43,7 @@ export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeC
           <div className="oc-stat"><small>{consumeCurse ? "Ocultismo" : w.skill}</small>{attack.formula}</div>
           <div className="oc-stat"><small>Dano</small>{damage(w, value("for"), false).formula}</div>
         </div>
-        {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar exemplo"}
+        {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar arma"}
           disabled={remaining(w) === w.capacity} onClick={() => change(w, w.capacity ?? 0)}>
           <RotateCcw size={14} /> {remaining(w)}/{w.capacity}
         </button>}

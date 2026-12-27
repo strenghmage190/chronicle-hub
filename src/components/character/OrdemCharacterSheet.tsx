@@ -33,6 +33,9 @@ import type { OrdemCompendiumTab } from "@/components/character/OrdemCompendiumD
 import { OrdemRitualCard } from "@/components/character/OrdemRitualCard";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 
+const OrdemDossier = dynamic(() => import("./OrdemDossier").then(module => module.OrdemDossier));
+import { ordemEdition } from "./ordemDossierData";
+
 const OrdemCompendiumDrawer = dynamic(
   () => import("@/components/character/OrdemCompendiumDrawer").then((m) => m.OrdemCompendiumDrawer),
   { ssr: false }
@@ -139,6 +142,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(campaign.id, characterId, pushToast);
+  const [classic, setClassic] = useState(false);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [interludeOpen, setInterludeOpen] = useState(false);
   const printing = useSheetPrinting();
@@ -348,6 +352,15 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         </Link>
       </div>
     );
+  }
+
+  const edition = ordemEdition(character.systemData?.ordemEdition);
+  if (!classic || edition !== "arquivo") {
+    return <OrdemDossier key={edition} character={character} edition={edition} canEdit={canEdit}
+      write={queuePatch} openClassic={() => setClassic(true)} retry={canEdit && saveState === "error" ? flushPending : undefined}
+      saveStatusText={!canEdit ? "Somente leitura" : saveState === "error" ? "Falha ao salvar" : saveState === "saving" ? "Salvando…" : "Sincronizado"}
+      arsenal={edition === "arquivo" ? <Arsenal compact characterId={characterId} canEdit={canEdit} /> : undefined}
+    />;
   }
 
   const currentCharacter = character;
@@ -2249,6 +2262,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       onRetrySave={canEdit && saveState==="error" ? flushPending : undefined}
       saveStatusText={saveState==="error" ? "Falha ao salvar" : canEdit ? saveStatusText : "Somente leitura"}
       headerStatus={<>
+        <button type="button" className="min-h-11 px-2 text-xs font-semibold" onClick={() => setClassic(false)}>Dossiê</button>
         <span className="font-mono-num text-xs font-bold">
           PV {ordem.pvCurrent}/{ordem.pvMax} · {usePd ? `PD ${pdCurrent}/${pdMax}` : `PE ${ordem.peCurrent}/${ordem.peMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax}`}
         </span>

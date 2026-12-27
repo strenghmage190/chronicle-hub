@@ -20,8 +20,9 @@ type Props = {
   skin: HTMLAttributes<HTMLDivElement>;
   armor: number;
   spend: () => void;
+  applyDamage?: (patch: Partial<Stats>, spendArmor: boolean) => void;
 };
-export function OrdemGuard({ stats, value, edition, update, host, skin, armor, spend }: Props) {
+export function OrdemGuard({ stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
   const [mode, setMode] = useState<"defense" | "survival" | null>(null);
   const [amount, setAmount] = useState("");
   const [cover, setCover] = useState(0);
@@ -90,8 +91,12 @@ export function OrdemGuard({ stats, value, edition, update, host, skin, armor, s
         footer={<div className="ol-actions"><button onClick={close}>Fechar</button>
           {mode === "defense" && <button disabled={!(Number(amount) > 0) || (beta && cover === -1)}
             className="ol-primary" onClick={() => {
-              if (armored) spend();
-              update({ pv: Math.max(0, stats.pv - hit), blocked: stats.blocked || (block && reduction) });
+              const patch = { pv: Math.max(0, stats.pv - hit), blocked: stats.blocked || (block && reduction) };
+              if (applyDamage) applyDamage(patch, armored);
+              else {
+                if (armored) spend();
+                update(patch);
+              }
               close();
             }}>Aplicar · −{hit} PV</button>}</div>}>
         {mode === "survival" ? beta ? <>

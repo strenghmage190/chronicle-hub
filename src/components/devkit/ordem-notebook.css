@@ -52,7 +52,7 @@
   padding-inline: 7px;
   border: 1px solid var(--line);
 }
-.dk .oj-tools select {
+:is(.dk, .ordem-live-skin) .oj-tools select {
   flex: 1;
   background: var(--stock);
   color: var(--ink);
@@ -86,8 +86,8 @@
   border-left: 1px solid var(--stamp);
   opacity: .45;
 }
-.dk .oj-leaf input[name] { width: 100%; color: var(--ink); }
-.dk .oj-leaf textarea {
+:is(.dk, .ordem-live-skin) .oj-leaf input[name] { width: 100%; color: var(--ink); }
+:is(.dk, .ordem-live-skin) .oj-leaf textarea {
   display: block;
   width: 100%;
   min-width: 0;

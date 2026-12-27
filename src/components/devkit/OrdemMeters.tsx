@@ -9,7 +9,7 @@ import { peMax, pdMax } from "./ordemRest";
 import { Notebook, NotebookStrip } from "./OrdemNotebook";
 import { sampleJournal } from "./ordemJournal";
 import { sampleIdentity } from "./ordemIdentity";
-import { useState, useId, type CSSProperties } from "react";
+import { useState, useId, type CSSProperties, type ReactNode } from "react";
 import { MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
@@ -59,12 +59,12 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
 type Values = ReturnType<typeof sampleMeters>;
 
 // A escala é apenas visual. Nível, NEX e carga não representam dano.
-export function meterWear(values: Values) {
-  const physical = 1 - values.pv / values.pvMax;
+export function meterWear(values: Values, peLimit = tracks.pe.max, pdLimit = tracks.pd.max) {
+  const physical = Math.max(0, 1 - values.pv / Math.max(1, values.pvMax));
   const mental = values.determination
-    ? 1 - values.pd / tracks.pd.max
-    : 1 - values.san / values.sanMax;
-  const fatigue = values.determination ? 0 : 1 - values.pe / tracks.pe.max;
+    ? Math.max(0, 1 - values.pd / Math.max(1, pdLimit))
+    : Math.max(0, 1 - values.san / Math.max(1, values.sanMax));
+  const fatigue = values.determination ? 0 : Math.max(0, 1 - values.pe / Math.max(1, peLimit));
   const strain = values.effects.length;
   const damage = Math.floor(Math.max(physical, mental, fatigue * .75) * 4);
   return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
@@ -133,7 +133,7 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ edition, values, update, restore, spend, load, host, skin, value, startScene }: {
+export function OrdemMeters({ edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
@@ -143,7 +143,16 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
   edition: Edition;
   values: Values;
   update: (patch: Partial<Values>) => void;
-  restore: () => void;
+  restore?: () => void;
+  portraitSrc?: string;
+  portraitEditor?: ReactNode;
+  editLimits?: ReactNode;
+  openNotebook?: () => void;
+  peLimit?: number;
+  pdLimit?: number;
+  learned?: string[];
+  finishScene?: (patch: Partial<Values>) => void;
+  applyDamage?: (patch: Partial<Values>, spendArmor: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
   const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
@@ -153,7 +162,7 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
   const status = computeOrdemVitalStatus({
     pvCurrent: values.pv, pvMax,
     sanCurrent: values.san, sanMax: values.sanMax,
-    pdCurrent: values.pd, pdMax: tracks.pd.max,
+    pdCurrent: values.pd, pdMax: pdLimit ?? tracks.pd.max,
     usePd: values.determination,
   });
   const alerts: Partial<Record<Track, string>> = {};
@@ -181,30 +190,31 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
   function meter(id: Track) {
     if (id === "load" && !free && !values.load) return <p>Sem espaço para carga avulsa.</p>;
-    const max = id === "load" ? values.load + free : id === "pv" ? pvMax : id === "san" ? values.sanMax : tracks[id].max;
+    const max = id === "load" ? values.load + free : id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit ?? tracks.pe.max : pdLimit ?? tracks.pd.max;
     return <Meter key={id} id={id} max={max}
       value={values[id]} status={alerts[id]} change={value => update({ [id]: value })} />;
   }
   return (
     <section className="ol-sheet om-panel" aria-label="Medidores do agente">
       <header className="om-head">
-        <Credential identity={values.identity} open={() => setDialog("identity")} />
+        <Credential portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />
         {dialog && host && createPortal(<div {...skin}>
           {dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
-            update={update} startScene={startScene} close={() => setDialog(null)} />
+            update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />
             : dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
             save={journal => update({ journal })} close={() => setDialog(null)} />
-            : <CredentialModal edition={edition} values={values} progress={dialog === "progress"}
+            : <CredentialModal portraitSrc={portraitSrc} portraitEditor={portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
             close={() => setDialog(null)} update={update} />}
         </div>, host)}
-        <button type="button" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">
+        {restore && <button type="button" className="om-restore" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">
           <RotateCcw size={17} /><span>Restaurar</span>
-        </button>
+        </button>}
       </header>
-      <NotebookStrip journal={values.journal} open={() => setDialog("notes")} />
+      <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vital.map(meter)}</div>
+      {editLimits}
       <OrdemGuard edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
-        armor={load.armor} spend={spend} />
+        armor={load.armor} spend={spend} applyDamage={applyDamage} />
       <div className="om-index" data-beta={beta}>
         {secondary.map(({ id, name, display }) => (
           <button type="button" key={id} aria-expanded={id === "load" ? expanded === id : undefined}

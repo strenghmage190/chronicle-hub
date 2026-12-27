@@ -73,7 +73,7 @@
 .oe-count, .ordem-lab .oe-rank { margin-top: 10px; font: 700 14px var(--label); }
 .oe-count button { border: 1px solid var(--line); width: 44px; font-size: 18px; }
 .oe-count button:first-child { margin-left: auto; }
-.dk .oe-rank select, .dk .oe-list form input {
+:is(.dk, .ordem-live-skin) .oe-rank select, :is(.dk, .ordem-live-skin) .oe-list form input {
   flex: 1;
   width: auto;
   min-width: 0;

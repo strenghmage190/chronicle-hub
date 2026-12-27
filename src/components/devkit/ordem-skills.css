@@ -85,7 +85,7 @@
 .ordem-lab .os-attrs button:is([aria-pressed="true"],:hover,:focus-visible) b::before { background-color: var(--stamp); }
 .os-edit button { margin-left: auto; text-decoration: underline; }
 .os-panel header label { width: min(50%, 210px); }
-.dk .os-panel input[type="search"], .dk .os-panel select {
+:is(.dk, .ordem-live-skin) .os-panel input[type="search"], :is(.dk, .ordem-live-skin) .os-panel select {
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -98,7 +98,7 @@
 }
 .os-panel input::placeholder { color: var(--ink); opacity: .8; }
 .os-panel input[type="checkbox"] { accent-color: var(--stamp); width: 18px; height: 18px; }
-.dk .os-panel select { width: 56px; color: var(--stamp); font: 700 16px var(--heading); cursor: pointer; }
+:is(.dk, .ordem-live-skin) .os-panel select { width: 56px; color: var(--stamp); font: 700 16px var(--heading); cursor: pointer; }
 .os-panel option { background: var(--stock); }
 .os-panel ul {
   display: grid;

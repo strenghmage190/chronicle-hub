@@ -35,7 +35,7 @@
   font-size: 14px;
 }
 .oa-note b { display: block; color: var(--stamp); margin-bottom: 4px; }
-.dk .oa-modal select { background: var(--stock); color: var(--ink); border: 1px solid var(--line); padding-inline: 8px; }
+:is(.dk, .ordem-live-skin) .oa-modal select { background: var(--stock); color: var(--ink); border: 1px solid var(--line); padding-inline: 8px; }
 @container (max-width: 388px) {
   .od-strip button { gap: 3px; font-size: 12px; }
   .od-strip button svg { display: none; }
