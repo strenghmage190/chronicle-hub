@@ -61,12 +61,16 @@ export function InvestigationBoard({ drafts }: { drafts?: Draft[] }) {
   useEffect(() => {
     if (!desk) return;
     const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setMobile(media.matches);
+    const update = () => {
+      setMobile(media.matches);
+      if (!media.matches) examine(false);
+    };
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, [desk]);
   const [loadError, setLoadError] = useState("");
+  const [retry, reload] = useState(0);
   const [edit, setEdit] = useState<TimelineEvent | null>(null);
   const [clueFormat, setClueFormat] = useState<ClueFormat>("polaroid");
   const [selectedNpc, setSelectedNpc] = useState("");
@@ -74,23 +78,28 @@ export function InvestigationBoard({ drafts }: { drafts?: Draft[] }) {
   const { busy, error, run } = useSceneAction();
 
   useEffect(() => {
+    setLoadError("");
     const fail = (e: Error) => setLoadError(formatFirebaseError(e));
     const off = [
       subscribeNpcDirectory(campaign.id, isStoryteller, setPeople, fail),
       subscribeCampaignLocations(campaign.id, isStoryteller, setPlaces, fail),
     ];
     return () => off.forEach((fn) => fn());
-  }, [campaign.id, isStoryteller]);
+  }, [campaign.id, isStoryteller, retry]);
 
   useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, rows => {
     setLoaded(true);
     setMoreEvents(rows.length === eventLimit);
     setClues(rows.filter(row => !row.recipientUid && row.eventType === "mystery" && row.era.startsWith(prefix)));
-  }, error => setLoadError(formatFirebaseError(error)), eventLimit), [campaign.id, isStoryteller, eventLimit]);
+  }, error => setLoadError(formatFirebaseError(error)), eventLimit), [campaign.id, isStoryteller, eventLimit, retry]);
 
   const scenes = [...new Set(clues.map((c) => c.era.slice(prefix.length)))].sort();
   const shown = filterClues(clues, filter, visibility, query);
-  const current = shown.find(c => c.id === selected) ?? shown[0];
+  const selectedClue = shown.find(c => c.id === selected);
+  const current = selectedClue ?? (mobile ? undefined : shown[0]);
+  useEffect(() => {
+    if (!selectedClue && !busy) examine(false);
+  }, [selectedClue, busy]);
   function prepare(source?: Draft) {
     setDraft(source);
     setEdit(null);
@@ -253,10 +262,10 @@ export function InvestigationBoard({ drafts }: { drafts?: Draft[] }) {
         </select>}
       </div>
       <div className={desk ? "ordem-evidence" : "grid gap-3 sm:grid-cols-2"}>
-        {desk && <div className="ordem-index">
+        {desk && <div className="ordem-index chronicle-scroll">
           {shown.map(c => (
             <button type="button" key={c.id} aria-pressed={current?.id === c.id}
-              onClick={() => { select(c.id); examine(true); }}>
+              onClick={() => { select(c.id); examine(mobile); }}>
               <span>{c.title}<small>{c.era.slice(prefix.length)}</small></span>
               <small>{c.isVisible ? "Revelada" : "Oculta"}</small>
             </button>
@@ -478,7 +487,8 @@ export function InvestigationBoard({ drafts }: { drafts?: Draft[] }) {
           </div>
         </form>
       )}
-      {(error || loadError) && <p role="alert">{error || loadError}</p>}
+      {error && <p role="alert">{error}</p>}
+      {loadError && <p role="alert">{loadError} <button type="button" className="btn-ghost-glass" onClick={() => reload(n => n + 1)}>Tentar novamente</button></p>}
     </section>
   );
 }

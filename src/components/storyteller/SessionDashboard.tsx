@@ -13,7 +13,7 @@ import { RollBridge } from "./RollBridge";
 import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Activity, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -916,7 +916,7 @@ function SessionWorkspace() {
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           {ordemDesk ? isStoryteller && (
-            <div hidden={!ordemScene}>
+            <Activity mode={ordemScene ? "visible" : "hidden"}>
               <OrdemDesk
                 cid={campaign.id}
                 uid={member.uid}
@@ -927,7 +927,7 @@ function SessionWorkspace() {
                 investigation={drafts => <VisitedPanel active={tableTab === "Investigação"}><InvestigationBoard drafts={drafts} /></VisitedPanel>}
                 initiative={<VisitedPanel active={combatOpen}>{initiative}</VisitedPanel>}
               />
-            </div>
+            </Activity>
           ) : (
             <div hidden={!combatOpen}>
               <VisitedPanel active={combatOpen}>{!occult && initiative}</VisitedPanel>

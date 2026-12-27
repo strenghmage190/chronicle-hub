@@ -27,6 +27,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
 import { useInitiative } from "./useInitiative";
 import { useMemo, useState, type ReactNode } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -100,6 +101,7 @@ export function InitiativeTracker({
 
   const {scene,saving,save:persist}=useInitiative(campaignId)
   const ordem = system === "ordem_paranormal";
+  const [inspectMobile, setInspectMobile] = useState(false);
   const [reactions, setReactions] = useState<Record<string, number>>({});
   const [resolved, setResolved] = useState<Record<string, boolean>>({});
   const [draftName,setDraftName]=useState<string>()
@@ -191,7 +193,7 @@ export function InitiativeTracker({
     if (additions.length === 0) return;
     void persist({
       ...state,
-      active: true,
+      active: ordem ? state.active : true,
       entries: [...state.entries, ...additions],
     });
   };
@@ -209,7 +211,7 @@ export function InitiativeTracker({
     setCustomName("");
     void persist({
       ...state,
-      active: true,
+      active: ordem ? state.active : true,
       entries: [...state.entries, entry],
     });
   };
@@ -260,11 +262,11 @@ export function InitiativeTracker({
       <header className="encounter-scene">
         <div className="encounter-scene-line">
           {system !== "etmos" && <span className="scene-system"><TurnSeal key={cue} system={system} />{field ? (live ? "Ao vivo" : "Preparação") : getSystemMeta(system).shortName}</span>}
-          <button className="btn-ghost-glass encounter-broadcast" type="button" disabled={field && (!current || saving)} aria-pressed={state.active}
-            title="Alternar a visibilidade da iniciativa para os jogadores"
+          <button className="btn-ghost-glass encounter-broadcast" type="button" disabled={(field || ordem) && (!current || saving)} aria-pressed={state.active}
+            title={ordem ? "A faixa controla a exibição do turno. A fila continua compartilhada com a mesa." : "Alternar a visibilidade da iniciativa para os jogadores"}
             onClick={() => void persist({ ...state, active: !state.active })}>
             {system === "etmos" && <Stamp kind="olho" />}
-            {field ? (live ? "Ocultar dos jogadores" : "Mostrar aos jogadores") : state.active ? "Cena ao vivo" : "Ativar na mesa"}
+            {ordem ? (live ? "Ocultar faixa de turno" : "Exibir faixa de turno") : field ? (live ? "Ocultar dos jogadores" : "Mostrar aos jogadores") : state.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>
         </div>
         <h2>{field && !current ? "Preparar iniciativa" : state.sceneName || "Cena em andamento"}</h2>
@@ -311,7 +313,7 @@ export function InitiativeTracker({
               disabled={importing || saving}
               className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-medium"
             >
-              <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Preparar iniciativa e importar PCs"}
+              <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : ordem ? "Adicionar agentes" : "Preparar iniciativa e importar PCs"}
             </button>
             <button
               type="button"
@@ -376,22 +378,28 @@ export function InitiativeTracker({
       {prep && field && <AssimSceneSetup source={prep.source} characters={characters} npcs={npcs}
         close={() => setPrep(null)} save={next => saveInitiativeState(campaignId, next, prep.source)}/>}
       {prep && !field && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
-        save={async entries=>{const source=prep.source;const previous=source.active?source.entries[source.turnIndex]?.id:undefined;
+        save={async entries=>{const source=prep.source;const previous=(ordem || source.active)?source.entries[source.turnIndex]?.id:undefined;
           await saveInitiativeState(campaignId,{...source,entries,turnIndex:Math.max(0,entries.findIndex(e=>e.id===previous))},source);}}/>}
       {journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)} />}
-      <CombatRoster followTurn etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector, inspect) => <>
+      <CombatRoster followTurn
+        onInspect={ordem ? () => setInspectMobile(window.matchMedia("(max-width: 767px)").matches) : undefined}
+        etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector, inspect) => <>
           {sceneControls(inspect)}
           {order.length > 0 && <div className="encounter-body">
             <div className="encounter-columns">
               <section className="encounter-order"><h3>{system === "etmos" && <Stamp kind="raio" />}Ordem de iniciativa <span className="font-mono-num">{state.entries.length}</span></h3>{roster}</section>
-              {inspector}
+              {inspectMobile ? (
+                <Modal open title="Inspetor de combate" onClose={() => setInspectMobile(false)}>
+                  {inspector}
+                </Modal>
+              ) : inspector}
             </div>
           </div>}
         </>} rows={order.map(entry => {
             const char = findLinkedCharacter(entry);
             const npc = entry.npcId ? npcsById.get(entry.npcId) : undefined;
             const name = system === "assimilacao" && npc?.visibilityState === "hidden" ? npc.name : entry.name;
-            return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && entry.id === current?.id,
+            return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: (ordem || state.active) && entry.id === current?.id,
               portrait: char?.avatarUrl ?? npc?.avatarUrl,
               summary: <>
                 {system === "etmos" && <Stats entry={entry} char={char} />}

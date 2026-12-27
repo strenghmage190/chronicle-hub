@@ -186,7 +186,6 @@ export default function OrdemDesk({
                 {state.urgencyMax === 8 ? <RotateCcw size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
               </button>
             </div>
-
         )}
         <button type="button" className="ordem-desk-btn" onClick={() => setConsult(true)}>
           <BookOpen size={16} /> Consulta rápida
@@ -197,7 +196,7 @@ export default function OrdemDesk({
           <button type="button" className="ordem-desk-header-bar" aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}>Equipe em campo · {agents.length} {expanded ? "−" : "+"}</button>
           <h2 className="ordem-desk-header-bar">Equipe em campo · {agents.length}</h2>
-          <div className="space-y-2.5 p-3">
+          <div className="chronicle-scroll ordem-agents">
             {agents.length === 0 ? (
               <p className="py-6 text-center text-xs text-[var(--text-muted)]">
                 Nenhum agente de Ordem Paranormal cadastrado nesta mesa.
@@ -217,6 +216,13 @@ export default function OrdemDesk({
                   pdMax,
                   usePd,
                 });
+                const resources = [
+                  { field: "pv", label: "PV", value: ord.pvCurrent, max: ord.pvMax },
+                  usePd
+                    ? { field: "pd" as const, label: "PD", value: pdCurrent, max: pdMax }
+                    : { field: "san" as const, label: "SAN", value: ord.sanCurrent, max: ord.sanMax },
+                  ...(!usePd ? [{ field: "pe" as const, label: "PE", value: ord.peCurrent, max: ord.peMax }] : []),
+                ] as const;
                 const condIds = state.agentConditions[char.id] ?? [];
 
                 return (
@@ -233,16 +239,16 @@ export default function OrdemDesk({
                       <div className="min-w-0">
                         <Link
                           href={`/c/${cid}/characters/${char.id}`}
-                          className="ordem-typewriter text-xs font-bold text-[var(--text-primary)] hover:text-[var(--accent)]"
+                          className="font-display text-base font-bold text-[var(--text-primary)] hover:text-[var(--accent-muted)]"
                         >
                           {char.name}
                         </Link>
-                        <p className="font-mono-num text-xs text-[var(--text-muted)]">
+                        <p className="font-mono-num text-xs text-[var(--text-secondary)]">
                           {ord.classe} ·{" "}
                           {ord.classe === "Sobrevivente"
                             ? `Est. ${ord.survivorStage ?? 1}`
                             : `${ord.nex}% NEX`}{" "}
-                          · DEF {ord.defense}
+                          · <span className="whitespace-nowrap">DEF {ord.defense}</span>
                         </p>
                       </div>
 
@@ -264,79 +270,81 @@ export default function OrdemDesk({
                       </div>
                     </div>
 
-                    <div className="ordem-agent-vitals font-mono-num">
-                      {([
-                        { field: "pv", label: "PV", value: ord.pvCurrent, max: ord.pvMax },
-                        usePd
-                          ? { field: "pd" as const, label: "PD", value: pdCurrent, max: pdMax }
-                          : { field: "san" as const, label: "SAN", value: ord.sanCurrent, max: ord.sanMax },
-                      ] as const).map(({ field, label, value, max }) => (
-                        <div key={field} data-resource={field} role="group" aria-label={`${label} de ${char.name}`}>
-                          <span>{label} <strong>{value}/{max}</strong></span>
-                          {[-1, 1].map(delta => (
-                            <button
-                              key={delta}
-                              type="button"
-                              aria-label={`${delta > 0 ? "Adicionar" : "Remover"} ${Math.abs(delta)} ${label} de ${char.name}`}
-                              onClick={() => onAdjustOrdem(char.id, field, delta)}
-                            >
-                              {delta > 0 ? "+" : "−"}{Math.abs(delta)}
-                            </button>
-                          ))}
-                        </div>
-                      ))}
-                      {!usePd && <span className="text-amber-300">PE <strong>{ord.peCurrent}/{ord.peMax}</strong></span>}
-                    </div>
-
-                    {/* Condições Oficiais */}
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-[var(--border)] pt-1.5">
-                      {condIds.map((cidKey) => {
-                        const cond = ORDEM_CONDITIONS.find((c) => c.id === cidKey);
-                        if (!cond) return null;
-                        return (
-                          <button
-                            key={cidKey}
-                            type="button"
-                            title={`${cond.summary} (clique para remover)`}
-                            onClick={() =>
-                              patch({
-                                agentConditions: {
-                                  ...state.agentConditions,
-                                  [char.id]: condIds.filter((x) => x !== cidKey),
-                                },
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-amber-400/45 bg-amber-950/40 px-1.5 py-0.5 text-xs font-semibold text-amber-200 hover:border-red-400"
-                          >
-                            {cond.name}
-                            <X className="h-2.5 w-2.5" />
-                          </button>
-                        );
-                      })}
-
-                      <select
-                        aria-label={`Adicionar condição em ${char.name}`}
-                        value=""
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (!val || condIds.includes(val)) return;
-                          patch({
-                            agentConditions: {
-                              ...state.agentConditions,
-                              [char.id]: [...condIds, val],
-                            },
-                          });
-                        }}
-                        className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-xs text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
-                      >
-                        <option value="">+ Condição local</option>
-                        {ORDEM_CONDITIONS.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
+                    <details className="ordem-adjust">
+                      <summary aria-label={`Ajustar recursos de ${char.name}`}>
+                        {resources.map(r => (
+                          <span key={r.field} className="font-mono-num">{r.label} <strong>{r.value}/{r.max}</strong></span>
                         ))}
-                      </select>
-                    </div>
+                        <span>{condIds.length ? condIds.map(id => ORDEM_CONDITIONS.find(c => c.id === id)?.name ?? id).join(" · ") : "Ajustar recursos e condições"}</span>
+                      </summary>
+                      <div className="ordem-agent-vitals font-mono-num">
+                        {resources.map(({ field, label, value, max }) => (
+                          <div key={field} data-resource={field} role="group" aria-label={`${label} de ${char.name}`}>
+                            <span>{label} <strong>{value}/{max}</strong></span>
+                            {[-1, 1].map(delta => (
+                              <button
+                                key={delta}
+                                type="button"
+                                aria-label={`${delta > 0 ? "Adicionar" : "Remover"} ${Math.abs(delta)} ${label} de ${char.name}`}
+                                onClick={() => onAdjustOrdem(char.id, field, delta)}
+                              >
+                                {delta > 0 ? "+" : "−"}{Math.abs(delta)}
+                              </button>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Condições Oficiais */}
+                      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-[var(--border)] pt-1.5">
+                        {condIds.map((cidKey) => {
+                          const cond = ORDEM_CONDITIONS.find((c) => c.id === cidKey);
+                          if (!cond) return null;
+                          return (
+                            <button
+                              key={cidKey}
+                              type="button"
+                              title={`${cond.summary} (clique para remover)`}
+                              onClick={() =>
+                                patch({
+                                  agentConditions: {
+                                    ...state.agentConditions,
+                                    [char.id]: condIds.filter((x) => x !== cidKey),
+                                  },
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-amber-400/45 bg-amber-950/40 px-1.5 py-0.5 text-xs font-semibold text-amber-200 hover:border-red-400"
+                            >
+                              {cond.name}
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          );
+                        })}
+
+                        <select
+                          aria-label={`Adicionar condição em ${char.name}`}
+                          value=""
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (!val || condIds.includes(val)) return;
+                            patch({
+                              agentConditions: {
+                                ...state.agentConditions,
+                                [char.id]: [...condIds, val],
+                              },
+                            });
+                          }}
+                          className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-xs text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+                        >
+                          <option value="">+ Condição local</option>
+                          {ORDEM_CONDITIONS.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </details>
                   </div>
                 );
               })
@@ -373,6 +381,7 @@ export default function OrdemDesk({
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={state.quickTab === tab.id}
                 data-active={state.quickTab === tab.id}
                 onClick={() => patch({ quickTab: tab.id })}
                 className="ordem-desk-btn border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-bold uppercase text-[var(--text-secondary)]"
