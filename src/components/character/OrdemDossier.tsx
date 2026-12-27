@@ -25,8 +25,8 @@ import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { SheetScope, useSheetTab } from "./shared/SheetTabs";
 import { SecretNotesPanel } from "./SecretNotesPanel";
 import { ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
-import { OrdemMobile, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage } from "./OrdemMobile";
-import { arsenal as weapons } from "@/components/devkit/ordemCombat";
+import { OrdemMobile, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage, type Resource } from "./OrdemMobile";
+import { arsenal as weapons, type CombatRecord } from "@/components/devkit/ordemCombat";
 import "@/components/devkit/ordem-lab.css";
 import "./ordem-live-dossier.css";
 import "./ordem-mobile.css";
@@ -117,6 +117,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const tab = allowed.find(t => t.id === page)?.id ?? desktopTab;
   const favoritesKey = edition === "arquivo" ? `ordem:pericias-favoritas:${scope}` : `ordem:pericias-favoritas:${scope}:${edition}`;
   const [attributeFilter, changeFilter] = useState("");
+  const [recent, setRecent] = useState<string[]>([]);
+  const [attacks, setAttacks] = useState<CombatRecord[]>([]);
+  const [changes, setChanges] = useState<{ key: Resource; before: number; after: number }[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   useEffect(() => {
     try {
@@ -222,24 +225,39 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     });
   }
 
-  function onRoll(roll: SkillRoll) {
+  function onRoll(roll: SkillRoll | CombatRecord) {
     if (!canEdit || !user) return;
-    const outcome = roll.outcome.startsWith("Falha") ? "failure" : roll.outcome === "Sucesso crítico" ? "critical" : "success";
+    const kind = "kind" in roll ? roll.kind : "check";
+    const difficulty = "difficulty" in roll ? roll.difficulty : undefined;
+    const outcome = roll.outcome.startsWith("Falha") ? "failure" :
+      roll.outcome.endsWith("crítico") ? "critical" : kind === "damage" ? "event" : "success";
+    if ("kind" in roll) setAttacks(previous => [roll, ...previous].slice(0, 8));
+    else if (roll.skill) setRecent(previous => [roll.label, ...previous.filter(name => name !== roll.label)].slice(0, 5));
     void logDiceRoll(campaign.id, {
       rollerUid: user.uid,
       rollerName: member.displayName,
       system: "ordem_paranormal",
-      rollType: "ordem_check",
+      rollType: "ordem_" + kind,
       label: roll.label,
-      summary: `${roll.formula} = ${roll.total} · DT ${roll.difficulty} · ${roll.outcome}`,
-      details: { characterId: character.id, edition, dice: roll.dice, total: roll.total, difficulty: roll.difficulty },
+      summary: `${roll.formula} = ${roll.total}${difficulty === undefined ? "" : " · DT " + difficulty} · ${roll.outcome}`,
+      details: { characterId: character.id, edition, dice: roll.dice, total: roll.total, difficulty, formula: roll.formula },
       outcome,
     }).catch(() => pushToast({ title: "A rolagem não chegou ao histórico", variant: "error" }));
   }
 
+  function adjustResource(key: Resource, after: number) {
+    if (!canEdit || meters[key] === after) return;
+    setChanges(previous => [{ key, before: meters[key], after }, ...previous].slice(0, 8));
+    update({ [key]: after });
+  }
+  const latest = changes[0];
+  const limits = { pv: meters.pvMax, san: meters.sanMax, pe: peLimit, pd: pdLimit };
+  const canUndo = latest && meters[latest.key] === latest.after && latest.before <= limits[latest.key] &&
+    (latest.key === "pv" || (meters.determination ? latest.key === "pd" : latest.key !== "pd"));
+
   const surface = { host, skin, edition };
   const skillProps = {
-    ...surface, element, base, value, bag, onRoll, attributeFilter, changeFilter,
+    ...surface, element, base, value, bag, onRoll, readOnly: !canEdit, attributeFilter, changeFilter,
     update: (key: string, next: number) => {
       const attributes = normalizeOrdemData(character.systemData).attributes;
       const path = standard ? (Object.hasOwn(attributes, key) ? "attributes." : "skills.") : prefix + "values.";
@@ -273,8 +291,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       headerStatus={<><span className="ordem-live-summary font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>
         <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id}
           options={options} configure={configure} photo={character.avatarUrl ?? undefined}
-          limits={{ pv: meters.pvMax, san: meters.sanMax, pe: peLimit, pd: pdLimit }}
-          adjust={(key, amount) => update({ [key]: amount })} tools={tools} toggleTools={() => setTools(!tools)}
+          limits={limits}
+          adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
           attributes={vigilia ? vigiliaAttributes : ORDEM_ATTRIBUTES} roll={setQuickRoll}
           weapons={weapons[edition].filter(w => bag[w.name]?.equipped && bag[w.name].quantity).map(w => w.name)}
           favorites={favorites} attack={setQuickAttack} testSkill={setQuickSkill} notes={() => setQuickNotes(true)} />
@@ -298,7 +316,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters {...surface} values={meters} update={update} startScene={finishScene} load={load} value={value}
+        <OrdemMeters {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={finishScene} load={load} value={value}
           peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
           spend={() => saveFields(bagFields(spendArmor(bag)))}
           applyDamage={(patch, spendsArmor) => update(patch, spendsArmor ? bagFields(spendArmor(bag)) : {})}
@@ -316,30 +334,43 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               </>}
           </details>}
         />
+        {changes.length > 0 && <details className="ol-sheet ordem-changes">
+          <summary>Ajustes recentes · {latest.key.toUpperCase()} {latest.before} → {latest.after}</summary>
+          {changes.map((change, i) => <p key={i}>{change.key.toUpperCase()} · {change.before} → {change.after}</p>)}
+          {canUndo && <button type="button" onClick={() => {
+            update({ [latest.key]: latest.before });
+            setChanges(previous => previous.slice(1));
+          }}>Desfazer último ajuste</button>}
+        </details>}
         <OrdemSkills {...skillProps} part="attributes" quickRoll={quickRoll} clearQuickRoll={() => setQuickRoll("")} />
       </fieldset>}
       centerColumn={<div className="ordem-live-column">
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
-        <fieldset className="ordem-live-column" disabled={!canEdit && tab !== "secret"}>
-          <div hidden={tab !== "combat"}>
-            <OrdemCombat {...surface} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
+        <div className="ordem-live-column">
+          <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
+            <OrdemCombat {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
               openInventory={() => navigate("inventory")} useSceneWeapon={false} convert={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
-          </div>
+            {(!vigilia || !!attacks.length) && <section className="ol-sheet ordem-encounter">
+              {!vigilia && <button type="button" onClick={() => setQuickSkill("Iniciativa")}>Rolar iniciativa</button>}
+              {!!attacks.length && <><h3>Últimas rolagens de combate</h3>
+                {attacks.map((roll, i) => <p key={i}><span>{roll.label}<small>{roll.formula} · {roll.outcome}</small></span><b>{roll.total}</b></p>)}</>}
+            </section>}
+          </fieldset>
           <div hidden={tab !== "grimoire"}>
-            <OrdemGrimoire {...surface} stats={meters} update={update} value={value} startScene={finishScene}
+            <OrdemGrimoire readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={finishScene}
               favorites={options.favoriteArts} favorite={name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
                 ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })}
               learned={learned} onLearn={name => saveFields({ [prefix + "learned"]: [...learned, name] })} />
           </div>
           <div hidden={tab !== "inventory"}>
-            <OrdemInventory {...surface} bag={bag} update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
+            <OrdemInventory readOnly={!canEdit} {...surface} bag={bag} update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
               missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
               consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />
           </div>
           <div hidden={tab !== "case"}>
-            {canEdit ? <Notebook inline journal={meters.journal} edition={edition} save={journal => update({ journal })}
+            {canEdit ? <Notebook inline draftKey={`ordem:caso:${scope}:${campaign.id}:${character.id}:${edition}`} journal={meters.journal} edition={edition} save={journal => update({ journal })}
               quickHost={quickNotes ? host : null} skin={skin} close={() => setQuickNotes(false)} />
               : <section className="ol-sheet ordem-live-notebook"><h2>Caderno</h2>
                 {meters.journal.pages.filter(page => page.text).map(page => <article key={page.id}>
@@ -348,9 +379,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               </section>}
           </div>
           {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
-        </fieldset>
+        </div>
       </div>}
-      rightColumn={<fieldset disabled={!canEdit} className="ordem-live-skill-column"><OrdemSkills {...skillProps} part="skills" quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
+      rightColumn={<fieldset className="ordem-live-skill-column"><OrdemSkills {...skillProps} part="skills" recent={recent} quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
     />
     </div>
   </div>;

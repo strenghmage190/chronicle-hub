@@ -2,18 +2,18 @@ import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { arsenal, attackPool, damage, hit, type Weapon } from "./ordemCombat";
+import { arsenal, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
 import { RollStage } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import type { Edition } from "./ordemRoll";
 import "./ordem-combat.css";
 
-type Sample = { edition: Edition; value: (key: string) => number; convert: boolean; consumeCurse?: () => void };
+type Sample = { onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; convert: boolean; consumeCurse?: () => void };
 const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random() * sides));
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ onRoll, host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   bag: Bag;
   savedAmmo?: Record<string, number>;
   onAmmo?: (name: string, count: number) => void;
@@ -62,13 +62,13 @@ export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeC
       </article>;
     })}
     {active && weapons.includes(active) && host && createPortal(<div {...skin}>
-      <AttackModal consumeCurse={consumeCurse} weapon={active} edition={edition} value={value} convert={convert}
+      <AttackModal onRoll={onRoll} consumeCurse={consumeCurse} weapon={active} edition={edition} value={value} convert={convert}
         rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />
     </div>, host)}
   </section>;
 }
 
-function AttackModal({ weapon, edition, value, convert, rounds, change, close, consumeCurse }: Sample & {
+function AttackModal({ onRoll, weapon, edition, value, convert, rounds, change, close, consumeCurse }: Sample & {
   weapon: Weapon;
   rounds?: number;
   change: (count: number) => void;
@@ -97,11 +97,15 @@ function AttackModal({ weapon, edition, value, convert, rounds, change, close, c
       setRolls([]);
       setWounds(null);
     } else if (result) {
-      setWounds(roll(harm.faces));
+      const wounds = roll(harm.faces);
+      setWounds(wounds);
+      onRoll?.(damageRecord(weapon, harm, wounds, rolls));
     } else if (reload && weapon.capacity) {
       change(weapon.capacity);
     } else {
-      setRolls(roll(dice.faces));
+      const attack = roll(dice.faces);
+      setRolls(attack);
+      onRoll?.(attackRecord(dice, weapon, attack, +defense));
       consumeCurse?.();
       if (rounds !== undefined) change(rounds - 1);
     }

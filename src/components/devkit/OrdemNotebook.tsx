@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type HTMLAttributes } from "react";
+import { useEffect, useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Paperclip, Plus, Trash2, Bookmark, BookOpenText } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -49,11 +49,32 @@ function QuickNote({ save, close }: { save: (note: Page) => void; close: () => v
   </Modal>;
 }
 
-export function Notebook({ journal, edition, save, close, inline, quickHost, skin }: {
+export function Notebook({ journal, edition, save, close, inline, quickHost, skin, draftKey }: {
+  draftKey?: string;
   quickHost?: HTMLElement | null; skin?: HTMLAttributes<HTMLDivElement>;
   journal: Journal; edition: Edition; save: (journal: Journal) => void; close: () => void; inline?: boolean;
 }) {
-  const [draft, setDraft] = useState(journal);
+  const [edits, setDraft] = useState<Journal | null>(() => {
+    if (!draftKey) return null;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? "null");
+      if (Array.isArray(saved?.pages) && saved.pages.every((p: Page) =>
+        p && sections.includes(p.kind) && typeof p.id === "string" && typeof p.title === "string" && typeof p.text === "string"))
+        return saved;
+    } catch { /* Armazenamento opcional */ }
+    return null;
+  });
+  const draft = edits ?? journal;
+  const dirty = edits !== null && JSON.stringify(draft) !== JSON.stringify(journal);
+  const [localError, setLocalError] = useState(false);
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      if (dirty) sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      else sessionStorage.removeItem(draftKey);
+      setLocalError(false);
+    } catch { setLocalError(true); }
+  }, [draft, dirty, draftKey]);
   const [section, setSection] = useState<Section>(() =>
     journal.pages.find(p => p.id === journal.pin)?.kind ?? "História");
   const [selection, setSelection] = useState<Partial<Record<Section, string | null>>>({ [section]: journal.pin });
@@ -81,7 +102,7 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
   }
   function cancel() {
     if (discard) setDiscard(false);
-    else if (draft !== journal) setDiscard(true);
+    else if (dirty) setDiscard(true);
     else close();
   }
   const subject = page && multiple && <input name="subject" aria-label={bond ? "Pessoa e relação" : "Título"}
@@ -90,7 +111,7 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
   const footer = <div className="ol-actions">
       <button onClick={cancel}>{discard ? "Voltar" : "Cancelar"}</button>
       {discard ? <button className="ol-danger" onClick={() => {
-        setDraft(journal);
+        setDraft(null);
         setDiscard(false);
         if (!inline) close();
       }}>Descartar</button>
@@ -98,7 +119,7 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
           const kept = draft.pages.filter(p => !["Anotações", "Vínculos"].includes(p.kind) || p.text.trim() || p.title.trim());
           const next = { pages: kept, pin: kept.some(p => p.id === draft.pin) ? draft.pin : null };
           save(next);
-          setDraft(next);
+          setDraft(null);
           close();
         }}>Salvar</button>}
     </div>;
@@ -138,10 +159,11 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
   if (inline) return <section className="ol-sheet oj-modal ordem-live-notebook" aria-label={covers[edition]}>
     {quickHost && createPortal(<div {...skin}><QuickNote close={close} save={note => {
       save({ ...journal, pages: [...journal.pages, note] });
-      setDraft(previous => ({ ...previous, pages: [...previous.pages, note] }));
+      setDraft(previous => previous && ({ ...previous, pages: [...previous.pages, note] }));
       setSelection(previous => ({ ...previous, Anotações: note.id }));
     }} /></div>, quickHost)}
     <h2>{covers[edition]}</h2>
+    {dirty && draftKey && <small role="status">{localError ? "Salve antes de sair desta versão" : "Rascunho nesta aba · ainda não enviado"}</small>}
     {content}
     {footer}
   </section>;

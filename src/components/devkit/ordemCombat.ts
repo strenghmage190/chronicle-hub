@@ -59,3 +59,21 @@ export function damage(weapon: Weapon, strength: number, critical: boolean, roll
   return { formula: `${count}d${weapon.sides}` + (fixed ? ` + ${fixed}` : ""),
     faces: Array<number>(count).fill(weapon.sides), fixed };
 }
+
+export function attackRecord(pool: ReturnType<typeof attackPool>, weapon: Weapon, dice: number[], difficulty: number) {
+  const result = hit(pool, weapon, dice, difficulty);
+  return {
+    kind: "attack" as const, label: "Ataque · " + weapon.name, formula: pool.formula,
+    dice, total: result.total, difficulty,
+    outcome: result.critical ? "Acerto crítico" : result.success ? "Acerto" : result.outcome,
+  };
+}
+
+export function damageRecord(weapon: Weapon, harm: ReturnType<typeof damage>, wounds: number[], attack: number[]) {
+  return {
+    kind: "damage" as const, label: "Dano · " + weapon.name, formula: harm.formula,
+    dice: harm.faces.length ? wounds : attack, total: wounds.reduce((sum, die) => sum + die, harm.fixed),
+    outcome: "Dano",
+  };
+}
+export type CombatRecord = ReturnType<typeof attackRecord | typeof damageRecord>;

@@ -34,6 +34,8 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  readOnly?: boolean;
+  recent?: string[];
   quickRoll?: string;
   clearQuickRoll?: () => void;
   quickSkill?: string;
@@ -108,7 +110,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
 }
 
 function SkillIndex({ edition, value, base, convert, setConvert, update, compact, toggle, host, skin,
-  part, quickRoll, clearQuickRoll, quickSkill, onRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
+  part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   compact: boolean;
   toggle: () => void;
   edition: Edition;
@@ -134,9 +136,14 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   const selected = attrs.find(a => a.key === filter);
   const q = normalize(query);
   const [favoriteOnly, setFavoriteOnly] = useState(false);
+  const [recentOnly, setRecentOnly] = useState(false);
   const [trained, setTrained] = useState(false);
   const matching = list.filter(({ name, attr }) => (!selected || attr === selected.key) &&
-    (!favoriteOnly || favorites?.includes(name)) && (!trained || base(name) > (beta ? 4 : 0)) && normalize(name).includes(q));
+    (!recentOnly || recent?.includes(name)) && (!favoriteOnly || favorites?.includes(name)) && (!trained || base(name) > (beta ? 4 : 0)) && normalize(name).includes(q));
+  const filters = [selected, q, favoriteOnly, recentOnly, trained].filter(Boolean).length;
+  function clearFilters() {
+    setFilter(""); setQuery(""); setFavoriteOnly(false); setRecentOnly(false); setTrained(false);
+  }
   const initial = beta ? betaExample : example;
   const ordered = favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))) : matching;
   const visible = part || all || selected || q ? ordered :
@@ -144,7 +151,7 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
 
   function picker(key: string, label: string, attribute = false) {
     const choices = beta ? dice : attribute ? [0, 1, 2, 3, 4, 5] : [0, 5, 10, 15];
-    return <select aria-label={label} value={base(key)} disabled={stress === "Vazio"}
+    return <select aria-label={label} value={base(key)} disabled={readOnly || stress === "Vazio"}
       onChange={e => update(key, Number(e.target.value))}>
       {choices.map(n => <option key={n} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}</option>)}
     </select>;
@@ -171,12 +178,12 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
         </button>)}
       </div>
       {selected && <div className="os-edit">{selected.label}{base(selected.key) !== value(selected.key) && " (base)"}{picker(selected.key, selected.label, true)}
-        <button type="button" className="os-roll" aria-haspopup="dialog" aria-label={`Rolar ${selected.label}`}
+        <button type="button" className="os-roll" disabled={readOnly} aria-haspopup="dialog" aria-label={`Rolar ${selected.label}`}
           onClick={() => setTarget({ attr: selected.key })}><Dices size={16} />Rolar</button>
         <button type="button" onClick={() => setFilter("")}>Limpar</button></div>}
       {part && selected && <div className="omob-related">
         <h3>Perícias relacionadas</h3>
-        {matching.map(({ name, attr }) => <button key={name} type="button" onClick={() => setTarget({ name, attr })}>
+        {matching.map(({ name, attr }) => <button key={name} type="button" disabled={readOnly} onClick={() => setTarget({ name, attr })}>
           {name}<span>{beta ? "d" : "+"}{value(name)}</span><Dices size={17} aria-hidden />
         </button>)}
       </div>}
@@ -196,11 +203,13 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
         <button type="button" aria-label="Somente favoritas" aria-pressed={!!favoriteOnly}
           onClick={() => setFavoriteOnly(!favoriteOnly)}><Star size={17} /></button>
       </div>}
+      {part && (!!filters || !!recent?.length) && <div className="os-filter-summary">
+        {!!recent?.length && <button type="button" aria-pressed={recentOnly}
+          onClick={() => setRecentOnly(!recentOnly)}>Recentes</button>}
+        {!!filters && <button type="button" onClick={clearFilters}>Limpar filtros ({filters})</button>}
+      </div>}
       {legacy && <label className="os-convert"><input type="checkbox" checked={convert}
         onChange={e => setConvert(e.target.checked)} />Trocar cada d20 extra por +3</label>}
-      {part && selected && <button type="button" className="os-clear" onClick={() => setFilter("")}>
-        {selected.label} · Limpar filtro
-      </button>}
       <ul className={part ? "chronicle-scroll os-index" : undefined}>
         {visible.map(({ name, attr }) => {
           const short = attrs.find(a => a.key === attr)?.short;
@@ -208,7 +217,7 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;
-          if (part) return <li key={name} data-open={open}>
+          if (part) return <li key={name} data-open={open} data-trained={base(name) > (beta ? 4 : 0)}>
             <button type="button" className="os-entry" aria-expanded={open}
               onClick={() => setExpanded(open ? "" : name)}>
               {favorite ? <Star size={17} fill="currentColor" aria-label="Favorita" /> : <Icon size={17} aria-hidden />}
@@ -216,7 +225,7 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
               <small>{short}</small>
               <b className="font-mono-num">{beta ? "d" : "+"}{value(name)}</b>
             </button>
-            <button type="button" className="os-die" aria-label={`Rolar ${name}`} title={`${name} · ${formula}`}
+            <button type="button" className="os-die" disabled={readOnly} aria-label={`Rolar ${name}`} title={`${name} · ${formula}`}
               aria-haspopup="dialog" onClick={() => setTarget({ name, attr })}>
               <i aria-hidden style={{ maskImage: `url("/images/ordem/icons/dices/d${beta ? value(name) : 20}.svg")` }} />
             </button>

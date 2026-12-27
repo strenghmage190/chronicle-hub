@@ -7,6 +7,7 @@ import { normalizeSkill, type Edition } from "./ordemRoll";
 import "./ordem-inventory.css";
 
 type Props = {
+  readOnly?: boolean;
   edition: Edition;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
@@ -33,7 +34,7 @@ function Print({ item }: { item: Item }) {
   </span>;
 }
 
-export function OrdemInventory({ edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+export function OrdemInventory({ readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -117,7 +118,7 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
     {active && host && createPortal(<div {...skin}>
       <Modal open title={active.name} eyebrow={active.kind} frameClassName="ol-sheet oi-modal"
         maxWidthClass="max-w-md" onClose={() => setActive(null)}
-        footer={<div className="ol-actions">
+        footer={!readOnly && <div className="ol-actions">
           {!quantity ? <button type="button" className="ol-primary" disabled={blocked} onClick={() => adjust(1)}>
             <Plus />Adicionar à mochila</button> :
           active.action ? <button type="button" className="ol-primary" disabled={busy}
@@ -137,7 +138,7 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
           </div>
         </div>
         <p>{active.description}</p>
-        {quantity > 0 && <div className="oi-count">
+        {!readOnly && quantity > 0 && <div className="oi-count">
           <span>Quantidade</span>
           <button type="button" aria-label="Retirar uma unidade" onClick={() => adjust(-1)}><Minus size={17} /></button>
           <output>{quantity}</output>

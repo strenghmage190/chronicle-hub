@@ -133,7 +133,7 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
@@ -141,6 +141,7 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
   spend: () => void;
   load: { armor: number; used: number; limit: number | null };
   edition: Edition;
+  onAdjust?: (key: Exclude<Track, "load">, value: number) => void;
   values: Values;
   update: (patch: Partial<Values>) => void;
   restore?: () => void;
@@ -192,7 +193,7 @@ export function OrdemMeters({ edition, values, update, restore, spend, load, hos
     if (id === "load" && !free && !values.load) return <p>Sem espaço para carga avulsa.</p>;
     const max = id === "load" ? values.load + free : id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit ?? tracks.pe.max : pdLimit ?? tracks.pd.max;
     return <Meter key={id} id={id} max={max}
-      value={values[id]} status={alerts[id]} change={value => update({ [id]: value })} />;
+      value={values[id]} status={alerts[id]} change={value => id !== "load" && onAdjust ? onAdjust(id, value) : update({ [id]: value })} />;
   }
   return (
     <section className="ol-sheet om-panel" aria-label="Medidores do agente">

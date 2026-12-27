@@ -116,6 +116,10 @@ type Props = {
 
 export function OrdemMobile({ page, navigate, options, configure, meters, limits, adjust, canEdit, master, campaignId,
   photo, tools, toggleTools, attributes, roll, weapons, favorites, attack, testSkill, notes }: Props) {
+  const [recent, setRecent] = useState<MobilePage[]>([]);
+  useEffect(() => {
+    setRecent(previous => [page, ...previous.filter(id => id !== page)].slice(0, 3));
+  }, [page]);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [amount, setAmount] = useState(1);
   const [sign, setSign] = useState(-1);
@@ -167,6 +171,15 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
         <Icon size={17} aria-hidden />{options.hideNumbers ? id.toUpperCase() : <>{meters[id]}<small>/{limits[id]}</small></>}
       </button>;
     })}</div>
+    <nav className="omob-recent" aria-label="Seções recentes">
+      {recent.length < 2 && <button type="button" onClick={() => open("shortcuts")}><Zap size={16} />Ações rápidas</button>}
+      {recent.filter(id => id !== page).map(id => {
+        const item = available.find(p => p.id === id);
+        return item && <button key={id} type="button" aria-label={"Voltar a " + item.label} onClick={() => go(id)}>
+          <item.icon size={16} aria-hidden />{item.label}
+        </button>;
+      })}
+    </nav>
     <button className="omob-fab" type="button" aria-label="Navegar pelo dossiê" aria-haspopup="dialog"
       onPointerDown={e => {
         if (!e.isPrimary || e.button !== 0) return;
