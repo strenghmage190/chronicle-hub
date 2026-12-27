@@ -112,7 +112,7 @@ export function WikiBentoHome({
   const toolbar = !editing && (
     <div className={bannerHidden ? "flex flex-wrap justify-end gap-2" : "wiki-banner-actions"}>
       {canCustomize && !bannerHidden && (
-        <button type="button" className="world-shortcut" onClick={() => setEditor("banner")}>
+        <button type="button" className="wiki-change-banner world-shortcut" onClick={() => setEditor("banner")}>
           <Pencil size={15} aria-hidden /> Alterar banner
         </button>
       )}

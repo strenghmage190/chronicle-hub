@@ -331,6 +331,7 @@
   background: var(--bg-surface);
   border-bottom-right-radius: 1.1rem;
 }
+.wiki-sample .wiki-corner { inset: 0 auto auto 0; padding: .5rem .75rem .6rem; }
 .wiki-corner a { flex: none; min-height: 44px; }
 .wiki-art {
   display: block;
@@ -442,6 +443,13 @@
   justify-content: center;
 }
 .wiki-banner-actions button:hover, .wiki-feature .wiki-pick:hover { color: var(--accent-muted); }
+@media (hover: hover) and (pointer: fine) {
+  .wiki-banner:not(:hover, :focus-within) .wiki-change-banner,
+  .wiki-feature:not(:hover, :focus-within) .wiki-pick {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 .wiki-pick { position: absolute; right: .75rem; bottom: .5rem; z-index: 1; }
 .wiki-feature:has(.wiki-pick) .wiki-caption { padding-bottom: 4.25rem; }
 @media (min-width: 60rem) {
@@ -534,7 +542,8 @@
 .wiki-live .wiki-article-main .wiki-add { top: auto; bottom: 100%; }
 .wiki-add button { text-align: left; padding-inline: .75rem; min-height: 44px; }
 .wiki-slot {
-  border: 1px dashed var(--border);
+  isolation: isolate;
+  border: 1px dashed var(--border-strong);
   border-radius: var(--radius-card);
   min-width: 0;
   padding: .25rem;
@@ -543,7 +552,17 @@
 .wiki-slot[data-over="true"], .wiki-side[data-over="true"] { outline: 2px solid var(--accent); background: var(--accent-soft); }
 .wiki-slot[data-drag="true"] { opacity: .32; }
 .wiki-slot-tools { display: flex; align-items: center; font-size: .8rem; color: var(--text-secondary); }
-.wiki-slot-tools button { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; }
+.wiki-slot-tools button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+}
 .wiki-slot-tools button:hover, .wiki-add button:hover { background: var(--accent-soft); color: var(--text-primary); }
 .wiki-sample { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; pointer-events: none; }
 .wiki-sample .wiki-feature { min-height: clamp(17rem, 50dvh, 32rem); }
