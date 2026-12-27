@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, ChevronDown, Dices, Search } from "lucide-react";
+import { Check, ChevronDown, Dices, Minus, Plus, Search } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { adjustPool, normalizeSkill, pool, resolve, type Edition } from "./ordemRoll";
 import "./ordem-roll.css";
@@ -43,6 +43,16 @@ export function Ritual({ edition, selected, showEmblem }: { edition: Edition; se
   </svg>;
 }
 
+export function DiceTrade({ count, trade, change }: { count: number; trade: number; change: (n: number) => void }) {
+  const used = Math.min(trade, count - 1);
+  return <div className="or-convert" role="group" aria-label="Sacrificar dados">
+    <span>Sacrificar d20<small>{count - used}d20 {count - used === 1 ? "restante" : "restantes"} · +{used * 3}</small></span>
+    <button type="button" disabled={!used} aria-label="Devolver um d20" onClick={() => change(used - 1)}><Minus size={17} /></button>
+    <output>{used}</output>
+    <button type="button" disabled={used >= count - 1} aria-label="Sacrificar um d20" onClick={() => change(used + 1)}><Plus size={17} /></button>
+  </div>;
+}
+
 type Props = {
   edition: Edition;
   attribute: { key: string; label: string };
@@ -50,12 +60,11 @@ type Props = {
   attrs: { key: string; label: string; short: string }[];
   skills: { name: string; attr: string }[];
   value: (key: string) => number;
-  convert: boolean;
   close: () => void;
   onRoll?: (roll: { skill?: boolean; label: string; formula: string; dice: number[]; total: number; outcome: string; difficulty: number }) => void;
 };
 
-export function OrdemRollModal({ edition, attribute: initial, skill, skills, attrs, value, convert, close, onRoll }: Props) {
+export function OrdemRollModal({ edition, attribute: initial, skill, skills, attrs, value, close, onRoll }: Props) {
   const beta = edition === "vigilia";
   const [choosing, setChoosing] = useState(false);
   const [query, setQuery] = useState("");
@@ -67,7 +76,7 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
   const search = normalizeSkill(query);
   const matches = skills.filter(s => normalizeSkill(s.name).includes(search));
   const groups = [...attrs].sort((a, b) => Number(b.key === attribute.key) - Number(a.key === attribute.key));
-  const [trade, setTrade] = useState(convert ? Math.max(0, n - 1) : 0);
+  const [trade, setTrade] = useState(0);
   const [dt, setDt] = useState(beta ? "7" : "15");
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[] });
   const [modifier, setModifier] = useState("0");
@@ -139,11 +148,7 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
         <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
           aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
       </div>
-      {edition === "legado" && n > 1 && <label className="or-convert">Conversão
-        <select value={trade} onChange={e => { setTrade(Number(e.target.value)); reset(); }}>
-          {Array.from({ length: n }, (_, i) => <option value={i} key={i}>{i ? `${i}d20 por +${3*i}` : "Manter dados"}</option>)}
-        </select>
-      </label>}
+      {edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade} change={next => { setTrade(next); reset(); }} />}
       {!valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
       <RollStage key={attempt.id} edition={edition} attr={attribute.key} faces={dice.faces}
         rolls={attempt.rolls} result={result} />

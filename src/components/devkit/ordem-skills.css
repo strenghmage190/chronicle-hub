@@ -3,7 +3,7 @@
   padding: clamp(12px, 2.3cqi, 22px);
   margin-bottom: 22px;
 }
-.os-panel header, .os-edit, .os-panel .os-convert, .os-panel header label {
+.os-panel header, .os-edit, .os-panel header label {
   display: flex;
   align-items: center;
   gap: 8px;

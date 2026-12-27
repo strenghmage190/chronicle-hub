@@ -29,3 +29,10 @@ it("aplica o ajuste temporário apenas ao teste e preserva os dados da Vigília"
   expect(adjustPool(original, 3)).toMatchObject({ faces: [8, 6], formula: "d8 + d6 + 3" });
   expect(resolve(original, [4, 3], 7).total).toBe(7);
 });
+
+it("permite sacrificar vários dados no Legado e preserva pelo menos um d20", () => {
+  expect(pool("legado", 5, 0, 2).formula).toBe("3d20 +6");
+  expect(pool("legado", 5, 0, 5).formula).toBe("1d20 +12");
+  expect(pool("legado", 1, 0, 1).formula).toBe("1d20 +0");
+  expect(pool("arquivo", 5, 0, 2).formula).toBe("5d20 +0");
+});

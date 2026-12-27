@@ -3,17 +3,17 @@ import { createPortal } from "react-dom";
 import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { arsenal, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
-import { RollStage } from "./OrdemRollModal";
+import { DiceTrade, RollStage } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import type { Edition } from "./ordemRoll";
 import "./ordem-combat.css";
 
-type Sample = { onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; convert: boolean; consumeCurse?: () => void };
+type Sample = { onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random() * sides));
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ actions, onRoll, host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
   bag: Bag;
   savedAmmo?: Record<string, number>;
@@ -44,7 +44,7 @@ export function OrdemCombat({ actions, onRoll, host, skin, edition, value, conve
     </div> : <p>Equipe uma arma no inventário para atacar.</p>)}
     {weapons.map(w => {
       const n = value(attribute(edition, w));
-      const attack = attackPool(edition, w, n, value(consumeCurse ? "Ocultismo" : w.skill), convert ? n - 1 : 0);
+      const attack = attackPool(edition, w, n, value(consumeCurse ? "Ocultismo" : w.skill), 0);
       return <article key={w.name}>
         <span className="oc-print" style={{ backgroundImage: `url("/images/ordem/icons/armament/${w.icon}.svg")` }} />
         <div className="oc-name"><b>{w.name}</b><small>{w.detail}</small></div>
@@ -64,13 +64,13 @@ export function OrdemCombat({ actions, onRoll, host, skin, edition, value, conve
       </article>;
     })}
     {active && weapons.includes(active) && host && createPortal(<div {...skin}>
-      <AttackModal onRoll={onRoll} consumeCurse={consumeCurse} weapon={active} edition={edition} value={value} convert={convert}
+      <AttackModal onRoll={onRoll} consumeCurse={consumeCurse} weapon={active} edition={edition} value={value}
         rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />
     </div>, host)}
   </section>;
 }
 
-function AttackModal({ onRoll, weapon, edition, value, convert, rounds, change, close, consumeCurse }: Sample & {
+function AttackModal({ onRoll, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
   weapon: Weapon;
   rounds?: number;
   change: (count: number) => void;
@@ -80,7 +80,7 @@ function AttackModal({ onRoll, weapon, edition, value, convert, rounds, change, 
   const attr = attribute(edition, weapon);
   const n = value(attr);
   const [defense, setDefense] = useState(beta ? "7" : "15");
-  const [trade, setTrade] = useState(convert ? Math.max(0, n - 1) : 0);
+  const [trade, setTrade] = useState(0);
   const [rolls, setRolls] = useState<number[]>([]);
   const [wounds, setWounds] = useState<number[] | null>(null);
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
@@ -127,11 +127,7 @@ function AttackModal({ onRoll, weapon, edition, value, convert, rounds, change, 
           value={defense} onChange={e => setDefense(e.target.value)} />}</label>
     </div>
     {!valid && <small role="alert">Use um valor inteiro de 1 a 999.</small>}
-    {edition === "legado" && n > 1 && !result && <label className="or-convert">Conversão
-      <select value={trade} onChange={e => setTrade(Number(e.target.value))}>
-        {Array.from({ length: n }, (_, i) => <option value={i} key={i}>{i ? `${i}d20 por +${3*i}` : "Manter dados"}</option>)}
-      </select>
-    </label>}
+    {edition === "legado" && n > 1 && !result && <DiceTrade count={n} trade={trade} change={setTrade} />}
     <div data-impact={impact} data-critical={result?.critical}>
       <RollStage key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
         faces={impact && !beta ? harm.faces : dice.faces} rolls={beta ? rolls : wounds ?? rolls}

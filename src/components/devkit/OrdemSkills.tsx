@@ -98,18 +98,17 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
   const style = symbol ? { "--ritual": `url("${symbol}")` } as CSSProperties : {};
   const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
-  const [converted, setConverted] = useState(false);
   return <>
     <section className="ol-sheet os-panel" aria-label={part === "skills" ? "Perícias" : part === "attributes" ? "Atributos" : "Atributos e perícias"}
       data-layout={compact ? "linha" : "ritual"} style={style}>
-      <SkillIndex {...options} showEmblem={!symbol} base={base} {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
+      <SkillIndex {...options} showEmblem={!symbol} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    {!part && <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} convert={converted} />}
+    {!part && <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
   </>;
 }
 
-function SkillIndex({ showEmblem, edition, value, base, convert, setConvert, update, compact, toggle, host, skin,
+function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
@@ -117,8 +116,6 @@ function SkillIndex({ showEmblem, edition, value, base, convert, setConvert, upd
   edition: Edition;
   base: (key: string) => number;
   value: (key: string) => number;
-  convert: boolean;
-  setConvert: (next: boolean) => void;
   update: (key: string, n: number) => void;
 }) {
   const stress = useStress();
@@ -174,7 +171,10 @@ function SkillIndex({ showEmblem, edition, value, base, convert, setConvert, upd
         {attrs.map(a => <button type="button" key={a.key}
           style={compact ? undefined : { left: vertices[a.key][0] / 2.4 + "%", top: vertices[a.key][1] / 2.4 + "%" }} aria-pressed={selected === a}
           aria-label={a.label + " " + (beta ? "d" : "") + value(a.key)}
-          onClick={() => setFilter(selected === a ? "" : a.key)}>
+          onClick={() => {
+            if (selected === a && !readOnly) setTarget({ attr: a.key });
+            else setFilter(selected === a ? "" : a.key);
+          }}>
           <b>{beta && "d"}{value(a.key)}</b><span>{beta ? a.label : a.short}</span>
         </button>)}
       </div>
@@ -188,7 +188,7 @@ function SkillIndex({ showEmblem, edition, value, base, convert, setConvert, upd
           {name}<span>{beta ? "d" : "+"}{value(name)}</span><Dices size={17} aria-hidden />
         </button>)}
       </div>}
-      {!selected && <p>Toque no atributo para filtrar</p>}
+      {!selected && <p>Toque para filtrar{!readOnly && " · Toque de novo para rolar"}</p>}
     </div>}
     {part !== "attributes" && <div className="os-list">
       <header><strong>Perícias</strong>
@@ -209,12 +209,10 @@ function SkillIndex({ showEmblem, edition, value, base, convert, setConvert, upd
           onClick={() => setRecentOnly(!recentOnly)}>Recentes</button>}
         {!!filters && <button type="button" onClick={clearFilters}>Limpar filtros ({filters})</button>}
       </div>}
-      {legacy && <label className="os-convert"><input type="checkbox" checked={convert}
-        onChange={e => setConvert(e.target.checked)} />Trocar cada d20 extra por +3</label>}
       <ul className={part ? "chronicle-scroll os-index" : undefined}>
         {visible.map(({ name, attr }) => {
           const short = attrs.find(a => a.key === attr)?.short;
-          const formula = pool(edition, value(attr), value(name), convert ? value(attr) - 1 : 0).formula;
+          const formula = pool(edition, value(attr), value(name)).formula;
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;
@@ -258,7 +256,7 @@ function SkillIndex({ showEmblem, edition, value, base, convert, setConvert, upd
     {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
         <OrdemRollModal onRoll={onRoll} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}
-          skills={list} attrs={attrs} value={value} convert={convert} close={() => { setTarget(null); clearQuickRoll?.(); }} />
+          skills={list} attrs={attrs} value={value} close={() => { setTarget(null); clearQuickRoll?.(); }} />
       </div>, host)}
   </div>;
 }

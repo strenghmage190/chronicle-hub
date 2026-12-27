@@ -391,7 +391,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
             <OrdemCombat {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
-              openInventory={() => navigate("inventory")} useSceneWeapon={false} convert={false} value={value}
+              openInventory={() => navigate("inventory")} useSceneWeapon={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
                 <div ref={setCombatBar} />
