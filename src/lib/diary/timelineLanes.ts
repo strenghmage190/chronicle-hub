@@ -1,7 +1,7 @@
 import { packTimelineTracks, type HorizontalTimelineInput } from "./worldCalendar";
 
-export type LaneMode = "all" | "npc" | "faction";
-type LinkSource = { linkedNpcIds?: string[]; linkedFactionIds?: string[] };
+export type LaneMode = "all" | "chapter" | "npc" | "faction";
+type LinkSource = { chapter?: string; linkedNpcIds?: string[]; linkedFactionIds?: string[] };
 type Node = HorizontalTimelineInput &
   ({ kind: "event"; event: LinkSource } | { kind: "session"; session: LinkSource });
 type Person = { id: string; name: string };
@@ -28,7 +28,14 @@ export function timelineLanes<T extends Node>(
       ]),
     ].filter((key) => names.has(key));
     links.set(item.id, keys);
-    const lanes = mode === "all" ? ["all"] : keys.filter((key) => key.startsWith(mode + ":"));
+    const chapter = source.chapter || item.era || "Sem capítulo";
+    names.set("chapter:" + chapter, chapter);
+    const lanes =
+      mode === "chapter"
+        ? ["chapter:" + chapter]
+        : mode === "all"
+          ? ["all"]
+          : keys.filter((key) => key.startsWith(mode + ":"));
     for (const id of lanes.length ? lanes : ["other"]) {
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id)!.push(item);

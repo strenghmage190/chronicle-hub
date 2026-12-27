@@ -31,3 +31,10 @@ it("liga vizinhos cronológicos uma vez e respeita a opção desligada", () => {
   expect(layout.packed[0].item.id).toBe("1");
   expect(timelineLanes(items, "all", 5, npcs, [], false).paths).toHaveLength(0);
 });
+
+it("agrupa por capítulo com a era como alternativa para marcos antigos", () => {
+  const modern = { ...entry("1", 1, []), event: { chapter: "Ruptura" } };
+  const legacy = { ...entry("2", 2, []), era: "Prólogo" };
+  const result = timelineLanes([modern, legacy], "chapter", 3, [], [], false);
+  expect(result.labels.map((g) => g.label)).toEqual(["Prólogo", "Ruptura"]);
+});

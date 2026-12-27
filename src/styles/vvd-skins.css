@@ -1630,6 +1630,81 @@
 }
 
 /* Cronologia · régua e marcos sobre a mesa da campanha */
+[data-system="vampiro"] .vvd-timeline-grid { --chrono-light: 24% 28%; }
+[data-system="vampiro-v20"] .vvd-timeline-grid { --chrono-light: 50% 0%; }
+[data-system="etmos"] .vvd-timeline-grid { --chrono-light: 15% 85%; }
+[data-system="beyonders"] .vvd-timeline-grid { --chrono-light: 70% 18%; }
+[data-system="assimilacao"] .vvd-timeline-grid { --chrono-light: 45% 80%; }
+[data-system="ordem"] .vvd-timeline-grid { --chrono-light: 20% 50%; }
+
+.story-fields, .chrono-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr));
+  gap: .75rem;
+  font-size: .8rem;
+}
+.story-fields label, .story-context, .story-record, .chrono-weather {
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: .8rem;
+  color: var(--text-secondary);
+}
+.story-fields :is(input,select), .story-record select { width: 100%; min-width: 0; min-height: 44px; }
+.story-record summary, .story-context button {
+  padding-block: .75rem;
+  cursor: pointer;
+  color: var(--text-primary);
+  text-align: left;
+}
+.story-record { border-block: 1px solid var(--vvd-border-subtle); }
+.story-record > * + * { margin-bottom: .5rem; }
+.chrono-range, .chrono-weather div, .chrono-weather span {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: .8rem;
+}
+.chrono-range { justify-content: center; }
+.chrono-range button, .chrono-weather button, .chrono-overview button {
+  padding: .55rem;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--vvd-border);
+  border-radius: var(--vvd-radius-sm);
+  background: var(--vvd-elevated);
+  color: var(--text-primary);
+}
+.chrono-overview button {
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+  text-align: left;
+  min-height: 7rem;
+  overflow-wrap: anywhere;
+}
+.chrono-overview span { color: var(--text-secondary); }
+.chrono-weather { padding-bottom: .75rem; border-bottom: 1px solid var(--vvd-border); }
+.chrono-weather strong { margin-right: auto; color: var(--text-primary); }
+:is(.chrono-overview,.chrono-weather,.chrono-range) button:is(:hover,[aria-pressed="true"]) {
+  background: var(--vvd-accent-soft);
+  border-color: var(--vvd-accent);
+}
+.chrono-thumb { width: 1.65rem; height: 1.65rem; object-fit: cover; flex: none; border-radius: var(--vvd-radius-sm); }
+.chrono-mini { position: relative; height: 44px; background: var(--vvd-surface); }
+.chrono-mini div, .chrono-mini span, .chrono-mini i, .chrono-mini input { position: absolute; }
+.chrono-mini div { inset-block: 16px; }
+.chrono-mini i { height: 100%; width: 2px; background: var(--text-secondary); }
+.chrono-mini span { inset-block: 8px; border: 1px solid var(--vvd-accent); border-radius: var(--vvd-radius-sm); background: var(--vvd-accent-soft); }
+.chrono-mini input { inset: 0; width: 100%; height: 100%; cursor: ew-resize; opacity: 0; }
+.chrono-mini:focus-within { outline: 2px solid var(--vvd-accent); outline-offset: -2px; }
+@media (min-width: 1024px) {
+  .chrono-calendar { grid-template-columns: minmax(0,1fr) var(--panel-size,320px); }
+  .rpg-modal-frame.chrono-drawer { resize: horizontal; min-width: 22rem; max-width: 70vw; }
+}
+
 .chrono-toolbar {
   padding: .65rem .85rem;
   background: var(--vvd-surface);
@@ -1770,6 +1845,8 @@
   letter-spacing: .16em;
 }
 .chrono-show footer { justify-content: center; }
+.chrono-show header { gap: .35rem; }
+.chrono-show header span { margin-right: auto; font-size: .72rem; letter-spacing: .08em; }
 .chrono-show button { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--vvd-border); border-radius: var(--vvd-radius); }
 .chrono-show button:disabled { opacity: .35; }
 .chrono-show button:enabled:hover { background: var(--vvd-accent-soft); }
@@ -1797,14 +1874,15 @@
   background-color: var(--vvd-bg);
   background-image:
     var(--chrono-texture),
-    radial-gradient(ellipse at 38% 52%, var(--vvd-accent-soft), transparent 75%);
-  background-size: 22px 22px, 100% 100%;
+    radial-gradient(ellipse at var(--chrono-light,38% 52%), var(--vvd-accent-soft), transparent 75%),
+    radial-gradient(ellipse at 82% 90%, color-mix(in srgb,var(--vvd-era-4) 12%, transparent),transparent 60%);
+  background-size: 22px 22px, 100% 100%, 100% 100%;
   box-shadow: inset 0 0 6rem color-mix(in srgb,var(--vvd-bg) 50%,transparent);
 }
 
 .vvd-timeline-grid[data-texture="grid"] {
   --chrono-texture: linear-gradient(var(--chrono-ink) 1px, transparent 1px), linear-gradient(90deg, var(--chrono-ink) 1px, transparent 1px);
-  background-size: 22px 22px, 22px 22px, 100% 100%;
+  background-size: 22px 22px, 22px 22px, 100% 100%, 100% 100%;
 }
 
 .vvd-timeline-grid[data-texture="none"] { --chrono-texture: none; }
@@ -2047,7 +2125,8 @@
   bottom: 0.75rem;
   z-index: 4;
   margin: 0.75rem auto;
-  padding: 0.35rem 0.6rem;
+  padding: .25rem .4rem;
+  gap: .2rem;
   border-radius: var(--vvd-radius);
   width: fit-content;
   max-width: calc(100% - 1.5rem);
@@ -2067,7 +2146,7 @@
 }
 
 @keyframes chrono-open {
-  from { opacity: 0.65; }
+  from { opacity: 0.65; transform: translateY(4px); }
   to { opacity: 1; }
 }
 

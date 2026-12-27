@@ -31,3 +31,11 @@ it("repete feriados e mantém clima determinístico inclusive em anos negativos"
   expect(forecast(cal, -100)).toEqual(forecast(cal, -100));
   expect(timeWindow(cal, 19, "day").span).toBe(1);
 });
+
+it("respeita a duração do mês, intervalo de horas e as estações da mesa", () => {
+  const month = timeWindow(cal, 19, "month");
+  expect([month.minIndex, month.maxIndex]).toEqual([12, 20]);
+  const hours = timeWindow(cal, 19, "day");
+  expect(hours.label(19.8)).toBe("8h");
+  expect(forecast({ ...cal, firstSeason: "spring", seasonNames: ["Bruma"] }, 0).season).toBe("Bruma");
+});

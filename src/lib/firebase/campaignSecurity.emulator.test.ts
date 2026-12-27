@@ -229,4 +229,18 @@ it.skipIf(!host)("isola destinatários, movimenta lotes e dispara a Wiki só na 
   await executeEffect(id,second);
   expect((await getDocFromServer(target)).get("visibilityState")).toBe("revealed");
   expect((await getDocFromServer(doc(db,"campaigns",id,"timelineEffects",second))).exists()).toBe(false);
+  const faction=await createFaction(id,{name:"Ordem",crestUrl:null,philosophy:"",leaderName:"",territories:"",isVisible:true});
+  const pin=doc(db,"campaigns",id,"mapPins","porto");
+  const zone=doc(db,"campaigns",id,"mapTerritories","sul");
+  const base={campaignId:id,color:"#aabbee",lat:0,lng:0,mapId:"main",createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+  await setDoc(pin,{...base,label:"Porto",subtitle:"",description:"",category:"location",isVisible:false,isSecret:true});
+  await setDoc(zone,{...base,name:"Sul",radius:10,notes:"",isVisible:true});
+  await setEffect(id,second,{kind:"mapPins",target:pin.id,faction:""});
+  await executeEffect(id,second);
+  expect((await getDocFromServer(doc(player.connection,pin.path))).get("isSecret")).toBe(false);
+  await setEffect(id,second,{kind:"mapTerritories",target:zone.id,faction});
+  await executeEffect(id,second);
+  expect((await getDocFromServer(zone)).get("factionId")).toBe(faction);
+  await removeCampaignMember(id,player.user.uid);
+  await expect(getDocFromServer(ref(player))).rejects.toMatchObject({code:"permission-denied"});
 },30000);

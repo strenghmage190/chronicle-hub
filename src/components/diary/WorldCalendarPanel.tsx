@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarClock, CalendarOverview } from "./CalendarExtras";
 import { markerProps, markerIcons } from "./MarkerStyle";
 import { Eclipse, Calendar, ChevronLeft, ChevronRight, Moon, Plus, Trash2 } from "lucide-react";
 import { useRulerEdits } from "./useRulerEdits";
@@ -8,6 +9,7 @@ import { CalendarOptions, Banner } from "./CalendarOptions";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
+  dateFromDay,
   skyForDate,
   calendarMoons,
   monthLength,
@@ -25,6 +27,7 @@ import type { CampaignSystem } from "@/lib/systems/types";
 import type { SessionEntry, TimelineEvent, WorldCalendarConfig } from "@/lib/v5/types";
 
 interface WorldCalendarPanelProps {
+  visible?: boolean;
   campaignId: string;
   system?: CampaignSystem;
   calendar: WorldCalendarConfig;
@@ -39,6 +42,7 @@ interface WorldCalendarPanelProps {
 
 export function WorldCalendarPanel({
   campaignId,
+  visible = true,
   calendar,
   events,
   sessions = [],
@@ -48,6 +52,8 @@ export function WorldCalendarPanel({
   onCreateEventForDate,
   onSelectEvent,
 }: WorldCalendarPanelProps) {
+  const [mode, setMode] = useState("month");
+  const [width, setWidth] = useState(320);
   const [viewYear, setViewYear] = useState(initialDate?.year ?? calendar.currentYear);
   const [viewMonth, setViewMonth] = useState(
     Math.max(0, Math.min(calendar.months.length - 1, initialDate?.monthIndex ?? calendar.currentMonth)),
@@ -96,6 +102,21 @@ export function WorldCalendarPanel({
 
   const selectedEvents = eventsByDay.get(Math.min(selectedDay, monthDays)) ?? [];
 
+  function choose(date: ReturnType<typeof dateFromDay>) {
+    setViewYear(date.year);
+    setViewMonth(date.monthIndex);
+    setSelectedDay(date.day);
+  }
+  function navigate(direction: number) {
+    if (mode === "year") setViewYear((y) => Math.max(-100000, Math.min(100000, y + direction)));
+    else if (mode === "week") {
+      const date = dateFromDay(calendar, selectedAbsDay + direction * columns);
+      if (calendar.resetWeek && (date.monthIndex !== viewMonth || date.year !== viewYear)) {
+        choose(dateFromDay(calendar, direction === 1 ? firstDay + monthDays : firstDay - 1));
+      } else choose(date);
+    } else if (direction === 1) goNextMonth();
+    else goPrevMonth();
+  }
   const goPrevMonth = () => {
     if (viewMonth > 0) {
       setViewMonth(viewMonth - 1);
@@ -115,7 +136,10 @@ export function WorldCalendarPanel({
   };
 
   return (
-    <div className="chrono-calendar grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div
+      style={{ "--panel-size": width + "px" } as React.CSSProperties}
+      className="chrono-calendar grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
+    >
       <section className="vvd-surface min-w-0 p-2 sm:p-5">
         {target && (
           <div className="chrono-move" role="status">
@@ -148,16 +172,32 @@ export function WorldCalendarPanel({
               {calendar.name}
             </p>
             <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
-              {activeMonth?.name} · {yearLabel(calendar, viewYear)}
+              {mode !== "year" && activeMonth?.name + " · "}
+              {yearLabel(calendar, viewYear)}
             </h3>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <select
+              aria-label="Vista do calendário"
+              className="input-dark min-h-11 text-xs"
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+            >
+              <option value="week">Semana</option>
+              <option value="month">Mês</option>
+              <option value="year">Ano</option>
+            </select>
             <button
               type="button"
-              onClick={goPrevMonth}
-              disabled={viewYear <= -100000 && viewMonth === 0}
-              aria-label="Mês anterior"
+              onClick={() => navigate(-1)}
+              disabled={
+                viewYear <= -100000 &&
+                (mode === "year" || (viewMonth === 0 && (mode !== "week" || selectedDay <= columns)))
+              }
+              aria-label={
+                mode === "year" ? "Ano anterior" : mode === "week" ? "Semana anterior" : "Mês anterior"
+              }
               className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -175,9 +215,16 @@ export function WorldCalendarPanel({
             </button>
             <button
               type="button"
-              onClick={goNextMonth}
-              disabled={viewYear >= 100000 && viewMonth === calendar.months.length - 1}
-              aria-label="Próximo mês"
+              onClick={() => navigate(1)}
+              disabled={
+                viewYear >= 100000 &&
+                (mode === "year" ||
+                  (viewMonth === calendar.months.length - 1 &&
+                    (mode !== "week" || selectedDay + columns > monthDays)))
+              }
+              aria-label={
+                mode === "year" ? "Próximo ano" : mode === "week" ? "Próxima semana" : "Próximo mês"
+              }
               className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--vvd-radius-sm)] border border-[var(--vvd-border-subtle)] bg-[var(--vvd-elevated)] text-[var(--text-primary)] hover:border-[var(--vvd-accent)]"
             >
               <ChevronRight className="h-4 w-4" />
@@ -185,7 +232,20 @@ export function WorldCalendarPanel({
           </div>
         </header>
 
-        <div className="chronicle-scroll overflow-x-auto p-1">
+        {mode !== "month" && (
+          <CalendarOverview
+            calendar={calendar}
+            events={events}
+            day={selectedAbsDay}
+            sessions={sessions}
+            yearly={mode === "year"}
+            choose={(date) => {
+              choose(date);
+              setMode("month");
+            }}
+          />
+        )}
+        <div hidden={mode !== "month"} className="chronicle-scroll overflow-x-auto p-1">
           {/* Weekdays Header */}
           <div
             style={gridStyle}
@@ -280,6 +340,25 @@ export function WorldCalendarPanel({
       {/* Selected Day Sidebar */}
       <aside className="vvd-surface flex min-w-0 flex-col justify-between gap-4 p-4 sm:p-5">
         <div className="space-y-3">
+          <input
+            type="range"
+            className="hidden lg:block w-full accent-[var(--vvd-accent)]"
+            aria-label="Largura do painel do dia"
+            value={width}
+            min={270}
+            max={470}
+            onChange={(e) => setWidth(Number(e.target.value))}
+          />
+          {visible && (
+            <CalendarClock
+              campaignId={campaignId}
+              calendar={calendar}
+              events={events}
+              day={selectedAbsDay}
+              gm={isStoryteller}
+              select={onSelectEvent}
+            />
+          )}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -366,6 +445,10 @@ export function WorldCalendarPanel({
                           {ev.title}
                         </p>
                         <p className="truncate text-[11px] text-[var(--text-muted)]">
+                          {ev.recipientUid ? "Individual · " : !ev.isVisible ? "Só Mestre · " : ""}
+                          {ev.branch && ev.branch + " · "}
+                          {ev.significance === "holiday" ? "Feriado · " : ""}
+                          {ev.hour != null && ev.hour + "h · "}
                           {ev.era}
                           {ev.repeat === "yearly" ? " · Anual" : ev.repeat === "monthly" ? " · Mensal" : ""}
                         </p>

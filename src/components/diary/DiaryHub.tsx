@@ -30,6 +30,7 @@ import { ChronicleCrestSvg } from "@/components/rpg";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import { StoryFieldsEditor, type StoryFields } from "./NarrativeControls";
 import { MarkerStyle, type Appearance } from "./MarkerStyle";
 import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
@@ -231,6 +232,7 @@ function DiaryWorkspace({
   const [eventOrderIndex, setEventOrderIndex] = useState(10);
   const [eventInGameDate, setEventInGameDate] = useState("");
   const [eventTags, setEventTags] = useState("");
+  const [fields,setFields]=useState<StoryFields>({});
   const [appearance, setAppearance] = useState<Appearance>({});
   const [bannerId, setBannerId] = useState("");
   const [repeat,setRepeat] = useState<NonNullable<TimelineEvent["repeat"]>>("none");
@@ -294,8 +296,8 @@ function DiaryWorkspace({
     setEvents(list);
     setEventsReady(true);
   },
-    err => pushToast({title:"Erro ao carregar eventos", description:formatFirebaseError(err), variant:"error"}), eventLimit),
-    [campaign.id, isStoryteller, pushToast, eventLimit]);
+    err => pushToast({title:"Erro ao carregar eventos", description:formatFirebaseError(err), variant:"error"}), eventLimit, member.uid),
+    [campaign.id, isStoryteller, pushToast, eventLimit, member.uid]);
 
   const mentionTargets = useMemo(
     () => buildCampaignMentionTargets(campaign.id, npcs, factions, locations),
@@ -318,6 +320,7 @@ function DiaryWorkspace({
   }, [sessions, events]);
 
   const focusedSession = sessions.find(entry => entry.id === selected);
+  const focusedSessionId=focusedSession?.id;
   useEffect(() => {
     if(!selected || standaloneView) return;
     setSearch("");
@@ -326,10 +329,10 @@ function DiaryWorkspace({
     setKindFilter("all");
   }, [selected,standaloneView]);
   useEffect(()=>{
-    if(!loading && focusedSession && view==="timeline" && !standaloneView){
-      document.getElementById("session-"+focusedSession.id)?.focus();
+    if(!loading && focusedSessionId && view==="timeline" && !standaloneView){
+      document.getElementById("session-"+focusedSessionId)?.focus();
     }
-  },[loading,focusedSession?.id,view,standaloneView]);
+  },[loading,focusedSessionId,view,standaloneView]);
 
   const combinedTimeline = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -486,7 +489,7 @@ function DiaryWorkspace({
 
   const openCreateEvent = useCallback((
     prefillDate?: { year: number; monthIndex: number; day: number; label: string },
-    placement?: { start?: number; end?: number; era?: string; durationDays?: number; comment?: boolean },
+    placement?: { start?: number; end?: number; era?: string; durationDays?: number; comment?: boolean; hour?:number; branch?:string },
   ) => {
     const nextOrder =
       events.length > 0 ? Math.max(...events.map((ev) => ev.orderIndex)) + 10 : 10;
@@ -494,6 +497,7 @@ function DiaryWorkspace({
     setEventEra(placement?.era ?? allEras[0] ?? "Era Atual");
     setEventOrderIndex(placement?.start ?? Math.min(100000, nextOrder));
     setEventTags("");
+    setFields({hour:placement?.hour??0,branch:placement?.branch??""});
     setAppearance({});
     setBannerId("");
     setRepeat("none");
@@ -552,6 +556,7 @@ function DiaryWorkspace({
     setEventInGameDate(ev.inGameDate);
     setEventTitle(ev.title);
     setEventTags(ev.tags ?? "");
+    setFields({hour:ev.hour,chapter:ev.chapter,branch:ev.branch,causeId:ev.causeId,recipientUid:ev.recipientUid,significance:ev.significance});
     setAppearance({markerIcon:ev.markerIcon, markerColor:ev.markerColor, markerBackground:ev.markerBackground});
     setBannerId(ev.bannerId ?? "");
     setRepeat(ev.repeat ?? "none");
@@ -580,8 +585,12 @@ function DiaryWorkspace({
       const parsedYear = eventCalYear.trim() ? Number(eventCalYear) : null;
       const parsedMonth = eventCalMonth.trim() ? Number(eventCalMonth) : null;
       const parsedDay = eventCalDay.trim() ? Number(eventCalDay) : null;
-      if (repeat !== "none" && (parsedYear == null || parsedMonth == null || parsedDay == null)) {
-        pushToast({title:"Informe a data inicial para repetir o evento.",variant:"error"});
+      if(fields.significance==="birth" && !eventNpcIds.length){
+        pushToast({title:"Vincule um personagem ao nascimento.",variant:"error"});
+        return;
+      }
+      if ((repeat !== "none" || fields.significance==="holiday" || fields.significance==="birth") && (parsedYear == null || parsedMonth == null || parsedDay == null)) {
+        pushToast({title:"Informe a data inicial do evento.",variant:"error"});
         return;
       }
       if (parsedYear != null && parsedMonth != null && parsedDay != null &&
@@ -590,8 +599,8 @@ function DiaryWorkspace({
         return;
       }
       const payload = {
-        ...appearance,
-        tags: eventTags, bannerId, durationDays, repeat,
+        ...appearance, ...fields,
+        tags: eventTags, bannerId, durationDays, repeat:fields.significance==="holiday"?"yearly" as const:repeat,
         era: eventEra,
         orderIndex: eventOrderIndex,
         endOrderIndex: parsedEnd !== null && Number.isFinite(parsedEnd) ? Math.max(eventOrderIndex, parsedEnd) : null,
@@ -718,7 +727,7 @@ function DiaryWorkspace({
       {activeView === "moments" && (
         <DiaryMoments campaignId={campaign.id} member={member} archived={campaign.archived} sessions={sessions} loading={loading} />
       )}
-      {activeView !== "quill" && activeView !== "moments" && events.length === eventLimit && (
+      {activeView !== "quill" && activeView !== "moments" && (events.length >= eventLimit && (isStoryteller || events.filter(e=>e.isVisible).length >= eventLimit || events.filter(e=>e.recipientUid).length >= eventLimit)) && (
         <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>
       )}
       {activeView === "timeline" ? (
@@ -836,7 +845,8 @@ function DiaryWorkspace({
           </div>
           <div className="chrono-view" hidden={chronologyView !== "calendar"}>
             <WorldCalendarPanel
-              key={JSON.stringify([calendarFocus?.revision, worldCalendar])}
+              key={JSON.stringify([calendarFocus?.revision, worldCalendar.months,worldCalendar.weekDays])}
+              visible={chronologyView==="calendar" && !calendarSettings}
               campaignId={campaign.id}
               system={campaign.system}
               calendar={worldCalendar}
@@ -1251,7 +1261,7 @@ function DiaryWorkspace({
                         ) : null}
                         {!ev.isVisible ? (
                           <span className="rounded-full bg-amber-950/80 px-2 py-0.5 text-[10px] text-amber-200">
-                            Oculto
+                            {ev.recipientUid?"Individual":"Oculto"}
                           </span>
                         ) : null}
                       </div>
@@ -1269,6 +1279,7 @@ function DiaryWorkspace({
                               isVisible: !ev.isVisible,
                             })
                           }
+                          hidden={!!ev.recipientUid}
                           aria-label={ev.isVisible ? "Ocultar evento" : "Mostrar evento"}
                           className="btn-ghost-glass rounded-[var(--radius-control)] p-1.5"
                         >
@@ -1700,15 +1711,7 @@ function DiaryWorkspace({
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-            <input
-              type="checkbox"
-              checked={eventVisible}
-              onChange={(e) => setEventVisible(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
-            />
-            Visível aos jogadores
-          </label>
+          <StoryFieldsEditor campaignId={campaign.id} events={events} editing={editingEvent} calendar={worldCalendar} fields={fields} change={setFields} visible={eventVisible} setVisible={setEventVisible}/>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs">Etiquetas
@@ -1734,7 +1737,7 @@ function DiaryWorkspace({
                   value={durationDays} onChange={e => setDurationDays(Number(e.target.value))} />
               </label>
               <label className="block text-xs">Repetir no calendário
-                <select className="input-dark mt-1 min-h-11 w-full" value={repeat} onChange={e=>setRepeat(e.target.value as typeof repeat)}>
+                <select className="input-dark mt-1 min-h-11 w-full" disabled={fields.significance==="holiday"} value={fields.significance==="holiday"?"yearly":repeat} onChange={e=>setRepeat(e.target.value as typeof repeat)}>
                   <option value="none">Não repetir</option>
                   <option value="monthly">Todo mês</option>
                   <option value="yearly">Todo ano · festividade</option>

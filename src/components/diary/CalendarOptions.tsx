@@ -37,6 +37,51 @@ export function CalendarOptions({
   return (
     <div className="chrono-options">
       <details name="chrono-options">
+        <summary>Clima, hora e estações</summary>
+        <label>
+          Hora atual
+          <input
+            type="number"
+            className="input-dark"
+            min={0}
+            max={(draft.hoursPerDay ?? 24) - 1}
+            value={draft.currentHour ?? 0}
+            onChange={(e) => change({ currentHour: Number(e.target.value) })}
+          />
+        </label>
+        <label>
+          Clima
+          <select
+            className="input-dark"
+            value={draft.climate ?? "temperate"}
+            onChange={(e) => change({ climate: e.target.value as WorldCalendarConfig["climate"] })}
+          >
+            <option value="temperate">Temperado</option>
+            <option value="polar">Polar</option>
+            <option value="tropical">Tropical</option>
+            <option value="desert">Desértico</option>
+          </select>
+        </label>
+        {["Primavera", "Verão", "Outono", "Inverno"].map((name, i) => (
+          <label key={name}>
+            {name}
+            <input
+              className="input-dark"
+              placeholder={name}
+              maxLength={30}
+              value={draft.seasonNames?.[i] ?? ""}
+              onChange={(e) =>
+                change({
+                  seasonNames: Array.from({ length: 4 }, (_, j) =>
+                    i === j ? e.target.value : (draft.seasonNames?.[j] ?? ""),
+                  ),
+                })
+              }
+            />
+          </label>
+        ))}
+      </details>
+      <details name="chrono-options">
         <summary>Régua e numeração dos anos</summary>
         <label>
           Precisão

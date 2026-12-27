@@ -31,6 +31,9 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { MiniMap, RulerNavigator } from "./RulerNavigator";
+import { EffectControl, SessionRecord, useEffects } from "./NarrativeControls";
+import { ageAt, timeWindow, todayOf, type TimeScale } from "@/lib/diary/narrative";
 import Link from "next/link";
 import { useRulerEdits } from "./useRulerEdits";
 import { useLayoutEffect, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -81,6 +84,8 @@ interface HorizontalTimelineCanvasProps {
     date?: WorldDateInput;
     durationDays?: number;
     comment?: boolean;
+    hour?: number;
+    branch?: string;
   }) => void;
   onEditEvent: (event: TimelineEvent) => void;
   onDeleteEvent: (event: TimelineEvent) => void;
@@ -132,6 +137,12 @@ export function HorizontalTimelineCanvas({
   onViewDate,
 }: HorizontalTimelineCanvasProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const { plans, error: effectError } = useEffects(campaignId, isStoryteller, events, worldCalendar);
+  const [branch, setBranch] = useState<string | null>(null);
+  const [scale, setScale] = useState<"auto" | TimeScale>("auto");
+  const [center, setCenter] = useState<number | null>(null);
+  const todayIndex = getAbsoluteDay(worldCalendar, todayOf(worldCalendar));
+  const [hour, setHour] = useState(0);
   const [dated, setDated] = useState(() => worldCalendar.startYear != null || worldCalendar.endYear != null);
   const [anchor, setAnchor] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -246,11 +257,20 @@ export function HorizontalTimelineCanvas({
 
   const eraSpans = useMemo(() => computeEraSpans(events), [events]);
 
+  const hourly = dated && scale === "day";
+  const hours = worldCalendar.hoursPerDay ?? 24;
   const ordered = useMemo<TimelineNodeItem[]>(() => {
     const out: TimelineNodeItem[] = [];
     const query = search.trim().replace(/^#/, "").toLocaleLowerCase("pt-BR");
     for (const ev of events) {
-      if (query && ![ev.title, ev.summary, ev.tags].join(" ").toLocaleLowerCase("pt-BR").includes(query))
+      if (branch !== null && branch !== (ev.branch || "")) continue;
+      if (
+        query &&
+        ![ev.title, ev.summary, ev.tags, ev.chapter, ev.branch]
+          .join(" ")
+          .toLocaleLowerCase("pt-BR")
+          .includes(query)
+      )
         continue;
       if (
         link &&
@@ -277,7 +297,11 @@ export function HorizontalTimelineCanvas({
       });
     }
     for (const s of sessions) {
-      if (link || (query && ![s.title, s.summary].join(" ").toLocaleLowerCase("pt-BR").includes(query)))
+      if (
+        (branch !== null && branch !== "") ||
+        (link && !s.linkedNpcIds?.some((id) => "npc:" + id === link)) ||
+        (query && ![s.title, s.summary].join(" ").toLocaleLowerCase("pt-BR").includes(query))
+      )
         continue;
       const era = s.era?.trim() || "Sessões da Mesa";
       if (eraFilter !== "all" && era !== eraFilter) continue;
@@ -295,14 +319,16 @@ export function HorizontalTimelineCanvas({
       });
     }
     return out;
-  }, [events, sessions, eraFilter, typeFilter, search, link]);
+  }, [events, sessions, eraFilter, typeFilter, search, link, branch]);
 
   const datedItems = useMemo(
     () =>
       ordered.flatMap((item) => {
         const date = eventDate(worldCalendar, item.kind === "event" ? item.event : item.session);
         if (!date) return [];
-        const start = getAbsoluteDay(worldCalendar, date);
+        const start =
+          getAbsoluteDay(worldCalendar, date) +
+          (hourly && item.kind === "event" ? Math.min(hours - 1, item.event.hour ?? 0) / hours : 0);
         return [
           {
             ...item,
@@ -311,12 +337,22 @@ export function HorizontalTimelineCanvas({
           },
         ];
       }),
-    [ordered, worldCalendar],
+    [ordered, worldCalendar, hourly, hours],
   );
-  const ruler = useMemo(() => dateRuler(worldCalendar, datedItems), [worldCalendar, datedItems]);
+  const ruler = useMemo(
+    () =>
+      scale === "auto"
+        ? dateRuler(worldCalendar, datedItems)
+        : timeWindow(worldCalendar, center ?? todayIndex, scale),
+    [worldCalendar, datedItems, center, scale, todayIndex],
+  );
   const items = dated
     ? datedItems
-        .filter((item) => item.startIndex <= ruler.maxIndex && item.endIndex >= ruler.minIndex)
+        .filter(
+          (item) =>
+            (scale === "auto" ? item.startIndex <= ruler.maxIndex : item.startIndex < ruler.maxIndex) &&
+            item.endIndex >= ruler.minIndex,
+        )
         .map((item) => ({
           ...item,
           startIndex: Math.max(ruler.minIndex, item.startIndex),
@@ -357,7 +393,19 @@ export function HorizontalTimelineCanvas({
   packed.forEach(({ item }, index) => {
     if (!firstMarker.has(item.id)) firstMarker.set(item.id, index);
   });
-  const exporting = multiple ? items.filter((item) => checked.includes(item.id)) : items;
+  if (connections)
+    for (const [id, to] of firstMarker) {
+      const item = packed[to].item;
+      if (item.kind !== "event" || !item.event.causeId) continue;
+      const from = firstMarker.get("event:" + item.event.causeId);
+      if (from == null || id === packed[from].item.id) continue;
+      const existing = paths.find((p) => p.from === from && p.to === to);
+      if (existing) existing.label = "Causa → consequência";
+      else paths.push({ from, to, label: "Causa → consequência" });
+    }
+  const exporting = items.filter(
+    (item) => (!multiple || checked.includes(item.id)) && !(item.kind === "event" && item.event.recipientUid),
+  );
   function projectedRows() {
     return [...exporting]
       .sort((a, b) => a.startIndex - b.startIndex)
@@ -421,6 +469,8 @@ export function HorizontalTimelineCanvas({
     setSearch("");
     setLink("");
     setDated(false);
+    setBranch(null);
+    setScale("auto");
     setEraFilter("all");
     setTypeFilter("all");
     setPlacement(null);
@@ -462,7 +512,9 @@ export function HorizontalTimelineCanvas({
     const rect = e.currentTarget.getBoundingClientRect();
     const keyboard = e.detail === 0 && e.clientX === 0;
     const ratio = keyboard ? 0 : Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    const index = Math.round(minIndex + ratio * span);
+    const index =
+      dated && scale !== "auto" ? Math.floor(minIndex + ratio * span) : Math.round(minIndex + ratio * span);
+    setHour(hourly ? Math.min(hours - 1, Math.floor(ratio * hours)) : 0);
     setSelectedId(null);
     setAnchor(keyboard ? 160 : e.clientX - scrollerRef.current!.getBoundingClientRect().left);
     setPlacement(dated ? ruler.snap(index) : Math.max(0, Math.min(MAX_EVENT_ORDER, index)));
@@ -478,6 +530,8 @@ export function HorizontalTimelineCanvas({
     onCreateEvent({
       era: eraFilter === "all" ? age?.name : eraFilter,
       comment: kind === "comment",
+      hour,
+      branch: branch ?? undefined,
       ...(date
         ? { date, durationDays: period ? 1 : 0 }
         : {
@@ -496,6 +550,12 @@ export function HorizontalTimelineCanvas({
   };
 
   const npcMap = useMemo(() => new Map(npcs.map((n) => [n.id, n])), [npcs]);
+  const birth =
+    link.startsWith("npc:") &&
+    ordered.find((item) => item.kind === "event" && item.event.significance === "birth");
+  const birthday = birth && birth.kind === "event" && eventDate(worldCalendar, birth.event);
+  const age = birthday ? ageAt(birthday, todayOf(worldCalendar)) : null;
+  const branches = [...new Set(events.flatMap((e) => (e.branch ? [e.branch] : [])))];
   const factionMap = useMemo(() => new Map(factions.map((f) => [f.id, f])), [factions]);
   const locationMap = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
 
@@ -578,6 +638,40 @@ export function HorizontalTimelineCanvas({
             <option value="date">Datas do mundo</option>
             <option value="order">Ordem narrativa</option>
           </select>
+          {dated && (
+            <RulerNavigator
+              calendar={worldCalendar}
+              center={center ?? todayIndex}
+              scale={scale}
+              change={(s) => {
+                setScale(s);
+                filterEra(eraFilter);
+              }}
+              move={(day) => {
+                setCenter(day);
+                filterEra(eraFilter);
+              }}
+            />
+          )}
+          {branches.length > 0 && (
+            <select
+              aria-label="Realidade"
+              className="input-dark min-h-11 text-xs"
+              value={branch === null ? "all" : "branch:" + branch}
+              onChange={(e) => {
+                setBranch(e.target.value === "all" ? null : e.target.value.slice(7));
+                filterEra(eraFilter);
+              }}
+            >
+              <option value="all">Todas as realidades</option>
+              <option value="branch:">Principal</option>
+              {branches.map((b) => (
+                <option key={b} value={"branch:" + b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             aria-label="Faixas paralelas"
             className="input-dark min-h-11 text-xs"
@@ -588,6 +682,7 @@ export function HorizontalTimelineCanvas({
             }}
           >
             <option value="all">Faixa única</option>
+            <option value="chapter">Por capítulo</option>
             <option value="npc">Por personagem</option>
             <option value="faction">Por facção</option>
           </select>
@@ -642,6 +737,19 @@ export function HorizontalTimelineCanvas({
         </div>
       </div>
 
+      {effectError && <p role="alert">Confira os agendamentos. Uma ação não pôde ser sincronizada.</p>}
+      {link.startsWith("npc:") && (
+        <div className="chrono-range">
+          {npcMap.get(link.slice(4))?.name} · {ordered.length} registros{" "}
+          {age !== null && (age < 0 ? "· Ainda não nasceu" : "· " + age + " anos")}
+        </div>
+      )}
+      <MiniMap
+        scroller={scrollerRef}
+        width={axisWidth}
+        visible={visible}
+        positions={items.map((i) => position(i.startIndex))}
+      />
       <div
         className="vvd-timeline-grid"
         data-lanes={laneMode}
@@ -688,6 +796,11 @@ export function HorizontalTimelineCanvas({
                   preserveAspectRatio="none"
                 >
                   {paths.map(({ from, to, label }) => {
+                    const destination = packed[to].item;
+                    const color =
+                      destination.kind === "event"
+                        ? Object.keys(TYPE_LABELS).indexOf(destination.event.eventType) + 1
+                        : 1;
                     const a = point(from),
                       b = point(to);
                     const bend = Math.min(a.y, b.y) - Math.min(85, 36 + Math.abs(b.x - a.x) / 12);
@@ -695,6 +808,8 @@ export function HorizontalTimelineCanvas({
                     return (
                       <path
                         key={from + "-" + to}
+                        stroke={"var(--vvd-era-" + color + ")"}
+                        strokeDasharray={label.includes("→") ? "none" : undefined}
                         vectorEffect="non-scaling-stroke"
                         data-active={
                           packed[from].item.id === selectedId ||
@@ -725,7 +840,8 @@ export function HorizontalTimelineCanvas({
               {packed.map(({ item, lane, group }, index) => {
                 const count = clusters.get(item.id);
                 const draggable =
-                  !multiple &&
+                  (!multiple || checked.includes(item.id)) &&
+                  !hourly &&
                   !count &&
                   isStoryteller &&
                   item.kind === "event" &&
@@ -738,6 +854,9 @@ export function HorizontalTimelineCanvas({
                     : ((custom && custom !== "auto"
                         ? markerIcons[custom]
                         : TYPE_ICONS[item.event.eventType]) ?? Sparkles);
+                const thumb =
+                  item.kind === "event" &&
+                  (item.event.coverUrl || npcMap.get(item.event.linkedNpcIds?.[0] ?? "")?.avatarUrl);
                 const bottom = lane * laneHeight + 18;
                 const flag =
                   item.kind === "event" && worldCalendar.banners?.find((b) => b.id === item.event.bannerId);
@@ -747,6 +866,7 @@ export function HorizontalTimelineCanvas({
                   <div
                     key={group + ":" + item.id}
                     className="vvd-timeline-marker"
+                    data-event={item.kind === "event" ? item.event.id : undefined}
                     data-selected={selected || undefined}
                     style={{
                       left: position(item.startIndex),
@@ -759,12 +879,26 @@ export function HorizontalTimelineCanvas({
                       {...(item.kind === "event" && !count ? markerProps(item.event) : {})}
                       ref={selected && firstMarker.get(item.id) === index ? selectedMarkerRef : undefined}
                       type="button"
+                      data-event={item.kind === "event" ? item.event.id : undefined}
                       data-selected={selected || undefined}
                       data-draggable={draggable || undefined}
                       onPointerDown={(e) => {
                         edits.moved.current = false;
                         if (draggable && item.kind === "event")
-                          edits.start(e, item.event, false, span, dated ? ruler.snap : undefined);
+                          edits.start(
+                            e,
+                            item.event,
+                            false,
+                            span,
+                            dated ? ruler.snap : undefined,
+                            multiple
+                              ? items.flatMap((row) =>
+                                  row.id !== item.id && checked.includes(row.id) && row.kind === "event"
+                                    ? [row.event]
+                                    : [],
+                                )
+                              : [],
+                          );
                       }}
                       aria-pressed={selected}
                       onClick={(e) => {
@@ -774,6 +908,7 @@ export function HorizontalTimelineCanvas({
                           return;
                         }
                         if (multiple || e.shiftKey || e.metaKey || e.ctrlKey) {
+                          setInteractionMode("select");
                           setMultiple(true);
                           setSelectedId(null);
                           setPlacement(null);
@@ -804,13 +939,24 @@ export function HorizontalTimelineCanvas({
                       ) : (
                         <>
                           {flag && <Banner banner={flag} />}
-                          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          {thumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              className="chrono-thumb"
+                              src={thumb}
+                              loading="lazy"
+                              alt=""
+                              referrerPolicy="no-referrer"
+                            />
+                          ) : (
+                            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          )}
                           <span className="min-w-0 flex-1 truncate text-xs font-semibold">{item.title}</span>
                           {!item.isVisible ? <Lock className="h-3 w-3 shrink-0" aria-label="Oculto" /> : null}
                         </>
                       )}
                     </button>
-                    {draggable && duration > 0 && item.kind === "event" && (
+                    {draggable && !multiple && duration > 0 && item.kind === "event" && (
                       <button
                         type="button"
                         className="chrono-resize"
@@ -844,9 +990,12 @@ export function HorizontalTimelineCanvas({
                   onPointerMove={(event) => {
                     const left = event.clientX - event.currentTarget.getBoundingClientRect().left;
                     const day = Math.round(minIndex + (span * left) / event.currentTarget.offsetWidth);
-                    event.currentTarget.dataset.hint = dated
-                      ? formatWorldDate(worldCalendar, dateFromDay(worldCalendar, ruler.snap(day)))
-                      : "#" + day;
+                    event.currentTarget.dataset.hint = hourly
+                      ? Math.min(hours - 1, Math.floor((hours * left) / event.currentTarget.offsetWidth)) +
+                        "h"
+                      : dated
+                        ? formatWorldDate(worldCalendar, dateFromDay(worldCalendar, ruler.snap(day)))
+                        : "#" + day;
                     event.currentTarget.style.setProperty("--axis-pointer", `${left}px`);
                   }}
                 >
@@ -864,7 +1013,11 @@ export function HorizontalTimelineCanvas({
                 </span>
               ))}
               {placement !== null ? (
-                <span className="vvd-timeline-placement" style={{ left: position(placement) }} aria-hidden />
+                <span
+                  className="vvd-timeline-placement"
+                  style={{ left: position(placement + (hourly ? hour / hours : 0)) }}
+                  aria-hidden
+                />
               ) : null}
             </div>
           </div>
@@ -913,7 +1066,8 @@ export function HorizontalTimelineCanvas({
           >
             <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">
               {dated
-                ? formatWorldDate(worldCalendar, dateFromDay(worldCalendar, placement))
+                ? formatWorldDate(worldCalendar, dateFromDay(worldCalendar, placement)) +
+                  (hourly ? " · " + hour + "h" : "")
                 : "#" + placement}
             </span>
             <button
@@ -986,7 +1140,7 @@ export function HorizontalTimelineCanvas({
                       </span>
                       {!selectedItem.isVisible ? (
                         <span className="inline-flex items-center gap-1 rounded bg-amber-950/60 px-1.5 py-0.5 text-amber-200">
-                          <Lock className="h-3 w-3" /> Só Mestre
+                          <Lock className="h-3 w-3" /> {event?.recipientUid ? "Individual" : "Só Mestre"}
                         </span>
                       ) : null}
                     </div>
@@ -1064,6 +1218,43 @@ export function HorizontalTimelineCanvas({
                     }
                   />
                 )}
+                {event && (
+                  <div className="story-context">
+                    {[
+                      event.branch,
+                      event.chapter,
+                      event.significance === "holiday" ? "Feriado" : null,
+                      event.hour != null && selectedDate ? event.hour + "h" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    {items.map((other) =>
+                      other.kind === "event" &&
+                      (other.event.id === event.causeId || other.event.causeId === event.id) ? (
+                        <button type="button" key={other.id} onClick={() => setSelectedId(other.id)}>
+                          {other.event.id === event.causeId ? "Causa" : "Consequência"} · {other.title}
+                        </button>
+                      ) : null,
+                    )}
+                  </div>
+                )}
+                {isStoryteller && event && (
+                  <EffectControl
+                    key={"effect:" + event.id}
+                    campaignId={campaignId}
+                    event={event}
+                    calendar={worldCalendar}
+                    plan={plans[event.id]}
+                    targets={{ npcs, locations, factions }}
+                  />
+                )}
+                {selectedItem.kind === "session" && selectedItem.session.isPublished && (
+                  <SessionRecord
+                    key={selectedItem.session.id}
+                    campaignId={campaignId}
+                    id={selectedItem.session.id}
+                  />
+                )}
                 {/* Linked Wiki Chips */}
                 {selectedItem.kind === "event" ? (
                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -1127,6 +1318,7 @@ export function HorizontalTimelineCanvas({
                         </button>
                         <button
                           type="button"
+                          hidden={!!selectedItem.event.recipientUid}
                           onClick={() => onToggleEventVisibility(selectedItem.event)}
                           className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-medium"
                         >
@@ -1363,6 +1555,7 @@ export function HorizontalTimelineCanvas({
             else {
               setSelectedId(null);
               setPlacement(null);
+              setInteractionMode("select");
               setMultiple(true);
             }
           }}
@@ -1459,6 +1652,7 @@ export function HorizontalTimelineCanvas({
                 day: worldCalendar.currentDay,
               });
               onCreateEvent({
+                branch: branch ?? undefined,
                 era: eraFilter === "all" ? undefined : eraFilter,
                 date: dated
                   ? dateFromDay(worldCalendar, ruler.snap(Math.max(minIndex, Math.min(maxIndex, today))))

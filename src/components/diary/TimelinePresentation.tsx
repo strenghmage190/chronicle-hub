@@ -1,18 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, X, Maximize, Play, Pause } from "lucide-react";
 import type { ChronicleRow } from "@/lib/diary/exportTimeline";
 
 export function TimelinePresentation({ rows, close }: { rows: ChronicleRow[]; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
+  const entered = useRef(false);
+  const [playing, play] = useState(false);
   const visible = rows.filter((row) => row.visivel);
   const current = Math.min(index, visible.length - 1);
   const slide = visible[current];
   useEffect(() => {
     const node = dialog.current!;
     node.showModal();
-    return () => node.close();
+    return () => {
+      node.close();
+      if (entered.current && document.fullscreenElement === document.documentElement)
+        void document.exitFullscreen();
+    };
   }, []);
+  useEffect(() => {
+    if (!playing || current >= visible.length - 1) return;
+    const timer = setTimeout(() => setIndex(current + 1), 8000);
+    return () => clearTimeout(timer);
+  }, [playing, current, visible.length]);
   const previous = () => setIndex(Math.max(0, current - 1));
   const next = () => setIndex(Math.min(visible.length - 1, current + 1));
   return (
@@ -32,6 +43,32 @@ export function TimelinePresentation({ rows, close }: { rows: ChronicleRow[]; cl
     >
       <header>
         <span>CRONOLOGIA</span>
+        <button
+          type="button"
+          title="Tela cheia"
+          onClick={() => {
+            if (document.fullscreenElement) void document.exitFullscreen();
+            else
+              void document.documentElement
+                .requestFullscreen?.()
+                .then(() => {
+                  entered.current = true;
+                })
+                .catch(() => {});
+          }}
+        >
+          <Maximize size={18} />
+        </button>
+        <button
+          type="button"
+          title={playing ? "Pausar" : "Avançar a cada 8 segundos"}
+          onClick={() => {
+            if (!playing && current === visible.length - 1) setIndex(0);
+            play(!playing);
+          }}
+        >
+          {playing ? <Pause size={18} /> : <Play size={18} />}
+        </button>
         <button type="button" onClick={close} title="Sair da apresentação">
           <X size={20} />
         </button>
