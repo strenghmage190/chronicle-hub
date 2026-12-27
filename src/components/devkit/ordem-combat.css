@@ -1,0 +1,114 @@
+.ol-desk .oc-panel {
+  container-type: inline-size;
+  padding: clamp(12px, 2.3cqi, 22px);
+  margin-bottom: 22px;
+}
+.oc-panel header, .oc-panel article button, .oc-notes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.oc-panel header {
+  padding-block: 6px 10px;
+  border-bottom: 2px solid;
+  text-transform: uppercase;
+  font: 700 16px var(--label);
+  letter-spacing: .06em;
+}
+.oc-panel header small { margin-left: auto; font-size: 11px; }
+.oc-panel article {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 100px 80px 70px 102px;
+  gap: 10px;
+  align-items: center;
+  padding-block: 12px;
+}
+.oc-panel article + article { border-top: 1px dashed var(--line); }
+.oc-print {
+  display: block;
+  width: 58px;
+  aspect-ratio: 1;
+  background: var(--ink) center / cover no-repeat;
+  mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100% no-repeat;
+  transform: rotate(-4deg);
+  filter: grayscale(1) sepia(.35);
+}
+[data-fx="on"] .oc-print::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: url("/images/ordem/papers/lab-xerox.webp") center / cover;
+  opacity: calc(.06 + var(--wear) * .32);
+}
+[data-edition-study="vigilia"] .oc-print { filter: grayscale(1) sepia(.4) hue-rotate(105deg); border-radius: 50% 4%; }
+[data-edition-study="legado"] .oc-print { transform: rotate(3deg); border-bottom: 4px solid #dfad16; }
+.oc-name b { font: 700 20px var(--heading); }
+.oc-panel article small { display: block; font: 12px var(--font-inter), sans-serif; color: var(--ink); }
+.oc-stats { display: contents; }
+.oc-stat { font: 700 15px var(--label); color: var(--stamp); }
+.oc-panel button[aria-haspopup] { grid-column: 6; justify-content: center; }
+.oc-panel article button { min-height: 44px; padding: 4px; font-size: 13px; cursor: pointer; }
+.oc-panel article button[aria-haspopup] {
+  font: 700 14px var(--label);
+  border: 1px solid var(--stamp);
+  color: var(--stamp);
+  padding: 6px 10px;
+}
+.oc-panel article button:enabled:is(:hover,:focus-visible) { background: var(--stamp); color: var(--stamp-ink); }
+[data-edition-study="vigilia"] .oc-panel article button[aria-haspopup] { border: 3px double; border-radius: 16px 2px; }
+[data-edition-study="legado"] .oc-panel article button[aria-haspopup] { box-shadow: 3px 3px #dfad16; }
+.oc-notes { flex-wrap: wrap; justify-content: space-between; margin-top: 6px; font-size: 12px; }
+.oc-modal [data-impact="true"] .or-seal::before {
+  background: url("/images/ordem/papers/lab-ruptura.webp") center / cover;
+  mask: radial-gradient(black 42%, transparent 72%);
+  opacity: calc(.22 + var(--wear) * .38);
+}
+.oc-modal .or-dice { gap: 5px; }
+.oc-rule { display: block; font-size: 12px; margin-top: 8px; }
+.oc-modal [data-impact="true"] .or-seal::after {
+  display: block;
+  inset: 0;
+  background: var(--stamp);
+  mask: url("/images/ordem/papers/lab-fissura.webp") right center / 39% 44% no-repeat;
+  transform: rotate(-28deg);
+  z-index: -1;
+}
+.oc-modal [data-impact="true"][data-critical="true"] .or-seal::after {
+  mask-repeat: repeat-x;
+  mask-size: 52% 64%;
+}
+.oc-modal .or-seal b { z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-fx="on"] .oc-modal [data-impact="true"] .or-seal::after {
+    animation: oc-split 340ms ease-out;
+  }
+}
+@keyframes oc-split {
+  from { transform: rotate(-28deg) scale(.15); opacity: 0; }
+  65% { transform: rotate(-28deg) scale(1.06); }
+}
+@container (max-width: 630px) {
+  .oc-panel article { grid-template-columns: 44px 1fr 88px; gap: 6px; padding-block: 9px; }
+  .oc-name b { font-size: 17px; }
+  .oc-print { width: 42px; }
+  .oc-panel .oc-reload { grid-column: 3; grid-row: 1; justify-self: end; }
+  .oc-name { grid-column: 2 / -1; }
+  .oc-panel article:has(.oc-reload) .oc-name { grid-column: 2 / -1; padding-right: 66px; grid-row: 1; }
+  .oc-stats {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / 3;
+    gap: 6px;
+    justify-content: space-between;
+    margin-right: 8px;
+  }
+  .oc-panel article button[aria-haspopup] { grid-column: 3; grid-row: 2; padding: 4px; gap: 4px; font-size: 13px; }
+}
+@container (max-width: 248px) {
+  .oc-panel header small { display: none; }
+  .oc-panel article { grid-template-columns: 38px 1fr 70px; }
+  .oc-print { width: 36px; }
+  .oc-stats { margin-right: 0; }
+  .oc-stat { font-size: 13px; }
+  .oc-panel article button[aria-haspopup] svg { display: none; }
+}

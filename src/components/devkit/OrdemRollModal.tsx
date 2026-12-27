@@ -122,17 +122,8 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
         </select>
       </label>}
       {!valid && <small role="alert">Use uma DT inteira de 1 a 999.</small>}
-      <div className="or-stage" key={attempt.id} data-rolled={!!result}>
-        <div className="or-seal" aria-hidden="true">
-          <Ritual edition={edition} selected={attribute.key} />
-          {result && <b>{result.total}</b>}
-        </div>
-        <div className="or-dice" aria-hidden="true">
-          {dice.faces.map((face, i) => <span key={i} data-kept={result && (result.keptIndex === null || result.keptIndex === i)}>
-            {attempt.rolls[i] ?? "?"}<small>d{face}</small>
-          </span>)}
-        </div>
-      </div>
+      <RollStage key={attempt.id} edition={edition} attr={attribute.key} faces={dice.faces}
+        rolls={attempt.rolls} result={result} />
       <div className="or-verdict" role="status">
         <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>
         <span>{dice.formula}{result && ` = ${result.total}`}</span>
@@ -140,4 +131,24 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
       </div>
     </>}
   </Modal>;
+}
+
+export function RollStage({ edition, attr, faces, rolls, result }: {
+  edition: Edition;
+  attr: string;
+  faces: number[];
+  rolls: number[];
+  result: { total: number; keptIndex: number | null } | null;
+}) {
+  return <div className="or-stage" data-rolled={!!result}>
+    <div className="or-seal" aria-hidden="true">
+      <Ritual edition={edition} selected={attr} />
+      {result && <b>{result.total}</b>}
+    </div>
+    <div className="or-dice" aria-hidden="true">
+      {faces.map((face, i) => <span key={i} data-kept={result && (result.keptIndex === null || result.keptIndex === i)}>
+        {rolls[i] ?? "?"}<small>d{face}</small>
+      </span>)}
+    </div>
+  </div>;
 }

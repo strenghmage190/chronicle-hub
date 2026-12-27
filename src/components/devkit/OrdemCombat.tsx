@@ -1,0 +1,125 @@
+import { useState, type HTMLAttributes } from "react";
+import { createPortal } from "react-dom";
+import { Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
+import { arsenal, attackPool, damage, hit, type Weapon } from "./ordemCombat";
+import { RollStage } from "./OrdemRollModal";
+import type { Edition } from "./ordemRoll";
+import "./ordem-combat.css";
+
+type Sample = { edition: Edition; value: (key: string) => number; convert: boolean };
+const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random() * sides));
+const attribute = (edition: Edition, weapon: Weapon) =>
+  edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
+
+export function OrdemCombat({ host, skin, edition, value, convert }: Sample & {
+  host: HTMLElement | null;
+  skin: HTMLAttributes<HTMLDivElement>;
+}) {
+  const [ammo, setAmmo] = useState<Record<string, number>>({});
+  const [active, setActive] = useState<Weapon | null>(null);
+  const weapons = arsenal[edition];
+  const remaining = (w: Weapon) => ammo[w.name] ?? w.capacity;
+  const change = (w: Weapon, count: number) => setAmmo(old => ({ ...old, [w.name]: count }));
+
+  return <section className="ol-sheet oc-panel" aria-label="Combate">
+    <header><Swords size={18} /> Combate <small>Armas em uso</small></header>
+    {weapons.map(w => {
+      const n = value(attribute(edition, w));
+      const attack = attackPool(edition, w, n, value(w.skill), convert ? n - 1 : 0);
+      return <article key={w.name}>
+        <span className="oc-print" style={{ backgroundImage: `url("/images/ordem/icons/armament/${w.icon}.svg")` }} />
+        <div className="oc-name"><b>{w.name}</b><small>{w.detail}</small></div>
+        <div className="oc-stats">
+          <div className="oc-stat"><small>{w.skill}</small>{attack.formula}</div>
+          <div className="oc-stat"><small>Dano</small>{damage(w, value("for"), false).formula}</div>
+        </div>
+        {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar exemplo"}
+          disabled={remaining(w) === w.capacity} onClick={() => change(w, w.capacity ?? 0)}>
+          <RotateCcw size={14} /> {remaining(w)}/{w.capacity}
+        </button>}
+        <button type="button" aria-haspopup="dialog" aria-label={`Atacar com ${w.name}`}
+          onClick={() => setActive(w)}><Crosshair size={16} />Atacar</button>
+      </article>;
+    })}
+    {active && weapons.includes(active) && host && createPortal(<div {...skin}>
+      <AttackModal weapon={active} edition={edition} value={value} convert={convert}
+        rounds={remaining(active)} change={count => change(active, count)} close={() => setActive(null)} />
+    </div>, host)}
+  </section>;
+}
+
+function AttackModal({ weapon, edition, value, convert, rounds, change, close }: Sample & {
+  weapon: Weapon;
+  rounds?: number;
+  change: (count: number) => void;
+  close: () => void;
+}) {
+  const beta = edition === "vigilia";
+  const attr = attribute(edition, weapon);
+  const n = value(attr);
+  const [defense, setDefense] = useState(beta ? "7" : "15");
+  const [trade, setTrade] = useState(convert ? Math.max(0, n - 1) : 0);
+  const [rolls, setRolls] = useState<number[]>([]);
+  const [wounds, setWounds] = useState<number[] | null>(null);
+  const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
+  const dice = attackPool(edition, weapon, n, value(weapon.skill), trade);
+  const result = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
+  const harm = damage(weapon, value("for"), !!result?.critical, rolls);
+  const total = wounds ? wounds.reduce((sum, die) => sum + die, harm.fixed) : null;
+  const impact = total !== null;
+  const reload = !result && rounds === 0;
+  const outcome = result?.critical ? "Acerto crítico" : result?.success ? "Acerto" : result?.outcome ?? "Ataque";
+  function advance() {
+    if (impact || (result && !result.success)) {
+      setRolls([]);
+      setWounds(null);
+    } else if (result) {
+      setWounds(roll(harm.faces));
+    } else if (reload && weapon.capacity) {
+      change(weapon.capacity);
+    } else {
+      setRolls(roll(dice.faces));
+      if (rounds !== undefined) change(rounds - 1);
+    }
+  }
+  const action = impact || (result && !result.success) ? "Novo ataque" :
+    result ? (beta ? "Calcular dano" : "Rolar dano") : rounds === 0 ? "Recarregar" : "Rolar ataque";
+
+  return <Modal open title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${weapon.skill}`}
+    frameClassName="ol-sheet or-modal oc-modal" maxWidthClass="max-w-md" onClose={close}
+    footer={<div className="ol-actions">
+      <button type="button" className="ol-primary" disabled={!valid && !reload} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{action}</button>
+    </div>}>
+    <div className="or-options">
+      <span>{weapon.detail}</span>
+      <label>{beta ? "DT" : "Defesa"}{result ? <b>{defense}</b> :
+        <input type="number" min="1" max="999" aria-invalid={!valid}
+          value={defense} onChange={e => setDefense(e.target.value)} />}</label>
+    </div>
+    {!valid && <small role="alert">Use um valor inteiro de 1 a 999.</small>}
+    {edition === "legado" && n > 1 && !result && <label className="or-convert">Conversão
+      <select value={trade} onChange={e => setTrade(Number(e.target.value))}>
+        {Array.from({ length: n }, (_, i) => <option value={i} key={i}>{i ? `${i}d20 por +${3*i}` : "Manter dados"}</option>)}
+      </select>
+    </label>}
+    <div data-impact={impact} data-critical={result?.critical}>
+      <RollStage key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
+        faces={impact && !beta ? harm.faces : dice.faces} rolls={beta ? rolls : wounds ?? rolls}
+        result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...rolls)) : null } : result} />
+    </div>
+    <div className="or-verdict" role="status">
+      <strong>{impact ? "Dano" : outcome}</strong>
+      <span>{impact ? harm.formula : dice.formula}{result && ` = ${total ?? result.total}`}</span>
+      {result && <span className="sr-only">Dados {(beta ? rolls : wounds ?? rolls).join(", ")}</span>}
+    </div>
+    <div className="oc-notes">
+      <span>{impact ? `${outcome} · ${result?.total}` : `Dano · ${harm.formula}`}</span>
+      {!result && "threat" in weapon && <span>{edition === "legado" ? "Defesa +10" : weapon.threat} / ×{weapon.multiplier}</span>}
+      {rounds !== undefined && <span>Munição {rounds}/{weapon.capacity}</span>}
+    </div>
+    {beta && <small className="oc-rule">{weapon.capacity && !rounds && !result
+      ? "Confirme a recarga após o teste de Atletismo (DT 7)."
+      : result?.critical ? "Crítico · some os dois dados ao dano." : "RA · use o maior dado do ataque."}</small>}
+  </Modal>;
+}

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { OrdemCombat } from "./OrdemCombat";
 import { createPortal } from "react-dom";
 import { OrdemRollModal, Ritual, vertices } from "./OrdemRollModal";
 import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
@@ -49,18 +50,27 @@ export function OrdemSkills({ edition, element, host, skin }: Surface & { editio
   const [compact, setCompact] = useState(false);
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
   const style = { "--ritual": `url("${symbol}")` } as CSSProperties;
-  return <section className="ol-sheet os-panel" aria-label="Atributos e perícias"
-    data-layout={compact ? "linha" : "ritual"} style={style}>
-    <SkillIndex host={host} skin={{ ...skin, style: { ...skin.style, ...style } }} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} values={samples[edition]}
-      update={(key, n) => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }))} />
-  </section>;
+  const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
+  const empty = useStress() === "Vazio";
+  const value = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
+  const [converted, setConverted] = useState(false);
+  return <>
+    <section className="ol-sheet os-panel" aria-label="Atributos e perícias"
+      data-layout={compact ? "linha" : "ritual"} style={style}>
+      <SkillIndex {...surface} convert={converted} setConvert={setConverted} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
+        update={(key, n) => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }))} />
+    </section>
+    <OrdemCombat {...surface} edition={edition} value={value} convert={converted} />
+  </>;
 }
 
-function SkillIndex({ edition, values, update, compact, toggle, host, skin }: Surface & {
+function SkillIndex({ edition, value, convert, setConvert, update, compact, toggle, host, skin }: Surface & {
   compact: boolean;
   toggle: () => void;
   edition: Edition;
-  values: Record<string, number>;
+  value: (key: string) => number;
+  convert: boolean;
+  setConvert: (next: boolean) => void;
   update: (key: string, n: number) => void;
 }) {
   const stress = useStress();
@@ -71,9 +81,7 @@ function SkillIndex({ edition, values, update, compact, toggle, host, skin }: Su
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const [convert, setConvert] = useState(false);
   const selected = attrs.find(a => a.key === filter);
-  const value = (key: string) => (stress === "Vazio" ? undefined : values[key]) ?? (beta ? 4 : 0);
   const q = normalize(query);
   const matching = list.filter(({ name, attr }) => (!selected || attr === selected.key) && normalize(name).includes(q));
   const initial = beta ? betaExample : example;
