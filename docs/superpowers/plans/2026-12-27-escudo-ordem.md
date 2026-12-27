@@ -64,3 +64,45 @@ Com 1.190 px úteis, testar 236 px para equipe, 642 px para o centro e 288 px pa
 - [ ] Conectar o protótipo ao SessionDashboard reutilizando as inscrições atuais. Preservar as ferramentas existentes, o histórico, a iniciativa e os demais sistemas. Nenhuma dependência de dados fictícios no escudo real.
 - [ ] Testar A → B → A com respostas atrasadas, campanha antiga sem variante, zeros e opções desligadas. Validar Mestre, Jogador e Co-Mestre quando delegado, incluindo dados recebidos, buscas, projeções e bilhetes.
 - [ ] Rodar apenas os testes afetados e npm run verify com os arquivos adicionais explícitos. Repetir as capturas e registrar pendências antes do commit de integração.
+
+## 5 · Direção visual compartilhada com a ficha
+
+[Prancha estática de investigação](ordem/escudo-estudo.png) · [Fonte SVG editável](ordem/escudo-estudo.svg). Abrir a fonte como documento no navegador para carregar as fontes e os papéis relativos ao repositório. A faixa inferior compara símbolos e não integra a tela. A posição das evidências e os fios são exemplos com dados fictícios.
+
+### O que manter da ficha
+
+O Mestre deve reconhecer o agente pelo retrato, pelo desenho dos medidores e pelo selo que já encontra no acervo. Sob a credencial, exibir vida com pulso, sanidade com recorte irregular e esforço com segmentos. Na Vigília usar a dupla PV e PD. O selo de classe ocupa o lugar de um retrato ausente somente se a edição tiver classe. Nos demais casos usar iniciais. Mostrar nome e número mesmo sem textura ou cor. Abrir a mesma minificha a partir de uma rolagem ou do agente.
+
+**Base de integração** — A revisão 4a39f10b do Escudo já organiza três colunas e conserva rolagens à direita. A revisão 83a658a8 da ficha tem OrdemSigil e OrdemCombatSeal. Conferir os dois trabalhos antes de integrar. Reaproveitar as implementações e consolidar as definições compartilhadas no módulo de Ordem. A prancha inclui cópias estáticas para estudo, não deve ser embutida como imagem de interface. Manter o histórico e as ferramentas à direita. Abrir a inspeção de pista ou ameaça no centro, preservando o item e a posição de leitura.
+
+### Desenhos e tamanhos
+
+| Lugar | Desenho | Comportamento |
+|---|---|---|
+| Investigação, Combate, Equipe | Lupa com olho, lâminas e credencial de OrdemSigil | Aba selecionada inverte papel e tinta. Sem animação em repouso |
+| Membrana | Olho partido e fissura vetorial em cinco grupos | Cada estado acrescenta um ramo no vidro. A área de toque continua retangular e os rótulos ficam fora do desenho |
+| Urgência | Ampulheta temporal da ficha e segmentos inclinados | Preencher apenas o segmento avançado. No limite, mostrar texto e aguardar decisão do Mestre |
+| Rolagens | Dado com aro de OrdemSigil | Mostrar a face do dado real. Para dois dados na Vigília, mostrar ambos. No resultado, carimbar uma única vez |
+| Bilhetes | Envelope com lacre em losango | Lacre cheio indica não lido, aba aberta indica lido. Contagem e destinatário em texto |
+| Gerador | Cubo com faísca | Carimbo de rascunho privado ao sortear. Prévia de projeção separada |
+| Regras | Manual com marcador | Índice por edição. Manter a última consulta ao voltar |
+| Notas e evidências | Lápis, polaroid, recorte e cassete | Reutilizar a fita de OrdemLab. Os carretéis só giram durante reprodução real |
+| Iniciativa | Selo de iniciativa de OrdemCombatSeal | Ponteiro indica quem age, borda identifica quem o Mestre inspeciona |
+
+Usar o desenho interno em 16–20 px para comandos repetidos. Aro completo em 32–40 px nas abas e até 72 px no resultado ou modal. Manter o desenho central no mesmo lugar. Ordem tem órbita de tinta interrompida, Vigília tem dois triângulos inscritos e Legado tem pentágono cortado. Usar o mesmo viewBox de OrdemSigil, de −26 a 26, traço de 2,2 unidades e currentColor. Conservar Lucide para somar, subtrair, buscar, voltar, fechar e expandir. Ícones decorativos não recebem foco. Controles sem texto precisam de nome acessível e indicação ao focar.
+
+### Estados e movimento
+
+1. **Intacta → Estável** — uma linha de tensão chega ao primeiro nó. Não alterar o corpo do documento.
+2. **Danificada** — a fissura nasce na marca ativa. Manter o nome e a posição numérica legíveis.
+3. **Arruinada** — surgem riscos secundários e uma impressão do elemento escolhido na borda. Preservar a cor própria dos recursos.
+4. **Rompida** — o símbolo atravessa o vão entre papéis. Nunca sobre os números, a identidade do destinatário ou a ação de revelar. Recuar o estado desfaz as camadas correspondentes.
+5. **Eventos** — 140 ms para seleção, 180 ms para o carimbo e até 320 ms para desenhar a fissura uma vez. Aplicar o estado final imediatamente em movimento reduzido. Modo foco elimina a textura adicional e conserva as indicações de estado. Nunca animar outra vez ao reabrir uma aba.
+
+### Sequência de protótipos e aceite
+
+- [ ] Comparar os selos novos com os da ficha em manila e ardósia. Testar 16, 32 e 52 px antes de substituir ícones existentes. Garantir que cada comando continue reconhecível sem o aro.
+- [ ] Montar Membrana e urgência com SVG independente de cada texto. Testar ida e volta pelos cinco estados, mudança rápida e foco. A Membrana não ativa automaticamente uma regra de outra edição.
+- [ ] Montar a coluna de agentes com o mesmo cálculo e formato da ficha. Testar perda de PV, dano mental, gasto de esforço e recuperação separadamente. Deteriorar somente a credencial afetada.
+- [ ] Montar uma cena com três evidências. O fio liga pontos de ancoragem fora da escrita, sem interceptar cliques. Mostrar somente conexões registradas pelo Mestre. No celular oferecer uma lista de relações. Nunca expor título, fio ou contagem de pista privada na visão do jogador.
+- [ ] Conferir as quatro ferramentas das capturas com estado vazio e cheio, em 720 e 1000 px úteis e em janela dividida. Testar a 320 px, com zoom de 200%, teclado e movimento reduzido. Não duplicar painéis ou assinaturas para mudar o layout.
