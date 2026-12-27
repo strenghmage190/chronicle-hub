@@ -163,6 +163,7 @@ function SessionWorkspace() {
   );
   const [echoRequest, revealEcho] = useState(0);
   const [combatPane, setCombatPane] = useState("Inspetor");
+  const [ordemPane, setOrdemPane] = useState("Cena");
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
@@ -613,7 +614,11 @@ function SessionWorkspace() {
               : ["Mesa & jogadores", "Combate", "Notas"]}
             tabs={ordemDesk ? ["Investigação", "Combate & iniciativa", "Mesa & jogadores", "Notas do escudo"] : [...(fieldDesk ? ["Mesa de campo"] : []), "Mesa & jogadores", "Combate & iniciativa", ...(etmos ? ["Dia letivo & eventos"] : []), "Notas do escudo", ...(fieldDesk ? ["Apoio"] : [])]}
             active={tableTab}
-            select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
+            select={tab => {
+              setTableTab(tab);
+              if (ordemDesk) setOrdemPane("Cena");
+              setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor");
+            }}
           />
   );
   const renderVampire = (char:CharacterData) => (
@@ -698,7 +703,7 @@ function SessionWorkspace() {
           </button>
         </div>
   );
-  const echoPanel = (<aside ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
+  const echoPanel = (<aside ref={sideRef} aria-label={ordemScene ? "Rolagens e ferramentas do Mestre" : undefined} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
@@ -729,6 +734,16 @@ function SessionWorkspace() {
             select={setSideTab}
           />
           <div hidden={sideTab !== "Rolagens"}>
+            {ordemScene && (
+              <div className="ordem-roll-actions" role="group" aria-label="Preparar teste de mesa">
+                {[false, true].map(secret => (
+                  <button key={String(secret)} type="button" className="btn-ghost-glass"
+                    onClick={() => requestDiceRoll({ label: "Teste de mesa", npcRoll: true, secret })}>
+                    {secret ? "Teste secreto" : "Teste público"}
+                  </button>
+                ))}
+              </div>
+            )}
             <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={roster} masked={occult && grayFogMeeting} />
           </div>
           <div hidden={sideTab !== "Bilhetes"}>
@@ -876,6 +891,7 @@ function SessionWorkspace() {
             setForgeOpen(false);
             if ((fieldDesk || ordemDesk) && inInitiative) {
               setForgedInitiativeId(id);
+              if (ordemDesk) setOrdemPane("Cena");
               setTableTab("Combate & iniciativa");
             }
             if (occult) { setSelectedEnemy(id); setLibraryRequest(id); setTableTab("Combate & iniciativa"); }
@@ -892,7 +908,17 @@ function SessionWorkspace() {
             return { ...char.systemData, ...Object.fromEntries(changed) };
           })} />
       </div>}
-      {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} className={ordemScene ? "grid min-w-0 gap-4" : fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+      {campaignSystem!=="vtm_v5"&&<div data-pane={ordemScene ? ordemPane : combatPane} className={ordemScene ? "ordem-workspace" : fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+        {ordemScene && (
+          <div className="ordem-switch">
+            <ShieldTabs label="Painéis da cena" tabs={["Agentes", "Cena", "Dados"]}
+              active={ordemPane} select={setOrdemPane} />
+            <button type="button" className="btn-ghost-glass"
+              onClick={() => setOrdemPane(ordemPane === "Dados" ? "Cena" : "Dados")}>
+              {ordemPane === "Dados" ? "Mostrar agentes" : "Mostrar rolagens"}
+            </button>
+          </div>
+        )}
         <section hidden={fieldDesk && tableTab === "Apoio"} className="min-w-0 space-y-3">
           {!fieldDesk && !ordemDesk && (!combatOpen || etmos) && tableTabs}
           {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>

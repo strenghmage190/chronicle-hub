@@ -132,7 +132,6 @@ export default function OrdemDesk({
     setState((prev) => ({ ...prev, ...next }));
 
   const [consult, setConsult] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const [condSearch, setCondSearch] = useState("");
   const filteredConditions = useMemo(() => {
     const q = condSearch.trim().toLowerCase();
@@ -146,56 +145,8 @@ export default function OrdemDesk({
 
   return (
     <div className="ordem-desk" data-scene={combat ? "combate" : "investigacao"}>
-      <div className="ordem-command">
-        {combat ? (
-          <button type="button" className="ordem-desk-btn" onClick={onOpenForge}>
-            <Swords size={16} /> Forja de ameaças
-          </button>
-        ) : (
-            <div className="ordem-urgency">
-              <span className="ordem-typewriter">{state.urgencyCurrent === state.urgencyMax ? "Urgência esgotada" : "Urgência"}</span>
-              <div role="group" aria-label="Rodada de urgência">
-                {Array.from({ length: state.urgencyMax }, (_, i) => {
-                  const filled = i < state.urgencyCurrent;
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-label={`Rodada de urgência ${i + 1}`}
-                      onClick={() => patch({ urgencyCurrent: i + 1 })}
-                      aria-pressed={filled}
-                    >
-                      {i + 1}
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="font-mono-num text-xs font-bold text-[var(--text-primary)]">
-                {state.urgencyCurrent}/{state.urgencyMax}
-              </span>
-              <button
-                type="button"
-                aria-label={state.urgencyMax === 8 ? "Voltar ao limite de 2 rodadas" : "Aumentar limite de urgência"}
-                onClick={() =>
-                  patch({
-                    urgencyMax: state.urgencyMax >= 8 ? 2 : state.urgencyMax + 1,
-                    urgencyCurrent: Math.min(state.urgencyCurrent, state.urgencyMax >= 8 ? 2 : state.urgencyMax + 1),
-                  })
-                }
-                title={state.urgencyMax === 8 ? "Voltar a 2 rodadas" : "Aumentar limite de urgência"}
-              >
-                {state.urgencyMax === 8 ? <RotateCcw size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
-              </button>
-            </div>
-        )}
-        <button type="button" className="ordem-desk-btn" onClick={() => setConsult(true)}>
-          <BookOpen size={16} /> Consulta rápida
-        </button>
-      </div>
       <div className="ordem-layout">
-        <section className="ordem-team ordem-desk-panel" data-expanded={expanded}>
-          <button type="button" className="ordem-desk-header-bar" aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}>Equipe em campo · {agents.length} {expanded ? "−" : "+"}</button>
+        <section className="ordem-team ordem-desk-panel" aria-label="Minifichas dos agentes">
           <h2 className="ordem-desk-header-bar">Equipe em campo · {agents.length}</h2>
           <div className="chronicle-scroll ordem-agents">
             {agents.length === 0 ? (
@@ -274,7 +225,12 @@ export default function OrdemDesk({
                     <details className="ordem-adjust">
                       <summary aria-label={`Ajustar recursos de ${char.name}`}>
                         {resources.map(r => (
-                          <span key={r.field} className="font-mono-num">{r.label} <strong>{r.value}/{r.max}</strong></span>
+                          <span key={r.field} className="font-mono-num" data-resource={r.field}>
+                            {r.label} <strong>{r.value}/{r.max}</strong>
+                            <span className="ordem-meter" aria-hidden="true">
+                              <span style={{ width: `${r.max > 0 ? Math.min(100, Math.max(0, r.value / r.max * 100)) : 0}%` }} />
+                            </span>
+                          </span>
                         ))}
                         <span>{condIds.length ? condIds.map(id => ORDEM_CONDITIONS.find(c => c.id === id)?.name ?? id).join(" · ") : "Ajustar recursos e condições"}</span>
                       </summary>
@@ -353,7 +309,53 @@ export default function OrdemDesk({
           </div>
         </section>
 
-        <div className="ordem-scene">
+        <section className="ordem-scene" aria-label={combat ? "Cena de combate" : "Cena de investigação"}>
+          <div className="ordem-command">
+            {combat ? (
+              <button type="button" className="ordem-desk-btn" onClick={onOpenForge}>
+                <Swords size={16} /> Forja de ameaças
+              </button>
+            ) : (
+                <div className="ordem-urgency">
+                  <span className="ordem-typewriter">{state.urgencyCurrent === state.urgencyMax ? "Urgência esgotada" : "Urgência"}</span>
+                  <div role="group" aria-label="Rodada de urgência">
+                    {Array.from({ length: state.urgencyMax }, (_, i) => {
+                      const filled = i < state.urgencyCurrent;
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          aria-label={`Rodada de urgência ${i + 1}`}
+                          onClick={() => patch({ urgencyCurrent: i + 1 })}
+                          aria-pressed={filled}
+                        >
+                          {i + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="font-mono-num text-xs font-bold text-[var(--text-primary)]">
+                    {state.urgencyCurrent}/{state.urgencyMax}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={state.urgencyMax === 8 ? "Voltar ao limite de 2 rodadas" : "Aumentar limite de urgência"}
+                    onClick={() =>
+                      patch({
+                        urgencyMax: state.urgencyMax >= 8 ? 2 : state.urgencyMax + 1,
+                        urgencyCurrent: Math.min(state.urgencyCurrent, state.urgencyMax >= 8 ? 2 : state.urgencyMax + 1),
+                      })
+                    }
+                    title={state.urgencyMax === 8 ? "Voltar a 2 rodadas" : "Aumentar limite de urgência"}
+                  >
+                    {state.urgencyMax === 8 ? <RotateCcw size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
+                  </button>
+                </div>
+            )}
+            <button type="button" className="ordem-desk-btn" onClick={() => setConsult(true)}>
+              <BookOpen size={16} /> Consulta rápida
+            </button>
+          </div>
           <div hidden={combat}>
             <VisitedPanel active={!combat}>{investigation(state.clues)}</VisitedPanel>
           </div>
@@ -367,7 +369,7 @@ export default function OrdemDesk({
               </details>
             )}
           </div>
-        </div>
+        </section>
       </div>
       <Modal open={consult} title="Consulta rápida" onClose={() => setConsult(false)}>
         <section className="ordem-desk">

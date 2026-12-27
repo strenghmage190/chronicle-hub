@@ -69,7 +69,8 @@ Ficam para uma segunda entrega o Vidro da Membrana, reprodução de gravações 
 
 ## Continuação · três colunas nos dois modos
 
-- [ ] Em SessionDashboard.tsx, manter uma única instância do painel lateral. Alinhar o histórico à direita e oferecer atalhos para preparar testes públicos e secretos no rolador existente.
-- [ ] Em OrdemDesk.tsx, colocar ações de cena no centro, manter as minifichas à esquerda e distinguir iniciativa de investigação por rótulos acessíveis. Conferir as duas composições em OrdemDesk.test.ts.
-- [ ] Em ordem-desk.css, usar a largura disponível para exibir três colunas, duas com lateral alternável ou um painel por vez. Empilhar fila e inspetor no centro. Conferir se as pistas continuam legíveis e se as ações permanecem acessíveis ao teclado.
-- [ ] Exercitar troca de cena, filtro de rolagens e ficha antiga. Rodar npm run verify com os testes de Ordem, iniciativa e pistas. Manter assinaturas de dados e permissões existentes.
+- [x] Em SessionDashboard.tsx, manter uma única instância do painel lateral. Alinhar o histórico à direita e oferecer atalhos para preparar testes públicos e secretos no rolador existente.
+- [x] Em OrdemDesk.tsx, colocar ações de cena no centro, manter as minifichas à esquerda e distinguir iniciativa de investigação por rótulos acessíveis. Conferir as duas composições em OrdemDesk.test.ts.
+- [x] Em ordem-desk.css, usar a largura disponível para exibir três colunas, duas com lateral alternável ou um painel por vez. Empilhar fila e inspetor no centro.
+- [x] Cobrir renderização nos dois modos, ficha antiga, recursos zerados, PD e filtragem de personagens de outro sistema.
+- [ ] Conferir no navegador os limites da área útil em 720 e 1000 px, legibilidade das pistas, teclado e troca rápida de modo com filtro e rascunho abertos. Usar contas de teste para validar o destino de um teste secreto.
