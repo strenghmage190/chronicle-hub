@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import "./ordem-lab.css";
+import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
 
 const editions = {
   arquivo: "Ordem Paranormal",
@@ -173,7 +174,15 @@ export function OrdemLab() {
   const stress = useStress();
   const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
   const [paper, setPaper] = useState("manila");
-  const [damage, setDamage] = useState(stress === "Alerta Crítico" ? 4 : 0);
+  const [samples, setSamples] = useState(() => ({
+    arquivo: sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio"),
+    vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio"),
+    legado: sampleMeters("legado", stress === "Alerta Crítico", stress === "Vazio"),
+  }));
+  const [manual, setManual] = useState<number | null>(null);
+  const values = samples[edition];
+  const wear = meterWear(values);
+  const damage = manual ?? wear.stage;
   const [element, setElement] = useState("Conhecimento");
   const [focus, setFocus] = useState(false);
   const [scar, setScar] = useState(false);
@@ -193,7 +202,7 @@ export function OrdemLab() {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const findHost = useCallback((node: HTMLDivElement | null) => setHost(node?.closest<HTMLElement>(".dk") ?? null), []);
   const symbol = getOrdemElementCutoutSrc(element, paper === "manila" ? "dark" : "light");
-  const wornPaper = element === "Sangue" ? ORDEM_PAPERS[5] : ORDEM_PAPERS[6];
+  const wornPaper = (element === "Sangue" || (manual === null && wear.physical >= .5)) ? ORDEM_PAPERS[5] : ORDEM_PAPERS[6];
   const skin = {
     className: "ordem-lab",
     "data-edition-study": edition,
@@ -203,6 +212,8 @@ export function OrdemLab() {
     "data-element": element,
     style: {
       "--wear": damage / 4,
+      "--mental": manual === null ? wear.mental : damage / 4,
+      "--fatigue": manual === null ? wear.fatigue : damage / 4,
       "--seal": `url("${symbol}")`,
       "--desk": `url("${ORDEM_SCENES.desk}")`,
       "--slip": `url("${ORDEM_PAPERS[3]}")`,
@@ -222,7 +233,7 @@ export function OrdemLab() {
     <div {...skin}>
       <div className="ol-controls">
         <label>Variante
-          <select value={edition} onChange={e => setEdition(e.target.value as keyof typeof studies)}>
+          <select value={edition} onChange={e => { setEdition(e.target.value as keyof typeof studies); setManual(null); }}>
             {Object.entries(editions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
@@ -232,7 +243,8 @@ export function OrdemLab() {
           </select>
         </label>
         <label>Desgaste
-          <select value={damage} onChange={e => setDamage(Number(e.target.value))}>
+          <select value={manual ?? "auto"} onChange={e => setManual(e.target.value === "auto" ? null : Number(e.target.value))}>
+            <option value="auto">Automático · {states[wear.stage]}</option>
             {states.map((name, i) => <option key={name} value={i}>{name}</option>)}
           </select>
         </label>
@@ -245,6 +257,12 @@ export function OrdemLab() {
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>
       <div className="ol-desk">
+        <OrdemMeters key={edition} edition={edition} values={values}
+          update={patch => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }))}
+          restore={() => {
+            setManual(null);
+            setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
+          }} />
         <section className="ol-sheet">
           <div className="ol-file">
             <span>{record.kind} · 03h17</span>
