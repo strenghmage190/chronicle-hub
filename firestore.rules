@@ -1268,7 +1268,7 @@ service cloud.firestore {
       return c is map &&
           c.keys().hasOnly(['name', 'currentYear', 'currentMonth', 'currentDay', 'weekDays', 'months', 'eras', 'moonCycleDays', 'moonName',
             'leapEvery', 'leapMonth', 'startYear', 'endYear', 'hoursPerDay', 'resetWeek', 'precision',
-            'beforeZero', 'afterZero', 'moons', 'banners']) &&
+            'beforeZero', 'afterZero', 'moons', 'banners','firstSeason','eclipseEvery']) &&
           validCalendarOptions(c) &&
           isValidString(c.name, 1, 100) &&
           isValidIntRange(c.currentYear, -100000, 100000) &&
@@ -1286,6 +1286,8 @@ service cloud.firestore {
         isValidIntRange(c.get('leapEvery', 0), 0, 1000) &&
         isValidIntRange(c.get('leapMonth', 0), 0, 23) &&
         c.get('resetWeek', false) is bool &&
+        c.get('firstSeason','off') in ['off','spring','summer','autumn','winter'] &&
+        isValidIntRange(c.get('eclipseEvery',0),0,1000) &&
         c.get('precision', 'day') in ['day', 'month', 'year'] &&
         (c.get('startYear', null) == null || isValidIntRange(c.startYear, -100000, 100000)) &&
         (c.get('endYear', null) == null || isValidIntRange(c.endYear, -100000, 100000)) &&
@@ -1310,9 +1312,12 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay', 'tags', 'comments', 'durationDays', 'bannerId', 'repeat'])) &&
+      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject', 'coverUrl', 'endOrderIndex', 'eraColor', 'calendarYear', 'calendarMonth', 'calendarDay', 'tags', 'comments', 'durationDays', 'bannerId', 'repeat','markerIcon','markerColor','markerBackground'])) &&
         isValidString(data.get('tags', ''), 0, 300) &&
         isValidString(data.get('bannerId', ''), 0, 40) &&
+        data.get('markerIcon','auto') in ['auto','star','moon','crown','flag','skull','flame'] &&
+        data.get('markerBackground','theme') in ['theme','tint','stripes','dots'] &&
+        (data.get('markerColor','') == '' || (data.markerColor is string && data.markerColor.matches('^#[0-9a-fA-F]{6}$'))) &&
         data.get('repeat', 'none') in ['none', 'monthly', 'yearly'] &&
         isValidIntRange(data.get('durationDays', 0), 0, 100000) &&
         data.get('comments', []) is list && data.get('comments', []).size() <= 100 &&

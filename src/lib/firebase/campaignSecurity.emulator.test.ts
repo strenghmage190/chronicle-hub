@@ -68,13 +68,16 @@ it.skipIf(!host)("compartilha calendário e comentários só com o público auto
   const player = client("calendar-player");
   db = gm.connection;
   const { id, inviteCode } = await createCampaign(gm.user, { name: "Tempo", system: "generic", theme: "obsidian" });
-  const worldCalendar = { ...getDefaultWorldCalendar("generic"), currentYear: 0, moons: [], leapEvery: 4 };
+  const worldCalendar = { ...getDefaultWorldCalendar("generic"), currentYear: 0, moons: [], leapEvery: 4, firstSeason:"summer" as const, eclipseEvery:6 };
   await updateCampaignSettings(id, { worldCalendar });
   const event = await createTimelineEvent(id, {
     title: "Eclipse", era: "Antiga", orderIndex: 0, summary: "", inGameDate: "",
-    repeat:"yearly", tags: "céu", durationDays: 3, calendarYear: 0, calendarMonth: 0, calendarDay: 1,
+    markerColor:"#af1032", markerIcon:"moon", markerBackground:"dots", repeat:"yearly", tags: "céu", durationDays: 3, calendarYear: 0, calendarMonth: 0, calendarDay: 1,
     eventType: "lore", isVisible: false, linkedNpcIds: [], linkedFactionIds: [], linkedLocationIds: [],
   });
+  const stored = doc(db,"campaigns",id,"timelineEvents",event);
+  expect((await getDocFromServer(stored)).get("markerColor")).toBe("#af1032");
+  await expect(updateDoc(stored,{markerColor:"invalid"})).rejects.toMatchObject({code:"permission-denied"});
   const author = {uid:gm.user.uid, displayName:gm.user.uid};
   const reader = {uid:player.user.uid, displayName:player.user.uid};
   await commentOnEvent(id, event, "Oculto", author);

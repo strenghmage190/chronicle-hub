@@ -211,6 +211,8 @@ export function normalizeWorldCalendar(
   return {
     name: String(raw.name || fallback.name).trim().slice(0, 100) || fallback.name,
     currentYear, leapEvery, leapMonth, startYear, endYear,
+    firstSeason: raw.firstSeason && ["winter","spring","summer","autumn"].includes(raw.firstSeason) ? raw.firstSeason : "off",
+    eclipseEvery: bounded(raw.eclipseEvery,0,1000),
     beforeZero: String(raw.beforeZero ?? "").slice(0, 30),
     afterZero: String(raw.afterZero ?? "").slice(0, 30),
     hoursPerDay: bounded(raw.hoursPerDay ?? 24, 1, 100),
@@ -431,4 +433,25 @@ export function occurrenceDays(calendar: WorldCalendarConfig, item: Pick<Timelin
     for (let i = Math.max(1,start); i <= end; i++) days.add(i);
   }
   return [...days];
+}
+
+export function skyForDate(calendar: WorldCalendarConfig, date: WorldDateInput) {
+  const absolute = getAbsoluteDay(calendar,date);
+  const seasons = ["Primavera","Verão","Outono","Inverno"];
+  const offset = ["spring","summer","autumn","winter"].indexOf(calendar.firstSeason ?? "off");
+  const first = (year:number) => getAbsoluteDay(calendar,{year,monthIndex:0,day:1});
+  const day = absolute - first(date.year);
+  const quarter = Math.floor(4 * day / (first(date.year+1) - first(date.year)));
+  const season = offset < 0 ? null : seasons[(offset+quarter)%4];
+  const moon = calendarMoons(calendar)[0];
+  let eclipse: string | null = null;
+  // Fictional alignments, anchored at day zero plus the offset of the primary moon.
+  if (moon && moon.cycle >= 2 && calendar.eclipseEvery) {
+    const elapsed = absolute - moon.shift;
+    const period = calendar.eclipseEvery * moon.cycle;
+    const aligns = (phase:number) => Math.round(Math.round((elapsed-phase)/period)*period+phase) === elapsed;
+    if (aligns(0)) eclipse = "Eclipse solar";
+    else if (aligns(moon.cycle/2)) eclipse = "Eclipse lunar";
+  }
+  return {season,eclipse};
 }

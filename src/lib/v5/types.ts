@@ -213,6 +213,8 @@ export interface CalendarBanner {
 }
 
 export interface WorldCalendarConfig {
+  firstSeason?: "off" | "spring" | "summer" | "autumn" | "winter";
+  eclipseEvery?: number;
   hoursPerDay?: number;
   resetWeek?: boolean;
   leapEvery?: number;
@@ -579,6 +581,9 @@ export type TimelineEventType =
   | "lore";
 
 export interface TimelineEvent {
+  markerIcon?: "auto" | "star" | "moon" | "crown" | "flag" | "skull" | "flame";
+  markerColor?: string;
+  markerBackground?: "theme" | "tint" | "stripes" | "dots";
   tags?: string;
   bannerId?: string;
   durationDays?: number;

@@ -36,6 +36,9 @@ function sanitizeOptionalInt(value: number | null | undefined, min: number, max:
 export async function createTimelineEvent(
   campaignId: string,
   input: {
+    markerIcon?: TimelineEvent["markerIcon"];
+    markerColor?: string;
+    markerBackground?: TimelineEvent["markerBackground"];
     repeat?: TimelineEvent["repeat"];
     tags?: string;
     bannerId?: string;
@@ -105,6 +108,7 @@ export async function updateTimelineEvent(
   patch: Partial<
     Pick<
       TimelineEvent,
+      | "markerColor" | "markerIcon" | "markerBackground"
       | "repeat"
       | "tags"
       | "bannerId"
@@ -229,6 +233,9 @@ export function subscribeTimelineEvents(
 
 function eventExtras(input: Partial<TimelineEvent>) {
   return {
+    ...(input.markerColor !== undefined && {markerColor: /^#[0-9a-f]{6}$/i.test(input.markerColor) ? input.markerColor : ""}),
+    ...(input.markerBackground !== undefined && {markerBackground:input.markerBackground}),
+    ...(input.markerIcon !== undefined && {markerIcon:input.markerIcon}),
     ...(input.repeat !== undefined && { repeat: input.repeat }),
     ...(input.tags !== undefined && { tags: input.tags.trim().slice(0, 300) }),
     ...(input.bannerId !== undefined && { bannerId: input.bannerId.slice(0, 40) }),

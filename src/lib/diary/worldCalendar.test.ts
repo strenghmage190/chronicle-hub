@@ -2,7 +2,7 @@ import { dateRuler } from "./dateRuler";
 import { describe, expect, it } from "vitest";
 import type { TimelineEvent } from "@/lib/v5/types";
 import {
-  computeEraSpans, occurrenceDays,
+  skyForDate, computeEraSpans, occurrenceDays,
   formatWorldDate,
   getAbsoluteDay,
   dateFromDay,
@@ -132,4 +132,15 @@ it("projeta festas sem duplicar marcos em meses curtos e respeita o início", ()
   expect(occurrenceDays(c,ev,2,0)).toEqual([30]);
   ev.repeat="none";
   expect(occurrenceDays(c,ev,2,0)).toEqual([]);
+});
+
+it("calcula estações por fração do ano e eclipses ficcionais no ciclo da primeira lua", () => {
+  const c = normalizeWorldCalendar({...getDefaultWorldCalendar(), months:[{name:"Sol",days:40}],
+    firstSeason:"winter", eclipseEvery:2, moons:[{name:"Lua", cycle:10,shift:1,fullOnly:false}]});
+  const sky=(year:number,day:number)=>skyForDate(c,{year,monthIndex:0,day});
+  expect(sky(0,2)).toEqual({season:"Inverno",eclipse:"Eclipse solar"});
+  expect(sky(0,7).eclipse).toBe("Eclipse lunar");
+  expect(sky(0,12)).toEqual({season:"Primavera",eclipse:null});
+  expect(sky(-1,22)).toEqual({season:"Verão",eclipse:"Eclipse solar"});
+  expect(skyForDate({...c,moons:[],firstSeason:"off"},{year:0,monthIndex:0,day:2})).toEqual({season:null,eclipse:null});
 });

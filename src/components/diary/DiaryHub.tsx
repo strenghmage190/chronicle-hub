@@ -30,6 +30,7 @@ import { ChronicleCrestSvg } from "@/components/rpg";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import { MarkerStyle, type Appearance } from "./MarkerStyle";
 import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
 import "./diary-timeline.css";
@@ -230,6 +231,7 @@ function DiaryWorkspace({
   const [eventOrderIndex, setEventOrderIndex] = useState(10);
   const [eventInGameDate, setEventInGameDate] = useState("");
   const [eventTags, setEventTags] = useState("");
+  const [appearance, setAppearance] = useState<Appearance>({});
   const [bannerId, setBannerId] = useState("");
   const [repeat,setRepeat] = useState<NonNullable<TimelineEvent["repeat"]>>("none");
   const [durationDays, setDurationDays] = useState(0);
@@ -492,6 +494,7 @@ function DiaryWorkspace({
     setEventEra(placement?.era ?? allEras[0] ?? "Era Atual");
     setEventOrderIndex(placement?.start ?? Math.min(100000, nextOrder));
     setEventTags("");
+    setAppearance({});
     setBannerId("");
     setRepeat("none");
     setDurationDays(placement?.durationDays ?? 0);
@@ -549,6 +552,7 @@ function DiaryWorkspace({
     setEventInGameDate(ev.inGameDate);
     setEventTitle(ev.title);
     setEventTags(ev.tags ?? "");
+    setAppearance({markerIcon:ev.markerIcon, markerColor:ev.markerColor, markerBackground:ev.markerBackground});
     setBannerId(ev.bannerId ?? "");
     setRepeat(ev.repeat ?? "none");
     setDurationDays(ev.durationDays ?? 0);
@@ -586,6 +590,7 @@ function DiaryWorkspace({
         return;
       }
       const payload = {
+        ...appearance,
         tags: eventTags, bannerId, durationDays, repeat,
         era: eventEra,
         orderIndex: eventOrderIndex,
@@ -1723,6 +1728,7 @@ function DiaryWorkspace({
               Visual, Duração &amp; Calendário do Mundo (opcional)
             </summary>
             <div className="mt-3 space-y-3">
+              <MarkerStyle value={appearance} change={setAppearance} />
               <label className="block text-xs">Duração no calendário em dias adicionais
                 <input type="number" min={0} max={100000} className="input-dark mt-1 w-full"
                   value={durationDays} onChange={e => setDurationDays(Number(e.target.value))} />
