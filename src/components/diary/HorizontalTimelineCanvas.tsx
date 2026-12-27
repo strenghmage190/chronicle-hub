@@ -2,6 +2,7 @@
 
 import {
   Presentation,
+  Ellipsis,
   Waypoints,
   History,
   Download,
@@ -153,8 +154,30 @@ export function HorizontalTimelineCanvas({
   const [laneMode, setLaneMode] = useState<LaneMode>("all");
   const [connections, setConnections] = useState(false);
   const [show, setShow] = useState(false);
-  const exportButton = useRef<HTMLButtonElement>(null);
-  const [formats, setFormats] = useState(false);
+  const [dockPanel, setDockPanel] = useState<"organize" | "filter" | "tools" | "export" | null>(null);
+  const dockTrigger = useRef<HTMLButtonElement>(null);
+  const dockPanelRef = useRef<HTMLDivElement>(null);
+  const focusDockPanel = useRef(false);
+  const organizing = dockPanel === "organize";
+  const filterOpen = dockPanel === "filter";
+
+  function toggleDockPanel(e: React.MouseEvent<HTMLButtonElement>, panel: NonNullable<typeof dockPanel>) {
+    dockTrigger.current = e.currentTarget;
+    focusDockPanel.current = e.detail === 0;
+    setDockPanel(dockPanel === panel ? null : panel);
+  }
+
+  function closeDockPanel() {
+    setDockPanel(null);
+    dockTrigger.current?.focus();
+  }
+
+  useEffect(() => {
+    if (dockPanel && focusDockPanel.current) {
+      dockPanelRef.current?.querySelector<HTMLElement>("input, select, button:enabled")?.focus();
+    }
+    focusDockPanel.current = false;
+  }, [dockPanel]);
   const [rendering, setRendering] = useState(false);
   const [fileError, setFileError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -164,8 +187,6 @@ export function HorizontalTimelineCanvas({
     setChecked([]);
     setMultiple(false);
   }
-  const [organizing, setOrganizing] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placement, setPlacement] = useState<number | null>(null);
   const axisRef = useRef<HTMLButtonElement>(null);
@@ -446,8 +467,7 @@ export function HorizontalTimelineCanvas({
           "cronologia.json",
         );
       else await exportTimeline(rows, format, worldCalendar.name);
-      setFormats(false);
-      exportButton.current?.focus();
+      closeDockPanel();
     } catch (err) {
       setFileError(
         err instanceof Error && err.message.startsWith("Selecione")
@@ -599,23 +619,18 @@ export function HorizontalTimelineCanvas({
       data-texture={texture}
       style={{ "--chrono-intensity": intensity + "%" } as CSSProperties}
       onKeyDown={(e) => {
+        const target = e.target as HTMLElement;
+        if (e.key === "Escape" && dockPanel && target.closest(".vvd-timeline-dock")) {
+          e.stopPropagation();
+          closeDockPanel();
+          return;
+        }
         if ((e.target as HTMLElement).closest("input,select,textarea,[contenteditable=true],[role=dialog]"))
           return;
         const mod = e.metaKey || e.ctrlKey;
         if (mod && isStoryteller && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
           e.preventDefault();
           if (!edits.busy) void (e.shiftKey || e.key.toLowerCase() === "y" ? edits.redo : edits.undo)?.();
-          return;
-        }
-        if (e.key === "Escape" && (organizing || filterOpen)) {
-          e.stopPropagation();
-          setOrganizing(false);
-          setFilterOpen(false);
-          return;
-        }
-        if (e.key === "Escape" && formats) {
-          e.stopPropagation();
-          setFormats(false);
           return;
         }
         if (mod || e.altKey) return;
@@ -1263,8 +1278,74 @@ export function HorizontalTimelineCanvas({
       </div>
       {/* Floating Bottom Spatial Dock */}
       <div className="vvd-timeline-dock" role="group" aria-label="Ferramentas da linha do tempo">
+        {dockPanel === "tools" && (
+          <div
+            ref={dockPanelRef}
+            className="chrono-extra-tools"
+            role="group"
+            aria-label="Mais ferramentas da régua"
+          >
+            <button
+              type="button"
+              title="Apresentar aos jogadores"
+              aria-label="Apresentar aos jogadores"
+              disabled={!exporting.some((item) => item.isVisible)}
+              onClick={() => {
+                closeDockPanel();
+                setShow(true);
+              }}
+            >
+              <Presentation size={16} /> Apresentar
+            </button>
+            <button
+              type="button"
+              title="Exportar cronologia"
+              aria-label="Exportar cronologia"
+              disabled={!exporting.length}
+              onClick={(e) => {
+                focusDockPanel.current = e.detail === 0;
+                setFileError("");
+                setDockPanel("export");
+              }}
+            >
+              <Download size={16} /> Exportar
+            </button>
+            {isStoryteller && (
+              <button
+                type="button"
+                title="Histórico"
+                onClick={() => {
+                  closeDockPanel();
+                  setHistoryOpen(true);
+                }}
+              >
+                <History size={16} /> Histórico
+              </button>
+            )}
+            {isStoryteller && (
+              <>
+                <button
+                  type="button"
+                  title="Desfazer na régua"
+                  disabled={!edits.undo || edits.busy}
+                  onClick={edits.undo}
+                >
+                  <Undo2 size={16} /> Desfazer
+                </button>
+                <button
+                  type="button"
+                  title="Refazer na régua"
+                  disabled={!edits.redo || edits.busy}
+                  onClick={edits.redo}
+                >
+                  <Redo2 size={16} /> Refazer
+                </button>
+              </>
+            )}
+          </div>
+        )}
         {organizing && (
-          <div className="chrono-toolbar" role="group" aria-label="Organizar a régua">
+          <div ref={dockPanelRef} className="chrono-toolbar" role="group" aria-label="Organizar a régua">
             <div className="chrono-controls">
               <select
                 aria-label="Escala da régua"
@@ -1353,8 +1434,8 @@ export function HorizontalTimelineCanvas({
             </div>
           </div>
         )}
-        {formats && (
-          <div role="group" aria-label="Formatos de exportação" className="chrono-formats">
+        {dockPanel === "export" && (
+          <div ref={dockPanelRef} role="group" aria-label="Formatos de exportação" className="chrono-formats">
             <span>
               {exporting.length} {exporting.length === 1 ? "registro" : "registros"} ·{" "}
               {isStoryteller && exporting.some((i) => !i.isVisible)
@@ -1383,7 +1464,10 @@ export function HorizontalTimelineCanvas({
           </p>
         )}
         {filterOpen ? (
-          <div className="flex w-full flex-wrap items-center justify-center gap-1 border-b border-[var(--vvd-border-subtle)] pb-2">
+          <div
+            ref={dockPanelRef}
+            className="chrono-filter flex w-full flex-wrap items-center justify-center gap-1 border-b border-[var(--vvd-border-subtle)] pb-2"
+          >
             <input
               type="search"
               className="input-dark min-h-11 max-w-full text-xs"
@@ -1528,11 +1612,7 @@ export function HorizontalTimelineCanvas({
           aria-pressed={
             organizing || dated || laneMode !== "all" || eraFilter !== "all" || connections || branch !== null
           }
-          onClick={() => {
-            setFilterOpen(false);
-            setFormats(false);
-            setOrganizing(!organizing);
-          }}
+          onClick={(e) => toggleDockPanel(e, "organize")}
         >
           <Layers size={17} />
         </button>
@@ -1540,11 +1620,7 @@ export function HorizontalTimelineCanvas({
           type="button"
           aria-expanded={filterOpen}
           title="Filtros e aparência"
-          onClick={() => {
-            setFormats(false);
-            setOrganizing(false);
-            setFilterOpen((v) => !v);
-          }}
+          onClick={(e) => toggleDockPanel(e, "filter")}
           className={cn(
             "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
             typeFilter !== "all" || search || link || filterOpen
@@ -1583,35 +1659,13 @@ export function HorizontalTimelineCanvas({
         )}
         <button
           type="button"
-          disabled={!exporting.some((item) => item.isVisible)}
-          title="Apresentar aos jogadores"
-          onClick={() => {
-            setFormats(false);
-            setShow(true);
-          }}
+          title="Mais ferramentas"
+          aria-label="Mais ferramentas"
+          aria-expanded={dockPanel === "tools" || dockPanel === "export"}
+          onClick={(e) => toggleDockPanel(e, dockPanel === "export" ? "export" : "tools")}
         >
-          <Presentation size={17} />
+          <Ellipsis size={18} />
         </button>
-        <button
-          ref={exportButton}
-          type="button"
-          disabled={!exporting.length}
-          title="Exportar cronologia"
-          aria-expanded={formats}
-          onClick={() => {
-            setFilterOpen(false);
-            setOrganizing(false);
-            setFormats(!formats);
-            setFileError("");
-          }}
-        >
-          <Download size={16} />
-        </button>
-        {isStoryteller && (
-          <button type="button" title="Histórico" onClick={() => setHistoryOpen(true)}>
-            <History size={16} />
-          </button>
-        )}
         {filterOpen && (
           <p className="w-full text-center text-xs">
             + / − zoom · 0 restaurar · Shift + clique para selecionar · Esc para sair
@@ -1626,26 +1680,6 @@ export function HorizontalTimelineCanvas({
           >
             {expanded ? "Agrupar" : "Expandir"}
           </button>
-        )}
-        {isStoryteller && (
-          <>
-            <button
-              type="button"
-              title="Desfazer na régua"
-              disabled={!edits.undo || edits.busy}
-              onClick={edits.undo}
-            >
-              <Undo2 size={16} />
-            </button>
-            <button
-              type="button"
-              title="Refazer na régua"
-              disabled={!edits.redo || edits.busy}
-              onClick={edits.redo}
-            >
-              <Redo2 size={16} />
-            </button>
-          </>
         )}
         <span className="chrono-count font-mono-num px-2 text-xs text-[var(--text-secondary)]">
           {multiple
@@ -1670,7 +1704,7 @@ export function HorizontalTimelineCanvas({
                   : undefined,
               });
             }}
-            className="btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
+            className="chrono-new-marker btn-accent inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
             Novo Marco
