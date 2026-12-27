@@ -32,6 +32,7 @@ interface SheetCockpitLayoutProps {
   bodyMap?: boolean;
   toolbar?: ReactNode;
   mobileContent?: ReactNode;
+  mobilePane?: CockpitMobilePane;
   mobileNavigation?: (pane: CockpitMobilePane, selectPane: (pane: CockpitMobilePane) => void) => ReactNode;
   lockDesktopViewport?: boolean;
   mobileLabels?: {
@@ -65,17 +66,19 @@ export function SheetCockpitLayout({
   treeLabel = "Relações da campanha",
   toolbar,
   mobileContent,
+  mobilePane: controlledPane,
   mobileNavigation,
   lockDesktopViewport = false,
   mobileLabels,
   dialogs,
 }: SheetCockpitLayoutProps) {
-  const [mobilePane, setMobilePane] = useSheetTab<CockpitMobilePane>("painel", "center", [
+  const [savedPane, setMobilePane] = useSheetTab<CockpitMobilePane>("painel", "center", [
     "vitals",
     "center",
     "skills",
   ]);
 
+  const mobilePane = controlledPane ?? savedPane;
   const labels = {
     vitals: mobileLabels?.vitals ?? "Vitais & Atributos",
     center: mobileLabels?.center ?? "Poderes & Ficha",

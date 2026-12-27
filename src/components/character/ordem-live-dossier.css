@@ -165,29 +165,11 @@ button.ordem-live-edition:hover,
   .ordem-live-root .sheet-tools { width: 100%; flex-wrap: nowrap; }
   .ordem-live-root .ordem-live-edition { flex: 1; min-width: 0; position: relative; }
   .ordem-live-options.ordem-editions { left: 3vw; right: auto; }
-  .ordem-live-root .sheet-cockpit > header > div:first-child { width: 100%; gap: .25rem; }
-  .ordem-live-summary { margin-left: auto; font-size: .68rem; }
-  .ordem-live-options { top: 6.5rem; }
-}
-@media (width < 46rem) {
-  .ordem-live-tabs button[aria-pressed="false"] span { display: none; }
-  .ordem-live-tabs button[aria-pressed="true"] { flex-basis: 6.75rem; }
 }
 @media (width < 28rem) {
   .ordem-live-edition span:first-of-type { display: none; }
   .ordem-live-edition span[aria-hidden] { display: inline; }
 }
-@media (width < 25rem) {
-  .ordem-live-tabs:has(> button:nth-child(7)) button { flex: 1 1 0; }
-  .ordem-live-tabs:has(> button:nth-child(7)) span { display: none; }
-}
-@media (width < 22rem) {
-  .ordem-live-options { top: 8rem; }
-  .ordem-live-tabs button { flex: 1 1 0; }
-  .ordem-live-tabs span { display: none; }
-  .ordem-live-summary { width: 100%; padding: 0 .5rem .375rem; }
-}
-
 .ordem-live-column {
   min-width: 0;
   display: grid;
@@ -236,12 +218,6 @@ button.ordem-live-edition:hover,
   .ordem-live-root .ordem-live-skill-column .os-list {
     display: flex;
     flex-direction: column;
-  }
-}
-
-@media (width < 64rem) {
-  .ordem-live-root .os-index {
-    max-height: clamp(13.75rem, 55svh, 34rem);
   }
 }
 

@@ -13,18 +13,21 @@ const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random(
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, openInventory, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   bag: Bag;
   savedAmmo?: Record<string, number>;
   onAmmo?: (name: string, count: number) => void;
   useSceneWeapon?: boolean;
   openInventory?: () => void;
+  quickAttack?: string;
+  clearAttack?: () => void;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
 }) {
   const [ammo, setAmmo] = useState<Record<string, number>>({});
-  const [active, setActive] = useState<Weapon | null>(null);
+  const [selected, setActive] = useState<Weapon | null>(null);
   const weapons = arsenal[edition].filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.name]?.equipped && bag[w.name]?.quantity));
+  const active = weapons.find(w => w.name === quickAttack) ?? selected;
   const remaining = (w: Weapon) => (savedAmmo ?? ammo)[w.name] ?? w.capacity;
   const change = (w: Weapon, count: number) => {
     if (onAmmo) onAmmo(w.name, count);
@@ -60,7 +63,7 @@ export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeC
     })}
     {active && weapons.includes(active) && host && createPortal(<div {...skin}>
       <AttackModal consumeCurse={consumeCurse} weapon={active} edition={edition} value={value} convert={convert}
-        rounds={remaining(active)} change={count => change(active, count)} close={() => setActive(null)} />
+        rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />
     </div>, host)}
   </section>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type HTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 import { Paperclip, Plus, Trash2, Bookmark, BookOpenText } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { safeUuid } from "@/lib/utils";
@@ -25,7 +26,31 @@ export function NotebookStrip({ journal, open }: { journal: Journal; open: () =>
   </button>;
 }
 
-export function Notebook({ journal, edition, save, close, inline }: {
+function QuickNote({ save, close }: { save: (note: Page) => void; close: () => void }) {
+  const [text, setText] = useState("");
+  const [discard, setDiscard] = useState(false);
+  function cancel() {
+    if (discard) setDiscard(false);
+    else if (text.trim()) setDiscard(true);
+    else close();
+  }
+  return <Modal open title={discard ? "Descartar anotação?" : "Nova anotação"} onClose={cancel}
+    maxWidthClass="max-w-lg" frameClassName="ol-sheet oj-modal"
+    footer={<div className="ol-actions">
+      <button onClick={cancel}>{discard ? "Voltar" : "Cancelar"}</button>
+      {discard ? <button className="ol-danger" onClick={close}>Descartar</button> :
+        <button className="ol-primary" disabled={!text.trim()} onClick={() => {
+          save({ id: safeUuid(), kind: "Anotações", title: "", text });
+          close();
+        }}>Salvar</button>}
+    </div>}>
+    {!discard && <div className="oj-leaf"><textarea rows={6} maxLength={16000} aria-label="Nova anotação"
+      placeholder={prompts.Anotações} value={text} onChange={e => setText(e.target.value)} /></div>}
+  </Modal>;
+}
+
+export function Notebook({ journal, edition, save, close, inline, quickHost, skin }: {
+  quickHost?: HTMLElement | null; skin?: HTMLAttributes<HTMLDivElement>;
   journal: Journal; edition: Edition; save: (journal: Journal) => void; close: () => void; inline?: boolean;
 }) {
   const [draft, setDraft] = useState(journal);
@@ -111,6 +136,11 @@ export function Notebook({ journal, edition, save, close, inline }: {
     </>}
   </>;
   if (inline) return <section className="ol-sheet oj-modal ordem-live-notebook" aria-label={covers[edition]}>
+    {quickHost && createPortal(<div {...skin}><QuickNote close={close} save={note => {
+      save({ ...journal, pages: [...journal.pages, note] });
+      setDraft(previous => ({ ...previous, pages: [...previous.pages, note] }));
+      setSelection(previous => ({ ...previous, Anotações: note.id }));
+    }} /></div>, quickHost)}
     <h2>{covers[edition]}</h2>
     {content}
     {footer}

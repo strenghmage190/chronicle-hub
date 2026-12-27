@@ -34,6 +34,9 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  quickRoll?: string;
+  clearQuickRoll?: () => void;
+  quickSkill?: string;
   part?: "attributes" | "skills";
   favorites?: string[];
   toggleFavorite?: (skill: string) => void;
@@ -42,7 +45,7 @@ type IndexOptions = {
   changeFilter?: (key: string) => void;
 };
 
-const vigiliaAttributes = [
+export const vigiliaAttributes = [
   { key: "fis", label: "Físico", short: "FÍS" },
   { key: "men", label: "Mente", short: "MEN" },
   { key: "emo", label: "Emoção", short: "EMO" },
@@ -105,7 +108,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
 }
 
 function SkillIndex({ edition, value, base, convert, setConvert, update, compact, toggle, host, skin,
-  part, onRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
+  part, quickRoll, clearQuickRoll, quickSkill, onRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   compact: boolean;
   toggle: () => void;
   edition: Edition;
@@ -130,7 +133,10 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   const [all, setAll] = useState(false);
   const selected = attrs.find(a => a.key === filter);
   const q = normalize(query);
-  const matching = list.filter(({ name, attr }) => (!selected || attr === selected.key) && normalize(name).includes(q));
+  const [favoriteOnly, setFavoriteOnly] = useState(false);
+  const [trained, setTrained] = useState(false);
+  const matching = list.filter(({ name, attr }) => (!selected || attr === selected.key) &&
+    (!favoriteOnly || favorites?.includes(name)) && (!trained || base(name) > (beta ? 4 : 0)) && normalize(name).includes(q));
   const initial = beta ? betaExample : example;
   const ordered = favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))) : matching;
   const visible = part || all || selected || q ? ordered :
@@ -145,7 +151,8 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   }
 
   const [target, setTarget] = useState<{ attr: string; name?: string } | null>(null);
-  const attribute = attrs.find(a => a.key === target?.attr);
+  const requested = list.find(s => s.name === quickSkill);
+  const attribute = attrs.find(a => a.key === (quickRoll || requested?.attr || target?.attr));
 
   return <div className="os-grid" data-part={part}>
     {part !== "skills" && <div className="os-diagram">
@@ -167,6 +174,12 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
         <button type="button" className="os-roll" aria-haspopup="dialog" aria-label={`Rolar ${selected.label}`}
           onClick={() => setTarget({ attr: selected.key })}><Dices size={16} />Rolar</button>
         <button type="button" onClick={() => setFilter("")}>Limpar</button></div>}
+      {part && selected && <div className="omob-related">
+        <h3>Perícias relacionadas</h3>
+        {matching.map(({ name, attr }) => <button key={name} type="button" onClick={() => setTarget({ name, attr })}>
+          {name}<span>{beta ? "d" : "+"}{value(name)}</span><Dices size={17} aria-hidden />
+        </button>)}
+      </div>}
       {!selected && <p>Toque no atributo para filtrar</p>}
     </div>}
     {part !== "attributes" && <div className="os-list">
@@ -174,6 +187,15 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
         <label><Search size={16} aria-hidden /><input type="search" aria-label="Buscar perícia"
           placeholder="Buscar" value={query} onChange={e => setQuery(e.target.value)} /></label>
       </header>
+      {part && <div className="omob-filter" data-filtered={trained || favoriteOnly}>
+        <select aria-label="Filtrar por atributo" value={filter} onChange={e => setFilter(e.target.value)}>
+          <option value="">Todos</option>
+          {attrs.map(a => <option key={a.key} value={a.key}>{a.label}</option>)}
+        </select>
+        <button type="button" aria-pressed={trained} onClick={() => setTrained(!trained)}>{beta ? "Acima de d4" : "Treinadas"}</button>
+        <button type="button" aria-label="Somente favoritas" aria-pressed={!!favoriteOnly}
+          onClick={() => setFavoriteOnly(!favoriteOnly)}><Star size={17} /></button>
+      </div>}
       {legacy && <label className="os-convert"><input type="checkbox" checked={convert}
         onChange={e => setConvert(e.target.checked)} />Trocar cada d20 extra por +3</label>}
       {part && selected && <button type="button" className="os-clear" onClick={() => setFilter("")}>
@@ -223,10 +245,10 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
         {all ? "Recolher" : `Ver todas as ${list.length} perícias`} <ChevronDown size={14} aria-hidden />
       </button>}
     </div>}
-    {host && target && attribute && createPortal(
+    {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
-        <OrdemRollModal onRoll={onRoll} edition={edition} attribute={attribute} skill={target.name}
-          skills={list} attrs={attrs} value={value} convert={convert} close={() => setTarget(null)} />
+        <OrdemRollModal onRoll={onRoll} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}
+          skills={list} attrs={attrs} value={value} convert={convert} close={() => { setTarget(null); clearQuickRoll?.(); }} />
       </div>, host)}
   </div>;
 }

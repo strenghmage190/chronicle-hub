@@ -47,6 +47,10 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
     return (filter === "Catálogo" || (equipped ? slot?.equipped : slot?.quantity)) &&
       normalizeSkill(item.name + " " + item.kind).includes(normalizeSkill(query));
   });
+  const group = (item: Item) => bag[item.name]?.equipped ? "Equipados" :
+    item.kind === "Suprimento" ? "Consumíveis" : "Equipamentos";
+  const groups = ["Equipados", "Equipamentos", "Consumíveis"];
+  if (filter === "Mochila") items.sort((a, b) => groups.indexOf(group(a)) - groups.indexOf(group(b)));
   const slot = active && bag[active.name];
   const quantity = slot?.quantity ?? 0;
   const busy = active?.action === "Empunhar" && !slot?.equipped && hands >= 2;
@@ -94,9 +98,11 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
       </button>
     </div>
     <ul>
-      {items.map(item => {
+      {items.map((item, index) => {
         const entry = bag[item.name];
         return <li key={item.name} data-equipped={!!entry?.equipped}>
+          {filter === "Mochila" && (!index || group(items[index - 1]) !== group(item)) &&
+            <h3 className="omob-category">{group(item)}</h3>}
           <button type="button" aria-haspopup="dialog" onClick={() => { setReceipt(""); setActive(item); }}>
             <Print item={item} />
             <span>{item.name}<small>{item.kind}{item.armor && ` · +${item.armor} armadura`}</small></span>

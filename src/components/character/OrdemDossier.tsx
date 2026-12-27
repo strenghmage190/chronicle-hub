@@ -1,7 +1,7 @@
 "use client";
 
-import { useContext, useEffect, useId, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { Archive, Check, ChevronDown, Flame, Hourglass, Backpack, BookOpen, BookOpenText, Ellipsis, FileText, Fingerprint, Focus, GitBranch, Lock, Printer, Settings2, Moon, ScanSearch, Sun, Swords } from "lucide-react";
+import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import { logDiceRoll } from "@/lib/firebase/dice";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -9,10 +9,10 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { changedSheetFields } from "@/lib/systems/sheetPatch";
 import { OrdemMeters, meterWear } from "@/components/devkit/OrdemMeters";
-import { OrdemSkills } from "@/components/devkit/OrdemSkills";
+import { OrdemSkills, vigiliaAttributes } from "@/components/devkit/OrdemSkills";
 import { OrdemCombat } from "@/components/devkit/OrdemCombat";
 import { OrdemInventory } from "@/components/devkit/OrdemInventoryPanel";
 import { OrdemGrimoire } from "@/components/devkit/OrdemGrimoire";
@@ -25,17 +25,12 @@ import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { SheetScope, useSheetTab } from "./shared/SheetTabs";
 import { SecretNotesPanel } from "./SecretNotesPanel";
 import { ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
+import { OrdemMobile, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage } from "./OrdemMobile";
+import { arsenal as weapons } from "@/components/devkit/ordemCombat";
 import "@/components/devkit/ordem-lab.css";
 import "./ordem-live-dossier.css";
+import "./ordem-mobile.css";
 
-const tabs = [
-  { id: "combat", label: "Combate", icon: Swords },
-  { id: "grimoire", label: "Grimório", icon: BookOpen },
-  { id: "inventory", label: "Inventário", icon: Backpack },
-  { id: "case", label: "Caso", icon: BookOpenText },
-  { id: "secret", label: "Segredos", icon: Lock },
-] as const;
-type Tab = typeof tabs[number]["id"];
 type Write = (rest: Partial<CharacterData>, immediate?: boolean, fields?: Record<string, unknown>) => void;
 type SkillRoll = Parameters<NonNullable<Parameters<typeof OrdemSkills>[0]["onRoll"]>>[0];
 
@@ -88,8 +83,38 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const { user } = useAuth();
   const { pushToast } = useToast();
   const allowed = tabs.filter(({ id }) => id !== "secret" || isStoryteller);
-  const [tab, setTab] = useSheetTab<Tab>(`ordem-dossie-${edition}`, "combat", allowed.map(({ id }) => id));
+  const [desktopTab, setTab] = useSheetTab<Tab>(`ordem-dossie-${edition}`, "combat", allowed.map(({ id }) => id));
   const scope = useContext(SheetScope);
+  const root = useRef<HTMLDivElement>(null);
+  const offsets = useRef<Partial<Record<MobilePage, number>>>({});
+  const prefKey = `ordem:mobile:${scope}:${edition}`;
+  const [options, setOptions] = useState(() => {
+    try { return mobileOptions(localStorage.getItem(prefKey), isStoryteller); }
+    catch { return mobileOptions(null, isStoryteller); }
+  });
+  function configure(next: typeof options) {
+    setOptions(next);
+    try { localStorage.setItem(prefKey, JSON.stringify(next)); } catch { /* Preferências da sessão */ }
+  }
+  const [preferred] = useState(() => options.start);
+  const [page, selectPage] = useSheetTab<MobilePage>("ordem-mobile-" + edition, preferred || "agent",
+    ["agent", "attributes", "skills", "resources", ...allowed.map(t => t.id)], !!preferred);
+  const [tools, setTools] = useState(false);
+  const [quickRoll, setQuickRoll] = useState("");
+  const [quickAttack, setQuickAttack] = useState("");
+  const [quickSkill, setQuickSkill] = useState("");
+  const [quickNotes, setQuickNotes] = useState(false);
+  const pane = page === "skills" ? "skills" : page === "agent" || page === "resources" || page === "attributes" ? "vitals" : "center";
+  function navigate(id: MobilePage) {
+    const scroll = root.current?.querySelector(".sheet-cockpit-columns");
+    if (scroll) offsets.current[page] = scroll.scrollTop;
+    const target = allowed.find(t => t.id === id);
+    if (target) setTab(target.id);
+    selectPage(id);
+    setTools(false);
+    requestAnimationFrame(() => { if (scroll) scroll.scrollTop = page === id ? 0 : offsets.current[id] ?? 0; });
+  }
+  const tab = allowed.find(t => t.id === page)?.id ?? desktopTab;
   const favoritesKey = edition === "arquivo" ? `ordem:pericias-favoritas:${scope}` : `ordem:pericias-favoritas:${scope}:${edition}`;
   const [attributeFilter, changeFilter] = useState("");
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -107,8 +132,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     try { localStorage.setItem(favoritesKey, JSON.stringify(next)); } catch { /* armazenamento opcional */ }
   }
   const optionsId = useId();
-  const [paper, setPaper] = useState<"slate" | "manila">("slate");
-  const [focus, setFocus] = useState(false);
+  const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const { meters, peLimit, pdLimit, values, bag, ammo, learned } = readOrdemDossier(character, edition);
   const prefix = `ordemDossiers.${edition}.`;
@@ -224,17 +248,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   };
   const themeLabel = paper === "slate" ? "Papel manila" : "Fundo preto";
   const ThemeIcon = paper === "slate" ? Sun : Moon;
-  const nav = (mobile?: { pane: string; select: (pane: "vitals" | "center" | "skills") => void }) => (
-    <nav aria-label={mobile ? "Seções da ficha" : "Seções do dossiê"} className="ordem-live-tabs">
-      {mobile && <>
-        <button type="button" aria-pressed={mobile.pane === "vitals"} onClick={() => mobile.select("vitals")} aria-label="Agente" title="Agente"><Fingerprint aria-hidden size={18} /><span>Agente</span></button>
-        <button type="button" aria-pressed={mobile.pane === "skills"} onClick={() => mobile.select("skills")} aria-label="Perícias" title="Perícias"><ScanSearch aria-hidden size={18} /><span>Perícias</span></button>
-      </>}
-      {allowed.map(({ id, label, icon: Icon }) => <button key={id} type="button"
-        aria-pressed={tab === id && (!mobile || mobile.pane === "center")}
-        onClick={() => { setTab(id); mobile?.select("center"); }} aria-label={label} title={label}><Icon aria-hidden size={18} /><span>{label}</span></button>)}
-    </nav>
-  );
+  const nav = <nav aria-label="Seções do dossiê" className="ordem-live-tabs">
+    {allowed.map(({ id, label, icon: Icon }) => <button key={id} type="button"
+      aria-pressed={tab === id} onClick={() => { setTab(id); selectPage(id); }} aria-label={label} title={label}>
+      <Icon aria-hidden size={18} /><span>{label}</span></button>)}
+  </nav>;
   function limit(label: string, amount: number, change: (next: number) => void) {
     return <label key={label}>{label}
       <input type="number" aria-label={label} min={1} max={999} defaultValue={amount} key={amount}
@@ -246,20 +264,29 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     </label>;
   }
 
-  return <div {...skin} data-system="ordem" className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
+  return <div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
+    data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
     <div ref={setHost} />
     <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
     <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
       saveStatusText={saveStatusText} onRetrySave={retry}
-      headerStatus={<span className="ordem-live-summary font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>}
+      headerStatus={<><span className="ordem-live-summary font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>
+        <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id}
+          options={options} configure={configure} photo={character.avatarUrl ?? undefined}
+          limits={{ pv: meters.pvMax, san: meters.sanMax, pe: peLimit, pd: pdLimit }}
+          adjust={(key, amount) => update({ [key]: amount })} tools={tools} toggleTools={() => setTools(!tools)}
+          attributes={vigilia ? vigiliaAttributes : ORDEM_ATTRIBUTES} roll={setQuickRoll}
+          weapons={weapons[edition].filter(w => bag[w.name]?.equipped && bag[w.name].quantity).map(w => w.name)}
+          favorites={favorites} attack={setQuickAttack} testSkill={setQuickSkill} notes={() => setQuickNotes(true)} />
+      </>}
       arsenalAction={<>
         <EditionPicker edition={edition} onChange={isStoryteller && canEdit
           ? ordemEdition => saveFields({ ordemEdition }) : undefined} />
         {arsenal}
         <button className="sheet-tool" type="button" title={themeLabel} aria-label={themeLabel}
-          onClick={() => setPaper(paper === "slate" ? "manila" : "slate")}><ThemeIcon size={18} aria-hidden /></button>
+          onClick={() => configure({ ...options, paper: paper === "slate" ? "manila" : "slate" })}><ThemeIcon size={18} aria-hidden /></button>
         <button className="sheet-tool" type="button" title="Modo foco" aria-label="Modo foco"
-          aria-pressed={focus} onClick={() => setFocus(!focus)}><Focus size={18} aria-hidden /></button>
+          aria-pressed={focus} onClick={() => configure({ ...options, focus: !focus })}><Focus size={18} aria-hidden /></button>
         <button className="sheet-tool" type="button" title="Mais opções" aria-label="Mais opções"
           popoverTarget={optionsId}><Ellipsis size={20} aria-hidden /></button>
         <div className="ordem-live-options" popover="auto" id={optionsId}>
@@ -269,7 +296,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           {standard && <button type="button" onClick={openClassic}><FileText size={17} aria-hidden />Ficha clássica</button>}
         </div>
       </>}
-      mobileNavigation={(pane, select) => nav({ pane, select })}
+      mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
         <OrdemMeters {...surface} values={meters} update={update} startScene={finishScene} load={load} value={value}
           peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
@@ -289,18 +316,21 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               </>}
           </details>}
         />
-        <OrdemSkills {...skillProps} part="attributes" />
+        <OrdemSkills {...skillProps} part="attributes" quickRoll={quickRoll} clearQuickRoll={() => setQuickRoll("")} />
       </fieldset>}
       centerColumn={<div className="ordem-live-column">
-        <div className="ordem-live-nav no-print hidden lg:block">{nav()}</div>
+        <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <fieldset className="ordem-live-column" disabled={!canEdit && tab !== "secret"}>
           <div hidden={tab !== "combat"}>
-            <OrdemCombat {...surface} bag={bag} savedAmmo={ammo} openInventory={() => setTab("inventory")} useSceneWeapon={false} convert={false} value={value}
+            <OrdemCombat {...surface} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
+              openInventory={() => navigate("inventory")} useSceneWeapon={false} convert={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
           </div>
           <div hidden={tab !== "grimoire"}>
             <OrdemGrimoire {...surface} stats={meters} update={update} value={value} startScene={finishScene}
+              favorites={options.favoriteArts} favorite={name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
+                ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })}
               learned={learned} onLearn={name => saveFields({ [prefix + "learned"]: [...learned, name] })} />
           </div>
           <div hidden={tab !== "inventory"}>
@@ -309,7 +339,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />
           </div>
           <div hidden={tab !== "case"}>
-            {canEdit ? <Notebook inline journal={meters.journal} edition={edition} save={journal => update({ journal })} close={() => {}} />
+            {canEdit ? <Notebook inline journal={meters.journal} edition={edition} save={journal => update({ journal })}
+              quickHost={quickNotes ? host : null} skin={skin} close={() => setQuickNotes(false)} />
               : <section className="ol-sheet ordem-live-notebook"><h2>Caderno</h2>
                 {meters.journal.pages.filter(page => page.text).map(page => <article key={page.id}>
                   <h3>{page.title || page.kind}</h3><p className="whitespace-pre-wrap">{page.text}</p>
@@ -319,7 +350,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
         </fieldset>
       </div>}
-      rightColumn={<fieldset disabled={!canEdit} className="ordem-live-skill-column"><OrdemSkills {...skillProps} part="skills" favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
+      rightColumn={<fieldset disabled={!canEdit} className="ordem-live-skill-column"><OrdemSkills {...skillProps} part="skills" quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
     />
     </div>
   </div>;

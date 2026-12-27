@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, BookPlus, RotateCcw, Sparkles } from "lucide-react";
+import { BookOpen, BookPlus, LayoutGrid, List, Star, RotateCcw, Sparkles } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { cast, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
@@ -16,6 +16,8 @@ type Props = {
   update: (patch: Partial<CastingStats>) => void;
   value: (key: string) => number;
   learned?: string[];
+  favorites?: string[];
+  favorite?: (name: string) => void;
   onLearn?: (name: string) => void;
 };
 
@@ -46,7 +48,7 @@ function Seal({ art, spent }: { art: Art; spent: boolean }) {
   </div>;
 }
 
-export function OrdemGrimoire({ edition, host, skin, stats, update, value, startScene, learned, onLearn }: Props) {
+export function OrdemGrimoire({ edition, host, skin, stats, update, value, startScene, learned, onLearn, favorites, favorite }: Props) {
   const [active, setActive] = useState<Art | null>(null);
   const [form, setForm] = useState(0);
   const [receipt, setReceipt] = useState<string[] | null>(null);
@@ -54,7 +56,12 @@ export function OrdemGrimoire({ edition, host, skin, stats, update, value, start
   const unit = stats.determination ? "PD" : "PE";
   const balance = stats.determination ? stats.pd : stats.pe;
   const [showCatalog, setShowCatalog] = useState(false);
+  const [grid, setGrid] = useState(true);
+  const [filter, setFilter] = useState("");
   const arts = grimoire[edition].filter(art => !learned || showCatalog || learned.includes(art.name));
+  const tags = (art: Art) => [art.kind, ...(favorites?.includes(art.name) ? ["Favoritos"] : []), ...(art.circle ? [art.circle + "º círculo", art.detail.split(" · ")[0]] : [])];
+  if (favorites) arts.sort((a,b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name)));
+  const filters = Array.from(new Set(arts.flatMap(tags)));
   const unlearned = active && learned && !learned.includes(active.name);
   const used = stats.used;
   const cost = (points: number) => points ? `${points} ${unit}` : "1 uso";
@@ -78,16 +85,25 @@ export function OrdemGrimoire({ edition, host, skin, stats, update, value, start
       <b>{balance} {unit}</b>
     </header>
     {onLearn && <button type="button" className="og-reset"
-      aria-label={showCatalog ? "Meus registros" : "Catálogo de rituais e poderes"} onClick={() => setShowCatalog(!showCatalog)}>
+      aria-label={showCatalog ? "Meus registros" : "Catálogo de rituais e poderes"} onClick={() => { setFilter(""); setShowCatalog(!showCatalog); }}>
       {showCatalog ? <><BookOpen size={16} aria-hidden />Meus registros</> : <><BookPlus size={16} aria-hidden />Catálogo</>}
     </button>}
     {!arts.length && <p>Grimório vazio. Abra o catálogo para registrar um poder ou ritual.</p>}
-    <ul>
-      {arts.map(art => <li key={art.name}>
+    {favorite && arts.length > 0 && <div className="omob-filter" data-filtered={filters.includes(filter)}>
+      <select aria-label="Filtrar grimório" value={filter} onChange={event => setFilter(event.target.value)}>
+        <option value="">Todos os registros</option>
+        {filters.map(tag => <option key={tag}>{tag}</option>)}
+      </select>
+      <button type="button" aria-label={grid ? "Ver lista" : "Ver grade"} onClick={() => setGrid(!grid)}>
+        {grid ? <List size={18} /> : <LayoutGrid size={18} />}
+      </button>
+    </div>}
+    <ul data-grid={grid && !!favorite}>
+      {arts.filter(art => !filters.includes(filter) || tags(art).includes(filter)).map(art => <li key={art.name}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
           onClick={() => { setActive(art); setForm(0); setReceipt(null); }}>
           <Sigil art={art} />
-          <span><small>{art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
+          <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
           <b>{used.includes(art.name) ? "Usado" : art.curse && stats.cursed ? "Pronto" : cost(art.forms[0].cost)}</b>
         </button>
       </li>)}
@@ -107,6 +123,9 @@ export function OrdemGrimoire({ edition, host, skin, stats, update, value, start
             </button>}
         </div>}>
         <div className="og-meta"><span>{active.detail}</span><b>{balance} {unit}</b></div>
+        {favorite && <button className="og-reset" type="button" aria-pressed={favorites?.includes(active.name)}
+          onClick={() => favorite(active.name)}><Star size={16} fill={favorites?.includes(active.name) ? "currentColor" : "none"} />
+          {favorites?.includes(active.name) ? "Remover dos favoritos" : "Favoritar"}</button>}
         <Seal art={active} spent={!!receipt || used.includes(active.name)} />
         {active.forms.length > 1 && !receipt && <div className="og-forms">
           {active.forms.map(({ label }, i) => <button type="button" key={label} aria-pressed={i === form}
