@@ -1,6 +1,6 @@
 import type { Edition } from "./ordemIdentity";
 
-export const sections = ["História", "Aparência", "Personalidade", "Vínculos", "Anotações"] as const;
+export const sections = ["História", "Aparência", "Personalidade", "Vínculos", "Anotações", "Páginas"] as const;
 export type Section = typeof sections[number];
 export type Page = { id: string; kind: Section; title: string; text: string };
 export type Journal = { pages: Page[]; pin: string | null };

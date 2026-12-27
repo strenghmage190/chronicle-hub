@@ -30,7 +30,7 @@ export type Resource = "pv" | "san" | "pe" | "pd";
 const tracks = {
   pv: ["Vida", Activity], san: ["Sanidade", Brain], pe: ["Esforço", BatteryCharging], pd: ["Determinação", Flame],
 } as const;
-type Panel = "photo" | "attack" | "favorites" | "nav" | "shortcuts" | "preferences" | "dice" | Resource;
+type Panel = "party" | "photo" | "attack" | "favorites" | "nav" | "shortcuts" | "preferences" | "dice" | Resource;
 const holds = { shortcuts: "Ações rápidas", dice: "Dados", attack: "Atacar", favorites: "Favoritas", pv: "Vida", notes: "Anotações" };
 type Hold = keyof typeof holds;
 type Options = {
@@ -102,6 +102,7 @@ type Props = {
   canEdit: boolean;
   master: boolean;
   campaignId: string;
+  party: ReactNode;
   photo?: string;
   tools: boolean;
   toggleTools: () => void;
@@ -114,7 +115,7 @@ type Props = {
   notes: () => void;
 };
 
-export function OrdemMobile({ page, navigate, options, configure, meters, limits, adjust, canEdit, master, campaignId,
+export function OrdemMobile({ page, navigate, options, configure, meters, limits, adjust, canEdit, master, campaignId, party,
   photo, tools, toggleTools, attributes, roll, weapons, favorites, attack, testSkill, notes }: Props) {
   const [recent, setRecent] = useState<MobilePage[]>([]);
   useEffect(() => {
@@ -150,7 +151,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
     else open(id);
   }
   const title = resource ? tracks[resource][0] : panel === "preferences" ? "Preferências" :
-    panel === "photo" ? meters.identity.name : panel === "attack" ? "Armas equipadas" : panel === "favorites" ? "Perícias favoritas" :
+    panel === "party" ? "Equipe da campanha" : panel === "photo" ? meters.identity.name : panel === "attack" ? "Armas equipadas" : panel === "favorites" ? "Perícias favoritas" :
     panel === "shortcuts" ? "Ações rápidas" : panel === "dice" ? "Teste de atributo" : "Navegar pelo dossiê";
   function choice(label: string, Icon: LucideIcon, action: () => void, selected?: boolean) {
     return <button key={label} type="button" aria-current={selected ? "page" : undefined} onClick={action}>
@@ -199,7 +200,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
           {!master && canEdit && choice("Dados", Dices, () => open("dice"))}
         </nav>
         {master && <div className="omob-gm">
-          <a href={`/c/${campaignId}/characters`}>Trocar ficha</a>
+          <button type="button" onClick={() => open("party")}>Trocar ficha</button>
           <a href={`/c/${campaignId}/session`}>Escudo do Mestre</a>
         </div>}
         <footer>
@@ -207,6 +208,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
           <button onClick={() => open("preferences")}><Settings2 size={16} />Preferências</button>
         </footer>
       </>}
+      {panel === "party" && master && party}
       {panel === "photo" && photo && (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="omob-zoom" src={photo} alt={meters.identity.name} />

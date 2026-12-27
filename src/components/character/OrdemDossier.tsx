@@ -3,10 +3,13 @@
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
+import Link from "next/link";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { logDiceRoll } from "@/lib/firebase/dice";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
+import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
@@ -24,7 +27,7 @@ import type { Edition } from "@/components/devkit/ordemRoll";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { SheetScope, useSheetTab } from "./shared/SheetTabs";
 import { SecretNotesPanel } from "./SecretNotesPanel";
-import { ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
+import { ordemEdition, ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
 import { OrdemMobile, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage, type Resource } from "./OrdemMobile";
 import { arsenal as weapons, type CombatRecord } from "@/components/devkit/ordemCombat";
 import "@/components/devkit/ordem-lab.css";
@@ -36,6 +39,26 @@ type SkillRoll = Parameters<NonNullable<Parameters<typeof OrdemSkills>[0]["onRol
 
 const editionIcons = { arquivo: Archive, vigilia: Flame, legado: Hourglass };
 const editionShort = { arquivo: "Ordem", vigilia: "Vigília", legado: "Legado" };
+
+function Party({ campaignId, current }: { campaignId: string; current: string }) {
+  const [team, setTeam] = useState<CharacterData[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => subscribeCampaignCharacters(campaignId, setTeam, () => setFailed(true)), [campaignId]);
+  if (failed) return <p role="alert">Não foi possível abrir a equipe.</p>;
+  if (!team?.length) return <p>{team ? "Nenhuma ficha disponível." : "Carregando equipe…"}</p>;
+  return <nav className="ordem-team" aria-label="Equipe da campanha">
+    {team.map(agent => {
+      const id = ordemEdition(agent.systemData?.ordemEdition);
+      const { meters, peLimit, pdLimit } = readOrdemDossier(agent, id);
+      return <Link key={agent.id} href={`/c/${campaignId}/characters/${agent.id}`} prefetch={false}
+        aria-current={current === agent.id ? "page" : undefined}>
+        <strong>{agent.name}</strong>
+        <small>PV {meters.pv}/{meters.pvMax} · {meters.determination
+          ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</small>
+      </Link>;
+    })}
+  </nav>;
+}
 
 function EditionPicker({ edition, onChange }: { edition: Edition; onChange?: (id: Edition) => void }) {
   const panelId = useId();
@@ -99,6 +122,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const [preferred] = useState(() => options.start);
   const [page, selectPage] = useSheetTab<MobilePage>("ordem-mobile-" + edition, preferred || "agent",
     ["agent", "attributes", "skills", "resources", ...allowed.map(t => t.id)], !!preferred);
+  const [showParty, setShowParty] = useState(false);
+  const party = isStoryteller && <Party key={campaign.id} campaignId={campaign.id} current={character.id} />;
+  const [healing, setHealing] = useState(false);
   const [tools, setTools] = useState(false);
   const [quickRoll, setQuickRoll] = useState("");
   const [quickAttack, setQuickAttack] = useState("");
@@ -119,7 +145,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const [attributeFilter, changeFilter] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
   const [attacks, setAttacks] = useState<CombatRecord[]>([]);
-  const [changes, setChanges] = useState<{ key: Resource; before: number; after: number }[]>([]);
+  const [changes, setChanges] = useState<{ key: Resource; before: number; after: number; previous: OrdemMetersData["danger"]; expected: OrdemMetersData["danger"] }[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   useEffect(() => {
     try {
@@ -137,7 +163,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { meters, peLimit, pdLimit, values, bag, ammo, learned } = readOrdemDossier(character, edition);
+  const { meters, portrait, rank, peLimit, pdLimit, values, bag, ammo, learned } = readOrdemDossier(character, edition);
+  const alternate = sanitizeImageUrl(portrait);
+  const photo = alternate ?? character.avatarUrl ?? undefined;
   const prefix = `ordemDossiers.${edition}.`;
   const vigilia = edition === "vigilia";
   const standard = edition === "arquivo";
@@ -171,14 +199,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     if (canEdit && Object.keys(fields).length) write({}, true, fields);
   }
 
-  function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}) {
+  function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}, undo = false) {
     if (!canEdit) return;
     const { identity, ...next } = patch;
     if (next.pv !== undefined) next.pv = Math.max(0, Math.min(next.pvMax ?? meters.pvMax, next.pv));
     if (next.san !== undefined) next.san = Math.max(0, Math.min(next.sanMax ?? meters.sanMax, next.san));
     if (next.pe !== undefined) next.pe = Math.max(0, Math.min(peLimit, next.pe));
     if (next.pd !== undefined) next.pd = Math.max(0, Math.min(pdLimit, next.pd));
-    if (!vigilia && (next.danger || next.pv !== undefined || next.san !== undefined || next.pd !== undefined)) {
+    if (!undo && !vigilia && (next.danger || next.pv !== undefined || next.san !== undefined || next.pd !== undefined)) {
       next.danger = danger(meters, next);
     }
     const fields = { ...extra };
@@ -247,12 +275,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
 
   function adjustResource(key: Resource, after: number) {
     if (!canEdit || meters[key] === after) return;
-    setChanges(previous => [{ key, before: meters[key], after }, ...previous].slice(0, 8));
+    const expected = vigilia || key === "pe" ? meters.danger : danger(meters, { [key]: after });
+    setChanges(previous => [{ key, before: meters[key], after, previous: meters.danger, expected }, ...previous].slice(0, 8));
     update({ [key]: after });
   }
   const latest = changes[0];
   const limits = { pv: meters.pvMax, san: meters.sanMax, pe: peLimit, pd: pdLimit };
-  const canUndo = latest && meters[latest.key] === latest.after && latest.before <= limits[latest.key] &&
+  const canUndo = latest && Object.entries(latest.expected).every(([key, value]) =>
+    meters.danger[key as keyof typeof meters.danger] === value) && meters[latest.key] === latest.after && latest.before <= limits[latest.key] &&
     (latest.key === "pv" || (meters.determination ? latest.key === "pd" : latest.key !== "pd"));
 
   const surface = { host, skin, edition };
@@ -289,8 +319,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
       saveStatusText={saveStatusText} onRetrySave={retry}
       headerStatus={<><span className="ordem-live-summary font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>
-        <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id}
-          options={options} configure={configure} photo={character.avatarUrl ?? undefined}
+        <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
+          options={options} configure={configure} photo={photo}
           limits={limits}
           adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
           attributes={vigilia ? vigiliaAttributes : ORDEM_ATTRIBUTES} roll={setQuickRoll}
@@ -307,7 +337,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           aria-pressed={focus} onClick={() => configure({ ...options, focus: !focus })}><Focus size={18} aria-hidden /></button>
         <button className="sheet-tool" type="button" title="Mais opções" aria-label="Mais opções"
           popoverTarget={optionsId}><Ellipsis size={20} aria-hidden /></button>
-        <div className="ordem-live-options" popover="auto" id={optionsId}>
+        <div className="ordem-live-options" popover="auto" id={optionsId} onToggle={e => { if (!e.currentTarget.matches(":popover-open")) setShowParty(false); }}>
+          {isStoryteller && <button type="button" aria-expanded={showParty} onClick={() => setShowParty(!showParty)}>
+            <Archive size={17} aria-hidden />Trocar ficha</button>}
+          {showParty && party}
           <a href={`/c/${campaign.id}/relations`}><GitBranch size={17} aria-hidden />Relações da campanha</a>
           <button type="button" onClick={event => { event.currentTarget.parentElement?.hidePopover(); print(); }}>
             <Printer size={17} aria-hidden />Imprimir PDF</button>
@@ -320,9 +353,16 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
           spend={() => saveFields(bagFields(spendArmor(bag)))}
           applyDamage={(patch, spendsArmor) => update(patch, spendsArmor ? bagFields(spendArmor(bag)) : {})}
-          portraitSrc={character.avatarUrl ?? undefined}
-          portraitEditor={<ImageUpload value={character.avatarUrl ?? null} label="Retrato do agente"
-            onChange={avatarUrl => write({ avatarUrl }, true)} />}
+          portraitSrc={photo} rankStamp={rank}
+          portraitEditor={<div className="ordem-photos">
+            <ImageUpload value={character.avatarUrl ?? null} label="Retrato principal"
+              onChange={avatarUrl => write({ avatarUrl }, true)} />
+            <details><summary>Retrato desta versão</summary>
+              <ImageUpload value={alternate} label={ordemEditions[edition]}
+                onChange={url => saveFields({ [prefix + "portrait"]: url })} />
+              <small>Ao remover, volta a aparecer o retrato principal.</small>
+            </details>
+          </div>}
           editLimits={<details className="ordem-live-limits">
             <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />Limites</summary>
             {limit("PV máximos", meters.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
@@ -338,7 +378,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           <summary>Ajustes recentes · {latest.key.toUpperCase()} {latest.before} → {latest.after}</summary>
           {changes.map((change, i) => <p key={i}>{change.key.toUpperCase()} · {change.before} → {change.after}</p>)}
           {canUndo && <button type="button" onClick={() => {
-            update({ [latest.key]: latest.before });
+            update({ [latest.key]: latest.before, danger: latest.previous }, {}, true);
             setChanges(previous => previous.slice(1));
           }}>Desfazer último ajuste</button>}
         </details>}
@@ -352,8 +392,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               openInventory={() => navigate("inventory")} useSceneWeapon={false} convert={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
-            {(!vigilia || !!attacks.length) && <section className="ol-sheet ordem-encounter">
+            {(!vigilia || !!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
               {!vigilia && <button type="button" onClick={() => setQuickSkill("Iniciativa")}>Rolar iniciativa</button>}
+              {bag.Cicatrizante?.quantity > 0 && <button type="button" onClick={() => setHealing(true)}>
+                Cicatrizante ×{bag.Cicatrizante.quantity}</button>}
               {!!attacks.length && <><h3>Últimas rolagens de combate</h3>
                 {attacks.map((roll, i) => <p key={i}><span>{roll.label}<small>{roll.formula} · {roll.outcome}</small></span><b>{roll.total}</b></p>)}</>}
             </section>}
@@ -365,7 +407,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               learned={learned} onLearn={name => saveFields({ [prefix + "learned"]: [...learned, name] })} />
           </div>
           <div hidden={tab !== "inventory"}>
-            <OrdemInventory readOnly={!canEdit} {...surface} bag={bag} update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
+            <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} readOnly={!canEdit} {...surface} bag={bag} update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
               missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
               consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />
           </div>

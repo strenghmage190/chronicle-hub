@@ -27,12 +27,13 @@ export function Portrait({ photo, portraitSrc }: Pick<Identity, "photo"> & { por
   </span>;
 }
 
-export function Credential({ identity, open, portraitSrc }: { identity: Identity; open: () => void; portraitSrc?: string }) {
+export function Credential({ identity, open, portraitSrc, rankStamp }: { rankStamp?: string; identity: Identity; open: () => void; portraitSrc?: string }) {
   return <button className="oi-id" aria-label={identity.name ? "Editar identidade de " + identity.name : "Editar identidade"} aria-haspopup="dialog" onClick={open}>
     <Portrait photo={identity.photo} portraitSrc={portraitSrc} />
     <span className="oi-copy">
       <strong className="font-display">{identity.name || "Sem identificação"} <Pencil size={13} /></strong>
       <small>{[identity.origin, identity.role, identity.trail].filter(Boolean).join(" · ") || "Preencher registro"}</small>
+      {rankStamp && <em className="ordem-rank">{rankStamp}</em>}
     </span>
   </button>;
 }

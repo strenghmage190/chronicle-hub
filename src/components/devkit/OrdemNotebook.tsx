@@ -15,6 +15,7 @@ const prompts = {
   Aparência: "O que alguém reconheceria à distância?",
   Personalidade: "O que você faz quando sente medo?",
   Vínculos: "O que une vocês? Ficou alguma promessa?",
+  Páginas: "Dê um título à página e escreva aqui.",
   Anotações: "Registre uma pista, uma dúvida ou algo que não quer esquecer.",
 };
 
@@ -84,10 +85,10 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
   const [discard, setDiscard] = useState(false);
   const pages = draft.pages.filter(p => p.kind === section);
   const page = pages.find(p => p.id === selection[section]) ?? pages[0];
-  const multiple = section === "Vínculos" || section === "Anotações";
+  const multiple = section === "Vínculos" || section === "Anotações" || section === "Páginas";
   const bond = section === "Vínculos";
   const pinned = !!page && draft.pin === page.id;
-  const label = bond ? "vínculo" : "anotação";
+  const label = bond ? "vínculo" : section === "Páginas" ? "página" : "anotação";
   function edit(patch: Partial<Pick<Page, "text" | "title">>) {
     setDraft({ ...draft, pages: draft.pages.map(p => p === page ? { ...p, ...patch } : p) });
   }
@@ -116,7 +117,7 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
         if (!inline) close();
       }}>Descartar</button>
         : <button className="ol-primary" onClick={() => {
-          const kept = draft.pages.filter(p => !["Anotações", "Vínculos"].includes(p.kind) || p.text.trim() || p.title.trim());
+          const kept = draft.pages.filter(p => !["Anotações", "Vínculos", "Páginas"].includes(p.kind) || p.text.trim() || p.title.trim());
           const next = { pages: kept, pin: kept.some(p => p.id === draft.pin) ? draft.pin : null };
           save(next);
           setDraft(null);
@@ -131,7 +132,7 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
       </div>
       {multiple && <div className="oj-tools">
         {pages.length === 1 && subject}
-        {pages.length > 1 && <select aria-label={bond ? "Escolher vínculo" : "Escolher anotação"}
+        {pages.length > 1 && <select aria-label={"Escolher " + label}
           value={page.id} onChange={e => select(e.target.value)}>
           {pages.map((p, i) => <option key={p.id} value={p.id}>
             {i + 1} · {p.title.trim() || p.text.trim().slice(0, 40) || "Sem título"}

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Check, ChevronDown, Dices, Search } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { normalizeSkill, pool, resolve, type Edition } from "./ordemRoll";
+import { adjustPool, normalizeSkill, pool, resolve, type Edition } from "./ordemRoll";
 import "./ordem-roll.css";
 
 export const vertices: Record<string, [number, number]> = {
@@ -55,8 +55,9 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
   const [trade, setTrade] = useState(convert ? Math.max(0, n - 1) : 0);
   const [dt, setDt] = useState(beta ? "7" : "15");
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[] });
-  const dice = pool(edition, n, paired ? value(paired) : 0, trade);
-  const valid = Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
+  const [modifier, setModifier] = useState("0");
+  const dice = adjustPool(pool(edition, n, paired ? value(paired) : 0, trade), Number(modifier));
+  const valid = Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const result = attempt.rolls.length ? resolve(dice, attempt.rolls, Number(dt)) : null;
   function reset() {
     setAttempt({ id: 0, rolls: [] });
@@ -118,6 +119,8 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
         <button type="button" ref={trigger} className="or-choose" aria-label={`Escolher perícia, ${paired ?? "só atributo"}`} onClick={() => setChoosing(true)}>
           {paired ?? "Só atributo"}<ChevronDown size={16} />
         </button>
+        <label title="Modificador temporário">±<input type="number" aria-label="Modificador temporário" step="1"
+          value={modifier} onFocus={e => e.currentTarget.select()} onChange={e => { setModifier(e.target.value); reset(); }} /></label>
         <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
           aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
       </div>
@@ -126,7 +129,7 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
           {Array.from({ length: n }, (_, i) => <option value={i} key={i}>{i ? `${i}d20 por +${3*i}` : "Manter dados"}</option>)}
         </select>
       </label>}
-      {!valid && <small role="alert">Use uma DT inteira de 1 a 999.</small>}
+      {!valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
       <RollStage key={attempt.id} edition={edition} attr={attribute.key} faces={dice.faces}
         rolls={attempt.rolls} result={result} />
       <div className="or-verdict" role="status">

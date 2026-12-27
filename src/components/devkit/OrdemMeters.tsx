@@ -133,7 +133,7 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
@@ -141,6 +141,7 @@ export function OrdemMeters({ onAdjust, edition, values, update, restore, spend,
   spend: () => void;
   load: { armor: number; used: number; limit: number | null };
   edition: Edition;
+  rankStamp?: string;
   onAdjust?: (key: Exclude<Track, "load">, value: number) => void;
   values: Values;
   update: (patch: Partial<Values>) => void;
@@ -198,7 +199,7 @@ export function OrdemMeters({ onAdjust, edition, values, update, restore, spend,
   return (
     <section className="ol-sheet om-panel" aria-label="Medidores do agente">
       <header className="om-head">
-        <Credential portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />
+        <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />
         {dialog && host && createPortal(<div {...skin}>
           {dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
             update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />

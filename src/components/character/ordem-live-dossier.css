@@ -518,3 +518,44 @@ button.ordem-live-edition:hover,
     .ordem-live-root .ordem-live-nav button span { font-size: .85rem; }
   }
 }
+
+.ordem-live-root .ordem-rank {
+  align-self: start;
+  width: fit-content;
+  padding: .15rem .45rem;
+  border: 1px solid currentColor;
+  color: var(--stamp);
+  font: bold .7rem/1.3 var(--font-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  transform: rotate(-2deg);
+}
+.ordem-photos { min-width: 0; flex: 1; }
+.ordem-photos summary { padding-block: .75rem; cursor: pointer; }
+.ordem-live-options:has(.ordem-team) { width: min(20rem, 94vw); max-height: 70dvh; overflow-y: auto; }
+.ordem-live-skin .ordem-team {
+  display: grid;
+  max-height: 40dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ordem-live-skin .ordem-team a {
+  display: grid;
+  gap: .15rem;
+  padding: .6rem .8rem;
+  min-height: 50px;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--line);
+}
+.ordem-live-skin .ordem-team a[aria-current] {
+  color: var(--accent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.ordem-team small { font-variant-numeric: tabular-nums; }
+.ordem-encounter > button + button { margin-left: 1rem; }
+.ordem-live-root .os-attrs { --ritual: var(--seal); }
+.ordem-live-notebook { container-type: inline-size; }
+@container (width < 34rem) {
+  .ordem-live-notebook .oj-index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ordem-live-notebook .oj-index button { padding-inline: 2px; overflow-wrap: anywhere; }
+}

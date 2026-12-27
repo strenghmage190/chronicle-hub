@@ -20,6 +20,7 @@ export type OrdemMetersData = ReturnType<typeof sampleMeters>;
 type Profile = Omit<OrdemMetersData["identity"], "photo" | "name">;
 type PersistedMeters = Omit<OrdemMetersData, "identity"> & { profile: Profile };
 type DossierRecord = {
+  portrait?: string | null;
   meters?: Partial<PersistedMeters>;
   values?: Record<string, number>;
   ammo?: Record<string, number>;
@@ -75,6 +76,8 @@ export function readOrdemDossier(character: CharacterData, edition: Edition) {
   };
   return {
     meters,
+    portrait: state.portrait,
+    rank: standard ? original.patente : "",
     peLimit: standard ? original.peMax : state.peLimit ?? (vigilia ? 1 : original.peMax),
     pdLimit: standard ? original.pdMax ?? 20 : state.pdLimit ?? (vigilia ? 1 : 20),
     values: vigilia ? state.values ?? {} : { ...original.attributes, ...original.skills, ...state.values },

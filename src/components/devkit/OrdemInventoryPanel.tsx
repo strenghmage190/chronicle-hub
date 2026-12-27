@@ -8,6 +8,8 @@ import "./ordem-inventory.css";
 
 type Props = {
   readOnly?: boolean;
+  healing?: boolean;
+  closeHealing?: () => void;
   edition: Edition;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
@@ -34,11 +36,12 @@ function Print({ item }: { item: Item }) {
   </span>;
 }
 
-export function OrdemInventory({ readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+export function OrdemInventory({ healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState<Item | null>(null);
+  const [selected, setActive] = useState<Item | null>(null);
+  const active = healing ? catalog[edition].find(item => item.name === "Cicatrizante") : selected;
   const [receipt, setReceipt] = useState("");
   const { limit, used, armor, hands, count } = load;
   const full = limit !== null && used >= limit * 2;
@@ -52,6 +55,11 @@ export function OrdemInventory({ readOnly, edition, host, skin, bag, update, loa
     item.kind === "Suprimento" ? "Consumíveis" : "Equipamentos";
   const groups = ["Equipados", "Equipamentos", "Consumíveis"];
   if (filter === "Mochila") items.sort((a, b) => groups.indexOf(group(a)) - groups.indexOf(group(b)));
+  function closeItem() {
+    setReceipt("");
+    setActive(null);
+    if (healing) closeHealing?.();
+  }
   const slot = active && bag[active.name];
   const quantity = slot?.quantity ?? 0;
   const busy = active?.action === "Empunhar" && !slot?.equipped && hands >= 2;
@@ -117,16 +125,16 @@ export function OrdemInventory({ readOnly, edition, host, skin, bag, update, loa
       ? "Nenhum item equipado." : "Mochila vazia. Abra o catálogo para adicionar itens."}</p>}
     {active && host && createPortal(<div {...skin}>
       <Modal open title={active.name} eyebrow={active.kind} frameClassName="ol-sheet oi-modal"
-        maxWidthClass="max-w-md" onClose={() => setActive(null)}
+        maxWidthClass="max-w-md" onClose={closeItem}
         footer={!readOnly && <div className="ol-actions">
-          {!quantity ? <button type="button" className="ol-primary" disabled={blocked} onClick={() => adjust(1)}>
+          {healing && !quantity ? <button type="button" onClick={closeItem}>Concluir</button> : !quantity ? <button type="button" className="ol-primary" disabled={blocked} onClick={() => adjust(1)}>
             <Plus />Adicionar à mochila</button> :
           active.action ? <button type="button" className="ol-primary" disabled={busy}
             onClick={() => update({ ...bag, [active.name]: { ...slot, quantity, equipped: !slot?.equipped } })}>
             {slot?.equipped ? "Guardar" : active.action}</button> :
           active.name === "Cicatrizante" ? <button type="button" className="ol-primary" disabled={!missing}
             onClick={useSpray}>{missing ? "Usar uma dose" : "Vida completa"}</button> :
-          <button type="button" className="ol-primary" onClick={() => setActive(null)}>Concluir</button>}
+          <button type="button" className="ol-primary" onClick={closeItem}>Concluir</button>}
         </div>}>
         <div className="oi-record">
           <Print item={active} />

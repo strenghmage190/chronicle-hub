@@ -29,3 +29,9 @@ export function resolve({ edition, low, bonus }: ReturnType<typeof pool>, rolls:
 }
 
 export const normalizeSkill = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+export function adjustPool(dice: ReturnType<typeof pool>, modifier: number) {
+  if (!Number.isSafeInteger(modifier) || !modifier) return dice;
+  return { ...dice, bonus: dice.bonus + modifier,
+    formula: `${dice.formula} ${modifier > 0 ? "+" : "−"} ${Math.abs(modifier)}` };
+}

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { pool, resolve } from "./ordemRoll";
+import { adjustPool, pool, resolve } from "./ordemRoll";
 
 it("usa o pior dado com atributo zero e só o 20 mantido garante sucesso", () => {
   const zero = pool("arquivo", 0, 5);
@@ -21,4 +21,11 @@ it("converte d20 extras e mede a margem do Legado sem sucesso automático", () =
   expect(partial.faces).toEqual([20, 20]);
   expect(resolve(partial, [12, 17], 15)).toMatchObject({ total: 25, outcome: "Sucesso crítico" });
   expect(resolve(pool("legado", 3, 5, 2), [20], 41).outcome).toBe("Falha crítica");
+});
+
+it("aplica o ajuste temporário apenas ao teste e preserva os dados da Vigília", () => {
+  const original = pool("vigilia", 8, 6);
+  expect(resolve(adjustPool(original, -2), [4, 3], 7).total).toBe(5);
+  expect(adjustPool(original, 3)).toMatchObject({ faces: [8, 6], formula: "d8 + d6 + 3" });
+  expect(resolve(original, [4, 3], 7).total).toBe(7);
 });
