@@ -39,7 +39,7 @@ function formatEvidenceObject(format: ClueFormat, objectText: string): string {
 
 type Draft = { id: string; title: string; location: string };
 
-export function InvestigationBoard({ drafts }: { drafts?: Draft[] }) {
+export function InvestigationBoard({ drafts, active = true }: { drafts?: Draft[]; active?: boolean }) {
   const { campaign, isStoryteller } = useCampaign();
   const [eventLimit, setEventLimit] = useState(40);
   const [moreEvents, setMoreEvents] = useState(false);
@@ -78,6 +78,7 @@ export function InvestigationBoard({ drafts }: { drafts?: Draft[] }) {
   const { busy, error, run } = useSceneAction();
 
   useEffect(() => {
+    if (!active) return;
     setLoadError("");
     const fail = (e: Error) => setLoadError(formatFirebaseError(e));
     const off = [
@@ -85,13 +86,16 @@ export function InvestigationBoard({ drafts }: { drafts?: Draft[] }) {
       subscribeCampaignLocations(campaign.id, isStoryteller, setPlaces, fail),
     ];
     return () => off.forEach((fn) => fn());
-  }, [campaign.id, isStoryteller, retry]);
+  }, [active, campaign.id, isStoryteller, retry]);
 
-  useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, rows => {
-    setLoaded(true);
-    setMoreEvents(rows.length === eventLimit);
-    setClues(rows.filter(row => !row.recipientUid && row.eventType === "mystery" && row.era.startsWith(prefix)));
-  }, error => setLoadError(formatFirebaseError(error)), eventLimit), [campaign.id, isStoryteller, eventLimit, retry]);
+  useEffect(() => {
+    if (!active) return;
+    return subscribeTimelineEvents(campaign.id, isStoryteller, rows => {
+      setLoaded(true);
+      setMoreEvents(rows.length === eventLimit);
+      setClues(rows.filter(row => !row.recipientUid && row.eventType === "mystery" && row.era.startsWith(prefix)));
+    }, error => setLoadError(formatFirebaseError(error)), eventLimit);
+  }, [active, campaign.id, isStoryteller, eventLimit, retry]);
 
   const scenes = [...new Set(clues.map((c) => c.era.slice(prefix.length)))].sort();
   const shown = filterClues(clues, filter, visibility, query);

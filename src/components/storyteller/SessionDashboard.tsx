@@ -13,7 +13,8 @@ import { RollBridge } from "./RollBridge";
 import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Activity, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { VisitedPanel } from "./VisitedPanel";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -91,13 +92,6 @@ import type {
 
 function LoadingSheet() {
   return <div className="min-h-32" aria-busy="true" />;
-}
-
-// Start optional subscriptions on first visit, then preserve drafts across tabs.
-function VisitedPanel({ active, children }: { active: boolean; children: ReactNode }) {
-  const [visited, setVisited] = useState(active);
-  useEffect(() => { if (active) setVisited(true); }, [active]);
-  return active || visited ? children : null;
 }
 
 const InvestigationBoard = dynamic(() => import("@/components/session/InvestigationBoard").then(m => m.InvestigationBoard));
@@ -916,7 +910,7 @@ function SessionWorkspace() {
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           {ordemDesk ? isStoryteller && (
-            <Activity mode={ordemScene ? "visible" : "hidden"}>
+            <div hidden={!ordemScene}>
               <OrdemDesk
                 cid={campaign.id}
                 uid={member.uid}
@@ -924,10 +918,10 @@ function SessionWorkspace() {
                 combat={combatOpen}
                 onAdjustOrdem={handleAdjustOrdem}
                 onOpenForge={() => setForgeOpen(true)}
-                investigation={drafts => <VisitedPanel active={tableTab === "Investigação"}><InvestigationBoard drafts={drafts} /></VisitedPanel>}
-                initiative={<VisitedPanel active={combatOpen}>{initiative}</VisitedPanel>}
+                investigation={drafts => <InvestigationBoard drafts={drafts} active={tableTab === "Investigação"} />}
+                initiative={initiative}
               />
-            </Activity>
+            </div>
           ) : (
             <div hidden={!combatOpen}>
               <VisitedPanel active={combatOpen}>{!occult && initiative}</VisitedPanel>

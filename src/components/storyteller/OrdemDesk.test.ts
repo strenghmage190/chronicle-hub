@@ -1,7 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import OrdemDesk from "./OrdemDesk";
+
+// O React do App Router no Next 15 não exporta Activity.
+vi.mock("react", async original => ({
+  ...await original<typeof import("react")>(),
+  Activity: undefined,
+}));
 
 function render(combat: boolean) {
   return renderToStaticMarkup(createElement(OrdemDesk, {

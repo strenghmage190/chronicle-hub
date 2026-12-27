@@ -1,7 +1,8 @@
 "use client";
 
 import { RotateCcw, Plus, Search, Swords, X, BookOpen } from "lucide-react";
-import { Activity, useEffect, useMemo, useState, type ReactNode } from "react";
+import { VisitedPanel } from "./VisitedPanel";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
 import Link from "next/link";
 import {
@@ -353,9 +354,11 @@ export default function OrdemDesk({
         </section>
 
         <div className="ordem-scene">
-          <Activity mode={combat ? "hidden" : "visible"}>{investigation(state.clues)}</Activity>
-          <Activity mode={combat ? "visible" : "hidden"}>
-            {initiative}
+          <div hidden={combat}>
+            <VisitedPanel active={!combat}>{investigation(state.clues)}</VisitedPanel>
+          </div>
+          <div hidden={!combat}>
+            <VisitedPanel active={combat}>{initiative}</VisitedPanel>
             {(state.initiative.length > 0 || state.threats.length > 0) && (
               <details className="ordem-archive">
                 <summary>Arquivo local · Somente o Mestre</summary>
@@ -363,7 +366,7 @@ export default function OrdemDesk({
                 {state.threats.map(t => <p key={t.id}>{t.name} · {t.element} · PV {t.pvCurrent}/{t.pvMax} · DEF {t.defense} · Presença DT {t.disturbingDt} · {t.disturbingDmg} SAN · {t.resistances} · Enigma {t.enigmaResolved ? "resolvido" : "pendente"}</p>)}
               </details>
             )}
-          </Activity>
+          </div>
         </div>
       </div>
       <Modal open={consult} title="Consulta rápida" onClose={() => setConsult(false)}>
