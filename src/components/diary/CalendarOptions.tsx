@@ -207,17 +207,38 @@ export function CalendarOptions({
       </details>
       <details name="chrono-options">
         <summary>Estações e eclipses</summary>
-        <label>Estação no início do ano
-          <select className="input-dark" value={draft.firstSeason ?? "off"} onChange={e=>change({firstSeason:e.target.value as WorldCalendarConfig["firstSeason"]})}>
-            <option value="off">Desativada</option><option value="spring">Primavera</option><option value="summer">Verão</option>
-            <option value="autumn">Outono</option><option value="winter">Inverno</option>
+        <label>
+          Estação no início do ano
+          <select
+            className="input-dark"
+            value={draft.firstSeason ?? "off"}
+            onChange={(e) => change({ firstSeason: e.target.value as WorldCalendarConfig["firstSeason"] })}
+          >
+            <option value="off">Desativada</option>
+            <option value="spring">Primavera</option>
+            <option value="summer">Verão</option>
+            <option value="autumn">Outono</option>
+            <option value="winter">Inverno</option>
           </select>
         </label>
-        <p className="text-xs text-[var(--text-secondary)]">O ano é dividido em quatro estações de duração semelhante.</p>
-        <label>Eclipses a cada quantos ciclos?
-          <input className="input-dark" type="number" min={0} max={1000} value={draft.eclipseEvery ?? 0} onChange={e=>change({eclipseEvery:Number(e.target.value)})}/>
+        <p className="text-xs text-[var(--text-secondary)]">
+          O ano é dividido em quatro estações de duração semelhante.
+        </p>
+        <label>
+          Eclipses a cada quantos ciclos?
+          <input
+            className="input-dark"
+            type="number"
+            min={0}
+            max={1000}
+            value={draft.eclipseEvery ?? 0}
+            onChange={(e) => change({ eclipseEvery: Number(e.target.value) })}
+          />
         </label>
-        <p className="text-xs text-[var(--text-secondary)]">Zero desativa os eclipses. A primeira lua precisa de um ciclo de pelo menos dois dias. O eclipse solar ocorre na lua nova e o lunar na cheia do mesmo ciclo fictício.</p>
+        <p className="text-xs text-[var(--text-secondary)]">
+          Zero desativa os eclipses. A primeira lua precisa de um ciclo de pelo menos dois dias. O eclipse
+          solar ocorre na lua nova e o lunar na cheia do mesmo ciclo fictício.
+        </p>
       </details>
       <details name="chrono-options">
         <summary>Luas · {moons.length}</summary>

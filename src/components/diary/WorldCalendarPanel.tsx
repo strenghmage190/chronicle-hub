@@ -8,7 +8,8 @@ import { CalendarOptions, Banner } from "./CalendarOptions";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
-  skyForDate, calendarMoons,
+  skyForDate,
+  calendarMoons,
   monthLength,
   normalizeWorldCalendar,
   yearLabel,
@@ -83,8 +84,10 @@ export function WorldCalendarPanel({
       await edits.moveDate(target, { year: viewYear, monthIndex: viewMonth, day }).catch(() => {});
     }
   };
-  const skies = Array.from({length:monthDays},(_,i)=>skyForDate(calendar,{year:viewYear,monthIndex:viewMonth,day:i+1}));
-  const sky = skies[Math.min(selectedDay,monthDays)-1];
+  const skies = Array.from({ length: monthDays }, (_, i) =>
+    skyForDate(calendar, { year: viewYear, monthIndex: viewMonth, day: i + 1 }),
+  );
+  const sky = skies[Math.min(selectedDay, monthDays) - 1];
   const selectedAbsDay = getAbsoluteDay(calendar, {
     year: viewYear,
     monthIndex: viewMonth,
@@ -220,13 +223,19 @@ export function WorldCalendarPanel({
                       : String(day)
                   }
                   data-chrono-day={day}
-                  title={[skies[index].season,skies[index].eclipse].filter(Boolean).join(" · ") || undefined}
+                  title={[skies[index].season, skies[index].eclipse].filter(Boolean).join(" · ") || undefined}
                   onClick={() => void moveTo(day)}
                   className="vvd-calendar-cell flex min-h-[54px] flex-col items-start justify-between p-1.5 text-left sm:min-h-[68px] sm:p-2"
                 >
                   <span className="font-mono-num flex w-full items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
                     <span>{day}</span>
-                    {skies[index].eclipse && <Eclipse size={14} aria-label={skies[index].eclipse ?? undefined} className="text-[var(--vvd-accent)]"/>}
+                    {skies[index].eclipse && (
+                      <Eclipse
+                        size={14}
+                        aria-label={skies[index].eclipse ?? undefined}
+                        className="text-[var(--vvd-accent)]"
+                      />
+                    )}
                     {isToday ? (
                       <span
                         aria-hidden="true"
@@ -291,7 +300,17 @@ export function WorldCalendarPanel({
             {calendar.weekDays[(offset + Math.min(selectedDay, monthDays) - 1) % columns]} ·{" "}
             {calendar.hoursPerDay ?? 24} h
           </p>
-          {(sky.season || sky.eclipse) && <p className="chrono-sky">{sky.season}{sky.eclipse && <span><Eclipse size={15}/>{sky.eclipse}</span>}</p>}
+          {(sky.season || sky.eclipse) && (
+            <p className="chrono-sky">
+              {sky.season}
+              {sky.eclipse && (
+                <span>
+                  <Eclipse size={15} />
+                  {sky.eclipse}
+                </span>
+              )}
+            </p>
+          )}
           {moons.map((moon, index) => {
             const phase = getMoonPhase(
               { ...calendar, moonCycleDays: moon.cycle },
@@ -338,7 +357,12 @@ export function WorldCalendarPanel({
                             <Banner key={b.id} banner={b} />
                           ))}
                         <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                          {ev.markerIcon && ev.markerIcon !== "auto" && (()=>{const Icon=markerIcons[ev.markerIcon];return Icon && <Icon aria-hidden className="mr-1 inline" size={14}/>})()}
+                          {ev.markerIcon &&
+                            ev.markerIcon !== "auto" &&
+                            (() => {
+                              const Icon = markerIcons[ev.markerIcon];
+                              return Icon && <Icon aria-hidden className="mr-1 inline" size={14} />;
+                            })()}
                           {ev.title}
                         </p>
                         <p className="truncate text-[11px] text-[var(--text-muted)]">

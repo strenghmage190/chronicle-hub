@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Presentation,
+  Waypoints,
   History,
   Download,
   ListChecks,
@@ -43,6 +45,10 @@ import {
   type HorizontalTimelineInput,
 } from "@/lib/diary/worldCalendar";
 import { dateRuler } from "@/lib/diary/dateRuler";
+import { timelineLanes, type LaneMode } from "@/lib/diary/timelineLanes";
+import { downloadFile, exportTimeline } from "@/lib/diary/exportTimeline";
+import { TimelinePresentation } from "./TimelinePresentation";
+import { markerIcons, markerProps } from "./MarkerStyle";
 import { Banner } from "./CalendarOptions";
 import { TimelineHistory } from "./TimelineHistory";
 import { EventNotes } from "./EventNotes";
@@ -131,6 +137,13 @@ export function HorizontalTimelineCanvas({
   const [zoom, setZoom] = useState(1);
   const [eraFilter, setEraFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<TimelineEventType | "session" | "all">("all");
+  const [laneMode, setLaneMode] = useState<LaneMode>("all");
+  const [connections, setConnections] = useState(false);
+  const [show, setShow] = useState(false);
+  const exportButton = useRef<HTMLButtonElement>(null);
+  const [formats, setFormats] = useState(false);
+  const [rendering, setRendering] = useState(false);
+  const [fileError, setFileError] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [multiple, setMultiple] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
@@ -317,7 +330,7 @@ export function HorizontalTimelineCanvas({
   const axisWidth = dated ? axisPixels : Math.max(axisPixels, Math.round(span * pxPerUnit));
   const clusters = new Map<string, number>();
   const hidden = new Set<string>();
-  if (!expanded && !multiple) {
+  if (!expanded && !multiple && laneMode === "all" && !connections) {
     const points = items
       .filter((i) => i.endIndex === i.startIndex)
       .sort((a, b) => a.startIndex - b.startIndex);
@@ -332,13 +345,21 @@ export function HorizontalTimelineCanvas({
       i = j;
     }
   }
-  const { packed, laneCount } = packTimelineTracks<TimelineNodeItem>(
+  const { packed, laneCount, labels, paths } = timelineLanes<TimelineNodeItem>(
     items.filter((i) => !hidden.has(i.id)),
+    laneMode,
     (184 * span) / axisWidth,
+    npcs,
+    factions,
+    connections,
   );
+  const firstMarker = new Map<string, number>();
+  packed.forEach(({ item }, index) => {
+    if (!firstMarker.has(item.id)) firstMarker.set(item.id, index);
+  });
   const exporting = multiple ? items.filter((item) => checked.includes(item.id)) : items;
-  function download() {
-    const rows = [...exporting]
+  function projectedRows() {
+    return [...exporting]
       .sort((a, b) => a.startIndex - b.startIndex)
       .flatMap((item) => {
         if (!isStoryteller && !item.isVisible) return [];
@@ -362,12 +383,29 @@ export function HorizontalTimelineCanvas({
           },
         ];
       });
-    const url = URL.createObjectURL(new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "cronologia.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function download(format: "json" | "png" | "pdf") {
+    setFileError("");
+    setRendering(true);
+    try {
+      const rows = projectedRows();
+      if (format === "json")
+        downloadFile(
+          new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }),
+          "cronologia.json",
+        );
+      else await exportTimeline(rows, format, worldCalendar.name);
+      setFormats(false);
+      exportButton.current?.focus();
+    } catch (err) {
+      setFileError(
+        err instanceof Error && err.message.startsWith("Selecione")
+          ? err.message
+          : "Não foi possível exportar. Tente selecionar menos marcos.",
+      );
+    } finally {
+      setRendering(false);
+    }
   }
   const selectedItem = items.find((item) => item.id === selectedId);
   const event = selectedItem?.kind === "event" ? selectedItem.event : null;
@@ -379,6 +417,7 @@ export function HorizontalTimelineCanvas({
   useEffect(() => {
     if (!focusEvent) return;
     stopSelecting();
+    setLaneMode("all");
     setSearch("");
     setLink("");
     setDated(false);
@@ -406,7 +445,12 @@ export function HorizontalTimelineCanvas({
     }
   }, [focusEvent, selectedId, visible]);
 
-  const laneHeight = 58;
+  const laneHeight = 62;
+  const trackHeight = Math.max(128, Math.ceil(laneCount * laneHeight) + 24);
+  const point = (index: number) => ({
+    x: (1000 * (packed[index].item.startIndex - minIndex)) / span,
+    y: trackHeight - packed[index].lane * laneHeight - 40,
+  });
   const position = (index: number) => `${((index - minIndex) / span) * 100}%`;
   const tickStep = Math.max(1, Math.ceil(span / 5));
   const rulerTicks = dated
@@ -489,6 +533,11 @@ export function HorizontalTimelineCanvas({
           if (!edits.busy) void (e.shiftKey || e.key.toLowerCase() === "y" ? edits.redo : edits.undo)?.();
           return;
         }
+        if (e.key === "Escape" && formats) {
+          e.stopPropagation();
+          setFormats(false);
+          return;
+        }
         if (mod || e.altKey) return;
         if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(2.75, z + 0.25));
         if (e.key === "-") setZoom((z) => Math.max(0.5, z - 0.25));
@@ -505,11 +554,17 @@ export function HorizontalTimelineCanvas({
         setPlacement(null);
       }}
     >
+      {visible && show && (
+        <TimelinePresentation
+          rows={projectedRows().filter((row) => row.visivel)}
+          close={() => setShow(false)}
+        />
+      )}
       {historyOpen && isStoryteller && (
         <TimelineHistory campaignId={campaignId} events={events} close={() => setHistoryOpen(false)} />
       )}
       {/* Top Controls: Era Filter Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--vvd-border-subtle)] bg-[var(--vvd-surface)] px-3 py-2.5">
+      <div className="chrono-toolbar">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <select
             aria-label="Escala da régua"
@@ -523,6 +578,29 @@ export function HorizontalTimelineCanvas({
             <option value="date">Datas do mundo</option>
             <option value="order">Ordem narrativa</option>
           </select>
+          <select
+            aria-label="Faixas paralelas"
+            className="input-dark min-h-11 text-xs"
+            value={laneMode}
+            onChange={(e) => {
+              setLaneMode(e.target.value as LaneMode);
+              filterEra(eraFilter);
+            }}
+          >
+            <option value="all">Faixa única</option>
+            <option value="npc">Por personagem</option>
+            <option value="faction">Por facção</option>
+          </select>
+          <button
+            type="button"
+            className="chrono-tool"
+            title="Conectar marcos com personagens ou facções em comum"
+            aria-pressed={connections}
+            onClick={() => setConnections(!connections)}
+          >
+            <Waypoints size={16} /> Conexões
+          </button>
+          <span className="chrono-divider" aria-hidden />
           <button
             type="button"
             onClick={() => filterEra("all")}
@@ -566,6 +644,7 @@ export function HorizontalTimelineCanvas({
 
       <div
         className="vvd-timeline-grid"
+        data-lanes={laneMode}
         data-texture={texture}
         data-tone={tone}
         style={{ "--chrono-intensity": intensity + "%" } as CSSProperties}
@@ -591,7 +670,49 @@ export function HorizontalTimelineCanvas({
           )}
         >
           <div className="vvd-timeline-track" style={{ minWidth: axisWidth + 184 }}>
-            <div className="relative" style={{ height: Math.max(128, laneCount * laneHeight + 16) }}>
+            <div className="relative" style={{ height: trackHeight }}>
+              {labels.map((label) => (
+                <div
+                  key={label.group}
+                  className="chrono-band"
+                  style={{ bottom: label.lane * laneHeight + 8 }}
+                >
+                  <span>{label.label}</span>
+                </div>
+              ))}
+              {paths.length > 0 && (
+                <svg
+                  className="chrono-links"
+                  aria-hidden
+                  viewBox={`0 0 1000 ${trackHeight}`}
+                  preserveAspectRatio="none"
+                >
+                  {paths.map(({ from, to, label }) => {
+                    const a = point(from),
+                      b = point(to);
+                    const bend = Math.min(a.y, b.y) - Math.min(85, 36 + Math.abs(b.x - a.x) / 12);
+                    const equal = Math.abs(a.x - b.x) < 3;
+                    return (
+                      <path
+                        key={from + "-" + to}
+                        vectorEffect="non-scaling-stroke"
+                        data-active={
+                          packed[from].item.id === selectedId ||
+                          packed[to].item.id === selectedId ||
+                          undefined
+                        }
+                        d={
+                          equal
+                            ? `M${a.x} ${a.y} C${a.x + 145} ${a.y} ${b.x + 145} ${b.y} ${b.x} ${b.y}`
+                            : `M${a.x} ${a.y} C${a.x} ${bend} ${b.x} ${bend} ${b.x} ${b.y}`
+                        }
+                      >
+                        <title>{label}</title>
+                      </path>
+                    );
+                  })}
+                </svg>
+              )}
               {items.length === 0 ? (
                 <p className="vvd-timeline-empty text-sm text-[var(--text-secondary)]">
                   {events.length || sessions.length
@@ -601,7 +722,7 @@ export function HorizontalTimelineCanvas({
                     : "A linha do tempo ainda não tem marcos."}
                 </p>
               ) : null}
-              {packed.map(({ item, lane }) => {
+              {packed.map(({ item, lane, group }, index) => {
                 const count = clusters.get(item.id);
                 const draggable =
                   !multiple &&
@@ -610,8 +731,13 @@ export function HorizontalTimelineCanvas({
                   item.kind === "event" &&
                   interactionMode === "select";
                 const selected = multiple ? checked.includes(item.id) : selectedId === item.id;
+                const custom = item.kind === "event" ? item.event.markerIcon : undefined;
                 const Icon =
-                  item.kind === "session" ? Calendar : (TYPE_ICONS[item.event.eventType] ?? Sparkles);
+                  item.kind === "session"
+                    ? Calendar
+                    : ((custom && custom !== "auto"
+                        ? markerIcons[custom]
+                        : TYPE_ICONS[item.event.eventType]) ?? Sparkles);
                 const bottom = lane * laneHeight + 18;
                 const flag =
                   item.kind === "event" && worldCalendar.banners?.find((b) => b.id === item.event.bannerId);
@@ -619,7 +745,7 @@ export function HorizontalTimelineCanvas({
 
                 return (
                   <div
-                    key={item.id}
+                    key={group + ":" + item.id}
                     className="vvd-timeline-marker"
                     data-selected={selected || undefined}
                     style={{
@@ -630,7 +756,8 @@ export function HorizontalTimelineCanvas({
                   >
                     {duration > 0 ? <span aria-hidden className="vvd-timeline-duration" /> : null}
                     <button
-                      ref={selected ? selectedMarkerRef : undefined}
+                      {...(item.kind === "event" && !count ? markerProps(item.event) : {})}
+                      ref={selected && firstMarker.get(item.id) === index ? selectedMarkerRef : undefined}
                       type="button"
                       data-selected={selected || undefined}
                       data-draggable={draggable || undefined}
@@ -1041,6 +1168,30 @@ export function HorizontalTimelineCanvas({
       </div>
       {/* Floating Bottom Spatial Dock */}
       <div className="vvd-timeline-dock" role="group" aria-label="Ferramentas da linha do tempo">
+        {formats && (
+          <div role="group" aria-label="Formatos de exportação" className="chrono-formats">
+            <span>
+              {exporting.length} {exporting.length === 1 ? "registro" : "registros"} ·{" "}
+              {isStoryteller && exporting.some((i) => !i.isVisible)
+                ? "inclui conteúdo do Mestre"
+                : "conteúdo visível"}
+            </span>
+            {(["json", "png", "pdf"] as const).map((f) => (
+              <button
+                type="button"
+                className="chrono-tool"
+                key={f}
+                title={"Exportar " + f.toUpperCase()}
+                disabled={rendering || !exporting.length}
+                onClick={() => void download(f)}
+              >
+                {f.toUpperCase()}
+              </button>
+            ))}
+            <small>PDF e PNG resumidos · JSON com descrições completas</small>
+            {fileError && <span role="alert">{fileError}</span>}
+          </div>
+        )}
         {edits.error && (
           <p role="alert" className="w-full text-xs">
             {edits.error}
@@ -1188,7 +1339,10 @@ export function HorizontalTimelineCanvas({
           type="button"
           aria-expanded={filterOpen}
           title="Filtros e aparência"
-          onClick={() => setFilterOpen((v) => !v)}
+          onClick={() => {
+            setFormats(false);
+            setFilterOpen((v) => !v);
+          }}
           className={cn(
             "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
             typeFilter !== "all" || search || link || filterOpen
@@ -1224,7 +1378,29 @@ export function HorizontalTimelineCanvas({
             Marcar todos
           </button>
         )}
-        <button type="button" disabled={!exporting.length} title="Exportar JSON" onClick={download}>
+        <button
+          type="button"
+          disabled={!exporting.some((item) => item.isVisible)}
+          title="Apresentar aos jogadores"
+          onClick={() => {
+            setFormats(false);
+            setShow(true);
+          }}
+        >
+          <Presentation size={17} />
+        </button>
+        <button
+          ref={exportButton}
+          type="button"
+          disabled={!exporting.length}
+          title="Exportar cronologia"
+          aria-expanded={formats}
+          onClick={() => {
+            setFilterOpen(false);
+            setFormats(!formats);
+            setFileError("");
+          }}
+        >
           <Download size={16} />
         </button>
         {isStoryteller && (
@@ -1238,7 +1414,7 @@ export function HorizontalTimelineCanvas({
             {isStoryteller && " · Ctrl Z / Ctrl Y para desfazer e refazer"}
           </p>
         )}
-        {!multiple && (expanded || clusters.size > 0) && (
+        {!multiple && !connections && laneMode === "all" && (expanded || clusters.size > 0) && (
           <button
             type="button"
             className="btn-ghost-glass min-h-11 px-2 text-xs"
