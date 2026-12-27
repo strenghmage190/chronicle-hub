@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Dices } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, ChevronDown, Dices, Search } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { pool, resolve, type Edition } from "./ordemRoll";
+import { normalizeSkill, pool, resolve, type Edition } from "./ordemRoll";
 import "./ordem-roll.css";
 
 export const vertices: Record<string, [number, number]> = {
@@ -32,20 +32,29 @@ type Props = {
   edition: Edition;
   attribute: { key: string; label: string };
   skill?: string;
+  attrs: { key: string; label: string; short: string }[];
   skills: { name: string; attr: string }[];
   value: (key: string) => number;
   convert: boolean;
   close: () => void;
 };
 
-export function OrdemRollModal({ edition, attribute, skill, skills, value, convert, close }: Props) {
+export function OrdemRollModal({ edition, attribute: initial, skill, skills, attrs, value, convert, close }: Props) {
   const beta = edition === "vigilia";
+  const [choosing, setChoosing] = useState(false);
+  const [query, setQuery] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [paired, setPaired] = useState(skill ?? (beta ? skills.find(s => s.attr === initial.key)?.name : undefined));
+  const current = skills.find(s => s.name === paired);
+  const attribute = (skill && attrs.find(a => a.key === current?.attr)) || initial;
   const n = value(attribute.key);
-  const [paired, setPaired] = useState(skill ?? skills.find(s => s.attr === attribute.key)?.name ?? "");
+  const search = normalizeSkill(query);
+  const matches = skills.filter(s => normalizeSkill(s.name).includes(search));
+  const groups = [...attrs].sort((a, b) => Number(b.key === attribute.key) - Number(a.key === attribute.key));
   const [trade, setTrade] = useState(convert ? Math.max(0, n - 1) : 0);
   const [dt, setDt] = useState(beta ? "7" : "15");
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[] });
-  const dice = pool(edition, n, beta ? value(paired) : skill ? value(skill) : 0, trade);
+  const dice = pool(edition, n, paired ? value(paired) : 0, trade);
   const valid = Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const result = attempt.rolls.length ? resolve(dice, attempt.rolls, Number(dt)) : null;
   function reset() {
@@ -56,44 +65,79 @@ export function OrdemRollModal({ edition, attribute, skill, skills, value, conve
     setAttempt({ id: attempt.id + 1, rolls });
   }
 
-  return <Modal open onClose={close} title={skill ?? attribute.label}
-    eyebrow={skill ? `Perícia · ${attribute.label}` : beta ? "Atributo + perícia" : "Teste de atributo"}
+  function back() {
+    setChoosing(false);
+    setQuery("");
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
+
+  function choose(name?: string) {
+    if (paired !== name) {
+      setPaired(name);
+      setTrade(0);
+      reset();
+    }
+    back();
+  }
+
+  return <Modal open onClose={close} title={choosing ? "Escolher perícia" : attribute.label}
+    eyebrow={choosing ? (skill ? "Atributo-base" : "Atributo fixo · " + initial.label) : paired ? "Teste de perícia" : "Teste de atributo"}
     frameClassName="ol-sheet or-modal" maxWidthClass="max-w-md"
     footer={<div className="ol-actions">
-      <button type="button" onClick={close}>Fechar</button>
-      <button type="button" className="ol-primary" disabled={!valid} onClick={roll}>
-        <Dices />{result ? "Rolar de novo" : "Rolar dados"}
-      </button>
+      {choosing ? <button type="button" onClick={back}>Voltar ao teste</button> :
+        <button type="button" className="ol-primary" disabled={!valid} onClick={roll}>
+          <Dices />{result ? "Rolar de novo" : "Rolar dados"}
+        </button>}
     </div>}>
-    <div className="or-options">
-      {beta && !skill ? <label>Perícia
-        <select value={paired} onChange={e => { setPaired(e.target.value); reset(); }}>
-          {skills.map(s => <option key={s.name}>{s.name}</option>)}
-        </select>
-      </label> : edition === "legado" && n > 1 ? <label>Conversão
+    {choosing ? <div className="or-picker" onKeyDown={e => {
+      if (e.key === "Escape") { e.preventDefault(); back(); }
+    }}>
+      <label><Search size={17} /><input type="search" autoFocus value={query} aria-label="Buscar perícia"
+        placeholder="Buscar perícia" onChange={e => setQuery(e.target.value)} /></label>
+      {!skill && !beta && !query && <button type="button" onClick={() => choose()}>Só atributo</button>}
+      {groups.map(a => {
+        const items = matches.filter(s => s.attr === a.key);
+        if (!items.length) return null;
+        return <section key={a.key}>
+          <h3>{a.label}</h3>
+          {items.map(s => <button key={s.name} type="button" aria-pressed={paired === s.name}
+            onClick={() => choose(s.name)}>
+            {paired === s.name && <Check size={15} />}{s.name}
+            <small>{pool(edition, skill ? value(a.key) : n, value(s.name), paired === s.name ? trade : 0).formula}</small>
+          </button>)}
+        </section>;
+      })}
+      {!matches.length && <p role="status">Nenhuma perícia encontrada.</p>}
+    </div> : <>
+      <div className="or-options">
+        <button type="button" ref={trigger} className="or-choose" aria-label={`Escolher perícia, ${paired ?? "só atributo"}`} onClick={() => setChoosing(true)}>
+          {paired ?? "Só atributo"}<ChevronDown size={16} />
+        </button>
+        <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
+          aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
+      </div>
+      {edition === "legado" && n > 1 && <label className="or-convert">Conversão
         <select value={trade} onChange={e => { setTrade(Number(e.target.value)); reset(); }}>
           {Array.from({ length: n }, (_, i) => <option value={i} key={i}>{i ? `${i}d20 por +${3*i}` : "Manter dados"}</option>)}
         </select>
-      </label> : <strong>{beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>}
-      <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
-        aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
-    </div>
-    {!valid && <small role="alert">Use uma DT inteira de 1 a 999.</small>}
-    <div className="or-stage" key={attempt.id} data-rolled={!!result}>
-      <div className="or-seal" aria-hidden="true">
-        <Ritual edition={edition} selected={attribute.key} />
-        {result && <b>{result.total}</b>}
+      </label>}
+      {!valid && <small role="alert">Use uma DT inteira de 1 a 999.</small>}
+      <div className="or-stage" key={attempt.id} data-rolled={!!result}>
+        <div className="or-seal" aria-hidden="true">
+          <Ritual edition={edition} selected={attribute.key} />
+          {result && <b>{result.total}</b>}
+        </div>
+        <div className="or-dice" aria-hidden="true">
+          {dice.faces.map((face, i) => <span key={i} data-kept={result && (result.keptIndex === null || result.keptIndex === i)}>
+            {attempt.rolls[i] ?? "?"}<small>d{face}</small>
+          </span>)}
+        </div>
       </div>
-      <div className="or-dice" aria-hidden="true">
-        {dice.faces.map((face, i) => <span key={i} data-kept={result && (result.keptIndex === null || result.keptIndex === i)}>
-          {attempt.rolls[i] ?? "?"}<small>d{face}</small>
-        </span>)}
+      <div className="or-verdict" role="status">
+        <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>
+        <span>{dice.formula}{result && ` = ${result.total}`}</span>
+        {result && <span className="sr-only">Dados {attempt.rolls.join(", ")}. DT {dt}.</span>}
       </div>
-    </div>
-    <div className="or-verdict" role="status">
-      <strong>{result ? result.outcome : "Preparar teste"}</strong>
-      <span>{dice.formula}{result && ` = ${result.total}`}</span>
-      {result && <span className="sr-only">Dados {attempt.rolls.join(", ")}. DT {dt}.</span>}
-    </div>
+    </>}
   </Modal>;
 }

@@ -27,3 +27,5 @@ export function resolve({ edition, low, bonus }: ReturnType<typeof pool>, rolls:
   if (edition === "legado" && Math.abs(margin) >= 10) outcome = margin > 0 ? "Sucesso crítico" : "Falha crítica";
   return { total, outcome, keptIndex: pair ? null : rolls.indexOf(kept) };
 }
+
+export const normalizeSkill = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();

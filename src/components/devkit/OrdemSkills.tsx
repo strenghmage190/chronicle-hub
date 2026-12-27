@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { OrdemRollModal, Ritual, vertices } from "./OrdemRollModal";
-import { pool, type Edition } from "./ordemRoll";
+import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
 import { ChevronDown, Dices, Search } from "lucide-react";
 import { ORDEM_ATTRIBUTES, ORDEM_SKILLS, ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
@@ -38,7 +38,6 @@ const betaExample: Record<string, number> = {
   ...example, Bruxaria: 8, Disciplina: 6, Inspecionar: 10, Medicina: 8, Percepção: 6, Pontaria: 6,
 };
 const dice = [4, 6, 8, 10, 12];
-const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 const rituals: Record<string, string> = {
   Conhecimento: "Aprimoramento Mental", Morte: "Âncora Temporal", Sangue: "Armadura de Sangue",
@@ -138,7 +137,7 @@ function SkillIndex({ edition, values, update, compact, toggle, host, skin }: Su
     {host && target && attribute && createPortal(
       <div {...skin}>
         <OrdemRollModal edition={edition} attribute={attribute} skill={target.name}
-          skills={betaList} value={value} convert={convert} close={() => setTarget(null)} />
+          skills={list} attrs={attrs} value={value} convert={convert} close={() => setTarget(null)} />
       </div>, host)}
   </div>;
 }

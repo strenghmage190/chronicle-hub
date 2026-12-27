@@ -266,7 +266,34 @@
   transform: translateX(-100%);
 }
 .ordem-lab .ol-sheet .rpg-corner { color: var(--stamp); border-color: var(--stamp); }
-.ordem-lab .ol-sheet .rpg-modal-close { border-radius: 2px; padding: 8px; }
+.ordem-lab .ol-sheet .rpg-modal-close {
+  position: relative;
+  color: var(--stamp);
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.ordem-lab .rpg-modal-close svg { display: none; }
+.ordem-lab .rpg-modal-close::before, .ordem-lab .rpg-modal-close::after {
+  content: "";
+  position: absolute;
+  width: 29px;
+  height: 6px;
+  transform: rotate(42deg);
+  background: currentColor;
+  mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100%;
+}
+.ordem-lab .rpg-modal-close::after { transform: rotate(-51deg); width: 32px; height: 4px; }
+.ordem-lab[data-edition-study="vigilia"] .rpg-modal-close::before,
+.ordem-lab[data-edition-study="vigilia"] .rpg-modal-close::after {
+  height: 4px;
+  clip-path: polygon(0 50%,50% 0,100% 50%,50% 100%);
+}
+.ordem-lab .ol-sheet .rpg-modal-close:is(:hover,:focus-visible) {
+  background: var(--stamp);
+  color: var(--stamp-ink);
+  border-radius: 50%;
+}
 .ordem-lab .ol-sheet .rpg-modal-head { border-bottom: 1px dashed var(--line); }
 .ordem-lab .ol-sheet > div:last-child { background: transparent; border: none; }
 .ol-sheet .chronicle-scroll p { margin-top: 12px; }
