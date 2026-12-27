@@ -53,7 +53,7 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
   function adjust(delta: number) {
     if (!active) return;
     const next = quantity + delta;
-    update({ ...bag, [active.name]: { quantity: next, equipped: next > 0 && !!slot?.equipped } });
+    update({ ...bag, [active.name]: { ...slot, quantity: next, equipped: next > 0 && !!slot?.equipped } });
     setReceipt("");
   }
   function useSpray() {
@@ -110,7 +110,7 @@ export function OrdemInventory({ edition, host, skin, bag, update, load, extra, 
           {!quantity ? <button type="button" className="ol-primary" disabled={blocked} onClick={() => adjust(1)}>
             <Plus />Adicionar à mochila</button> :
           active.action ? <button type="button" className="ol-primary" disabled={busy}
-            onClick={() => update({ ...bag, [active.name]: { quantity, equipped: !slot?.equipped } })}>
+            onClick={() => update({ ...bag, [active.name]: { ...slot, quantity, equipped: !slot?.equipped } })}>
             {slot?.equipped ? "Guardar" : active.action}</button> :
           active.name === "Cicatrizante" ? <button type="button" className="ol-primary" disabled={!missing}
             onClick={useSpray}>{missing ? "Usar uma dose" : "Vida completa"}</button> :

@@ -1,7 +1,7 @@
 import { arsenal } from "./ordemCombat";
 import type { Edition } from "./ordemRoll";
 
-export type Bag = Record<string, { quantity: number; equipped: boolean }>;
+export type Bag = Record<string, { quantity: number; equipped: boolean; spent?: number }>;
 export type Item = {
   name: string;
   kind: "Arma" | "Proteção" | "Ferramenta" | "Suprimento" | "Relíquia";
@@ -72,9 +72,19 @@ export function inventorySummary(edition: Edition, bag: Bag, strength: number, e
     if (!item.extra) used += slot.quantity;
     if (!slot.equipped) continue;
     if (item.action === "Empunhar") hands++;
-    armor += item.armor ?? 0;
+    armor += Math.max(0, (item.armor ?? 0) - (slot.spent ?? 0));
     bonus += item.extra ?? 0;
   }
   const limit = edition === "vigilia" ? null : (strength ? strength * 5 : 2) + bonus;
   return { used, limit, count, hands, armor };
+}
+
+export function spendArmor(bag: Bag): Bag {
+  const piece = catalog.vigilia.find(item => {
+    const slot = bag[item.name];
+    return slot?.quantity && slot.equipped && (item.armor ?? 0) > (slot.spent ?? 0);
+  });
+  if (!piece) return bag;
+  const slot = bag[piece.name];
+  return { ...bag, [piece.name]: { ...slot, spent: (slot.spent ?? 0) + 1 } };
 }
