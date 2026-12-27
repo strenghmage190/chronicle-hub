@@ -1,0 +1,251 @@
+"use client";
+
+import { createPortal } from "react-dom";
+import { Credential, CredentialModal } from "./OrdemCredential";
+import { OrdemGuard } from "./OrdemGuard";
+import { initialDanger } from "./ordemGuard";
+import { OrdemInterlude } from "./OrdemInterlude";
+import { peMax, pdMax } from "./ordemRest";
+import { Notebook, NotebookStrip } from "./OrdemNotebook";
+import { sampleJournal } from "./ordemJournal";
+import { sampleIdentity } from "./ordemIdentity";
+import { useState, useId, type CSSProperties, type ReactNode } from "react";
+import { MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
+import { ResourceFill } from "@/components/ui/ResourceFill";
+import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
+import { OrdemAfflictions } from "./OrdemAfflictions";
+import type { Effect } from "./ordemEffects";
+import "./ordem-meters.css";
+
+type Edition = "arquivo" | "vigilia" | "legado";
+
+const tracks = {
+  pv: { label: "Vida", unit: "PV", icon: Activity, max: 30 },
+  san: { label: "Sanidade", unit: "SAN", icon: Brain, max: 24 },
+  pe: { label: "Esforço", unit: "PE", icon: BatteryCharging, max: peMax },
+  pd: { label: "Determinação", unit: "PD", icon: Flame, max: pdMax },
+  load: { label: "Carga avulsa", unit: "", icon: Backpack, max: 15 },
+};
+type Track = keyof typeof tracks;
+
+export function sampleMeters(edition: Edition, critical: boolean, empty: boolean, long = false) {
+  const beta = edition === "vigilia";
+  const low = critical || empty;
+  return {
+    lastRest: "",
+    protection: 0, reaction: "", blocked: false,
+    danger: initialDanger(low && !beta),
+    manifestation: "Conhecimento", connection: "", affinity: "", pact: "",
+    journal: sampleJournal(edition, empty, long),
+    identity: sampleIdentity(edition, empty, long),
+    pvMax: beta ? 22 : tracks.pv.max,
+    pv: low ? 0 : beta ? 18 : 26,
+    sanMax: tracks.san.max,
+    used: [] as string[],
+    cursed: false,
+    san: low ? 0 : 18,
+    pe: low ? 0 : 12,
+    pd: low ? 0 : 15,
+    nex: empty ? 0 : 35,
+    level: beta ? 3 : 6,
+    load: 0,
+    determination: beta,
+    effects: [] as Effect[],
+    rank: 0,
+    injuries: 0,
+    traumas: 0,
+  };
+}
+type Values = ReturnType<typeof sampleMeters>;
+
+// A escala é apenas visual. Nível, NEX e carga não representam dano.
+export function meterWear(values: Values, peLimit = tracks.pe.max, pdLimit = tracks.pd.max) {
+  const physical = Math.max(0, 1 - values.pv / Math.max(1, values.pvMax));
+  const mental = values.determination
+    ? Math.max(0, 1 - values.pd / Math.max(1, pdLimit))
+    : Math.max(0, 1 - values.san / Math.max(1, values.sanMax));
+  const fatigue = values.determination ? 0 : Math.max(0, 1 - values.pe / Math.max(1, peLimit));
+  const strain = values.effects.length;
+  const damage = Math.floor(Math.max(physical, mental, fatigue * .75) * 4);
+  return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
+}
+
+function Meter({ id, value, max, status, change }: {
+  id: Track;
+  value: number;
+  max: number;
+  status?: string;
+  change: (value: number) => void;
+}) {
+  const { label, unit, icon: Icon } = tracks[id];
+  const [input, setInput] = useState<string | null>(null);
+  const clamp = (number: number) => Math.max(0, Math.min(max, Math.round(number)));
+  const deltas = [-1, 1];
+  return (
+    <div className="om-meter" data-track={id} data-empty={value === 0}
+      style={{ "--depletion": 1 - value / max } as CSSProperties}>
+      <div className="om-label">
+        <label>
+          <Icon size={19} aria-hidden />
+          {label}
+          <span className="font-mono-num om-value">
+            <input type="number" aria-label={label} min={0} max={max} step="any" inputMode="numeric"
+              value={input ?? value} onFocus={e => e.currentTarget.select()}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Escape") {
+                  e.currentTarget.value = String(value);
+                  e.currentTarget.blur();
+                }
+              }}
+              onBlur={e => {
+                const number = e.currentTarget.valueAsNumber;
+                if (Number.isFinite(number) && clamp(number) !== value) change(clamp(number));
+                setInput(null);
+              }} />
+            <span>{`/ ${max}`}</span>
+            {unit && <small>{unit}</small>}
+          </span>
+        </label>
+      </div>
+      <div className="om-controls">
+        {deltas.map(delta => {
+          const next = clamp(value + delta);
+          return <button key={delta} type="button" className="font-mono-num"
+            aria-label={`${delta < 0 ? "Diminuir" : "Aumentar"} ${label}`}
+            disabled={next === value} onClick={() => change(next)}>
+            {delta < 0 ? "−" : "+"}
+          </button>;
+        })}
+        <div className="om-track" role="meter" aria-label={label}
+          aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}
+          aria-valuetext={`${value} de ${max} ${unit}`}>
+          <ResourceFill current={value} max={max} className="om-fill" />
+          {id === "pv" && <svg aria-hidden="true" viewBox="0 0 400 60" preserveAspectRatio="none">
+            <path d={value === 0 ? "M0 32H400" :
+              "M0 32H19Q24 22 29 32H42L46 39 52 5 58 53 63 31H71Q81 12 91 32H119Q124 22 129 32H142L146 39 152 5 158 53 163 31H171Q181 12 191 32H219Q224 22 229 32H242L246 39 252 5 258 53 263 31H271Q281 12 291 32H319Q324 22 329 32H342L346 39 352 5 358 53 363 31H371Q381 12 391 32H400"} />
+          </svg>}
+        </div>
+      </div>
+      {status && <strong className="om-warning" role="status">{status}</strong>}
+    </div>
+  );
+}
+
+export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+  startScene: () => void;
+  host: HTMLElement | null;
+  skin: React.HTMLAttributes<HTMLDivElement>;
+  value: (key: string) => number;
+  spend: () => void;
+  load: { armor: number; used: number; limit: number | null };
+  edition: Edition;
+  rankStamp?: string;
+  onAdjust?: (key: Exclude<Track, "load">, value: number) => void;
+  values: Values;
+  update: (patch: Partial<Values>) => void;
+  restore?: () => void;
+  portraitSrc?: string;
+  portraitEditor?: ReactNode;
+  editLimits?: ReactNode;
+  openNotebook?: () => void;
+  peLimit?: number;
+  pdLimit?: number;
+  learned?: string[];
+  finishScene?: (patch: Partial<Values>) => void;
+  combatBar?: HTMLElement | null;
+  applyDamage?: (patch: Partial<Values>, spendArmor: boolean) => void;
+}) {
+  const [expanded, setExpanded] = useState<Track | null>(null);
+  const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
+  const editorId = useId();
+  const beta = edition === "vigilia";
+  const { pvMax } = values;
+  const status = computeOrdemVitalStatus({
+    pvCurrent: values.pv, pvMax,
+    sanCurrent: values.san, sanMax: values.sanMax,
+    pdCurrent: values.pd, pdMax: pdLimit ?? tracks.pd.max,
+    usePd: values.determination,
+  });
+  const alerts: Partial<Record<Track, string>> = {};
+  if (beta) {
+    if (!values.pv) alerts.pv = "Verificar lesão";
+    if (!values.pd && !values.danger.mad) alerts.pd = "Verificar origem do dano emocional";
+  } else {
+    if (values.danger.dying) alerts.pv = "Morrendo";
+    else if (status.isBloodied) alerts.pv = "Machucado";
+    if (values.danger.mad) alerts[values.determination ? "pd" : "san"] = "Enlouquecendo";
+    else if (values.san < values.sanMax / 2) alerts.san = "Perturbado";
+    if (!values.pe) alerts.pe = "Sem esforço";
+    if (!values.pd && !values.danger.mad) alerts.pd = "Sem determinação";
+  }
+  const vital: Track[] = values.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
+  const secondary = beta
+    ? [
+        { id: "level", name: "Nível", display: values.level },
+      ] as const
+    : [
+        { id: "nex", name: "NEX", display: values.nex + "%" },
+        { id: "load", name: "Carga", display: load.used + "/" + load.limit },
+      ] as const;
+
+  const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
+  function meter(id: Track) {
+    if (id === "load" && !free && !values.load) return <p>Sem espaço para carga avulsa.</p>;
+    const max = id === "load" ? values.load + free : id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit ?? tracks.pe.max : pdLimit ?? tracks.pd.max;
+    return <Meter key={id} id={id} max={max}
+      value={values[id]} status={alerts[id]} change={value => id !== "load" && onAdjust ? onAdjust(id, value) : update({ [id]: value })} />;
+  }
+  return (
+    <section className="ol-sheet om-panel" aria-label="Medidores do agente">
+      <header className="om-head">
+        <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />
+        {dialog && host && createPortal(<div {...skin}>
+          {dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
+            update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />
+            : dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
+            save={journal => update({ journal })} close={() => setDialog(null)} />
+            : <CredentialModal portraitSrc={portraitSrc} portraitEditor={portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
+            close={() => setDialog(null)} update={update} />}
+        </div>, host)}
+        {restore && <button type="button" className="om-restore" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">
+          <RotateCcw size={17} /><span>Restaurar</span>
+        </button>}
+      </header>
+      <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
+      <div className="om-main">{vital.map(meter)}</div>
+      {editLimits}
+      <OrdemGuard combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+        armor={load.armor} spend={spend} applyDamage={applyDamage} />
+      <div className="om-index" data-beta={beta}>
+        {secondary.map(({ id, name, display }) => (
+          <button type="button" key={id} aria-expanded={id === "load" ? expanded === id : undefined}
+            aria-controls={id === "load" ? editorId : undefined} aria-haspopup={id !== "load" ? "dialog" : undefined}
+            onClick={() => id === "load" ? setExpanded(expanded === id ? null : id) : setDialog("progress")}>
+            {name} <b className="font-mono-num">{display}</b><ChevronDown size={13} aria-hidden />
+          </button>
+        ))}
+        <OrdemAfflictions startScene={startScene} edition={edition} stats={values} update={update} host={host} skin={skin} value={value} />
+      </div>
+      <div id={editorId} hidden={!expanded} className="om-editor" onKeyDown={event => {
+        if (event.key === "Escape") {
+          document.querySelector<HTMLButtonElement>(`[aria-controls="${editorId}"][aria-expanded="true"]`)?.focus();
+          setExpanded(null);
+        }
+      }}>
+        {expanded && meter(expanded)}
+      </div>
+      <div className="or-foot">
+        <button className="or-open" aria-haspopup="dialog" onClick={() => setDialog("rest")}>
+          <MoonStar size={17} />{beta ? "Recuperação" : "Interlúdio"}
+        </button>
+        {edition === "arquivo" && <label className="om-option" title="Sobrevivendo ao Horror">
+          <input type="checkbox" checked={values.determination} aria-label="Usar Determinação · Sobrevivendo ao Horror"
+            onChange={e => update({ determination: e.target.checked })} />
+          <span>Usar Determinação</span><b aria-hidden>PD</b>
+        </label>}
+      </div>
+    </section>
+  );
+}

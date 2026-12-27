@@ -816,7 +816,8 @@ service cloud.firestore {
         data.get("isPrivate", false) is bool &&
         (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128) &&
         isValidSystemChoice(data) &&
-        (!('systemData' in data) || (data.systemData is map && data.systemData.keys().size() <= 60)) &&
+        (!('systemData' in data) || (data.systemData is map && data.systemData.keys().size() <= 60 &&
+          data.systemData.get('ordemEdition', 'arquivo') in ['arquivo', 'vigilia', 'legado'])) &&
         (data.name is string && data.name.size() >= 1 && data.name.size() <= 120) &&
         (data.playerName is string && data.playerName.size() <= 120) &&
         (data.clan is string && data.clan.size() >= 1 && data.clan.size() <= 80) &&
@@ -2513,6 +2514,7 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.lastId == characterId && ((
             isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && request.resource.data.userId == request.auth.uid &&
+              request.resource.data.get('systemData', {}).get('ordemEdition', 'arquivo') == 'arquivo' &&
               validPlayerStartingXp(request.resource.data))
           ) &&
           isValidCharacter(request.resource.data, campaignId));
@@ -2529,6 +2531,8 @@ service cloud.firestore {
                   resource.data.userId == request.auth.uid &&
                   request.resource.data.xpCurrent <= resource.data.xpCurrent &&
                   request.resource.data.xpTotal == resource.data.xpTotal &&
+                  request.resource.data.get('systemData', {}).get('ordemEdition', 'arquivo') ==
+                    resource.data.get('systemData', {}).get('ordemEdition', 'arquivo') &&
                   areImmutableFieldsUnchanged(['campaignId', 'userId', 'createdAt']))) &&
                 isValidCharacter(request.resource.data, campaignId)));
 

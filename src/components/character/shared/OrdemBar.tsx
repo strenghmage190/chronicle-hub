@@ -29,11 +29,12 @@ export function OrdemBar({
           {label}
         </span>
         <div className="flex items-center gap-1 text-xs">
-          <span className="font-mono-num font-bold text-white">{current}</span>
+          <span className="font-mono-num font-bold text-[var(--text-primary)]">{current}</span>
           <span className="text-[var(--text-muted)]">/</span>
           {isEditMode && !disabled ? (
             <input
               type="number"
+              aria-label={`Máximo de ${label}`}
               min={1}
               value={max}
               onChange={(e) => onMaxChange(Number(e.target.value) || 1)}
@@ -58,6 +59,7 @@ export function OrdemBar({
             <button
               key={delta}
               type="button"
+              aria-label={`${delta > 0 ? "Adicionar" : "Remover"} ${Math.abs(delta)} de ${label}`}
               onClick={() => onDelta(delta)}
               className="font-mono-num flex h-6 min-w-7 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:border-zinc-500"
             >

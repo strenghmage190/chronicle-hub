@@ -32,6 +32,8 @@ interface SheetCockpitLayoutProps {
   bodyMap?: boolean;
   toolbar?: ReactNode;
   mobileContent?: ReactNode;
+  mobilePane?: CockpitMobilePane;
+  mobileNavigation?: (pane: CockpitMobilePane, selectPane: (pane: CockpitMobilePane) => void) => ReactNode;
   lockDesktopViewport?: boolean;
   mobileLabels?: {
     vitals?: string;
@@ -64,16 +66,19 @@ export function SheetCockpitLayout({
   treeLabel = "Relações da campanha",
   toolbar,
   mobileContent,
+  mobilePane: controlledPane,
+  mobileNavigation,
   lockDesktopViewport = false,
   mobileLabels,
   dialogs,
 }: SheetCockpitLayoutProps) {
-  const [mobilePane, setMobilePane] = useSheetTab<CockpitMobilePane>("painel", "center", [
+  const [savedPane, setMobilePane] = useSheetTab<CockpitMobilePane>("painel", "center", [
     "vitals",
     "center",
     "skills",
   ]);
 
+  const mobilePane = controlledPane ?? savedPane;
   const labels = {
     vitals: mobileLabels?.vitals ?? "Vitais & Atributos",
     center: mobileLabels?.center ?? "Poderes & Ficha",
@@ -187,37 +192,36 @@ export function SheetCockpitLayout({
 
       {board ?? (
         <>
-          {/* Mobile (< lg): barra segmentada fixa no topo alternando as 3 colunas */}
-          <div
-            className={cn(
-              "no-print sheet-mobile-pages grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden",
-              mobileContent ? "hidden" : "grid",
-            )}
-          >
-            {(["vitals", "center", "skills"] as const).map((pane) => {
-              const active = mobilePane === pane;
-              return (
-                <button
-                  key={pane}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={(event) => {
-                    setMobilePane(pane);
-                    if (event.currentTarget.closest(".ordem-sheet-root"))
-                      event.currentTarget.closest(".sheet-cockpit")?.scrollIntoView({ block: "start" });
-                  }}
-                  className={cn(
-                    "min-h-[44px] rounded-[var(--radius-control)] px-2 text-xs font-semibold transition",
-                    active
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
-                  )}
-                >
-                  {labels[pane]}
-                </button>
-              );
-            })}
-          </div>
+          {mobileNavigation ? (
+            <div className="no-print lg:hidden">{mobileNavigation(mobilePane, setMobilePane)}</div>
+          ) : (
+            <div
+              className={cn(
+                "no-print sheet-mobile-pages grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden",
+                mobileContent ? "hidden" : "grid",
+              )}
+            >
+              {(["vitals", "center", "skills"] as const).map((pane) => {
+                const active = mobilePane === pane;
+                return (
+                  <button
+                    key={pane}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setMobilePane(pane)}
+                    className={cn(
+                      "min-h-[44px] rounded-[var(--radius-control)] px-2 text-xs font-semibold transition",
+                      active
+                        ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                    )}
+                  >
+                    {labels[pane]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Cockpit Desktop 3 Colunas / Mobile Alternado */}
           <div
