@@ -804,9 +804,7 @@ function SessionWorkspace() {
           data-sanctuary={etmos || undefined}
           className="shield-banner"
           style={{
-            backgroundImage: campaignSystem === "ordem_paranormal" && !campaign.wallpaperUrl
-              ? `linear-gradient(90deg, #121214 35%, #121214ba), url(${JSON.stringify(backdrop)})`
-              : `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
+            backgroundImage: `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
           }}
         >
           <div>
@@ -926,7 +924,7 @@ function SessionWorkspace() {
                 combat={combatOpen}
                 onAdjustOrdem={handleAdjustOrdem}
                 onOpenForge={() => setForgeOpen(true)}
-                investigation={() => <VisitedPanel active={tableTab === "Investigação"}><InvestigationBoard /></VisitedPanel>}
+                investigation={drafts => <VisitedPanel active={tableTab === "Investigação"}><InvestigationBoard drafts={drafts} /></VisitedPanel>}
                 initiative={<VisitedPanel active={combatOpen}>{initiative}</VisitedPanel>}
               />
             </div>
