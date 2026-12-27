@@ -3,6 +3,8 @@ import type { Edition } from "./ordemRoll";
 
 export type Bag = Record<string, { quantity: number; equipped: boolean; spent?: number }>;
 export type Item = {
+  key?: string;
+  spaces?: number;
   name: string;
   kind: "Arma" | "Proteção" | "Ferramenta" | "Suprimento" | "Relíquia";
   icon: string;
@@ -63,13 +65,13 @@ export function initialBag(edition: Edition, empty = false): Bag {
     { quantity: item.quantity ?? 1, equipped: !!item.equipped }]));
 }
 
-export function inventorySummary(edition: Edition, bag: Bag, strength: number, extraLoad = 0) {
+export function inventorySummary(edition: Edition, bag: Bag, strength: number, extraLoad = 0, items = catalog[edition]) {
   let used = extraLoad, count = 0, hands = 0, armor = 0, bonus = 0;
-  for (const item of catalog[edition]) {
-    const slot = bag[item.name];
+  for (const item of items) {
+    const slot = bag[item.key ?? item.name];
     if (!slot?.quantity) continue;
     count += slot.quantity;
-    if (!item.extra) used += slot.quantity;
+    if (!item.extra) used += slot.quantity * (item.spaces ?? 1);
     if (!slot.equipped) continue;
     if (item.action === "Empunhar") hands++;
     armor += Math.max(0, (item.armor ?? 0) - (slot.spent ?? 0));

@@ -12,6 +12,9 @@ export type Art = {
   kind: "Ritual" | "Poder" | "Habilidade" | "Pavor" | "Relação";
   detail: string;
   glyph?: string;
+  group?: string;
+  book?: string;
+  reference?: boolean;
   circle?: number;
   curse?: boolean;
   once?: "cena" | "missão";

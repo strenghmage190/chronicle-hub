@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, Backpack, BatteryCharging, BookOpen, BookOpenText, Brain, Check, Dices, Fingerprint,
   Flame, HeartPulse, Lock, MoreHorizontal, NotebookPen, Pentagon, ScanSearch, Settings2,
-  Star, Swords, X, Zap, type LucideIcon,
+  Star, Sparkles, Swords, X, Zap, type LucideIcon,
 } from "lucide-react";
 import { Portrait } from "@/components/devkit/OrdemCredential";
 import type { OrdemMetersData } from "./ordemDossierData";
@@ -12,6 +12,7 @@ import type { OrdemMetersData } from "./ordemDossierData";
 export const centerPages = [
   { id: "combat", label: "Combate", icon: Swords },
   { id: "grimoire", label: "Grimório", icon: BookOpen },
+  { id: "powers", label: "Poderes", icon: Sparkles },
   { id: "inventory", label: "Inventário", icon: Backpack },
   { id: "case", label: "Caso", icon: BookOpenText },
   { id: "secret", label: "Segredos", icon: Lock },
@@ -21,9 +22,9 @@ const pages = [
   { id: "agent", label: "Agente", icon: Fingerprint },
   { id: "attributes", label: "Atributos", icon: Pentagon },
   { id: "skills", label: "Perícias", icon: ScanSearch },
-  centerPages[0], centerPages[2], centerPages[1],
+  centerPages[0], centerPages[1], centerPages[2], centerPages[3],
   { id: "resources", label: "Recursos", icon: HeartPulse },
-  centerPages[3], centerPages[4],
+  centerPages[4], centerPages[5],
 ] as const;
 export type MobilePage = typeof pages[number]["id"];
 export type Resource = "pv" | "san" | "pe" | "pd";

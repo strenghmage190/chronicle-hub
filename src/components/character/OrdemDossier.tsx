@@ -23,7 +23,10 @@ import { OrdemGrimoire } from "@/components/devkit/OrdemGrimoire";
 import { Notebook } from "@/components/devkit/OrdemNotebook";
 import { nextScene } from "@/components/devkit/ordemEffects";
 import { danger, initialDanger } from "@/components/devkit/ordemGuard";
-import { inventorySummary, spendArmor, type Bag } from "@/components/devkit/ordemInventory";
+import { OrdemAcervo } from "./OrdemAcervoPanel";
+import { gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
+import { grimoire } from "../devkit/ordemCasting";
+import { catalog, inventorySummary, spendArmor, type Bag } from "@/components/devkit/ordemInventory";
 import type { Edition } from "@/components/devkit/ordemRoll";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { SheetScope, useSheetTab } from "./shared/SheetTabs";
@@ -165,7 +168,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { meters, portrait, rank, peLimit, pdLimit, values, bag, ammo, learned } = readOrdemDossier(character, edition);
+  const { meters, portrait, rank, peLimit, pdLimit, values, bag, ammo, learned, classic, records } = readOrdemDossier(character, edition);
   const alternate = sanitizeImageUrl(portrait);
   const photo = alternate ?? character.avatarUrl ?? undefined;
   const prefix = `ordemDossiers.${edition}.`;
@@ -176,7 +179,28 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     const count = meters.effects.filter(effect => effect.attribute === key).length;
     return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1));
   };
-  const load = inventorySummary(edition, bag, value("for"), meters.load);
+  const allRecords = [...classic, ...records];
+  const gear = allRecords.filter(e => e.section === "inventory");
+  const equipment = [...catalog[edition], ...gear.map(toGear)];
+  const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
+  const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
+  const powers = tab === "powers";
+  const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
+  const native = grimoire[edition].filter(a => learned.includes(a.name) && (a.kind !== "Ritual") === powers);
+  const arts = section === "inventory" ? [] : [...native, ...allRecords.filter(e => e.section === section && !native.some(a => a.name === e.name))
+    .map(e => toArt(e, meters.determination))];
+  function addEntry(entry: RecordEntry) {
+    const builtin = entry.id.startsWith("native:");
+    const fields: Record<string, unknown> = {};
+    if (!builtin && !records.some(e => e.id === entry.id)) fields[prefix + "records"] = [...records, entry];
+    if (entry.section === "inventory") {
+      const key = builtin ? entry.name : gearKey(entry.id);
+      fields[prefix + "bag." + key] = { quantity: 1, equipped: false };
+    } else if (builtin) {
+      fields[prefix + "learned"] = [...new Set([...learned, entry.name])];
+    }
+    saveFields(fields);
+  }
   const manifestation = meters.manifestation || meters.affinity || "";
   const element = Object.hasOwn(ORDEM_ELEMENT_SYMBOLS, manifestation) ? manifestation : "";
   const wear = meterWear(meters, peLimit, pdLimit);
@@ -296,6 +320,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       saveFields({ [path + key]: next });
     },
   };
+  const inventory = <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} equipment={equipment} readOnly={!canEdit} {...surface} bag={bag}
+    update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
+    missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
+    consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />;
   const themeLabel = paper === "slate" ? "Papel manila" : "Fundo preto";
   const ThemeIcon = paper === "slate" ? Sun : Moon;
   const nav = <nav aria-label="Seções do dossiê" className="ordem-live-tabs">
@@ -326,7 +354,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           limits={limits}
           adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
           attributes={vigilia ? vigiliaAttributes : ORDEM_ATTRIBUTES} roll={setQuickRoll}
-          weapons={weapons[edition].filter(w => bag[w.name]?.equipped && bag[w.name].quantity).map(w => w.name)}
+          weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name].quantity).map(w => w.name)}
           favorites={favorites} attack={setQuickAttack} testSkill={setQuickSkill} notes={() => setQuickNotes(true)} />
       </>}
       arsenalAction={<>
@@ -390,7 +418,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
+            <OrdemCombat available={available} {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
               openInventory={() => navigate("inventory")} useSceneWeapon={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
@@ -407,17 +435,17 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 {attacks.map((roll, i) => <p key={i}><span>{roll.label}<small>{roll.formula} · {roll.outcome}</small></span><b>{roll.total}</b></p>)}</>}
             </section>}
           </fieldset>
-          <div hidden={tab !== "grimoire"}>
-            <OrdemGrimoire readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={finishScene}
-              favorites={options.favoriteArts} favorite={name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
-                ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })}
-              learned={learned} onLearn={name => saveFields({ [prefix + "learned"]: [...learned, name] })} />
-          </div>
-          <div hidden={tab !== "inventory"}>
-            <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} readOnly={!canEdit} {...surface} bag={bag} update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
-              missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
-              consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />
-          </div>
+          {(tab === "grimoire" || tab === "powers" || tab === "inventory") && <OrdemAcervo
+            key={JSON.stringify([campaign.id, character.id, edition, section, canEdit])}
+            campaignId={campaign.id} section={section} edition={edition} canEdit={canEdit} add={addEntry}
+            remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
+            owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
+            {section === "inventory" ? inventory :
+              <OrdemGrimoire owned={arts} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={finishScene}
+                favorites={options.favoriteArts} favorite={name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
+                  ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />}
+          </OrdemAcervo>}
+          {healing && tab !== "inventory" && <div hidden>{inventory}</div>}
           <div hidden={tab !== "case"}>
             {canEdit ? <Notebook inline draftKey={`ordem:caso:${scope}:${campaign.id}:${character.id}:${edition}`} journal={meters.journal} edition={edition} save={journal => update({ journal })}
               quickHost={quickNotes ? host : null} skin={skin} close={() => setQuickNotes(false)} />

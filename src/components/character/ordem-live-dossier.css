@@ -619,3 +619,93 @@ button.ordem-live-edition:hover,
   .ordem-live-root[data-page="combat"]:has(.ordem-combat-actions) .od-strip > button:first-child { display: none; }
   .ordem-live-root[data-page="combat"]:has(.ordem-combat-actions) .od-strip > button:nth-child(2) { border-left: none; }
 }
+
+.ordem-live-root .oa-sources {
+  display: flex;
+  container-type: inline-size;
+  background: var(--stock);
+  border-block: 1px solid var(--line);
+}
+.oa-sources button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  flex: 1 1 auto;
+  min-height: 46px;
+  padding: .3rem;
+  font-size: .85rem;
+  color: var(--ink);
+}
+.oa-sources svg, .oa-collection summary svg { color: var(--stamp); flex-shrink: 0; }
+.oa-sources button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--stamp);
+  background: color-mix(in srgb, var(--stamp) 10%, transparent);
+  color: var(--stamp);
+}
+.oa-sources button:hover, .oa-collection summary:hover { background: color-mix(in srgb, var(--stamp) 14%, transparent); }
+.oa-collection { overflow-wrap: anywhere; container-type: inline-size; }
+.oa-collection :is(.oa-query, .oa-count, summary), .ordem-live-root .ordem-art-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.oa-collection :is(.oa-query, details) { border-bottom: 1px solid var(--line); }
+.oa-collection summary { cursor: pointer; min-height: 60px; padding: .55rem .25rem; font-weight: 600; }
+.oa-collection summary::-webkit-details-marker { display: none; }
+.oa-collection summary small {
+  display: block;
+  margin-bottom: .2rem;
+  color: var(--stamp);
+  text-transform: uppercase;
+  font: 600 .72rem var(--label, monospace);
+}
+.oa-collection details[open] summary .lucide-chevron-down { transform: rotate(180deg); }
+.oa-collection p { white-space: pre-wrap; font-size: .9rem; margin-block: .6rem; line-height: 1.55; }
+.oa-collection :is(button, input, select), .ordem-art-filter :is(button,select) { min-height: 44px; }
+.oa-collection .oa-query input, .ordem-art-filter select { flex: 1; min-width: 0; }
+.oa-count { font-size: .8rem; min-height: 36px; }
+.oa-collection button { color: var(--stamp); font-weight: 600; }
+.oa-collection button:disabled { opacity: .7; }
+.oa-collection button:enabled:hover { text-decoration: underline; }
+.oa-collection .oa-create button { color: var(--stamp-ink); }
+.oa-filters, .oa-create { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); margin-top: .6rem; }
+.oa-create { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.oa-create :is(strong,button,label:first-of-type,label:last-of-type) { grid-column: 1/-1; }
+.oa-create label { display: grid; gap: .2rem; font-size: .85rem; }
+.oa-create :is(input,textarea,select), .oa-filters select, .ordem-live-root .og-panel .ordem-art-filter select {
+  min-width: 0;
+  padding: .45rem;
+  background: color-mix(in srgb, var(--stock) 80%, transparent);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: .9rem;
+}
+.ordem-art-filter button { justify-content: center; width: 44px; }
+.ordem-live-root .og-panel li button span { min-width: 0; overflow-wrap: anywhere; }
+@container (width < 29rem) {
+  .oa-sources button { flex-direction: column; font-size: .75rem; min-height: 60px; gap: .2rem; }
+  .ordem-live-root .ordem-live-tabs:has(button:nth-child(6)) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .ordem-live-root .ordem-live-tabs:has(button:nth-child(6)) button { flex-direction: row; min-height: 44px; }
+}
+@container (width < 21rem) {
+  .oa-sources button { font-size: .72rem; padding-inline: .1rem; }
+  .oa-filters { grid-template-columns: 1fr 1fr; }
+  .oa-filters select:nth-child(3) { grid-column: 1 / -1; }
+}
+.og-category {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font: 700 .8rem var(--label, monospace);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--stamp);
+  margin-block: 1rem .4rem;
+}
+.og-category::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.og-category span { font-variant-numeric: tabular-nums; color: var(--ink); }
+@container (width < 22rem) {
+  .oa-create { grid-template-columns: minmax(0, 1fr); }
+}

@@ -42,3 +42,20 @@ describe("dados do dossiê de Ordem", () => {
     expect(readOrdemDossier(data, "arquivo").meters.nex).toBe(30);
   });
 });
+
+it("preserva itens e poderes clássicos, separa o acervo de cada edição e respeita quantidade zero", () => {
+  const old = character({
+    abilities: [{ id: "a", name: "Sentido", costPe: "0", description: "" }],
+    ordemInventory: [{ id: "i", name: "Chave", spaces: 0, quantity: 2, notes: "" }],
+    ordemDossiers: {
+      arquivo: { bag: { "item_gear%3Ai": { quantity: 0, equipped: false } }, learned: ["Cicatrização"] },
+      legado: { records: [{ id: "manual:1", name: "Eco", section: "powers" }] },
+    },
+  });
+  const sheet = readOrdemDossier(old, "arquivo");
+  expect(sheet.learned).toEqual(["Cicatrização", "Sentido"]);
+  expect(sheet.bag["item_gear%3Ai"].quantity).toBe(0);
+  expect(sheet.records).toEqual([]);
+  expect(readOrdemDossier(old, "legado").records[0].name).toBe("Eco");
+  expect(readOrdemDossier(old, "vigilia").classic).toEqual([]);
+});

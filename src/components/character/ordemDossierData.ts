@@ -1,3 +1,4 @@
+import { classicRecords, gearKey, type RecordEntry } from "./ordemAcervo";
 import type { CharacterData } from "@/lib/v5/types";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import type { sampleMeters } from "@/components/devkit/OrdemMeters";
@@ -26,6 +27,7 @@ type DossierRecord = {
   ammo?: Record<string, number>;
   bag?: Bag;
   learned?: string[];
+  records?: RecordEntry[];
   peLimit?: number;
   pdLimit?: number;
 };
@@ -74,15 +76,21 @@ export function readOrdemDossier(character: CharacterData, edition: Edition) {
       trail: standard ? original.trilha : stored?.profile?.trail ?? "",
     },
   };
+  const records = state.records ?? [];
+  const classic = standard ? classicRecords(original) : [];
+  const bag: Bag = { ...state.bag };
+  if (standard) for (const item of original.ordemInventory) {
+    bag[gearKey("gear:" + item.id)] ??= { quantity: item.quantity, equipped: false };
+  }
   return {
-    meters,
+    records, classic, meters,
     portrait: state.portrait,
     rank: standard ? original.patente : "",
     peLimit: standard ? original.peMax : state.peLimit ?? (vigilia ? 1 : original.peMax),
     pdLimit: standard ? original.pdMax ?? 20 : state.pdLimit ?? (vigilia ? 1 : 20),
     values: vigilia ? state.values ?? {} : { ...original.attributes, ...original.skills, ...state.values },
-    learned: state.learned ?? (standard ? [...original.rituals, ...original.abilities].map(art => art.name) : []),
+    learned: [...new Set([...(state.learned ?? []), ...classic.filter(e => e.section !== "inventory").map(e => e.name)])],
     ammo: state.ammo ?? {},
-    bag: state.bag ?? {},
+    bag,
   };
 }

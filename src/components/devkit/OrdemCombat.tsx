@@ -13,8 +13,9 @@ const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random(
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
+  available?: Weapon[];
   bag: Bag;
   savedAmmo?: Record<string, number>;
   onAmmo?: (name: string, count: number) => void;
@@ -27,8 +28,8 @@ export function OrdemCombat({ actions, onRoll, host, skin, edition, value, bag, 
 }) {
   const [ammo, setAmmo] = useState<Record<string, number>>({});
   const [selected, setActive] = useState<Weapon | null>(null);
-  const weapons = arsenal[edition].filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.name]?.equipped && bag[w.name]?.quantity));
-  const active = weapons.find(w => w.name === quickAttack) ?? selected;
+  const weapons = (available ?? arsenal[edition]).filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity));
+  const active = weapons.find(w => w.name === (quickAttack || selected?.name));
   const remaining = (w: Weapon) => (savedAmmo ?? ammo)[w.name] ?? w.capacity;
   const change = (w: Weapon, count: number) => {
     if (onAmmo) onAmmo(w.name, count);

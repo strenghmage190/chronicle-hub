@@ -6,6 +6,8 @@ export type Weapon = {
   skill: "Luta" | "Pontaria";
   detail: string;
   capacity?: number;
+  key?: string;
+  addStrength?: boolean;
 } & (
   | { count: number; sides: number; threat: number; multiplier: number }
   | { highBonus: number; accuracy: number }
@@ -55,7 +57,7 @@ export function damage(weapon: Weapon, strength: number, critical: boolean, roll
       fixed: weapon.highBonus + (rolls.length ? used.reduce((a, b) => a + b, 0) : 0) };
   }
   const count = weapon.count * (critical ? weapon.multiplier : 1);
-  const fixed = weapon.skill === "Luta" ? strength : 0;
+  const fixed = (weapon.addStrength ?? (weapon.skill === "Luta")) ? strength : 0;
   return { formula: `${count}d${weapon.sides}` + (fixed ? ` + ${fixed}` : ""),
     faces: Array<number>(count).fill(weapon.sides), fixed };
 }
