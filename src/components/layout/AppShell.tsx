@@ -963,19 +963,21 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {isStoryteller && tool==="preview" && <PlayerPerspective key={JSON.stringify([campaign.id,member.uid])} onClose={closeTool}/>}
       {isStoryteller && tvMounted && <TvManager key={JSON.stringify([campaign.id,member.uid])} campaignId={campaign.id} open={tool==="tv"} onClose={closeTool}/>}
       {isCharacterSheetRoute && tool==="pocket" && <PocketDialog key={JSON.stringify([pathname, member.uid])} id={pathname.split("/").at(-1)!} close={closeTool} dice={handleOpenDice}/>}
-      {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
-      {searchOpen ? (
-        <QuickSearchModal
-          key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
-          keys={keys} onKeys={setKeys}
-          open={searchOpen}
-          onClose={handleCloseSearch}
-          campaign={campaign}
-          member={member}
-          onOpenDice={handleOpenDice}
-          onOpenAppearance={handleOpenAppearance}
-        />
-      ) : null}
+      {/* A stable host lets React remove the lazy dialog and its backdrop together. */}
+      <div className="contents">
+        {searchOpen ? (
+          <QuickSearchModal
+            key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
+            keys={keys} onKeys={setKeys}
+            open={searchOpen}
+            onClose={handleCloseSearch}
+            campaign={campaign}
+            member={member}
+            onOpenDice={handleOpenDice}
+            onOpenAppearance={handleOpenAppearance}
+          />
+        ) : null}
+      </div>
 
       {/* Storyteller Appearance & Settings Modal — lazy mounted on open */}
       {profileOpen && user && <UserProfileModal user={user} onClose={() => setProfileOpen(false)} />}
