@@ -35,7 +35,7 @@ import { MarkerStyle, type Appearance } from "./MarkerStyle";
 import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
 import "./diary-timeline.css";
-import { Settings2 } from "lucide-react";
+import { ChronologySwitch, SessionActions } from "./ChronologySwitch";
 import { eventDate, type WorldDateInput, formatWorldDate, monthLength, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 
 const QuillManuscriptStudio = dynamic(
@@ -664,41 +664,12 @@ function DiaryWorkspace({
 
   let lastRenderedEra = "";
 
-  const quickActions = (
-    <>
-      {latestRecap ? (
-        <button
-          type="button"
-          onClick={() => setRecapOpen(true)}
-          className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
-        >
-          <Play className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-          Recap
-        </button>
-      ) : null}
-      {isStoryteller ? (
-        <>
-          {activeView !== "horizontal" ? (
-            <button
-              type="button"
-              onClick={() => openCreateEvent()}
-              className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
-            >
-              <Clock className="h-3.5 w-3.5 text-amber-400" />
-              Novo Evento
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={openCreateSession}
-            className="btn-accent inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Nova Sessão
-          </button>
-        </>
-      ) : null}
-    </>
+  const viewSwitch = (
+    <ChronologySwitch
+      view={chronologyView}
+      change={switchChronologyView}
+      configure={isStoryteller ? () => setCalendarSettings(true) : undefined}
+    />
   );
 
   return (
@@ -710,7 +681,6 @@ function DiaryWorkspace({
           activeId={view}
           onChange={setView}
           tabs={diaryTabs}
-          rightSlot={activeView === "horizontal" ? quickActions : null}
         />
       )}
       {(openedQuill || activeView === "quill") && (
@@ -779,41 +749,22 @@ function DiaryWorkspace({
 
       {activeView === "horizontal" ? (
         <VvdStageFrame
+          className="chrono-workspace"
           title="Cronologia"
+          subtitle={worldCalendar.name}
+          actions={!standaloneView && (latestRecap || isStoryteller) ? (
+            <SessionActions
+              recap={latestRecap ? () => setRecapOpen(true) : undefined}
+              create={isStoryteller ? openCreateSession : undefined}
+            />
+          ) : null}
           icon={<Clock className="h-4 w-4" />}
-          actions={
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Visualização da cronologia">
-              {([{ id: "horizontal", label: "Linha do tempo", Icon: Clock },
-                { id: "calendar", label: "Calendário", Icon: Calendar }] as const).map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={chronologyView === id}
-                  onClick={() => switchChronologyView(id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold",
-                    chronologyView === id
-                      ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                      : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden />
-                  {label}
-                </button>
-              ))}
-              {isStoryteller && (
-                <button type="button" className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs"
-                  onClick={() => setCalendarSettings(true)}>
-                  <Settings2 className="size-4" aria-hidden /> Configurar
-                </button>
-              )}
-            </div>
-          }
         >
           {calendarSettings && isStoryteller && <CalendarSettings campaignId={campaign.id} system={campaign.system}
             calendar={worldCalendar} onCloseConfig={() => setCalendarSettings(false)} />}
           <div className="chrono-view" hidden={chronologyView !== "horizontal"}>
             <HorizontalTimelineCanvas
+              viewSwitch={chronologyView === "horizontal" ? viewSwitch : null}
               member={member}
               campaignId={campaign.id}
               sessions={sessions}
@@ -864,6 +815,7 @@ function DiaryWorkspace({
                 switchChronologyView("horizontal");
               }}
             />
+            {chronologyView === "calendar" && <div className="chrono-calendar-nav">{viewSwitch}</div>}
           </div>
         </VvdStageFrame>
       ) : null}

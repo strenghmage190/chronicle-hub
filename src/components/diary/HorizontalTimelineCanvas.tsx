@@ -68,6 +68,7 @@ import type {
 } from "@/lib/v5/types";
 
 interface HorizontalTimelineCanvasProps {
+  viewSwitch?: React.ReactNode;
   member: CampaignMember;
   campaignId: string;
   sessions: SessionEntry[];
@@ -135,6 +136,7 @@ export function HorizontalTimelineCanvas({
   focusEvent,
   visible,
   onViewDate,
+  viewSwitch,
 }: HorizontalTimelineCanvasProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const { plans, error: effectError } = useEffects(campaignId, isStoryteller, events, worldCalendar);
@@ -162,6 +164,7 @@ export function HorizontalTimelineCanvas({
     setChecked([]);
     setMultiple(false);
   }
+  const [organizing, setOrganizing] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placement, setPlacement] = useState<number | null>(null);
@@ -495,7 +498,7 @@ export function HorizontalTimelineCanvas({
     }
   }, [focusEvent, selectedId, visible]);
 
-  const laneHeight = 62;
+  const laneHeight = 54;
   const trackHeight = Math.max(128, Math.ceil(laneCount * laneHeight) + 24);
   const point = (index: number) => ({
     x: (1000 * (packed[index].item.startIndex - minIndex)) / span,
@@ -507,17 +510,25 @@ export function HorizontalTimelineCanvas({
     ? ruler.ticks
     : Array.from({ length: Math.floor(span / tickStep) + 1 }, (_, i) => minIndex + i * tickStep);
 
+  function rulerPoint(ratio: number) {
+    const value = minIndex + Math.max(0, Math.min(1, ratio)) * span;
+    const index = dated && scale !== "auto" ? Math.floor(value) : Math.round(value);
+    return {
+      position: dated ? ruler.snap(index) : Math.max(0, Math.min(MAX_EVENT_ORDER, index)),
+      hour: hourly ? Math.min(hours - 1, Math.floor(ratio * hours)) : 0,
+    };
+  }
+
   function openRulerMenu(e: React.MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
     const rect = e.currentTarget.getBoundingClientRect();
     const keyboard = e.detail === 0 && e.clientX === 0;
     const ratio = keyboard ? 0 : Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    const index =
-      dated && scale !== "auto" ? Math.floor(minIndex + ratio * span) : Math.round(minIndex + ratio * span);
-    setHour(hourly ? Math.min(hours - 1, Math.floor(ratio * hours)) : 0);
+    const point = rulerPoint(ratio);
+    setHour(point.hour);
     setSelectedId(null);
     setAnchor(keyboard ? 160 : e.clientX - scrollerRef.current!.getBoundingClientRect().left);
-    setPlacement(dated ? ruler.snap(index) : Math.max(0, Math.min(MAX_EVENT_ORDER, index)));
+    setPlacement(point.position);
   }
 
   function addAt(kind: "event" | "period" | "comment") {
@@ -584,6 +595,9 @@ export function HorizontalTimelineCanvas({
   return (
     <div
       className="vvd-timeline-stage"
+      data-tone={tone}
+      data-texture={texture}
+      style={{ "--chrono-intensity": intensity + "%" } as CSSProperties}
       onKeyDown={(e) => {
         if ((e.target as HTMLElement).closest("input,select,textarea,[contenteditable=true],[role=dialog]"))
           return;
@@ -591,6 +605,12 @@ export function HorizontalTimelineCanvas({
         if (mod && isStoryteller && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
           e.preventDefault();
           if (!edits.busy) void (e.shiftKey || e.key.toLowerCase() === "y" ? edits.redo : edits.undo)?.();
+          return;
+        }
+        if (e.key === "Escape" && (organizing || filterOpen)) {
+          e.stopPropagation();
+          setOrganizing(false);
+          setFilterOpen(false);
           return;
         }
         if (e.key === "Escape" && formats) {
@@ -623,120 +643,6 @@ export function HorizontalTimelineCanvas({
       {historyOpen && isStoryteller && (
         <TimelineHistory campaignId={campaignId} events={events} close={() => setHistoryOpen(false)} />
       )}
-      {/* Top Controls: Era Filter Pills */}
-      <div className="chrono-toolbar">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <select
-            aria-label="Escala da régua"
-            className="input-dark min-h-11 text-xs"
-            value={dated ? "date" : "order"}
-            onChange={(e) => {
-              setDated(e.target.value === "date");
-              filterEra(eraFilter);
-            }}
-          >
-            <option value="date">Datas do mundo</option>
-            <option value="order">Ordem narrativa</option>
-          </select>
-          {dated && (
-            <RulerNavigator
-              calendar={worldCalendar}
-              center={center ?? todayIndex}
-              scale={scale}
-              change={(s) => {
-                setScale(s);
-                filterEra(eraFilter);
-              }}
-              move={(day) => {
-                setCenter(day);
-                filterEra(eraFilter);
-              }}
-            />
-          )}
-          {branches.length > 0 && (
-            <select
-              aria-label="Realidade"
-              className="input-dark min-h-11 text-xs"
-              value={branch === null ? "all" : "branch:" + branch}
-              onChange={(e) => {
-                setBranch(e.target.value === "all" ? null : e.target.value.slice(7));
-                filterEra(eraFilter);
-              }}
-            >
-              <option value="all">Todas as realidades</option>
-              <option value="branch:">Principal</option>
-              {branches.map((b) => (
-                <option key={b} value={"branch:" + b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-          )}
-          <select
-            aria-label="Faixas paralelas"
-            className="input-dark min-h-11 text-xs"
-            value={laneMode}
-            onChange={(e) => {
-              setLaneMode(e.target.value as LaneMode);
-              filterEra(eraFilter);
-            }}
-          >
-            <option value="all">Faixa única</option>
-            <option value="chapter">Por capítulo</option>
-            <option value="npc">Por personagem</option>
-            <option value="faction">Por facção</option>
-          </select>
-          <button
-            type="button"
-            className="chrono-tool"
-            title="Conectar marcos com personagens ou facções em comum"
-            aria-pressed={connections}
-            onClick={() => setConnections(!connections)}
-          >
-            <Waypoints size={16} /> Conexões
-          </button>
-          <span className="chrono-divider" aria-hidden />
-          <button
-            type="button"
-            onClick={() => filterEra("all")}
-            aria-pressed={eraFilter === "all"}
-            className={cn(
-              "min-h-11 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-semibold transition",
-              eraFilter === "all"
-                ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]",
-            )}
-          >
-            Todas as eras
-          </button>
-          {eraSpans.map((span) => {
-            const color = span.color || `var(--vvd-era-${span.colorIndex})`;
-            const active = eraFilter === span.era;
-            return (
-              <button
-                key={span.era}
-                type="button"
-                onClick={() => filterEra(active ? "all" : span.era)}
-                aria-pressed={active}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] border px-2.5 text-xs font-medium transition",
-                  active
-                    ? "border-[var(--vvd-accent)] bg-[var(--vvd-accent-soft)] text-[var(--text-primary)]"
-                    : "border-[var(--vvd-border-subtle)] bg-[var(--vvd-bg)] text-[var(--text-secondary)]",
-                )}
-              >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: color }}
-                  aria-hidden
-                />
-                <span className="max-w-[140px] truncate">{span.era}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {effectError && <p role="alert">Confira os agendamentos. Uma ação não pôde ser sincronizada.</p>}
       {link.startsWith("npc:") && (
         <div className="chrono-range">
@@ -754,8 +660,6 @@ export function HorizontalTimelineCanvas({
         className="vvd-timeline-grid"
         data-lanes={laneMode}
         data-texture={texture}
-        data-tone={tone}
-        style={{ "--chrono-intensity": intensity + "%" } as CSSProperties}
         onClick={(e) => {
           if ((e.target as Element).closest("button, .vvd-timeline-detail, a")) return;
           setPlacement(null);
@@ -919,7 +823,7 @@ export function HorizontalTimelineCanvas({
                         }
                         setAnchor(
                           e.currentTarget.getBoundingClientRect().left +
-                            84 -
+                            e.currentTarget.offsetWidth / 2 -
                             scrollerRef.current!.getBoundingClientRect().left,
                         );
                         setPlacement(null);
@@ -989,13 +893,12 @@ export function HorizontalTimelineCanvas({
                   onClick={openRulerMenu}
                   onPointerMove={(event) => {
                     const left = event.clientX - event.currentTarget.getBoundingClientRect().left;
-                    const day = Math.round(minIndex + (span * left) / event.currentTarget.offsetWidth);
+                    const point = rulerPoint(left / event.currentTarget.offsetWidth);
                     event.currentTarget.dataset.hint = hourly
-                      ? Math.min(hours - 1, Math.floor((hours * left) / event.currentTarget.offsetWidth)) +
-                        "h"
+                      ? point.hour + "h"
                       : dated
-                        ? formatWorldDate(worldCalendar, dateFromDay(worldCalendar, ruler.snap(day)))
-                        : "#" + day;
+                        ? formatWorldDate(worldCalendar, dateFromDay(worldCalendar, point.position))
+                        : "#" + point.position;
                     event.currentTarget.style.setProperty("--axis-pointer", `${left}px`);
                   }}
                 >
@@ -1360,6 +1263,96 @@ export function HorizontalTimelineCanvas({
       </div>
       {/* Floating Bottom Spatial Dock */}
       <div className="vvd-timeline-dock" role="group" aria-label="Ferramentas da linha do tempo">
+        {organizing && (
+          <div className="chrono-toolbar" role="group" aria-label="Organizar a régua">
+            <div className="chrono-controls">
+              <select
+                aria-label="Escala da régua"
+                className="input-dark min-h-11 text-xs"
+                value={dated ? "date" : "order"}
+                onChange={(e) => {
+                  setDated(e.target.value === "date");
+                  filterEra(eraFilter);
+                }}
+              >
+                <option value="date">Datas do mundo</option>
+                <option value="order">Ordem narrativa</option>
+              </select>
+              {dated && (
+                <RulerNavigator
+                  calendar={worldCalendar}
+                  center={center ?? todayIndex}
+                  scale={scale}
+                  change={(s) => {
+                    setScale(s);
+                    filterEra(eraFilter);
+                  }}
+                  move={(day) => {
+                    setCenter(day);
+                    filterEra(eraFilter);
+                  }}
+                />
+              )}
+              {branches.length > 0 && (
+                <select
+                  aria-label="Realidade"
+                  className="input-dark min-h-11 text-xs"
+                  value={branch === null ? "all" : "branch:" + branch}
+                  onChange={(e) => {
+                    setBranch(e.target.value === "all" ? null : e.target.value.slice(7));
+                    filterEra(eraFilter);
+                  }}
+                >
+                  <option value="all">Todas as realidades</option>
+                  <option value="branch:">Principal</option>
+                  {branches.map((b) => (
+                    <option key={b} value={"branch:" + b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select
+                aria-label="Faixas paralelas"
+                className="input-dark min-h-11 text-xs"
+                value={laneMode}
+                onChange={(e) => {
+                  setLaneMode(e.target.value as LaneMode);
+                  filterEra(eraFilter);
+                }}
+              >
+                <option value="all">Faixa única</option>
+                <option value="chapter">Por capítulo</option>
+                <option value="npc">Por personagem</option>
+                <option value="faction">Por facção</option>
+              </select>
+              <button
+                type="button"
+                className="chrono-tool"
+                title="Conectar marcos com personagens ou facções em comum"
+                aria-pressed={connections}
+                onClick={() => setConnections(!connections)}
+              >
+                <Waypoints size={16} /> Conexões
+              </button>
+              {eraSpans.length > 0 && (
+                <select
+                  aria-label="Filtrar por era"
+                  className="input-dark min-h-11 text-xs"
+                  value={eraFilter}
+                  onChange={(e) => filterEra(e.target.value)}
+                >
+                  <option value="all">Todas as eras</option>
+                  {eraSpans.map(({ era }) => (
+                    <option key={era} value={era}>
+                      {era}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+        )}
         {formats && (
           <div role="group" aria-label="Formatos de exportação" className="chrono-formats">
             <span>
@@ -1529,10 +1522,27 @@ export function HorizontalTimelineCanvas({
 
         <button
           type="button"
+          title="Organizar"
+          aria-label="Organizar"
+          aria-expanded={organizing}
+          aria-pressed={
+            organizing || dated || laneMode !== "all" || eraFilter !== "all" || connections || branch !== null
+          }
+          onClick={() => {
+            setFilterOpen(false);
+            setFormats(false);
+            setOrganizing(!organizing);
+          }}
+        >
+          <Layers size={17} />
+        </button>
+        <button
+          type="button"
           aria-expanded={filterOpen}
           title="Filtros e aparência"
           onClick={() => {
             setFormats(false);
+            setOrganizing(false);
             setFilterOpen((v) => !v);
           }}
           className={cn(
@@ -1590,6 +1600,7 @@ export function HorizontalTimelineCanvas({
           aria-expanded={formats}
           onClick={() => {
             setFilterOpen(false);
+            setOrganizing(false);
             setFormats(!formats);
             setFileError("");
           }}
@@ -1636,7 +1647,7 @@ export function HorizontalTimelineCanvas({
             </button>
           </>
         )}
-        <span className="font-mono-num px-2 text-xs text-[var(--text-secondary)]">
+        <span className="chrono-count font-mono-num px-2 text-xs text-[var(--text-secondary)]">
           {multiple
             ? exporting.length + " de " + items.length
             : items.length + (items.length === 1 ? " marco" : " marcos")}
@@ -1665,6 +1676,7 @@ export function HorizontalTimelineCanvas({
             Novo Marco
           </button>
         ) : null}
+        {viewSwitch}
       </div>
     </div>
   );
