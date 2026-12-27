@@ -25,6 +25,8 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
   return {
     pvMax: beta ? 22 : tracks.pv.max,
     pv: low ? 0 : beta ? 18 : 26,
+    sanMax: tracks.san.max,
+    used: [] as string[],
     san: low ? 0 : 18,
     pe: low ? 0 : 12,
     pd: low ? 0 : 15,
@@ -43,7 +45,7 @@ export function meterWear(values: Values) {
   const physical = 1 - values.pv / values.pvMax;
   const mental = values.determination
     ? 1 - values.pd / tracks.pd.max
-    : 1 - values.san / tracks.san.max;
+    : 1 - values.san / values.sanMax;
   const fatigue = values.determination ? 0 : 1 - values.pe / tracks.pe.max;
   return { physical, mental, fatigue, stage: Math.floor(Math.max(physical, mental, fatigue * .75) * 4) };
 }
@@ -130,7 +132,7 @@ export function OrdemMeters({ edition, values, update, restore, load }: {
   const { pvMax } = values;
   const status = computeOrdemVitalStatus({
     pvCurrent: values.pv, pvMax,
-    sanCurrent: values.san, sanMax: tracks.san.max,
+    sanCurrent: values.san, sanMax: values.sanMax,
     pdCurrent: values.pd, pdMax: tracks.pd.max,
     usePd: values.determination,
   });
@@ -142,7 +144,7 @@ export function OrdemMeters({ edition, values, update, restore, load }: {
     if (status.isDying) alerts.pv = "Morrendo";
     else if (status.isBloodied) alerts.pv = "Machucado";
     if (!values.san) alerts.san = "Enlouquecendo";
-    else if (values.san < tracks.san.max / 2) alerts.san = "Perturbado";
+    else if (values.san < values.sanMax / 2) alerts.san = "Perturbado";
     if (!values.pe) alerts.pe = "Sem esforço";
     if (!values.pd) alerts.pd = "Sem determinação";
   }
@@ -161,7 +163,7 @@ export function OrdemMeters({ edition, values, update, restore, load }: {
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
   function meter(id: Track) {
     if (id === "load" && !free && !values.load) return <p>Sem espaço para carga avulsa.</p>;
-    const max = id === "load" ? values.load + free : id === "pv" ? pvMax : tracks[id].max;
+    const max = id === "load" ? values.load + free : id === "pv" ? pvMax : id === "san" ? values.sanMax : tracks[id].max;
     return <Meter key={id} id={id} max={max}
       value={values[id]} status={alerts[id]} change={value => update({ [id]: value })} />;
   }
