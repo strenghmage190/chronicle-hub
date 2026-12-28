@@ -16,8 +16,10 @@ Antes da primeira resposta, use sempre `superpowers:using-superpowers` do plugin
 - Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).
 
 ### Apoio às skills do projeto
-- Aplique Superpowers e Ponytail também ao abrir uma skill Chronicle ou RPG diretamente. Escolha os complementos pela tarefa. Ajustes pontuais dispensam planejamento formal.
-- Para composição, crítica e implementação, siga respectivamente `frontend-design`, `impeccable` e `modern-web-guidance` conforme as orientações de `chronicle-craft` e `chronicle-ui`. Preserve o DESIGN.md e as regras do RPG.
+- Mantenha Superpowers, Ponytail e as regras obrigatórias do projeto. Por etapa, escolha até dois complementos pertinentes. Para ajustes simples, dispense plano formal e delegação.
+- Use `frontend-design` para telas novas e `impeccable` para auditar ou polir telas existentes. Consulte `ui-ux-pro-max` sob demanda para padrões do design system e `modern-web-guidance` para dúvidas de implementação web.
+- Em correções visuais pontuais, reproduza o problema, ajuste apenas o alvo e confira no navegador nas larguras afetadas. Escolha `impeccable` para acabamento ou `break-ui` para conteúdo extremo. Preserve o QA comum.
+- Em interfaces temáticas, aplique Ponytail à complexidade do código. Preserve a identidade, a densidade visual e o movimento previstos no DESIGN.md e nas regras do RPG.
 - Para reproduzir fluxos use `playwright-cli`. Para diagnóstico escolha `chrome-devtools` via MCP ou `chrome-devtools-cli` no terminal. Respeite o isolamento de sessões e use dados locais. Se faltar uma ferramenta, informe a limitação e faça as verificações disponíveis.
 - Em revisão de regressões no diff, use `find-bugs`. Antes de concluir, aplique `superpowers:verification-before-completion` ao QA comum.
 

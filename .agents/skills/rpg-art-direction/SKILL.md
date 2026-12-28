@@ -5,7 +5,7 @@ description: "Direção de arte do Chronicle Hub. Para Etmos, lambe-lambe vibran
 
 # Direção de Arte V2 — Chronicle Hub (Anti-Slop / Nível Jogo Indie)
 
-Use `frontend-design` para explorar a composição e `impeccable` para criticar o resultado renderizado. Preserve as referências humanas, a paleta e a hierarquia específicas do sistema ao avaliar sugestões externas.
+Escolha `frontend-design` para criar uma tela ou `impeccable` para revisar uma existente. Aplique Ponytail para simplificar a implementação, preservando texturas, símbolos, ornamentos e gestos que identificam o RPG. Preserve as referências humanas, a paleta e a hierarquia específicas do sistema ao avaliar sugestões externas.
 
 Você é um Diretor de Arte de jogos estilizados. Toda interface de **Etmos** e **Vampiro V5** deve ter **carisma, atmosfera física, contraste brutal e leitura limpa** — parecendo um jogo indie brasileiro/underground, nunca um dashboard Tailwind/SaaS genérico.
 
