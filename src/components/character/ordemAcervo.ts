@@ -1,6 +1,7 @@
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { ordemElement } from "@/lib/compendium/ordemElement";
-import type { OrdemSystemData } from "@/lib/systems/ordem";
+import { formatOrdemExecution } from "@/lib/systems/ordemRitualParser";
+import type { OrdemRitualVersionOverride, OrdemSystemData } from "@/lib/systems/ordem";
 import type { Art } from "../devkit/ordemCasting";
 import type { Item } from "../devkit/ordemInventory";
 import type { Weapon } from "../devkit/ordemCombat";
@@ -37,6 +38,17 @@ function weaponOf(item: CompendiumItem): Weapon | undefined {
     addStrength: item.arma.somaForca };
 }
 
+function ritualFields(ritual: OrdemRitualVersionOverride) {
+  return [
+    ritual.execution && `Execução: ${formatOrdemExecution(ritual.execution)}`,
+    ritual.range && `Alcance: ${ritual.range}`,
+    ritual.target && `Alvo / Área: ${ritual.target}`,
+    ritual.duration && `Duração: ${ritual.duration}`,
+    ritual.resistance && `Resistência: ${ritual.resistance}`,
+    ritual.damageFormula && `${ritual.damageType || "Dano / Cura"}: ${ritual.damageFormula}`,
+  ].filter(Boolean);
+}
+
 export function fromCatalog(item: CompendiumItem): RecordEntry {
   const section = sectionOf(item);
   if (!section) throw new Error("Registro incompatível com esta ficha.");
@@ -48,9 +60,23 @@ export function fromCatalog(item: CompendiumItem): RecordEntry {
   const spaces = fields?.["Espaços"]?.trim();
   const weapon = weaponOf(item);
   const cost = item.custos.length === 1 && item.custos[0];
-  const text = [item.prerequisitos, item.alcance, item.alvoOuArea, item.duracao,
-    ...item.custos.map(c => c.quantidade + " " + c.recurso + " por " + c.porUsoOuTurno),
-    item.arma?.formula, item.descricao].filter(Boolean).join("\n");
+  const resistance = item.rolagem.resistencia;
+  const text = [
+    ...ritualFields({
+      execution: section === "grimoire" && item.acao !== "passivo" ? item.acao : undefined,
+      range: item.alcance,
+      target: item.alvoOuArea,
+      duration: item.duracao,
+      resistance: resistance?.habilitado ? resistance.atributoOuPericia : undefined,
+    }),
+    resistance?.habilitado && resistance.dtValorOuFormula && `DT: ${resistance.dtValorOuFormula}`,
+    item.prerequisitos && `Pré-requisitos: ${item.prerequisitos}`,
+    ...item.custos.map(c => `Custo: ${c.quantidade} ${c.recurso} por ${c.porUsoOuTurno}`),
+    ...item.instanciasDanoCura.map(effect =>
+      `${effect.tipoInstancia === "cura" ? "Cura" : "Dano"}: ${effect.formula} · ${effect.tipoDano}`),
+    item.arma?.formula,
+    item.descricao,
+  ].filter(Boolean).join("\n");
   return {
     id: item.origem + ":" + item.id, section, name: item.nome, book: item.livro_fonte,
     kind: item.arma ? "Arma" : kind, text,
@@ -63,12 +89,24 @@ export function fromCatalog(item: CompendiumItem): RecordEntry {
   };
 }
 
-export function classicRecords(data: OrdemSystemData): RecordEntry[] {
+export function classicRecords(data: Pick<OrdemSystemData, "rituals" | "abilities" | "ordemInventory">): RecordEntry[] {
   const book = "Ficha clássica";
   return [
     ...data.rituals.map(r => ({ id: "ritual:" + r.id, section: "grimoire" as const, name: r.name,
       kind: "Ritual", element: r.element, circle: r.circle, cost: r.costPe, book,
-      text: [r.execution, r.range, r.duration, r.description].filter(Boolean).join("\n") })),
+      text: [
+        ...ritualFields({ ...r, ...r.versions?.Normal }),
+        r.description,
+        ...(["Discente", "Verdadeira"] as const).flatMap(key => {
+          const version = r.versions?.[key];
+          if (!version) return [];
+          const details = [
+            version.costPe != null && `Custo: ${version.costPe} PE`,
+            ...ritualFields(version),
+          ].filter(Boolean);
+          return details.length ? ["", key === "Verdadeira" ? "Verdadeiro:" : "Discente:", ...details] : [];
+        }),
+      ].join("\n") })),
     ...data.abilities.map(a => ({ id: "ability:" + a.id, section: "powers" as const, name: a.name,
       kind: a.kind === "poder" ? "Poder" : "Habilidade", book, element: a.element,
       ...(/^\d+$/.test(a.costPe) && { cost: Number(a.costPe) }), text: [a.costPe, a.description].filter(Boolean).join("\n") })),

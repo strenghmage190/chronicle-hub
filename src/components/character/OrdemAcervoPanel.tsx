@@ -1,6 +1,8 @@
 import { safeUuid } from "@/lib/utils";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
+import { CompendiumMechanics, renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { useOfficialCatalog } from "@/lib/compendium/officialCatalogAsync";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { subscribeHomebrewItems } from "@/lib/firebase/homebrew";
@@ -11,6 +13,7 @@ import { catalog } from "../devkit/ordemInventory";
 import { grimoire } from "../devkit/ordemCasting";
 import { fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
 import { GrimoireIcon, InventoryIcon, PowersIcon } from "./ordemNavIcons";
+import { OrdemRitualDescription } from "./OrdemRitualDescription";
 import { ordemEditions } from "./ordemDossierData";
 
 type Props = {
@@ -29,14 +32,15 @@ const tabs = {
 };
 const labels = { grimoire: "Adicionar ao grimório", powers: "Adicionar aos poderes", inventory: "Adicionar à mochila" };
 
-function nativeEntries(edition: Edition, section: Section): RecordEntry[] {
+function nativeEntries(edition: Edition, section: Section, unit: string): RecordEntry[] {
   const book = edition === "legado" ? "Renascimento" : ordemEditions[edition];
   if (section === "inventory") return catalog[edition].map(item => ({
     id: "native:" + item.name, section, name: item.name, kind: item.kind, text: item.description, book, spaces: item.extra ? 0 : 1,
   }));
   return grimoire[edition].filter(a => (a.kind === "Ritual") === (section === "grimoire")).map(a => ({
     id: "native:" + a.name, section, name: a.name, kind: a.kind === "Poder" ? "Poder paranormal" : a.kind,
-    text: a.detail + "\n" + a.forms[0].text, book, glyph: a.glyph, circle: a.circle, cost: a.forms[0].cost,
+    text: [a.detail, ...a.forms.map(form => `${form.label} · ${form.cost} ${unit}:\n${form.text}`)].join("\n\n"),
+    book, glyph: a.glyph, circle: a.circle, cost: a.forms[0].cost,
     element: ORDEM_ELEMENTS.find(el => a.detail.startsWith(el)),
   }));
 }
@@ -102,14 +106,17 @@ function Browse({ campaignId, section, edition, canEdit, homebrew, blocked, save
   const [branch, selectBranch] = useState("");
   const [limit, more] = useState(32);
   const rows = homebrew ? local : official.items;
+  const catalogItems = useMemo(() => new Map(
+    (rows ?? []).filter(item => sectionOf(item) === section).map(item => [`${item.origem}:${item.id}`, item]),
+  ), [rows, section]);
   const entries = useMemo(() => {
-    const entries = (rows ?? []).filter(item => sectionOf(item) === section).map(fromCatalog);
+    const entries = Array.from(catalogItems.values(), fromCatalog);
     const priority = edition === "legado" ? "Renascimento" : "Livro de Regras";
     entries.sort((a,b) => Number(b.book === priority) - Number(a.book === priority) || a.name.localeCompare(b.name, "pt-BR"));
     if (homebrew) return entries;
-    const native = nativeEntries(edition, section);
+    const native = nativeEntries(edition, section, unit);
     return [...native, ...entries.filter(e => !native.some(n => n.name === e.name && n.book === e.book))];
-  }, [edition, section, rows, homebrew]);
+  }, [edition, section, catalogItems, homebrew, unit]);
   const options = (key: "kind" | "element" | "book" | "branch") => {
     const source = key === "branch" ? entries.filter(e => e.kind === kind && (!book || book === e.book)) : entries;
     return [...new Set(source.map(e => e[key]).filter(Boolean))].sort().map(v => <option key={v}>{v}</option>);
@@ -139,16 +146,28 @@ function Browse({ campaignId, section, edition, canEdit, homebrew, blocked, save
       {(q || kind || book || circle || element) && <button type="button" onClick={() => {
         search(""); selectKind(""); selectBranch(""); selectBook(""); selectCircle(""); selectElement(""); more(32);
       }}>Limpar filtros</button>}</div>
-    {matches.slice(0, limit).map(e => <details key={e.id}>
-      <summary><OrdemSigil kind={e.kind} name={e.name} glyph={e.glyph} /><span><small>{[e.kind, e.branch, e.element, e.circle && e.circle + "º círculo", e.book].filter(Boolean).join(" · ")}</small>
-        {e.name}</span>{blocked(e) === "Já registrado" ? <Check aria-label="Já registrado" size={18} /> : <ChevronDown size={18} />}</summary>
-      <p>{e.text || "Sem descrição."}</p>
-      {e.kind === "Arma" && !e.id.startsWith("native:") && (!e.weapon || edition === "vigilia") &&
-        <small>Equipamento de consulta · Ataque e dano manuais.</small>}
-      {canEdit && <button type="button" disabled={!!blocked(e)} onClick={() => save(e)}>
-        {blocked(e) || labels[section]}{e.cost != null && e.id.startsWith("native:") && e.cost > 0 && " · " + e.cost + " " + unit}
-      </button>}
-    </details>)}
+    {matches.slice(0, limit).map(e => {
+      const item = catalogItems.get(e.id);
+      return (
+        <details key={e.id}>
+          <summary><OrdemSigil kind={e.kind} name={e.name} glyph={e.glyph} element={e.element} /><span><small>{[e.kind, e.branch, e.element, e.circle && e.circle + "º círculo", e.book].filter(Boolean).join(" · ")}</small>
+            {e.name}</span>{blocked(e) === "Já registrado" ? <Check aria-label="Já registrado" size={18} /> : <ChevronDown size={18} />}</summary>
+          {item && section !== "inventory" ? (
+            <div className="space-y-2 py-2">
+              <CompendiumMechanics item={item} />
+              {section === "grimoire" ? <OrdemRitualDescription text={item.descricao || "Sem descrição."} />
+                : <MarkdownContent content={item.descricao || "Sem descrição."} renderText={renderCompendiumRuleText} />}
+            </div>
+          ) : section === "grimoire" ? <OrdemRitualDescription text={e.text || "Sem descrição."} />
+            : <p>{renderCompendiumRuleText(e.text || "Sem descrição.")}</p>}
+          {e.kind === "Arma" && !e.id.startsWith("native:") && (!e.weapon || edition === "vigilia") &&
+            <small>Equipamento de consulta · Ataque e dano manuais.</small>}
+          {canEdit && <button type="button" disabled={!!blocked(e)} onClick={() => save(e)}>
+            {blocked(e) || labels[section]}{e.cost != null && e.id.startsWith("native:") && e.cost > 0 && " · " + e.cost + " " + unit}
+          </button>}
+        </details>
+      );
+    })}
     {matches.length > limit && <button type="button" onClick={() => more(limit + 32)}>Mostrar mais</button>}
   </>;
 }

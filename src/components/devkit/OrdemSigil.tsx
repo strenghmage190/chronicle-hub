@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 
 // Desenhos em torno de (0,0). O aro externo indica a família mesmo em tamanhos pequenos.
@@ -53,10 +54,11 @@ export function sigilFor(kind: string, name: string) {
   return "habilidade";
 }
 
-export function OrdemSigil({ kind, name, glyph }: {kind: string; name: string; glyph?: string}) {
+export function OrdemSigil({ kind, name, glyph, element }: {kind: string; name: string; glyph?: string; element?: string}) {
   const mark = sigilFor(kind, name);
   const src = mark === "ritual" ? getOrdemRitualSymbolSrc(glyph ?? name) : null;
-  return <span className="og-glyph" aria-hidden="true">
+  const tone = getOrdemElementTone(element);
+  return <span className="og-glyph" aria-hidden="true" style={tone ? { "--ordem-element-color": tone.color } as CSSProperties : undefined}>
     {src ? <i style={{ "--glyph": `url("${src}")` } as CSSProperties} /> :
       <svg viewBox="-26 -26 52 52" data-sigil={mark} stroke="currentColor" strokeLinejoin="round" strokeLinecap="round" fill="none">
         <g className="og-orbit">

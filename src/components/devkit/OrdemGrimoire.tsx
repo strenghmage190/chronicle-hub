@@ -1,6 +1,9 @@
-import { useState, type HTMLAttributes } from "react";
+import { useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, LayoutGrid, List, Star, RotateCcw, Sparkles } from "lucide-react";
+import { renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
+import { OrdemRitualDescription } from "@/components/character/OrdemRitualDescription";
+import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { Modal } from "@/components/ui/Modal";
 import { OrdemSigil } from "./OrdemSigil";
 import { cast, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
@@ -21,6 +24,11 @@ type Props = {
   favorites?: string[];
   favorite?: (name: string) => void;
 };
+
+function artElementStyle(art: Art) {
+  const tone = getOrdemElementTone(art.detail.split(" · ")[0]);
+  return tone ? { "--ordem-element-color": tone.color } as CSSProperties : undefined;
+}
 
 function Seal({ art, spent }: { art: Art; spent: boolean }) {
   return <div className="og-seal" data-spent={spent} data-erased={spent && art.kind === "Ritual" && !art.circle}>
@@ -101,7 +109,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
     {Array.from(sections, ([title, entries]) => <div key={title}>
       {title && <h3 className="og-category">{title}<span>{entries.length}</span></h3>}
       <ul data-grid={grid && !!favorite}>
-      {entries.map(art => <li key={art.name}>
+      {entries.map(art => <li key={art.name} style={artElementStyle(art)}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
           onClick={() => { setActive(art); setForm(0); setReceipt(null); }}>
           <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
@@ -116,7 +124,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
     {!readOnly && used.length > 0 && <button className="og-reset" type="button" onClick={beta ? () => update({ used: [] }) : startScene}>
       <RotateCcw size={15} />{beta ? "Renovar usos da missão" : "Nova cena"}
     </button>}
-    {active && host && createPortal(<div {...skin}>
+    {active && host && createPortal(<div {...skin} style={{ ...skin.style, ...artElementStyle(active) }}>
       <Modal open title={active.name} eyebrow={(active.group || active.kind) + (active.circle ? ` · ${active.circle}º círculo` : "")}
         onClose={() => setActive(null)} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
         footer={!readOnly && <div className="ol-actions">
@@ -134,7 +142,8 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
           {active.forms.map(({ label }, i) => <button type="button" key={label} aria-pressed={i === form}
             onClick={() => setForm(i)}>{label === "Determinação" ? "PD" : label === "Vida" ? "PV" : label}</button>)}
         </div>}
-        <p className="whitespace-pre-wrap">{active.forms[form].text}</p>
+        {active.kind === "Ritual" ? <OrdemRitualDescription text={active.forms[form].text} />
+          : <p className="whitespace-pre-wrap">{renderCompendiumRuleText(active.forms[form].text)}</p>}
         <div className="og-trace" role="status">
           {receipt ? <>
             <strong>{active.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado"}</strong>
