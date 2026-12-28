@@ -259,7 +259,7 @@ export function OrdemMobile({ gamma, page, navigate, options, configure, meters,
           {Object.entries(holds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select></label>}
         <label>Fundo<select value={options.paper} onChange={e => configure({ ...options, paper: e.target.value === "manila" ? "manila" : "slate" })}>
-          <option value="slate">Preto</option><option value="manila">Papel manila</option>
+          <option value="slate">Preto{gamma ? " (padrão)" : ""}</option><option value="manila">Papel manila</option>
         </select></label>
         {([["focus","Modo foco"],["left","Botão à esquerda"],["compact","Modo compacto"],["hideNumbers","Ocultar valores"],
           ["reduced","Reduzir movimento"],["vibration","Vibração"]] as const).map(([key,label]) =>

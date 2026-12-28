@@ -15,3 +15,11 @@ it("ignora preferências inválidas sem perder valores desligados", () => {
     left: false, focus: false, hold: "shortcuts", favoriteArts: ["Cicatrização"], start: "",
   });
 });
+
+it("abre em preto por padrão e respeita a escolha de papel manila", () => {
+  for (const master of [false, true]) {
+    expect(mobileOptions(null, master).paper).toBe("slate");
+    expect(mobileOptions('{"paper":"inválido"}', master).paper).toBe("slate");
+    expect(mobileOptions('{"paper":"manila"}', master).paper).toBe("manila");
+  }
+});
