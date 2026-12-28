@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bancada de RPG do Chronicle Hub"
+  short_description: "Do livro à ficha e ao escudo jogáveis no DevKit"
+  default_prompt: "Use $chronicle-devkit para criar a linguagem visual do meu RPG no DevKit e demonstrar a primeira interação de mesa."

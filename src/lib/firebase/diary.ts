@@ -50,6 +50,10 @@ export function subscribeSessionMoments(
   );
 }
 
+async function checkSchedule(c:string,id:string){
+  try { await (await import("./wikiStudio")).publishDueWiki(c,id); } catch(err){ console.warn("Publicação da Wiki pendente",err) }
+}
+
 export async function createSessionEntry(
   campaignId: string,
   input: Omit<SessionEntry, "id" | "campaignId" | "createdAt" | "updatedAt">
@@ -61,6 +65,9 @@ export async function createSessionEntry(
     era: (input.era ?? "").trim().slice(0, 100),
     title: input.title.trim().slice(0, 160),
     realDate: input.realDate.trim().slice(0, 32),
+    ...(input.calendarYear != null && {
+      calendarYear: input.calendarYear, calendarMonth: input.calendarMonth ?? null, calendarDay: input.calendarDay ?? null,
+    }),
     inGameDate: input.inGameDate.trim().slice(0, 120),
     summary: input.summary.trim().slice(0, 20000),
     activeQuests: input.activeQuests.slice(0, 50),
@@ -70,6 +77,7 @@ export async function createSessionEntry(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+  if(input.isPublished) await checkSchedule(campaignId,ref.id);
   return ref.id;
 }
 
@@ -83,7 +91,7 @@ export async function updateSessionEntry(
       | "era"
       | "title"
       | "realDate"
-      | "inGameDate"
+      | "inGameDate" | "calendarYear" | "calendarMonth" | "calendarDay"
       | "summary"
       | "activeQuests"
       | "linkedNpcIds"
@@ -97,6 +105,7 @@ export async function updateSessionEntry(
     ...patch,
     updatedAt: serverTimestamp(),
   });
+  if(patch.isPublished || patch.sessionNumber) await checkSchedule(campaignId,sessionId);
 }
 
 export async function deleteSessionEntry(

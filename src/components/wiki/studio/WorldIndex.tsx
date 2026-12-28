@@ -126,7 +126,7 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
         {(!screenShareMode && (gm || a.visibilityState === "partial")) && <FogSeal state={a.visibilityState ?? (a.isVisible ? "revealed" : "hidden")} />}
       </button>
       {!screenShareMode && <button type="button" aria-label={`Favorito · ${a.name}`} aria-pressed={favorites.includes(a.id)}
-        title={favorites.includes(a.id) ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+        title={favorites.includes(a.id) ? "Desafixar e remover dos favoritos" : "Fixar no topo e adicionar aos favoritos"}
         onClick={() => toggleFavorite(a.id)}
         className="grid size-11 shrink-0 place-items-center text-[var(--text-muted)] hover:text-[var(--text-primary)] aria-pressed:text-[var(--accent-muted)]">
         <Star size={16} fill={favorites.includes(a.id) ? "currentColor" : "none"}/>
@@ -158,6 +158,12 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
   const visible = activeShelf ? wikiShelf(rows, activeShelf === "favorites" ? favorites : recent) : rows;
   const filtered = visible.filter(a => wikiSearchKey([a.name, a.roleTitle, a.affiliation, a.district, ...(a.tags ?? [])].join(" ")).includes(query) &&
     (!relation || a.relationship === relation) && (!status || a.status === status) && (!fog || a.visibilityState === fog) && (!faction || a.factionId === faction || a.secondaryFactionIds?.includes(faction)));
+  // Preserve a árvore inteira, inclusive quando o favorito é um sub-local recolhido.
+  const pinned = screenShareMode || activeShelf ? [] : wikiShelf(filtered, favorites);
+  const tree = kind === "location" && !query && !activeShelf;
+  const ordered = pinned.length && !tree
+    ? [...pinned, ...filtered.filter(a => !favorites.includes(a.id))]
+    : filtered;
   function closeSearch() {
     setSearchOpen(false);
     setSearch("");
@@ -205,8 +211,14 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
       {activeShelf === "favorites" ? "Favoritos" : "Recentes"} · {filtered.length} <X size={14} aria-label="Voltar ao acervo"/>
     </button>}
     {temporary && !screenShareMode && <p role="status">Favoritos e recentes disponíveis apenas nesta tela.</p>}
-    {kind === "location" && !query && !activeShelf ? buildLocationTree(world.locations).map(treeRow) :
-      filtered.map(a => row(a, null, kind === "location" ? getLocationAncestors(world.locations,a.id).map(p=>p.name).join(" › ") : ""))}
+    {tree && pinned.length > 0 && <div className="flex max-h-32 flex-wrap gap-1 overflow-y-auto" aria-label="Locais fixados" role="group">
+      {pinned.map(a => <button type="button" key={a.id} onClick={() => select(a.id)}
+        className="flex min-h-11 min-w-0 max-w-full items-center gap-2 px-2 text-sm hover:bg-[var(--bg-raised)]">
+        <Star size={15} fill="currentColor" className="shrink-0" aria-hidden="true"/><span className="truncate">{a.name}</span>
+      </button>)}
+    </div>}
+    {tree ? buildLocationTree(world.locations).map(treeRow) :
+      ordered.map(a => row(a, null, kind === "location" ? getLocationAncestors(world.locations,a.id).map(p=>p.name).join(" › ") : ""))}
     {!filtered.length && <p className="text-sm text-[var(--text-muted)]">{activeShelf === "favorites" && !visible.length ? "Marque a estrela ao lado de um registro para guardá-lo aqui." : "Nenhum registro encontrado."}</p>}
   </div>;
 }

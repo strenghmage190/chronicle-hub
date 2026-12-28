@@ -286,8 +286,8 @@ export function DocumentsHub() {
           stats={stats}
           actions={
             <>
-              <Link href={`/c/${campaign.id}/diary?view=quill`} className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs">
-                <Feather className="h-4 w-4" /> Escrever no Diário
+              <Link href={`/c/${campaign.id}/quill`} className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 px-3 text-xs">
+                <Feather className="h-4 w-4" /> Escrever no Quill
               </Link>
               <button
                 type="button"

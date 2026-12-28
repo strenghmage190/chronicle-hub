@@ -301,7 +301,7 @@ export function wikiSearchKey(text: string) {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-export function mentionSearch(targets: WikiMentionTarget[], query: string) {
+export function mentionSearch<T extends WikiMentionTarget>(targets: T[], query: string) {
   const key = wikiSearchKey(query);
   return targets.filter((t) =>
     [t.name, ...(t.aliases ?? [])].some((n) => wikiSearchKey(n).includes(key)),

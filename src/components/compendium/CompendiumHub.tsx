@@ -24,7 +24,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { useToast } from "@/components/ui/ToastProvider";
-import { CompendiumMechanics } from "./CompendiumMechanics";
+import { CompendiumMechanics, renderCompendiumRuleText } from "./CompendiumMechanics";
 import { RpgPanel, OrnamentDivider } from "@/components/rpg";
 import { CompendiumEmblem } from "@/components/rpg/CompendiumEmblem";
 import { MutationAbilities } from "@/components/rpg/MutationCard";
@@ -490,7 +490,7 @@ function CampaignCompendium() {
             </div>
             <CompendiumMechanics item={selectedItem}/>
             <OrnamentDivider/>
-            <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={assim ? text => <AssimilationRuleText text={text}/> : undefined}/>
+            <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={text => renderCompendiumRuleText(text, assim)}/>
             {selectedItem.habilidadesAssimilacao ? <MutationAbilities levels={selectedItem.habilidadesAssimilacao}/> : selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
   </>;
   return (

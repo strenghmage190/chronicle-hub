@@ -1,0 +1,78 @@
+.osh-tools .osh-tabs button:has(.omb-count) { position: relative; }
+.omb-count {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 17px;
+  border-radius: 50%;
+  background: var(--stamp);
+  color: var(--stamp-ink);
+  font: bold 11px/17px var(--label);
+}
+.osh-tools .osh-tabs [aria-pressed="true"] .omb-count { background: var(--stamp-ink); color: var(--stamp); }
+.osh-tools:has(.omb) { align-self: start; width: 100%; }
+.osh-tools:has(.omb) .osh-tabs { margin-bottom: 8px; }
+.omb .osh-line { padding-bottom: 5px; }
+.omb-folders { display: grid; grid-template-columns: repeat(2,1fr); }
+.omb-folders button { font: 700 13px var(--label); }
+.omb-folders [aria-pressed="true"] { box-shadow: inset 0 -3px var(--stamp); color: var(--stamp); }
+.omb-list { max-height: 310px; overflow-y: auto; scrollbar-width: thin; }
+.osh .omb-list button {
+  width: 100%;
+  gap: 11px;
+  text-align: left;
+  justify-content: start;
+  padding: 8px 4px;
+  border-top: 1px dashed var(--line);
+  font: 700 16px/1.3 var(--heading);
+}
+.omb-list button > span:nth-child(2) { flex: 1; min-width: 0; }
+.omb-list small { font: 500 12px/1.6 var(--label); }
+.omb-list button[data-read="false"] :is(small,.lucide) { color: var(--stamp); font-weight: 700; }
+.omb-envelope { position: relative; display: block; width: 52px; flex: none; transform: rotate(-6deg); }
+.omb-list button:nth-child(even) .omb-envelope { transform: rotate(4deg); }
+.omb-envelope > svg:first-child { width: 100%; color: #62412c; filter: drop-shadow(1px 2px 1px #180b0344); }
+.ordem-lab .omb-envelope .osh-seal {
+  position: absolute;
+  left: 27%;
+  top: 36%;
+  width: 46%;
+  height: auto;
+  color: var(--stamp-ink);
+  border-radius: 50%;
+  background: var(--stamp) var(--agent-print) center/cover;
+  background-blend-mode: soft-light;
+  box-shadow: 1px 2px 1px #13050377;
+}
+.omb-modal .omb-envelope { width: 60px; }
+.omb-modal .rpg-modal-head { gap: 12px; }
+.omb-thread { display: grid; gap: 10px; }
+.omb-thread article {
+  padding: 12px 16px;
+  background: #f6e8c9 var(--paper) center/cover;
+  background-blend-mode: soft-light;
+  color: #28221d;
+  box-shadow: 1px 2px #29170766;
+}
+.omb-thread article[data-out="true"] { border-left: 4px double var(--stamp); }
+.omb-thread header { display: flex; gap: 8px; justify-content: space-between; font: 700 14px var(--label); padding-bottom: 9px; }
+.omb-thread header small { white-space: nowrap; }
+.omb-thread article > div, .dk .omb-write textarea {
+  background: repeating-linear-gradient(transparent 0 25px, #55331320 25px 26px);
+  white-space: pre-wrap;
+  font: 16px/26px var(--font-inter),sans-serif;
+}
+.omb-thread footer { margin-top: 10px; text-align: right; font: 600 25px/1.2 var(--font-signature),cursive; }
+.omb-write { display: grid; gap: 10px; }
+.omb-write blockquote { border-left: 2px solid var(--stamp); padding-left: 10px; max-height: 5em; overflow: auto; font-size: 14px; }
+.omb-write small { font: 12px/1.4 var(--label); }
+.dk .omb-write :is(select,textarea) { min-height: 44px; min-width: 0; width: 100%; border: 0; border-radius: 0; padding: 0 4px; color: var(--ink); font-size: 16px; }
+.dk .omb-write select { background: var(--stock); border-bottom: 1px solid var(--stamp); }
+.dk .omb-write textarea { resize: vertical; background: repeating-linear-gradient(transparent 0 25px,var(--line) 25px 26px); }
+.omb-write textarea::placeholder { opacity: .7; color: var(--ink); }
+@media (max-width: 420px) {
+  .ordem-lab .omb-modal.ocl-modal .rpg-modal-head h2 { font-size: 20px; }
+  .omb-modal .omb-envelope { width: 40px; }
+  .omb-modal .ol-actions button { padding-inline: 5px; font-size: 12px; }
+  .ordem-lab .omb-modal .ol-actions .ol-primary { padding-inline: 12px; gap: 3px; }
+}

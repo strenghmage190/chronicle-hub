@@ -1,5 +1,6 @@
 "use client";
 
+import { useForgeRecovery } from "./ForgeRecovery";
 import { useRef, useState } from "react";
 import {
   WizardShell,
@@ -13,7 +14,9 @@ import { V20_CLANS } from "@/lib/systems/v20";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
-import { archetypes, enemyPreset } from "@/lib/wiki/enemies";
+import { EnemyFavorites } from "./ForgeFavorites";
+import { scaleEnemy } from "@/lib/wiki/forgeDraft";
+import { archetypes, enemyPreset, tiers } from "@/lib/wiki/enemies";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type {
   EnemyTier,
@@ -54,6 +57,7 @@ export interface ForgeSeed {
 }
 interface EnemyForgeProps {
   campaign: string;
+  uid: string;
   system: CampaignSystem;
   onClose: () => void;
   onSaved: (id: string, inInitiative: boolean) => void;
@@ -61,12 +65,21 @@ interface EnemyForgeProps {
 }
 
 export function EnemyForgeWizard(props: EnemyForgeProps) {
-  return props.system === "assimilacao"
-    ? <InfectedForge {...props} />
-    : <StandardEnemyForge {...props} />;
+  return props.system === "assimilacao" ? (
+    <InfectedForge {...props} />
+  ) : (
+    <StandardEnemyForge {...props} />
+  );
 }
 
-function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyForgeProps) {
+function StandardEnemyForge({
+  campaign,
+  uid,
+  system,
+  onClose,
+  onSaved,
+  seed,
+}: EnemyForgeProps) {
   const [mode, setMode] = useState<WizardMode>("guided");
   const [step, setStep] = useState(0);
   const [name, setName] = useState(seed?.name ?? "");
@@ -78,33 +91,82 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
   const clans = system === "vtm_v20" ? V20_CLANS : V5_CLANS;
   const [block, setBlock] = useState(() => {
     const initial = seed?.block ?? enemyPreset(system);
-    const powers = clans.find((entry) => entry.name === seed?.clan)?.disciplines ?? [];
-    return { ...initial, disciplinesOrPowers: [...new Set([...initial.disciplinesOrPowers, ...powers])] };
+    const powers =
+      clans.find((entry) => entry.name === seed?.clan)?.disciplines ?? [];
+    return {
+      ...initial,
+      disciplinesOrPowers: [
+        ...new Set([...initial.disciplinesOrPowers, ...powers]),
+      ],
+    };
   });
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState("");
   const vampire = system.startsWith("vtm");
+  const [previous, setPrevious] = useState<{
+    name: string;
+    block: NpcEnemyStatblock;
+    image: string | null;
+    clan: string;
+    visibility: NpcVisibilityState;
+  }>();
+  const recovery = useForgeRecovery(
+    uid,
+    campaign,
+    system,
+    seed?.name,
+    { name, image, clan, visibility, block, step, mode },
+    (row) =>
+      row.block?.system === system &&
+      Array.isArray(row.block.attacks) &&
+      !!row.block.standardPools &&
+      Array.isArray(row.block.resources) &&
+      Array.isArray(row.block.disciplinesOrPowers) &&
+      ["hidden", "partial", "revealed"].includes(row.visibility) &&
+      [0, 1, 2].includes(row.step),
+    (row) => {
+      setName(row.name);
+      setImage(row.image);
+      setClan(row.clan);
+      setVisibility(row.visibility);
+      setBlock(row.block);
+      setStep(row.step);
+      setMode(row.mode);
+    },
+  );
+  const current = { name, block, clan, image };
+  function replace(
+    next: typeof current,
+    visible: NpcVisibilityState = "hidden",
+  ) {
+    setPrevious({ ...current, visibility });
+    setName(next.name);
+    setBlock(next.block);
+    setImage(next.image);
+    setClan(next.clan);
+    setVisibility(visible);
+    setError("");
+  }
   function scale(tier: EnemyTier, archetype: string) {
-    const next = enemyPreset(system, tier, archetype, undefined, block.element);
-    setBlock({
-      ...next,
-      disciplinesOrPowers: block.disciplinesOrPowers,
-      tactics: block.tactics,
-    });
+    replace(
+      { ...current, block: scaleEnemy(block, tier, archetype) },
+      visibility,
+    );
   }
   function randomize() {
     const pick = <T,>(values: T[]) =>
       values[Math.floor(Math.random() * values.length)];
-    setName(pick(aliases) + " " + pick(epithets));
-    setBlock(
-      enemyPreset(
-        system,
+    replace({
+      name: pick(aliases) + " " + pick(epithets),
+      image,
+      clan,
+      block: scaleEnemy(
+        block,
         pick(["minion", "standard", "elite"] as EnemyTier[]),
         pick(archetypes[system]),
       ),
-    );
-    setError("");
+    });
   }
   async function save(scene = false) {
     if (lock.current) return;
@@ -113,6 +175,16 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
       setError(!name.trim() ? "Informe o nome da ameaça." : issue);
       return;
     }
+    const audience = visibility;
+    if (
+      audience !== "hidden" &&
+      !window.confirm(
+        audience === "partial"
+          ? "Revelar nome, retrato, estado e relação da ameaça à mesa?"
+          : "Publicar o registro da ameaça para toda a mesa?",
+      )
+    )
+      return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -131,6 +203,7 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
         block,
         scene,
       );
+      recovery.clear();
       onSaved(id, scene);
     } catch (e) {
       setError(formatFirebaseError(e));
@@ -142,7 +215,7 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
   const preview = <EnemyCard block={block} name={name} />;
   const review = mode === "guided" && step === 2;
   return (
-    <div className="world-studio">
+    <div className="world-studio wiki-forge">
       <WizardShell
         open
         title="Forja de inimigos"
@@ -153,10 +226,24 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
         stepIndex={step}
         onStepChange={setStep}
         onClose={() => {
-          if (!lock.current) onClose();
+          if (!lock.current && recovery.canClose()) onClose();
         }}
         isStoryteller
-        canSubmit={!!name.trim()}
+        canSubmit={!!name.trim() && !validateEnemy(block)}
+        footerStatus={
+          <span
+            className="mx-auto block max-w-7xl px-4 pt-2 text-sm empty:hidden sm:px-8"
+            role="status"
+          >
+            {!name.trim()
+              ? "Informe o nome da ameaça."
+              : validateEnemy(block) ||
+                ((review || mode === "quick") &&
+                  (visibility === "hidden"
+                    ? "Na iniciativa, aparece como Ameaça desconhecida."
+                    : "Na iniciativa, aparece com o nome escolhido."))}
+          </span>
+        }
         submitting={busy}
         onSubmit={() => void save()}
         submitLabel="Salvar inimigo na Wiki"
@@ -166,7 +253,7 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
             <button
               type="button"
               className={enemyButton}
-              disabled={busy || !name.trim()}
+              disabled={busy || !name.trim() || !!validateEnemy(block)}
               onClick={() => void save(true)}
             >
               Salvar e enviar à iniciativa
@@ -180,7 +267,8 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
         }
         watermarkIsMask={vampire}
       >
-        <fieldset disabled={busy} className="space-y-4">
+        <fieldset disabled={busy} className="min-w-0 space-y-4 font-sans">
+          {recovery.notice}
           {error && <p role="alert">{error}</p>}
           {(step === 0 || mode === "quick") && (
             <>
@@ -192,13 +280,91 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
+              <EnemyFavorites
+                name={name}
+                value={current}
+                apply={(value) =>
+                  replace({
+                    ...value,
+                    name: value.name.slice(0, 109) + " · variante",
+                  })
+                }
+              />
               <TierPicker
                 tier={block.tier}
                 change={(t) => scale(t, block.archetype)}
               />
-              <button type="button" className={enemyButton} onClick={randomize}>
-                Gerar inimigo aleatório
-              </button>
+              <details>
+                <summary className="min-h-11 cursor-pointer content-center text-sm">
+                  Comparar escalas
+                </summary>
+                <p className="mb-2 text-sm text-[var(--text-secondary)]">
+                  A escala atualiza os valores padrão e conserva os ajustes
+                  manuais.
+                </p>
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                  {(Object.keys(tiers) as EnemyTier[]).map((t) => {
+                    const sample = scaleEnemy(block, t);
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        className={
+                          enemyButton +
+                          " grid gap-1 text-left aria-pressed:border-[var(--accent)]"
+                        }
+                        aria-pressed={block.tier === t}
+                        onClick={() => scale(t, block.archetype)}
+                      >
+                        <strong>
+                          {block.tier === t && "✓ "}
+                          {tiers[t]}
+                        </strong>
+                        <span className="font-mono-num">
+                          {vampire
+                            ? "Vitalidade"
+                            : system === "etmos"
+                              ? "Ferimentos"
+                              : "PV"}{" "}
+                          {sample.hpMax}
+                        </span>
+                        <span className="font-mono-num">
+                          {vampire
+                            ? "Vontade " + sample.willpowerMax
+                            : "Defesa " + sample.defense}
+                        </span>
+                        {sample.attacks[0] && (
+                          <span className="[overflow-wrap:anywhere] font-mono-num">
+                            {sample.attacks[0].name} ·{" "}
+                            {sample.attacks[0].poolOrFormula}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={enemyButton}
+                  onClick={randomize}
+                >
+                  Gerar inimigo aleatório
+                </button>
+                {previous && (
+                  <button
+                    type="button"
+                    className={enemyButton}
+                    onClick={() => {
+                      replace(previous, previous.visibility);
+                      setPrevious(undefined);
+                    }}
+                  >
+                    Desfazer troca de modelo
+                  </button>
+                )}
+              </div>
               {mode === "guided" && (
                 <>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -245,11 +411,9 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
                           }}
                         >
                           <option value="">Sem clã</option>
-                          {clans.map(
-                            (c) => (
-                              <option key={c.name}>{c.name}</option>
-                            ),
-                          )}
+                          {clans.map((c) => (
+                            <option key={c.name}>{c.name}</option>
+                          ))}
                         </select>
                       </label>
                     )}
@@ -262,8 +426,12 @@ function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyF
                         }
                       >
                         <option value="hidden">Oculto</option>
-                        <option value="partial">Parcial</option>
-                        <option value="revealed">Revelado</option>
+                        <option value="partial">
+                          Parcial · identidade e relação
+                        </option>
+                        <option value="revealed">
+                          Revelado · ficha de combate privada
+                        </option>
                       </select>
                     </label>
                   </div>

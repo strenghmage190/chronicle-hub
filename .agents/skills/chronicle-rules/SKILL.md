@@ -5,6 +5,8 @@ description: Criar ou alterar fórmulas, rolagens, criação de personagens, com
 
 # Regras da mesa
 
+Use `superpowers:test-driven-development` para transformar os exemplos do livro em testes. Para divergências numa ficha salva, reproduza a falha com `superpowers:systematic-debugging` antes de alterar a fórmula.
+
 1. Identifique sistema em `src/lib/systems/catalog.ts`, edição, suplemento, opções e regra da casa. Consulte [Sistemas e extensões](../../../docs/sistemas-e-extensoes.md). Localize pelo grafo o motor, normalizador, testes e consumidores afetados.
 2. Confira em `pdfs/livros/` o trecho pertinente. Anote livro, edição, página do PDF, condição, exceção e exemplo numérico original. O [atlas](../../../docs/veu/livros.md) orienta a leitura visual. Não publique páginas nem transcreva prosa do livro. Se faltar evidência, sinalize a dúvida e preserve o comportamento existente na parte incerta.
 3. Escreva primeiro um caso determinístico. Centralize a fórmula em função pura do módulo em `src/lib/systems/`, `src/lib/v5/` ou `src/lib/dice/`. Injete `rng` só onde houver sorteio e receba tempo e opções como parâmetros quando relevantes. Mantenha I/O e persistência fora do cálculo.

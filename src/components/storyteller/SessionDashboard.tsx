@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
+import {WikiPins} from "@/components/wiki/studio/WikiPins";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 import { LoadingRows, SectionLoading } from "@/components/layout/SectionLoading";
 
@@ -766,6 +767,7 @@ function SessionWorkspace() {
       masked={occult && grayFogMeeting}
     >
     <div {...(fieldDesk ? fieldInput : {})} data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
+      {isStoryteller && <WikiPins/>}
       {!planner && <DueScenes onOpen={() => setPlanner(true)}/>}
       {campaignSystem==="vtm_v5"?<NightShield key={campaign.id} characters={characters} npcs={npcs} loading={loading}
         cards={renderVampire} actions={masterActions}
@@ -862,6 +864,7 @@ function SessionWorkspace() {
       {forgeOpen && etmos && <Bestiary cid={campaign.id} npcs={npcs} close={() => setForgeOpen(false)} inspect={inspectBeast} />}
       {forgeOpen && !etmos && (
         <EnemyForgeWizard
+          uid={member.uid}
           seed={typeof forgeOpen === "object" ? forgeOpen : undefined}
           campaign={campaign.id}
           system={campaignSystem}

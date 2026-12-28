@@ -3,6 +3,7 @@
 import { Check, Flame, Plus, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_ORDEM_COLLECTION, OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
+import { CompendiumMechanics, renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { CatalogEmptyState } from "./CatalogEmptyState";
 import { SheetCatalogPanel } from "./SheetCatalogPanel";
@@ -44,6 +45,7 @@ interface OrdemCompendiumDrawerProps {
   open: boolean;
   onClose: () => void;
   initialTab: OrdemCompendiumTab;
+  ritualDt?: number;
   ownedRitualNames: string[];
   ownedAbilityNames: string[];
   canEdit: boolean;
@@ -55,6 +57,7 @@ export function OrdemCompendiumDrawer({
   open,
   onClose,
   initialTab,
+  ritualDt,
   ownedRitualNames,
   ownedAbilityNames,
   canEdit,
@@ -296,7 +299,10 @@ export function OrdemCompendiumDrawer({
                         <Plus className="h-3.5 w-3.5" /> Adicionar
                       </button>
                     ) : null}>
-                  {item.descricao}
+                  <div className="space-y-2">
+                    <CompendiumMechanics item={item} ritualDt={tab === "rituals" ? ritualDt : undefined} />
+                    <MarkdownContent content={item.descricao} renderText={renderCompendiumRuleText} />
+                  </div>
                 </CollectibleArcanaCard>
               );
             })

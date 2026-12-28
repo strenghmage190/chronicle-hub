@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Clock, Music, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { useCampaign } from "@/components/providers/CampaignProvider";
+import { calendarToday } from "@/lib/firebase/scenePlans";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -72,6 +74,7 @@ export function LiveTableControlsModal({
   system,
 }: LiveTableControlsModalProps) {
   const { user } = useAuth();
+  const { campaign } = useCampaign();
   const { pushToast } = useToast();
   const [tab, setTab] = useState<"clock" | "sound">("clock");
   const [clock, setClock] = useState<CampaignWorldClock>(DEFAULT_WORLD_CLOCK);
@@ -255,7 +258,7 @@ export function LiveTableControlsModal({
 
             <div className="grid grid-cols-2 gap-2.5">
               <label className="space-y-1">
-                <span className="text-[var(--text-secondary)]">Dia</span>
+                <span className="text-[var(--text-secondary)]">Dia · {calendarToday(campaign).label}</span>
                 <input
                   type="number"
                   min={1}

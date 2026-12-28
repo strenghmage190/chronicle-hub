@@ -24,16 +24,19 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { ChronicleCrestSvg } from "@/components/rpg";
 import { VvdStageFrame } from "@/components/shared/VvdStageFrame";
 import { VvdTabBar } from "@/components/shared/VvdTabBar";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import { StoryFieldsEditor, type StoryFields } from "./NarrativeControls";
+import { MarkerStyle, type Appearance } from "./MarkerStyle";
 import { DiaryMoments } from "./DiaryMoments";
 import { SessionRecapModal } from "./SessionRecapModal";
 import "./diary-timeline.css";
-import { normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
+import { ChronologySwitch, SessionActions } from "./ChronologySwitch";
+import { eventDate, type WorldDateInput, formatWorldDate, monthLength, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 
 const QuillManuscriptStudio = dynamic(
   () => import("../documents/QuillManuscriptStudio").then((m) => m.QuillManuscriptStudio),
@@ -42,14 +45,12 @@ const QuillManuscriptStudio = dynamic(
 
 const diaryTabs = [
   { id: "timeline", label: "Sessões", icon: <FileText /> },
-  { id: "quill", label: "Escrita", icon: <Feather /> },
+  { id: "quill", label: "Quill", icon: <Feather /> },
   { id: "horizontal", label: "Cronologia", icon: <Clock /> },
-  { id: "calendar", label: "Calendário", icon: <Calendar /> },
-  { id: "book", label: "Livro", icon: <BookOpen /> },
   { id: "moments", label: "Momentos", icon: <Sparkles /> },
 ] as const;
 
-function setView(view: typeof diaryTabs[number]["id"]) {
+function setView(view: typeof diaryTabs[number]["id"] | "calendar") {
   const url = new URL(window.location.href);
   url.searchParams.delete("selected");
   if (view === "timeline") url.searchParams.delete("view");
@@ -65,8 +66,8 @@ const WorldCalendarPanel = dynamic(
   () => import("./WorldCalendarPanel").then((m) => m.WorldCalendarPanel),
   { ssr: false }
 );
-const LoreJournalBook = dynamic(
-  () => import("./LoreJournalBook").then((m) => m.LoreJournalBook),
+const CalendarSettings = dynamic(
+  () => import("./WorldCalendarPanel").then(m => m.CalendarSettings),
   { ssr: false }
 );
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -145,7 +146,7 @@ type TimelineItem =
   | { kind: "session"; sortKey: number; era: string; data: SessionEntry }
   | { kind: "event"; sortKey: number; era: string; data: TimelineEvent };
 
-export function DiaryHub(props: { standaloneView?: "book" | "calendar" }) {
+export function DiaryHub(props: { standaloneView?: "quill" | "calendar" }) {
   const { campaign, member, isStoryteller } = useCampaign();
   return <DiaryWorkspace key={`${campaign.id}:${member.uid}:${isStoryteller}`} {...props} />;
 }
@@ -153,7 +154,7 @@ export function DiaryHub(props: { standaloneView?: "book" | "calendar" }) {
 function DiaryWorkspace({
   standaloneView,
 }: {
-  standaloneView?: "book" | "calendar";
+  standaloneView?: "quill" | "calendar";
 } = {}) {
   const { campaign, member, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
@@ -168,9 +169,27 @@ function DiaryWorkspace({
   const [loading, setLoading] = useState(true);
   const params = useSearchParams();
   const selected = params?.get("selected");
-  const requestedView = params?.get("view");
-  const view = selected ? "timeline" : diaryTabs.find(tab => tab.id === requestedView)?.id ?? "timeline";
-  const activeView = standaloneView ?? view;
+  const requested = params?.get("view");
+  const requestedView = requested === "book" ? "quill" : requested;
+  const view = selected ? "timeline" : requestedView === "calendar"
+    ? "horizontal"
+    : diaryTabs.find(tab => tab.id === requestedView)?.id ?? "timeline";
+  const activeView = standaloneView === "calendar" ? "horizontal" : standaloneView ?? view;
+  const [standaloneChronologyView, setStandaloneChronologyView] = useState<"horizontal" | "calendar">("calendar");
+  const chronologyView = standaloneView === "calendar"
+    ? standaloneChronologyView
+    : requestedView === "calendar" ? "calendar" : "horizontal";
+  const [calendarSettings, setCalendarSettings] = useState(false);
+  const [timelineFocus, setTimelineFocus] = useState<{ id: string; session?: boolean } | null>(null);
+  const [calendarFocus, setCalendarFocus] = useState<{
+    date: { year: number; monthIndex: number; day: number };
+    revision: number;
+  } | null>(null);
+
+  const switchChronologyView = (next: "horizontal" | "calendar") => {
+    if (standaloneView === "calendar") setStandaloneChronologyView(next);
+    else setView(next);
+  };
   // Preserve unsaved text while browsing other diary sections.
   const [openedQuill, setOpenedQuill] = useState(false);
   useEffect(() => {
@@ -196,6 +215,7 @@ function DiaryWorkspace({
   const [sessionEra, setSessionEra] = useState("");
   const [sessionTitle, setSessionTitle] = useState("");
   const [realDate, setRealDate] = useState("");
+  const [sessionDate, setSessionDate] = useState<WorldDateInput | null>(null);
   const [inGameDate, setInGameDate] = useState("");
   const [sessionSummary, setSessionSummary] = useState("");
   const [quests, setQuests] = useState<SessionQuest[]>([]);
@@ -211,6 +231,12 @@ function DiaryWorkspace({
   const [eventEra, setEventEra] = useState("Arco Atual");
   const [eventOrderIndex, setEventOrderIndex] = useState(10);
   const [eventInGameDate, setEventInGameDate] = useState("");
+  const [eventTags, setEventTags] = useState("");
+  const [fields,setFields]=useState<StoryFields>({});
+  const [appearance, setAppearance] = useState<Appearance>({});
+  const [bannerId, setBannerId] = useState("");
+  const [repeat,setRepeat] = useState<NonNullable<TimelineEvent["repeat"]>>("none");
+  const [durationDays, setDurationDays] = useState(0);
   const [eventTitle, setEventTitle] = useState("");
   const [eventType, setEventType] = useState<TimelineEventType>("milestone");
   const [eventSummary, setEventSummary] = useState("");
@@ -265,9 +291,13 @@ function DiaryWorkspace({
     };
   }, [campaign.id, isStoryteller, member.uid, pushToast]);
 
-  useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, setEvents,
-    err => pushToast({title:"Erro ao carregar eventos", description:formatFirebaseError(err), variant:"error"}), eventLimit),
-    [campaign.id, isStoryteller, pushToast, eventLimit]);
+  const [eventsReady, setEventsReady] = useState(false);
+  useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, list => {
+    setEvents(list);
+    setEventsReady(true);
+  },
+    err => pushToast({title:"Erro ao carregar eventos", description:formatFirebaseError(err), variant:"error"}), eventLimit, member.uid),
+    [campaign.id, isStoryteller, pushToast, eventLimit, member.uid]);
 
   const mentionTargets = useMemo(
     () => buildCampaignMentionTargets(campaign.id, npcs, factions, locations),
@@ -290,6 +320,7 @@ function DiaryWorkspace({
   }, [sessions, events]);
 
   const focusedSession = sessions.find(entry => entry.id === selected);
+  const focusedSessionId=focusedSession?.id;
   useEffect(() => {
     if(!selected || standaloneView) return;
     setSearch("");
@@ -298,10 +329,10 @@ function DiaryWorkspace({
     setKindFilter("all");
   }, [selected,standaloneView]);
   useEffect(()=>{
-    if(!loading && focusedSession && view==="timeline" && !standaloneView){
-      document.getElementById("session-"+focusedSession.id)?.focus();
+    if(!loading && focusedSessionId && view==="timeline" && !standaloneView){
+      document.getElementById("session-"+focusedSessionId)?.focus();
     }
-  },[loading,focusedSession?.id,view,standaloneView]);
+  },[loading,focusedSessionId,view,standaloneView]);
 
   const combinedTimeline = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -359,6 +390,9 @@ function DiaryWorkspace({
     [sessions, isStoryteller]
   );
 
+  const today = useMemo(() => ({
+    year: worldCalendar.currentYear, monthIndex: worldCalendar.currentMonth, day: worldCalendar.currentDay,
+  }), [worldCalendar]);
   const openCreateSession = () => {
     const nextNum =
       sessions.length > 0 ? Math.max(...sessions.map((s) => s.sessionNumber)) + 1 : 1;
@@ -367,7 +401,8 @@ function DiaryWorkspace({
     setSessionEra(allEras[0] ?? "Arco Atual");
     setSessionTitle("");
     setRealDate(new Date().toISOString().slice(0, 10));
-    setInGameDate("");
+    setSessionDate(today);
+    setInGameDate(formatWorldDate(worldCalendar, today));
     setSessionSummary("");
     setQuests([]);
     setNewQuestText("");
@@ -383,6 +418,7 @@ function DiaryWorkspace({
     setSessionEra(entry.era ?? "");
     setSessionTitle(entry.title);
     setRealDate(entry.realDate);
+    setSessionDate(eventDate(worldCalendar, entry));
     setInGameDate(entry.inGameDate);
     setSessionSummary(entry.summary);
     setQuests(entry.activeQuests ?? []);
@@ -412,6 +448,9 @@ function DiaryWorkspace({
         era: sessionEra,
         title: sessionTitle,
         realDate,
+        calendarYear: sessionDate?.year ?? null,
+        calendarMonth: sessionDate?.monthIndex ?? null,
+        calendarDay: sessionDate?.day ?? null,
         inGameDate,
         summary: sessionSummary,
         activeQuests: quests,
@@ -448,28 +487,67 @@ function DiaryWorkspace({
     }
   };
 
-  const openCreateEvent = (prefillDate?: { year: number; monthIndex: number; day: number; label: string }) => {
+  const openCreateEvent = useCallback((
+    prefillDate?: { year: number; monthIndex: number; day: number; label: string },
+    placement?: { start?: number; end?: number; era?: string; durationDays?: number; comment?: boolean; hour?:number; branch?:string },
+  ) => {
     const nextOrder =
       events.length > 0 ? Math.max(...events.map((ev) => ev.orderIndex)) + 10 : 10;
     setEditingEvent(null);
-    setEventEra(allEras[0] ?? "Era Atual");
-    setEventOrderIndex(nextOrder);
+    setEventEra(placement?.era ?? allEras[0] ?? "Era Atual");
+    setEventOrderIndex(placement?.start ?? Math.min(100000, nextOrder));
+    setEventTags("");
+    setFields({hour:placement?.hour??0,branch:placement?.branch??""});
+    setAppearance({});
+    setBannerId("");
+    setRepeat("none");
+    setDurationDays(placement?.durationDays ?? 0);
     setEventInGameDate(prefillDate?.label ?? "");
-    setEventTitle("");
+    setEventTitle(placement?.comment ? "Comentário" : "");
     setEventType("milestone");
     setEventSummary("");
     setEventNpcIds([]);
     setEventFactionIds([]);
     setEventLocationIds([]);
     setEventVisible(true);
-    setEventEndOrderIndex("");
+    setEventEndOrderIndex(placement?.end != null ? String(placement.end) : "");
     setEventEraColor("");
     setEventCoverUrl(null);
     setEventCalYear(prefillDate ? String(prefillDate.year) : "");
     setEventCalMonth(prefillDate ? String(prefillDate.monthIndex) : "");
     setEventCalDay(prefillDate ? String(prefillDate.day) : "");
     setEventEditorOpen(true);
-  };
+  }, [events, allEras]);
+
+  const sourceRequest = params?.get("newEvent");
+  const handledSource = useRef<string | null>(null);
+  useEffect(() => {
+    if (!sourceRequest) {
+      handledSource.current = null;
+      return;
+    }
+    if (!isStoryteller || campaign.archived || !eventsReady || loading || activeView !== "horizontal" ||
+        handledSource.current === sourceRequest || eventEditorOpen) return;
+    const query = new URLSearchParams(window.location.search);
+    const source = query.get("sourceId");
+    if (!source || !["npc", "location", "faction", "pin"].includes(sourceRequest)) return;
+    handledSource.current = sourceRequest;
+    openCreateEvent({ ...today, label: formatWorldDate(worldCalendar, today) });
+    setEventVisible(false);
+    if (sourceRequest === "npc") setEventNpcIds([source]);
+    if (sourceRequest === "location") setEventLocationIds([source]);
+    if (sourceRequest === "faction") setEventFactionIds([source]);
+    if (sourceRequest === "pin") {
+      setEventSummary(`/c/${campaign.id}/map?pin=${encodeURIComponent(source)}&map=${encodeURIComponent(query.get("map") ?? "main")}`);
+      const location = query.get("location");
+      const npc = query.get("npc");
+      if (location) setEventLocationIds([location]);
+      if (npc) setEventNpcIds([npc]);
+    }
+    const url = new URL(window.location.href);
+    for (const key of ["newEvent", "sourceId", "map", "location", "npc"]) url.searchParams.delete(key);
+    window.history.replaceState(null, "", url);
+  }, [sourceRequest, activeView, campaign.id, campaign.archived, isStoryteller, eventEditorOpen, worldCalendar, today, openCreateEvent, eventsReady, loading]);
 
   const openEditEvent = (ev: TimelineEvent) => {
     setEditingEvent(ev);
@@ -477,6 +555,12 @@ function DiaryWorkspace({
     setEventOrderIndex(ev.orderIndex);
     setEventInGameDate(ev.inGameDate);
     setEventTitle(ev.title);
+    setEventTags(ev.tags ?? "");
+    setFields({hour:ev.hour,chapter:ev.chapter,branch:ev.branch,causeId:ev.causeId,recipientUid:ev.recipientUid,significance:ev.significance});
+    setAppearance({markerIcon:ev.markerIcon, markerColor:ev.markerColor, markerBackground:ev.markerBackground});
+    setBannerId(ev.bannerId ?? "");
+    setRepeat(ev.repeat ?? "none");
+    setDurationDays(ev.durationDays ?? 0);
     setEventType(ev.eventType);
     setEventSummary(ev.summary);
     setEventNpcIds(ev.linkedNpcIds ?? []);
@@ -501,7 +585,22 @@ function DiaryWorkspace({
       const parsedYear = eventCalYear.trim() ? Number(eventCalYear) : null;
       const parsedMonth = eventCalMonth.trim() ? Number(eventCalMonth) : null;
       const parsedDay = eventCalDay.trim() ? Number(eventCalDay) : null;
+      if(fields.significance==="birth" && !eventNpcIds.length){
+        pushToast({title:"Vincule um personagem ao nascimento.",variant:"error"});
+        return;
+      }
+      if ((repeat !== "none" || fields.significance==="holiday" || fields.significance==="birth") && (parsedYear == null || parsedMonth == null || parsedDay == null)) {
+        pushToast({title:"Informe a data inicial do evento.",variant:"error"});
+        return;
+      }
+      if (parsedYear != null && parsedMonth != null && parsedDay != null &&
+          (!worldCalendar.months[parsedMonth] || parsedDay > monthLength(worldCalendar, parsedYear, parsedMonth))) {
+        pushToast({ title: "Confira o dia e o mês do calendário.", variant: "error" });
+        return;
+      }
       const payload = {
+        ...appearance, ...fields,
+        tags: eventTags, bannerId, durationDays, repeat:fields.significance==="holiday"?"yearly" as const:repeat,
         era: eventEra,
         orderIndex: eventOrderIndex,
         endOrderIndex: parsedEnd !== null && Number.isFinite(parsedEnd) ? Math.max(eventOrderIndex, parsedEnd) : null,
@@ -565,39 +664,12 @@ function DiaryWorkspace({
 
   let lastRenderedEra = "";
 
-  const quickActions = (
-    <>
-      {latestRecap ? (
-        <button
-          type="button"
-          onClick={() => setRecapOpen(true)}
-          className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-semibold text-[var(--text-primary)]"
-        >
-          <Play className="h-3.5 w-3.5 text-[var(--vvd-accent)]" />
-          Recap
-        </button>
-      ) : null}
-      {isStoryteller ? (
-        <>
-          <button
-            type="button"
-            onClick={() => openCreateEvent()}
-            className="btn-ghost-glass inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-2.5 text-xs font-medium"
-          >
-            <Clock className="h-3.5 w-3.5 text-amber-400" />
-            Novo Evento
-          </button>
-          <button
-            type="button"
-            onClick={openCreateSession}
-            className="btn-accent inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Nova Sessão
-          </button>
-        </>
-      ) : null}
-    </>
+  const viewSwitch = (
+    <ChronologySwitch
+      view={chronologyView}
+      change={switchChronologyView}
+      configure={isStoryteller ? () => setCalendarSettings(true) : undefined}
+    />
   );
 
   return (
@@ -609,7 +681,6 @@ function DiaryWorkspace({
           activeId={view}
           onChange={setView}
           tabs={diaryTabs}
-          rightSlot={activeView === "horizontal" || activeView === "calendar" || activeView === "book" ? quickActions : null}
         />
       )}
       {(openedQuill || activeView === "quill") && (
@@ -626,7 +697,7 @@ function DiaryWorkspace({
       {activeView === "moments" && (
         <DiaryMoments campaignId={campaign.id} member={member} archived={campaign.archived} sessions={sessions} loading={loading} />
       )}
-      {activeView !== "quill" && activeView !== "moments" && events.length === eventLimit && (
+      {activeView !== "quill" && activeView !== "moments" && (events.length >= eventLimit && (isStoryteller || events.filter(e=>e.isVisible).length >= eventLimit || events.filter(e=>e.recipientUid).length >= eventLimit)) && (
         <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>
       )}
       {activeView === "timeline" ? (
@@ -678,75 +749,74 @@ function DiaryWorkspace({
 
       {activeView === "horizontal" ? (
         <VvdStageFrame
-          title="Linha do Tempo Horizontal"
-          subtitle="Arraste na horizontal, dê zoom e clique nos marcos para abrir os detalhes."
+          className="chrono-workspace"
+          title="Cronologia"
+          subtitle={worldCalendar.name}
+          actions={!standaloneView && (latestRecap || isStoryteller) ? (
+            <SessionActions
+              recap={latestRecap ? () => setRecapOpen(true) : undefined}
+              create={isStoryteller ? openCreateSession : undefined}
+            />
+          ) : null}
           icon={<Clock className="h-4 w-4" />}
         >
-          <HorizontalTimelineCanvas
-            campaignId={campaign.id}
-            sessions={sessions}
-            events={events}
-            npcs={npcs}
-            factions={factions}
-            locations={locations}
-            worldCalendar={worldCalendar}
-            isStoryteller={isStoryteller}
-            onCreateEvent={() => openCreateEvent()}
-            onEditEvent={openEditEvent}
-            onDeleteEvent={(ev) => {
-              void deleteTimelineEvent(campaign.id, ev.id);
-            }}
-            onToggleEventVisibility={(ev) => {
-              void updateTimelineEvent(campaign.id, ev.id, { isVisible: !ev.isVisible });
-            }}
-            onEditSession={openEditSession}
-            onSwitchToCalendar={() => setView("calendar")}
-          />
-        </VvdStageFrame>
-      ) : null}
-
-      {activeView === "calendar" ? (
-        <VvdStageFrame
-          title={worldCalendar.name || "Calendário do Mundo"}
-          subtitle="Fases lunares, meses customizados e eventos in-game."
-          icon={<Calendar className="h-4 w-4" />}
-          actions={isStoryteller ? (
-            <button
-              type="button"
-              onClick={() => openCreateEvent()}
-              className="btn-accent inline-flex min-h-9 items-center gap-1 rounded-[var(--vvd-radius-sm)] px-3 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Novo Evento
-            </button>
-          ) : undefined}
-        >
-          <WorldCalendarPanel
-            campaignId={campaign.id}
-            system={campaign.system}
-            calendar={worldCalendar}
-            events={events}
-            isStoryteller={isStoryteller}
-            onCreateEventForDate={(date) => openCreateEvent(date)}
-            onSelectEvent={(ev) => openEditEvent(ev)}
-          />
-        </VvdStageFrame>
-      ) : null}
-
-      {activeView === "book" ? (
-        <VvdStageFrame
-          title={`Grimório · ${campaign.name}`}
-          subtitle="Leitura em livro de 2 páginas, anotações com caneta e ficha lateral."
-          icon={<BookOpen className="h-4 w-4" />}
-        >
-          <LoreJournalBook
-            sessions={sessions}
-            events={events}
-            npcs={npcs}
-            factions={factions}
-            locations={locations}
-            isStoryteller={isStoryteller}
-          />
+          {calendarSettings && isStoryteller && <CalendarSettings campaignId={campaign.id} system={campaign.system}
+            calendar={worldCalendar} onCloseConfig={() => setCalendarSettings(false)} />}
+          <div className="chrono-view" hidden={chronologyView !== "horizontal"}>
+            <HorizontalTimelineCanvas
+              viewSwitch={chronologyView === "horizontal" ? viewSwitch : null}
+              member={member}
+              campaignId={campaign.id}
+              sessions={sessions}
+              events={events}
+              npcs={npcs}
+              factions={factions}
+              locations={locations}
+              worldCalendar={worldCalendar}
+              isStoryteller={isStoryteller}
+              onCreateEvent={(placement) => {
+                const date = placement?.date;
+                openCreateEvent(date ? { ...date, label: formatWorldDate(worldCalendar, date) } : undefined, placement);
+              }}
+              onEditEvent={openEditEvent}
+              onDeleteEvent={(ev) => {
+                void deleteTimelineEvent(campaign.id, ev.id);
+              }}
+              onToggleEventVisibility={(ev) => {
+                void updateTimelineEvent(campaign.id, ev.id, { isVisible: !ev.isVisible });
+              }}
+              onEditSession={openEditSession}
+              focusEvent={timelineFocus}
+              visible={chronologyView === "horizontal"}
+              onViewDate={(date) => {
+                setCalendarFocus((previous) => ({ date, revision: (previous?.revision ?? 0) + 1 }));
+                switchChronologyView("calendar");
+              }}
+            />
+          </div>
+          <div className="chrono-view" hidden={chronologyView !== "calendar"}>
+            <WorldCalendarPanel
+              key={JSON.stringify([calendarFocus?.revision, worldCalendar.months,worldCalendar.weekDays])}
+              visible={chronologyView==="calendar" && !calendarSettings}
+              campaignId={campaign.id}
+              system={campaign.system}
+              calendar={worldCalendar}
+              events={events}
+              isStoryteller={isStoryteller}
+              sessions={sessions}
+              onSelectSession={session => {
+                setTimelineFocus({ id: session.id, session: true });
+                switchChronologyView("horizontal");
+              }}
+              initialDate={calendarFocus?.date}
+              onCreateEventForDate={(date) => openCreateEvent(date)}
+              onSelectEvent={(event) => {
+                setTimelineFocus({ id: event.id });
+                switchChronologyView("horizontal");
+              }}
+            />
+            {chronologyView === "calendar" && <div className="chrono-calendar-nav">{viewSwitch}</div>}
+          </div>
         </VvdStageFrame>
       ) : null}
 
@@ -1143,7 +1213,7 @@ function DiaryWorkspace({
                         ) : null}
                         {!ev.isVisible ? (
                           <span className="rounded-full bg-amber-950/80 px-2 py-0.5 text-[10px] text-amber-200">
-                            Oculto
+                            {ev.recipientUid?"Individual":"Oculto"}
                           </span>
                         ) : null}
                       </div>
@@ -1161,6 +1231,7 @@ function DiaryWorkspace({
                               isVisible: !ev.isVisible,
                             })
                           }
+                          hidden={!!ev.recipientUid}
                           aria-label={ev.isVisible ? "Ocultar evento" : "Mostrar evento"}
                           className="btn-ghost-glass rounded-[var(--radius-control)] p-1.5"
                         >
@@ -1360,6 +1431,15 @@ function DiaryWorkspace({
                 className="input-dark w-full rounded-[var(--radius-control)] px-3 py-2 text-sm"
               />
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            {sessionDate && <span>{formatWorldDate(worldCalendar, sessionDate)}</span>}
+            <button type="button" className="btn-ghost-glass min-h-11 px-3" onClick={() => {
+              setSessionDate(today);
+              setInGameDate(formatWorldDate(worldCalendar, today));
+            }}>Usar data da campanha</button>
+            {sessionDate && <button type="button" className="min-h-11" onClick={() => setSessionDate(null)}>Desvincular data</button>}
           </div>
 
           <div className="space-y-1">
@@ -1583,21 +1663,39 @@ function DiaryWorkspace({
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-            <input
-              type="checkbox"
-              checked={eventVisible}
-              onChange={(e) => setEventVisible(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
-            />
-            Visível aos jogadores
-          </label>
+          <StoryFieldsEditor campaignId={campaign.id} events={events} editing={editingEvent} calendar={worldCalendar} fields={fields} change={setFields} visible={eventVisible} setVisible={setEventVisible}/>
 
-          <details className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs">Etiquetas
+              <input className="input-dark mt-1 w-full" placeholder="Separe por vírgulas" maxLength={300}
+                value={eventTags} onChange={e => setEventTags(e.target.value)} />
+            </label>
+            <label className="text-xs">Bandeira
+              <select className="input-dark mt-1 w-full" value={bannerId} onChange={e => setBannerId(e.target.value)}>
+                <option value="">Sem bandeira</option>
+                {worldCalendar.banners?.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <details open={!!durationDays || !!eventEndOrderIndex || !!eventCalYear}
+            className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
             <summary className="text-xs font-semibold text-[var(--text-secondary)]">
               Visual, Duração &amp; Calendário do Mundo (opcional)
             </summary>
             <div className="mt-3 space-y-3">
+              <MarkerStyle value={appearance} change={setAppearance} />
+              <label className="block text-xs">Duração no calendário em dias adicionais
+                <input type="number" min={0} max={100000} className="input-dark mt-1 w-full"
+                  value={durationDays} onChange={e => setDurationDays(Number(e.target.value))} />
+              </label>
+              <label className="block text-xs">Repetir no calendário
+                <select className="input-dark mt-1 min-h-11 w-full" disabled={fields.significance==="holiday"} value={fields.significance==="holiday"?"yearly":repeat} onChange={e=>setRepeat(e.target.value as typeof repeat)}>
+                  <option value="none">Não repetir</option>
+                  <option value="monthly">Todo mês</option>
+                  <option value="yearly">Todo ano · festividade</option>
+                </select>
+                {repeat !== "none" && <span>Em meses mais curtos, a ocorrência cai no último dia. Editar altera a série inteira.</span>}
+              </label>
               <ImageUpload
                 label="Arte de capa do marco"
                 value={eventCoverUrl}

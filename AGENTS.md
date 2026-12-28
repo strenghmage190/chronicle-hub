@@ -4,8 +4,19 @@
 
 Antes da primeira resposta, use sempre `superpowers:using-superpowers` do plugin `superpowers@openai-curated` e `ponytail:ponytail` do plugin `ponytail@ponytail` no modo `full`. Mantenha os dois ativos durante a conversa. Para essas famílias, use exclusivamente as skills `superpowers:*` e `ponytail:*` dos plugins, mesmo quando houver cópias antigas.
 
+Escolha até dois complementos por etapa, além das regras obrigatórias do projeto. Para ajustes simples, dispense plano formal e delegação.
+
+| Pedido | Comece por | Valide com |
+|---|---|---|
+| Correção visual | `impeccable` para acabamento ou `break-ui` para conteúdo extremo | `playwright-cli` nas larguras afetadas |
+| Tela ou componente novo | `frontend-design` para composição e `emil-design-eng` para interação | `vercel-react-best-practices` para desempenho |
+| Regras de jogo | `chronicle-rules` e exemplos da edição | `superpowers:test-driven-development` |
+| Dados e permissões | `chronicle-data` e `chronicle-security` | Skill Firebase pertinente e testes no emulador |
+| Revisão de alterações | `find-bugs` para regressões e `ponytail:ponytail-review` para o diff | `superpowers:verification-before-completion` e QA comum |
+
 ### Projeto (Chronicle Hub)
 - Novo RPG ou revisão da integração inteira → [chronicle-new-system](.agents/skills/chronicle-new-system/SKILL.md) coordena as fases abaixo.
+- Bancada visual jogável e planejamento do CSS de um RPG no DevKit, dos componentes à ficha do jogador, minificha e Escudo do Mestre → [chronicle-devkit](.agents/skills/chronicle-devkit/SKILL.md).
 - UI, arte, TSX ou CSS → leia [DESIGN.md](DESIGN.md), [chronicle-craft](.agents/skills/chronicle-craft/SKILL.md) para composição e [chronicle-ui](.agents/skills/chronicle-ui/SKILL.md) para implementação antes de editar.
   - Para a direção de arte de Etmos e Vampiro V5, leia também [rpg-art-direction](.agents/skills/rpg-art-direction/SKILL.md).
 - Ao adicionar vídeos, loops, cutscenes pré-renderizadas, gravuras, texturas, sons, animações Rive ou modelos GLB, siga [rpg-media-pipeline](.agents/skills/rpg-media-pipeline/SKILL.md).
@@ -14,11 +25,18 @@ Antes da primeira resposta, use sempre `superpowers:using-superpowers` do plugin
 - Firebase e APIs → [chronicle-security](.agents/skills/chronicle-security/SKILL.md) para acesso e privacidade + [chronicle-data](.agents/skills/chronicle-data/SKILL.md) para sincronização e custo.
 - Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).
 
+### Apoio às skills do projeto
+- Para mudanças visuais nos componentes cobertos pela [Operação Névoa](tests/visual/README.md), rode `npm run test:visual` além do QA comum. Confira as diferenças antes de atualizar referências.
+- Consulte `ui-ux-pro-max` sob demanda para padrões do design system e `modern-web-guidance` para dúvidas de implementação web.
+- Em interfaces temáticas, aplique Ponytail à complexidade do código. Preserve a identidade, a densidade visual e o movimento previstos no DESIGN.md e nas regras do RPG.
+- Para diagnóstico escolha `chrome-devtools` via MCP ou `chrome-devtools-cli` no terminal. Respeite o isolamento de sessões e use dados locais. Se faltar uma ferramenta, informe a limitação e faça as verificações disponíveis.
+
 ### Movimento & UI (Emil Kowalski)
 - Para refinar interações na web, escolha só a skill pertinente em `.agents/skills/<nome>/SKILL.md`. Preserve a identidade do RPG, o modo foco e o movimento reduzido definidos em DESIGN.md.
-  - `emil-design-eng` para acabamento geral, `animate` para uma transição, `choreograph` para sequências e `gestures` para arraste ou deslize.
-  - `animation-performance` para quedas de quadros e `interrupt-ui` para cliques ou gestos durante uma animação.
-  - `review-animations` para revisar uma interação, `improve-animations` para uma auditoria solicitada e `remove-animations` para eliminar movimento desnecessário.
+  - Use `emil-design-eng` para acabamento e novas transições, `choreograph` para sequências e `gestures` para arraste ou deslize.
+  - Para movimento existente, escolha o modo de `improve-animations` conforme o pedido.
+    - `review` revisa uma interação, `audit` avalia o conjunto e `find` identifica onde animar.
+    - `performance` investiga quedas de quadros, `interrupt` trata interrupções por cliques ou gestos e `remove` elimina movimento desnecessário.
 
 ### Fluxo de engenharia (Superpowers)
 - Ideia nova ou design → `superpowers:brainstorming` → `superpowers:writing-plans`.

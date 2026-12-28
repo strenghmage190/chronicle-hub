@@ -1,5 +1,6 @@
 "use client";
 
+import {watchDelivery} from "@/lib/firebase/wikiDelivery";
 import dynamic from "next/dynamic";
 import { Building2, Dna, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
@@ -40,6 +41,13 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
   isStoryteller: boolean;
 }) {
   const { user } = useAuth();
+  return <ScopedSpotlight key={JSON.stringify([campaignId,user?.uid])} campaignId={campaignId} isStoryteller={isStoryteller}/>
+});
+function ScopedSpotlight({campaignId,isStoryteller}:{campaignId:string;isStoryteller:boolean}){
+  const {user}=useAuth();
+  const [timed,setTimed]=useState<CampaignSpotlight|null>(null);
+  const [direct,setDirect]=useState<CampaignSpotlight|null>(null);
+  useEffect(()=>{if(!user?.uid)return;const a=watchDelivery(campaignId,null,setTimed),b=watchDelivery(campaignId,user.uid,setDirect);return ()=>{a();b()}},[campaignId,user?.uid]);
   const [shared, setSpotlight] = useState<CampaignSpotlight | null>(null);
   const [privateScene, setPrivateScene] = useState<CampaignSpotlight | null>(null);
   const [dismissed, setDismissed] = useState<Record<string, string>>({});
@@ -56,15 +64,15 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
     if (user?.uid) return subscribeSpotlight(campaignId, setPrivateScene, undefined, user.uid);
   }, [campaignId, user?.uid]);
 
-  const spotlight = [privateScene,shared].filter((s): s is CampaignSpotlight =>
-    !!s?.active && (!s.targetUid || s.targetUid === user?.uid) && dismissed[s.targetUid || "all"] !== stampOf(s)
+  const spotlight = [privateScene,shared,timed,direct].filter((s): s is CampaignSpotlight =>
+    !!s?.active && (!s.targetUid || s.targetUid === user?.uid) && !dismissed[stampOf(s)]
   ).sort((a,b) => Number(spotlightStamp(b.updatedAt)) - Number(spotlightStamp(a.updatedAt)))[0];
   if (!spotlight) return null;
-  const dismiss = () => setDismissed(previous => ({...previous,[spotlight.targetUid || "all"]: stampOf(spotlight)}));
+  const dismiss = () => setDismissed(previous => ({...previous,[stampOf(spotlight)]: "yes"}));
 
   return <SpotlightView spotlight={spotlight} isStoryteller={isStoryteller} onDismiss={dismiss}
-    onClear={() => void clearSpotlight(campaignId, user?.uid || "storyteller")} />;
-});
+    onClear={spotlight!==shared?undefined:() => void clearSpotlight(campaignId, user?.uid || "storyteller")} />;
+}
 
 export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, theme }: {
   spotlight: CampaignSpotlight;

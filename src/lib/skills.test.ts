@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(file, "utf8");
-const names = (root: string) => readdirSync(root).filter(name => name.startsWith("chronicle-")).sort();
+const names = (root: string) => readdirSync(root).filter(name => /^(chronicle|rpg)-/.test(name)).sort();
 const skills = names(".agents/skills");
 
 it("mantém o roteador e os dois catálogos de skills alinhados", () => {
@@ -19,7 +19,7 @@ it("mantém o roteador e os dois catálogos de skills alinhados", () => {
     expect(alias).toContain(`(../../../${path})`);
     expect(alias.split("---")[1]).toEqual(skill.split("---")[1]);
     expect(skill).toContain(`name: ${name}\n`);
-    expect(skill.trim().split("\n").length, path).toBeLessThanOrEqual(100);
+    if (name.startsWith("chronicle-")) expect(skill.trim().split("\n").length, path).toBeLessThanOrEqual(100);
     const description = skill.match(/^description: (.+)$/m)?.[1];
     expect(description, path).toBeTruthy();
     descriptions.add(description!);
@@ -44,5 +44,20 @@ it("resolve os anexos e caminhos locais a partir do arquivo que os cita", () => 
         }
       }
     }
+  }
+});
+
+it("mantém os plugins oficiais e os modos de movimento no roteador", () => {
+  const router = read("AGENTS.md");
+  for (const id of ["superpowers:using-superpowers", "ponytail:ponytail"]) {
+    expect(router).toContain(`\`${id}\``);
+  }
+  for (const mode of ["review", "audit", "find", "remove", "interrupt", "performance"]) {
+    expect(router).toContain(`\`${mode}\``);
+    expect(existsSync(`.agents/skills/improve-animations/${mode.toUpperCase()}.md`)).toBe(true);
+  }
+  for (const name of skills) {
+    const text = read(`.agents/skills/${name}/SKILL.md`);
+    expect(text, name).not.toMatch(/`(?:animate|animation-performance|interrupt-ui|review-animations|remove-animations)`/);
   }
 });

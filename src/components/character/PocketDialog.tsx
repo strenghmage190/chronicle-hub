@@ -9,7 +9,7 @@ import { TurnSeal } from "@/components/live/TurnSeal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { subscribeCharacter } from "@/lib/firebase/characters";
 import { characterResources } from "@/lib/firebase/sessionResources";
-import { settleHistoryEditors } from "@/lib/firebase/pendingHistoryWrites";
+import { settleCampaignEditors } from "@/lib/firebase/pendingCampaignWrites";
 import type { CharacterData } from "@/lib/v5/types";
 import { pocketRows } from "./pocketRows";
 const BeyondersPocket = dynamic(() => import("./BeyondersPocket"), {
@@ -41,7 +41,7 @@ export default function PocketDialog({
     const fail = () => {
       if (active) setSheet(null);
     };
-    void settleHistoryEditors(campaign.id)
+    void settleCampaignEditors(campaign.id)
       .then(() => {
         if (!active) return;
         stop = subscribeCharacter(

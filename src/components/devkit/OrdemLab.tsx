@@ -1,0 +1,424 @@
+"use client";
+
+import { arsenal } from "./ordemCombat";
+import { useCallback, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { ArrowUpRight, Archive, FileSearch, Pencil, Stamp, Trash2, LockKeyhole, Users } from "lucide-react";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
+import { Modal } from "@/components/ui/Modal";
+import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
+import { useStress } from "./stress";
+import "./ordem-lab.css";
+import "./ordem-preview.css";
+import { Portrait } from "./OrdemCredential";
+import type { Identity } from "./ordemIdentity";
+import { OrdemShield } from "./OrdemShield";
+import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
+import { OrdemInventory } from "./OrdemInventoryPanel";
+import { nextScene } from "./ordemEffects";
+import { OrdemGrimoire } from "./OrdemGrimoire";
+import { danger, initialDanger } from "./ordemGuard";
+import { spendArmor, initialBag, inventorySummary, type Bag } from "./ordemInventory";
+import { OrdemSkills, useSkillSample } from "./OrdemSkills";
+
+const editions = {
+  arquivo: "Ordem Paranormal",
+  vigilia: "Ordem II · Contos da Vigília",
+  legado: "Renascimento Legado",
+};
+const pages = { os: "Perícias", oc: "Combate", og: "Grimório", oi: "Inventário", case: "Caso" };
+const states = ["Íntegra", "Perturbada", "Instável", "Comprometida", "Ruptura"];
+const dialogs = {
+  inspect: "Exame da evidência",
+  edit: "Protocolo da gravação",
+  discard: "Descartar alterações?",
+  archive: "Arquivar evidência?",
+};
+
+const accessOptions = [
+  { value: "Restrita", label: <><LockKeyhole size={15} />Restrita</> },
+  { value: "Equipe", label: <><Users size={15} />Equipe</> },
+];
+
+function Cassette() {
+  return (
+    <div className="ol-tape" aria-hidden="true">
+      <div>FITA K7 <span>60</span></div>
+      <div className="ol-track"><i /><b /><i /></div>
+      <div>LADO A <span>◀ ◀　■　▶</span></div>
+    </div>
+  );
+}
+
+const studies = {
+  arquivo: { agent: "Credencial", photo: "Fotografia", report: "Relatório", ritual: "Ritual" },
+  vigilia: { agent: "Vigilante", photo: "Vestígio", report: "Relato", ritual: "Inscrição" },
+  legado: { agent: "Identificação", photo: "Negativo", report: "Documento", ritual: "Fragmento ritual" },
+};
+type Study = keyof typeof studies.arquivo;
+
+const readings: Record<string, string> = {
+  Conhecimento: "Os ponteiros formam letras. Lidas de trás para frente, elas repetem o nome da investigadora.",
+  Energia: "Cada estalo na fita coincide com uma faísca entre os ponteiros.",
+  Sangue: "As marcas no mostrador pulsam no mesmo ritmo da respiração gravada.",
+  Morte: "A poeira se acumula em espiral. O centro do relógio parece envelhecer mais depressa.",
+  Medo: "O reflexo do vidro mostra a sala vazia, mesmo com a equipe diante dele.",
+};
+
+function AgentPrint({ identity }: { identity: Identity }) {
+  return (
+    <span className="ol-print" aria-hidden="true">
+      <span className="ol-fingerprint"><Portrait photo={identity.photo} />HP-0317</span>
+    </span>
+  );
+}
+
+function CaseCards({ identity, edition, element, tape, host, skin }: {
+  host: HTMLElement | null;
+  skin: React.HTMLAttributes<HTMLDivElement>;
+  edition: keyof typeof studies;
+  element: string;
+  tape: string;
+  identity: Identity;
+}) {
+  const stress = useStress();
+  const labels = studies[edition];
+  const [active, setActive] = useState<Study | null>(null);
+  const close = () => setActive(null);
+  const [assigned, setAssigned] = useState(false);
+  const [lit, setLit] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [traced, setTraced] = useState<string[]>([]);
+  const analyzed = traced.includes(element);
+  const long = stress === "Texto Longo";
+  const cards = {
+    agent: {
+      title: identity.name || "Sem identificação",
+      status: assigned ? "Responsável pelo caso" : identity.origin || "Sem registro",
+      action: assigned ? "Remover atribuição" : "Atribuir caso",
+      toggle: () => setAssigned(!assigned),
+    },
+    photo: {
+      title: long ? "Corredor da estação de retransmissão" : "Porta de serviço",
+      status: lit ? "Exposição corrigida" : "03h16 · Subexposta",
+      action: lit ? "Voltar ao original" : "Clarear fotografia",
+      toggle: () => setLit(!lit),
+    },
+    report: {
+      title: "Plantão da madrugada",
+      status: revealed ? "Sem tarjas" : "Acesso restrito",
+      action: revealed ? "Repor tarjas" : "Revelar trechos",
+      toggle: () => setRevealed(!revealed),
+    },
+    ritual: {
+      title: "Eco das horas",
+      status: analyzed ? element + " · Analisado" : element,
+      action: analyzed ? "Ocultar leitura" : "Analisar símbolo",
+      toggle: () => setTraced(analyzed ? traced.filter(name => name !== element) : [...traced, element]),
+    },
+  };
+  return (
+    <>
+      <div className="ol-cards" role="group" aria-label="Peças do caso">
+        {(Object.keys(cards) as Study[]).map(key => (
+          <button key={key} className="ol-sheet ol-card" data-piece={key}
+            aria-haspopup="dialog" onClick={() => setActive(key)}>
+            {key === "agent" ? <AgentPrint identity={identity} /> : (
+              <span className="ol-print" aria-hidden="true" data-lit={key === "photo" && lit} />
+            )}
+            <span className="ol-caption">
+              <span className="ol-kind">{labels[key]}</span>
+              <strong className="font-display">{cards[key].title}</strong>
+              <span>{cards[key].status}</span>
+            </span>
+            <ArrowUpRight aria-hidden size={18} />
+          </button>
+        ))}
+      </div>
+      {active && host && createPortal(
+        <div {...skin}>
+        <Modal open onClose={close} frameClassName="ol-sheet ol-case-modal"
+          maxWidthClass={active === "photo" ? "max-w-xl" : "max-w-lg"}
+          eyebrow={labels[active]} title={cards[active].title}
+          footer={<div className="ol-actions">
+            <button onClick={close}>Fechar</button>
+            <button className="ol-primary" onClick={cards[active].toggle}>{cards[active].action}</button>
+          </div>}>
+          <div className="ol-detail" data-piece={active}>
+            {active === "agent" && <>
+              <div className="ol-badge">
+                <AgentPrint identity={identity} />
+                <dl>
+                  <dt>{edition === "vigilia" ? "Vocação" : "Origem"}</dt><dd>{identity.origin || "—"}</dd>
+                  <dt>Último contato</dt><dd className="font-mono-num">03h17 · Estação</dd>
+                  <dt>Vínculo</dt><dd role="status">{assigned ? "Responsável pelo caso" : "Sem atribuição"}</dd>
+                </dl>
+              </div>
+              <aside className="ol-note"><strong>Depoimento</strong>
+                <p>“A chave estava comigo. Ainda assim, alguém abriu por dentro.”</p>
+              </aside>
+            </>}
+            {active === "photo" && <figure>
+              <div className="ol-print" role="img" aria-label="Porta entreaberta em um corredor escuro" data-lit={lit} />
+              <figcaption role="status">{lit ? "A luz vem da fechadura." : "03h16 · Corredor da estação"}</figcaption>
+            </figure>}
+            {active === "report" && <article>
+              <div className="ol-file"><span>Livro de ocorrências</span><strong role="status">{cards.report.status}</strong></div>
+              <p>Às <b className="font-mono-num">03h14</b>, a central recebeu um chamado de {revealed
+                ? cards.agent.title : <span className="ol-redaction" role="img" aria-label="Nome oculto" />}.</p>
+              <p>Às <b className="font-mono-num">03h17</b>, o operador reconheceu a mesma voz na fita. A linha estava {revealed
+                ? "desligada desde meia-noite" : <span className="ol-redaction" role="img" aria-label="Trecho oculto" />}.</p>
+            </article>}
+            {active === "ritual" && <>
+              <div className="ol-print" aria-hidden="true" data-traced={analyzed} />
+              <div className="ol-file"><span>{element}</span><strong>{analyzed ? "Analisado" : "Em análise"}</strong></div>
+              <p role="status">{analyzed ? readings[element] : "Uma inscrição interrompe o círculo entre a terceira e a quarta hora."}</p>
+            </>}
+            <p className="ol-source">Gravação vinculada · {tape}</p>
+          </div>
+        </Modal>
+        </div>, host
+      )}
+    </>
+  );
+}
+
+export function OrdemLab() {
+  const stress = useStress();
+  const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
+  const [view, setView] = useState("lab");
+  const assembled = view === "sheet";
+  const [page, setPage] = useState("os");
+  const [paper, setPaper] = useState("manila");
+  const [samples, setSamples] = useState(() => ({
+    arquivo: sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
+    vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
+    legado: sampleMeters("legado", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
+  }));
+  const [manual, setManual] = useState<number | null>(null);
+  const values = samples[edition];
+  function updateSample(patch: Partial<typeof values>) {
+    setSamples(prev => {
+      const sample = prev[edition];
+      return { ...prev, [edition]: { ...sample, ...patch,
+        danger: edition === "vigilia" ? sample.danger : danger(sample, patch) } };
+    });
+  }
+  const skills = useSkillSample(edition, values.effects, values.activePowers);
+  function startScene() {
+    setSamples(prev => {
+      const sample = prev[edition];
+      return { ...prev, [edition]: { ...sample, activePowers: [], turnUses: [], cursed: false, effects: nextScene(sample.effects),
+        reaction: "", blocked: false,
+        danger: { ...initialDanger(false), dying: sample.danger.dying, mad: sample.danger.mad },
+        injuries: 0, traumas: 0, used: edition === "vigilia" ? sample.used : [] } };
+    });
+  }
+  const [bags, setBags] = useState(() => ({
+    arquivo: initialBag("arquivo", stress === "Vazio"),
+    vigilia: initialBag("vigilia", stress === "Vazio"),
+    legado: initialBag("legado", stress === "Vazio"),
+  }));
+  const bag = bags[edition];
+  const updateBag = (next: Bag) => setBags(prev => ({ ...prev, [edition]: next }));
+  const load = inventorySummary(edition, bag, skills.value("for"), values.load);
+  const wear = meterWear(values);
+  const damage = manual ?? wear.stage;
+  const element = values.manifestation;
+  const [focus, setFocus] = useState(false);
+  const [scar, setScar] = useState(false);
+  const [record, setRecord] = useState({
+    title: stress === "Vazio" ? "" : stress === "Texto Longo"
+      ? "Gravação recuperada na estação de retransmissão abandonada de Santa Clara"
+      : "Vozes na estação",
+    kind: "Áudio de campo",
+    access: "Restrita",
+    note: stress === "Vazio" ? "" : "Conferir o relógio da estação.",
+    reviewed: false,
+  });
+  const { title } = record;
+  const [draft, setDraft] = useState(record);
+  const [archived, setArchived] = useState(false);
+  const [dialog, setDialog] = useState<keyof typeof dialogs | null>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const findHost = useCallback((node: HTMLDivElement | null) => setHost(node?.closest<HTMLElement>(".dk") ?? null), []);
+  const symbol = getOrdemElementCutoutSrc(element, paper === "manila" ? "dark" : "light");
+  const wornPaper = (element === "Sangue" || (manual === null && wear.physical >= .5)) ? ORDEM_PAPERS[5] : ORDEM_PAPERS[6];
+  const skin = {
+    className: "ordem-lab",
+    "data-edition-study": edition,
+    "data-paper": paper,
+    "data-fx": focus ? "off" : "on",
+    "data-scar": scar,
+    "data-element": element,
+    style: {
+      "--wear": damage / 4,
+      "--physical": manual === null ? wear.physical : damage / 4,
+      "--bond": values.nex >= 50 && values.affinity === element ? .17 : 0,
+      "--mental": manual === null ? wear.mental : damage / 4,
+      "--fatigue": manual === null ? wear.fatigue : damage / 4,
+      "--seal": `url("${symbol}")`,
+      "--desk": `url("${ORDEM_SCENES.desk}")`,
+      "--slip": `url("${ORDEM_PAPERS[3]}")`,
+      "--strip": `url("${ORDEM_PAPERS[1]}")`,
+      "--manifestation": damage ? `url("/images/ordem/papers/lab-${element.toLowerCase()}.webp")` : "none",
+      "--worn": damage ? `url("${wornPaper}")` : "none",
+      "--paper": `url("${ORDEM_SCENES.manilaPaper}")`,
+    } as CSSProperties,
+  };
+  const changed = (Object.keys(record) as (keyof typeof record)[]).some(key => draft[key] !== record[key]);
+  function close() {
+    if (dialog === "edit" && changed) setDialog("discard");
+    else if (dialog === "discard") setDialog("edit");
+    else setDialog(null);
+  }
+  return (
+    <div {...skin}>
+      <div className="ol-controls">
+        <button className="op-toggle" aria-pressed={assembled} onClick={() => setView(assembled ? "lab" : "sheet")}>
+          {assembled ? "Voltar à bancada" : "Prévia da ficha"}
+        </button>
+        <button className="op-toggle" aria-pressed={view === "shield"} onClick={() => setView(view === "shield" ? "lab" : "shield")}>
+          {view === "shield" ? "Voltar à bancada" : "Escudo do Mestre"}
+        </button>
+        <label>Variante
+          <select value={edition} onChange={e => { setEdition(e.target.value as keyof typeof studies); setManual(null); }}>
+            {Object.entries(editions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label>Superfície
+          <select value={paper} onChange={e => setPaper(e.target.value)}>
+            <option value="manila">Manila</option><option value="slate">Ardósia</option>
+          </select>
+        </label>
+        {view !== "shield" && <label>Desgaste
+          <select value={manual ?? "auto"} onChange={e => setManual(e.target.value === "auto" ? null : Number(e.target.value))}>
+            <option value="auto">Automático · {states[wear.stage]}</option>
+            {states.map((name, i) => <option key={name} value={i}>{name}</option>)}
+          </select>
+        </label>}
+        <label>Manifestação
+          <select value={element} onChange={e => updateSample({ manifestation: e.target.value })}>
+            {Object.keys(ORDEM_ELEMENT_SYMBOLS).map(name => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+        <label><input type="checkbox" checked={scar} onChange={e => setScar(e.target.checked)} />Cicatriz</label>
+        <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
+      </div>
+      <div hidden={view !== "shield"}>
+        <OrdemShield edition={edition} stats={values} host={host} skin={skin} updateSample={updateSample} value={skills.value} armor={load.armor} tape={<Cassette />} />
+      </div>
+      <div className="ol-desk" hidden={view === "shield"} data-page={assembled ? page : undefined}>
+        {assembled && <div role="group" className="op-nav" aria-label="Seções da ficha">
+          {Object.entries(pages).map(([id, name]) =>
+            <button key={id} aria-pressed={page === id} onClick={() => setPage(id)}>{name}</button>)}
+        </div>}
+        <OrdemMeters spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
+          update={updateSample}
+          restore={() => {
+            setManual(null);
+            updateBag(initialBag(edition));
+            setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
+          }} />
+        <OrdemSkills key={edition + "-skills"} {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
+          ...prev, [edition]: { ...prev[edition], cursed: false },
+        })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
+        <OrdemGrimoire weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
+          value={skills.value} update={updateSample} />
+        <OrdemInventory key={`bag-${edition}`} edition={edition} host={host} skin={skin} bag={bag} update={updateBag}
+          load={load} extra={values.load} missing={values.pvMax - values.pv}
+          heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],
+            pv: Math.min(prev[edition].pvMax, prev[edition].pv + amount) } }))} />
+        <section className="ol-sheet op-case">
+          <div className="ol-file">
+            <span>{record.kind} · 03h17</span>
+            <strong role="status">{!title ? "Sem registro" : archived ? "Arquivada" : record.reviewed ? "Revisada" : "Em análise"}</strong>
+          </div>
+          <div className="ol-evidence">
+            <Cassette />
+            <div>
+              {title && <div className="ol-access">
+                {record.access === "Restrita" ? <LockKeyhole size={14} /> : <Users size={14} />}
+                {record.access}
+              </div>}
+              <h4 className="font-display">{title || "Fita sem identificação"}</h4>
+              <p>{title ? "Dois passos no corredor. A segunda voz repete a pergunta antes que ela seja feita." : "Identifique a gravação para iniciar a análise."}</p>
+            </div>
+          </div>
+          <div className="ol-actions" ref={findHost}>
+            <button className="ol-read" disabled={!title} onClick={() => setDialog("inspect")}><FileSearch />Examinar</button>
+            <button disabled={archived} onClick={() => { setDraft(record); setDialog("edit"); }}><Pencil />{title ? "Editar" : "Identificar"}</button>
+            <button className="ol-primary" disabled={!title} onClick={() => archived ? setArchived(false) : setDialog("archive")}>
+              <Archive />{archived ? "Reabrir" : "Arquivar"}
+            </button>
+          </div>
+        </section>
+        {title && <CaseCards identity={values.identity} edition={edition} tape={title} element={element}
+          host={host} skin={skin} />}
+      </div>
+      {host && dialog && createPortal(
+        <div {...skin}>
+          <Modal open onClose={close} frameClassName="ol-sheet" eyebrow={title || "Fita sem identificação"}
+            title={dialogs[dialog]} footer={
+              <div className="ol-actions">
+                <button ref={button => { if (button && document.activeElement === document.body) button.focus(); }} onClick={close}>
+                  {dialog === "inspect" ? "Fechar" : dialog === "discard" ? "Continuar editando" : "Cancelar"}
+                </button>
+                {dialog === "discard" && (
+                  <button className="ol-danger" onClick={() => setDialog(null)}><Trash2 />Descartar</button>
+                )}
+                {dialog === "edit" && <button className="ol-primary" type="submit" form="ol-identification" disabled={!draft.title.trim()}>Salvar</button>}
+                {dialog === "archive" && <button className="ol-primary" onClick={() => { setArchived(true); close(); }}><Stamp />Arquivar</button>}
+              </div>
+            }>
+            {dialog === "inspect" && <>
+              <Cassette />
+              <p className="font-mono-num">03h17min08s · Voz distante</p>
+              <p>“Tem alguém aí?”</p>
+              <p className="font-mono-num">03h17min11s · Investigadora</p>
+              <p>“Tem alguém aí?”</p>
+              {record.note && <aside className="ol-note">
+                <strong>Nota de campo</strong>
+                <p>{record.note}</p>
+              </aside>}
+            </>}
+            {dialog === "edit" && (
+              <form className="ol-protocol" id="ol-identification" onSubmit={event => {
+                event.preventDefault();
+                if (!draft.title.trim()) return;
+                setRecord({ ...draft, title: draft.title.trim(), note: draft.note.trim() });
+                setDialog(null);
+              }}>
+                <label>Nome da evidência
+                  <input name="title" value={draft.title} required maxLength={120} placeholder="Nome da gravação"
+                    onChange={e => setDraft({ ...draft, title: e.target.value })} />
+                </label>
+                <div className="ol-pair">
+                  <label>Tipo de gravação
+                    <select value={draft.kind} onChange={e => setDraft({ ...draft, kind: e.target.value })}>
+                      <option>Áudio de campo</option>
+                      <option>Depoimento</option>
+                      <option>Interceptação</option>
+                    </select>
+                  </label>
+                  <ChoiceChips label="Classificação" choices={accessOptions} value={draft.access}
+                    onChange={access => setDraft({ ...draft, access })} />
+                </div>
+                <label>Nota de campo
+                  <textarea rows={3} maxLength={350} placeholder="Anotar uma pista…"
+                    value={draft.note} onChange={e => setDraft({ ...draft, note: e.target.value })} />
+                </label>
+                <label className="ol-check">
+                  <input type="checkbox" checked={draft.reviewed}
+                    onChange={e => setDraft({ ...draft, reviewed: e.target.checked })} />
+                  Transcrição revisada
+                </label>
+              </form>
+            )}
+            {dialog === "discard" && <p>As alterações deste protocolo serão perdidas. A última versão salva continuará no arquivo.</p>}
+            {dialog === "archive" && <p>A fita continuará disponível para consulta. Para editar a identificação, reabra o registro.</p>}
+          </Modal>
+        </div>, host)}
+    </div>
+  );
+}

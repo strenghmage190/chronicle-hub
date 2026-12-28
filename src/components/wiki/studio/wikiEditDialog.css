@@ -1,0 +1,670 @@
+.rpg-modal-backdrop:has(> .wiki-edit-full) {
+  padding: 0;
+}
+.wiki-edit.wiki-edit-full {
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+.wiki-edit .wiki-edit-body {
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.wiki-edit-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.wiki-edit-tools {
+  padding-block: 0.375rem;
+}
+.wiki-edit-tools button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px var(--accent);
+}
+.wiki-field-search {
+  position: relative;
+  max-width: 28rem;
+  margin-right: auto;
+}
+.wiki-edit .wiki-field-search input {
+  padding-left: 2.25rem;
+}
+.wiki-field-results {
+  position: absolute;
+  inset-inline: 0;
+  min-width: min(18rem, 80vw);
+  z-index: var(--z-popover);
+  max-height: min(28dvh, 16rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+}
+.wiki-field-results > button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+}
+.wiki-field-results small {
+  color: var(--text-secondary);
+}
+.wiki-edit .wiki-edit-tabs {
+  position: static;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  padding-block: 0.15rem;
+}
+.wiki-tab-strip > button {
+  flex-shrink: 0;
+}
+.wiki-edit-tabs button {
+  flex-direction: row;
+  gap: 0.4rem;
+  line-height: 1.15;
+}
+.wiki-edit-tabs button small {
+  color: var(--text-primary);
+  font-size: 0.6rem;
+}
+.wiki-edit-columns {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.wiki-edit-form,
+.wiki-preview-side {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  padding: 1rem 0.375rem 2rem;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 1rem;
+}
+.wiki-preview-side {
+  padding-left: 1rem;
+  border-inline-start: 1px solid var(--border);
+}
+.wiki-edit-form summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.wiki-edit-status {
+  margin-right: auto;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.wiki-edit-status button {
+  text-align: left;
+  text-decoration: underline;
+}
+.wiki-edit .wiki-edit-body + div {
+  background: var(--bg-surface-elevated);
+  padding-block: 0.5rem;
+}
+.wiki-edit-compact > .rpg-modal-head {
+  padding-block: 0.35rem;
+}
+.wiki-edit-compact .wiki-edit-form {
+  padding-block: 0.4rem;
+}
+.wiki-edit-compact
+  .wiki-edit-form
+  :is(.space-y-5, .space-y-4)
+  > :not(:last-child) {
+  margin-block-end: 0.5rem;
+}
+.wiki-edit-compact .wiki-edit-form :is(.gap-5, .gap-4) {
+  gap: 0.5rem;
+}
+.wiki-edit-compact .wiki-edit-tools {
+  padding-block: 0;
+}
+@media (min-width: 960px) {
+  .wiki-edit-columns[data-preview="true"] {
+    grid-template-columns: minmax(0, var(--wiki-split)) 1rem minmax(0, 1fr);
+  }
+  .wiki-edit-columns[data-preview="true"] [data-pane="style"] > .grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 959px) {
+  .wiki-edit .wiki-preview-toggle,
+  .wiki-splitter,
+  .wiki-preview-side {
+    display: none;
+  }
+  .wiki-edit-status {
+    width: 100%;
+    font-size: 0.8rem;
+  }
+}
+.wiki-edit > .rpg-modal-head {
+  padding-block: 0.45rem;
+  align-items: center;
+  gap: 0.65rem;
+}
+.wiki-edit > .rpg-modal-head h2 {
+  -webkit-line-clamp: 1;
+  font-size: 1.1rem;
+}
+.wiki-edit > .rpg-modal-head p {
+  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+  font-size: 0.7rem;
+}
+.wiki-edit-emblem {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.wiki-edit-emblem span {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+  overflow: hidden;
+  font-weight: bold;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+}
+.wiki-edit-emblem img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.wiki-edit .wiki-edit-tabs {
+  z-index: auto;
+}
+.wiki-edit .wiki-edit-tabs button {
+  padding-block: 0.3rem;
+}
+.wiki-field-results {
+  top: 100%;
+  overflow-wrap: anywhere;
+}
+.wiki-field-results > button {
+  justify-content: space-between;
+}
+.wiki-field-results small {
+  flex-shrink: 0;
+}
+.wiki-edit .wiki-edit-columns[hidden] {
+  display: none;
+}
+.wiki-edit-menu,
+.wiki-edit-conflict {
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 0.75rem;
+  border-block-start: 1px solid var(--border);
+}
+.wiki-edit-menu {
+  flex: 1;
+}
+.wiki-edit-conflict {
+  max-height: 35%;
+  flex: none;
+}
+.wiki-edit .wiki-edit-form summary {
+  align-content: center;
+  font-weight: 600;
+}
+.wiki-edit .wiki-edit-status {
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  max-height: 4rem;
+  overflow: auto;
+}
+.wiki-edit-footer {
+  flex-wrap: nowrap;
+}
+.wiki-edit-footer > button {
+  flex: none;
+}
+.wiki-edit
+  :is(.wiki-edit-footer, .wiki-tab-strip, .wiki-edit-emblem, .wiki-edit-menu)
+  button:disabled {
+  color: var(--text-secondary);
+  background: transparent;
+  opacity: 1;
+  box-shadow: none;
+}
+.wiki-edit .wiki-edit-footer button.btn-accent {
+  border-radius: var(--radius-control);
+  font-weight: 700;
+  min-width: 5.5rem;
+}
+.wiki-edit .wiki-edit-footer button.btn-accent:enabled {
+  color: var(--accent-foreground);
+  background: var(--accent);
+}
+.wiki-edit .wiki-edit-footer button.btn-accent:disabled {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-strong);
+  text-shadow: none;
+}
+.wiki-related {
+  display: flex;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+  gap: 0.35rem;
+}
+.wiki-related button {
+  flex: none;
+  max-width: 18rem;
+  padding-inline: 0.65rem;
+  font-size: 0.875rem;
+}
+.wiki-related button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--accent);
+  font-weight: 650;
+}
+.wiki-splitter {
+  background: linear-gradient(var(--border-strong), var(--border-strong))
+    center/1px 100% no-repeat;
+  cursor: col-resize;
+  touch-action: none;
+  align-content: center;
+}
+.wiki-splitter::before {
+  content: "";
+  display: block;
+  margin: auto;
+  height: 3rem;
+  width: 5px;
+  border-inline: 2px solid var(--text-secondary);
+}
+.wiki-splitter:focus-visible {
+  outline: 2px solid var(--text-primary);
+}
+.wiki-edit.wiki-writing
+  :is(
+    .wiki-tab-strip,
+    .rpg-modal-head,
+    .wiki-field-search,
+    .wiki-edit-tools button:not(.wiki-writing-toggle)
+  ) {
+  display: none;
+}
+.wiki-writing .wiki-edit-form [data-pane="story"] {
+  max-width: 78ch;
+  margin-inline: auto;
+}
+[data-wiki-system="vtm_v5"] .wiki-edit-emblem img {
+  filter: grayscale(1);
+}
+[data-wiki-system="vtm_v20"] .wiki-edit {
+  --accent: #c9b37a;
+  --accent-foreground: #11231c;
+  --accent-soft: rgba(99, 151, 128, 0.2);
+  --border: #394a42;
+  --border-strong: #829485;
+}
+[data-wiki-system="vtm_v20"] .wiki-edit > .rpg-modal-head {
+  background: #12231d;
+  border-block-end: 3px double var(--border-strong);
+}
+[data-wiki-system="ordem_paranormal"] .wiki-edit-emblem span {
+  border-radius: 0;
+  outline: 1px dashed var(--border-strong);
+}
+[data-wiki-system="assimilacao"] .wiki-edit-emblem span {
+  transform: rotate(-3deg);
+  border: 2px solid var(--assim-moss, var(--border-strong));
+}
+[data-wiki-system="beyonders"] .wiki-edit-emblem span {
+  border-radius: 50%;
+  border: 3px double var(--accent-muted);
+}
+[data-wiki-system="etmos"]
+  .wiki-edit
+  .wiki-edit-tabs
+  button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  transform: rotate(-1deg);
+  border-radius: 0;
+}
+[data-wiki-system="generic"]
+  .wiki-edit
+  .wiki-edit-tabs
+  button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wiki-edit:not([data-fx="off"] *)
+    :is(.wiki-edit-menu, [data-pane]:not([hidden])) {
+    animation: wiki-edit-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes wiki-edit-in {
+  from {
+    opacity: 0.75;
+    transform: translateY(3px);
+  }
+}
+@media (min-width: 1600px) {
+  .wiki-edit:not(.wiki-edit-full) {
+    max-width: min(84vw, 96rem);
+    height: min(90dvh, 70rem);
+  }
+  .wiki-edit-columns[data-preview="false"] .wiki-edit-form > [data-pane] {
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 959px) {
+  .wiki-edit-footer {
+    flex-wrap: wrap;
+  }
+  .wiki-edit-status {
+    width: 100%;
+  }
+}
+@media (max-width: 440px) {
+  .wiki-edit .wiki-edit-footer .wiki-cancel {
+    font-size: 0.85rem;
+  }
+  .wiki-edit .wiki-edit-footer button.btn-accent {
+    min-width: 4.5rem;
+  }
+  .wiki-edit > .rpg-modal-head {
+    gap: 0.3rem;
+  }
+  .wiki-edit .wiki-edit-body,
+  .wiki-edit > .rpg-modal-head,
+  .wiki-edit > .wiki-edit-body + div {
+    padding-inline: 0.55rem;
+  }
+  .wiki-edit .wiki-edit-tools button[aria-label="Modo compacto"] {
+    display: none;
+  }
+}
+@media (max-height: 570px) {
+  .rpg-modal-backdrop:has(> .wiki-edit) {
+    padding: 0;
+  }
+  .wiki-edit.rpg-modal-frame {
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: 100%;
+  }
+  .wiki-edit > .rpg-modal-head,
+  .wiki-edit .wiki-edit-tools,
+  .wiki-edit > .wiki-edit-body + div,
+  .wiki-edit .wiki-edit-tabs {
+    padding-block: 0;
+  }
+  .wiki-edit .wiki-edit-body,
+  .wiki-edit > .rpg-modal-head,
+  .wiki-edit > .wiki-edit-body + div {
+    padding-inline: 0.5rem;
+  }
+  .wiki-edit-form {
+    padding-top: 0.25rem;
+  }
+  .wiki-edit-footer {
+    flex-wrap: nowrap;
+  }
+  .wiki-edit-status {
+    width: auto;
+    min-width: 0;
+    max-height: 44px;
+  }
+  .wiki-edit
+    .wiki-edit-tools
+    button:is(
+      [aria-label="Modo compacto"],
+      [aria-label="Tela cheia"],
+      [aria-label="Restaurar janela"]
+    ) {
+    display: none;
+  }
+}
+@media (max-height: 570px) and (min-width: 540px) {
+  .wiki-edit-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 34%);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 0.4rem;
+  }
+  .wiki-tab-strip,
+  .wiki-edit-tools {
+    grid-row: 1;
+  }
+  .wiki-edit-tools {
+    grid-column: 2;
+  }
+  .wiki-field-results {
+    left: auto;
+    right: 0;
+  }
+  .wiki-edit-columns,
+  .wiki-edit-menu {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+  .wiki-edit-conflict {
+    grid-column: 1/-1;
+    grid-row: 2;
+    max-height: 18dvh;
+  }
+  .wiki-writing .wiki-edit-tools {
+    grid-column: 1/-1;
+  }
+}
+@media (max-height: 570px) and (max-width: 539px) {
+  .wiki-edit > .rpg-modal-head {
+    display: none;
+  }
+  .wiki-edit-footer {
+    flex-wrap: wrap;
+  }
+  .wiki-edit-status {
+    width: 100%;
+  }
+}
+.wiki-edit-conflict:empty {
+  display: none;
+}
+.wiki-edit .wiki-tab-strip button:disabled,
+.wiki-edit .wiki-edit-emblem button:disabled {
+  color: var(--text-secondary);
+  border-bottom: 1px dashed var(--border-strong);
+}
+.wiki-edit .wiki-edit-footer button[aria-expanded="true"],
+.wiki-edit .wiki-edit-tools button[aria-expanded="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px var(--accent);
+}
+@media (max-width: 358px) {
+  .wiki-edit .wiki-edit-footer .wiki-cancel {
+    display: none;
+  }
+  .wiki-edit .wiki-edit-footer button.btn-accent {
+    margin-left: auto;
+  }
+}
+@media (max-height: 570px) and (min-width: 540px) {
+  .wiki-edit
+    .wiki-edit-tools
+    button[aria-label="Escrita sem distrações"][aria-pressed="false"] {
+    display: none;
+  }
+  .wiki-edit .wiki-edit-status {
+    max-height: 44px;
+  }
+}
+.wiki-edit.wiki-edit {
+  max-height: min(100dvh, var(--wiki-height, 100dvh));
+}
+.wiki-edit > .rpg-modal-head {
+  background: color-mix(in srgb, var(--bg-surface-elevated) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.wiki-edit [data-tab][data-changed] {
+  box-shadow: inset 0 -3px var(--accent);
+}
+.wiki-edit .wiki-edit-tools button[hidden] {
+  display: none;
+}
+.wiki-edit .wiki-edit-tools button:disabled,
+.wiki-edit .wiki-edit-footer button:disabled {
+  opacity: 0.8;
+  color: var(--text-secondary);
+}
+.wiki-edit .wiki-desk :is(a, summary) {
+  display: block;
+  cursor: pointer;
+  padding-block: 0.55rem;
+  color: var(--accent);
+}
+.wiki-edit .wiki-desk :is(p, strong, button, a) {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wiki-edit [data-tab],
+  .wiki-edit-tools button {
+    transition:
+      background-color 0.14s ease,
+      color 0.14s ease,
+      box-shadow 0.14s ease;
+  }
+}
+@media (max-height: 570px) and (max-width: 539px) {
+  .wiki-edit .wiki-edit-footer .wiki-cancel {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+}
+.wiki-field-changed,
+.wiki-margin-notes {
+  display: block;
+  border-inline-start: 3px solid var(--accent);
+  padding: 0.4rem 0.75rem;
+  margin-block: 0.4rem;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 960px) {
+  .wiki-edit [data-preview="false"] .wiki-margin-notes {
+    float: inline-end;
+    width: 30%;
+    margin-inline-start: 0.75rem;
+  }
+}
+.wiki-mini-name,
+.wiki-mobile-pin {
+  display: none;
+}
+.wiki-edit .wiki-tab-strip > button:enabled {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.wiki-edit .wiki-tab-strip > button:disabled {
+  opacity: 0.65;
+}
+.wiki-edit [data-pane="secret"],
+.wiki-edit [data-pane="desk"],
+.wiki-edit [data-pane="npc"] {
+  border-inline-start: 2px dashed var(--border-strong);
+  padding-inline-start: 0.6rem;
+}
+.wiki-edit [data-pane="desk"]::before,
+.wiki-edit [data-pane="npc"]::before {
+  content: "Só Mestres";
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.4rem;
+}
+.wiki-edit .wiki-field-results [aria-selected="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+  background: var(--accent-soft);
+}
+.wiki-edit .wiki-field-results button span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  text-align: left;
+}
+.wiki-edit .wiki-edit-menu :is(button, summary) {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.wiki-edit .wiki-edit-menu details[open] > summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+.wiki-edit .wiki-sync-dot {
+  color: var(--accent);
+}
+.wiki-edit .wiki-preview-side {
+  overflow-wrap: anywhere;
+}
+.wiki-edit [aria-busy="true"] {
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: 0.5rem;
+}
+@media (max-width: 959px) {
+  .wiki-mobile-pin {
+    display: block;
+    border-block: 1px solid var(--border);
+    padding-block: 0.35rem;
+  }
+}
+@media (max-width: 539px) and (max-height: 570px) {
+  .wiki-mini-name {
+    display: block;
+    flex: none;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.35rem;
+  }
+}
+@media (max-width: 400px) {
+  .wiki-edit .wiki-edit-footer {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto 44px;
+    gap: 0;
+  }
+  .wiki-edit .wiki-edit-footer > .wiki-edit-status {
+    grid-column: 1/-1;
+  }
+  .wiki-edit .wiki-edit-footer > button {
+    min-width: 0;
+    margin: 0;
+    padding-inline: 0.3rem;
+    min-height: 44px;
+  }
+  .wiki-edit .wiki-edit-footer > button.btn-accent {
+    min-width: 0;
+    margin: 0;
+    padding-inline: 0.5rem;
+  }
+  .wiki-edit
+    .wiki-edit-footer
+    > button[aria-label="Opções de edição e salvamento"] {
+    border: 1px solid var(--border-strong);
+  }
+  .wiki-edit .wiki-edit-footer > button:is(.wiki-cancel, .btn-accent) {
+    font-size: 0.83rem;
+  }
+}

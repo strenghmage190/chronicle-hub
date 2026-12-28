@@ -1,11 +1,20 @@
 "use client";
 
+import { WikiImagePreview } from "./WikiImagePreview";
+import "./wikiAppearance.css";
 import { CoverArt } from "@/components/rpg";
-import { BookOpen, Edit3, Radio, Trash2 } from "lucide-react";
+import { Edit3, Radio } from "lucide-react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useState, type ReactNode } from "react";
 
+import { wikiPageProps } from "./WikiAppearancePage";
+import type { Kind } from "./worldData";
+import { wikiCrop } from "./wikiMedia";
+import { CampaignImages } from "./CampaignImages";
+import type { WikiStyle } from "@/lib/wiki/wikiStyle";
 interface EntityCoverHeaderProps {
+  design?: WikiStyle;
+  kind?: Kind;
   title: string;
   compact?: boolean;
   subtitle?: string;
@@ -26,12 +35,11 @@ interface EntityCoverHeaderProps {
   editMode: boolean;
   onToggleEditMode: (next: boolean) => void;
   onSpotlight?: () => void;
-  onDelete?: () => void;
   extraActions?: ReactNode;
 }
 
 export function EntityCoverHeader({
-  title,
+  title, design, kind,
   compact,
   subtitle,
   coverSeed, coverUrl,
@@ -43,18 +51,21 @@ export function EntityCoverHeader({
   editMode,
   onToggleEditMode,
   onSpotlight,
-  onDelete,
   extraActions, dead, onTitle, onSubtitle, subtitleLabel, onCover, onAvatar, onTags,
 }: EntityCoverHeaderProps) {
   const [tag, setTag] = useState("");
-  const compactHeader = compact && !coverUrl && !coverSeed;
+  const header = design?.finish?.header ?? kind;
+  const compactHeader = (header ? header === "npc" : compact) && !coverUrl && !coverSeed;
   return (
-    <div data-npc-cover={compact ? compactHeader ? "compact" : "banner" : undefined} className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
+    <div data-npc-cover={compact ? compactHeader ? "compact" : "banner" : undefined}
+      data-wiki-header={header}
+      {...(design && wikiPageProps(design, true))}
+      className="@container/cover overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
       {/* 16:9 / compact atmospheric banner */}
-      {!compactHeader && <div className="relative h-36 w-full overflow-hidden bg-[var(--bg-surface)] sm:h-48">
+      {!editMode && !compactHeader && <div className={`relative w-full overflow-hidden bg-[var(--bg-surface)] ${design?.compact?"h-24":header==="location"?"h-44 sm:h-64":"h-36 sm:h-48"}`}>
         {coverUrl ? (
           <img
-            src={coverUrl}
+            src={coverUrl} style={wikiCrop(design)}
             alt={title}
             className="h-full w-full object-cover"
           />
@@ -78,16 +89,16 @@ export function EntityCoverHeader({
 
       {/* Header Content */}
       <div className="relative px-4 pb-4 sm:px-6 sm:pb-5">
-        <div className={`flex flex-col gap-3 @min-[36rem]/cover:flex-row @min-[36rem]/cover:justify-between ${compactHeader ? "items-start pt-4 @min-[36rem]/cover:items-center" : "-mt-10 sm:-mt-12 @min-[36rem]/cover:items-end"}`}>
-          <div className={`flex min-w-0 max-w-full gap-3.5 ${compactHeader ? "items-center" : "items-end"}`}>
+        <div hidden={editMode} className={`flex gap-3 flex-col @min-[36rem]/cover:flex-row @min-[36rem]/cover:justify-between ${compactHeader ? "items-start pt-4 @min-[36rem]/cover:items-center" : "-mt-10 sm:-mt-12 @min-[36rem]/cover:items-end"}`}>
+          <div className={`wiki-cover-identity flex min-w-0 max-w-full gap-3.5 ${compactHeader ? "items-center" : "items-end"}`}>
             {(avatarUrl !== undefined || avatarFallback) && (
-              <div className={`${compactHeader ? "size-16" : "size-20 sm:size-24"} shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg`}>
+              <div data-wiki-frame={design?.frame} className={`${compactHeader ? "size-16" : "size-20 sm:size-24"} shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg`}>
                 {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
+                  <WikiImagePreview key={avatarUrl} url={avatarUrl} caption={"retrato de "+title}><img
+                    src={avatarUrl} style={wikiCrop(design, true)}
                     alt={title}
                     className={`rpg-portrait h-full w-full object-cover ${dead ? "grayscale" : ""}`}
-                  />
+                  /></WikiImagePreview>
                 ) : (
                   <div className="entity-initials flex h-full w-full items-center justify-center bg-[var(--bg-raised)] text-xl font-bold text-[var(--text-primary)]">
                     {avatarFallback.slice(0, 2).toUpperCase()}
@@ -98,11 +109,11 @@ export function EntityCoverHeader({
 
             <div className="min-w-0 pb-0.5">
               {compactHeader && badges}
-              <h2 className="font-display [overflow-wrap:anywhere] text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-                {title || "Sem título"}
+              <h2 className="wiki-cover-title font-display line-clamp-2 [overflow-wrap:anywhere] text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+                {design?.symbol && <span className="mr-2">{design.symbol}</span>}{title || "Sem título"}
               </h2>
-              {subtitle && !compact && (
-                <p className="[overflow-wrap:anywhere] text-xs text-[var(--text-secondary)] sm:text-sm">
+              {subtitle && (!compact || design?.finish?.header || design?.finish?.subtitle) && (
+                <p className="wiki-cover-subtitle [overflow-wrap:anywhere] text-xs text-[var(--text-secondary)] sm:text-sm">
                   {subtitle}
                 </p>
               )}
@@ -111,33 +122,11 @@ export function EntityCoverHeader({
 
           {/* Action Controls */}
           <div className="flex flex-wrap items-center gap-2 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11 @min-[36rem]/cover:shrink-0 @min-[36rem]/cover:max-w-[55%]">
-            {canEdit && (
-              <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
-                <button
-                  type="button"
-                  onClick={() => onToggleEditMode(false)}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
-                    !editMode
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  Leitura
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleEditMode(true)}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
-                    editMode
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  Edição
-                </button>
-              </div>
+            {canEdit && !editMode && (
+              <button type="button" onClick={()=>onToggleEditMode(true)}
+                className="world-shortcut min-h-11">
+                <Edit3 size={16}/>Editar registro
+              </button>
             )}
 
             {extraActions}
@@ -154,25 +143,21 @@ export function EntityCoverHeader({
               </button>
             )}
 
-            {canEdit && editMode && onDelete && (
-              <button
-                type="button"
-                onClick={onDelete}
-                title="Excluir"
-                className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-red-500/30 bg-red-500/10 px-2.5 text-red-400 hover:bg-red-500/20"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            )}
           </div>
         </div>
 
         {editMode && canEdit && (
-          <div className="mt-4 grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/70 p-3.5 @min-[32rem]/cover:grid-cols-2">
+          <div className="grid gap-3 pt-4 @min-[32rem]/cover:grid-cols-2">
             <label>Nome<input aria-label="Nome" maxLength={120} value={title} onChange={e => onTitle?.(e.target.value)} /></label>
             {onSubtitle && <label>{subtitleLabel}<input maxLength={subtitleLabel === "Lema" ? 300 : 400} value={subtitle ?? ""} onChange={e => onSubtitle(e.target.value)} /></label>}
-            {onCover && <ImageUpload label="Banner 16:9" aspect={16/9} value={coverUrl ?? null} onChange={onCover} />}
-            {onAvatar && <ImageUpload label="Retrato ou brasão" aspect={1} value={avatarUrl ?? null} onChange={onAvatar} />}
+            {onCover && <div className="min-w-0">
+              <ImageUpload label="Banner 16:9" aspect={16/9} value={coverUrl ?? null} onChange={onCover} />
+              <CampaignImages choose={onCover} />
+            </div>}
+            {onAvatar && <div className="min-w-0">
+              <ImageUpload label="Retrato ou brasão" aspect={1} value={avatarUrl ?? null} onChange={onAvatar} />
+              <CampaignImages choose={onAvatar} />
+            </div>}
             <form onSubmit={e => {
               e.preventDefault();
               if (tag.trim() && tags.length < 15) onTags?.([...new Set([...tags, tag.trim()])]);

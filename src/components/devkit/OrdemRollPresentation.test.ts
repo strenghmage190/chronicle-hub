@@ -1,0 +1,81 @@
+import { powerInfo } from "./ordemPowers";
+import { OrdemPath, OrdemPowerDetails } from "./OrdemPowerDetails";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { OrdemConjurationResult, OrdemRitualOverview } from "./OrdemGrimoireDetails";
+import { OrdemRollModal, RollStage } from "./OrdemRollModal";
+import { conjure, grimoire } from "./ordemCasting";
+import { pool, resolve } from "./ordemRoll";
+
+it("fica legível qual dado foi mantido e quanto a conjuração consumiu", () => {
+  const [art] = grimoire.legado;
+  const rolls = [17, 16];
+  const receipt = conjure(art, 0, {
+    pe: 20, pd: 0, pv: 10, pvMax: 12, san: 15, sanMax: 15, determination: false, used: [],
+  }, pool("legado", 2, 15), () => rolls.shift()!);
+  const html = renderToStaticMarkup(createElement(OrdemConjurationResult, {
+    edition: "legado", receipt, completedLabel: "Ritual conjurado",
+    balance: { before: 20, after: 17, resource: "PE" },
+  }));
+  expect(html).toContain('data-faceted="true"');
+  expect(html).toMatch(/data-kept="true"[^>]*><b>17<\/b>/);
+  expect(html).toMatch(/data-kept="false"[^>]*><b>16<\/b>/);
+  expect(html).toContain(">Descartado<");
+  expect(html).toContain("20 → 17 PE");
+  expect(html).toContain(">3 PE<");
+  expect(html).toContain(">Sucesso<");
+});
+
+it("mostra os dois dados da Vigília como usados e diferencia dados por rolar", () => {
+  const check = pool("vigilia", 8, 6);
+  const rolls = [4, 3];
+  const stage = { edition: "vigilia" as const, attr: "men", faces: check.faces, faceted: true };
+  const html = renderToStaticMarkup(createElement(RollStage, { ...stage, rolls, result: resolve(check, rolls, 7) }));
+  expect(html.match(/data-kept="true"/g)).toHaveLength(2);
+  expect(html).not.toContain("Descartado");
+  const ready = renderToStaticMarkup(createElement(RollStage, { ...stage, rolls: [], result: null }));
+  expect(ready).not.toContain("Descartado");
+  expect(ready).toContain(">d8<");
+  expect(ready).toContain(">d6<");
+});
+
+it("deixa a última rolagem acima dos dados do teste", () => {
+  const attribute = { key: "agi", label: "Agilidade", short: "AGI" };
+  const html = renderToStaticMarkup(createElement(OrdemRollModal, {
+    edition: "legado", attribute, attrs: [attribute], skills: [], value: () => 2, close() {},
+    lastRoll: { label: "Intuição", total: 32, outcome: "Sucesso" },
+  }));
+  expect(html).toContain("Última rolagem");
+  expect(html).toContain("Intuição");
+  expect(html.indexOf("Última rolagem")).toBeLessThan(html.indexOf("or-stage"));
+});
+
+it("compacta os metadados e deixa o custo para a barra do ritual", () => {
+  const [art] = grimoire.legado;
+  const html = renderToStaticMarkup(createElement(OrdemRitualOverview, { art, index: 1 }));
+  expect(html).toContain("og-ritual-chips");
+  expect(html).toContain(">Médio<");
+  expect(html).toContain(">Movimento<");
+  expect(html).not.toContain(">Custo<");
+});
+
+it("separa os marcos da trilha e mantém as regras de cada habilidade visíveis", () => {
+  const html = renderToStaticMarkup(createElement(OrdemPath, {
+    nex: 35, text: "Introdução.\nNEX 10% - Início. Ignora 10 de RD.\nMais detalhes.\nNEX 40% — Avanço. Custa 3 PE.",
+  }));
+  for (const part of ["Introdução.", "NEX 10%", "Início", "Mais detalhes.", "NEX 40%", "Avanço", "10 de RD", "3 PE", "NEX atingido", "Faltam 5%"]) expect(html).toContain(part);
+});
+
+it("preserva custo, requisitos, afinidade e fórmulas separadas da ativação", () => {
+  const info = powerInfo("Pré-requisitos: Morte 2\nPré-requisito: Morte 2.\nDano: 2d6 + 3 de Morte\nCura: 1d8 PV\nGasta 3 PE.\nAfinidade: Soma +2.");
+  expect(info).toMatchObject({ cost: "3 PE", requirement: "Morte 2", affinity: "Soma +2." });
+  const props = { art: grimoire.arquivo[2], info, stats: {
+    pe: 12, pd: 0, pv: 10, pvMax: 12, san: 15, sanMax: 15, determination: false, used: [],
+  } };
+  const html = renderToStaticMarkup(createElement(OrdemPowerDetails, props));
+  expect(html).toContain("Rolar dano");
+  expect(html).toContain("Rolar cura");
+  expect(html).toContain("Afinidade");
+  expect(renderToStaticMarkup(createElement(OrdemPowerDetails, { ...props, readOnly: true }))).not.toContain("Rolar dano");
+});

@@ -1,6 +1,6 @@
 import type { BeyondersCombatSession } from "@/lib/systems/beyondersArena";
 import { doc, getDocFromServer, runTransaction, serverTimestamp, type DocumentData } from "firebase/firestore";
-import { registerHistoryEditor } from "./pendingHistoryWrites";
+import { registerCampaignEditor } from "./pendingCampaignWrites";
 import { requireFirebaseDb } from "./config";
 import type { CharacterData } from "@/lib/v5/types";
 import type { ShieldAgent } from "@/lib/systems/beyondersShield";
@@ -55,7 +55,7 @@ export class SessionResources<T extends object> {
     // Keep the barrier alive after the pocket or dashboard unmounts.
     const campaign = path.split("/")[1];
     if (campaign && !batch.unregister) {
-      batch.unregister = registerHistoryEditor(campaign, () => new Promise<void>((resolve, reject) => {
+      batch.unregister = registerCampaignEditor(campaign, () => new Promise<void>((resolve, reject) => {
         batch.waiters.push(() => batch.error ? reject(batch.error) : resolve());
         this.flush(path);
       }));

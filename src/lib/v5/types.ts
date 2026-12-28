@@ -196,7 +196,39 @@ export interface WorldCalendarEra {
   color?: string;
 }
 
+export interface CalendarMoon {
+  name: string;
+  cycle: number;
+  shift: number;
+  fullOnly: boolean;
+}
+
+export interface CalendarBanner {
+  id: string;
+  name: string;
+  color: string;
+  shape: "plain" | "pennant" | "scallop" | "ribbon";
+  pattern: "plain" | "stripes" | "dots" | "cross" | "grid" | "checker" | "image";
+  image: string;
+}
+
 export interface WorldCalendarConfig {
+  currentHour?: number;
+  climate?: "temperate"|"tropical"|"polar"|"desert";
+  seasonNames?: string[];
+  firstSeason?: "off" | "spring" | "summer" | "autumn" | "winter";
+  eclipseEvery?: number;
+  hoursPerDay?: number;
+  resetWeek?: boolean;
+  leapEvery?: number;
+  leapMonth?: number;
+  moons?: CalendarMoon[];
+  banners?: CalendarBanner[];
+  precision?: "day" | "month" | "year";
+  startYear?: number | null;
+  endYear?: number | null;
+  beforeZero?: string;
+  afterZero?: string;
   name: string;
   currentYear: number;
   currentMonth: number;
@@ -232,6 +264,7 @@ export interface Campaign {
   system?: CampaignSystem;
   theme?: CampaignTheme;
   wallpaperUrl?: string | null;
+  wikiBannerUrl?: string | null;
   wallpaperOpacity?: number;
   wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
@@ -303,6 +336,8 @@ export type NpcLifeStatus = "alive" | "dead" | "missing" | "torpor";
 export type NpcRelationship = "ally" | "neutral" | "hostile" | "unknown";
 
 export interface NpcPublic {
+  archived?: "archive" | "trash";
+  wikiRank?: number;
   id: string;
   campaignId: string;
   name: string;
@@ -315,6 +350,17 @@ export interface NpcPublic {
 }
 
 export interface EntityGalleryImage {
+  alt?: string;
+  category?: string;
+  portraitFor?: NpcLifeStatus;
+  bytes?: number;
+  desktop?: { x: number; y: number; zoom: number };
+  mobile?: { x: number; y: number; zoom: number };
+  favorite?:boolean;
+  privateCaption?:string;
+  album?: string;
+  expiresAt?: string;
+  recipients?: string[];
   id: string;
   url: string;
   caption: string;
@@ -347,6 +393,7 @@ export interface NpcDetail {
   secondaryFactionIds?: string[];
   frequentLocationIds?: string[];
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   updatedAt?: unknown;
 }
@@ -356,6 +403,8 @@ export interface NpcComposite extends NpcPublic {
 }
 
 export interface CampaignFaction {
+  archived?: "archive" | "trash";
+  wikiRank?: number;
   id: string;
   campaignId: string;
   name: string;
@@ -372,12 +421,15 @@ export interface CampaignFaction {
   alliedFactionIds?: string[];
   rivalFactionIds?: string[];
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }
 
 export interface CampaignLocation {
+  archived?: "archive" | "trash";
+  wikiRank?: number;
   coverUrl?: string | null;
   id: string;
   campaignId: string;
@@ -395,6 +447,7 @@ export interface CampaignLocation {
   hooks?: string;
   linkedSubMapId?: string | null;
   tags?: string[];
+  wikiStyle?: import("../wiki/wikiStyle").WikiStyle;
   gallery?: EntityGalleryImage[];
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -407,6 +460,9 @@ export interface SessionQuest {
 }
 
 export interface SessionEntry {
+  calendarYear?: number | null;
+  calendarMonth?: number | null;
+  calendarDay?: number | null;
   id: string;
   campaignId: string;
   sessionNumber: number;
@@ -528,6 +584,20 @@ export type TimelineEventType =
   | "lore";
 
 export interface TimelineEvent {
+  recipientUid?: string;
+  branch?: string;
+  chapter?: string;
+  causeId?: string;
+  significance?: "normal"|"birth"|"holiday";
+  hour?: number;
+  markerIcon?: "auto" | "star" | "moon" | "crown" | "flag" | "skull" | "flame";
+  markerColor?: string;
+  markerBackground?: "theme" | "tint" | "stripes" | "dots";
+  tags?: string;
+  bannerId?: string;
+  durationDays?: number;
+  repeat?: "none" | "monthly" | "yearly";
+  comments?: (string | { uid: string; author: string; time: number; text: string; reply: number | null })[];
   evidenceObject?:string;
   id: string;
   campaignId: string;

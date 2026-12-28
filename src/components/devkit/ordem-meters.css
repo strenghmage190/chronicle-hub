@@ -1,0 +1,339 @@
+:is(.ol-desk,.osh-mini) .om-panel {
+  margin-bottom: 22px;
+  padding: clamp(12px, 2.3cqi, 22px);
+  container-type: inline-size;
+  --meter-ink: #14514c;
+  --pulse: #951b20;
+  --mind: #483d79;
+  --signal: #895212;
+}
+[data-paper="slate"] .om-panel {
+  --meter-ink: #9bdfd4;
+  --pulse: #ff8484;
+  --mind: #cbc1ff;
+  --signal: #f5c86d;
+}
+
+.om-panel button, .ordem-lab .om-option {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.ordem-lab .om-option {
+  margin-top: 2px;
+  justify-content: start;
+}
+.om-option input { width: 19px; height: 19px; flex-shrink: 0; accent-color: var(--stamp); }
+.om-meter {
+  min-width: 0;
+  --tint: var(--meter-ink);
+  --grain: url("/images/ordem/papers/lab-exposicao.webp");
+}
+.om-meter[data-track="pv"] { --tint: var(--pulse); --grain: url("/images/ordem/papers/lab-pulso.webp"); }
+.om-meter[data-track="san"] { --tint: var(--mind); --grain: url("/images/ordem/papers/lab-fratura.webp"); }
+.om-meter[data-track="pe"] { --tint: var(--signal); --grain: url("/images/ordem/papers/lab-sinal.webp"); }
+.om-meter[data-track="pd"] { --tint: var(--mind); }
+.ordem-lab .om-label label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: 15px;
+}
+.om-label svg { color: var(--tint); }
+.om-value {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  font-size: 12px;
+  gap: 3px;
+}
+:is(.dk .ordem-lab, .ordem-live-skin) .om-meter input[type="number"] {
+  min-height: 44px;
+  width: 44px;
+  appearance: textfield;
+  border-radius: 0;
+  border: none;
+  border-bottom: 2px solid var(--tint);
+  color: var(--ink);
+  background: transparent;
+  padding: 0;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+.om-meter input::-webkit-inner-spin-button,
+.om-meter input::-webkit-outer-spin-button { appearance: none; }
+.om-controls {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+.om-controls button {
+  border: 1px solid var(--line);
+  font-size: 20px;
+  background: var(--stock);
+}
+.om-controls button:nth-child(2) { grid-column: 3; grid-row: 1; }
+.om-controls button:enabled:is(:hover, :focus-visible) {
+  background: var(--stamp);
+  color: var(--stamp-ink);
+}
+.om-controls .om-track {
+  position: relative;
+  height: 30px;
+  background: color-mix(in srgb,var(--ink) 12%,var(--stock));
+  border-block: 1px solid var(--line);
+}
+.om-fill {
+  background: var(--grain) center / cover, var(--tint);
+  background-blend-mode: soft-light;
+}
+.om-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px),var(--stock) calc(10% - 1px) 10%);
+}
+[data-track="san"] .om-track::after {
+  left: auto;
+  width: calc(var(--depletion) * 100%);
+  background: var(--ink);
+  mask: url("/images/ordem/papers/lab-fissura.webp") right center / 100% 100% no-repeat;
+}
+[data-track="pe"] .om-track {
+  mask: repeating-linear-gradient(90deg, black 0 4%, transparent 4% 5.55556%);
+}
+[data-track="pe"] .om-track::after { background: none; }
+[data-track="pd"] .om-track {
+  transform: skewX(-8deg);
+  mask: repeating-linear-gradient(90deg, black 0 3%, transparent 3% 5%);
+}
+[data-track="pd"] .om-track::after {
+  background: repeating-linear-gradient(90deg,transparent 0 22%,var(--stock) 22% 25%);
+}
+.om-editor .om-track { height: 14px; }
+.om-warning {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 6px;
+  background: var(--stock);
+  color: var(--pulse);
+  border: 1px solid currentColor;
+  font: 700 13px var(--label);
+}
+[data-edition-study="vigilia"] .om-controls button { border-radius: 18px 2px; border: 3px double var(--line); }
+[data-edition-study="vigilia"] .om-track { border-block: 3px double var(--line); }
+[data-edition-study="legado"] .om-controls button { box-shadow: 2px 2px #ce9512; }
+[data-edition-study="legado"] .om-label label { text-transform: uppercase; font-size: 13px; }
+.ordem-lab:not([data-fx="off"]) .om-panel::after {
+  opacity: calc(var(--wear) * .38);
+}
+.ordem-lab:not([data-fx="off"]) .ol-desk > .ol-sheet:not(.om-panel) .ol-tape {
+  filter: saturate(calc(1 - var(--fatigue)));
+}
+.ordem-lab:not([data-fx="off"]) .ol-desk > .ol-sheet:not(.om-panel) .ol-file::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 28%;
+  height: 55px;
+  background: url("/images/ordem/papers/lab-fissura.webp") right top / contain no-repeat;
+  opacity: calc(var(--mental) * .4);
+  pointer-events: none;
+  z-index: -1;
+}
+[data-fx="off"] .om-fill { background: var(--tint); }
+
+
+.om-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid currentColor;
+  padding: 0 0 8px;
+}
+.om-head > .om-restore {
+  min-width: 44px;
+  font: 600 13px var(--font-inter), sans-serif;
+  border: 1px solid currentColor;
+  padding-inline: 10px;
+  color: inherit;
+}
+.om-main { position: relative; }
+.om-main .om-meter {
+  display: grid;
+  grid-template-columns: 136px 1fr;
+  align-items: center;
+  column-gap: 20px;
+  padding: 6px 0;
+  --accent-muted: var(--tint);
+}
+.om-main .om-meter + .om-meter { border-top: 1px solid var(--line); }
+.om-main .om-label label {
+  font: 700 14px var(--label);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  column-gap: 8px;
+}
+.om-main .om-value { width: 100%; font-size: 16px; gap: 5px; }
+.om-value small { font-size: 11px; }
+:is(.dk .ordem-lab, .ordem-live-skin) .om-main input[type="number"] {
+  font-size: 32px;
+  height: 44px;
+  line-height: 1;
+  border: none;
+  color: var(--tint);
+}
+.om-main .om-controls {
+  grid-template-columns: 1fr 44px 44px;
+  margin: 0;
+  gap: 8px;
+}
+.om-main .om-controls button:first-child { grid-column: 2; grid-row: 1; }
+.om-main .om-controls button {
+  color: var(--tint);
+  background: transparent;
+  border-color: currentColor;
+}
+.om-main .om-controls button:enabled:is(:focus-visible,:hover) {
+  background: var(--tint);
+  color: var(--stock);
+}
+.om-main .om-track {
+  height: 43px;
+  margin-right: 10px;
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
+  border: none;
+}
+.om-main .om-warning {
+  grid-column: 1/-1;
+  justify-self: start;
+  margin-top: 4px;
+  background: var(--pulse);
+  color: var(--stock);
+  padding: 4px 10px;
+  text-transform: uppercase;
+  transform: rotate(-1deg);
+}
+.om-main [data-track="pv"] .om-track {
+  background:
+    linear-gradient(color-mix(in srgb, var(--pulse) 16%, transparent) 1px, transparent 1px) 0 0/12px 12px,
+    linear-gradient(90deg, color-mix(in srgb, var(--pulse) 16%, transparent) 1px, transparent 1px) 0 0/12px 12px, color-mix(in srgb, var(--pulse) 13%, transparent);
+}
+[data-track="pv"] .om-track::after { display: none; }
+[data-track="pv"] .om-track svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: #fff1dc;
+  filter: drop-shadow(0 1px 1px #400);
+  fill: none;
+  stroke-linejoin: round;
+}
+[data-track="pv"] .om-track path { vector-effect: non-scaling-stroke; stroke-width: 1.8; }
+[data-track="pv"] .om-fill { background-color: #ad2f2d; }
+.om-main [data-track="san"] .om-track {
+  mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100% no-repeat;
+}
+[data-paper="manila"] .om-main [data-track="pe"] .om-fill { background-color: #bd7418; }
+.om-main [data-track="pe"] .om-track { height: 34px; }
+.om-panel:has(.om-option) { padding-bottom: 12px; }
+[data-edition-study="vigilia"] .om-main button { border-radius: 50%; }
+[data-edition-study="vigilia"] .om-main .om-meter { grid-template-columns: 170px 1fr; }
+[data-edition-study="vigilia"] .om-main .om-label label { text-transform: none; }
+[data-edition-study="legado"] .om-main .om-label label {
+  font: 800 15px var(--heading);
+}
+[data-edition-study="legado"] .om-main .om-label svg { color: var(--signal); }
+[data-edition-study="legado"] .om-main button { border-radius: 0; box-shadow: 2px 2px #dfad16; }
+[data-edition-study="legado"] .om-main .om-track {
+  mask: none;
+  clip-path: polygon(0 8%, 23% 3%, 26% 7%, 68% 0, 85% 5%, 100% 2%, 99% 88%, 76% 96%, 72% 91%, 32% 100%, 1% 94%);
+  transform: rotate(-1deg);
+}
+[data-edition-study="legado"] .om-main [data-track="pe"] .om-track::after {
+  background: repeating-linear-gradient(108deg,transparent 0 4.6%, var(--stock) 4.6% 5.55556%);
+}
+@container (max-width: 570px) {
+  .om-panel .om-main .om-meter { grid-template-columns: 1fr; gap: 0; padding: 3px 0; }
+  .om-panel .om-main .om-controls { grid-template-columns: 44px 1fr 44px; gap: 5px; }
+  .om-panel .om-main .om-controls button:first-child { grid-column: 1; }
+  .om-main .om-track { margin: 0; height: 36px; }
+  .om-main .om-value { width: auto; font-size: 12px; gap: 2px; }
+  :is(.dk .ordem-lab, .ordem-live-skin) .om-main input[type="number"] { font-size: 25px; }
+  .om-head > .om-restore span { display: none; }
+  .om-panel .om-main .om-label label { font-size: 12px; column-gap: 4px; }
+  .om-main .om-value small { display: none; }
+}
+
+/* Uma marca por ponto no diário de campo. */
+[data-edition-study="vigilia"] [data-track="pv"] .om-track svg { display: none; }
+[data-edition-study="vigilia"] [data-track="pv"] .om-track {
+  mask: repeating-linear-gradient(90deg, black 0 3.8%, transparent 3.8% calc(100% / 22));
+  clip-path: polygon(0 15%, 50% 0, 100% 15%, 100% 85%, 50% 100%, 0 85%);
+}
+[data-edition-study="vigilia"] [data-track="pv"] .om-fill { background-color: var(--pulse); }
+
+/* Rodapé de consulta. Só a medida selecionada expõe controles. */
+.om-index {
+  display: flex;
+  margin-top: 10px;
+  border-block: 1px solid var(--line);
+}
+.om-index button {
+  flex: 1;
+  flex-wrap: wrap;
+  padding: 4px 2px;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.om-index button + button { border-left: 1px dashed var(--line); }
+.om-index b { font-size: 15px; }
+.om-index button[aria-expanded="true"] {
+  background: var(--stamp);
+  color: var(--stamp-ink);
+}
+.om-index button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.om-editor:not([hidden]) {
+  padding-block: 6px;
+  border-bottom: 1px dashed var(--line);
+}
+.om-editor .om-meter {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20px;
+}
+.om-editor .om-controls { margin: 0; }
+@container (max-width: 440px) {
+  .om-index button { font-size: 12px; gap: 3px; }
+  .om-index b { font-size: 13px; }
+  .om-index button svg { width: 10px; }
+  .om-editor .om-meter { grid-template-columns: 1fr; }
+}
+
+.om-active {
+  margin-block: 12px;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--meter-ink);
+  overflow-wrap: anywhere;
+}
+.om-active > div { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.om-active details { border-top: 1px dashed var(--line); }
+.om-active summary { padding-block: 8px; min-height: 44px; cursor: pointer; font-weight: 700; }
+.om-active small { display: block; color: var(--meter-ink); font: 600 13px/1.5 var(--heading); }
+.om-active p { white-space: pre-line; font: 14px/1.45 var(--heading); }
+.om-panel .om-active button { color: var(--meter-ink); font-weight: 700; font-size: 14px; }

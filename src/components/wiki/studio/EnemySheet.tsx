@@ -1,6 +1,7 @@
 "use client";
 import "./enemy-sheet.css";
-import { etmosPools, setEtmosPool } from "@/lib/wiki/enemies";
+import { scaleEnemy } from "@/lib/wiki/forgeDraft";
+import { archetypes, etmosPools, setEtmosPool } from "@/lib/wiki/enemies";
 
 import { removeThreatPower } from "@/lib/systems/infectedForge";
 import { ThreatRatingFields } from "./ThreatRatingFields";
@@ -33,7 +34,7 @@ type Editor = {
   change: (b: NpcEnemyStatblock) => void;
 };
 export const enemyButton =
-  "min-h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-raised)] px-3 py-1.5 text-sm hover:border-[var(--accent)] disabled:opacity-50";
+  "min-h-9 max-sm:min-h-11 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-raised)] px-3 py-1.5 text-sm hover:border-[var(--accent)] disabled:opacity-50";
 export function TierPicker({
   tier,
   change,
@@ -58,7 +59,7 @@ export function TierPicker({
           aria-pressed={tier === t}
           onClick={() => change(t)}
         >
-          {tiers[t]}
+          {tier === t && <span aria-hidden>✓ </span>}{tiers[t]}
         </button>
       ))}
     </div>
@@ -70,14 +71,17 @@ function NumberField({
   set,
   min = 0,
   max = 99999,
+  original,
 }: {
   label: string;
   value: number;
   set: (n: number) => void;
   min?: number;
   max?: number;
+  original?: number;
 }) {
   return (
+    <div className="min-w-0">
     <label>
       {label}
       <input
@@ -90,6 +94,11 @@ function NumberField({
         }
       />
     </label>
+    {original !== undefined && value !== original && (
+      <button type="button" className="min-h-11 text-xs underline underline-offset-4"
+        aria-label={`Restaurar ${label} para ${original}`} onClick={() => set(original)}>Restaurar {original}</button>
+    )}
+    </div>
   );
 }
 export function EnemyNumbers({
@@ -97,6 +106,7 @@ export function EnemyNumbers({
   change,
   compact = false,
 }: Editor & { compact?: boolean }) {
+  const base = enemyPreset(b.system, b.tier, b.archetype, b.vd, b.element);
   const vampire = b.system.startsWith("vtm"),
     ordem = b.system === "ordem_paranormal",
     assim = b.system === "assimilacao";
@@ -104,15 +114,15 @@ export function EnemyNumbers({
   return (
     <div className="enemy-form enemy-numbers">
       {b.system === "etmos" && (Object.keys(etmosPools) as (keyof typeof etmosPools)[]).map(key => (
-        <NumberField key={key} label={etmosPools[key]} value={b.standardPools[key]} max={99}
+        <NumberField key={key} label={etmosPools[key]} value={b.standardPools[key]} original={base.standardPools[key]} max={99}
           set={n => change(setEtmosPool(b, key, n))} />
       ))}
-      {b.system === "beyonders" && <NumberField label="Sequência" value={b.sequence ?? 9} max={9} set={sequence => set({ sequence })} />}
+      {b.system === "beyonders" && <NumberField label="Sequência" value={b.sequence ?? 9} original={9} max={9} set={sequence => set({ sequence })} />}
       {b.system === "generic" && !compact && (
         <NumberField
           label="Nível"
           min={1}
-          value={b.level}
+          value={b.level} original={base.level}
           set={(level) => set({ level })}
         />
       )}
@@ -125,7 +135,7 @@ export function EnemyNumbers({
               onChange={(e) =>
                 set({
                   element: e.target.value,
-                  weaknesses: enemyPreset(
+                  weaknesses: b.weaknesses !== base.weaknesses ? b.weaknesses : enemyPreset(
                     b.system,
                     b.tier,
                     b.archetype,
@@ -146,24 +156,7 @@ export function EnemyNumbers({
             <select
               value={b.vd}
               onChange={(e) => {
-                const p = enemyPreset(
-                  b.system,
-                  b.tier,
-                  b.archetype,
-                  Number(e.target.value),
-                  b.element,
-                );
-                set({
-                  vd: p.vd,
-                  hpMax: p.hpMax,
-                  hpCurrent: p.hpCurrent,
-                  defense: p.defense,
-                  disturbingPresence: p.disturbingPresence,
-                  attacks: b.attacks.map((a) => ({
-                    ...a,
-                    poolOrFormula: p.attacks[0].poolOrFormula,
-                  })),
-                });
+                change(scaleEnemy(b, b.tier, b.archetype, Number(e.target.value)));
               }}
             >
               {[...new Set([...vdLevels, b.vd])]
@@ -178,7 +171,7 @@ export function EnemyNumbers({
       <NumberField
         label={vampire || b.system === "beyonders" ? "Vitalidade" : assim ? "Saúde" : b.system === "etmos" ? "Limite de Ferimentos" : "PV máximo"}
         min={1}
-        value={b.hpMax}
+        value={b.hpMax} original={base.hpMax}
         set={(n) => {
           const agr = Math.min(b.hpAggravated, n),
             sup = Math.min(b.hpSuperficial, n - agr);
@@ -196,7 +189,7 @@ export function EnemyNumbers({
         <>
           <NumberField
             label="Força de vontade"
-            value={b.willpowerMax}
+            value={b.willpowerMax} original={base.willpowerMax}
             set={(n) =>
               set({
                 willpowerMax: n,
@@ -222,7 +215,7 @@ export function EnemyNumbers({
               }
               min={1}
               max={99}
-              value={b.standardPools[k]}
+              value={b.standardPools[k]} original={base.standardPools[k]}
               set={(n) =>
                 set({
                   standardPools: { ...b.standardPools, [k]: n },
@@ -243,7 +236,7 @@ export function EnemyNumbers({
         <>
           <NumberField
             label="Pressão"
-            value={b.pressure}
+            value={b.pressure} original={base.pressure}
             set={(n) => set({ pressure: n })}
           />
           {b.attacks[0] && (
@@ -265,7 +258,7 @@ export function EnemyNumbers({
       ) : (
         <NumberField
           label="Defesa"
-          value={b.defense}
+          value={b.defense} original={base.defense}
           set={(n) => set({ defense: n })}
         />
       )}
@@ -310,6 +303,10 @@ export function EnemyActions({
         .map((i) => i.nome),
     ),
   ];
+  const suggestions = archetypes[b.system].flatMap(archetype =>
+    enemyPreset(b.system,b.tier,archetype,b.vd,b.element).attacks
+  ).filter((attack,i,all) => all.findIndex(a => a.name === attack.name) === i &&
+    !b.attacks.some(a => a.name === attack.name));
   const text = (
     key:
       | "armor"
@@ -440,6 +437,19 @@ export function EnemyActions({
           </button>
         ))}
       </div>
+      {suggestions.length > 0 && (
+        <details>
+          <summary className="min-h-11 cursor-pointer content-center">Sugestões de ações ({suggestions.length})</summary>
+          <div className="flex flex-wrap gap-2">
+            {suggestions.map(a => (
+              <button type="button" key={a.name} className={enemyButton} disabled={b.attacks.length >= 40}
+                onClick={() => set({ attacks: [...b.attacks, {...a, id:safeUuid()}] })}>
+                + {a.name} · <span className="font-mono-num">{a.poolOrFormula}</span>
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       {b.attacks.map((a, i) => (
         <fieldset
           key={a.id}
@@ -491,7 +501,7 @@ export function EnemyActions({
             attacks: [
               ...b.attacks,
               {
-                ...enemyPreset(b.system, b.tier).attacks[0],
+                ...enemyPreset(b.system, b.tier, b.archetype,b.vd,b.element).attacks[0],
                 name: "",
                 id: safeUuid(),
               },

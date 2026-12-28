@@ -2,9 +2,11 @@
 
 import {
   ArrowLeft,
-  ChevronRight,
+  Check,
+  BookmarkPlus,
+  Eye,
+  Save,
   ImagePlus,
-  Search,
   Swords,
   X,
 } from "lucide-react";
@@ -21,9 +23,35 @@ import { V5_CLANS } from "@/lib/v5/constants";
 import { getClanSymbolSrc, getFactionSymbolSrc } from "@/lib/v5/wodAssets";
 import { V20_CLANS, V20_GENERATION_TABLE } from "@/lib/systems/v20";
 import { ASSIMILACAO_GENERATIONS } from "@/lib/systems/assimilacao";
-import { buildLocationTree, type LocationTreeNode } from "@/lib/wiki/locationHierarchy";
-import { enemyPreset } from "@/lib/wiki/enemies";
-import type { NpcEnemyStatblock, NpcVisibilityState } from "@/lib/v5/types";
+import {
+  buildLocationTree,
+  type LocationTreeNode,
+} from "@/lib/wiki/locationHierarchy";
+import { mentionDraft, publicLines } from "@/lib/wiki/mentions";
+import { loadWikiSetting } from "@/lib/firebase/wikiStudio";
+import { WikiFields } from "./WikiFields";
+import {
+  formatWikiField,
+  visibleWikiFields,
+  wikiFieldError,
+  type WikiFieldPreset,
+} from "@/lib/wiki/wikiStyle";
+import { scaleEnemy } from "@/lib/wiki/forgeDraft";
+import { WorldMolds, type Choice } from "./WorldMolds";
+import {
+  articleFields,
+  compactFields,
+  draftScope,
+  makeDraft,
+  parseMold,
+  readDrafts,
+  readShelf,
+  templateKey,
+  type Draft,
+  type Shelf,
+} from "./worldDrafts";
+import "./worldCreate.css";
+import type { NpcEnemyStatblock } from "@/lib/v5/types";
 import {
   EnemyNumbers,
   TierPicker,
@@ -34,7 +62,6 @@ import type { ForgeSeed } from "./EnemyForgeWizard";
 import {
   categories,
   templatesFor,
-  type FieldKey,
   type TemplateField,
   type WorldTemplate,
 } from "./worldTemplates";
@@ -48,7 +75,11 @@ interface Props {
   parent?: string;
   world: WorldData;
   onClose: () => void;
-  onForge: (seed: ForgeSeed) => void;
+  onForge: (seed: ForgeSeed, clearDraft: () => void) => void;
+  userId: string;
+  campaignId: string;
+  source?: Article;
+  suspended?: boolean;
   onCreate: (
     kind: Kind,
     name: string,
@@ -57,12 +88,6 @@ interface Props {
   ) => Promise<void>;
 }
 
-const kinds: Kind[] = ["npc", "faction", "location"];
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 const linkTargets = {
   factionId: "faction",
   leaderNpcId: "npc",
@@ -71,102 +96,9 @@ const linkTargets = {
   parentLocationId: "location",
   locationId: "location",
 } as const;
-const profiles = {
-  generation: "Geração",
-  element: "Afinidade ou elemento",
-} as const;
-const paragraphs = new Set<FieldKey>([
-  "appearance",
-  "personality",
-  "motivations",
-  "publicBio",
-  "rules",
-  "atmosphere",
-  "hooks",
-  "philosophy",
-  "description",
-]);
-type Values = Partial<Record<FieldKey, string>>;
-
-function compactFields(kind: Kind, template: WorldTemplate) {
-  const fields = template.fields.filter(
-    (field) =>
-      !paragraphs.has(field.key) &&
-      !(template.relationship === "hostile" && field.key === "element"),
-  );
-  const links: TemplateField[] = kind === "npc" ? [
-    { key: "relationship", label: "Relação com o grupo" },
-    { key: "factionId", label: "Facção" },
-    { key: "locationId", label: "Local habitual" },
-  ] : kind === "location" ? [{ key: "parentLocationId", label: "Local pai" }] : [];
-  return [...fields, ...links.filter((link) => !fields.some((field) => field.key === link.key))];
-}
-
-function presetForTemplate(system: CampaignSystem, template?: WorldTemplate) {
-  const tag = template?.tags[0];
-  const archetype =
-    tag === "Caçador"
-      ? "Caçador da Segunda Inquisição"
-      : tag === "Anarquista"
-        ? "Neófito hostil"
-        : tag === "Camarilla"
-          ? "Xerife / Ancião"
-          : tag === "Monstro"
-            ? "Monstro"
-            : tag === "Criatura" && system === "assimilacao"
-              ? "Aberração"
-              : undefined;
-  return enemyPreset(system, "standard", archetype);
-}
-
-function initialValues(template: WorldTemplate, parent?: string): Values {
-  return {
-    relationship: template.relationship ?? "unknown",
-    parentLocationId: parent ?? "",
-  };
-}
-
-function articleFields(
-  kind: Kind,
-  template: WorldTemplate,
-  values: Values,
-  image: string | null,
-  visibility: NonNullable<Article["visibilityState"]>,
-): Partial<Article> {
-  const fields: Partial<Article> = { tags: [...template.tags] };
-  if (kind === "npc")
-    Object.assign(fields, {
-      avatarUrl: image,
-      relationship: template.relationship ?? "unknown",
-      visibilityState: visibility,
-    });
-  else {
-    fields.isVisible = visibility === "revealed";
-    if (kind === "location")
-      Object.assign(fields, {
-        coverUrl: image,
-        locationType: template.locationType ?? "landmark",
-        parentLocationId: values.parentLocationId || null,
-      });
-    else fields.crestUrl = image;
-  }
-  for (const { key } of compactFields(kind, template)) {
-    const value = values[key]?.trim();
-    if (!value) continue;
-    if (key === "sect") fields.tags!.push(value);
-    else if (key === "generation" || key === "element") {
-      fields.systemProfile = {
-        ...fields.systemProfile,
-        [profiles[key]]: value,
-      };
-    } else if (key === "relationship")
-      fields.relationship = value as Article["relationship"];
-    else fields[key] = value;
-  }
-  return fields;
-}
-
-function locationOptions(tree: LocationTreeNode[]): { id: string; name: string }[] {
+function locationOptions(
+  tree: LocationTreeNode[],
+): { id: string; name: string }[] {
   return tree.flatMap(({ location, depth, children }) => [
     { id: location.id, name: `${"— ".repeat(depth)}${location.name}` },
     ...locationOptions(children),
@@ -198,22 +130,33 @@ function TemplateInput({
   else {
     let choices: readonly string[] | undefined = field.options;
     if (key === "element") choices = Object.keys(ORDEM_ELEMENT_TONES);
-    else if (clan) choices = (system === "vtm_v20" ? V20_CLANS : V5_CLANS).map((c) => c.name);
+    else if (clan)
+      choices = (system === "vtm_v20" ? V20_CLANS : V5_CLANS).map(
+        (c) => c.name,
+      );
     else if (key === "generation") {
       if (system === "assimilacao") choices = ASSIMILACAO_GENERATIONS;
-      if (system === "vtm_v20") choices = V20_GENERATION_TABLE.map(({ generation }) => `${generation}ª`);
-      if (system === "vtm_v5") choices = [
-        ...Array.from({ length: 10 }, (_, index) => `${13 - index}ª`),
-        "Sangue-Ralo",
-      ];
+      if (system === "vtm_v20")
+        choices = V20_GENERATION_TABLE.map(
+          ({ generation }) => `${generation}ª`,
+        );
+      if (system === "vtm_v5")
+        choices = [
+          ...Array.from({ length: 10 }, (_, index) => `${13 - index}ª`),
+          "Sangue-Ralo",
+        ];
     }
     options = choices?.map((name) => ({ id: name, name }));
   }
-  const symbol = clan || key === "sect" ? (
-    <WodSymbol className="size-5" src={clan ? getClanSymbolSrc(value) : getFactionSymbolSrc(value)} />
-  ) : key === "element" && value ? (
-    <OrdemElementSymbol element={value} />
-  ) : null;
+  const symbol =
+    clan || key === "sect" ? (
+      <WodSymbol
+        className="size-5"
+        src={clan ? getClanSymbolSrc(value) : getFactionSymbolSrc(value)}
+      />
+    ) : key === "element" && value ? (
+      <OrdemElementSymbol element={value} />
+    ) : null;
   return (
     <label>
       <span className="inline-flex min-h-5 items-center gap-2">
@@ -222,9 +165,13 @@ function TemplateInput({
       </span>
       {options ? (
         <select value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">{options.length ? "Selecione…" : "Nenhum registro disponível"}</option>
+          <option value="">
+            {options.length ? "Selecione…" : "Nenhum registro disponível"}
+          </option>
           {value && !options.some((option) => option.id === value) && (
-            <option value={value} disabled>Vínculo indisponível</option>
+            <option value={value} disabled>
+              Vínculo indisponível
+            </option>
           )}
           {options.map((o) => (
             <option key={o.id} value={o.id}>
@@ -243,95 +190,232 @@ function TemplateInput({
   );
 }
 
-export function WorldCreateModal({
+export function WorldCreateModal(props: Props) {
+  const { userId, campaignId, system, parent, source } = props;
+  const scope = draftScope(userId, campaignId, system, parent, source?.id);
+  return <CreateForm key={scope} {...props} scope={scope} />;
+}
+
+function CreateForm({
   system,
   initialKind,
   initialTemplate,
   parent,
+  source,
   world,
   onClose,
   onCreate,
   onForge,
-}: Props) {
-  const draftKind = useRef(initialKind);
+  suspended,
+  userId,
+  campaignId,
+  scope,
+}: Props & { scope: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const submitting = useRef(false);
-  const searchInput = useRef<HTMLInputElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
-  const [kind, setKind] = useState(initialKind);
-  const [template, setTemplate] = useState(initialTemplate);
-  const [editing, setEditing] = useState(!!initialTemplate);
-  const [search, setSearch] = useState("");
-  const [name, setName] = useState("");
-  const [values, setValues] = useState<Values>(() =>
-    initialTemplate ? initialValues(initialTemplate, parent) : {},
-  );
-  const [image, setImage] = useState<string | null | undefined>();
-  const [visibility, setVisibility] =
-    useState<NonNullable<Article["visibilityState"]>>("hidden");
-  const [combat, setCombat] = useState(
-    initialTemplate?.relationship === "hostile" && initialKind === "npc",
-  );
-  const [enemy, setEnemy] = useState(() =>
-    presetForTemplate(system, initialTemplate),
-  );
-  const [concept, setConcept] = useState("");
+  const library = draftScope(userId, campaignId, system) + ":molds";
+  const [shelf, setShelf] = useState(() => readShelf(library, system));
+  const [saved, setSaved] = useState(() => readDrafts(scope, system));
+  const [changes, setChanges] = useState<Record<string, Draft>>({});
+  const [active, setActive] = useState<Choice>(() => {
+    const options = templatesFor(system, initialKind);
+    const template =
+      initialTemplate ??
+      options.find((t) => t.tags.some((tag) => source?.tags?.includes(tag))) ??
+      options.find(
+        (t) => source?.locationType && source.locationType === t.locationType,
+      ) ??
+      options.at(-1)!;
+    return { kind: initialKind, template };
+  });
+  const { kind, template, mold } = active;
+  const key = templateKey(kind, template, mold);
+  const origin = initialKind === kind ? source : undefined;
+  const draft =
+    changes[key] ??
+    saved[key] ??
+    makeDraft(
+      system,
+      kind,
+      template,
+      kind === "location" ? parent : undefined,
+      origin,
+      mold,
+    );
+  const { name, image, values, visibility, concept, combat, enemy } = draft;
+  const [editing, setEditing] = useState(!!initialTemplate || !!source);
   const [showUpload, setShowUpload] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const query = normalize(search.trim());
-  const results = (query ? kinds : [kind]).flatMap((category) =>
-    templatesFor(system, category)
-      .filter((t) =>
-        normalize(
-          [
-            categories[category].label,
-            t.title,
-            t.description,
-            ...t.fields.map((f) => f.label),
-          ].join(" "),
-        ).includes(query),
-      )
-      .map((t) => ({ category, template: t })),
-  );
-  const suggestedCrest =
-    kind === "faction" && system.startsWith("vtm")
+  const [notice, setNotice] = useState("");
+  const [temporary, setTemporary] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const dirty = Object.keys(changes).length > 0;
+  const picture =
+    image === undefined && kind === "faction" && system.startsWith("vtm")
       ? getFactionSymbolSrc(values.sect || name)
-      : null;
-  const picture = image === undefined ? suggestedCrest : image;
+      : (image ?? null);
+  const [models, setModels] = useState<WikiFieldPreset[] | null>();
+  const useCategory = editing && kind === "npc" && !origin && !draft.fieldStyle;
+  useEffect(() => {
+    if (!useCategory || models !== undefined) return;
+    let active = true;
+    loadWikiSetting<WikiFieldPreset[]>(campaignId, "fields").then(
+      (rows) => {
+        if (active) setModels(rows ?? []);
+      },
+      () => {
+        if (active) setModels(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [campaignId, useCategory, models]);
+  const fields = articleFields(
+    kind,
+    template,
+    { ...draft, image: picture },
+    origin,
+    models,
+  );
+  const title = mold?.title ?? template.title;
+  const visibleTargets =
+    preview && visibility === "revealed"
+      ? world.targets.filter((t) => t.published)
+      : [];
+  const playerText = (value: string) =>
+    mentionDraft(publicLines(value), visibleTargets).text;
 
   useEffect(() => {
+    if (suspended) return;
     const el = dialog.current!;
     el.showModal();
     return () => el.close();
-  }, []);
+  }, [suspended]);
   useEffect(() => {
-    (editing ? nameInput : searchInput).current?.focus();
-  }, [editing]);
+    if (!suspended)
+      (editing
+        ? nameInput.current
+        : dialog.current?.querySelector<HTMLInputElement>("[data-mold-search]")
+      )?.focus();
+  }, [editing, suspended]);
+  useEffect(() => {
+    if (!dirty || suspended) return;
+    const before = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", before);
+    return () => window.removeEventListener("beforeunload", before);
+  }, [dirty, suspended]);
 
-  function choose(category: Kind, next: WorldTemplate) {
-    if (next !== template || category !== draftKind.current) {
-      setValues(
-        initialValues(next, category === "location" ? parent : undefined),
-      );
-      setImage(undefined);
-      setConcept("");
-      setShowUpload(false);
-      setCombat(category === "npc" && next.relationship === "hostile");
-      setEnemy(presetForTemplate(system, next));
-      setVisibility("hidden");
-    }
-    draftKind.current = category;
-    setKind(category);
-    setTemplate(next);
+  function update(patch: Partial<Draft>) {
+    setChanges({ ...changes, [key]: { ...draft, ...patch } });
+    setNotice("");
     setError("");
+  }
+  function saveShelf(patch: Partial<Shelf>) {
+    const next = { ...shelf, ...patch };
+    setShelf(next);
+    try {
+      localStorage.setItem(library, JSON.stringify(next));
+      setTemporary(false);
+    } catch {
+      setTemporary(true);
+    }
+  }
+  function saveMold() {
+    const item = parseMold(
+      {
+        version: 1,
+        kind,
+        system,
+        title: customName,
+        base: template.title,
+        values,
+        concept,
+      },
+      system,
+    );
+    if (!item) {
+      setError("Nomeie o molde e limite o resumo a 350 caracteres.");
+      return;
+    }
+    if (shelf.molds.some((m) => m.kind === kind && m.title === item.title)) {
+      setError("Escolha um nome diferente para o molde.");
+      return;
+    }
+    saveShelf({ molds: [item, ...shelf.molds] });
+    setCustomName("");
+    setError("");
+    setNotice("Disponível em Meus moldes.");
+  }
+  function persist(next: Record<string, Draft>) {
+    try {
+      if (Object.keys(next).length)
+        sessionStorage.setItem(scope, JSON.stringify(next));
+      else sessionStorage.removeItem(scope);
+      setSaved(next);
+      return true;
+    } catch {
+      setError(
+        "Não foi possível guardar os rascunhos nesta aba. Verifique o espaço disponível.",
+      );
+      return false;
+    }
+  }
+  function saveDrafts() {
+    if (persist({ ...saved, ...changes })) {
+      setChanges({});
+      setError("");
+      setNotice("Rascunhos guardados até fechar esta aba.");
+    }
+  }
+  function removeDraft(id: string) {
+    const next = { ...saved };
+    delete next[id];
+    if (saved[id]) persist(next);
+    const pending = { ...changes };
+    delete pending[id];
+    setChanges(pending);
+  }
+  function close() {
+    if (
+      !busy &&
+      (!dirty ||
+        window.confirm(
+          "Descartar as alterações não guardadas? Use Guardar rascunhos para continuar nesta aba.",
+        ))
+    )
+      onClose();
+  }
+  function choose(item: Choice) {
+    const id = templateKey(item.kind, item.template, item.mold);
+    setActive(item);
+    saveShelf({
+      recent: [id, ...shelf.recent.filter((k) => k !== id)].slice(0, 12),
+    });
+    setShowUpload(false);
+    setPreview(false);
+    setCustomName("");
+    setError("");
+    setNotice(
+      saved[id] && !changes[id] ? "Rascunho recuperado nesta aba." : "",
+    );
     setEditing(true);
+  }
+  function clearAfterCreation() {
+    const remaining = { ...saved, ...changes };
+    delete remaining[key];
+    persist(remaining);
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (
       !editing ||
-      !template ||
       submitting.current ||
       dialog.current?.querySelector('[role="dialog"]')
     )
@@ -341,25 +425,37 @@ export function WorldCreateModal({
       nameInput.current?.focus();
       return;
     }
-    const issue = combat && validateEnemy(enemy);
+    const issue =
+      (useCategory &&
+        models === undefined &&
+        "Aguarde os modelos da campanha.") ||
+      wikiFieldError(fields.wikiStyle?.fields ?? []) ||
+      (combat && validateEnemy(enemy));
     if (issue) {
       setError(issue);
       return;
     }
-    const fields = articleFields(kind, template, values, picture, visibility);
-    if (concept.trim())
-      fields[
-        kind === "npc"
-          ? "publicBio"
-          : kind === "location"
-            ? "description"
-            : "philosophy"
-      ] = concept.trim();
+    if (
+      visibility !== "hidden" &&
+      !window.confirm(
+        visibility === "partial"
+          ? "Revelar nome, retrato, estado e relação à mesa?"
+          : "Revelar o registro e seus campos públicos à mesa?",
+      )
+    )
+      return;
+    // Guarde os outros moldes antes de sair do editor, inclusive se a escrita falhar.
+    if (
+      Object.keys(changes).some((k) => k !== key) &&
+      !persist({ ...saved, ...changes })
+    )
+      return;
     submitting.current = true;
     setBusy(true);
     setError("");
     try {
       await onCreate(kind, name.trim(), fields, combat ? enemy : undefined);
+      clearAfterCreation();
     } catch (err) {
       setError(formatFirebaseError(err));
     } finally {
@@ -367,347 +463,411 @@ export function WorldCreateModal({
       setBusy(false);
     }
   }
+
   return (
     <dialog
       ref={dialog}
       aria-labelledby="world-create-title"
-      className="world-create rpg-panel m-auto w-[calc(100%-1rem)] max-w-3xl text-[var(--text-primary)] backdrop:bg-black/65 backdrop:backdrop-blur-xl"
+      data-system={system}
+      className="world-create font-sans rpg-panel m-auto w-[calc(100%-1rem)] max-w-4xl text-[var(--text-primary)] backdrop:bg-black/65 backdrop:backdrop-blur-sm"
       onCancel={(e) => {
         e.preventDefault();
-        if (!busy && !dialog.current?.querySelector('[role="dialog"]'))
-          onClose();
+        if (!dialog.current?.querySelector('[role="dialog"]')) close();
       }}
       onKeyDown={(e) => {
-        if (
-          e.key === "Escape" &&
-          dialog.current?.querySelector('[role="dialog"]')
-        )
+        if (dialog.current?.querySelector('[role="dialog"]')) {
+          if (e.key === "Escape") e.preventDefault();
+          return;
+        }
+        // A cópia fica sobre a edição. Só o diálogo nativo deve tratar Tab e Escape.
+        if (e.key === "Escape" || e.key === "Tab") e.stopPropagation();
+        if (!(e.ctrlKey || e.metaKey) || busy) return;
+        if (e.key.toLowerCase() === "s") {
           e.preventDefault();
+          if (dirty) saveDrafts();
+        } else if (e.key === "Enter" && editing) {
+          e.preventDefault();
+          dialog.current?.querySelector("form")?.requestSubmit();
+        }
       }}
     >
       <form
         noValidate
-        className="flex max-h-[92dvh] flex-col"
+        className="flex max-h-[90dvh] flex-col"
         onSubmit={submit}
       >
-        <header className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
-          <div>
-            {editing && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setEditing(false)}
-                className="mb-1 inline-flex items-center gap-1 py-1 text-sm"
-              >
-                <ArrowLeft size={15} />
-                Trocar molde
-              </button>
-            )}
-            <h2 id="world-create-title" className="font-display text-2xl">
-              {editing ? template?.title : "Escolher molde"}
-            </h2>
-          </div>
+        <header className="flex shrink-0 items-center gap-2 border-b border-[var(--border)] px-3 py-2">
+          {editing && (
+            <button
+              type="button"
+              className="world-choice"
+              disabled={busy}
+              onClick={() => {
+                setEditing(false);
+                setError("");
+                setNotice("");
+              }}
+            >
+              <ArrowLeft size={17} />
+              <span>Trocar molde</span>
+            </button>
+          )}
+          <h2
+            id="world-create-title"
+            className="font-display min-w-0 flex-1 break-words text-xl"
+          >
+            {editing
+              ? origin
+                ? "Duplicar registro"
+                : title
+              : "Escolher molde"}
+          </h2>
           <button
             type="button"
             disabled={busy}
+            className="world-icon"
             aria-label="Fechar"
-            onClick={onClose}
-            className="rounded-lg p-2 hover:bg-[var(--bg-raised)]"
+            onClick={close}
           >
-            <X size={18} />
+            <X size={19} />
           </button>
         </header>
-        {editing && template ? (
-          <fieldset
-            disabled={busy}
-            className="grid min-h-0 gap-4 overflow-y-auto p-5 sm:grid-cols-2"
-          >
-            <div className="flex items-start gap-4 sm:col-span-2">
-              <button
-                type="button"
-                aria-label="Escolher imagem"
-                aria-expanded={showUpload}
-                className="grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-raised)]"
-                onClick={() => setShowUpload(!showUpload)}
-              >
-                {picture ? (
-                  <img
-                    className="size-full object-cover"
-                    src={picture}
-                    alt=""
-                  />
-                ) : (
-                  <ImagePlus size={24} />
-                )}
-              </button>
-              <div className="min-w-0 flex-1 space-y-2">
-                <label>
-                  Nome *
+        {editing ? (
+          <div className="world-draft chronicle-scroll min-h-0 overflow-y-auto">
+            <fieldset
+              disabled={busy}
+              className="grid min-w-0 gap-4 p-4 sm:grid-cols-2 sm:p-5"
+            >
+              <div className="flex items-center gap-3 sm:col-span-2">
+                <button
+                  type="button"
+                  aria-label="Escolher imagem"
+                  aria-expanded={showUpload}
+                  className="world-picture"
+                  onClick={() => setShowUpload(!showUpload)}
+                >
+                  {picture ? (
+                    <img
+                      className="size-full object-cover"
+                      src={picture}
+                      alt=""
+                    />
+                  ) : (
+                    <ImagePlus size={24} />
+                  )}
+                </button>
+                <label className="min-w-0 flex-1">
+                  {categories[kind].action} · Nome *
                   <input
                     required
                     maxLength={120}
                     ref={nameInput}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => update({ name: e.target.value })}
                   />
                 </label>
+              </div>
+              {showUpload && (
+                <div className="sm:col-span-2">
+                  <ImageUpload
+                    label={
+                      kind === "npc"
+                        ? "Retrato"
+                        : kind === "location"
+                          ? "Capa do local"
+                          : "Brasão ou imagem"
+                    }
+                    value={picture}
+                    onChange={(image) => update({ image })}
+                    enableAssimilacaoLibrary={system === "assimilacao"}
+                    initialLibraryOpen={system === "assimilacao"}
+                  />
+                </div>
+              )}
+              <div className="world-audience sm:col-span-2">
                 <div
                   role="group"
                   aria-label="Visibilidade"
-                  className="flex flex-wrap gap-1"
+                  className="flex flex-wrap items-center gap-1"
                 >
-                  {(kind === "npc"
-                    ? (["hidden", "partial", "revealed"] as const)
-                    : (["hidden", "revealed"] as const)
-                  ).map((v) => (
-                    <button
-                      type="button"
-                      key={v}
-                      aria-pressed={visibility === v}
-                      className="rounded-full border border-[var(--border)] px-2.5 py-1 text-xs aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)]"
-                      onClick={() => setVisibility(v)}
-                    >
-                      {
-                        {
-                          hidden: "Oculto",
-                          partial: "Parcial",
-                          revealed: kind === "npc" ? "Revelado" : "Visível",
-                        }[v]
-                      }
-                    </button>
-                  ))}
+                  {(["hidden", "partial", "revealed"] as const)
+                    .filter((v) => v !== "partial" || kind === "npc")
+                    .map((v) => (
+                      <button
+                        type="button"
+                        key={v}
+                        aria-pressed={visibility === v}
+                        className="world-choice"
+                        onClick={() => update({ visibility: v })}
+                      >
+                        {visibility === v && <Check size={15} />}
+                        {v === "hidden"
+                          ? "Oculto"
+                          : v === "partial"
+                            ? "Parcial"
+                            : kind === "npc"
+                              ? "Revelado"
+                              : "Visível"}
+                      </button>
+                    ))}
+                  <button
+                    type="button"
+                    className="world-choice sm:ml-auto"
+                    aria-expanded={preview}
+                    onClick={() => setPreview(!preview)}
+                  >
+                    <Eye size={16} />
+                    {preview ? "Fechar prévia" : "Prévia do jogador"}
+                  </button>
                 </div>
-              </div>
-            </div>
-            {showUpload && (
-              <div className="sm:col-span-2">
-                <ImageUpload
-                  label={
-                    {
-                      npc: "Retrato",
-                      location: "Capa do local",
-                      faction: "Brasão / Imagem",
-                    }[kind]
-                  }
-                  value={picture}
-                  onChange={setImage}
-                  enableAssimilacaoLibrary={system === "assimilacao"}
-                  initialLibraryOpen={system === "assimilacao"}
-                />
-              </div>
-            )}
-            {compactFields(kind, template).map((field) => (
-              <TemplateInput
-                key={field.key}
-                system={system}
-                field={field}
-                value={values[field.key] ?? ""}
-                world={world}
-                onChange={(v) =>
-                  setValues((old) => ({ ...old, [field.key]: v }))
-                }
-              />
-            ))}
-            <label className="sm:col-span-2">
-              Resumo / Conceito <small>(opcional)</small>
-              <textarea
-                rows={2}
-                maxLength={350}
-                value={concept}
-                placeholder="O que define este registro em uma frase?"
-                onChange={(e) => setConcept(e.target.value)}
-              />
-            </label>
-            {kind === "npc" && (
-              <div className="space-y-3 border-t border-[var(--border)] pt-3 sm:col-span-2">
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={!!combat}
-                    onChange={(e) => setCombat(e.target.checked)}
-                  />
-                  <Swords size={16} />
-                  Ficha de inimigo / Combate
-                </label>
-                {combat && (
-                  <>
-                    <TierPicker
-                      tier={enemy.tier}
-                      change={(tier) =>
-                        setEnemy(
-                          enemyPreset(
-                            system,
-                            tier,
-                            enemy.archetype,
-                            undefined,
-                            enemy.element,
-                          ),
-                        )
-                      }
-                    />
-                    <EnemyNumbers compact block={enemy} change={setEnemy} />
-                  </>
+                <p className="px-2 py-1 text-sm" role="status">
+                  {visibility === "hidden"
+                    ? "O registro fica oculto para os jogadores."
+                    : visibility === "partial"
+                      ? "A mesa vê nome, retrato, estado e relação."
+                      : "A mesa vê todos os campos públicos do registro."}
+                </p>
+                {preview && visibility === "hidden" && (
+                  <div className="world-preview">
+                    Nenhuma informação aparece na Wiki dos jogadores.
+                  </div>
                 )}
-                <button
-                  type="button"
-                  className={enemyButton}
-                  onClick={() =>
-                    onForge({
-                      name,
-                      image: picture,
-                      visibility: visibility as NpcVisibilityState,
-                      clan: template.fields.some((f) => f.label === "Clã")
-                        ? (values.affiliation ?? "")
-                        : "",
-                      fields: {
-                        ...articleFields(
-                          kind,
-                          template,
-                          values,
-                          picture,
-                          visibility,
-                        ),
-                        publicBio: concept.trim(),
-                      },
-                      block: enemy,
-                    })
-                  }
-                >
-                  Abrir Forja de Inimigo
-                </button>
+                {preview && visibility !== "hidden" && (
+                  <div className="world-preview">
+                    {picture && (
+                      <img
+                        alt=""
+                        src={picture}
+                        className="size-16 object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="font-display text-lg">
+                        {name.trim() || "Sem nome"}
+                      </h3>
+                      {kind === "npc" && (
+                        <p>
+                          Vivo · {relations[fields.relationship ?? "unknown"]}
+                        </p>
+                      )}
+                      {visibility === "revealed" && (
+                        <>
+                          {compactFields(kind, template)
+                            .filter(
+                              (f) => f.key !== "relationship" && values[f.key],
+                            )
+                            .map((f) => {
+                              const target =
+                                linkTargets[f.key as keyof typeof linkTargets];
+                              const value = target
+                                ? visibleTargets.find(
+                                    (t) =>
+                                      t.type === target &&
+                                      t.id === values[f.key],
+                                  )?.name
+                                : values[f.key];
+                              return value ? (
+                                <p key={f.key}>
+                                  {f.label} · {playerText(value)}
+                                </p>
+                              ) : null;
+                            })}
+                          <p className="rpg-prose whitespace-pre-wrap">
+                            {playerText(concept)}
+                          </p>
+                          {visibleWikiFields(
+                            fields.wikiStyle?.fields ?? [],
+                          ).map((field, i) => (
+                            <p key={i}>
+                              {playerText(field.label)} ·{" "}
+                              {playerText(formatWikiField(field))}
+                            </p>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-          </fieldset>
-        ) : (
-          <div className="grid min-h-0 overflow-y-auto md:grid-cols-[230px_minmax(0,1fr)]">
-            <div className="space-y-4 border-b border-[var(--border)] bg-[var(--bg-raised)]/40 p-4 md:border-r md:border-b-0">
-              <div className="world-search relative">
-                <Search
-                  size={14}
-                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
-                />
-                <input
-                  type="search"
-                  ref={searchInput}
-                  aria-label="Buscar molde ou categoria"
-                  placeholder="Buscar molde..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      dialog.current
-                        ?.querySelector<HTMLButtonElement>("[data-molde]")
-                        ?.focus();
-                    }
-                  }}
-                />
-              </div>
-              <nav
-                aria-label="Categorias"
-                className="flex flex-wrap gap-1 md:flex-col"
-              >
-                {kinds.map((k) => {
-                  const { label, icon: Icon } = categories[k];
-                  return (
-                    <button
-                      type="button"
-                      key={k}
-                      className="world-choice"
-                      aria-pressed={!query && k === kind}
-                      onClick={() => {
-                        setSearch("");
-                        setKind(k);
-                      }}
-                    >
-                      <Icon size={16} />
-                      {label}
-                      <small className="ml-auto">
-                        {templatesFor(system, k).length}
-                      </small>
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-            <div
-              className="divide-y divide-[var(--border)] p-3"
-              aria-label="Moldes"
-              role="group"
-              onKeyDown={(e) => {
-                if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
-                const items = Array.from(
-                  e.currentTarget.querySelectorAll("button"),
-                );
-                if (!items.length) return;
-                e.preventDefault();
-                const index = items.indexOf(e.target as HTMLButtonElement);
-                items[
-                  (index + items.length + (e.key === "ArrowDown" ? 1 : -1)) %
-                    items.length
-                ].focus();
-              }}
-            >
-              {results.map(({ category, template: t }) => (
-                <button
-                  key={category + t.title}
-                  type="button"
-                  data-molde
-                  className="world-choice w-full py-3"
-                  onClick={() => choose(category, t)}
-                >
-                  <t.icon size={20} />
-                  <span className="min-w-0 flex-1">
-                    <strong>{t.title}</strong>
-                    <small>
-                      {query ? categories[category].label + " · " : ""}
-                      {t.description}
-                    </small>
-                    <span className="mt-2 flex flex-wrap gap-1">
-                      {(t.fields.length
-                        ? [
-                            ...compactFields(category, t).map((f) => f.label),
-                            ...(category === "npc" &&
-                            t.relationship === "hostile"
-                              ? ["Combate"]
-                              : []),
-                          ]
-                        : ["Nome", "Visibilidade"]
-                      ).map((chip) => (
-                        <span
-                          key={chip}
-                          className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px]"
-                        >
-                          {chip}
-                        </span>
-                      ))}
-                    </span>
-                  </span>
-                  <ChevronRight size={15} />
-                </button>
-              ))}
-              {!results.length && (
-                <p className="p-3 text-sm">Nenhum molde encontrado.</p>
+              {useCategory && models === null && (
+                <p role="alert">
+                  Modelos indisponíveis. A criação continua sem os padrões da
+                  campanha.
+                </p>
               )}
-            </div>
+              {fields.wikiStyle && fields.wikiStyle.fields.length > 0 && (
+                <WikiFields
+                  creating
+                  value={fields.wikiStyle}
+                  targets={world.targets}
+                  kind={kind}
+                  article={origin}
+                  change={(fieldStyle) => update({ fieldStyle })}
+                />
+              )}
+              {compactFields(kind, template).map((field) => (
+                <TemplateInput
+                  key={field.key}
+                  system={system}
+                  field={field}
+                  value={values[field.key] ?? ""}
+                  world={world}
+                  onChange={(v) =>
+                    update({ values: { ...values, [field.key]: v } })
+                  }
+                />
+              ))}
+              <label className="sm:col-span-2">
+                Resumo / Conceito <small>(opcional)</small>
+                <textarea
+                  rows={2}
+                  maxLength={origin ? 25000 : 350}
+                  value={concept}
+                  placeholder="O que define este registro em uma frase?"
+                  onChange={(e) => update({ concept: e.target.value })}
+                />
+              </label>
+              {kind === "npc" && (
+                <div className="space-y-3 border-t border-[var(--border)] pt-3 sm:col-span-2">
+                  <label className="inline-flex min-h-11 items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={combat}
+                      onChange={(e) => update({ combat: e.target.checked })}
+                    />
+                    <Swords size={16} /> Ficha de inimigo / Combate
+                  </label>
+                  {combat && (
+                    <>
+                      <TierPicker
+                        tier={enemy.tier}
+                        change={(tier) =>
+                          update({ enemy: scaleEnemy(enemy, tier) })
+                        }
+                      />
+                      <EnemyNumbers
+                        compact
+                        block={enemy}
+                        change={(enemy) => update({ enemy })}
+                      />
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className={enemyButton}
+                    onClick={() => {
+                      onForge(
+                        {
+                          name,
+                          image: picture,
+                          visibility,
+                          clan: template.fields.some((f) => f.label === "Clã")
+                            ? (values.affiliation ?? "")
+                            : "",
+                          fields,
+                          block: enemy,
+                        },
+                        clearAfterCreation,
+                      );
+                    }}
+                  >
+                    Abrir Forja de Inimigo
+                  </button>
+                </div>
+              )}
+              <details className="sm:col-span-2">
+                <summary className="min-h-11 cursor-pointer content-center font-medium">
+                  Salvar como molde
+                </summary>
+                <p className="mb-2 text-sm">
+                  Guarda neste navegador o resumo e os campos de texto. Nome,
+                  imagem, vínculos, visibilidade e combate ficam de fora.
+                </p>
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="min-w-0 flex-1">
+                    Nome do molde
+                    <input
+                      value={customName}
+                      maxLength={64}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          saveMold();
+                        }
+                      }}
+                      onChange={(e) => setCustomName(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="world-choice"
+                    disabled={!customName.trim()}
+                    onClick={saveMold}
+                  >
+                    <BookmarkPlus size={16} />
+                    Salvar molde
+                  </button>
+                </div>
+              </details>
+            </fieldset>
           </div>
+        ) : (
+          <WorldMolds
+            campaign={campaignId}
+            system={system}
+            initialKind={kind}
+            shelf={shelf}
+            save={saveShelf}
+            choose={choose}
+            drafts={Object.keys({ ...saved, ...changes })}
+            removeDraft={removeDraft}
+            report={setError}
+          />
         )}
-        {error && (
-          <p role="alert" className="px-5 py-2 text-sm">
-            {error}
+        {temporary && (
+          <p className="px-4 text-sm" role="status">
+            Armazenamento indisponível. Moldes e favoritos só duram enquanto
+            este painel estiver aberto.
           </p>
         )}
-        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] px-4 py-3">
-          {!editing && (
+        {error ? (
+          <p role="alert" className="px-4 py-2 text-sm">
+            {error}
+          </p>
+        ) : (
+          notice && (
+            <p role="status" className="px-4 py-2 text-sm">
+              {notice}
+            </p>
+          )
+        )}
+        <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] px-3 py-2 text-sm">
+          {dirty ? (
+            <button
+              type="button"
+              className="world-choice mr-auto"
+              aria-label="Guardar rascunhos nesta aba"
+              aria-keyshortcuts="Control+S Meta+S"
+              title="Guardar rascunhos nesta aba (Ctrl+S)"
+              disabled={busy}
+              onClick={saveDrafts}
+            >
+              <Save size={17} />
+              <span className="hidden sm:inline">Guardar rascunhos</span>
+            </button>
+          ) : (
             <small className="mr-auto hidden sm:block">
-              ↑ ↓ Navegar · Enter escolher
+              {editing
+                ? "Ctrl + Enter para criar"
+                : "↑ ↓ Navegar · Enter escolher"}
             </small>
           )}
           <button
             type="button"
             disabled={busy}
-            onClick={onClose}
-            className="min-h-[42px] rounded-xl border border-[var(--border)] px-3 text-sm"
+            onClick={close}
+            className="world-choice"
           >
             Cancelar
           </button>
@@ -715,9 +875,17 @@ export function WorldCreateModal({
             <button
               type="submit"
               disabled={busy}
-              className="btn-accent min-h-[42px] rounded-xl px-4 text-sm font-semibold"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              className="btn-accent rounded-[var(--radius-control)] px-4 font-semibold"
             >
-              {busy ? "Criando…" : "Criar e abrir no Estúdio"}
+              {busy ? (
+                "Criando…"
+              ) : (
+                <>
+                  Criar
+                  <span className="hidden sm:inline"> e abrir no Estúdio</span>
+                </>
+              )}
             </button>
           )}
         </footer>

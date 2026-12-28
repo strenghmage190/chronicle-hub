@@ -1,7 +1,8 @@
 "use client";
 
 import { Plus, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
+import { filteredLinks, stepOption } from "./wikiEditor";
 
 export interface LinkPickerOption {
   id: string;
@@ -36,27 +37,20 @@ export function EntityLinkPicker({
 
   const optionById = useMemo(
     () => new Map(options.map((o) => [o.id, o])),
-    [options]
+    [options],
   );
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = options.filter((o) => !selectedIds.includes(o.id));
-    if (!q) return list.slice(0, 8);
-    return list
-      .filter(
-        (o) =>
-          o.label.toLowerCase().includes(q) ||
-          (o.subtitle && o.subtitle.toLowerCase().includes(q))
-      )
-      .slice(0, 8);
-  }, [options, selectedIds, query]);
-
-  const exactMatch = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return options.some((o) => o.label.trim().toLowerCase() === q);
-  }, [options, query]);
+  const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [active, setActive] = useState(-1);
+  const { results, canCreate } = useMemo(
+    () => filteredLinks(options, selectedIds, query),
+    [options, selectedIds, query],
+  );
+  const showCreate = canCreate && !!onQuickCreate;
+  const count = results.length + Number(showCreate);
+  const activeId =
+    open && active >= 0 && active < count ? listId + "-" + active : undefined;
 
   const handleSelect = (id: string) => {
     if (multiple) {
@@ -65,6 +59,7 @@ export function EntityLinkPicker({
       onChange([id]);
       setOpen(false);
     }
+    setActive(-1);
     setQuery("");
   };
 
@@ -73,7 +68,7 @@ export function EntityLinkPicker({
     setCreating(true);
     try {
       const newId = await onQuickCreate(query.trim());
-      if (newId) {
+      if (newId && input.current) {
         handleSelect(newId);
       }
     } finally {
@@ -94,15 +89,20 @@ export function EntityLinkPicker({
             return (
               <span
                 key={id}
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+                className="inline-flex max-w-full items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] pl-2.5 text-xs font-medium text-[var(--text-primary)]"
               >
-                <span>{opt?.label ?? id}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {opt?.label ?? "Vínculo indisponível"}
+                </span>
                 {!disabled && (
                   <button
                     type="button"
-                    aria-label={`Remover ${opt?.label ?? id}`}
-                    onClick={() => onChange(selectedIds.filter((x) => x !== id))}
-                    className="grid shrink-0 place-items-center text-[var(--text-secondary)] hover:text-red-400 max-md:size-11"
+                    onClick={() =>
+                      onChange(selectedIds.filter((x) => x !== id))
+                    }
+                    aria-label={`Remover ${opt?.label ?? "vínculo"}`}
+                    disabled={creating}
+                    className="grid size-11 shrink-0 place-items-center text-[var(--text-secondary)]"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -114,63 +114,111 @@ export function EntityLinkPicker({
       )}
 
       {!disabled && (
-        <div className="relative" onBlur={event => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-        }} onKeyDown={event => {
-          if (event.key === "Escape" && open) {
-            event.stopPropagation();
-            event.currentTarget.querySelector("input")?.focus();
-            setOpen(false);
-          }
-        }}>
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2">
-            <Search className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              value={query}
-              onFocus={() => setOpen(true)}
-              aria-label={label}
-              onClick={() => setOpen(true)}
-              onChange={(e) => {
-                setQuery(e.target.value);
+        <div
+          className="relative"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) {
+              setOpen(false);
+              setActive(-1);
+            }
+          }}
+        >
+          <Search className="pointer-events-none absolute top-3.5 right-3 size-4 text-[var(--text-secondary)]" />
+          <input
+            ref={input}
+            aria-label={label}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={open}
+            aria-controls={open ? listId : undefined}
+            aria-activedescendant={activeId}
+            readOnly={creating}
+            value={query}
+            maxLength={120}
+            onFocus={() => setOpen(true)}
+            onClick={() => setOpen(true)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+              setActive(-1);
+            }}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || creating) return;
+              if (e.key === "Escape" && open) {
+                e.preventDefault();
+                e.stopPropagation();
+                setOpen(false);
+                setActive(-1);
+              } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
                 setOpen(true);
-              }}
-              placeholder={placeholder}
-              className="w-full bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
-            />
-          </div>
-
-          {open && (filtered.length > 0 || (!exactMatch && onQuickCreate)) && (
-            <div className="absolute right-0 left-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-1 shadow-xl">
-              {filtered.map((opt) => (
+                const next = stepOption(
+                  active,
+                  e.key === "ArrowDown" ? 1 : -1,
+                  count,
+                );
+                setActive(next);
+                requestAnimationFrame(() =>
+                  document
+                    .getElementById(listId + "-" + next)
+                    ?.scrollIntoView({ block: "nearest" }),
+                );
+              } else if (open && e.key === "Enter") {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.ctrlKey || e.metaKey) return;
+                const opt = results[active < 0 ? 0 : active];
+                if (opt) handleSelect(opt.id);
+                else if (showCreate && active === results.length)
+                  void handleQuickCreate();
+              }
+            }}
+            placeholder={placeholder}
+            className="input-dark min-h-11 w-full text-sm"
+            style={{ paddingRight: "2.25rem" }}
+          />
+          {open && (
+            <div
+              id={listId}
+              role="listbox"
+              aria-label={label}
+              className="chronicle-scroll absolute inset-x-0 z-[var(--z-popover)] mt-1 max-h-52 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-1 shadow-xl"
+            >
+              {!count && (
+                <p className="p-2 text-sm" role="status">
+                  Nenhum vínculo disponível.
+                </p>
+              )}
+              {[...results, ...(showCreate ? [null] : [])].map((opt, i) => (
                 <button
-                  key={opt.id}
+                  key={opt?.id ?? "create"}
                   type="button"
-                  onMouseDown={event => event.preventDefault()}
-                  onClick={() => handleSelect(opt.id)}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                  id={listId + "-" + i}
+                  role="option"
+                  tabIndex={-1}
+                  disabled={creating}
+                  aria-selected={i === active}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() =>
+                    opt ? handleSelect(opt.id) : void handleQuickCreate()
+                  }
+                  className="flex min-h-11 w-full items-center gap-2 border-l-2 border-transparent px-2 text-left text-sm [overflow-wrap:anywhere] hover:bg-[var(--bg-surface)] aria-selected:border-[var(--accent)] aria-selected:bg-[var(--accent-soft)] aria-selected:font-semibold"
                 >
-                  <span className="truncate font-medium">{opt.label}</span>
-                  {opt.subtitle && (
-                    <span className="ml-2 truncate text-[10px] text-[var(--text-muted)]">
-                      {opt.subtitle}
-                    </span>
+                  {opt ? (
+                    <>
+                      <span>{opt.label}</span>
+                      {opt.subtitle && (
+                        <small className="ml-auto">{opt.subtitle}</small>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="size-4 shrink-0" />
+                      {creating ? "Criando…" : `Criar “${query.trim()}”`}
+                    </>
                   )}
                 </button>
               ))}
-
-              {!exactMatch && onQuickCreate && query.trim() && (
-                <button
-                  type="button"
-                  disabled={creating}
-                  onMouseDown={event => event.preventDefault()}
-                  onClick={() => handleQuickCreate()}
-                  className="mt-1 flex w-full items-center gap-1.5 rounded-lg border border-dashed border-[var(--accent)]/50 bg-[var(--accent)]/10 px-2.5 py-2 text-left text-xs font-semibold text-[var(--accent-muted)] hover:bg-[var(--accent)]/20"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {creating ? "Criando..." : `Criar "${query.trim()}"`}
-                </button>
-              )}
             </div>
           )}
         </div>

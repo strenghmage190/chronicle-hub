@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { settleHistoryEditors } from "./pendingHistoryWrites";
+import { settleCampaignEditors } from "./pendingCampaignWrites";
 import { SessionResources } from "./sessionResources";
 
 afterEach(() => vi.useRealTimers());
@@ -44,10 +44,10 @@ it("aguarda a fila da campanha certa inclusive durante uma segunda rajada", asyn
   const queue = new SessionResources<{hp: number}>(commit);
   const click = () => queue.add(path, { hp: 2 }, row => ({ hp: row.hp - 1 }), vi.fn());
   click();
-  await settleHistoryEditors("B");
+  await settleCampaignEditors("B");
   expect(commit).not.toHaveBeenCalled();
   const done = vi.fn();
-  const saving = settleHistoryEditors("A").then(done);
+  const saving = settleCampaignEditors("A").then(done);
   expect(commit).toHaveBeenCalledTimes(1);
   click();
   finish();
@@ -62,6 +62,6 @@ it("aguarda a fila da campanha certa inclusive durante uma segunda rajada", asyn
 it("interrompe a comparação se a transação do recurso falhar e libera a próxima consulta", async () => {
   const queue = new SessionResources<{hp: number}>(async () => { throw Error("offline"); });
   queue.add("campaigns/C/characters/2", {hp: 1}, () => ({hp: 0}), vi.fn());
-  await expect(settleHistoryEditors("C")).rejects.toThrow("offline");
-  await expect(settleHistoryEditors("C")).resolves.toBeUndefined();
+  await expect(settleCampaignEditors("C")).rejects.toThrow("offline");
+  await expect(settleCampaignEditors("C")).resolves.toBeUndefined();
 });
