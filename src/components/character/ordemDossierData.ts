@@ -30,7 +30,7 @@ type DossierRecord = {
   pdLimit?: number;
 };
 
-export function readOrdemDossier(character: CharacterData, edition: Edition) {
+export function readOrdemDossier(character: Pick<CharacterData, "name" | "personalNotes" | "systemData">, edition: Edition) {
   const original = normalizeOrdemData(character.systemData);
   const state = (character.systemData?.ordemDossiers as Partial<Record<Edition, DossierRecord>> | undefined)?.[edition] ?? {};
   const stored = state.meters;

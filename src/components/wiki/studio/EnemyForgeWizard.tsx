@@ -215,7 +215,7 @@ function StandardEnemyForge({
   const preview = <EnemyCard block={block} name={name} />;
   const review = mode === "guided" && step === 2;
   return (
-    <div className="world-studio wiki-forge">
+    <div className="world-studio wiki-forge ordem-studio">
       <WizardShell
         open
         title="Forja de inimigos"

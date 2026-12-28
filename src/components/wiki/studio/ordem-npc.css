@@ -12,7 +12,7 @@
 [data-ordem-edition="legado"] [data-ordem-dark] { --npc-stock: #161512; --npc-seal: #ffd04b; --npc-on-seal: #151411; }
 [data-ordem-edition] [data-ordem-focus] {
   --npc-grain: none;
-  & .enemy-card::before, & .wiki-forge .studio-landscape { display: none; }
+  & .enemy-card::before, & .ordem-studio .studio-landscape { display: none; }
 }
 [data-ordem-edition] .npc-tools button.world-shortcut {
   display: inline-flex;
@@ -26,7 +26,7 @@
   background-blend-mode: var(--npc-blend, luminosity);
   border-radius: 2px;
 }
-[data-ordem-edition] :is(.wiki-forge .studio-main, .wiki-forge .studio-card, .enemy-card, .enemy-mini-sheet,
+[data-ordem-edition] :is(.ordem-studio .studio-main, .ordem-studio .studio-card, .enemy-card, .enemy-mini-sheet,
   .ordem-npc-dialog, .world-create[data-record], .npc-summary, .wiki-book, .wiki-entry, fieldset.enemy-form) {
   --text-primary: var(--npc-ink);
   --text-secondary: color-mix(in srgb, var(--npc-ink) 87%, var(--npc-stock));
@@ -160,7 +160,7 @@
   & .rpg-modal-close svg { width: 21px; height: 21px; }
   & > :last-child { background: var(--accent-soft); }
 }
-[data-ordem-edition] .wiki-forge .ritual-studio {
+[data-ordem-edition] .ordem-studio .ritual-studio {
   & .studio-landscape { opacity: .45; }
   & .studio-body { gap: 14px; padding: 12px; }
   & .studio-main fieldset.space-y-4 > :not(:last-child) { margin-block-end: 12px; }
@@ -193,10 +193,10 @@
   & .studio-segments button[aria-pressed=true] { background: var(--npc-stock); color: var(--npc-ink); text-decoration: none; }
   & .studio-next:hover { filter: brightness(1.12); }
 }
-[data-ordem-edition="vigilia"] .wiki-forge .ritual-studio .studio-next { background: #114c42; border: 3px double #dee5e3; border-radius: 16px 2px; }
-[data-ordem-edition="legado"] .wiki-forge .ritual-studio .studio-next { color: #151411; }
+[data-ordem-edition="vigilia"] .ordem-studio .ritual-studio .studio-next { background: #114c42; border: 3px double #dee5e3; border-radius: 16px 2px; }
+[data-ordem-edition="legado"] .ordem-studio .ritual-studio .studio-next { color: #151411; }
 @media (max-width: 640px) {
-  [data-ordem-edition] .wiki-forge .ritual-studio {
+  [data-ordem-edition] .ordem-studio .ritual-studio {
     & .studio-body { padding: 5px; }
     & .studio-main .studio-heading { margin-bottom: 8px; }
     & .studio-footer-inner { align-items: center; gap: 4px; }
@@ -204,7 +204,7 @@
     & .studio-next, & .studio-back { font-size: 13px; padding-inline: 10px; min-height: 44px; }
     & .studio-mobile-card { font-size: 13px; min-height: 44px; max-width: 88px; }
   }
-  [data-ordem-edition] :is(.enemy-card,.wiki-forge,.ordem-npc-dialog,.world-create[data-record]) :is(.enemy-button,.btn-accent,select,input:not([type=checkbox],[type=radio],[type=file])) { min-height: 44px; font-size: 16px; }
+  [data-ordem-edition] :is(.enemy-card,.ordem-studio,.ordem-npc-dialog,.world-create[data-record]) :is(.enemy-button,.btn-accent,select,input:not([type=checkbox],[type=radio],[type=file])) { min-height: 44px; font-size: 16px; }
 }
 @container (width < 420px) {
   [data-ordem-edition] .enemy-card .enemy-attack-head { display: grid; grid-template-columns: minmax(0,1fr); }
@@ -215,7 +215,7 @@
   [data-ordem-edition] .enemy-card .enemy-stat-label { letter-spacing: 0; }
 }
 @media (max-width: 640px) {
-  [data-ordem-edition] .wiki-forge .ritual-studio .studio-footer-inner {
+  [data-ordem-edition] .ordem-studio .ritual-studio .studio-footer-inner {
     & .studio-actions .studio-next { overflow-wrap: anywhere; padding-inline: 6px; font-family: var(--font-space-grotesk), sans-serif; }
     & .studio-actions { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; }
     & .studio-actions .enemy-button { grid-column: 1 / -1; font-size: 13px; }

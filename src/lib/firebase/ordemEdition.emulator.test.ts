@@ -9,7 +9,8 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { adjustDossier } from "@/components/character/ordemDossierData";
+import { newAgent, prepareAgent } from "@/components/character/wizard/ordemCreation";
+import { adjustDossier, readOrdemDossier } from "@/components/character/ordemDossierData";
 import type { CharacterData } from "@/lib/v5/types";
 import { characterResources } from "./sessionResources";
 import { settleCampaignEditors } from "./pendingCampaignWrites";
@@ -98,6 +99,31 @@ it.skipIf(!host)(
       db = co;
       await setEdition("legado");
       expect((await getDocFromServer(ref(owner))).get("systemData.ordemEdition")).toBe("legado");
+      for (const edition of ["vigilia", "legado"] as const) {
+        await seed("", {
+          system: { stringValue: "ordem_paranormal" }, ordemEdition: { stringValue: edition },
+          storytellerId: { stringValue: "gm" },
+          memberIds: { arrayValue: { values: members.map(stringValue => ({ stringValue })) } },
+        });
+        db = owner;
+        const beta = edition === "vigilia";
+        const weapon = beta ? "Gládio" : "Pistola";
+        const draft = newAgent(edition);
+        Object.assign(draft, { name: "Ana", role: "Analista", origin: "Investigador", trail: "Exorcista",
+          gear: [weapon], pv: 22, pd: 12, values: beta ? { fis: 10, Luta: 8 }
+            : { agi: 3, for: 1, int: 1, pre: 1, vig: 3, Luta: 15, Reflexos: 5 } });
+        const { data, errors } = prepareAgent(edition, draft);
+        expect(Object.values(errors).flat()).toEqual([]);
+        const agentId = await createCharacter({ ...params, initialSystemData: data, isPrivate: true });
+        const saved = (client: Firestore) => getDocFromServer(doc(client, "campaigns", id, "characters", agentId));
+        await expect(saved(reader)).rejects.toMatchObject(denied);
+        await updateCharacter(id, agentId, { systemDataPatch: { [`ordemDossiers.${edition}.meters.pv`]: 0 } });
+        const sheet = readOrdemDossier((await saved(gm)).data() as CharacterData, edition);
+        expect(sheet.meters.pv).toBe(0);
+        expect(sheet.meters.pvMax).toBe(beta ? 22 : 16);
+        expect(sheet.equipped.map(w => w.name)).toEqual([weapon]);
+        expect(sheet.value("Luta")).toBe(beta ? 8 : 15);
+      }
     } finally {
       await Promise.all(
         clients.map(async (client) => {

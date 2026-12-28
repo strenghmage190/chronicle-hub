@@ -52,9 +52,10 @@ import { OrdemStepOrigins, type OrdemOriginEntry } from "./ordem/OrdemStepOrigin
 import { OrdemStepTrainingGear } from "./ordem/OrdemStepTrainingGear";
 import { OrdemCredentialCutIn } from "./ordem/OrdemCredentialCutIn";
 import { getOrdemNexExposureTier } from "./ordem/ordemWizardMotion";
+import { VariantWizard } from "./VariantWizard";
 import "./ordem-dossier.css";
 
-interface OrdemWizardStepsProps {
+export interface OrdemWizardStepsProps {
   open: boolean;
   onClose: () => void;
   campaign: Campaign;
@@ -76,7 +77,14 @@ const DOSSIER_STEPS: readonly WizardStepDef[] = [
   { id: "autenticacao", label: "Autenticação" },
 ];
 
-export function OrdemWizardSteps({
+
+export function OrdemWizardSteps(props: OrdemWizardStepsProps) {
+  const edition = ordemEdition(props.campaign.ordemEdition);
+  return edition === "arquivo" ? <ClassicWizard {...props} />
+    : <VariantWizard key={edition} {...props} edition={edition} />;
+}
+
+function ClassicWizard({
   open,
   onClose,
   campaign,

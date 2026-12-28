@@ -1,6 +1,6 @@
 import { skillDice, bonus, checkBonus } from "./ordemBonuses";
 import { fieldReflexes, type ActivePower } from "./ordemPowers";
-import { betaList, vigiliaAttributes } from "./ordemVigilia";
+import { skillCatalog } from "./ordemSkillCatalog";
 import { useState, type CSSProperties } from "react";
 import type { Effect } from "./ordemEffects";
 import type { Bag } from "./ordemInventory";
@@ -14,7 +14,7 @@ import {
   HeartPulse, KeyRound, Laptop, List, Pentagon, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
   Shield, Ship, Sparkles, Star, Swords, Target, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
-import { ORDEM_ATTRIBUTES, ORDEM_SKILLS, ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
+import { ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import "./ordem-skills.css";
@@ -52,12 +52,8 @@ type IndexOptions = {
   changeFilter?: (key: string) => void;
 };
 
-export { vigiliaAttributes };
-const baseList = ORDEM_SKILLS.map(name => ({ name: String(name), attr: ORDEM_SKILL_ATTRIBUTE[name] }));
-const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
-  ? ["Aérea", "Aquática", "Terrestre"].map(type => ({ ...skill, name: "Pilotagem · " + type }))
-  : [skill]);
-
+export { vigiliaAttributes } from "./ordemVigilia";
+export { skillCatalog };
 const example: Record<string, number> = {
   agi: 2, for: 1, int: 3, pre: 2, vig: 1, fis: 6, men: 10, emo: 8,
   Investigação: 10, Medicina: 5, Ocultismo: 10, Percepção: 5, Pontaria: 5, Reflexos: 5,
@@ -71,13 +67,6 @@ const rituals: Record<string, string> = {
   Conhecimento: "Aprimoramento Mental", Morte: "Âncora Temporal", Sangue: "Armadura de Sangue",
   Energia: "Chamas do Caos", Medo: "Cinerária",
 };
-
-export function skillCatalog(edition: Edition) {
-  return {
-    attrs: edition === "vigilia" ? vigiliaAttributes : ORDEM_ATTRIBUTES,
-    list: edition === "vigilia" ? betaList : edition === "legado" ? legacyList : baseList,
-  };
-}
 
 export function ritualStyle(element: string) {
   const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
