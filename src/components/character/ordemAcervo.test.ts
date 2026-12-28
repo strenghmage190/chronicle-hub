@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { OrdemSystemData } from "@/lib/systems/ordem";
+import { buildOrdemOfficialItems } from "@/lib/compendium/systems/ordem";
 import { CompendiumItemSchema } from "@/lib/compendium/schema";
 import { classicRecords, fromCatalog, sectionOf, simpleDamage, toArt, toGear } from "./ordemAcervo";
 
@@ -88,4 +89,40 @@ it("mantém o texto livre de um ritual antigo e só lista campos identificados",
   expect(art.forms[0]).toMatchObject({ facts: { range: "Toque" }, cost: 0 });
   expect(art.forms[0].facts?.duration).toBeUndefined();
   expect(art.forms[0].text).toContain("Texto completo do ritual antigo.");
+});
+
+it("completa a ficha clássica antiga com as variantes do mesmo ritual oficial", () => {
+  const source = buildOrdemOfficialItems().find(item => item.nome === "Corpo Adaptado" && item.livro_fonte === "Livro de Regras");
+  if (!source) throw new Error("Corpo Adaptado ausente do catálogo");
+  const legacy = {
+    id: "ritual:antigo", name: "Corpo Adaptado", section: "grimoire", kind: "Ritual", book: "Ficha clássica",
+    element: "Sangue", circle: 1, cost: 1, text: "Descrição base da mesa.\n\nDiscente (+2 PE): Ajuste da mesa.",
+  } as const;
+  const [base, discente, verdadeiro] = toArt(legacy, false, [source]).forms;
+  expect(base.text).toBe("Descrição base da mesa.");
+  expect(discente.text).toBe("Ajuste da mesa.");
+  expect(verdadeiro).toMatchObject({ label: "Verdadeiro", cost: 6, reference: true });
+  expect(verdadeiro.text).toContain("pessoas ou animais escolhidos");
+
+  expect(toArt({ ...legacy, id: "manual:antigo", book: "Manual" }, false, [source]).forms).toHaveLength(2);
+  expect(toArt({ ...legacy, element: "Morte" }, false, [source]).forms).toHaveLength(2);
+});
+
+it("restaura variantes de uma entrada oficial curta pelo ID salvo", () => {
+  const source = entry("Ritual", {
+    id: "original", nome: "Ritual da fonte", origem: "oficial", livro_fonte: "Fonte exata",
+    custos: [{ id: "pe", recurso: "PE", quantidade: 1 }],
+    descricao: "Efeito base.\n\nVerdadeiro (+5 PE): Variante da fonte exata.",
+  });
+  const record = { ...fromCatalog(source), text: "Resumo anteriormente salvo." };
+  expect(toArt(record, false, [source]).forms.map(form => form.label)).toEqual(["Base", "Verdadeiro"]);
+  expect(toArt(record, false, [{ ...source, id: "outro" }]).forms).toHaveLength(1);
+});
+
+it("mantém Verdadeiro selecionável em todo ritual do catálogo cuja fonte tem essa forma", () => {
+  const rituals = buildOrdemOfficialItems().filter(item => sectionOf(item) === "grimoire" &&
+    /(?:^|\n)\s*Verdadeir[oa]\b[^:\n]{0,45}:/i.test(item.descricao));
+  expect(rituals.length).toBeGreaterThan(400);
+  const missing = rituals.filter(item => !toArt(fromCatalog(item), false).forms.some(form => form.label === "Verdadeiro"));
+  expect(missing.map(item => item.nome)).toEqual([]);
 });

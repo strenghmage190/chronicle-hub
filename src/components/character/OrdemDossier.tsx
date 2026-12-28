@@ -13,6 +13,7 @@ import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
+import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { changedSheetFields } from "@/lib/systems/sheetPatch";
 import { OrdemMeters, meterWear } from "@/components/devkit/OrdemMeters";
 import { OrdemSkills, vigiliaAttributes } from "@/components/devkit/OrdemSkills";
@@ -195,9 +196,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
   const powers = tab === "powers";
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
+  const officialRituals = useOfficialCompendiumItems("ordem_paranormal", tab === "grimoire" &&
+    allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id)));
   const native = grimoire[edition].filter(a => learned.includes(a.name) && (a.kind !== "Ritual") === powers);
   const arts = section === "inventory" ? [] : [...native, ...allRecords.filter(e => e.section === section && !native.some(a => a.name === e.name))
-    .map(e => toArt(e, meters.determination))];
+    .map(e => toArt(e, meters.determination, officialRituals))];
   function addEntry(entry: RecordEntry) {
     const builtin = entry.id.startsWith("native:");
     const fields: Record<string, unknown> = {};

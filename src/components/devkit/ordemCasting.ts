@@ -37,6 +37,9 @@ const heal: Art = {
   forms: [
     { label: "Base", cost: 1, dice: [3, 8, 3], facts: { healing: "3d8 + 3 PV" }, restore: "pv", text: "Recupere 3d8 + 3 PV. Seu corpo envelhece um ano." },
     { label: "Discente", cost: 3, dice: [5, 8, 5], facts: { healing: "5d8 + 5 PV" }, restore: "pv", text: "Recupere 5d8 + 5 PV e envelheça um ano. Requer acesso ao 2º círculo." },
+    { label: "Verdadeiro", cost: 10, reference: true,
+      facts: { range: "Curto", target: "Seres escolhidos", healing: "7d8 + 7 PV" },
+      text: "Recupera PV dos seres escolhidos, que envelhecem um ano. Requer 4º círculo e afinidade com Morte." },
   ],
 };
 const surge: Art = {
@@ -52,8 +55,15 @@ export const grimoire: Record<Edition, Art[]> = {
   arquivo: [heal, {
     name: "Eletrocussão", kind: "Ritual", circle: 1, detail: "Energia · Padrão · Curto",
     facts: { execution: "Padrão", range: "Curto", target: "Um alvo", resistance: "Fortitude reduz à metade", damage: "3d6 de eletricidade" },
-    forms: [{ label: "Base", cost: 1, dice: [3, 6, 0],
-      text: "Um alvo sofre 3d6 de eletricidade. Fortitude reduz à metade e evita a vulnerabilidade de uma rodada." }],
+    forms: [
+      { label: "Base", cost: 1, dice: [3, 6, 0],
+        text: "Um alvo sofre 3d6 de eletricidade. Fortitude reduz à metade e evita a vulnerabilidade de uma rodada." },
+      { label: "Discente", cost: 3, reference: true, facts: { target: "Linha de 30 m", damage: "6d6 de Energia" },
+        text: "O raio atinge seres e objetos livres na linha. Requer 2º círculo." },
+      { label: "Verdadeiro", cost: 6, reference: true,
+        facts: { target: "Alvos escolhidos", damage: "8d6 de Energia por alvo" },
+        text: "Dispara um relâmpago contra cada alvo escolhido. Requer 3º círculo." },
+    ],
   }, surge, guide],
   legado: [{
     name: "Translocação Sanguínea", kind: "Ritual", circle: 2, detail: "Sangue · Movimento", glyph: "Teletransporte",
@@ -61,6 +71,9 @@ export const grimoire: Record<Edition, Art[]> = {
     forms: [
       { label: "Base", cost: 3, facts: { range: "Curto" }, text: "Surja junto a um aliado visível em alcance curto, marcado no interlúdio." },
       { label: "Discente", cost: 6, facts: { range: "Médio" }, text: "Surja junto a um aliado visível em alcance médio. Escolha um entre os marcados no interlúdio." },
+      { label: "Verdadeiro", cost: 8, reference: true,
+        facts: { execution: "Reação", range: "Curto", target: "Você · junto a um aliado marcado" },
+        text: "Transloque-se para um espaço adjacente a um aliado marcado no interlúdio, mesmo sem vê-lo. Requer 3º círculo e afinidade com Sangue." },
     ],
   }, heal, surge, {
     name: "Golpes Amaldiçoados", kind: "Habilidade", detail: "Ocultista · NEX 35%", glyph: "Amaldiçoar Arma com Sangue", curse: true,

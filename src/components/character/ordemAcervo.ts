@@ -4,6 +4,7 @@ import { formatOrdemExecution, parseOrdemRitual, splitOrdemRitualDescription } f
 import type { OrdemRitualVersionOverride, OrdemSystemData } from "@/lib/systems/ordem";
 import type { Art, GrimoireForm, RitualFacts } from "../devkit/ordemCasting";
 import type { Item } from "../devkit/ordemInventory";
+import { normalizeSkill } from "../devkit/ordemRoll";
 import type { Weapon } from "../devkit/ordemCombat";
 
 export type Section = "grimoire" | "powers" | "inventory";
@@ -178,11 +179,39 @@ function ritualForms(entry: RecordEntry): GrimoireForm[] {
   return [baseForm, ...alternateForms.values()];
 }
 
-export function toArt(e: RecordEntry, determination: boolean): Art {
-  return { name: e.name, kind: e.section === "grimoire" ? "Ritual" : /poder/i.test(e.kind) ? "Poder" : "Habilidade",
+function catalogRitualForRecord(entry: RecordEntry, items: readonly CompendiumItem[]) {
+  const officialId = entry.id.startsWith("oficial:") ? entry.id.slice("oficial:".length) : undefined;
+  if (!officialId && !entry.id.startsWith("ritual:")) return undefined;
+  const name = normalizeSkill(entry.name);
+  return items.find(item => {
+    if (item.origem !== "oficial" || sectionOf(item) !== "grimoire") return false;
+    if (officialId) return item.id === officialId;
+    return /^(Livro de Regras|Ordem Paranormal Livro Básico)/i.test(item.livro_fonte) &&
+      normalizeSkill(item.nome) === name && ordemElement(item) === entry.element &&
+      Number(item.nivelOuCirculo.match(/[1-4]/)?.[0]) === entry.circle &&
+      splitOrdemRitualDescription(item.descricao).versions.length > 0;
+  });
+}
+
+export function toArt(e: RecordEntry, determination: boolean, catalogItems: readonly CompendiumItem[] = []): Art {
+  const ritual = e.section === "grimoire";
+  const forms: GrimoireForm[] = ritual ? ritualForms(e) : [{ label: "Base", cost: e.cost ?? 0, text: e.text }];
+  if (ritual && (!forms.some(form => form.label === "Discente") || !forms.some(form => form.label === "Verdadeiro"))) {
+    const source = catalogRitualForRecord(e, catalogItems);
+    if (source) {
+      const [, ...alternates] = ritualForms(fromCatalog(source));
+      for (const variant of alternates) {
+        if (forms.some(form => form.label === variant.label)) continue;
+        const index = forms.findIndex(form => form.label === "Verdadeiro");
+        if (variant.label === "Discente" && index >= 0) forms.splice(index, 0, variant);
+        else forms.push(variant);
+      }
+    }
+  }
+  return { name: e.name, kind: ritual ? "Ritual" : /poder/i.test(e.kind) ? "Poder" : "Habilidade",
     detail: [e.element, e.kind, e.branch, e.book].filter(Boolean).join(" · "), circle: e.circle,
     group: e.kind, branch: e.branch, book: e.book, reference: e.cost == null || (e.resource === "PD" && !determination),
-    forms: e.section === "grimoire" ? ritualForms(e) : [{ label: "Base", cost: e.cost ?? 0, text: e.text }] };
+    forms };
 }
 
 // A chave da mochila entra em caminhos de atualização do Firestore. Nunca use o nome livre.

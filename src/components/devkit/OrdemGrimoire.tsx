@@ -53,8 +53,10 @@ type GrimoireReceipt = {
 };
 
 export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, favorites, favorite }: Props) {
-  const [active, setActive] = useState<Art | null>(null);
-  const [form, setForm] = useState(0);
+  const [opened, setActive] = useState<Art | null>(null);
+  const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
+  const [formLabel, setForm] = useState<string>();
+  const form = Math.max(0, active?.forms.findIndex(option => option.label === formLabel) ?? 0);
   const [latest, setLatest] = useState<GrimoireReceipt>();
   const [showReceipt, setShowReceipt] = useState(false);
   const applying = useRef(false);
@@ -125,7 +127,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
       <ul data-grid={grid && !!favorite}>
       {entries.map(art => <li key={art.name} style={artElementStyle(art)}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
-          onClick={() => { setActive(art); setForm(0); setShowReceipt(false); applying.current = false; }}>
+          onClick={() => { setActive(art); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
           <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
           <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
           {art.forms[0].cost > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
@@ -181,7 +183,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
               {favorites?.includes(active.name) ? "Desfavoritar" : "Favoritar"}</button>}
           </div>
           {active.forms.length > 1 && <div className="og-forms" role="group" aria-label="Versão">
-            {active.forms.map((option, i) => <button type="button" key={option.label} aria-pressed={i === form} onClick={() => setForm(i)}>
+            {active.forms.map((option, i) => <button type="button" key={option.label} aria-pressed={i === form} onClick={() => setForm(option.label)}>
               <span>{option.label === "Determinação" ? "PD" : option.label}</span>
               {(!active.reference || option.costLabel) && <small className="font-mono-num">{option.costLabel ?? cost(active, i)}</small>}
             </button>)}

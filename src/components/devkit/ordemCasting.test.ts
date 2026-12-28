@@ -84,3 +84,15 @@ it("registra as perdas reais na falha e os dados de uma runa sem teste", () => {
   expect(receipt.expenses).toEqual([]);
   expect(receipt.effect).toMatchObject({ rolls: [5], faces: [10], total: 5 });
 });
+
+it("mostra as versões Verdadeiro verificadas nos rituais nativos sem automatizar seus requisitos", () => {
+  const [cicatrizacao, eletrocussao] = grimoire.arquivo;
+  const [translocacao] = grimoire.legado;
+  const verdadeiro = (art: typeof cicatrizacao) => art.forms.find(form => form.label === "Verdadeiro");
+
+  expect(verdadeiro(cicatrizacao)).toMatchObject({ cost: 10, reference: true, facts: { range: "Curto", healing: "7d8 + 7 PV" } });
+  expect(verdadeiro(eletrocussao)).toMatchObject({ cost: 6, reference: true, facts: { target: "Alvos escolhidos", damage: "8d6 de Energia por alvo" } });
+  expect(verdadeiro(translocacao)).toMatchObject({ cost: 8, reference: true, facts: { execution: "Reação", range: "Curto" } });
+  expect(verdadeiro(translocacao)?.text).toContain("afinidade com Sangue");
+  expect(grimoire.vigilia[0].forms.map(form => form.label)).toEqual(["Vida", "Determinação", "Esconderijo"]);
+});
