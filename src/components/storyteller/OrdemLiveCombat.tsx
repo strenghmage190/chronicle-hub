@@ -57,8 +57,8 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
     <div ref={setHost} inert={busy || saving}/>
     <div {...context.skin} inert={busy || saving}>
       <div className="osh">
-        <div className="ol-sheet osh-line flex-wrap">
-          <span>{scene.sceneName} · {busy || saving ? "Salvando…" : "Notas privadas"}</span>
+        <div className="ol-sheet osh-line ordo-scene">
+          <span>{scene.sceneName}<small>{busy || saving ? "Salvando…" : "Notas privadas"}</small></span>
           <button type="button" className="osh-action" aria-haspopup="dialog" onClick={openForge}>
             <ShieldSeal name="ameaca" /> Forja de inimigos
           </button>

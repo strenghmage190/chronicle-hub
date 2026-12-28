@@ -43,7 +43,7 @@ export function OrdemMiniSheet({
   const edition = ordemEdition(char.systemData?.ordemEdition);
   if (edition !== "arquivo") {
     const { meters, peLimit, pdLimit } = readOrdemDossier(char, edition);
-    return <MiniSheetCardShell character={char} campaignId={campaignId}
+    return <MiniSheetCardShell cardClassName="ordo-agent" character={char} campaignId={campaignId}
       accentBarClass="from-[var(--accent)] via-[var(--accent-muted)]/60 to-transparent"
       subtitle={[ordemEditions[edition], meters.identity.role, char.playerName].filter(Boolean).join(" · ")}
       badges={<StatusBadge tone="info">{edition === "vigilia" ? "Nível " + meters.level : "NEX " + meters.nex + "%"}</StatusBadge>}
@@ -80,7 +80,7 @@ export function OrdemMiniSheet({
       character={char}
       campaignId={campaignId}
       accentBarClass="from-[var(--accent)] via-[var(--accent-muted)]/60 to-transparent"
-      cardClassName="ring-1 ring-inset ring-[var(--border)]"
+      cardClassName="ordo-agent"
       cornerBrackets
       alertClassName={
         isDying || isInsane ? "border-rose-500/65" : undefined
@@ -120,7 +120,7 @@ export function OrdemMiniSheet({
         </>
       }
       statStrip={
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-1.5">
+        <div className="ordo-stats grid grid-cols-2 gap-1.5">
           <StatPill label="DEF" value={ordem.defense} tone="accent" />
           <StatPill label="DESL" value={ordem.movement || "9m"} />
           <StatPill label="PE/Tr" value={pePerTurn} tone="accent" />
@@ -133,7 +133,7 @@ export function OrdemMiniSheet({
             {ORDEM_ATTRIBUTES.map((attr) => (
               <div
                 key={attr.key}
-                className="rounded-lg border border-white/[0.06] bg-black/50 py-1 text-center"
+                className="rounded-sm border border-[var(--border)] bg-[var(--bg-base)] py-1 text-center"
               >
                 <p className="text-[9px] uppercase text-[var(--text-muted)]">{attr.short}</p>
                 <p className="font-mono-num text-xs font-bold text-[var(--text-primary)]">
@@ -155,7 +155,7 @@ export function OrdemMiniSheet({
                 {ordem.rituals.map((r) => (
                   <span
                     key={r.id}
-                    className="inline-flex items-center gap-1 rounded-md border border-cyan-500/25 bg-cyan-950/35 px-2 py-0.5 text-[11px] text-cyan-100"
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-xs text-[var(--text-primary)]"
                   >
                     <OrdemElementSymbol element={r.element} size="sm" className="h-3.5 w-3.5" />
                     {r.name} · {r.costPe} PE
@@ -173,7 +173,7 @@ export function OrdemMiniSheet({
                 {ordem.abilities.map((ab) => (
                   <span
                     key={ab.id}
-                    className="rounded-md border border-white/[0.08] bg-black/50 px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                    className="rounded-md border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
                   >
                     {ab.name}
                     {ab.costPe ? ` (${ab.costPe})` : ""}
@@ -188,7 +188,7 @@ export function OrdemMiniSheet({
       onSecret={onSecret}
       onAdjustXp={onAdjustXp}
     >
-      <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-black/35 p-2">
+      <div className="ordo-tests">
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
@@ -230,11 +230,11 @@ export function OrdemMiniSheet({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
-          <div className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-black/45 p-0.5">
+        <div className="ordo-effects">
+          <div className="inline-flex items-center gap-1">
             <span className="inline-flex items-center gap-1 px-1.5 text-[11px] text-[var(--text-muted)]">
               <Brain className="h-3 w-3 text-amber-300/80" />
-              Mental
+              Dano mental
             </span>
             {[1, 2].map((cost) => (
               <button
@@ -250,7 +250,7 @@ export function OrdemMiniSheet({
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               disabled={isDying}

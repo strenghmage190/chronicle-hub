@@ -367,3 +367,112 @@
   .ordem-live-shield .osh .ordo-order p { flex-basis: 100%; }
   .ordem-live-shield .osh .ordo-order button { flex: 1; font-size: 13px; padding-inline: 3px; }
 }
+
+[data-ordem-workspace] {
+  & .ordo-supplement {
+    position: relative;
+    margin-top: 10px;
+    border: 1px solid var(--rim);
+    background: #281e18;
+    & > summary {
+      background: var(--folio);
+      color: var(--print);
+      cursor: pointer;
+      padding: 12px;
+      min-height: 44px;
+      font: 700 14px/1.4 var(--font-typewriter), monospace;
+      border-inline-start: 4px solid var(--mark);
+      list-style-position: inside;
+    }
+    & > summary::marker { color: var(--mark); }
+    & > summary:hover { background: var(--over); }
+  }
+  & .ordo-combat:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    & > .btn-ghost-glass { order: 1; width: 100%; position: relative; z-index: 1; }
+    & > .btn-ghost-glass[aria-pressed=true] { order: -1; }
+    & > div:empty { display: none; }
+  }
+  & .ordo-scene {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    & > span { flex: 1 1 160px; overflow-wrap: anywhere; }
+    & small { display: block; color: var(--stamp); font-size: 12px; margin-top: 4px; }
+    & button { border: 1px solid var(--stamp); padding-inline: 10px; }
+    & button[aria-pressed=true] { background: var(--stamp); color: var(--stamp-ink); }
+    & .osh-action svg { color: inherit; }
+  }
+  & .oiq .oiq-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 6px;
+    margin-block: 10px;
+    & button { border: 1px solid var(--line); }
+  }
+  & .oiq .oiq-steps button { border: 1px solid var(--line); }
+  & .oiq button:disabled { opacity: .65; }
+  & .omb-list > p:only-child { text-align: center; border-bottom: 1px dashed var(--line); }
+  & .ordo-agent {
+    container: agent / inline-size;
+    --text-primary: var(--print);
+    --text-secondary: var(--print);
+    --text-muted: var(--print);
+    --accent-muted: var(--mark);
+    --accent: var(--mark);
+    --nav-ink: var(--print);
+    --nav-ground: var(--slip);
+    --nav-mark: var(--mark);
+    --bg-base: var(--slip);
+    --border: color-mix(in srgb,var(--rim) 65%,transparent);
+    background: var(--folio);
+    color: var(--print);
+    border: 1px solid var(--rim);
+    border-radius: 2px;
+    box-shadow: inset 0 3px var(--mark);
+    & h2 { font: 700 18px/1.2 var(--font-typewriter), monospace; }
+    & .rpg-portrait { border-color: var(--rim); background: var(--slip); color: var(--mark); border-radius: 2px; }
+    & [data-status-tone] {
+      border-radius: 1px;
+      background: var(--slip);
+      color: var(--mark);
+      border-color: var(--rim);
+      font: 700 12px var(--font-typewriter), monospace;
+    }
+    & [data-status-tone=danger], & .btn-danger { background: var(--wax); color: #fff8e8; }
+    & .resource-caption, & .resource-hint { font-size: 13px; }
+    & .resource-caption svg, & .btn-ghost-glass svg, & .ordo-effects svg { color: var(--mark); }
+    & .btn-danger svg { color: inherit; }
+    & .resource-trigger > .block { background: #8e795444; }
+    & .resource-trigger:hover, & .btn-ghost-glass:hover { background: var(--over); }
+    & .mini-reference { background: var(--slip); border: 1px solid var(--rim); border-radius: 2px; }
+    & .ordo-stats > div { border-radius: 1px; }
+    & .ordo-stats span { font-size: 12px; }
+    & .ordo-tests { border-block: 1px dashed var(--rim); padding-block: 10px; }
+    & .ordo-effects { display: grid; gap: 8px; margin-top: 8px; }
+    & .ordo-effects > div:first-child { justify-content: center; gap: 8px; }
+    & .ordo-effects > div:first-child span { font-size: 13px; }
+    & .ordo-tests button { min-height: 44px; font-size: 13px; padding-inline: 4px; border-radius: 2px; }
+    & .ordo-tests button:disabled { opacity: .62; }
+  }
+}
+@container agent (min-width: 430px) {
+  .ordo-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ordo-effects { grid-template-columns: auto 1fr; }
+}
+@container (max-width: 490px) {
+  .osh .ordo-scene > span { flex-basis: 100%; }
+  .osh .ordo-scene button { flex: 1 1 auto; font-size: 13px; padding-inline: 6px; }
+  .osh .oiq .oiq-steps { width: 100%; }
+  .osh .oiq .oiq-steps .osh-action { flex: 1; }
+}
+
+@container ordem-session (min-width: 980px) {
+  [data-ordem-workspace] > :is(section,aside) {
+    scroll-padding-top: 60px;
+    & > [data-shield-tabs] { position: sticky; top: 0; z-index: 3; }
+  }
+}

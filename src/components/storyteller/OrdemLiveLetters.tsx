@@ -33,7 +33,7 @@ export default function OrdemLiveLetters({ incoming, members }: {
         </section>
       </div>
     </div>
-    <details><summary className="cursor-pointer py-3 text-sm">Gerenciar bilhetes recebidos</summary>
+    <details className="ordo-supplement"><summary>Gerenciar bilhetes recebidos</summary>
       <PlayerWhispersPanel campaignId={campaign.id} whispers={incoming}/>
     </details>
   </>;

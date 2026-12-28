@@ -38,8 +38,8 @@ export default function OrdemLiveNotes() {
             }}/>}
       </div>
     </div>
-    <details>
-      <summary className="cursor-pointer p-2 text-sm">Rascunho da sessão · notas anteriores</summary>
+    <details className="ordo-supplement">
+      <summary>Rascunho e notas anteriores</summary>
       <SecretNotesPanel campaignId={campaign.id} entityType="campaign" entityId="shield" entityTitle="Rascunho da sessão"/>
     </details>
   </>;

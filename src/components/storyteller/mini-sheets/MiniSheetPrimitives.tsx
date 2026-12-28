@@ -66,7 +66,7 @@ export function StatusBadge({
   className?: string;
 }) {
   return (
-    <span
+    <span data-status-tone={tone}
       className={cn(
         "inline-flex items-center gap-1 rounded-[var(--radius-badge)] border px-2 py-0.5 text-[10px] font-semibold leading-tight",
         BADGE_TONE_CLASS[tone],
@@ -314,7 +314,7 @@ export function MiniSheetCardShell({
 
           {/* Expandable Quick-Peek */}
           {quickPeek && peekOpen ? (
-            <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-2.5 text-xs">
+            <div className="mini-reference space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-2.5 text-xs">
               {quickPeek}
             </div>
           ) : null}
@@ -322,7 +322,7 @@ export function MiniSheetCardShell({
 
         {onAdjustXp && (
           <ResourceAdjust label="XP" icon={<Sparkles size={15} className="text-amber-400" />}
-            current={character.xpCurrent} hint={"Total " + character.xpTotal} onDelta={onAdjustXp} />
+            current={character.xpCurrent ?? 0} hint={character.xpTotal == null ? undefined : "Total " + character.xpTotal} onDelta={onAdjustXp} />
         )}
       </div>
     </article>

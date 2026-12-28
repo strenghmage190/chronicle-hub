@@ -808,8 +808,8 @@ function SessionWorkspace() {
             <VisitedPanel active={sideTab === "Cola de regras"}>
               {ordemDesk ? <>
                 <OrdemLiveManual key={edition} {...book}/>
-                <details className="mt-2">
-                  <summary className="cursor-pointer p-2 text-sm">Consulta clássica · tabela anterior</summary>
+                <details className="ordo-supplement">
+                  <summary>Tabela de regras clássica</summary>
                   <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
                 </details>
               </> : etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />}
@@ -987,10 +987,10 @@ function SessionWorkspace() {
             } pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb compact campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
-          <div hidden={tableTab !== "Combate & iniciativa"}>
+          <div className={ordemDesk ? "ordo-combat" : undefined} hidden={tableTab !== "Combate & iniciativa"}>
             <VisitedPanel active={tableTab === "Combate & iniciativa"}>
-              {ordemDesk && <button className="btn-ghost-glass" onClick={() => setClassicCombat(!classicCombat)}>
-                {classicCombat ? "Voltar ao combate de campo" : "Iniciativa clássica · condições e encerramento"}
+              {ordemDesk && <button className="btn-ghost-glass" aria-pressed={classicCombat} onClick={() => setClassicCombat(!classicCombat)}>
+                {classicCombat ? "Voltar ao combate de campo" : "Abrir iniciativa clássica"}
               </button>}
               {ordemDesk && !classicCombat ? <OrdemLiveCombat openForge={() => setForgeOpen(true)} key={edition} characters={characters} npcs={npcs}
                 health={(id, delta) => adjustSystem(id, char => adjustDossier(char, ordemEdition(char.systemData?.ordemEdition), "pv", delta))}/> :
