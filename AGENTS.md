@@ -2,6 +2,8 @@
 
 ## Roteador de skills
 
+Antes da primeira resposta, use sempre `superpowers:using-superpowers` do plugin `superpowers@openai-curated` e `ponytail:ponytail` do plugin `ponytail@ponytail` no modo `full`. Mantenha os dois ativos durante a conversa. Para essas famílias, use exclusivamente as skills `superpowers:*` e `ponytail:*` dos plugins, mesmo quando houver cópias antigas.
+
 ### Projeto (Chronicle Hub)
 - Novo RPG ou revisão da integração inteira → [chronicle-new-system](.agents/skills/chronicle-new-system/SKILL.md) coordena as fases abaixo.
 - Bancada visual jogável e planejamento do CSS de um RPG no DevKit, dos componentes à ficha do jogador, minificha e Escudo do Mestre → [chronicle-devkit](.agents/skills/chronicle-devkit/SKILL.md).
@@ -27,12 +29,12 @@
 - Meta → `superpowers:using-superpowers`, `superpowers:diagnosing-superpowers`, `superpowers:writing-skills`.
 
 ### Código enxuto e revisão (Ponytail)
-- Implementação mínima (YAGNI, zero bloat) → [ponytail](.agents/skills/ponytail/SKILL.md) (`lite`, `full`, `ultra`).
-- Revisão de diff/commit/PR → [ponytail-review](.agents/skills/ponytail-review/SKILL.md).
-- Auditoria do repositório inteiro → [ponytail-audit](.agents/skills/ponytail-audit/SKILL.md).
-- Dívida técnica de atalhos (`shortcut:`) → [ponytail-debt](.agents/skills/ponytail-debt/SKILL.md).
-- Referência rápida / impacto → [ponytail-help](.agents/skills/ponytail-help/SKILL.md), [ponytail-gain](.agents/skills/ponytail-gain/SKILL.md).
-- Fluxo ticket → PR (somente quando pedido explicitamente) → [ponytail-task-to-pr](.agents/skills/ponytail-task-to-pr/SKILL.md).
+- Implementação mínima (YAGNI, zero bloat) → `ponytail:ponytail` (modo `full`).
+- Revisão de diff/commit/PR → `ponytail:ponytail-review`.
+- Auditoria do repositório inteiro → `ponytail:ponytail-audit`.
+- Dívida técnica de atalhos (`shortcut:`) → `ponytail:ponytail-debt`.
+- Referência rápida / impacto → `ponytail:ponytail-help`, `ponytail:ponytail-gain`.
+- Fluxo ticket → PR (somente quando pedido explicitamente) → `ponytail:ponytail-task-to-pr`.
 
 ### Regras gerais
 - Combine apenas as áreas afetadas. Edite a fonte em `.agents/skills/`. As entradas em `.codex/skills/` apontam para ela.
