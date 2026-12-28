@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { CharacterData, NpcPublic } from "@/lib/v5/types";
+import { arsenalCommit } from "@/lib/firebase/ordemArsenal";
 import { saveCombat, watchCombat } from "@/lib/firebase/ordemCombat";
 import { useCampaign } from "../providers/CampaignProvider";
 import { useToast } from "../ui/ToastProvider";
@@ -14,15 +15,18 @@ import { useOrdemRollContext } from "./useOrdemRollContext";
 import { loadEncounter, splitEncounter } from "./ordemLiveEncounter";
 import "../devkit/ordem-clues.css";
 
-function combatant(char: CharacterData, edition: ReturnType<typeof ordemEdition>) {
-  const original = ordemEdition(char.systemData?.ordemEdition);
-  const sheet = readOrdemDossier(char, edition);
-  const { meters, defense, value: score } = sheet;
-  const life = original === edition ? meters : readOrdemDossier(char, original).meters;
+function combatant(char: CharacterData, cid: string, member: { uid: string; displayName: string }) {
+  const edition = ordemEdition(char.systemData?.ordemEdition);
+  const { meters, defense, value: score, equipped, ammo } = readOrdemDossier(char, edition);
+  const unit = meters.determination ? "PD" : "PE";
+  const arsenal = {
+    edition, ammo, cursed: meters.cursed, effort: { unit, balance: meters.determination ? meters.pd : meters.pe },
+    persist: arsenalCommit(cid, member, { id: char.id, edition, ammo, unit, cursed: meters.cursed, fromShield: true }),
+  };
   return { shortcuts: <details className="oiq-tests" key={char.id}>
     <summary aria-label={"Testes e habilidades de " + char.name}>Testes e habilidades</summary>
     <OrdemInitiativeShortcuts character={char}/>
-  </details>, pv: life.pv, pvMax: life.pvMax, defense, score, activePowers: meters.activePowers, equipped: sheet.equipped };
+  </details>, arsenal, pv: meters.pv, pvMax: meters.pvMax, defense, score, activePowers: meters.activePowers, equipped };
 }
 
 export default function OrdemLiveCombat({ characters, npcs, health, openForge }: {
@@ -36,7 +40,7 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
   const roster = useMemo(() => characters.filter(c => c.system === "ordem_paranormal" && !c.isPrivate), [characters]);
   const { context, setHost } = useOrdemRollContext(roster);
   const { edition } = context;
-  const agents = useMemo(() => roster.map(c => combatant(c, edition)), [roster, edition]);
+  const agents = useMemo(() => roster.map(c => combatant(c, cid, member)), [roster, cid, member]);
   const [content, receive] = useState<string>();
   const [failed, fail] = useState(false);
   const [busy, wait] = useState(false);
@@ -62,7 +66,7 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
             {scene.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>
         </div>
-        <Initiative revision={JSON.stringify([scene.updatedAt, roster.map(c => c.id)])}
+        <Initiative revision={JSON.stringify([scene.updatedAt, roster.map((c, i) => [c.id, agents[i].arsenal.edition, agents[i].equipped.map(w => w.key ?? w.name)])])}
           conditions={id => {
             const entry = scene.entries.find(e => e.id === id);
             return entry?.conditions.map(label => entry.deadlines?.some(d => d.label === label && d.due)

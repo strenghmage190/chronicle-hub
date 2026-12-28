@@ -1,3 +1,5 @@
+import { arsenalCommit } from "./ordemArsenal";
+import { attackPool, attackRecord, damage, damageRecord, remainingAmmo } from "@/components/devkit/ordemCombat";
 import { updateCampaignSettings } from "./campaigns";
 import { logDiceRoll, logSecretDiceRoll, subscribeDiceLogs, subscribeSecretDiceLogs } from "./dice";
 import { rollPayload } from "@/components/storyteller/ordemRollLog";
@@ -243,6 +245,72 @@ it.skipIf(!host)("Iniciativa de Ordem sincroniza dados públicos nos dois sentid
     }
     expect(table).toHaveLength(6);
     expect(secrets).toHaveLength(3);
+  } finally {
+    stop.forEach(unsubscribe => unsubscribe());
+    await Promise.all(clients.map(client => deleteApp(client.app)));
+  }
+}, 30000);
+
+it.skipIf(!host)("Arsenal e iniciativa disputam o último disparo sem duplicar custo, dano ou histórico", async () => {
+  const { clients, id } = await fixture();
+  const [gm, player] = clients;
+  const stop: (() => void)[] = [];
+  let publicRows: DiceLogEntry[] = [], secretRows: DiceLogEntry[] = [];
+  try {
+    db = player;
+    stop.push(subscribeDiceLogs(id, rows => { publicRows = rows; }));
+    db = gm;
+    stop.push(subscribeSecretDiceLogs(id, rows => { secretRows = rows; }, undefined, true));
+    for (const edition of ["arquivo", "legado", "vigilia"] as const) {
+      db = gm;
+      await updateCampaignSettings(id, { ordemEdition: edition });
+      db = player;
+      const name = { arquivo: "Revólver", legado: "Pistola", vigilia: "Balista" }[edition];
+      const beta = edition === "vigilia";
+      const key = await createCharacter({
+        campaignId: id, userId: "owner", system: "ordem_paranormal", name: "Ana", playerName: "Jogadora",
+        initialSystemData: {
+          ...(edition === "arquivo" ? {} : { ordemEdition: edition }), peMax: 8, peCurrent: 6,
+          ordemDossiers: { [edition]: { bag: { [name]: { quantity: 1, equipped: true } },
+            ammo: { [name]: 1 }, meters: { pe: 6, pd: 4 }, pdLimit: 4, peLimit: 8 } },
+        },
+      });
+      const read = async () => readOrdemDossier((await getDocFromServer(
+        doc(player, "campaigns", id, "characters", key))).data() as CharacterData, edition);
+      const sheet = await read();
+      const gun = sheet.equipped[0];
+      const actor = { id: key, edition, ammo: sheet.ammo, cursed: false, unit: beta ? "PD" : "PE" };
+      const master = arsenalCommit(id, { uid: "gm", displayName: "Mestre" }, { ...actor, fromShield: true });
+      const owner = arsenalCommit(id, { uid: "owner", displayName: "Jogadora" }, actor);
+      const dice = attackPool(edition, gun, beta ? 8 : 2, beta ? 4 : 5, 0);
+      const attack = attackRecord(dice, gun, [7, 3], 5);
+      await expect(owner(gun, attack, 2, true)).rejects.toMatchObject({ code: "permission-denied" });
+      expect((await read()).ammo[name]).toBe(1);
+      db = gm;
+      const first = master(gun, attack, 2, false);
+      db = player;
+      const results = await Promise.allSettled([first, owner(gun, attack, 2, false)]);
+      expect(results.filter(r => r.status === "fulfilled")).toHaveLength(1);
+      await vi.waitFor(() => expect(publicRows[0]?.details?.characterId).toBe(key));
+      expect(publicRows.filter(r => r.details?.characterId === key)).toHaveLength(1);
+      const after = await read();
+      expect(remainingAmmo(gun, after.ammo)).toBe(0);
+      expect(beta ? after.meters.pd : after.meters.pe).toBe(beta ? 2 : 4);
+      await new Promise(resolve => setTimeout(resolve, 310));
+      db = gm;
+      const harm = damage(gun, 0, false, attack.dice);
+      const record = damageRecord(gun, harm, harm.faces.map(() => 3), attack.dice, dice.faces);
+      await master(gun, record, 0, true);
+      await vi.waitFor(() => expect(secretRows[0]?.details).toMatchObject({
+        characterId: key, edition, total: record.total, diceSides: record.diceSides,
+      }));
+      expect(publicRows.some(row => row.rollType === "ordem_damage")).toBe(false);
+      db = player;
+      await arsenalCommit(id, { uid: "owner", displayName: "Jogadora" }, { ...actor, ammo: after.ammo })(gun, "reload", 0, false);
+      const reloaded = await read();
+      expect(reloaded.ammo[name]).toBe(gun.capacity);
+      expect(beta ? reloaded.meters.pd : reloaded.meters.pe).toBe(beta ? 2 : 4);
+    }
   } finally {
     stop.forEach(unsubscribe => unsubscribe());
     await Promise.all(clients.map(client => deleteApp(client.app)));

@@ -1,7 +1,7 @@
 import { passivePowers } from "../devkit/ordemCatalogEffects";
 import { bonus, guardBonus } from "../devkit/ordemBonuses";
 import { fieldReflexes } from "../devkit/ordemPowers";
-import { arsenal as weapons } from "../devkit/ordemCombat";
+import { arsenal as weapons, ammoChanges, equippedWeapons, remainingAmmo, type Weapon } from "../devkit/ordemCombat";
 import { classicRecords, gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
 import type { CharacterData } from "@/lib/v5/types";
 import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
@@ -98,7 +98,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const gear = allRecords.filter(e => e.section === "inventory");
   const equipment = [...catalog[edition], ...gear.map(toGear)];
   const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
-  const equipped = available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name].quantity > 0);
+  const equipped = equippedWeapons(available, bag, meters.activePowers);
   const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
   const protection = meters.protection + guardBonus(meters.activePowers, meters.protection, "").defense;
   const defense = vigilia ? inventorySummary(edition, bag, 0, meters.load, equipment).armor
@@ -137,4 +137,38 @@ export function adjustDossier(character: CharacterData, edition: Edition, field:
     result.ordemDossiers = { ...dossiers, [edition]: { ...record, meters: next } };
   }
   return result;
+}
+
+export type WeaponSpend = {
+  edition: Edition; weapon: Weapon; rounds?: number; cost: number; unit: string; cursed: boolean; reload?: boolean;
+};
+
+// Executado sobre a versão lida na transação, inclusive em tentativas após concorrência.
+export function spendWeapon(character: CharacterData, action: WeaponSpend) {
+  const { edition, weapon, rounds, cost, reload } = action;
+  const { equipped, available, ammo, meters } = readOrdemDossier(character, edition);
+  const key = weapon.key ?? weapon.name;
+  const current = equipped.find(w => (w.key ?? w.name) === key);
+  if (ordemEdition(character.systemData?.ordemEdition) !== edition || !current ||
+      current.capacity !== weapon.capacity || current.name !== weapon.name ||
+      remainingAmmo(current, ammo) !== rounds || (!reload && action.cursed !== meters.cursed)) {
+    throw Error("O arsenal mudou. Confira a arma e a munição.");
+  }
+  const field = meters.determination ? "pd" : "pe";
+  if (!Number.isSafeInteger(cost) || cost < 0 || (reload && cost) ||
+      (cost && (action.unit !== field.toUpperCase() || meters[field] < cost))) {
+    throw Error("Esforço indisponível. Confira o saldo da ficha.");
+  }
+  if (reload ? rounds === undefined || !current.capacity || rounds >= current.capacity : rounds !== undefined && rounds < 1) {
+    throw Error("Confira a recarga da arma.");
+  }
+  const data = cost ? adjustDossier(character, edition, field, -cost) : character.systemData ?? {};
+  if (rounds === undefined && !meters.cursed) return data;
+  const dossiers = data.ordemDossiers as Partial<Record<Edition, DossierRecord>> | undefined;
+  const record = dossiers?.[edition];
+  return { ...data, ordemDossiers: { ...dossiers, [edition]: {
+    ...record,
+    ...(rounds !== undefined && { ammo: { ...ammo, ...ammoChanges(available, current, ammo, reload ? current.capacity! : rounds - 1) } }),
+    ...(!reload && meters.cursed && { meters: { ...record?.meters, cursed: false } }),
+  } } };
 }

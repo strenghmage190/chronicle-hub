@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterData } from "@/lib/v5/types";
-import { adjustDossier, ordemEdition, readOrdemDossier } from "./ordemDossierData";
+import { spendWeapon, adjustDossier, ordemEdition, readOrdemDossier } from "./ordemDossierData";
 
 function character(systemData: Record<string, unknown>): CharacterData {
   return { name: "Agente de teste", personalNotes: "Uma fita", systemData } as CharacterData;
@@ -126,4 +126,28 @@ it("aplica os passivos do compêndio na equipe e conserva os limites básicos ao
   expect(reopened.meters.activePowers.map(p => p.name)).toContain("Precognição");
   expect(recovered.ordemDossiers).toMatchObject({ arquivo: { records } });
   expect(readOrdemDossier(character(data), "vigilia").meters.activePowers).toEqual([]);
+});
+
+describe("arsenal compartilhado", () => {
+  it.each(["arquivo", "vigilia", "legado"] as const)("cobra uma vez e preserva campos antigos em %s", edition => {
+    const name = { arquivo: "Revólver", vigilia: "Balista", legado: "Pistola" }[edition];
+    const old = character({
+      ...(edition !== "arquivo" && { ordemEdition: edition }), peMax: 8, peCurrent: 6, extra: false,
+      ordemDossiers: { [edition]: { bag: { [name]: { quantity: 1, equipped: true } },
+        ammo: { [name]: 1 }, meters: { pe: 6, pd: 3, cursed: true }, pdLimit: 5, peLimit: 8 } },
+    });
+    const sheet = readOrdemDossier(old, edition);
+    const shot = { edition, weapon: sheet.equipped[0], rounds: 1, cost: 2, unit: sheet.meters.determination ? "PD" : "PE", cursed: true };
+    const data = spendWeapon(old, shot);
+    expect(data.extra).toBe(false);
+    const after = readOrdemDossier(character(data), edition);
+    expect(after.ammo[name]).toBe(0);
+    expect(after.meters.cursed).toBe(false);
+    expect(edition === "vigilia" ? after.meters.pd : after.meters.pe).toBe(edition === "vigilia" ? 1 : 4);
+    expect(() => spendWeapon(character(data), shot)).toThrow();
+    expect(() => spendWeapon(old, { ...shot, cost: 10 })).toThrow();
+    const loaded = spendWeapon(character(data), { ...shot, rounds: 0, cost: 0, reload: true, cursed: false });
+    expect(readOrdemDossier(character(loaded), edition).ammo[name]).toBe(shot.weapon.capacity);
+    expect(readOrdemDossier(old, edition).ammo[name]).toBe(1);
+  });
 });

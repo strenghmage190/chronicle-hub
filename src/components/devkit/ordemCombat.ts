@@ -1,4 +1,5 @@
 import { skillDice, bonus, bonusDamage, checkBonus } from "./ordemBonuses";
+import type { Bag } from "./ordemInventory";
 import type { ActivePower } from "./ordemPowers";
 import { pool, resolve, type Edition } from "./ordemRoll";
 
@@ -115,4 +116,12 @@ export function specialAttacks(active: ActivePower[], melee: boolean) {
     Array.from({ length: i + 2 }, (_, n) => ({
       cost: i + 2, attack: unit * (i + 1 - n), damage: unit * n,
     }))).flat();
+}
+
+export function equippedWeapons(available: Weapon[], bag: Bag, activePowers: ActivePower[], useSceneWeapon = false) {
+  const weapons = available.filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity));
+  const blood = activePowers.find(e => e.bonuses?.bloodWeapon);
+  if (blood && available.some(w => "threat" in w)) weapons.push({ name: "Arma de Sangue", icon: "Espada", skill: "Luta", detail: "Sangue · Leve",
+    count: 1, sides: blood.affinity ? 10 : 6, threat: 20, multiplier: 2 });
+  return weapons;
 }

@@ -7,6 +7,7 @@ import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focu
 import type { CharacterData } from "@/lib/v5/types";
 import Link from "next/link";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { arsenalCommit } from "@/lib/firebase/ordemArsenal";
 import { logDiceRoll } from "@/lib/firebase/dice";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -291,22 +292,18 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     });
   }
 
-  function onRoll(roll: SkillRoll | CombatRecord) {
+  function onRoll(roll: SkillRoll) {
     if (!canEdit || !user) return;
-    const kind = "kind" in roll ? roll.kind : "check";
-    const difficulty = "difficulty" in roll ? roll.difficulty : undefined;
+    const difficulty = roll.difficulty;
     const outcome = roll.outcome.startsWith("Falha") ? "failure" :
-      roll.outcome.endsWith("crítico") ? "critical" : kind === "damage" ? "event" : "success";
-    if ("kind" in roll) setAttacks(previous => [roll, ...previous].slice(0, 8));
-    else {
-      setLastSkillRoll({ scope: rollScope, roll });
-      if (roll.skill) setRecent(previous => [roll.label, ...previous.filter(name => name !== roll.label)].slice(0, 5));
-    }
+      roll.outcome.endsWith("crítico") ? "critical" : "success";
+    setLastSkillRoll({ scope: rollScope, roll });
+    if (roll.skill) setRecent(previous => [roll.label, ...previous.filter(name => name !== roll.label)].slice(0, 5));
     void logDiceRoll(campaign.id, {
       rollerUid: user.uid,
       rollerName: member.displayName,
       system: "ordem_paranormal",
-      rollType: "ordem_" + kind,
+      rollType: "ordem_check",
       label: roll.label,
       summary: `${roll.formula} = ${roll.total}${difficulty === undefined ? "" : " · DT " + difficulty} · ${roll.outcome}`,
       details: { characterId: character.id, edition, dice: roll.dice, diceSides: roll.diceSides, total: roll.total, difficulty, formula: roll.formula },
@@ -455,19 +452,21 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE",
-              spend: cost => update(meters.determination ? { pd: meters.pd - cost } : { pe: meters.pe - cost }) }}
-              activePowers={meters.activePowers} available={available} {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
+            <OrdemCombat effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE" }}
+              persist={arsenalCommit(campaign.id, member, { id: character.id, edition, ammo, cursed: meters.cursed,
+                unit: meters.determination ? "PD" : "PE" })}
+              secret={isStoryteller && character.isPrivate} cursed={meters.cursed}
+              activePowers={meters.activePowers} available={available} {...surface}
+              onRoll={roll => setAttacks(previous => [roll, ...previous].slice(0, 8))}
+              bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
               openInventory={() => navigate("inventory")} useSceneWeapon={false} value={value}
-              onAmmo={changes => saveFields(Object.fromEntries(Object.entries(changes)
-                .map(([key, count]) => [prefix + "ammo." + key, count])))}
               actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
                 <div ref={setCombatBar} />
                 <button type="button" aria-label="Rolar iniciativa" aria-haspopup="dialog" onClick={() => setQuickSkill("Iniciativa")}>
                   <OrdemCombatSeal action="initiative" /><span>Iniciativa</span><b>+{value("Iniciativa") + checkBonus(meters.activePowers, "Iniciativa")}</b>
                 </button>
               </div>}
-              consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
+              />
             {(!!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
               {bag.Cicatrizante?.quantity > 0 && <button type="button" onClick={() => setHealing(true)}>
                 Cicatrizante ×{bag.Cicatrizante.quantity}</button>}
