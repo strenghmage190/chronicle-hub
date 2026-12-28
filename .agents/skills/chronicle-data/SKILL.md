@@ -5,6 +5,8 @@ description: Otimizar assinaturas, cache, leituras, índices, gravações concor
 
 # Dados e carregamento
 
+Para investigar lentidão ou inscrições que persistem após a troca de campanha, siga `superpowers:systematic-debugging`. Use `chrome-devtools` para comparar requisições, `memory-leak-debugging` para retenção de memória e `debug-optimize-lcp` para demora na exibição do conteúdo principal.
+
 Consulte pelo grafo apenas o caminho da mudança, da tela ao helper e ao teste. Aplique as seções pertinentes. Para Firebase ou APIs, combine com [chronicle-security](../chronicle-security/SKILL.md).
 
 ## Assinaturas, custo e navegação
@@ -23,6 +25,9 @@ Para gravações, escolha a estratégia na [tabela de concorrência](references/
 Valide recursivamente o payload antes de gravar. Omita campos opcionais ausentes. Use `null` só para limpeza permitida pelo contrato. Rejeite `undefined` em arrays sem deslocar posições. Preserve zero, falso, timestamps, referências e sentinelas do Firestore. Se uma gravação falhar, reverta apenas sua parte, preserve alterações posteriores e informe o usuário.
 
 ## Bundle e modularização
+
+- Para auditar React e Next.js, consulte `vercel-react-best-practices`. Verifique buscas independentes em série, efeitos que repetem leituras e renderizações de painéis inativos. Confirme o impacto antes de memoizar.
+- No build isolado, compare a mesma rota e campanha em rede móvel simulada. Separe JavaScript inicial, fontes, retratos, banners, mapas, áudio e vídeos por bytes transferidos em `chrome-devtools`. Registre viewport, cache, trecho da navegação, maiores arquivos e variação. Confira se abrir uma ficha baixa mídia de sistemas alheios e se fechar um painel libera recursos.
 
 - Evite importar Leaflet, a ficha Beyonders, compêndios grandes e modais pesados no caminho inicial comum. Use `next/dynamic` para componentes opcionais, `import()` para dados e bibliotecas e `import type` para tipos. Reserve `ssr: false` a componentes cliente dependentes do navegador. Confira reexportações e preloads que antecipem a dependência.
 - Compare a rota fria, a abertura do recurso e a reabertura. Registre bytes de JavaScript transferidos e requisições antes e depois com a mesma configuração. O lobby não deve buscar os recursos de todos os sistemas. Reserve a geometria da região pendente e preserve os rascunhos.
