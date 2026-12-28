@@ -155,6 +155,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const tab = allowed.find(t => t.id === page)?.id ?? desktopTab;
   const favoritesKey = edition === "arquivo" ? `ordem:pericias-favoritas:${scope}` : `ordem:pericias-favoritas:${scope}:${edition}`;
   const [attributeFilter, changeFilter] = useState("");
+  const rollScope = JSON.stringify([campaign.id, character.id, member.uid, edition, canEdit]);
+  const [lastSkillRoll, setLastSkillRoll] = useState<{ scope: string; roll: SkillRoll }>();
   const [recent, setRecent] = useState<string[]>([]);
   const [attacks, setAttacks] = useState<CombatRecord[]>([]);
   const [changes, setChanges] = useState<{ key: Resource; before: number; after: number; previous: OrdemMetersData["danger"]; expected: OrdemMetersData["danger"] }[]>([]);
@@ -293,7 +295,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     const outcome = roll.outcome.startsWith("Falha") ? "failure" :
       roll.outcome.endsWith("crítico") ? "critical" : kind === "damage" ? "event" : "success";
     if ("kind" in roll) setAttacks(previous => [roll, ...previous].slice(0, 8));
-    else if (roll.skill) setRecent(previous => [roll.label, ...previous.filter(name => name !== roll.label)].slice(0, 5));
+    else {
+      setLastSkillRoll({ scope: rollScope, roll });
+      if (roll.skill) setRecent(previous => [roll.label, ...previous.filter(name => name !== roll.label)].slice(0, 5));
+    }
     void logDiceRoll(campaign.id, {
       rollerUid: user.uid,
       rollerName: member.displayName,
@@ -438,7 +443,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             setChanges(previous => previous.slice(1));
           }}>Desfazer último ajuste</button>}
         </details>}
-        <OrdemSkills {...skillProps} part="attributes" quickRoll={quickRoll} clearQuickRoll={() => setQuickRoll("")} />
+        <OrdemSkills key={rollScope} {...skillProps} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined} part="attributes" quickRoll={quickRoll} clearQuickRoll={() => setQuickRoll("")} />
       </fieldset>}
       centerColumn={<div className="ordem-live-column">
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
@@ -486,7 +491,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
         </div>
       </div>}
-      rightColumn={<fieldset className="ordem-live-skill-column"><OrdemSkills {...skillProps} part="skills" recent={recent} quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
+      rightColumn={<fieldset className="ordem-live-skill-column"><OrdemSkills key={rollScope} {...skillProps} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined} part="skills" recent={recent} quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
     />
     </div>
   </div>;

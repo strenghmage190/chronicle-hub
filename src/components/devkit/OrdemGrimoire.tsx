@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react
 import { createPortal } from "react-dom";
 import { BookOpen, LayoutGrid, List, Star, RotateCcw, Sparkles } from "lucide-react";
 import { renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
-import { OrdemConjurationResult, OrdemRitualOverview } from "./OrdemGrimoireDetails";
+import { OrdemConjurationResult, OrdemCostBadge, OrdemRitualOverview, type ConjurationBalance } from "./OrdemGrimoireDetails";
 import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { Modal } from "@/components/ui/Modal";
 import { OrdemSigil } from "./OrdemSigil";
@@ -46,10 +46,17 @@ function Seal({ art, spent }: { art: Art; spent: boolean }) {
   </div>;
 }
 
+type GrimoireReceipt = {
+  name: string; detail: string; label: string;
+  result: ReturnType<typeof conjure>;
+  balance: ConjurationBalance;
+};
+
 export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, favorites, favorite }: Props) {
   const [active, setActive] = useState<Art | null>(null);
   const [form, setForm] = useState(0);
-  const [receipt, setReceipt] = useState<ReturnType<typeof conjure> | null>(null);
+  const [latest, setLatest] = useState<GrimoireReceipt>();
+  const [showReceipt, setShowReceipt] = useState(false);
   const applying = useRef(false);
   const beta = edition === "vigilia";
   const unit = stats.determination ? "PD" : "PE";
@@ -78,17 +85,24 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
     return points || !art.once ? `${points} ${unit}` : "1 uso";
   };
   const selected = active?.forms[form];
+  const recent = active && latest?.name === active.name && latest.detail === active.detail ? latest : undefined;
+  const receipt = showReceipt ? recent?.result : undefined;
   const consult = active?.reference || selected?.reference;
   const check = pool(edition, value("int"), value("Ocultismo"));
   const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
   const action = active?.kind === "Ritual" ? beta ? "Invocar" : "Conjurar" : active?.kind === "Relação" ? "Invocar" : "Ativar";
+  const visibleCost = selected?.costLabel ?? (active?.reference ? "Sob consulta" : `${selected?.cost ?? 0} ${unit}`);
   const block = active && !consult && restriction(active, form, stats);
   function invoke(art: Art) {
     if (readOnly || block || receipt || consult || applying.current) return;
     applying.current = true;
     const next = conjure(art, form, stats, check, sides => 1 + Math.floor(Math.random() * sides));
     update(next.patch);
-    setReceipt(next);
+    setLatest({
+      name: art.name, detail: art.detail, label: art.forms[form].label, result: next,
+      balance: { before: balance, after: (unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance, resource: unit },
+    });
+    setShowReceipt(true);
   }
 
   return <section className={owned ? "og-panel" : "ol-sheet og-panel"} aria-label="Rituais, poderes e habilidades">
@@ -111,7 +125,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
       <ul data-grid={grid && !!favorite}>
       {entries.map(art => <li key={art.name} style={artElementStyle(art)}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
-          onClick={() => { setActive(art); setForm(0); setReceipt(null); applying.current = false; }}>
+          onClick={() => { setActive(art); setForm(0); setShowReceipt(false); applying.current = false; }}>
           <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
           <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
           {art.forms[0].cost > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
@@ -128,7 +142,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
       <Modal open title={active.name}
         eyebrow={[active.group || active.kind, active.circle && `${active.circle}º círculo`, getOrdemElementTone(active.detail.split(" · ")[0])?.label].filter(Boolean).join(" · ")}
         subtitle={receipt ? selected.label : undefined}
-        emblem={<Seal art={active} spent={!!receipt || used.includes(active.name)} />}
+        emblem={receipt ? undefined : <Seal art={active} spent={used.includes(active.name)} />}
         onClose={() => setActive(null)} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
           {readOnly || consult || receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
@@ -142,19 +156,29 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
             : completedLabel : ""}
         </span>
         {receipt ? <>
-          <OrdemConjurationResult edition={edition} receipt={receipt} completedLabel={completedLabel} />
+          <OrdemConjurationResult edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance} />
           <details className="og-receipt-details">
             <summary>{active.kind === "Ritual" ? "Detalhes do ritual" : "Detalhes do efeito"}</summary>
+            <Seal art={active} spent />
             {active.kind === "Ritual"
-              ? <OrdemRitualOverview art={active} index={form} cost={selected.costLabel ?? `${selected.cost} ${unit}`} />
+              ? <OrdemRitualOverview art={active} index={form} />
               : <p className="whitespace-pre-wrap">{renderCompendiumRuleText(selected.text)}</p>}
           </details>
         </> : <>
+          {recent && (
+            <div className="or-last-roll">
+              <span>Última conjuração <strong>{recent.label}</strong></span>
+              <span>{recent.result.test && <><b className="font-mono-num">{recent.result.test.result.total}</b> · {recent.result.test.result.outcome}</>}
+                {recent.result.expenses.length > 0 && <small>{recent.result.expenses.map(({ amount, resource }) => `−${amount} ${resource}`).join(" · ")}</small>}
+                {!recent.result.test && !recent.result.expenses.length && completedLabel}
+              </span>
+            </div>
+          )}
           <div className="og-meta">
-            {favorite && <button type="button" aria-pressed={favorites?.includes(active.name)}
+            <OrdemCostBadge label="Custo" cost={visibleCost} balance={`${balance} ${unit}`} />
+            {favorite && <button className="og-favorite" type="button" aria-pressed={favorites?.includes(active.name)}
               onClick={() => favorite(active.name)}><Star size={16} fill={favorites?.includes(active.name) ? "currentColor" : "none"} />
-              {favorites?.includes(active.name) ? "Remover dos favoritos" : "Favoritar"}</button>}
-            <span className="og-balance">Disponível <b className="font-mono-num">{balance} {unit}</b></span>
+              {favorites?.includes(active.name) ? "Desfavoritar" : "Favoritar"}</button>}
           </div>
           {active.forms.length > 1 && <div className="og-forms" role="group" aria-label="Versão">
             {active.forms.map((option, i) => <button type="button" key={option.label} aria-pressed={i === form} onClick={() => setForm(i)}>
@@ -163,8 +187,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
             </button>)}
           </div>}
           {active.kind === "Ritual"
-            ? <OrdemRitualOverview art={active} index={form}
-                cost={selected.costLabel ?? (active.reference ? "Consulte o efeito" : `${selected.cost} ${unit}`)} />
+            ? <OrdemRitualOverview art={active} index={form} />
             : <p className="whitespace-pre-wrap">{renderCompendiumRuleText(selected.text)}</p>}
           <div className="og-trace">
             {!consult && active.circle && <>

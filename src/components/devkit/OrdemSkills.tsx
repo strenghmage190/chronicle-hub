@@ -3,7 +3,7 @@ import type { Effect } from "./ordemEffects";
 import type { Bag } from "./ordemInventory";
 import { OrdemCombat } from "./OrdemCombat";
 import { createPortal } from "react-dom";
-import { OrdemRollModal, Ritual, vertices } from "./OrdemRollModal";
+import { OrdemRollModal, Ritual, vertices, type OrdemRollRecord } from "./OrdemRollModal";
 import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
 import {
   Anvil, Atom, BadgeCheck, BicepsFlexed, BookOpen, Brain, BriefcaseBusiness, Car, ChevronDown,
@@ -43,6 +43,7 @@ type IndexOptions = {
   favorites?: string[];
   toggleFavorite?: (skill: string) => void;
   onRoll?: Parameters<typeof OrdemRollModal>[0]["onRoll"];
+  lastRoll?: OrdemRollRecord;
   attributeFilter?: string;
   changeFilter?: (key: string) => void;
 };
@@ -109,7 +110,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
 }
 
 function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle, host, skin,
-  part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
+  part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
   toggle: () => void;
@@ -118,6 +119,7 @@ function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle,
   value: (key: string) => number;
   update: (key: string, n: number) => void;
 }) {
+  const [localLastRoll, setLocalLastRoll] = useState<OrdemRollRecord>();
   const stress = useStress();
   const beta = edition === "vigilia";
   const legacy = edition === "legado";
@@ -255,7 +257,10 @@ function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle,
     </div>}
     {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
-        <OrdemRollModal onRoll={onRoll} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}
+        <OrdemRollModal lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
+          setLocalLastRoll(roll);
+          onRoll?.(roll);
+        }} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}
           skills={list} attrs={attrs} value={value} close={() => { setTarget(null); clearQuickRoll?.(); }} />
       </div>, host)}
   </div>;

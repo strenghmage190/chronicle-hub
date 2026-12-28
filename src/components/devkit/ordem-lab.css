@@ -587,3 +587,9 @@
   .ol-case-modal .ol-actions { display: grid; grid-template-columns: 1fr; }
   .ol-case-modal .ol-actions .ol-primary { width: 100%; }
 }
+
+.ordem-lab :is(.og-modal, .or-check-modal) .rpg-modal-close svg { display: block; margin: auto; }
+.ordem-lab :is(.og-modal, .or-check-modal) .rpg-modal-close::before,
+.ordem-lab :is(.og-modal, .or-check-modal) .rpg-modal-close::after { content: none; }
+.ordem-lab :is(.og-modal, .or-check-modal) > div:last-child { padding-block-end: 18px; }
+.ordem-lab :is(.og-modal, .or-check-modal) .ol-actions { padding-inline-end: 4px; }

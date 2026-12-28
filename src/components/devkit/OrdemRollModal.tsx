@@ -53,6 +53,8 @@ export function DiceTrade({ count, trade, change }: { count: number; trade: numb
   </div>;
 }
 
+export type OrdemRollRecord = { skill?: boolean; label: string; formula: string; dice: number[]; total: number; outcome: string; difficulty: number };
+
 type Props = {
   edition: Edition;
   attribute: { key: string; label: string };
@@ -61,10 +63,11 @@ type Props = {
   skills: { name: string; attr: string }[];
   value: (key: string) => number;
   close: () => void;
-  onRoll?: (roll: { skill?: boolean; label: string; formula: string; dice: number[]; total: number; outcome: string; difficulty: number }) => void;
+  lastRoll?: Pick<OrdemRollRecord, "label" | "total" | "outcome">;
+  onRoll?: (roll: OrdemRollRecord) => void;
 };
 
-export function OrdemRollModal({ edition, attribute: initial, skill, skills, attrs, value, close, onRoll }: Props) {
+export function OrdemRollModal({ edition, attribute: initial, skill, skills, attrs, value, close, lastRoll, onRoll }: Props) {
   const beta = edition === "vigilia";
   const [choosing, setChoosing] = useState(false);
   const [query, setQuery] = useState("");
@@ -112,7 +115,7 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
 
   return <Modal open onClose={close} title={choosing ? "Escolher perícia" : attribute.label}
     eyebrow={choosing ? (skill ? "Atributo-base" : "Atributo fixo · " + initial.label) : paired ? "Teste de perícia" : "Teste de atributo"}
-    frameClassName="ol-sheet or-modal" maxWidthClass="max-w-md"
+    frameClassName="ol-sheet or-modal or-check-modal" maxWidthClass="max-w-md"
     footer={<div className="ol-actions">
       {choosing ? <button type="button" onClick={back}>Voltar ao teste</button> :
         <button type="button" className="ol-primary" disabled={!valid} onClick={roll}>
@@ -139,6 +142,12 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
       })}
       {!matches.length && <p role="status">Nenhuma perícia encontrada.</p>}
     </div> : <>
+      {!result && lastRoll && (
+        <div className="or-last-roll">
+          <span>Última rolagem <strong>{lastRoll.label}</strong></span>
+          <span><b className="font-mono-num">{lastRoll.total}</b> · {lastRoll.outcome}</span>
+        </div>
+      )}
       <div className="or-options">
         <button type="button" ref={trigger} className="or-choose" aria-label={`Escolher perícia, ${paired ?? "só atributo"}`} onClick={() => setChoosing(true)}>
           {paired ?? "Só atributo"}<ChevronDown size={16} />
@@ -150,34 +159,46 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
       </div>
       {edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade} change={next => { setTrade(next); reset(); }} />}
       {!valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
-      <RollStage key={attempt.id} edition={edition} attr={attribute.key} faces={dice.faces}
-        rolls={attempt.rolls} result={result} />
-      <div className="or-verdict" role="status">
+      <div className="or-check-dice">
+        <RollStage key={attempt.id} edition={edition} attr={attribute.key} faces={dice.faces}
+          rolls={attempt.rolls} result={result} faceted />
+        {result && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
+      </div>
+      <div className="or-verdict" role="status" data-failure={result?.outcome.startsWith("Falha")}>
         <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>
-        <span>{dice.formula}{result && ` = ${result.total}`}</span>
-        {result && <span className="sr-only">Dados {attempt.rolls.join(", ")}. DT {dt}.</span>}
+        {result ? <>
+          <span>Total <b className="font-mono-num">{result.total}</b> · DT <b className="font-mono-num">{dt}</b></span>
+          <span className="sr-only">Dados {attempt.rolls.join(", ")}.
+            {result.keptIndex === null ? " Ambos usados." : ` Dado usado: ${attempt.rolls[result.keptIndex]}.`}
+          </span>
+        </> : <span>{dice.formula}</span>}
       </div>
     </>}
   </Modal>;
 }
 
-export function RollStage({ edition, attr, faces, rolls, result, compact }: {
+export function RollStage({ edition, attr, faces, rolls, result, compact, faceted }: {
   edition: Edition;
   attr: string;
   faces: number[];
   rolls: number[];
   compact?: boolean;
+  faceted?: boolean;
   result: { total: number; keptIndex: number | null } | null;
 }) {
-  return <div className="or-stage" data-rolled={!!result} data-compact={compact || undefined}>
-    <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
+  return <div className="or-stage" data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
+    {(!faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
       <Ritual edition={edition} selected={attr} />
       {result && <b>{result.total}</b>}
-    </div>
+    </div>}
     <div className="or-dice" aria-hidden="true">
-      {faces.map((face, i) => <span key={i} data-kept={result && (result.keptIndex === null || result.keptIndex === i)}>
-        {rolls[i] ?? "?"}<small>{compact && result && (result.keptIndex === null || result.keptIndex === i) ? "Usado" : `d${face}`}</small>
-      </span>)}
+      {faces.map((face, i) => {
+        const kept = result ? result.keptIndex === null || result.keptIndex === i : undefined;
+        const label = faceted && kept != null ? kept ? "Usado" : "Descartado" : `d${face}`;
+        return <span key={i} data-kept={kept} className={faceted ? "or-facet" : undefined}>
+          <b>{rolls[i] ?? "?"}</b><small>{label}</small>
+        </span>;
+      })}
     </div>
   </div>;
 }
