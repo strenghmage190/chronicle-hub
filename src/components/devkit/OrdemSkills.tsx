@@ -1,3 +1,4 @@
+import { betaList, vigiliaAttributes } from "./ordemVigilia";
 import { useState, type CSSProperties } from "react";
 import type { Effect } from "./ordemEffects";
 import type { Bag } from "./ordemInventory";
@@ -15,7 +16,6 @@ type Surface = {
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
 };
-import { betaList, vigiliaAttributes } from "./ordemVigilia";
 const baseList = ORDEM_SKILLS.map(name => ({ name: String(name), attr: ORDEM_SKILL_ATTRIBUTE[name] }));
 const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
   ? ["Aérea", "Aquática", "Terrestre"].map(type => ({ ...skill, name: "Pilotagem · " + type }))

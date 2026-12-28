@@ -1,0 +1,26 @@
+.ov-strip, .ov-skill, .ov-roll { display: flex; gap: 6px; align-items: center; }
+.ov-strip { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.ov-strip div { flex: 1; min-width: 0; }
+.ov-strip span { display: block; overflow-wrap: anywhere; }
+.ov-strip b { color: var(--stamp); font: 700 16px var(--heading); }
+.ov .oth-tabs button { border-radius: 14px 2px 0 0; }
+.ov .ov-dice label { text-align: center; }
+.dk .ordem-lab .ov-dice select { text-align: center; font: bold 21px var(--heading); color: var(--stamp); }
+.ov-skill { border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
+.ov-skill > label { flex: 0 0 30%; }
+.ov-roll { flex: 1; flex-wrap: wrap; min-width: 0; }
+.ov-roll button { display: flex; align-items: center; gap: 4px; color: var(--stamp); min-height: 44px; padding: 2px 5px; cursor: pointer; font-size: 13px; font-weight: 650; }
+.dk .ordem-lab .ov-roll label { display: flex; align-items: center; gap: 4px; font: 700 13px var(--label); }
+.dk .ordem-lab .ov-roll input[type="number"] { width: 52px; }
+.ov-roll output { flex-basis: 100%; border-left: 3px solid var(--stamp); padding: 6px; font-size: 14px; }
+.ov-roll b { color: var(--stamp); }
+.ov details summary, .ov-guide summary { color: var(--stamp); cursor: pointer; font-weight: 700; min-height: 40px; }
+.ov-guide, .ov article p, .ov-strip span { font-size: 14px; line-height: 1.4; }
+.ov-guide summary { padding-top: 10px; }
+.ov article { border-bottom: none; }
+.ov .oth-tabs button { overflow-wrap: anywhere; }
+.oiq-phases:has(b:nth-child(4)) { flex-wrap: wrap; }
+.dk .ordem-lab .oiq-fields .ov-roll label { flex-direction: row; white-space: nowrap; }
+.dk .ordem-lab .oiq-fields .ov-roll input[type="number"] { flex: none; width: 56px; }
+.ov .ov-roll button { white-space: nowrap; }
+.ov :is(textarea,article p) { overflow-wrap: anywhere; }

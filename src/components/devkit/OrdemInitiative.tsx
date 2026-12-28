@@ -10,6 +10,8 @@ import { ShieldSeal } from "./OrdemShieldSeal";
 import { agentScore, type RollContext } from "./OrdemTableRolls";
 import { ritualStyle } from "./OrdemSkills";
 import { ThreatEditor, ActionRoll } from "./OrdemThreat";
+import { VigiliaEditor, VigiliaRoll } from "./OrdemVigilia";
+import { creatures } from "./ordemVigilia";
 import { wound } from "./ordemThreat";
 import { AttackModal } from "./OrdemCombat";
 import { arsenal } from "./ordemCombat";
@@ -51,6 +53,8 @@ export function Initiative({ context, state, agents, guard, save, health }: {
 }) {
   const { edition, actors, host, skin, stage, element } = context;
   const beta = edition === "vigilia";
+  const sequence = state.finalPhase ? ["Suporte", ...phases.slice(1), "Final"] : phases;
+  const [finalPhase, includeFinal] = useState(false);
   const formId = useId();
   const [view, open] = useState<View | null>(null);
   const [draft, set] = useState<Fighter | null>(null);
@@ -77,9 +81,9 @@ export function Initiative({ context, state, agents, guard, save, health }: {
   const attacker = rows.find(r => r.id === source);
   const victim = rows.find(r => r.id === target);
   const weapons = arsenal[edition];
-  const actions = (r: Fighter) => beta ? [] : r.profile?.actions ?? [];
+  const actions = (r: Fighter) => beta ? r.vigilia?.actions ?? [] : r.profile?.actions ?? [];
   const custom = attacker && actions(attacker)[weapon - weapons.length];
-  const full = view === "edit" && draft?.kind === "Ameaça" && !beta;
+  const full = view === "edit" && draft?.kind === "Ameaça";
   function close() { open(null); confirm(false); touch(false); }
   function cancel() {
     if (discard) confirm(false);
@@ -109,7 +113,7 @@ export function Initiative({ context, state, agents, guard, save, health }: {
   const delta = heal ? +amount : -Math.max(0, +amount - +reduction);
   const nextHp = victim ? setHealth(victim.hp, victim.max, delta) : 0;
   const inQueue = draft && rows.some(r => r.id === draft.id);
-  const art = view === "edit" && draft?.kind === "Ameaça" && draft.element !== "Realidade" ? draft.element : element;
+  const art = view === "edit" && draft?.kind === "Ameaça" && draft.element && draft.element !== "Realidade" ? draft.element : element;
   return <section className="ol-sheet osh-board oiq" data-mode="combate" aria-label="Combate em campo">
     <div className="osh-line">
       <span>{beta ? "Fases" : "Iniciativa"} · <b>Rodada {state.round}</b></span>
@@ -118,10 +122,10 @@ export function Initiative({ context, state, agents, guard, save, health }: {
         <button className="osh-action" disabled={!rows.length} onClick={() => commit(advance(state,1))}>{action}<ChevronRight size={15}/></button>
       </div>
     </div>
-    {beta && <div className="oiq-phases">{phases.map((p,i) => <b key={p} aria-current={i === state.phase}>{p}</b>)}</div>}
+    {beta && <div className="oiq-phases">{sequence.map((p,i) => <b key={p} aria-current={i === state.phase}>{p}</b>)}</div>}
     <div className="oiq-bar">
       <button onClick={() => open("add")}><Plus size={16}/>Participante</button>
-      <button disabled={!rows.length} onClick={() => { order(rows); open("order"); }}><Dices size={16}/>{beta ? "Ordem" : "Iniciativa"}</button>
+      <button disabled={!rows.length} onClick={() => { includeFinal(!!state.finalPhase); order(rows); open("order"); }}><Dices size={16}/>{beta ? "Ordem" : "Iniciativa"}</button>
       <button disabled={!rows.length} aria-label="Reiniciar combate" title="Reiniciar combate" onClick={() => open("reset")}><RotateCcw size={15}/></button>
     </div>
     {!rows.length && <p>Sem participantes. Inclua uma ameaça ou NPC.</p>}
@@ -129,7 +133,7 @@ export function Initiative({ context, state, agents, guard, save, health }: {
       {rows.map((r,i) => <div className="osh-actor" key={r.id} aria-current={r.id === state.active} data-down={!r.hp}>
         <button className="oiq-person" aria-label={"Editar " + r.name} onClick={() => edit(r)}>
           <b>{beta ? i + 1 : r.init}</b><ShieldSeal name={seal(r)}/>
-          <span>{r.name}{r.kind !== "Agente" && <small>{r.kind}{r.kind === "Ameaça" && " · " + r.element}{!beta && r.kind === "Ameaça" && r.hp <= wound(r.max) && " · Machucado"}</small>}</span>
+          <span>{r.name}{r.kind !== "Agente" && <small>{r.kind}{r.kind === "Ameaça" && r.element && " · " + r.element}{!beta && r.kind === "Ameaça" && r.hp <= wound(r.max) && " · Machucado"}</small>}</span>
         </button>
         <button className="oiq-hp" aria-label={"Dano e cura de " + r.name} onClick={() => harm(r.id)}>{r.hp} PV</button>
         <button title={used + " usada"} aria-label={used + " de " + r.name} aria-pressed={state.used.includes(r.id)}
@@ -153,7 +157,7 @@ export function Initiative({ context, state, agents, guard, save, health }: {
           beta ? 8 : key === "agi" ? attacker.agility : key === "for" ? 2 : 5}
         close={close} change={() => {}}/> :
       <Modal open onClose={cancel} frameClassName="ol-sheet ocl-modal oiq-modal" maxWidthClass={full ? "max-w-lg" : "max-w-md"}
-        eyebrow={beta ? "Vigília · " + phases[state.phase] : "Combate · Rodada " + state.round}
+        eyebrow={beta ? "Vigília · " + sequence[state.phase] : "Combate · Rodada " + state.round}
         title={discard ? "Descartar alterações?" : view === "edit" && draft ? draft.kind === "Agente" ? draft.name : draft.kind : titles[view]}
         emblem={<ShieldSeal name={view === "edit" && draft ? seal(draft) : "combate"}/>}
         footer={<div className="ol-actions">
@@ -162,7 +166,7 @@ export function Initiative({ context, state, agents, guard, save, health }: {
             <button onClick={cancel}>{view === "add" ? "Fechar" : "Cancelar"}</button>
             {view === "edit" && draft && <button form={formId} type="submit" className="ol-primary" disabled={!draft.name.trim()}>{inQueue ? "Salvar" : "Incluir"}</button>}
             {view === "reset" && <button className="ol-primary" onClick={() => commit(restart(state))}>Reiniciar</button>}
-            {view === "order" && <button className="ol-primary" onClick={() => commit(restart({ ...state, rows: queue }))}>Iniciar</button>}
+            {view === "order" && <button className="ol-primary" onClick={() => commit(restart({ ...state, rows: queue, finalPhase }))}>Iniciar</button>}
             {view === "attack" && !custom && <button className="ol-primary" onClick={() => open("roll")}>Preparar</button>}
             {view === "damage" && victim && <button className="ol-primary" disabled={!amount || !Number.isInteger(+amount) || +amount <= 0 || (!heal && (!Number.isInteger(+reduction) || +reduction < 0))}
               onClick={() => apply({ ...victim, hp: nextHp })}>Aplicar</button>}
@@ -173,9 +177,20 @@ export function Initiative({ context, state, agents, guard, save, health }: {
           {view === "add" && <div className="oiq-reserve">
             <div className="ol-actions">{(["Ameaça","NPC"] as const).map(kind =>
               <button key={kind} onClick={() => edit(fighter(safeUuid(),kind, beta))}><Plus/>{kind}</button>)}</div>
+            {beta && <>
+              <small>Playtest beta · incluir cópia</small>
+              {creatures.map(r => <button key={r.id} onClick={() => edit({ ...r, id: safeUuid() })}>
+                <ShieldSeal name={r.vigilia?.source.startsWith("Missão 2") ? "mata" : "vau"}/>
+                <span>{r.name}<small>{r.vigilia?.source} · {r.max} PV</small></span><Plus size={17}/>
+              </button>)}
+              <details className="ov-guide"><summary>Ellén Trechend · Perseguição</summary>
+                Missão 2 · pp. 73–74. Cinco rodadas. No início de cada uma, sorteie dois alvos distintos para 1d6 físico e 1d6 emocional, respectivamente.
+                Confira os limites de avanço no fim das rodadas 3, 4 e 5 (15, 20 e 30 PA). Na primeira passagem com 15 PA, Percepção ou Sobrevivência DT 10 para notar a vala.
+              </details>
+            </>}
             {!!state.templates?.length && <small>Bestiário local · incluir cópia</small>}
             {state.templates?.map(r => <button key={r.id} onClick={() => edit({ ...r, id: safeUuid() })}>
-              <ShieldSeal name="ameaca"/><span>{r.name}<small>{r.element} · {r.max} PV</small></span><Plus size={17}/>
+              <ShieldSeal name="ameaca"/><span>{r.name}<small>{r.element || "Ameaça"} · {r.max} PV</small></span><Plus size={17}/>
             </button>)}
             {state.reserve.length > 0 && <small>Reserva · selecione para incluir</small>}
             {state.reserve.map(live).map(r => <button key={r.id} onClick={() => edit(r)}>
@@ -184,7 +199,8 @@ export function Initiative({ context, state, agents, guard, save, health }: {
           </div>}
           {view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (draft.name.trim()) apply(draft); }}>
             {full ? <>
-              <ThreatEditor row={draft} set={r => { set(r); touch(true); }}/>
+              {beta ? <VigiliaEditor row={draft} set={r => { set(r); touch(true); }}/> :
+                <ThreatEditor row={draft} set={r => { set(r); touch(true); }}/>}
               <label className="oth-flag"><input type="checkbox" checked={template} onChange={e => { keep(e.target.checked); touch(true); }}/>Salvar cópia no bestiário local</label>
             </> : <RecordEditor row={draft} set={r => { set(r); touch(true); }} beta={beta}/>}
             {inQueue && <button type="button" className="oiq-out" disabled={!draft.name.trim()} onClick={e => {
@@ -192,8 +208,9 @@ export function Initiative({ context, state, agents, guard, save, health }: {
             }}>Mover para a reserva</button>}
           </form>}
           {view === "order" && <>
-            <small>{beta ? "Organize os lugares em sentido horário. As ações de cada fase são simultâneas." :
+            <small>{beta ? "Organize os lugares em sentido horário. Ações na mesma fase são simultâneas. Iniciar volta à rodada 1." :
               "As ameaças compartilham uma rolagem. Ajuste a ordem pelas setas. Iniciar volta à rodada 1."}</small>
+            {beta && <label className="oth-flag"><input type="checkbox" checked={finalPhase} onChange={e => { includeFinal(e.target.checked); touch(true); }}/>Fase final das missões · movimento</label>}
             {!beta && <div className="ol-actions"><button onClick={() => { order(rollOrder({ ...state, rows: queue }, edition).rows); touch(true); }}><Dices/>Rolar iniciativa</button></div>}
             {queue.map((r,i) => <div key={r.id} className="oiq-position">
               <b>{beta ? i+1 : r.init}</b><span>{r.name}</span>
@@ -212,10 +229,15 @@ export function Initiative({ context, state, agents, guard, save, health }: {
               {rows.filter(r => r.id !== source).map(r => <option key={r.id} value={r.id}>{r.name} · {r.hp} PV{beta && " · Armadura " + r.defense}</option>)}
             </select></label>
             <label className="oiq-wide">{actions(attacker).length ? "Ação ou arma de exemplo" : "Arma de exemplo"}<select value={weapon} onChange={e => equip(Number(e.target.value))}>
-              {actions(attacker).map((a,i) => <option key={i} value={weapons.length+i}>{a.name} ×{a.count} · {a.type}</option>)}
+              {actions(attacker).map((a,i) => <option key={i} value={weapons.length+i}>{a.name}{a.count > 1 && " ×" + a.count} · {a.type}</option>)}
               {weapons.map((w,i) => <option key={w.name} value={i}>{w.name} · {w.skill}</option>)}
             </select></label>
-            {custom && victim ? <div className="oiq-wide oth-custom">
+            {custom && "skill" in custom && attacker.vigilia && victim ? <div className="oiq-wide oth-custom">
+              <strong>{custom.type} · {custom.skill || "Efeito"}</strong>
+              <p>{custom.effect}</p>
+              {custom.type === "Corpo a corpo" && custom.dt === 7 && <small>Em ataque mútuo, compare os totais. O maior acerta se atingir DT 7. Em empate a partir de 7, ambos acertam.</small>}
+              <VigiliaRoll key={JSON.stringify([source,target,weapon])} data={attacker.vigilia} action={custom} apply={n => harm(victim.id,n)}/>
+            </div> : custom && "range" in custom && victim ? <div className="oiq-wide oth-custom">
               <strong>{custom.range} · Defesa {victim.defense}</strong>
               <p>{[custom.test,custom.damage,custom.effect].filter(Boolean).join(" · ")}</p>
               {custom.count > 1 && <small>Role cada um dos {custom.count} ataques separadamente.</small>}
