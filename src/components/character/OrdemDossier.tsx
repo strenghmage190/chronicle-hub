@@ -309,7 +309,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       rollType: "ordem_" + kind,
       label: roll.label,
       summary: `${roll.formula} = ${roll.total}${difficulty === undefined ? "" : " · DT " + difficulty} · ${roll.outcome}`,
-      details: { characterId: character.id, edition, dice: roll.dice, total: roll.total, difficulty, formula: roll.formula },
+      details: { characterId: character.id, edition, dice: roll.dice, diceSides: roll.diceSides, total: roll.total, difficulty, formula: roll.formula },
       outcome,
     }).catch(() => pushToast({ title: "A rolagem não chegou ao histórico", variant: "error" }));
   }
@@ -495,7 +495,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                     rollerUid: user.uid, rollerName: member.displayName, system: "ordem_paranormal", rollType: "ordem_ritual",
                     label, summary: [summary, ...receipt.lines].join(" · "),
                     outcome: repeat ? "event" : receipt.failure ? "failure" : "success",
-                    details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, total: test.result.total, difficulty: test.dt }),
+                    details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, diceSides: test.faces, formula: test.formula, total: test.result.total, difficulty: test.dt }),
                       effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
                   }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
                 }} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={() => finishScene()}

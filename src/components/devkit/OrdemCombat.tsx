@@ -149,7 +149,7 @@ export function AttackModal({ inspect = false, effort, activePowers = [], onRoll
     } else if (result) {
       const wounds = harm.faces.map(luckyRoll(roll, activePowers, lucky, false));
       setWounds(wounds);
-      onRoll?.(damageRecord(weapon, harm, wounds, rolls));
+      onRoll?.(damageRecord(weapon, harm, wounds, rolls, dice.faces));
     } else if (reload && weapon.capacity) {
       change(weapon.capacity);
     } else {

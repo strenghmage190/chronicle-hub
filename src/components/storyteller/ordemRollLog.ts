@@ -8,7 +8,7 @@ export function rollPayload(row: TableRoll, uid: string, name: string, character
     rollType: "ordem_check", label: skill || attribute,
     summary: `${actor} · ${dice.formula} = ${total} · DT ${dt} · ${outcome}`,
     outcome: outcome.startsWith("Falha") ? "failure" : outcome.endsWith("crítico") ? "critical" : "success",
-    details: { actor, characterId, edition: dice.edition, attribute, skill, dice: rolls,
+    details: { actor, characterId, edition: dice.edition, attribute, skill, dice: rolls, diceSides: dice.faces,
       formula: dice.formula, total, difficulty: dt, verdict: outcome, keptIndex },
   };
 }

@@ -92,12 +92,24 @@ export function extractVisualDiceFromLog(entry: DiceLogEntry, limit = 16): Visua
     ? asNumberArray(details.dice)
     : asNumberArray(details.rolls);
 
+  const ordem = entry.system === "ordem_paranormal";
+  const pair = ordem && details.edition === "vigilia" && genericRolls.length === 2 && entry.rollType !== "ordem_damage";
+  const legacy = pair && typeof details.formula === "string"
+    ? /^d(4|6|8|10|12)\s*\+\s*d(4|6|8|10|12)(?:\s*[+−-]\s*\d+)?$/i.exec(details.formula.trim())
+    : null;
+  const sizes = ordem && Array.isArray(details.diceSides) ? details.diceSides : legacy?.slice(1).map(Number);
+  const valid = sizes?.length === genericRolls.length && sizes.every((n, i) =>
+    Number.isInteger(n) && n >= 2 && n <= 100 && genericRolls[i] >= 1 && genericRolls[i] <= n);
   genericRolls.forEach((value, idx) => {
+    const size = valid ? sizes[idx] : sides;
+    const matching = genericRolls[0] === genericRolls[1];
     faces.push({
       id: `g-${idx}`,
       value,
-      sides,
-      tone: value === sides ? "crit" : value === 1 ? "botch" : "normal",
+      sides: size,
+      tone: pair && valid
+        ? matching && value >= 6 ? "crit" : matching && value === 1 ? "botch" : "normal"
+        : value === size ? "crit" : value === 1 ? "botch" : "normal",
     });
   });
 

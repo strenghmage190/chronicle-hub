@@ -58,7 +58,7 @@ export function DiceTrade({ count, trade, change }: { count: number; trade: numb
   </div>;
 }
 
-export type OrdemRollRecord = { skill?: boolean; label: string; formula: string; dice: number[]; total: number; outcome: string; difficulty: number };
+export type OrdemRollRecord = { skill?: boolean; label: string; formula: string; diceSides?: number[]; dice: number[]; total: number; outcome: string; difficulty: number };
 
 type Props = {
   activePowers?: ActivePower[];
@@ -127,7 +127,7 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
     setAttempt({ id: attempt.id + 1, rolls });
     if (onRoll) {
       const result = resolve(dice, rolls, Number(dt));
-      onRoll({ skill: !!paired, label: paired ?? attribute.label, formula: dice.formula, dice: rolls, total: result.total, outcome: result.outcome, difficulty: Number(dt) });
+      onRoll({ skill: !!paired, label: paired ?? attribute.label, formula: dice.formula, diceSides: dice.faces, dice: rolls, total: result.total, outcome: result.outcome, difficulty: Number(dt) });
     }
     if (table) table.log(recordTest({ actor: table.actors[actor], secret: table.secret,
       attribute: attribute.label, skill: paired, dt: Number(dt), dice, rolls }));
