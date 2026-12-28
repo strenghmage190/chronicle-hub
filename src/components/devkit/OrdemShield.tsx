@@ -5,6 +5,8 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { ORDEM_MEMBRANE_RULES as stages } from "@/lib/systems/ordemRules";
 import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
+import { TableRolls } from "./OrdemTableRolls";
+import { sampleHistory } from "./ordemTable";
 import { ClueBoard } from "./OrdemClueBoard";
 import { initialClues } from "./ordemClues";
 import { FieldTeam, fieldSamples } from "./OrdemFieldTeam";
@@ -75,7 +77,7 @@ function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Parti
 
 function scene(critical: boolean, edition: Edition, empty: boolean) {
   const clues = empty ? [] : initialClues(edition, missions[edition].slice(1));
-  return { clues, team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
+  return { clues, rolls: empty ? [] : sampleHistory(edition), team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
     tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, prompt: 0 };
 }
 
@@ -140,13 +142,9 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
         </section>}
         <aside className="ol-sheet osh-tools">
           <Selector labels={tools} current={tool} choose={tool => update({ tool })} title="Ferramentas do Mestre"/>
-          {tool === "rolagem" && (empty ? <p>Nenhuma rolagem.</p> : <>
-            <div className="osh-line">Último teste</div>
-            <div className="osh-name"><ShieldSeal name="rolagem"/><div><b>{agents[0].identity.name}</b>
-              <small>{beta ? "Inspecionar · DT 7" : "Investigação · DT 20"}</small></div></div>
-            <div className="osh-result">{beta ? "6 + 5 = 11" : "17 + 10 = 27"} <strong>Sucesso</strong></div>
-            <p>Rui · {beta ? "Vigor" : "Fortitude"} <b>14</b></p><p>Lia · {beta ? "Bruxaria" : "Ocultismo"} <b>12</b></p>
-          </>)}
+          {tool === "rolagem" && <TableRolls key={edition} edition={edition} actors={agents.map(a => a.identity.name)}
+            rows={active.rolls} log={roll => update({ rolls: [roll, ...active.rolls] })} value={value}
+            skin={skin} host={host} element={stats.manifestation} stage={level}/>}
           {tool === "bilhete" && <p>Nenhum bilhete recebido.</p>}
           {tool === "gerador" && <><p>{prompts[prompt]}</p>
             <button className="osh-action" onClick={() => update({ prompt: (prompt + 1) % prompts.length })}>Outra sugestão</button></>}

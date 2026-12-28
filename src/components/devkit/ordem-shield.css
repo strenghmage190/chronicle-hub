@@ -36,7 +36,7 @@
 [data-edition-study="legado"] .osh-pentagon,
 [data-edition-study="arquivo"] .osh-round { display: block; }
 .osh .osh-head, .osh-title, .osh-tabs, .osh-name, .osh-status, .osh-clock, .osh-glass,
-.osh-result, .osh-line, .osh-actor { display: flex; align-items: center; gap: 8px; }
+.osh-line, .osh-actor { display: flex; align-items: center; gap: 8px; }
 .osh .osh-head { padding: 8px 12px; flex-wrap: wrap; }
 .osh-title { margin-right: auto; font: 700 21px/1.12 var(--heading); }
 .osh-title .osh-seal { width: 43px; height: 43px; }
@@ -170,7 +170,7 @@
 .osh-evidence article { padding-left: 15px; transform: rotate(3deg); }
 .osh-evidence article b { display: block; border-top: 1px solid; font: 700 20px/1.1 var(--heading); margin: 6px 0 10px; padding-top: 6px; }
 .osh-evidence article i { display: inline-block; width: 36%; height: 9px; background: currentColor; }
-.osh-evidence strong, .osh-result strong {
+.osh-evidence strong {
   display: inline-block;
   font: 700 13px var(--label);
   border: 2px solid;
@@ -195,10 +195,6 @@
 .osh-evidence circle { fill: var(--thread); stroke: #62231b; }
 .osh-tools .osh-tabs { border-bottom: 1px solid var(--line); padding-bottom: 7px; margin-bottom: 16px; }
 .osh-tools .osh-tabs button { flex-direction: column; padding: 6px 1px; gap: 4px; font-size: 12px; }
-.osh-tools .osh-name { margin-block: 22px; }
-.osh-tools .osh-name svg { width: 54px; height: 54px; }
-.osh-result { justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; font-weight: 700; }
-.osh-result strong { color: var(--stamp); }
 .osh-tools p, .osh-team p { font-size: 14px; padding-block: 14px; }
 .osh-tools p b { float: right; }
 .osh-board[data-mode="combate"] { align-self: start; }

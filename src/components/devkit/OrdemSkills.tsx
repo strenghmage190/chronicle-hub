@@ -47,6 +47,18 @@ const rituals: Record<string, string> = {
   Energia: "Chamas do Caos", Medo: "Cinerária",
 };
 
+export function skillCatalog(edition: Edition) {
+  return {
+    attrs: edition === "vigilia" ? vigiliaAttributes : ORDEM_ATTRIBUTES,
+    list: edition === "vigilia" ? betaList : edition === "legado" ? legacyList : baseList,
+  };
+}
+
+export function ritualStyle(element: string) {
+  const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
+  return { "--ritual": `url("${symbol}")` } as CSSProperties;
+}
+
 export function useSkillSample(edition: Edition, effects: Effect[]) {
   const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
   const empty = useStress() === "Vazio";
@@ -60,8 +72,7 @@ export function useSkillSample(edition: Edition, effects: Effect[]) {
 export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse }:
   Surface & ReturnType<typeof useSkillSample> & { edition: Edition; element: string; bag: Bag; consumeCurse?: () => void }) {
   const [compact, setCompact] = useState(false);
-  const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
-  const style = { "--ritual": `url("${symbol}")` } as CSSProperties;
+  const style = ritualStyle(element);
   const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
   const [converted, setConverted] = useState(false);
   return <>
@@ -87,8 +98,7 @@ function SkillIndex({ edition, value, base, convert, setConvert, update, compact
   const stress = useStress();
   const beta = edition === "vigilia";
   const legacy = edition === "legado";
-  const attrs = beta ? vigiliaAttributes : ORDEM_ATTRIBUTES;
-  const list = beta ? betaList : legacy ? legacyList : baseList;
+  const { attrs, list } = skillCatalog(edition);
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
