@@ -30,6 +30,9 @@ export function OrdemCombat({ activePowers = [], available, actions, onRoll, hos
   const [ammo, setAmmo] = useState<Record<string, number>>({});
   const [selected, setActive] = useState<Weapon | null>(null);
   const weapons = (available ?? arsenal[edition]).filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity));
+  const blood = activePowers.find(e => e.bonuses?.bloodWeapon);
+  if (blood) weapons.push({ name: "Arma de Sangue", icon: "Espada", skill: "Luta", detail: "Sangue · Leve",
+    count: 1, sides: blood.affinity ? 10 : 6, threat: 20, multiplier: 2 });
   const active = weapons.find(w => quickAttack ? w.name === quickAttack : selected && (w.key ?? w.name) === (selected.key ?? selected.name));
   const remaining = (w: Weapon) => (savedAmmo ?? ammo)[w.name] ?? w.capacity;
   const change = (w: Weapon, count: number) => {

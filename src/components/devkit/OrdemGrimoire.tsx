@@ -1,4 +1,4 @@
-import { activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
+import { bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
 import type { Weapon } from "./ordemCombat";
 import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
@@ -99,7 +99,8 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
   const selected = active?.forms[form];
   const recent = active && latest?.name === active.name && latest.detail === active.detail ? latest : undefined;
   const receipt = showReceipt ? recent?.result : undefined;
-  const consult = active && selected && consultationReason(active, selected, stats);
+  const passive = stats.activePowers?.find(e => e.passive && active?.name.replace(/^NEX \d+% [-–—] /, "") === e.name);
+  const consult = passive ? "Passivo aplicado · " + bonusSummary(passive) : active && selected && consultationReason(active, selected, stats);
   const check = pool(edition, value("int"), value("Ocultismo") + checkBonus(stats.activePowers ?? [], "Ocultismo"));
   const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
   const action = active?.kind === "Ritual" ? beta ? "Invocar" : "Conjurar" : active?.kind === "Relação" ? "Invocar" : "Ativar";
@@ -122,7 +123,7 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
     /sustentad|a cada (rodada|turno)|por (rodada|turno)/i.test([selected?.facts?.duration ?? active?.facts?.duration, selected?.text].join(" "));
   function repeatEffect() {
     if (!active || !recent || readOnly || !canRepeat || !receipt) return;
-    const effects = rollEffects(active, form, sides => 1 + Math.floor(Math.random() * sides));
+    const effects = rollEffects(active, form, sides => 1 + Math.floor(Math.random() * sides), bonus(stats.activePowers ?? [], ["maxDamage"]) > 0);
     const result = { ...receipt, patch: {}, restored: 0, effect: effects[0], effects, lines: effects.map(item => item.text) };
     setLatest({ ...recent, result });
     onConjure?.(active.name + " · " + recent.label, result, true);
@@ -264,7 +265,7 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
                 ? `Falha · até ${selected.cost} PD adicionais.`
                 : `Falha · até ${selected.cost} SAN. Por 5 ou mais, pode perder 1 SAN máxima.`}</small>}
             </>}
-            {consult && !power && <span>Modo consulta · {consult}</span>}
+            {passive ? <strong>{consult}</strong> : consult && !power && <span>Modo consulta · {consult}</span>}
             {!power && active.once && !block && <span>Uma vez por {active.once}</span>}
             {block && <strong>{block}</strong>}
           </div>

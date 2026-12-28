@@ -1,8 +1,9 @@
+import { coreBook, hasAffinity, powerElement } from "./ordemCatalogEffects";
 import type { Art, CastingStats } from "./ordemCasting";
 
 export function powerInfo(text: string) {
   const fields = new Map<string, string>();
-  const parts = text.split(/^\s*(?:\*\*)?Afinidade\s*:(?:\*\*)?\s*/im);
+  const parts = text.replace(/\(\*Afinidade:\* (.*?)\)\.?/i, "\nAfinidade: $1").split(/^\s*(?:\*\*)?Afinidade\s*:(?:\*\*)?\s*/im);
   const body = parts.shift()!.split("\n").filter(line => {
     const match = /^(Pré[- ]?requisitos?|Custo|Execução|Ação|Ativação|Alcance|Alvo \/ Área|Duração|Resistência|Dano|Cura|RD|Trilha|Frequência):\s*(.+)$/i.exec(line.trim());
     if (!match) return true;
@@ -22,6 +23,9 @@ export function powerInfo(text: string) {
 }
 
 export type ActivePower = import("./ordemBonuses").Modifiers & {
+  passive?: boolean;
+  shield?: number;
+  physicalOnly?: boolean;
   name: string;
   note: string;
   affinity: string;
@@ -48,11 +52,15 @@ export function powerActivation(art: Art, index: number, stats: CastingStats) {
   if (art.kind !== "Poder" && art.kind !== "Habilidade") return;
   const form = art.forms[index];
   const info = powerInfo(form.text);
-  const element = art.detail.split(" · ")[0];
-  const linked = !!info.affinity && (stats.nex ?? 0) >= 50 && !!stats.affinity &&
-    stats.affinity.toLowerCase() === element.toLowerCase();
+  const element = powerElement(art) ?? art.detail.split(" · ")[0];
+  const linked = !!info.affinity && hasAffinity(art, stats);
   const extra = linked ? powerInfo(info.affinity) : undefined;
   const fields = new Map([...info.fields, ...(extra?.fields ?? [])]);
+  if (art.book === "Projeto Achromatopsia") {
+    if (art.name === "Campo Energético") fields.set("Dano", linked ? "3d8 de Energia" : "1d8 de Energia");
+    if (art.name === "Interior Pútrido") fields.set("Dano", linked ? "4d6 de Morte" : "2d6 de Morte");
+    if (art.name === "Estática Dentada") fields.set("Dano", linked ? "2d8 de Energia" : "1d6 de Energia");
+  }
   const override = extra?.explicitCost?.match(/^(\d+) (PE|PD)$/i);
   const cost = override && (override[2].toUpperCase() === "PE" || stats.determination) ? Number(override[1]) : form.cost;
   const baseFrequency = info.fields.get("Frequência") ?? info.body;
@@ -62,7 +70,7 @@ export function powerActivation(art: Art, index: number, stats: CastingStats) {
     (/uma vez por cena/i.test(frequency) ? "cena" : undefined);
   if (once) fields.set("Frequência", "Uma vez por " + once);
   const description = [info.body, extra?.body].filter(Boolean).join("\n");
-  const protectiveField = art.name === "Campo Protetor" && art.book === "Livro de Regras" && element === "Energia";
+  const protectiveField = art.name === "Campo Protetor" && coreBook.test(art.book ?? "") && element === "Energia";
   const duration = fields.get("Duração") ?? (protectiveField || once === "turno" || /neste turno|início de seu próximo turno/i.test(description) ? "Turno" :
     /nesta cena|até o (?:fim|final) da cena/i.test(description) ? "Cena" : "");
   const rounds = duration.match(/^(\d{1,3}) rodadas?$/i);

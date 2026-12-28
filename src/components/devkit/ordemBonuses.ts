@@ -1,5 +1,6 @@
 import { ORDEM_ATTRIBUTES, ORDEM_SKILLS } from "@/lib/systems/ordem";
 import { parseEffectFormula } from "@/lib/systems/ordemRitualEffects";
+import { coreBook, elements } from "./ordemCatalogEffects";
 import type { Art } from "./ordemCasting";
 import type { Weapon } from "./ordemCombat";
 import type { ActivePower } from "./ordemPowers";
@@ -28,7 +29,7 @@ for (const { key, label } of ORDEM_ATTRIBUTES) {
 for (const skill of ORDEM_SKILLS) keys.set(normalizeSkill(skill), skill);
 
 export function ritualRule(art: Art) {
-  if (art.kind !== "Ritual" || !art.circle || (art.book && !/^(Livro de Regras|Ordem Paranormal Livro Básico|Ficha clássica)$/.test(art.book))) return "";
+  if (art.kind !== "Ritual" || !art.circle || (art.book && !coreBook.test(art.book))) return "";
   return art.name.replace(/ \((Sangue|Energia|Morte|Conhecimento)\)$/, "");
 }
 
@@ -49,10 +50,11 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
   const rule = ritualRule(art);
   const tier = form.label === "Verdadeiro" ? 2 : form.label === "Discente" ? 1 : 0;
   const note = activation?.note ?? form.text.split(/^Afinidade:/im)[0];
-  const duration = power?.duration ?? facts.duration ?? note.match(/^Duração:\s*(.+)$/im)?.[1] ?? "";
+  const duration = rule === "Consumir Manancial" ? "Cena" : power?.duration ?? facts.duration ?? note.match(/^Duração:\s*(.+)$/im)?.[1] ?? "";
   if (/instantâne|permanente/i.test(duration)) return;
   const bonuses: Record<string, number> = {};
   let damageDice = "";
+  let shield = 0;
   function add(label: string, raw: string) {
     const key = normalizeSkill(label).replace(/^bonus (?:em |de |na |no )?/, "");
     const typed = key === "rd" && /^([+−-]?\d+)\s*·\s*(físic[ao]|paranormal|geral|todos?)$/i.exec(raw);
@@ -81,6 +83,17 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
     if (simple) add(simple[2], simple[1]);
   }
   switch (rule) {
+    case "Forma Monstruosa":
+      bonuses.meleeAttack = bonuses.meleeDamage = tier === 2 ? 10 : 5;
+      shield = tier === 2 ? 50 : 30;
+      break;
+    case "Tela de Ruído":
+      if (tier === 2) return;
+      shield = tier ? 60 : 30;
+      break;
+    case "Consumir Manancial": if (tier !== 2) bonuses.shieldDice = tier ? 6 : 3; break;
+    case "Esconder dos Olhos": bonuses.Furtividade = 15; break;
+    case "Cinerária": bonuses.ritualDt = 5; if (tier === 2) bonuses.maxDamage = 1; break;
     case "Coincidência Forçada": bonuses.skills = tier === 2 ? 5 : 2; break;
     case "Armadura de Sangue":
       bonuses.armor = 5 * (tier + 1);
@@ -109,11 +122,12 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
       damageDice = [1, 2, 4][tier] + "d6";
       break;
   }
-  if (!Object.keys(bonuses).length && !damageDice) return power;
+  if (!shield && !Object.keys(bonuses).length && !damageDice) return power;
   if (/^0 (?:rodadas?|turnos?)$/i.test(duration)) return;
   const rounds = duration.match(/^([1-9]\d{0,2}) (?:rodadas?|turnos?)\.?$/i);
   return {
-    ...power, name: art.name, note, affinity: activation?.linked ? art.detail.split(" · ")[0] : "", duration: /^(?:turno|rodada)$/i.test(duration) ? "Turno" : duration || "Cena",
+    ...power, name: art.name, note, affinity: power?.affinity ?? "",
+    ...(shield && { shield, physicalOnly: rule === "Tela de Ruído" }), duration: /^(?:turno|rodada)$/i.test(duration) ? "Turno" : duration || "Cena",
     bonuses, ritual: art.kind === "Ritual",
     ...(rounds && { rounds: Number(rounds[1]) }), ...(damageDice && { damageDice }),
     ...(target.weapon && { weapon: target.weapon, weaponName: target.weaponName ?? target.weapon }),
@@ -148,13 +162,16 @@ export function checkBonus(active: ActivePower[], skill?: string, weapon?: Weapo
 export function guardBonus(active: ActivePower[], protection: number, type: string) {
   const armor = bonus(active, ["armor"]);
   const defense = bonus(active, ["defense"]) + Math.max(0, armor - Math.max(0, protection));
-  const rd = bonus(active, ["rd", type === "Paranormal" ? "paranormal" : type === "Físico" ? "physical" : "other"]);
+  const typed = elements.includes(type) ? ["paranormal", type] :
+    [type === "Paranormal" ? "paranormal" : type === "Físico" ? "physical" : "other"];
+  const rd = bonus(active, ["rd", ...typed]);
   return { defense, rd, half: type === "Físico" && bonus(active, ["halfPhysical"]) > 0 };
 }
 
 export function bonusDamage(active: ActivePower[], weapon: Weapon) {
   const key = weapon.key ?? weapon.name;
   const targets = weapon.skill === "Luta" ? ["damage", "meleeDamage"] : ["damage"];
+  if (weapon.skill === "Pontaria" && /balístico|arma de fogo/i.test(weapon.detail)) targets.push("gunDamage");
   let fixed = bonus(active, targets, key);
   const faces: number[] = [];
   const terms: string[] = [];
@@ -181,6 +198,8 @@ export function bonusDamage(active: ActivePower[], weapon: Weapon) {
 }
 
 const labels: Record<string, string> = {
+  maxPV: "PV máximos", maxPE: "PE máximos", regen: "cura por turno", ritualDt: "DT dos rituais",
+  gunDamage: "dano com arma de fogo", meleeThreat: "margem de ameaça corpo a corpo",
   resistRitual: "resistência paranormal", defense: "Defesa", armor: "proteção", rd: "RD", physical: "RD física", paranormal: "RD paranormal",
   attack: "ataque", damage: "dano", meleeDamage: "dano corpo a corpo", meleeAttack: "ataque corpo a corpo",
   checks: "testes", attributes: "testes de atributo", skills: "perícias", multiplier: "multiplicador de crítico",
@@ -189,7 +208,11 @@ const labels: Record<string, string> = {
 
 export function bonusSummary(effect: ActivePower) {
   const parts = Object.entries(effect.bonuses ?? {}).map(([key, n]) =>
+    key === "maxDamage" ? "Dano de ritual maximizado" : key === "shieldDice" ? n + "d6 PV temporários" :
+    key === "bloodWeapon" ? "Arma permanente · 1d10" : key === "escape" ? "Proteção contra morte" :
+    elements.includes(key) ? "RD " + n + " contra " + key :
     key === "halfPhysical" ? "Dano físico pela metade" : (n > 0 ? "+" : "") + n + " " + (labels[key] ?? key));
+  if (effect.shield) parts.push(effect.shield + " PV temporários" + (effect.physicalOnly ? " · físico" : ""));
   if (effect.damageDice) parts.push("+" + effect.damageDice + " dano");
   if (effect.weapon) parts.push(effect.weaponName ?? effect.weapon);
   return parts.join(" · ");

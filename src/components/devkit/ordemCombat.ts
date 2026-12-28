@@ -38,7 +38,7 @@ export const arsenal: Record<Edition, Weapon[]> = {
 export function modifiedWeapon(weapon: Weapon, active: ActivePower[]): Weapon {
   if (!("threat" in weapon)) return weapon;
   const key = weapon.key ?? weapon.name;
-  return { ...weapon, threat: Math.max(2, weapon.threat - bonus(active, ["threat"], key)),
+  return { ...weapon, threat: Math.max(2, weapon.threat - bonus(active, weapon.skill === "Luta" ? ["threat", "meleeThreat"] : ["threat"], key)),
     multiplier: weapon.multiplier + bonus(active, ["multiplier"], key) };
 }
 

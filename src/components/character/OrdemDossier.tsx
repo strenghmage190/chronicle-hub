@@ -1,5 +1,6 @@
 "use client";
 
+import { passivePowers } from "@/components/devkit/ordemCatalogEffects";
 import { bonus, checkBonus } from "@/components/devkit/ordemBonuses";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
@@ -180,12 +181,18 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { meters, portrait, rank, peLimit, pdLimit, values, bag, ammo, learned, classic, records, pathChoices } = readOrdemDossier(character, edition);
+  const { meters: stored, portrait, rank, peLimit: basePE, pdLimit, values, bag, ammo, learned, classic, records, pathChoices } = readOrdemDossier(character, edition);
   const alternate = sanitizeImageUrl(portrait);
   const photo = alternate ?? character.avatarUrl ?? undefined;
   const prefix = `ordemDossiers.${edition}.`;
   const vigilia = edition === "vigilia";
   const standard = edition === "arquivo";
+  const allRecords = [...classic, ...records];
+  const passives = standard ? passivePowers(allRecords.filter(e => e.section === "powers")
+    .map(e => toArt(e, stored.determination)), stored) : [];
+  const peLimit = basePE + bonus(passives, ["maxPE"]);
+  const meters = { ...stored, activePowers: [...stored.activePowers, ...passives],
+    pvMax: stored.pvMax + bonus(passives, ["maxPV"]) };
   const agent = standard && tab === "grimoire" ? normalizeOrdemData(character.systemData) : undefined;
   const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
   const value = (key: string) => {
@@ -193,7 +200,6 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     const modifier = standard && ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(meters.activePowers, [key]) : key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
     return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1) + modifier);
   };
-  const allRecords = [...classic, ...records];
   const gear = allRecords.filter(e => e.section === "inventory");
   const equipment = [...catalog[edition], ...gear.map(toGear)];
   const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
@@ -244,6 +250,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}, undo = false) {
     if (!canEdit) return;
     const { identity, ...next } = patch;
+    if (next.activePowers) next.activePowers = next.activePowers.filter(e => !e.passive);
+    if (next.pv !== undefined && meters.pv * 2 <= meters.pvMax && next.pv * 2 > meters.pvMax &&
+        passives.some(e => e.bonuses?.regen)) next.used = [...(next.used ?? meters.used), "Sangue Vivo"];
+    if (next.pv !== undefined && next.pv * 2 > meters.pvMax && stored.activePowers.some(e => e.name === "Sangue Fervente"))
+      next.activePowers = (next.activePowers ?? stored.activePowers).filter(e => e.name !== "Sangue Fervente");
     if (next.pv !== undefined) next.pv = Math.max(0, Math.min(next.pvMax ?? meters.pvMax, next.pv));
     if (next.san !== undefined) next.san = Math.max(0, Math.min(next.sanMax ?? meters.sanMax, next.san));
     if (next.pe !== undefined) next.pe = Math.max(0, Math.min(peLimit, next.pe));
@@ -256,7 +267,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       pv: "pvCurrent", pvMax: "pvMax", san: "sanCurrent", sanMax: "sanMax",
       pe: "peCurrent", pd: "pdCurrent", nex: "nex", affinity: "affinity", determination: "optionalRules.determinationPoints",
     };
-    for (const [key, value] of Object.entries(changedSheetFields(meters, next))) {
+    for (const [key, value] of Object.entries(changedSheetFields(stored, next))) {
       const original = originalFields[key as keyof OrdemMetersData];
       fields[standard && original ? original : prefix + "meters." + key] = value;
     }
@@ -434,12 +445,12 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           </div>}
           editLimits={<details className="ordem-live-limits">
             <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />Limites</summary>
-            {limit("PV máximos", meters.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
+            {limit("PV máximos", stored.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
             {meters.determination
               ? limit("PD máximos", pdLimit, next => saveFields({ [standard ? "pdMax" : prefix + "pdLimit"]: next, [standard ? "pdCurrent" : prefix + "meters.pd"]: Math.min(next, meters.pd) }))
               : <>
                 {limit("SAN máxima", meters.sanMax, sanMax => update({ sanMax, san: meters.san }))}
-                {limit("PE máximos", peLimit, next => saveFields({ [standard ? "peMax" : prefix + "peLimit"]: next, [standard ? "peCurrent" : prefix + "meters.pe"]: Math.min(next, meters.pe) }))}
+                {limit("PE máximos", basePE, next => saveFields({ [standard ? "peMax" : prefix + "peLimit"]: next, [standard ? "peCurrent" : prefix + "meters.pe"]: Math.min(next + peLimit - basePE, meters.pe) }))}
               </>}
           </details>}
         />
@@ -485,7 +496,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             {section === "inventory" ? inventory :
               <OrdemGrimoire key={rollScope + section} owned={arts}
                 weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)}
-                ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage)}
+                ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
                 onConjure={(label, receipt, repeat) => {
                   const test = receipt.test;
                   if (!user || !canEdit || !test) return;

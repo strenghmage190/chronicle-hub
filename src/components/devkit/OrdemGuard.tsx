@@ -1,4 +1,5 @@
 "use client";
+import { receiveHit, elements } from "./ordemCatalogEffects";
 import { guardBonus } from "./ordemBonuses";
 import { OrdemCombatSeal } from "./OrdemCombatSeal";
 
@@ -33,7 +34,8 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const [range, setRange] = useState(0);
   const [reduction, setReduction] = useState(false);
   const [damageType, setDamageType] = useState("Físico");
-  const paranormal = damageType === "Paranormal";
+  const [massive, setMassive] = useState(false);
+  const paranormal = damageType === "Paranormal" || elements.includes(damageType);
   const beta = edition === "vigilia", legacy = edition === "legado";
   const { danger: state, reaction, effects } = stats;
   const vulnerable = effects.some(e => e.name === "Vulnerável");
@@ -48,8 +50,9 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const armored = beta && reduction && armor > 0;
   const block = reaction === "Bloqueio" && !stats.blocked;
   const rd = beta ? armored ? 10 : 0 : extra.rd + (paranormal ? 0 : guard.rd) + (block && reduction ? guard.block : 0);
-  const hit = Math.max(0, Math.trunc(Number(amount) / (extra.half ? 2 : 1)) - rd);
-  const close = () => { setMode(null); setAmount(""); setReduction(false); };
+  const damage = receiveHit(stats, Math.max(0, Math.trunc(Number(amount) / (extra.half ? 2 : 1)) - rd), damageType, massive);
+  const { hit, absorbed } = damage;
+  const close = () => { setMode(null); setMassive(false); setAmount(""); setReduction(false); };
   const reactions = [
     { name: "Esquiva", skill: "Reflexos", detail: "Defesa " + dodge, Icon: Footprints },
     { name: "Bloqueio", skill: "Fortitude", detail: "RD " + guard.block, Icon: ShieldHalf },
@@ -113,7 +116,8 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
         footer={<div className="ol-actions"><button onClick={close}>Fechar</button>
           {mode === "defense" && <button disabled={!(Number(amount) > 0) || (beta && cover === -1)}
             className="ol-primary" onClick={() => {
-              const patch = { pv: Math.max(0, stats.pv - hit), blocked: stats.blocked || (block && reduction) };
+              const patch = { pv: Math.max(0, stats.pv - hit),
+                ...(absorbed && { activePowers: damage.activePowers }), ...(damage.used && { used: damage.used }), blocked: stats.blocked || (block && reduction) };
               if (applyDamage) applyDamage(patch, armored);
               else {
                 if (armored) spend();
@@ -166,9 +170,11 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
           </label>}
           {!beta && <label className="od-check">Tipo de dano
             <select value={damageType} onChange={e => setDamageType(e.target.value)}>
-              <option>Físico</option><option>Paranormal</option><option>Outro</option>
+              <option>Físico</option><option>Paranormal</option>{elements.map(element => <option key={element}>{element}</option>)}<option>Outro</option>
             </select></label>}
-          <div className="od-result" role="status">{extra.half && "Metade · "}RD {rd} · PV {stats.pv} → {Math.max(0, stats.pv - hit)}</div>
+          {stats.activePowers.some(e => e.bonuses?.escape && !stats.used.includes(e.name)) &&
+            <label className="od-check"><input type="checkbox" checked={massive} onChange={e => setMassive(e.target.checked)} />Dano massivo</label>}
+          <div className="od-result" role="status">{damage.used && "Escapar da Morte · "}{absorbed > 0 && absorbed + " PV temporários · "}{extra.half && "Metade · "}RD {rd} · PV {stats.pv} → {Math.max(0, stats.pv - hit)}</div>
         </>}
       </Modal>
     </div>, host)}

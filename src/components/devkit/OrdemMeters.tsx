@@ -226,8 +226,11 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
       {(values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">
           <div><strong>Efeitos ativos</strong>
-            {(values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds)) &&
-              <button type="button" onClick={() => update(advancePowerTurn(values))}>Próximo turno</button>}
+            {(values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen)) &&
+              <button type="button" onClick={() => {
+                const regen = values.activePowers.find(e => e.bonuses?.regen)?.bonuses?.regen;
+                update({ ...advancePowerTurn(values), ...(regen && { pv: Math.min(Math.floor(values.pvMax / 2), values.pv + regen) }) });
+              }}>Próximo turno</button>}
           </div>
           {values.activePowers.map(effect => <details key={JSON.stringify([effect.name, effect.weapon, !!effect.ritual])}>
             <summary>{effect.name} <small>{bonusSummary(effect) && bonusSummary(effect) + " · "}{effect.affinity && "Afinidade · " + effect.affinity + " · "}
@@ -239,7 +242,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
                 const defense = (item.bonuses?.defense ?? 0) - 2;
                 return defense > 0 ? [{ ...item, bonuses: { ...item.bonuses, defense } }] : [];
               }) })}>Perder cópia · −2 Defesa</button>}
-            <button type="button" onClick={() => update({ activePowers: values.activePowers.filter(item => item !== effect) })}>Encerrar efeito</button>
+            {!effect.passive && <button type="button" onClick={() => update({ activePowers: values.activePowers.filter(item => item !== effect) })}>Encerrar efeito</button>}
           </details>)}
           {values.cursed && <details><summary>Golpes Amaldiçoados <small>Próximo ataque</small></summary>
             <p>Use Ocultismo no lugar de Luta ou Pontaria.</p>

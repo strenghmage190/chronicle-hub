@@ -1,4 +1,4 @@
-import { activeEffect, effectChoices, type EffectTarget } from "./ordemBonuses";
+import { bonus, activeEffect, effectChoices, type EffectTarget } from "./ordemBonuses";
 import { powerActivation, type ActivePower } from "./ordemPowers";
 import { ritualEffectFromField, rollRitualEffect, type RitualEffect } from "@/lib/systems/ordemRitualEffects";
 import { getOrdemMaxRitualCircle } from "@/lib/systems/ordem";
@@ -118,7 +118,7 @@ export function consultationReason(art: Art, form: GrimoireForm, stats: CastingS
   return requirement || "Resolva os requisitos e o custo na mesa";
 }
 
-export function rollEffects(art: Art, index: number, roll: (sides: number) => number) {
+export function rollEffects(art: Art, index: number, roll: (sides: number) => number, maximize = false) {
   const form = art.forms[index];
   const facts = { ...art.facts, ...form.facts };
   if (effectChoices(art).weapon) return [];
@@ -138,7 +138,7 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
   return specs.map(spec => rollRitualEffect(spec.resource ? spec : {
     ...spec, half: spec.half ?? /metade/i.test(facts.resistance ?? ""),
     drainRatio: spec.drainRatio ?? (/^Hemofagia$/i.test(art.name) && !facts.healing ? 0.5 : undefined),
-  }, roll)).filter(effect => effect != null);
+  }, maximize && !spec.resource ? sides => sides : roll)).filter(effect => effect != null);
 }
 
 export function restriction(art: Art, index: number, stats: CastingStats) {
@@ -175,6 +175,12 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
   const failure = check !== null && check.outcome.startsWith("Falha");
   if (art.curse) patch.cursed = true;
   const applied = activeEffect(art, index, power, target);
+  if (applied?.bonuses?.shieldDice) {
+    const dice = Array.from({ length: applied.bonuses.shieldDice }, () => roll(6));
+    applied.shield = dice.reduce((sum, n) => sum + n, 0);
+    applied.note += "\nPV temporários · " + dice.join(" + ");
+    delete applied.bonuses.shieldDice;
+  }
   if (applied) patch.activePowers = [...(stats.activePowers ?? []).filter(item =>
     item.name !== applied.name || item.weapon !== applied.weapon || !!item.ritual !== !!applied.ritual), applied];
   if (power?.once === "turno") patch.turnUses = [...(stats.turnUses ?? []), art.name];
@@ -192,7 +198,7 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     if (patch.san !== undefined) expenses.push({ amount: stats.san - patch.san, resource: "SAN" });
     if (patch.sanMax !== undefined) expenses.push({ amount: stats.sanMax - patch.sanMax, resource: "SAN máxima" });
   }
-  const effects = rollEffects(art, index, roll);
+  const effects = rollEffects(art, index, roll, bonus(stats.activePowers ?? [], ["maxDamage"]) > 0);
   const effect = effects[0] ?? null;
   if (effect && (restore || !art.circle)) {
     const { total, rolls, bonus } = effect;
