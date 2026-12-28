@@ -864,6 +864,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         >
           <CampaignAudioBar campaignId={campaign.id} />
           {!creating && <LiveWorldBar
+            ordem={campaign.system === "ordem_paranormal"}
             key={JSON.stringify([campaign.id, member.uid, isStoryteller])}
             campaignId={campaign.id}
             showDawnCountdown={campaign.system === "vtm_v5" || campaign.system === "vtm_v20"}

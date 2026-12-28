@@ -21,7 +21,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   extractYouTubeVideoId,
-  sendPlayerWhisper,
+  sendPlayerWhisper, subscribeGmLetters, markGmLetterRead, type GmLetter,
   subscribePlayerWhispers,
   subscribeSoundtrack,
   subscribeWorldClock,
@@ -64,6 +64,7 @@ const WEATHER_META: Record<
 };
 
 interface LiveWorldBarProps {
+  ordem?: boolean;
   campaignId: string;
   userId: string;
   userName: string;
@@ -72,6 +73,7 @@ interface LiveWorldBarProps {
 }
 
 export function LiveWorldBar({
+  ordem,
   campaignId,
   userId,
   userName,
@@ -87,6 +89,15 @@ export function LiveWorldBar({
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(0.5);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const [inbox, receive] = useState<GmLetter[]>([]);
+  const [replyTo, reply] = useState("");
+  const unread = inbox.filter(m => !m.read).length;
+  useEffect(() => {
+    if (!ordem || isStoryteller || !userId) return;
+    return subscribeGmLetters(campaignId, userId, receive, () =>
+      pushToast({ title: "Não foi possível carregar os bilhetes do Mestre.", variant: "error" }));
+  }, [campaignId, userId, isStoryteller, ordem, pushToast]);
 
   const [whisperOpen, setWhisperOpen] = useState(false);
   const [whisperMsg, setWhisperMsg] = useState("");
@@ -146,8 +157,10 @@ export function LiveWorldBar({
         senderName: userName,
         characterName: whisperChar.trim(),
         message: whisperMsg.trim(),
+        replyTo: replyTo || undefined,
       });
       setWhisperMsg("");
+      reply("");
       pushToast({ title: "Bilhete enviado ao Mestre", variant: "success" });
     } catch (err) {
       pushToast({
@@ -249,11 +262,12 @@ export function LiveWorldBar({
           <button
             type="button"
             onClick={() => setWhisperOpen(true)}
-            aria-label="Bilhete ao Mestre"
+            aria-label={unread ? "Bilhete ao Mestre · " + unread + " por ler" : "Bilhete ao Mestre"}
             className="btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 text-[11px] font-semibold sm:min-h-7 text-[var(--text-primary)] transition hover:border-[var(--accent)]"
           >
             <MessageSquareLock className="h-3.5 w-3.5 text-[var(--accent)]" />
             <span className="hidden sm:inline">Bilhete ao Mestre</span>
+            {unread > 0 && <b>{unread}</b>}
           </button>
         ) : null}
       </div>
@@ -286,6 +300,18 @@ export function LiveWorldBar({
           maxWidthClass="max-w-md"
         >
           <div className="space-y-4">
+            {ordem && inbox.length > 0 && <section aria-label="Do Mestre" className="chronicle-scroll max-h-48 space-y-2 overflow-auto">
+              {inbox.map(m => <details key={m.id} className="border-b border-[var(--border)] py-2" onToggle={e => {
+                if (e.currentTarget.open && !m.read) void markGmLetterRead(campaignId, m.id).catch(() =>
+                  pushToast({ title: "Falha ao marcar a leitura.", variant: "error" }));
+              }}>
+                <summary className="cursor-pointer">Do Mestre · {m.read ? "Lido" : "Novo"} · {m.createdAt?.toDate().toLocaleString("pt-BR")}</summary>
+                <p className="whitespace-pre-wrap break-words py-2">{m.message}</p>
+                <button className="btn-ghost-glass min-h-11" onClick={() => reply(m.id)}>Responder</button>
+              </details>)}
+            </section>}
+            {replyTo && <div className="text-sm">Respondendo ao Mestre · {inbox.find(m => m.id === replyTo)?.message.slice(0, 64)}
+              <button className="btn-ghost-glass min-h-11" onClick={() => reply("")}>Desvincular</button></div>}
             <form onSubmit={(e) => void handleSendWhisper(e)} className="space-y-3">
               <div className="space-y-1">
                 <label className="text-xs font-medium text-[var(--text-secondary)]">

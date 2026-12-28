@@ -1,20 +1,16 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
+import { useOrdemPanel } from "./useOrdemPanel";
+import { useState, type ReactNode } from "react";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
-import { requireFirebaseDb } from "@/lib/firebase/config";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
 import { rollMillis } from "@/lib/dice/v5RollDisplay";
-import { ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import { useCampaign } from "../providers/CampaignProvider";
 import { useToast } from "../ui/ToastProvider";
 import { ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
 import { TableRolls } from "../devkit/OrdemTableRolls";
 import type { TableRoll } from "../devkit/ordemTable";
 import { rollPayload, rollRow } from "./ordemRollLog";
-import "../devkit/ordem-lab.css";
-import "../devkit/ordem-shield.css";
 
 export default function OrdemLiveRolls({ characters, entries, children, error }: {
   characters: CharacterData[]; entries: DiceLogEntry[]; children: ReactNode; error?: string;
@@ -22,12 +18,10 @@ export default function OrdemLiveRolls({ characters, entries, children, error }:
   const { campaign, member } = useCampaign();
   const { pushToast } = useToast();
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const [stage, setStage] = useState(0);
+  const { stage, skin } = useOrdemPanel();
   const [id, select] = useState("");
   const [busy, setBusy] = useState(false);
   const [full, setFull] = useState(false);
-  useEffect(() => onSnapshot(doc(requireFirebaseDb(), "campaigns", campaign.id, "liveState", "membrane"),
-    snap => setStage(snap.get("value") ?? 0), () => setStage(0)), [campaign.id]);
   const agents = characters.filter(c => c.system === "ordem_paranormal");
   const agent = agents.find(c => c.id === id);
   const edition = ordemEdition(agent ? agent.systemData?.ordemEdition : campaign.ordemEdition);
@@ -38,14 +32,6 @@ export default function OrdemLiveRolls({ characters, entries, children, error }:
     const penalties = sheet?.meters.effects.filter(e => e.attribute === key).length ?? 0;
     return Math.max(beta ? 4 : 0, base - penalties * (beta ? 2 : 1));
   }
-  const skin = {
-    className: "ordem-lab ordem-live-skin", "data-edition-study": ordemEdition(campaign.ordemEdition),
-    "data-fx": "on", "data-paper": "manila",
-    style: { "--wear": stage / 4, "--bond": 0, "--manifestation": "none",
-      "--paper": `url("${ORDEM_SCENES.manilaPaper}")`, "--strip": `url("${ORDEM_PAPERS[1]}")`,
-      "--slip": `url("${ORDEM_PAPERS[3]}")`,
-      "--worn": stage ? `url("${ORDEM_PAPERS[stage > 2 ? 5 : 6]}")` : "none" } as CSSProperties,
-  };
   const rows = entries.filter(e => e.system === "ordem_paranormal")
     .sort((a,b) => rollMillis(b) - rollMillis(a))
     .map(e => rollRow(e, agents.find(c => c.id === e.details?.characterId)?.name));

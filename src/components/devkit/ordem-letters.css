@@ -57,7 +57,7 @@
 .omb-thread article[data-out="true"] { border-left: 4px double var(--stamp); }
 .omb-thread header { display: flex; gap: 8px; justify-content: space-between; font: 700 14px var(--label); padding-bottom: 9px; }
 .omb-thread header small { white-space: nowrap; }
-.omb-thread article > div, .dk .omb-write textarea {
+.omb-thread article > div, .ordem-lab .omb-write textarea {
   background: repeating-linear-gradient(transparent 0 25px, #55331320 25px 26px);
   white-space: pre-wrap;
   font: 16px/26px var(--font-inter),sans-serif;
@@ -66,9 +66,9 @@
 .omb-write { display: grid; gap: 10px; }
 .omb-write blockquote { border-left: 2px solid var(--stamp); padding-left: 10px; max-height: 5em; overflow: auto; font-size: 14px; }
 .omb-write small { font: 12px/1.4 var(--label); }
-.dk .omb-write :is(select,textarea) { min-height: 44px; min-width: 0; width: 100%; border: 0; border-radius: 0; padding: 0 4px; color: var(--ink); font-size: 16px; }
-.dk .omb-write select { background: var(--stock); border-bottom: 1px solid var(--stamp); }
-.dk .omb-write textarea { resize: vertical; background: repeating-linear-gradient(transparent 0 25px,var(--line) 25px 26px); }
+.ordem-lab .omb-write :is(select,textarea) { min-height: 44px; min-width: 0; width: 100%; border: 0; border-radius: 0; padding: 0 4px; color: var(--ink); font-size: 16px; }
+.ordem-lab .omb-write select { background: var(--stock); border-bottom: 1px solid var(--stamp); }
+.ordem-lab .omb-write textarea { resize: vertical; background: repeating-linear-gradient(transparent 0 25px,var(--line) 25px 26px); }
 .omb-write textarea::placeholder { opacity: .7; color: var(--ink); }
 @media (max-width: 420px) {
   .ordem-lab .omb-modal.ocl-modal .rpg-modal-head h2 { font-size: 20px; }

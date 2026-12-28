@@ -112,6 +112,7 @@ import type { GeneratedScene } from "@/lib/systems/sceneGenerator";
 const ScenePlanner = dynamic(() => import("./ScenePlanner"));
 const DueScenes = dynamic(() => import("./DueScenes"));
 const QuickSceneGenerator = dynamic(() => import("./QuickSceneGenerator").then(m => m.QuickSceneGenerator));
+const OrdemLiveLetters = dynamic(() => import("./OrdemLiveLetters"));
 const PlayerWhispersPanel = dynamic(() => import("./PlayerWhispersPanel").then(m => m.PlayerWhispersPanel));
 const SecretNotesPanel = dynamic(() => import("@/components/character/SecretNotesPanel").then(m => m.SecretNotesPanel));
 const SessionTension = dynamic(() => import("./SessionTension").then(m => m.SessionTension));
@@ -738,7 +739,8 @@ function SessionWorkspace() {
           </div>
           <div hidden={sideTab !== "Bilhetes"}>
             <VisitedPanel active={sideTab === "Bilhetes"}>
-              <PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers} />
+              {ordemDesk ? <OrdemLiveLetters incoming={playerWhispers} members={members}/> :
+                <PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers} />}
             </VisitedPanel>
           </div>
           <div hidden={sideTab !== "Gerador"}>
