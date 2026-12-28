@@ -260,9 +260,9 @@ export function RollStage({ edition, attr, faces, rolls, result, compact, facete
   result: { total: number; keptIndex: number | null } | null;
 }) {
   return <div className="or-stage" data-gamma={gamma ? true : undefined} data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
-    {(!faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
+    {(gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
       <Ritual edition={edition} selected={attr} />
-      {result && <b>{result.total}</b>}
+      {result && <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>}
     </div>}
     <div className="or-dice" aria-hidden="true">
       {(gamma?.fear ? [...faces, gamma.die] : faces).map((face, i) => {
@@ -274,6 +274,13 @@ export function RollStage({ edition, attr, faces, rolls, result, compact, facete
           const fate = fear ? gamma.fear === 1 ? "won" : "fear" : discarded ? "discard" : lost ? "lost" : bonus ? "bonus" : "kept";
           return <span key={i} className="or-facet" data-fate={fate} data-kept={!discarded && !lost}>
             <b data-step={face}>{fear ? gamma.fear : rolls[i]}</b>
+            {lost && Array.from({ length: 12 }, (_, k) => (
+              <i key={k} style={{
+                "--target": (faces.length - i) * 100 + "%",
+                "--arc": (k % 2 ? -1 : 1) * (12 + k * 3) + "px",
+                "--lag": k * 14 + "ms",
+              } as React.CSSProperties} />
+            ))}
             <small>{fear ? face ? `Pavor d${face}` : "Pavor" : discarded ? "Descartado" : lost ? "Anulado" : bonus ? "Bônus" : `d${face}`}</small>
           </span>;
         }

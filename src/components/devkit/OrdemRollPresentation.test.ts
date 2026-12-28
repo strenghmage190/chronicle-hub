@@ -85,6 +85,8 @@ it("o Pavor dissolve só faces menores, preservando empate e descarte", () => {
     edition: "vigilia", attr: "men", faceted: true, faces: [8, 6, 4], rolls: [4, 2, 1],
     result: { total: 4, keptIndex: null }, gamma: { fear: 4, die: 8, discard: 2 },
   }));
+  expect(html).toContain('class="or-seal"');
+  expect(html).toContain(">4</b></div>");
   expect(html.match(/data-fate="lost"/g)).toHaveLength(1);
   expect(html).toContain('data-fate="fear"');
   expect(html).toContain(">Pavor d8<");
