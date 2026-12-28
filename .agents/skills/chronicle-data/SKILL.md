@@ -5,6 +5,8 @@ description: Otimizar assinaturas, cache, leituras, índices, gravações concor
 
 # Dados e carregamento
 
+Para investigar lentidão ou inscrições que persistem após a troca de campanha, siga `superpowers:systematic-debugging`. Use `chrome-devtools` para comparar requisições, `memory-leak-debugging` para retenção de memória e `debug-optimize-lcp` para demora na exibição do conteúdo principal.
+
 Consulte pelo grafo apenas o caminho da mudança, da tela ao helper e ao teste. Aplique as seções pertinentes. Para Firebase ou APIs, combine com [chronicle-security](../chronicle-security/SKILL.md).
 
 ## Assinaturas, custo e navegação

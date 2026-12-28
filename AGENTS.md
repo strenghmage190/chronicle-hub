@@ -15,6 +15,12 @@ Antes da primeira resposta, use sempre `superpowers:using-superpowers` do plugin
 - Firebase e APIs → [chronicle-security](.agents/skills/chronicle-security/SKILL.md) para acesso e privacidade + [chronicle-data](.agents/skills/chronicle-data/SKILL.md) para sincronização e custo.
 - Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).
 
+### Apoio às skills do projeto
+- Aplique Superpowers e Ponytail também ao abrir uma skill Chronicle ou RPG diretamente. Escolha os complementos pela tarefa. Ajustes pontuais dispensam planejamento formal.
+- Para composição, crítica e implementação, siga respectivamente `frontend-design`, `impeccable` e `modern-web-guidance` conforme as orientações de `chronicle-craft` e `chronicle-ui`. Preserve o DESIGN.md e as regras do RPG.
+- Para reproduzir fluxos use `playwright-cli`. Para diagnóstico escolha `chrome-devtools` via MCP ou `chrome-devtools-cli` no terminal. Respeite o isolamento de sessões e use dados locais. Se faltar uma ferramenta, informe a limitação e faça as verificações disponíveis.
+- Em revisão de regressões no diff, use `find-bugs`. Antes de concluir, aplique `superpowers:verification-before-completion` ao QA comum.
+
 ### Movimento & UI (Emil Kowalski)
 - Para refinar interações na web, escolha só a skill pertinente em `.agents/skills/<nome>/SKILL.md`. Preserve a identidade do RPG, o modo foco e o movimento reduzido definidos em DESIGN.md.
   - Use `emil-design-eng` para acabamento e novas transições, `choreograph` para sequências e `gestures` para arraste ou deslize.

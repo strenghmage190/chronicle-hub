@@ -5,6 +5,8 @@ description: Criar ou continuar a bancada visual jogável de um RPG no DevKit do
 
 # Do livro à mesa
 
+Para testar limites, use `break-ui` com dados fictícios na bancada. Compare nomes longos, listas vazias e valores extremos a 375 px e em desktop com `playwright-cli`. Mantenha os controles de teste fora da mesa real.
+
 Aplique o método à parte pedida. “Vamos continuar” pede retomar a última interação funcional. “Planeje” pede decisões, exemplos e critérios de teste. “Antes da ficha” mantém o trabalho nos componentes. Quando o pedido for implementar, entregue o fluxo funcionando e verificado no escopo solicitado.
 
 ## Onde começar

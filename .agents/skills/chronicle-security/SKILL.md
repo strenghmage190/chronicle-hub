@@ -5,6 +5,8 @@ description: Revisar permissões e privacidade em firestore.rules, src/lib/fireb
 
 # Segurança do Chronicle Hub
 
+Na revisão de permissões, use `ponytail:ponytail-review` para conferir o diff. Para regressões de acesso, aplique `superpowers:systematic-debugging` com identidades locais distintas. Confirme o resultado nas regras e nos dados recebidos.
+
 Delimite a mudança pelo grafo. Trace o caminho de um dado da entrada à gravação, leitura, cache e saída. Registre operação, campanha, ator, recurso, campos permitidos e resultado esperado. Distinga requisito, evidência observada e configuração externa ainda não verificada. Use dados sintéticos e ambiente local isolado. Nunca exponha segredos nos relatórios.
 
 Para banco, papéis, mensagens ou projeções, siga a [lista de acesso e gravação](references/firestore.md).
