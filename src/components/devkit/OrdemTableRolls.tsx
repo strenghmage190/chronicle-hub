@@ -46,6 +46,11 @@ export type RollContext = {
   skin: HTMLAttributes<HTMLDivElement>; stage: number; element: string;
 };
 
+export function agentScore(context: RollContext, index: number, key: string) {
+  if (!index) return context.value(key);
+  return profiles[index - 1]?.[key] ?? (context.edition === "vigilia" ? 4 : 0);
+}
+
 export function TableTest({ context, secret, skill, close }: {
   context: RollContext; secret: boolean; skill?: string; close: () => void;
 }) {
@@ -55,8 +60,7 @@ export function TableTest({ context, secret, skill, close }: {
   const names = [...actors, "Mestre"];
   function score(index: number, key: string) {
     if (index === actors.length) return beta ? 6 : attrs.some(a => a.key === key) ? 1 : 0;
-    if (!index) return value(key);
-    return profiles[index - 1]?.[key] ?? (beta ? 4 : 0);
+    return agentScore(context, index, key);
   }
   const selected = list.find(s => s.name === (skill || (beta ? "Inspecionar" : "Investigação")));
   return host && createPortal(<div {...skin} style={{ ...skin.style, ...ritualStyle(element),

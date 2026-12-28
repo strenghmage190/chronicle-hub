@@ -1,0 +1,214 @@
+"use client";
+
+import { useId, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Dices, Plus, RotateCcw, Shield, Swords } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
+import { safeUuid } from "@/lib/utils";
+import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
+import { ShieldSeal } from "./OrdemShieldSeal";
+import { agentScore, type RollContext } from "./OrdemTableRolls";
+import { ritualStyle } from "./OrdemSkills";
+import { AttackModal } from "./OrdemCombat";
+import { arsenal } from "./ordemCombat";
+import { advance, arrange, fighter, phases, remove, restart, rollOrder, setHealth, toggleUsed, type Encounter, type Fighter } from "./ordemEncounter";
+import "./ordem-initiative.css";
+
+type View = "add" | "edit" | "order" | "reset" | "attack" | "roll" | "damage";
+const seal = (r: Fighter) => r.kind === "Ameaça" ? "ameaca" : r.kind === "NPC" ? "npc" : "credencial";
+const titles = { add: "Participantes", edit: "Registro", order: "Ordem de ação", reset: "Reiniciar combate?", attack: "Preparar ataque", damage: "Dano e cura" };
+
+function RecordEditor({ row, set, beta }: { row: Fighter; set: (next: Fighter) => void; beta: boolean }) {
+  function field(key: "init" | "hp" | "max" | "defense" | "agility" | "bonus", label: string, min = 0, max = 999) {
+    return <label>{label}<input type="number" required min={min} max={max} value={Number.isNaN(row[key]) ? "" : row[key]}
+      onChange={e => set({ ...row, [key]: e.target.valueAsNumber })}/></label>;
+  }
+  return <div className="oiq-fields">
+    {row.kind !== "Agente" && <label className="oiq-wide">Nome<input required maxLength={60} value={row.name} onChange={e => set({ ...row, name: e.target.value })}/></label>}
+    {!beta && field("init", "Iniciativa", -99)}
+    {field("hp", "PV atuais", 0, row.max)}
+    {row.kind !== "Agente" && <>
+      {field("max", "PV máximos", 1)}
+      {field("defense", beta ? "Armadura" : "Defesa", beta ? 0 : 1)}
+      {!beta && <>{field("agility", "Agilidade", 0, 10)}{field("bonus", "Bônus de iniciativa", -50, 99)}</>}
+      {row.kind === "Ameaça" && <>
+        <label>Elemento<select value={row.element} onChange={e => set({ ...row, element: e.target.value })}>
+          {Object.keys(ORDEM_ELEMENT_SYMBOLS).map(e => <option key={e}>{e}</option>)}
+        </select></label>
+        <label className="oiq-wide">{beta ? "Manifestação" : "Presença perturbadora"}<input value={row.presence} onChange={e => set({ ...row, presence: e.target.value })}/></label>
+        {!beta && <label className="oiq-wide oiq-check"><input type="checkbox" checked={row.enigma} onChange={e => set({ ...row, enigma: e.target.checked })}/>Enigma do Medo resolvido</label>}
+      </>}
+    </>}
+    <label className="oiq-wide">Condições e notas do mestre<textarea rows={2} value={row.notes} onChange={e => set({ ...row, notes: e.target.value })}/></label>
+  </div>;
+}
+
+export function Initiative({ context, state, agents, guard, save, health }: {
+  context: RollContext; state: Encounter; agents: { pv: number; pvMax: number }[]; guard: number;
+  save: (next: Encounter) => void; health: (agent: number, hp: number) => void;
+}) {
+  const { edition, actors, host, skin, stage, element } = context;
+  const beta = edition === "vigilia";
+  const formId = useId();
+  const [view, open] = useState<View | null>(null);
+  const [draft, set] = useState<Fighter | null>(null);
+  const [queue, order] = useState(state.rows);
+  const [source, from] = useState("");
+  const [target, to] = useState("");
+  const [weapon, equip] = useState(0);
+  const [amount, change] = useState("1");
+  const [reduction, reduce] = useState("0");
+  const [heal, cure] = useState(false);
+  const [discard, confirm] = useState(false);
+  const [dirty, touch] = useState(false);
+  const [notice, announce] = useState("");
+  function live(r: Fighter) {
+    if (r.agent == null) return r;
+    const i = r.agent;
+    return { ...r, name: actors[i], hp: agents[i].pv, max: agents[i].pvMax,
+      defense: i === 0 ? guard : beta ? (i === 1 ? 2 : 0) : (i === 1 ? 16 : 12),
+      agility: agentScore(context, i, "agi"), bonus: agentScore(context, i, "Iniciativa") };
+  }
+  const rows = state.rows.map(live);
+  const active = rows.find(r => r.id === state.active) ?? rows[0];
+  const attacker = rows.find(r => r.id === source);
+  const victim = rows.find(r => r.id === target);
+  const weapons = arsenal[edition];
+  function close() { open(null); confirm(false); touch(false); }
+  function cancel() {
+    if (discard) confirm(false);
+    else if (dirty) confirm(true);
+    else close();
+  }
+  function commit(next: Encounter, message = "") { save(next); announce(message); close(); }
+  function edit(r: Fighter) { set(r); open("edit"); }
+  function harm(id: string, n = 1) {
+    to(id); change(String(n)); reduce("0"); cure(false); open("damage");
+  }
+  function apply(r: Fighter, reserve = false) {
+    if (r.agent != null && agents[r.agent].pv !== r.hp) health(r.agent, r.hp);
+    const row = { ...r, name: r.name.trim() };
+    if (reserve) commit(remove(state, r.id, row), row.name + " · Na reserva");
+    else commit(arrange(state, row), row.name + " · " + row.hp + " PV");
+  }
+  function shift(i: number, delta: number) {
+    const moved = [...queue];
+    [moved[i], moved[i + delta]] = [moved[i + delta], moved[i]];
+    order(moved); touch(true);
+  }
+  const action = beta ? "Próxima fase" : "Próximo turno";
+  const prior = beta ? "Fase anterior" : "Turno anterior";
+  const used = beta ? "Ação" : "Reação";
+  const delta = heal ? +amount : -Math.max(0, +amount - +reduction);
+  const nextHp = victim ? setHealth(victim.hp, victim.max, delta) : 0;
+  const inQueue = draft && rows.some(r => r.id === draft.id);
+  const art = view === "edit" && draft?.kind === "Ameaça" ? draft.element : element;
+  return <section className="ol-sheet osh-board oiq" data-mode="combate" aria-label="Combate em campo">
+    <div className="osh-line">
+      <span>{beta ? "Fases" : "Iniciativa"} · <b>Rodada {state.round}</b></span>
+      <div className="oiq-steps">
+        <button aria-label={prior} title={prior} disabled={!rows.length || advance(state, -1) === state} onClick={() => commit(advance(state,-1))}><ChevronLeft size={17}/></button>
+        <button className="osh-action" disabled={!rows.length} onClick={() => commit(advance(state,1))}>{action}<ChevronRight size={15}/></button>
+      </div>
+    </div>
+    {beta && <div className="oiq-phases">{phases.map((p,i) => <b key={p} aria-current={i === state.phase}>{p}</b>)}</div>}
+    <div className="oiq-bar">
+      <button onClick={() => open("add")}><Plus size={16}/>Participante</button>
+      <button disabled={!rows.length} onClick={() => { order(rows); open("order"); }}><Dices size={16}/>{beta ? "Ordem" : "Iniciativa"}</button>
+      <button disabled={!rows.length} aria-label="Reiniciar combate" title="Reiniciar combate" onClick={() => open("reset")}><RotateCcw size={15}/></button>
+    </div>
+    {!rows.length && <p>Sem participantes. Inclua uma ameaça ou NPC.</p>}
+    <div className="oiq-list">
+      {rows.map((r,i) => <div className="osh-actor" key={r.id} aria-current={r.id === state.active} data-down={!r.hp}>
+        <button className="oiq-person" aria-label={"Editar " + r.name} onClick={() => edit(r)}>
+          <b>{beta ? i + 1 : r.init}</b><ShieldSeal name={seal(r)}/>
+          <span>{r.name}{r.kind !== "Agente" && <small>{r.kind}{r.kind === "Ameaça" && " · " + r.element}</small>}</span>
+        </button>
+        <button className="oiq-hp" aria-label={"Dano e cura de " + r.name} onClick={() => harm(r.id)}>{r.hp} PV</button>
+        <button title={used + " usada"} aria-label={used + " de " + r.name} aria-pressed={state.used.includes(r.id)}
+          onClick={() => save(toggleUsed(state,r.id))}>{state.used.includes(r.id) ? <Check size={17}/> : <Shield size={16}/>}</button>
+      </div>)}
+    </div>
+    {active && <div className="oiq-foot">
+      <span aria-live="polite">{beta ? "Ações simultâneas" : "Vez de " + active.name}</span>
+      <button className="osh-action" disabled={rows.length < 2} onClick={() => {
+        from(active.id); to(rows.find(r => r.id !== active.id)!.id); equip(beta && state.phase === 1 ? 1 : 0); open("attack");
+      }}><Swords size={16}/>Atacar</button>
+    </div>}
+    {notice && <small role="status">{notice}</small>}
+    {view && host && createPortal(<div {...skin} style={{ ...skin.style, ...ritualStyle(art),
+      "--wear": stage / 4, "--worn": stage ? 'url("' + ORDEM_PAPERS[stage > 2 ? 5 : 6] + '")' : "none",
+      "--seal": 'url("' + getOrdemElementCutoutSrc(art) + '")',
+    } as CSSProperties}>
+      {view === "roll" ? attacker && victim && <AttackModal edition={edition} weapon={weapons[weapon]} convert={false}
+        target={{ name: victim.name, defense: victim.defense, apply: n => harm(victim.id,n) }}
+        value={key => attacker.agent != null ? agentScore(context, attacker.agent, key) :
+          beta ? 8 : key === "agi" ? attacker.agility : key === "for" ? 2 : 5}
+        close={close} change={() => {}}/> :
+      <Modal open onClose={cancel} frameClassName="ol-sheet ocl-modal oiq-modal" maxWidthClass="max-w-md"
+        eyebrow={beta ? "Vigília · " + phases[state.phase] : "Combate · Rodada " + state.round}
+        title={discard ? "Descartar alterações?" : view === "edit" && draft ? draft.kind === "Agente" ? draft.name : draft.kind : titles[view]}
+        emblem={<ShieldSeal name={view === "edit" && draft ? seal(draft) : "combate"}/>}
+        footer={<div className="ol-actions">
+          {discard ? <><button onClick={() => confirm(false)}>Continuar</button><button className="ol-primary" onClick={close}>Descartar</button></> :
+          <>
+            <button onClick={cancel}>{view === "add" ? "Fechar" : "Cancelar"}</button>
+            {view === "edit" && draft && <button form={formId} type="submit" className="ol-primary" disabled={!draft.name.trim()}>{inQueue ? "Salvar" : "Incluir"}</button>}
+            {view === "reset" && <button className="ol-primary" onClick={() => commit(restart(state))}>Reiniciar</button>}
+            {view === "order" && <button className="ol-primary" onClick={() => commit(restart({ ...state, rows: queue }))}>Iniciar</button>}
+            {view === "attack" && <button className="ol-primary" onClick={() => open("roll")}>Preparar</button>}
+            {view === "damage" && victim && <button className="ol-primary" disabled={!amount || !Number.isInteger(+amount) || +amount <= 0 || (!heal && (!Number.isInteger(+reduction) || +reduction < 0))}
+              onClick={() => apply({ ...victim, hp: nextHp })}>Aplicar</button>}
+          </>}
+        </div>}>
+        {discard ? <p>As alterações ainda não foram salvas.</p> : <>
+          {view === "add" && <div className="oiq-reserve">
+            <div className="ol-actions">{(["Ameaça","NPC"] as const).map(kind =>
+              <button key={kind} onClick={() => edit(fighter(safeUuid(),kind, beta))}><Plus/>{kind}</button>)}</div>
+            {state.reserve.length > 0 && <small>Reserva · selecione para incluir</small>}
+            {state.reserve.map(live).map(r => <button key={r.id} onClick={() => edit(r)}>
+              <ShieldSeal name={seal(r)}/><span>{r.name}<small>{r.kind} · {r.hp} PV</small></span><ChevronRight size={17}/>
+            </button>)}
+          </div>}
+          {view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (draft.name.trim()) apply(draft); }}>
+            <RecordEditor row={draft} set={r => { set(r); touch(true); }} beta={beta}/>
+            {inQueue && <button type="button" className="oiq-out" disabled={!draft.name.trim()} onClick={e => {
+              if (e.currentTarget.form?.reportValidity()) apply(draft, true);
+            }}>Mover para a reserva</button>}
+          </form>}
+          {view === "order" && <>
+            <small>{beta ? "Organize os lugares em sentido horário. As ações de cada fase são simultâneas." :
+              "As ameaças compartilham uma rolagem. Ajuste a ordem pelas setas. Iniciar volta à rodada 1."}</small>
+            {!beta && <div className="ol-actions"><button onClick={() => { order(rollOrder({ ...state, rows: queue }, edition).rows); touch(true); }}><Dices/>Rolar iniciativa</button></div>}
+            {queue.map((r,i) => <div key={r.id} className="oiq-position">
+              <b>{beta ? i+1 : r.init}</b><span>{r.name}</span>
+              <button disabled={!i} aria-label={"Subir " + r.name} onClick={() => shift(i,-1)}><ArrowUp size={17}/></button>
+              <button disabled={i === queue.length-1} aria-label={"Descer " + r.name} onClick={() => shift(i,1)}><ArrowDown size={17}/></button>
+            </div>)}
+          </>}
+          {view === "reset" && <p>Voltar à primeira rodada e limpar as marcações de {used.toLowerCase()}? Os PV e os participantes serão mantidos.</p>}
+          {view === "attack" && attacker && <div className="oiq-fields">
+            <label className="oiq-wide">Atacante<select value={source} onChange={e => {
+              from(e.target.value); if (target === e.target.value) to(source);
+            }}>{rows.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+            <label className="oiq-wide">Alvo<select value={target} onChange={e => to(e.target.value)}>
+              {rows.filter(r => r.id !== source).map(r => <option key={r.id} value={r.id}>{r.name} · {r.hp} PV{beta && " · Armadura " + r.defense}</option>)}
+            </select></label>
+            <label className="oiq-wide">Arma de exemplo<select value={weapon} onChange={e => equip(Number(e.target.value))}>
+              {weapons.map((w,i) => <option key={w.name} value={i}>{w.name} · {w.skill}</option>)}
+            </select></label>
+            <small className="oiq-wide">Simulação sem gasto de munição.{attacker.agent == null && (beta ? " Físico d8 e perícia d8." : " Força 2 e perícia +5.")}</small>
+          </div>}
+          {view === "damage" && victim && <>
+            <div className="oiq-total">{victim.name}<b>{victim.hp} → {nextHp} / {victim.max} PV</b></div>
+            <div className="oiq-fields">
+              <label>Operação<select value={heal ? "heal" : "damage"} onChange={e => cure(e.target.value === "heal")}><option value="damage">Dano</option><option value="heal">Cura</option></select></label>
+              <label>Quantidade<input type="number" min="1" value={amount} onChange={e => change(e.target.value)}/></label>
+              {!heal && <label className="oiq-wide">Redução manual<input type="number" min="0" value={reduction} onChange={e => reduce(e.target.value)}/></label>}
+            </div>
+          </>}
+        </>}
+      </Modal>}
+    </div>,host)}
+  </section>;
+}

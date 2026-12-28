@@ -44,3 +44,12 @@ it("preserva zero, limita cura e aceita fila vazia", () => {
   const empty = encounter("arquivo", true);
   expect(advance(empty, 1)).toEqual(empty);
 });
+
+it("mantém a ordem manual ao aplicar dano e salva notas na reserva", () => {
+  const start = encounter("arquivo");
+  const rows = [...start.rows].reverse();
+  const hit = arrange({ ...start, rows }, { ...rows[0], hp: 0 });
+  expect(hit.rows[0].id).toBe(rows[0].id);
+  const edited = { ...hit.rows[0], notes: "Ferido" };
+  expect(remove(hit, edited.id, edited).reserve.at(-1)).toEqual(edited);
+});

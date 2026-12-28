@@ -18,8 +18,8 @@ const cast = {
   legado: ["O Copista", "Nair · arquivista", "Conhecimento", "Encontrar a folha original."],
 };
 
-export function fighter(id: string, kind: Fighter["kind"]): Fighter {
-  return { id, kind, name: "", hp: 20, max: 20, defense: 12, init: 10, agility: 2, bonus: 0,
+export function fighter(id: string, kind: Fighter["kind"], beta = false): Fighter {
+  return { id, kind, name: "", hp: 20, max: 20, defense: beta ? 0 : 12, init: 10, agility: 2, bonus: 0,
     element: "Medo", notes: "", enigma: false, presence: "" };
 }
 
@@ -30,9 +30,9 @@ export function encounter(edition: Edition, empty = false): Encounter {
   }));
   return {
     rows, reserve: [
-      { ...fighter("enemy", "Ameaça"), name: threat, hp: 42, max: 42, defense: 16, init: 15, bonus: 5,
+      { ...fighter("enemy", "Ameaça"), name: threat, hp: 42, max: 42, defense: edition === "vigilia" ? 2 : 16, init: 15, bonus: 5,
         element, notes, presence: edition === "vigilia" ? "A sombra repete a última ação." : "Vontade DT 15 · 1d6 mental" },
-      { ...fighter("contact", "NPC"), name: npc, init: 7, notes: "Conhece uma saída alternativa." },
+      { ...fighter("contact", "NPC", edition === "vigilia"), name: npc, init: 7, notes: "Conhece uma saída alternativa." },
     ],
     active: edition === "vigilia" ? "" : rows[0]?.id ?? "", phase: edition === "vigilia" ? 0 : -1,
     round: 1, used: [], past: [],
@@ -42,17 +42,17 @@ export function encounter(edition: Edition, empty = false): Encounter {
 export function arrange(state: Encounter, row: Fighter): Encounter {
   const rows = state.rows.some(r => r.id === row.id)
     ? state.rows.map(r => r.id === row.id ? row : r) : [...state.rows, row];
-  if (state.phase < 0) rows.sort((a,b) => b.init - a.init);
+  if (state.phase < 0 && state.rows.find(r => r.id === row.id)?.init !== row.init) rows.sort((a,b) => b.init - a.init);
   return { ...state, rows, reserve: state.reserve.filter(r => r.id !== row.id),
     active: state.phase < 0 ? state.active || row.id : "" };
 }
 
-export function remove(state: Encounter, id: string): Encounter {
+export function remove(state: Encounter, id: string, edited?: Fighter): Encounter {
   const i = state.rows.findIndex(r => r.id === id);
   if (i < 0) return state;
   const rows = state.rows.filter(r => r.id !== id);
   const next = state.active === id && rows.length ? advance(state, 1) : state;
-  return { ...next, rows, active: rows.length ? next.active : "", reserve: [...state.reserve, state.rows[i]] };
+  return { ...next, rows, active: rows.length ? next.active : "", reserve: [...state.reserve, edited ?? state.rows[i]] };
 }
 
 export function toggleUsed(state: Encounter, id: string): Encounter {

@@ -52,8 +52,9 @@ export function OrdemCombat({ host, skin, edition, value, convert, bag, consumeC
   </section>;
 }
 
-function AttackModal({ weapon, edition, value, convert, rounds, change, close, consumeCurse }: Sample & {
+export function AttackModal({ weapon, edition, value, convert, rounds, change, close, consumeCurse, target }: Sample & {
   weapon: Weapon;
+  target?: { name: string; defense: number; apply: (amount: number) => void };
   rounds?: number;
   change: (count: number) => void;
   close: () => void;
@@ -61,7 +62,7 @@ function AttackModal({ weapon, edition, value, convert, rounds, change, close, c
   const beta = edition === "vigilia";
   const attr = attribute(edition, weapon);
   const n = value(attr);
-  const [defense, setDefense] = useState(beta ? "7" : "15");
+  const [defense, setDefense] = useState(beta ? "7" : String(target?.defense ?? 15));
   const [trade, setTrade] = useState(convert ? Math.max(0, n - 1) : 0);
   const [rolls, setRolls] = useState<number[]>([]);
   const [wounds, setWounds] = useState<number[] | null>(null);
@@ -94,12 +95,13 @@ function AttackModal({ weapon, edition, value, convert, rounds, change, close, c
     result ? (beta ? "Calcular dano" : "Rolar dano") : rounds === 0 ? "Recarregar" : "Rolar ataque";
 
   return <Modal open title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${skill}`}
-    frameClassName="ol-sheet or-modal oc-modal" maxWidthClass="max-w-md" onClose={close}
+    frameClassName={target ? "ol-sheet or-modal oc-modal ot-modal" : "ol-sheet or-modal oc-modal"} maxWidthClass="max-w-md" onClose={close}
     footer={<div className="ol-actions">
+      {target && impact && <button onClick={() => target.apply(total)}>Aplicar dano</button>}
       <button type="button" className="ol-primary" disabled={!valid && !reload} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{action}</button>
     </div>}>
     <div className="or-options">
-      <span>{weapon.detail}</span>
+      <span>{target ? "Alvo · " + target.name : weapon.detail}</span>
       <label>{beta ? "DT" : "Defesa"}{result ? <b>{defense}</b> :
         <input type="number" min="1" max="999" aria-invalid={!valid}
           value={defense} onChange={e => setDefense(e.target.value)} />}</label>

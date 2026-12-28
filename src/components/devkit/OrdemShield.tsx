@@ -7,6 +7,8 @@ import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import { letters } from "./ordemLetters";
 import { LetterBox } from "./OrdemLetterBox";
+import { Initiative } from "./OrdemInitiative";
+import { encounter } from "./ordemEncounter";
 import { FieldManual } from "./OrdemFieldManual";
 import { SceneGenerator } from "./OrdemSceneGenerator";
 import { initialScenes } from "./ordemScenes";
@@ -84,7 +86,7 @@ function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Parti
 function scene(critical: boolean, edition: Edition, empty: boolean) {
   const clues = empty ? [] : initialClues(edition, missions[edition].slice(1));
   return { clues, mail: empty ? [] : letters(edition), rolls: empty ? [] : sampleHistory(edition), team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
-    tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, deck: initialScenes(edition, empty), manual: { pin: "", query: "" } };
+    tool: "rolagem" as keyof typeof tools, notes: "", combat: encounter(edition, empty), deck: initialScenes(edition, empty), manual: { pin: "", query: "" } };
 }
 
 export function OrdemShield({ edition, stats, tape, host, skin, updateSample, value, armor }: {
@@ -98,7 +100,7 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
   const critical = stress === "Alerta Crítico";
   const [scenes, setScenes] = useState(() => ({ arquivo: scene(critical, "arquivo", empty), vigilia: scene(critical, "vigilia", empty), legado: scene(critical, "legado", empty) }));
   const active = scenes[edition];
-  const { pressure, mode, tool, turn } = active;
+  const { pressure, mode, tool } = active;
   function update(patch: Partial<typeof active>) {
     setScenes(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }));
   }
@@ -139,16 +141,12 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
           host={host} skin={skin} stage={level} />
         {mode === "pista" ? <ClueBoard key={"pistas-" + edition} clues={active.clues} update={clues => update({ clues })}
           skin={skin} host={host} stage={level} tape={tape}/> :
-        <section className="ol-sheet osh-board" data-mode={mode}>
-          <div className="osh-line">{mode === "combate" ? "Iniciativa" : "Notas do Mestre"}
-            <b>{mode === "combate" ? "Rodada " + (1 + Math.floor(turn / (agents.length || 1))) : "03h17"}</b>
-            {mode === "combate" && !empty && <button className="osh-action" onClick={() => update({ turn: turn + 1 })}>Próximo turno</button>}
-          </div>
-          {mode === "notas" ? <textarea aria-label="Notas da cena" placeholder="Anotações da cena…" value={active.notes}
-            onChange={e => update({ notes: e.target.value })}/> : empty ? <p>Sem participantes.</p> : agents.map((agent, i) => <div className="osh-actor" key={i} aria-current={turn % agents.length === i}>
-                {turn % agents.length === i ? <ShieldSeal name="combate"/> : <span>{i + 1}</span>}
-                {agent.identity.name}<b>{agent.pv} PV</b>
-              </div>)}
+        mode === "combate" ? <Initiative key={"combat-" + edition} context={context} state={active.combat}
+          agents={agents} guard={guard} save={combat => update({ combat })} health={(i, pv) => adjust(i, { pv })}/> :
+        <section className="ol-sheet osh-board">
+          <div className="osh-line">Notas do Mestre<b>03h17</b></div>
+          <textarea aria-label="Notas da cena" placeholder="Anotações da cena…" value={active.notes}
+            onChange={e => update({ notes: e.target.value })}/>
         </section>}
         <aside className="ol-sheet osh-tools">
           <Selector labels={tools} current={tool} choose={tool => update({ tool })} title="Ferramentas do Mestre" unread={unread}/>

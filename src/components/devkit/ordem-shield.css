@@ -36,7 +36,7 @@
 [data-edition-study="legado"] .osh-pentagon,
 [data-edition-study="arquivo"] .osh-round { display: block; }
 .osh .osh-head, .osh-title, .osh-tabs, .osh-name, .osh-status, .osh-clock, .osh-glass,
-.osh-line, .osh-actor { display: flex; align-items: center; gap: 8px; }
+.osh-line { display: flex; align-items: center; gap: 8px; }
 .osh .osh-head { padding: 8px 12px; flex-wrap: wrap; }
 .osh-title { margin-right: auto; font: 700 21px/1.12 var(--heading); }
 .osh-title .osh-seal { width: 43px; height: 43px; }
@@ -200,10 +200,6 @@
 .osh-board[data-mode="combate"] { align-self: start; }
 .osh-board .osh-line { flex-wrap: wrap; }
 .osh-line .osh-action { margin-top: 0; font-size: 13px; }
-.osh-actor { min-height: 36px; font-size: 14px; }
-.osh-actor + .osh-actor { border-top: 1px dashed var(--line); }
-.osh-actor .osh-seal, .osh-actor span { width: 24px; height: 24px; text-align: center; line-height: 24px; flex: none; }
-.osh-actor b { margin-left: auto; white-space: nowrap; }
 .osh-actor[aria-current="true"] { background: color-mix(in srgb,var(--stamp) 10%,transparent); font-weight: 700; }
 .osh .osh-action { padding-inline: 12px; }
 .osh-tools .osh-action { margin-top: 12px; }
