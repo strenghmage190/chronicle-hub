@@ -9,6 +9,8 @@ Para testar limites, use `break-ui` com dados fictícios na bancada. Compare nom
 
 Aplique o método à parte pedida. “Vamos continuar” pede retomar a última interação funcional. “Planeje” pede decisões, exemplos e critérios de teste. “Antes da ficha” mantém o trabalho nos componentes. Quando o pedido for implementar, entregue o fluxo funcionando e verificado no escopo solicitado.
 
+Para mudanças no Escudo de Ordem, Wiki, rituais, trilhas, poderes ou rolagens, execute `npm run test:visual` e revise as diferenças da [Operação Névoa](../../../tests/visual/README.md). Só atualize referências para mudanças intencionais após inspeção.
+
 ## Onde começar
 
 - Identifique RPG, edição, público, superfície e o que precisa continuar visível durante a ação. Consulte [catálogo](../../../src/lib/systems/catalog.ts), [contrato visual](../../../DESIGN.md), a bancada e o trecho do livro pertinentes. Confira o que já existe no produto e no DevKit separadamente.

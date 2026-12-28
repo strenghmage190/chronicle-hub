@@ -57,3 +57,8 @@ compendio/raw_text/
 compendio/.venv/
 
 /scripts/admin/node_modules/
+
+# Playwright
+/test-results/
+/playwright-report/
+.playwright-cli/

@@ -26,6 +26,7 @@ Escolha até dois complementos por etapa, além das regras obrigatórias do proj
 - Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).
 
 ### Apoio às skills do projeto
+- Para mudanças visuais nos componentes cobertos pela [Operação Névoa](tests/visual/README.md), rode `npm run test:visual` além do QA comum. Confira as diferenças antes de atualizar referências.
 - Consulte `ui-ux-pro-max` sob demanda para padrões do design system e `modern-web-guidance` para dúvidas de implementação web.
 - Em interfaces temáticas, aplique Ponytail à complexidade do código. Preserve a identidade, a densidade visual e o movimento previstos no DESIGN.md e nas regras do RPG.
 - Para diagnóstico escolha `chrome-devtools` via MCP ou `chrome-devtools-cli` no terminal. Respeite o isolamento de sessões e use dados locais. Se faltar uma ferramenta, informe a limitação e faça as verificações disponíveis.
