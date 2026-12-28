@@ -10,7 +10,7 @@ import { ShieldSeal } from "./OrdemShieldSeal";
 import { agentScore, type RollContext } from "./OrdemTableRolls";
 import { ritualStyle } from "./OrdemSkills";
 import { ThreatEditor, ActionRoll } from "./OrdemThreat";
-import { VigiliaEditor, VigiliaRoll } from "./OrdemVigilia";
+import { VigiliaEditor, VigiliaRoll, VigiliaSheet } from "./OrdemVigilia";
 import { creatures } from "./ordemVigilia";
 import { wound } from "./ordemThreat";
 import { AttackModal } from "./OrdemCombat";
@@ -77,6 +77,8 @@ export function Initiative({ context, state, agents, guard, save, health }: {
       agility: agentScore(context, i, "agi"), bonus: agentScore(context, i, "Iniciativa") };
   }
   const rows = state.rows.map(live);
+  const [selected, inspect] = useState("");
+  const sheet = beta && rows.find(r => r.id === selected);
   const active = rows.find(r => r.id === state.active) ?? rows[0];
   const attacker = rows.find(r => r.id === source);
   const victim = rows.find(r => r.id === target);
@@ -92,6 +94,14 @@ export function Initiative({ context, state, agents, guard, save, health }: {
   }
   function commit(next: Encounter, message = "") { save(next); announce(message); close(); }
   function edit(r: Fighter) { keep(false); set(r); open("edit"); }
+  function attack(actor: Fighter) {
+    const other = rows.find(r => r.id !== actor.id);
+    if (!other) return;
+    from(actor.id);
+    to(other.id);
+    equip(actions(actor).length ? weapons.length : beta && state.phase === 1 ? 1 : 0);
+    open("attack");
+  }
   function harm(id: string, n = 1) {
     to(id); change(String(n)); reduce("0"); cure(false); open("damage");
   }
@@ -99,6 +109,7 @@ export function Initiative({ context, state, agents, guard, save, health }: {
     if (r.agent != null && agents[r.agent].pv !== r.hp) health(r.agent, r.hp);
     const row = { ...r, name: r.name.trim() };
     const next = reserve ? remove(state, row.id, row) : arrange(state, row);
+    if (beta && full) inspect(reserve ? "" : row.id);
     if (template && full) next.templates = [...(state.templates ?? []), { ...row, id: safeUuid(), hp: row.max }];
     commit(next, row.name + " · " + (reserve ? "Na reserva" : row.hp + " PV"));
   }
@@ -114,6 +125,60 @@ export function Initiative({ context, state, agents, guard, save, health }: {
   const nextHp = victim ? setHealth(victim.hp, victim.max, delta) : 0;
   const inQueue = draft && rows.some(r => r.id === draft.id);
   const art = view === "edit" && draft?.kind === "Ameaça" && draft.element && draft.element !== "Realidade" ? draft.element : element;
+  const picker = view === "add" && <div className="oiq-reserve">
+    <div className="ol-actions">{(["Ameaça","NPC"] as const).map(kind =>
+      <button key={kind} onClick={() => edit(fighter(safeUuid(),kind, beta))}><Plus/>{kind}</button>)}</div>
+    {beta && <>
+      <small>Playtest beta · incluir cópia</small>
+      {creatures.map(r => <div className="ov-entry" key={r.id}>
+        <button onClick={() => edit({ ...r, id: safeUuid() })}>
+          <ShieldSeal name={r.vigilia?.source.startsWith("Missão 2") ? "mata" : "vau"}/>
+          <span>{r.name}<small>{r.vigilia?.source} · {r.max} PV</small></span>
+        </button>
+        <button aria-label={"Incluir " + r.name} title="Incluir direto" onClick={() => {
+          const copy = { ...r, id: safeUuid() };
+          inspect(copy.id);
+          apply(copy);
+        }}><Plus size={17}/></button>
+      </div>)}
+      <details className="ov-guide"><summary>Ellén Trechend · Perseguição</summary>
+        Missão 2 · pp. 73–74. Cinco rodadas. No início de cada uma, sorteie dois alvos distintos para 1d6 físico e 1d6 emocional, respectivamente.
+        Confira os limites de avanço no fim das rodadas 3, 4 e 5 (15, 20 e 30 PA). Na primeira passagem com 15 PA, Percepção ou Sobrevivência DT 10 para notar a vala.
+      </details>
+    </>}
+    {!!state.templates?.length && <small>Bestiário local · incluir cópia</small>}
+    {state.templates?.map(r => <button key={r.id} onClick={() => edit({ ...r, id: safeUuid() })}>
+      <ShieldSeal name="ameaca"/><span>{r.name}<small>{r.element || "Ameaça"} · {r.max} PV</small></span><Plus size={17}/>
+    </button>)}
+    {state.reserve.length > 0 && <small>Reserva · selecione para incluir</small>}
+    {state.reserve.map(live).map(r => <button key={r.id} onClick={() => edit(r)}>
+      <ShieldSeal name={seal(r)}/><span>{r.name}<small>{r.kind} · {r.hp} PV</small></span><ChevronRight size={17}/>
+    </button>)}
+  </div>;
+  const editor = view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (draft.name.trim()) apply(draft); }}>
+    {full ? <>
+      {beta ? <VigiliaEditor row={draft} set={r => { set(r); touch(true); }}/> :
+        <ThreatEditor row={draft} set={r => { set(r); touch(true); }}/>}
+      <label className="oth-flag"><input type="checkbox" checked={template} onChange={e => { keep(e.target.checked); touch(true); }}/>Salvar cópia no bestiário local</label>
+    </> : <RecordEditor row={draft} set={r => { set(r); touch(true); }} beta={beta}/>}
+    {inQueue && <button type="button" className="oiq-out" disabled={!draft.name.trim()} onClick={e => {
+      if (e.currentTarget.form?.reportValidity()) apply(draft, true);
+    }}>Mover para a reserva</button>}
+  </form>;
+  if (beta && (full || picker)) return <section data-mode="combate" className="ol-sheet osh-board oiq ov-inline" aria-label="Combate em campo">
+    <div className="osh-line">
+      <button autoFocus onClick={cancel}><ChevronLeft size={16}/>{discard ? "Continuar" : "Combate"}</button>
+      <b>{picker ? "Participantes" : inQueue ? "Editar ameaça" : "Nova ameaça"}</b>
+    </div>
+    {discard && <div role="alert"><p>Descartar as alterações desta ficha?</p>
+      <button onClick={close}>Descartar</button></div>}
+    <div hidden={discard}>{picker || editor}
+      {full && draft && <div className="ov-submit">
+        <button onClick={cancel}>Cancelar</button>
+        <button form={formId} type="submit" className="osh-action" disabled={!draft.name.trim()}>{inQueue ? "Salvar" : "Incluir"}</button>
+      </div>}
+    </div>
+  </section>;
   return <section className="ol-sheet osh-board oiq" data-mode="combate" aria-label="Combate em campo">
     <div className="osh-line">
       <span>{beta ? "Fases" : "Iniciativa"} · <b>Rodada {state.round}</b></span>
@@ -131,7 +196,9 @@ export function Initiative({ context, state, agents, guard, save, health }: {
     {!rows.length && <p>Sem participantes. Inclua uma ameaça ou NPC.</p>}
     <div className="oiq-list">
       {rows.map((r,i) => <div className="osh-actor" key={r.id} aria-current={r.id === state.active} data-down={!r.hp}>
-        <button className="oiq-person" aria-label={"Editar " + r.name} onClick={() => edit(r)}>
+        <button className="oiq-person" aria-label={(beta && r.kind === "Ameaça" ? "Ficha de " : "Editar ") + r.name}
+          aria-expanded={beta && r.kind === "Ameaça" ? selected === r.id : undefined}
+          onClick={() => beta && r.kind === "Ameaça" ? inspect(selected === r.id ? "" : r.id) : edit(r)}>
           <b>{beta ? i + 1 : r.init}</b><ShieldSeal name={seal(r)}/>
           <span>{r.name}{r.kind !== "Agente" && <small>{r.kind}{r.kind === "Ameaça" && r.element && " · " + r.element}{!beta && r.kind === "Ameaça" && r.hp <= wound(r.max) && " · Machucado"}</small>}</span>
         </button>
@@ -140,13 +207,13 @@ export function Initiative({ context, state, agents, guard, save, health }: {
           onClick={() => save(toggleUsed(state,r.id))}>{state.used.includes(r.id) ? <Check size={17}/> : <Shield size={16}/>}</button>
       </div>)}
     </div>
-    {active && <div className="oiq-foot">
+    {sheet && <VigiliaSheet key={sheet.id} row={sheet} targets={rows.filter(r => r.id !== sheet.id)}
+      attack={() => attack(sheet)} edit={() => edit(sheet)} close={() => inspect("")} harm={harm} health={() => harm(sheet.id)}/>}
+    {active && !sheet && <div className="oiq-foot">
       <span aria-live="polite">{beta ? "Ações simultâneas" : "Vez de " + active.name}</span>
-      <button className="osh-action" disabled={rows.length < 2} onClick={() => {
-        from(active.id); to(rows.find(r => r.id !== active.id)!.id); equip(actions(active).length ? weapons.length : beta && state.phase === 1 ? 1 : 0); open("attack");
-      }}><Swords size={16}/>Atacar</button>
+      <button className="osh-action" disabled={rows.length < 2} onClick={() => attack(active)}><Swords size={16}/>Atacar</button>
     </div>}
-    {notice && <small role="status">{notice}</small>}
+    {!sheet && notice && <small role="status">{notice}</small>}
     {view && host && createPortal(<div {...skin} style={{ ...skin.style, ...ritualStyle(art),
       "--wear": stage / 4, "--worn": stage ? 'url("' + ORDEM_PAPERS[stage > 2 ? 5 : 6] + '")' : "none",
       "--seal": 'url("' + getOrdemElementCutoutSrc(art) + '")',
@@ -174,39 +241,8 @@ export function Initiative({ context, state, agents, guard, save, health }: {
         </div>}>
         {discard ? <p>As alterações ainda não foram salvas.</p> : null}
         <div hidden={discard}>
-          {view === "add" && <div className="oiq-reserve">
-            <div className="ol-actions">{(["Ameaça","NPC"] as const).map(kind =>
-              <button key={kind} onClick={() => edit(fighter(safeUuid(),kind, beta))}><Plus/>{kind}</button>)}</div>
-            {beta && <>
-              <small>Playtest beta · incluir cópia</small>
-              {creatures.map(r => <button key={r.id} onClick={() => edit({ ...r, id: safeUuid() })}>
-                <ShieldSeal name={r.vigilia?.source.startsWith("Missão 2") ? "mata" : "vau"}/>
-                <span>{r.name}<small>{r.vigilia?.source} · {r.max} PV</small></span><Plus size={17}/>
-              </button>)}
-              <details className="ov-guide"><summary>Ellén Trechend · Perseguição</summary>
-                Missão 2 · pp. 73–74. Cinco rodadas. No início de cada uma, sorteie dois alvos distintos para 1d6 físico e 1d6 emocional, respectivamente.
-                Confira os limites de avanço no fim das rodadas 3, 4 e 5 (15, 20 e 30 PA). Na primeira passagem com 15 PA, Percepção ou Sobrevivência DT 10 para notar a vala.
-              </details>
-            </>}
-            {!!state.templates?.length && <small>Bestiário local · incluir cópia</small>}
-            {state.templates?.map(r => <button key={r.id} onClick={() => edit({ ...r, id: safeUuid() })}>
-              <ShieldSeal name="ameaca"/><span>{r.name}<small>{r.element || "Ameaça"} · {r.max} PV</small></span><Plus size={17}/>
-            </button>)}
-            {state.reserve.length > 0 && <small>Reserva · selecione para incluir</small>}
-            {state.reserve.map(live).map(r => <button key={r.id} onClick={() => edit(r)}>
-              <ShieldSeal name={seal(r)}/><span>{r.name}<small>{r.kind} · {r.hp} PV</small></span><ChevronRight size={17}/>
-            </button>)}
-          </div>}
-          {view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (draft.name.trim()) apply(draft); }}>
-            {full ? <>
-              {beta ? <VigiliaEditor row={draft} set={r => { set(r); touch(true); }}/> :
-                <ThreatEditor row={draft} set={r => { set(r); touch(true); }}/>}
-              <label className="oth-flag"><input type="checkbox" checked={template} onChange={e => { keep(e.target.checked); touch(true); }}/>Salvar cópia no bestiário local</label>
-            </> : <RecordEditor row={draft} set={r => { set(r); touch(true); }} beta={beta}/>}
-            {inQueue && <button type="button" className="oiq-out" disabled={!draft.name.trim()} onClick={e => {
-              if (e.currentTarget.form?.reportValidity()) apply(draft, true);
-            }}>Mover para a reserva</button>}
-          </form>}
+          {picker}
+          {editor}
           {view === "order" && <>
             <small>{beta ? "Organize os lugares em sentido horário. Ações na mesma fase são simultâneas. Iniciar volta à rodada 1." :
               "As ameaças compartilham uma rolagem. Ajuste a ordem pelas setas. Iniciar volta à rodada 1."}</small>

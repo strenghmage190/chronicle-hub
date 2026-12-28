@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Dices, Plus, Trash2 } from "lucide-react";
+import { ChevronUp, Pencil, Dices, Plus, Trash2 } from "lucide-react";
 import { ORDEM_ELEMENT_SYMBOLS } from "@/lib/systems/ordemAssets";
 import { ShieldSeal } from "./OrdemShieldSeal";
 import type { Fighter } from "./ordemEncounter";
@@ -138,4 +138,71 @@ export function VigiliaEditor({ row, set }: { row: Fighter; set: (r: Fighter) =>
       <button type="button" onClick={() => { expand(p.actions.length); patch({ actions: [...p.actions,rite("",null,"",Object.keys(p.skills)[0] ?? "")] }); }}><Plus size={17}/>Adicionar ação</button>
     </>}
   </div>;
+}
+
+function FieldMark({ forest, horse }: { forest: boolean; horse: boolean }) {
+  return <svg className="ov-mark" aria-hidden="true" viewBox="0 0 122 100" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="61" cy="49" r="40" strokeDasharray="72 7 3 7"/>
+    <circle cx="61" cy="49" r="36" strokeDasharray="1 4"/>
+    <path d="M20 23H102L61 94ZM61 2V18M11 49H29M94 49H111" opacity=".52"/>
+    {[-1,1].map(sign => <g key={sign} transform={`translate(61,0) scale(${sign},1)`}>
+      <path d={forest ? "M1 84 6 62 19 50 23 29 8 40 2 34M8 40 9 23 18 8M9 23 5 11M19 34 33 23 36 5M33 23 46 12M23 42 39 35 47 22M39 35 53 32" :
+        !horse ? "M0 26Q23 16 21 44L16 54 10 54 7 64 0 58M3 28 10 17 11 7M14 27 23 23 31 9M18 32 36 29 41 20M14 59 21 65 25 55M2 58 2 67" :
+        "M0 80 7 77 10 55 20 42 14 29 24 11 10 19 5 30 0 27M10 55 16 49 11 63M5 30 6 42 1 58M20 42 28 50 21 35 36 47 26 30 38 35"} strokeWidth="2"/>
+      <path d={horse ? "M5 44 16 39 12 48 7 49ZM2 74 5 66 6 74ZM12 29 16 19 12 22Z" : "M4 42 15 36 12 47 7 48ZM1 54 2 48 5 55Z"} fill="currentColor"/>
+      <path d="M0 85Q8 81 16 85T34 85M13 77Q20 73 29 77T48 76M22 69Q32 65 41 69T59 68M31 61 42 59M18 88 34 89M39 81 47 80"/>
+    </g>)}
+  </svg>;
+}
+
+export function VigiliaSheet({ row, targets, edit, close, harm, health, attack }: {
+  row: Fighter; targets: Fighter[]; edit: () => void; close: () => void;
+  harm: (id: string, damage: number) => void; health: () => void; attack: () => void;
+}) {
+  const p = row.vigilia ?? vigiliaProfile();
+  const [target, choose] = useState("");
+  const [current, select] = useState(-1);
+  const victim = targets.find(r => r.id === target) ?? targets[0];
+  const forest = p.source.startsWith("Missão 2");
+  return <section className="ov-field" aria-label={"Ficha de " + row.name}>
+    <header>
+      <FieldMark forest={forest} horse={p.source.endsWith("p. 43")}/>
+      <div>
+        <small>{p.source || "Contos da Vigília"}</small>
+        <h3>{row.name}</h3>
+        <span>{[row.element, p.secondary, row.defense ? "Armadura " + row.defense : ""].filter(Boolean).join(" · ")}</span>
+      </div>
+      <button onClick={close} aria-label="Recolher ficha" title="Recolher ficha"><ChevronUp size={19}/></button>
+    </header>
+    <button className="ov-life" onClick={health} aria-label="Ajustar vida">
+      <span><i style={{width: (100 * row.hp / row.max) + "%"}}/></span>{row.hp} / {row.max} PV
+    </button>
+    <div className="ov-trio">{vigiliaAttributes.map(a => <div key={a.key}>
+      <b>d{p.attrs[a.key]}</b>{a.label}
+    </div>)}</div>
+    {row.notes && <p>{row.notes}</p>}
+    {p.actions.map((a,i) => <div className="ov-move" key={i}>
+      <button aria-expanded={current === i} onClick={() => select(current === i ? -1 : i)}>
+        <Dices size={17}/><span>{a.name}<small>{a.type}</small></span>
+        <b>{a.skill && "d" + testPair(p,a.skill).join("+d")}{a.bonus !== null && a.skill ? " · RA+" + a.bonus : a.extra ? (a.skill ? " · " : "") + a.extra : ""}</b>
+      </button>
+      {current === i && <div className="ov-use">
+        {a.effect && <p>{a.effect}</p>}
+        {victim && <label>Alvo<select value={victim.id} onChange={e => choose(e.target.value)}>
+          {targets.map(t => <option key={t.id} value={t.id}>{t.name} · {t.hp} PV</option>)}
+        </select></label>}
+        <VigiliaRoll key={victim?.id} data={p} action={a} apply={victim ? n => { select(-1); harm(victim.id,n); } : undefined}/>
+      </div>}
+    </div>)}
+    <details><summary>Perícias · {Object.keys(p.skills).length}</summary>
+      {Object.keys(p.skills).map(s => <div className="ov-skill" key={s}><b>{s}</b>
+        <VigiliaRoll data={p} action={rite(s,null,"",s)}/></div>)}
+    </details>
+    {(row.presence || p.tactics || p.passive || p.puzzle) && <details>
+      <summary>Presença e tática{p.puzzle && (row.enigma ? " · Enigma resolvido" : " · Enigma")}</summary>
+      {[row.presence,p.tactics,p.passive,p.puzzle].map((s,i) => s && <p key={i}>{s}</p>)}
+    </details>}
+    <footer><button onClick={edit}><Pencil size={15}/>Editar ficha</button>
+      <button disabled={!victim} onClick={attack}>Outros ataques</button></footer>
+  </section>;
 }
