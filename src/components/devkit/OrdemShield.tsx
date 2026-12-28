@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { Minus, Plus, RotateCcw } from "lucide-react";
-import { ORDEM_MEMBRANE_RULES as stages } from "@/lib/systems/ordemRules";
+import { RotateCcw } from "lucide-react";
+import { PressureBar } from "./OrdemPressureBar";
 import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import { letters } from "./ordemLetters";
@@ -22,7 +22,7 @@ import type { Edition } from "./ordemIdentity";
 import type { sampleMeters } from "./OrdemMeters";
 import { danger, defenses } from "./ordemGuard";
 import { ShieldSeal, type SealName } from "./OrdemShieldSeal";
-import { changePressure, initialPressure, type Pressure } from "./ordemShield";
+import { changePressure, initialPressure } from "./ordemShield";
 import "./ordem-shield.css";
 
 const modes = { pista: "Investigação", combate: "Combate", notas: "Notas" };
@@ -32,13 +32,6 @@ const missions = {
   vigilia: ["A trilha dos afogados", "Marco de pedra", "Pegadas na margem", "O último passo veio de trás."],
   legado: ["O caderno rasgado", "Sala de arquivo", "Página desaparecida", "A letra é minha."],
 };
-const cracks = [
-  "M0 34L-13 20-21 22-41 1M-13 20-9 12-14 0",
-  "M0 34L30 26 41 12 66 15 96 0M41 12 47 0M30 26 65 32 88 25",
-  "M0 34L-48 30-74 11-110 16-157 0M-74 11-79 0M-48 30-99 33-149 20-219 26",
-  "M0 34L64 39 131 17 161 27 201 14 264 17M131 17 147 1M201 14 206 1M-149 20-189 3-208 0",
-];
-
 function Selector<T extends SealName>({ labels, current, choose, title, unread }: {
   labels: Record<T, string>; current: T; choose: (key: T) => void; title: string; unread?: number;
 }) {
@@ -48,40 +41,6 @@ function Selector<T extends SealName>({ labels, current, choose, title, unread }
       {key === "bilhete" && !!unread && <span className="omb-count" aria-hidden>{unread}</span>}
     </button>)}
   </div>;
-}
-
-function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Partial<Pressure>) => void }) {
-  const { current, limit, membrane } = pressure;
-  const full = current === limit;
-  return <section className="ol-sheet osh-pressure" aria-label="Estado da cena">
-    <div className="osh-glass">
-      <div className="osh-status"><ShieldSeal name="membrana" />
-        <div>Membrana<strong aria-live="polite">{stages[membrane].label}</strong></div>
-      </div>
-      <div className="osh-track" role="group" aria-label="Membrana">
-        {stages.map(({ label, state, summary }) => <button key={state} title={summary}
-          aria-label={label} aria-pressed={state === membrane} onClick={() => set({ membrane: state })}>
-          {state === membrane && <svg aria-hidden="true" viewBox="-50 0 100 48" preserveAspectRatio="none">
-            {cracks.slice(0, state).map(d => <path key={d} d={d} pathLength="1" />)}
-          </svg>}
-          <i aria-hidden="true" /><span>{label}</span>
-        </button>)}
-      </div>
-    </div>
-    <div className="osh-clock" data-full={full}>
-      <div className="osh-status"><ShieldSeal name="temporal" /><div>Urgência
-        <strong role="status">{full ? "Esgotada" : current + "/" + limit}</strong></div>
-      </div>
-      <button aria-label="Recuar urgência" disabled={!current} onClick={() => set({ current: current - 1 })}><Minus size={17}/></button>
-      <div className="osh-ticks" role="meter" aria-label="Urgência" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={current}>
-        {Array.from({ length: limit }, (_, i) => <i key={i} data-lit={current > i} />)}
-      </div>
-      <button aria-label="Avançar urgência" disabled={full} onClick={() => set({ current: current + 1 })}><Plus size={17}/></button>
-      <label>Limite<select value={limit} onChange={e => set({ limit: Number(e.target.value) })}>
-        {[2,3,4,5,6,7,8].map(n => <option key={n}>{n}</option>)}
-      </select></label>
-    </div>
-  </section>;
 }
 
 function scene(critical: boolean, edition: Edition, empty: boolean, long: boolean) {

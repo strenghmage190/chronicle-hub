@@ -119,6 +119,8 @@ const InitiativeTracker = dynamic(() => import("@/components/live/InitiativeTrac
 const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => m.V5MiniSheet), { loading: LoadingSheet });
 const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m => m.V20MiniSheet), { loading: LoadingSheet });
 const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
+import { adjustDossier, ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
+const OrdemLiveShield = dynamic(() => import("./OrdemLiveShield"), { loading: LoadingSheet });
 const OrdemDesk = dynamic(() => import("./OrdemDesk"), { loading: LoadingSheet });
 const AssimDesk = dynamic(() => import("./AssimDesk"), { loading: LoadingSheet });
 const AssimilacaoMiniSheet = dynamic(() => import("./mini-sheets/AssimilacaoMiniSheet").then(m => m.AssimilacaoMiniSheet), { loading: LoadingSheet });
@@ -164,6 +166,7 @@ function SessionWorkspace() {
   const [loading, setLoading] = useState(true);
   const fieldDesk = campaignSystem === "assimilacao";
   const ordemDesk = campaignSystem === "ordem_paranormal";
+  const [classicDesk, setClassicDesk] = useState(false);
   const [tableTab, setTableTab] = useState(
     fieldDesk ? "Mesa de campo" : ordemDesk ? "Central da Ordem" : "Mesa & jogadores"
   );
@@ -380,8 +383,12 @@ function SessionWorkspace() {
   };
   const handleAdjustV5 = (id: string, field: TrackerField, delta: number) =>
     adjust(id, char => applyCharacterTrackerField(char, field, delta));
-  const handleAdjustOrdem = (id: string, field: OrdemResourceField, delta: number) =>
-    adjustSystem(id, char => applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta));
+  const handleAdjustOrdem = (id: string, field: OrdemResourceField, delta: number) => {
+    const edition = ordemEdition(characters.find(c => c.id === id)?.systemData?.ordemEdition);
+    adjustSystem(id, char => field !== "nex" ? adjustDossier(char, edition, field, delta) :
+      edition === "arquivo" && ordemEdition(char.systemData?.ordemEdition) === edition ?
+        { ...char.systemData, ...applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta) } : char.systemData ?? {});
+  };
   const handleAdjustGeneric = (id: string, field: string, delta: number) =>
     adjustSystem(id, char => applyGenericResourceDelta(normalizeGenericData(char.systemData), field, delta));
   const handleAdjustV20 = (id: string, field: V20ResourceField, delta: number) =>
@@ -536,11 +543,14 @@ function SessionWorkspace() {
     const hp = "#b91c1c", will = "#7e22ce", energy = "#925c13";
     switch (char.system ?? campaignSystem) {
       case "ordem_paranormal": {
-        const o = normalizeOrdemData(char.systemData);
-        return <><div className="encounter-defense"><Shield size={20} /><span>Defesa</span><strong>{o.defense}</strong></div>
-          {bar("PV",o.pvCurrent,o.pvMax,hp,d => handleAdjustOrdem(id,"pv",d))}
-          {bar("SAN",o.sanCurrent,o.sanMax,will,d => handleAdjustOrdem(id,"san",d))}
-          {bar("PE",o.peCurrent,o.peMax,energy,d => handleAdjustOrdem(id,"pe",d))}</>;
+        const edition = ordemEdition(char.systemData?.ordemEdition);
+        const { meters, pdLimit, peLimit } = readOrdemDossier(char, edition);
+        return <>{edition === "arquivo" && <div className="encounter-defense"><Shield size={20} /><span>Defesa</span><strong>{normalizeOrdemData(char.systemData).defense}</strong></div>}
+          {bar("PV",meters.pv,meters.pvMax,hp,d => handleAdjustOrdem(id,"pv",d))}
+          {meters.determination ? bar("PD",meters.pd,pdLimit,will,d => handleAdjustOrdem(id,"pd",d)) : <>
+            {bar("SAN",meters.san,meters.sanMax,will,d => handleAdjustOrdem(id,"san",d))}
+            {bar("PE",meters.pe,peLimit,energy,d => handleAdjustOrdem(id,"pe",d))}
+          </>}</>;
       }
       case "vtm_v5": {
         const track = (label: string, field: "health" | "willpower", color: string) => {
@@ -830,7 +840,7 @@ function SessionWorkspace() {
         </div>
       </header>}
       {etmos && <EtmosDesk panel="veil" {...desk} />}
-      {isStoryteller && (fieldDesk || (!combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "vtm_v20"))) &&
+      {isStoryteller && (fieldDesk || (!combatOpen && ((ordemDesk && (classicDesk || tableTab !== "Central da Ordem")) || campaignSystem === "vtm_v20"))) &&
         <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} />}
       {rollerOpen && <Modal open title="Bandeja de Dados" onClose={() => setRollerOpen(false)}>
         <ChoiceChips label="Ficha para rolagem" scroll
@@ -920,20 +930,17 @@ function SessionWorkspace() {
             </VisitedPanel>
           </div>
           {campaignSystem==="ordem_paranormal" && tableTab==="Investigação" && <InvestigationBoard/>}
-          {ordemDesk && (
-            <div hidden={tableTab !== "Central da Ordem"}>
-              <VisitedPanel active={tableTab === "Central da Ordem"}>
-                <OrdemDesk
-                  cid={campaign.id}
-                  uid={member.uid}
-                  characters={characters}
-                  onAdjustOrdem={handleAdjustOrdem}
-                  onOpenDice={() => setRollerOpen(true)}
-                  onOpenForge={() => setForgeOpen(true)}
-                />
-              </VisitedPanel>
-            </div>
-          )}
+          {ordemDesk && tableTab === "Central da Ordem" && (classicDesk ? <>
+            <button className="btn-ghost-glass" onClick={() => setClassicDesk(false)}>Voltar ao escudo</button>
+            <OrdemDesk cid={campaign.id} uid={member.uid}
+              characters={characters.filter(c => ordemEdition(c.systemData?.ordemEdition) === "arquivo")}
+              onAdjustOrdem={handleAdjustOrdem} onOpenDice={() => setRollerOpen(true)} onOpenForge={() => setForgeOpen(true)} />
+          </> : <OrdemLiveShield campaign={campaign} primary={campaign.storytellerId === member.uid}
+            characters={characters} adjust={(id, edition, field, delta) =>
+              adjustSystem(id, char => adjustDossier(char, edition, field, delta))}
+            dice={() => setRollerOpen(true)} classic={() => setClassicDesk(true)}>
+            <InvestigationBoard dossier/>
+          </OrdemLiveShield>)}
           <div hidden={tableTab !== "Notas do escudo"}>
             <VisitedPanel active={tableTab === "Notas do escudo"}>
               {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}

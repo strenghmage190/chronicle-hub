@@ -36,7 +36,7 @@ function formatEvidenceObject(format: ClueFormat, objectText: string): string {
   return `${fmt.tag}${objectText.trim()}`.trim();
 }
 
-export function InvestigationBoard() {
+export function InvestigationBoard({ dossier = false }: { dossier?: boolean } = {}) {
   const { campaign, isStoryteller } = useCampaign();
   const [eventLimit, setEventLimit] = useState(40);
   const [moreEvents, setMoreEvents] = useState(false);
@@ -73,8 +73,8 @@ export function InvestigationBoard() {
 
   return (
     <section
-      className="scene-tool scene-form investigation-board space-y-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-cover bg-center p-4"
-      style={{
+      className={dossier ? "ol-sheet investigation-board space-y-3" : "scene-tool scene-form investigation-board space-y-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-cover bg-center p-4"}
+      style={dossier ? undefined : {
         backgroundImage: `linear-gradient(rgba(17, 16, 18, 0.72), rgba(17, 16, 18, 0.86)), url(${ORDEM_SCENES.desk})`,
       }}
       aria-label="Mesa Tática de Pistas"
