@@ -63,6 +63,20 @@ function cleanTrailingPageNumber(text: string): string {
   return text.replace(/\s+\b\d{2,3}\s*$/, "").trim();
 }
 
+const versionHeading = /^[ \t]*(?:\*\*)?(Discente|Verdadeir[oa])((?:[ \t]+(?:\([^\n)]*\)|·[^\n:]*))?)[ \t]*(?:\*\*)?:[ \t]*(?:\*\*)?/gim;
+
+export function splitOrdemRitualDescription(text: string) {
+  const headings = Array.from(text.matchAll(versionHeading));
+  return {
+    base: text.slice(0, headings[0]?.index ?? text.length).trim(),
+    versions: headings.map((heading, index) => ({
+      label: heading[1],
+      suffix: heading[2],
+      text: text.slice(heading.index + heading[0].length, headings[index + 1]?.index ?? text.length).trim(),
+    })),
+  };
+}
+
 function splitDescriptionSections(description: string): {
   baseRaw: string;
   discenteRaw: string | null;
@@ -261,7 +275,7 @@ function extractVersionFieldChanges(
     { field: "target", regex: /(?:muda\s+)?(?:o|a)?\s*(?:alvos?|área)\s+para\s+[“"']([^”"']+)[”"']/i },
     { field: "target", regex: /(?:muda\s+)?(?:o\s+)?alvos?\s+para\s+(até\s+\d+\s+(?:seres|alvos)|seres\s+escolhidos|1\s+ser)/i },
     { field: "duration", regex: /(?:muda\s+)?(?:a\s+)?dura[çc][ãa]o\s+para\s+[“"']([^”"']+)[”"']/i },
-    { field: "duration", regex: /dura[çc][ãa]o\s+para\s+(instant[âa]nea|cena|sustentada|permanente)/i },
+    { field: "duration", regex: /dura[çc][ãa]o\s+para\s+(instant[âa]nea|cena|sustentada|permanente|(?:\d+|uma?)\s+(?:rodadas?|turnos?|minutos?|horas?|dias?))/i },
     { field: "resistance", regex: /(?:muda\s+)?(?:a\s+)?resist[êe]ncia\s+para\s+[“"']([^”"']+)[”"']/i },
     { field: "resistance", regex: /resist[êe]ncia\s+para\s+(nenhuma|anula|parcial|metade)/i },
   ];

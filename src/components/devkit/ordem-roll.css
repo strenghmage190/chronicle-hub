@@ -56,6 +56,18 @@
 .or-dice [data-kept="true"] { color: var(--stamp-ink); background: var(--stamp); }
 [data-edition-study="vigilia"] .or-dice span { border: 3px double; border-radius: 18px 2px; width: 55px; }
 [data-edition-study="legado"] .or-dice span { box-shadow: 2px 2px #dfad16; transform: rotate(-3deg); }
+.or-stage[data-compact="true"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.or-stage[data-compact="true"] .or-seal { width: 62px; margin: 0; }
+.or-stage[data-compact="true"] .or-seal b { font-size: 17px; }
+.or-stage[data-compact="true"] .or-dice { min-width: 0; }
+.or-stage[data-compact="true"] .or-dice span { width: 52px; }
+.or-stage[data-compact="true"] .or-dice small { font-size: 11px; white-space: nowrap; }
 .or-verdict { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; font: 14px var(--label); }
 .or-verdict strong { color: var(--stamp); font-size: 17px; }
 @media (prefers-reduced-motion: no-preference) {

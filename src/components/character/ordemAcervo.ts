@@ -1,8 +1,8 @@
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { ordemElement } from "@/lib/compendium/ordemElement";
-import { formatOrdemExecution } from "@/lib/systems/ordemRitualParser";
+import { formatOrdemExecution, parseOrdemRitual, splitOrdemRitualDescription } from "@/lib/systems/ordemRitualParser";
 import type { OrdemRitualVersionOverride, OrdemSystemData } from "@/lib/systems/ordem";
-import type { Art } from "../devkit/ordemCasting";
+import type { Art, GrimoireForm, RitualFacts } from "../devkit/ordemCasting";
 import type { Item } from "../devkit/ordemInventory";
 import type { Weapon } from "../devkit/ordemCombat";
 
@@ -74,6 +74,8 @@ export function fromCatalog(item: CompendiumItem): RecordEntry {
     ...item.custos.map(c => `Custo: ${c.quantidade} ${c.recurso} por ${c.porUsoOuTurno}`),
     ...item.instanciasDanoCura.map(effect =>
       `${effect.tipoInstancia === "cura" ? "Cura" : "Dano"}: ${effect.formula} · ${effect.tipoDano}`),
+    ...item.modificadores.filter(modifier => modifier.alvoTipo === "resistencia_dano")
+      .map(modifier => `RD: ${modifier.valorOuCondicao} · ${modifier.alvo}`),
     item.arma?.formula,
     item.descricao,
   ].filter(Boolean).join("\n");
@@ -115,11 +117,72 @@ export function classicRecords(data: Pick<OrdemSystemData, "rituals" | "abilitie
   ];
 }
 
+const ritualFactLabels = {
+  "execução": "execution", alcance: "range", "alvo / área": "target", alvo: "target", área: "target",
+  duração: "duration", resistência: "resistance", dano: "damage", cura: "healing", "cura (pv)": "healing", rd: "reduction",
+} satisfies Record<string, keyof RitualFacts>;
+
+function readRitualFacts(text: string) {
+  const facts: RitualFacts = {};
+  const lines = text.split("\n").filter(line => {
+    const field = /^([\p{L} ()/]+):[ \t]*(\S.*)$/u.exec(line);
+    if (!field) return true;
+    const label = field[1].trim().toLowerCase();
+    if (!Object.hasOwn(ritualFactLabels, label)) return true;
+    const key = ritualFactLabels[label as keyof typeof ritualFactLabels];
+    facts[key] = field[2].trim();
+    return false;
+  });
+  return { facts, text: lines.join("\n").trim() };
+}
+
+function ritualForms(entry: RecordEntry): GrimoireForm[] {
+  const { base, versions } = splitOrdemRitualDescription(entry.text);
+  const summary = readRitualFacts(base);
+  const baseForm = {
+    label: "Base", cost: entry.cost ?? 0, ...summary,
+    costLabel: entry.cost == null ? base.match(/^Custo:\s*(.+)$/m)?.[1] : undefined,
+  };
+  if (!versions.length) return [baseForm];
+
+  const parsed = parseOrdemRitual({
+    ...summary.facts, id: entry.id, name: entry.name, element: "Nenhum", circle: entry.circle ?? 1,
+    costPe: baseForm.cost, execution: summary.facts.execution ?? "", range: summary.facts.range ?? "",
+    description: entry.text,
+  });
+  const alternateForms = new Map<string, GrimoireForm>();
+  for (const version of versions) {
+    const key = version.label.toLowerCase() === "discente" ? "Discente" : "Verdadeira";
+    const previous = alternateForms.get(key);
+    const details = readRitualFacts(version.text);
+    const changes = parsed.versions.find(item => item.key === key);
+    const facts = { ...summary.facts, ...previous?.facts };
+    for (const field of changes?.changedFields ?? []) {
+      if (field !== "damage" && changes) facts[field] = changes[field];
+    }
+    if (changes?.changedFields.includes("damage") && changes.damage) {
+      const field = changes.damage.kind === "cura" ? "healing" : "damage";
+      facts[field] = changes.damage.formula;
+    }
+    const explicitCost = version.text.match(/^Custo:\s*(.+)$/m)?.[1];
+    const costMatch = (explicitCost || version.suffix).match(/([+−-]?)(\d+)\s*(PE|PD)\b/i);
+    const hasCost = costMatch && (costMatch[1] === "" || (costMatch[1] === "+" && entry.cost != null));
+    const cost = hasCost ? Number(costMatch[2]) + (costMatch[1] === "+" ? baseForm.cost : 0) : previous?.cost ?? baseForm.cost;
+    const costLabel = hasCost ? `${cost} ${costMatch[3].toUpperCase()}`
+      : previous?.costLabel ?? explicitCost ?? (costMatch?.[0] || "Consulte o efeito");
+    alternateForms.set(key, {
+      label: key === "Discente" ? "Discente" : "Verdadeiro", cost, costLabel, reference: true,
+      facts: { ...facts, ...details.facts }, text: [previous?.text, details.text].filter(Boolean).join("\n\n"),
+    });
+  }
+  return [baseForm, ...alternateForms.values()];
+}
+
 export function toArt(e: RecordEntry, determination: boolean): Art {
   return { name: e.name, kind: e.section === "grimoire" ? "Ritual" : /poder/i.test(e.kind) ? "Poder" : "Habilidade",
     detail: [e.element, e.kind, e.branch, e.book].filter(Boolean).join(" · "), circle: e.circle,
     group: e.kind, branch: e.branch, book: e.book, reference: e.cost == null || (e.resource === "PD" && !determination),
-    forms: [{ label: "Base", cost: e.cost ?? 0, text: e.text }] };
+    forms: e.section === "grimoire" ? ritualForms(e) : [{ label: "Base", cost: e.cost ?? 0, text: e.text }] };
 }
 
 // A chave da mochila entra em caminhos de atualização do Firestore. Nunca use o nome livre.

@@ -161,21 +161,22 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
   </Modal>;
 }
 
-export function RollStage({ edition, attr, faces, rolls, result }: {
+export function RollStage({ edition, attr, faces, rolls, result, compact }: {
   edition: Edition;
   attr: string;
   faces: number[];
   rolls: number[];
+  compact?: boolean;
   result: { total: number; keptIndex: number | null } | null;
 }) {
-  return <div className="or-stage" data-rolled={!!result}>
+  return <div className="or-stage" data-rolled={!!result} data-compact={compact || undefined}>
     <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
       <Ritual edition={edition} selected={attr} />
       {result && <b>{result.total}</b>}
     </div>
     <div className="or-dice" aria-hidden="true">
       {faces.map((face, i) => <span key={i} data-kept={result && (result.keptIndex === null || result.keptIndex === i)}>
-        {rolls[i] ?? "?"}<small>d{face}</small>
+        {rolls[i] ?? "?"}<small>{compact && result && (result.keptIndex === null || result.keptIndex === i) ? "Usado" : `d${face}`}</small>
       </span>)}
     </div>
   </div>;

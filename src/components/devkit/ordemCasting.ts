@@ -1,9 +1,14 @@
-import type { Edition } from "./ordemRoll";
+import { resolve, type Edition, type pool } from "./ordemRoll";
 
-type Form = {
+export type RitualFacts = Partial<Record<"execution" | "range" | "target" | "duration" | "resistance" | "damage" | "healing" | "reduction", string>>;
+
+export type GrimoireForm = {
   label: string;
   cost: number;
   text: string;
+  facts?: RitualFacts;
+  reference?: boolean;
+  costLabel?: string;
   dice?: [number, number, number];
   restore?: "pv" | "pd";
 };
@@ -19,7 +24,8 @@ export type Art = {
   circle?: number;
   curse?: boolean;
   once?: "cena" | "missão";
-  forms: Form[];
+  facts?: RitualFacts;
+  forms: GrimoireForm[];
 };
 export type CastingStats = {
   pe: number; pd: number; san: number; sanMax: number; pv: number; pvMax: number;
@@ -27,10 +33,10 @@ export type CastingStats = {
 };
 
 const heal: Art = {
-  name: "Cicatrização", kind: "Ritual", circle: 1, detail: "Morte · Padrão · Toque",
+  name: "Cicatrização", kind: "Ritual", circle: 1, detail: "Morte · Padrão · Toque", facts: { execution: "Padrão", range: "Toque" },
   forms: [
-    { label: "Base", cost: 1, dice: [3, 8, 3], restore: "pv", text: "Recupere 3d8 + 3 PV. Seu corpo envelhece um ano." },
-    { label: "Discente", cost: 3, dice: [5, 8, 5], restore: "pv", text: "Recupere 5d8 + 5 PV e envelheça um ano. Requer acesso ao 2º círculo." },
+    { label: "Base", cost: 1, dice: [3, 8, 3], facts: { healing: "3d8 + 3 PV" }, restore: "pv", text: "Recupere 3d8 + 3 PV. Seu corpo envelhece um ano." },
+    { label: "Discente", cost: 3, dice: [5, 8, 5], facts: { healing: "5d8 + 5 PV" }, restore: "pv", text: "Recupere 5d8 + 5 PV e envelheça um ano. Requer acesso ao 2º círculo." },
   ],
 };
 const surge: Art = {
@@ -45,24 +51,26 @@ const guide: Art = {
 export const grimoire: Record<Edition, Art[]> = {
   arquivo: [heal, {
     name: "Eletrocussão", kind: "Ritual", circle: 1, detail: "Energia · Padrão · Curto",
+    facts: { execution: "Padrão", range: "Curto", target: "Um alvo", resistance: "Fortitude reduz à metade", damage: "3d6 de eletricidade" },
     forms: [{ label: "Base", cost: 1, dice: [3, 6, 0],
       text: "Um alvo sofre 3d6 de eletricidade. Fortitude reduz à metade e evita a vulnerabilidade de uma rodada." }],
   }, surge, guide],
   legado: [{
     name: "Translocação Sanguínea", kind: "Ritual", circle: 2, detail: "Sangue · Movimento", glyph: "Teletransporte",
+    facts: { execution: "Movimento", target: "Aliado visível marcado no interlúdio" },
     forms: [
-      { label: "Base", cost: 3, text: "Surja junto a um aliado visível em alcance curto, marcado no interlúdio." },
-      { label: "Discente", cost: 6, text: "Alcance médio. Escolha um aliado visível entre os marcados no interlúdio." },
+      { label: "Base", cost: 3, facts: { range: "Curto" }, text: "Surja junto a um aliado visível em alcance curto, marcado no interlúdio." },
+      { label: "Discente", cost: 6, facts: { range: "Médio" }, text: "Surja junto a um aliado visível em alcance médio. Escolha um entre os marcados no interlúdio." },
     ],
   }, heal, surge, {
     name: "Golpes Amaldiçoados", kind: "Habilidade", detail: "Ocultista · NEX 35%", glyph: "Amaldiçoar Arma com Sangue", curse: true,
     forms: [{ label: "Ativar", cost: 2, text: "Substitua Luta ou Pontaria por Ocultismo no próximo ataque. O efeito termina após a rolagem." }],
   }],
   vigilia: [{
-    name: "Runa de Brenna", kind: "Ritual", detail: "Ação livre · Uso único", once: "missão",
+    name: "Runa de Brenna", kind: "Ritual", detail: "Ação livre · Uso único", once: "missão", facts: { execution: "Ação livre" },
     forms: [
-      { label: "Vida", cost: 0, restore: "pv", dice: [1, 10, 0], text: "Apague a runa na testa para recuperar 1d10 PV." },
-      { label: "Determinação", cost: 0, restore: "pd", dice: [1, 10, 0], text: "Apague a runa na testa para recuperar 1d10 PD." },
+      { label: "Vida", cost: 0, restore: "pv", dice: [1, 10, 0], facts: { healing: "1d10 PV" }, text: "Apague a runa na testa para recuperar 1d10 PV." },
+      { label: "Determinação", cost: 0, restore: "pd", dice: [1, 10, 0], facts: { healing: "1d10 PD" }, text: "Apague a runa na testa para recuperar 1d10 PD." },
       { label: "Esconderijo", cost: 0, dice: [1, 10, 0], text: "Apague a runa e obtenha um dado de esconderijo de 1d10." },
     ],
   }, {
@@ -85,10 +93,25 @@ export function restriction(art: Art, index: number, stats: CastingStats) {
   return "";
 }
 
+export function conjurationDifficulty(form: GrimoireForm) {
+  return 20 + form.cost;
+}
+
+export function conjure(art: Art, index: number, stats: CastingStats, check: ReturnType<typeof pool>, roll: (sides: number) => number) {
+  let test = null;
+  if (art.circle) {
+    const dt = conjurationDifficulty(art.forms[index]);
+    const rolls = check.faces.map(roll);
+    test = { ...check, dt, rolls, result: resolve(check, rolls, dt) };
+  }
+  return { ...cast(art, index, stats, test?.result ?? null, roll), test };
+}
+
 export function cast(art: Art, index: number, stats: CastingStats, check: { total: number; outcome: string } | null, roll: (sides: number) => number) {
   const { dice, cost, restore, label } = art.forms[index];
   const patch: Partial<CastingStats> = {};
-  const lines: string[] = [];
+  const expenses: { amount: number; resource: string }[] = [];
+  let effect: { faces: number[]; rolls: number[]; total: number; text: string } | null = null;
   const failure = check !== null && check.outcome.startsWith("Falha");
   if (art.curse) patch.cursed = true;
   if (art.once) patch.used = [...stats.used, art.name];
@@ -101,23 +124,27 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
         if (check.total <= 15 + cost && stats.sanMax > 1) patch.sanMax = Math.max(1, stats.sanMax - 1);
       }
     }
-    lines.push(stats.determination ? `−${stats.pd - patch.pd!} PD` : `−${cost} PE`);
-    if (patch.san !== undefined) lines.push(`−${stats.san - patch.san} SAN`);
-    if (patch.sanMax !== undefined) lines.push("−1 SAN máxima");
+    expenses.push(stats.determination ? { amount: stats.pd - patch.pd!, resource: "PD" } : { amount: cost, resource: "PE" });
+    if (patch.san !== undefined) expenses.push({ amount: stats.san - patch.san, resource: "SAN" });
+    if (patch.sanMax !== undefined) expenses.push({ amount: stats.sanMax - patch.sanMax, resource: "SAN máxima" });
   }
   if (dice) {
     const [count, sides, bonus] = dice;
     const results = Array.from({ length: count }, () => roll(sides));
     const total = results.reduce((sum, n) => sum + n, bonus);
     const formula = [...results, ...(bonus ? [bonus] : [])].join(" + ");
+    let text;
     if (restore) {
       const gain = Math.min(total, (restore === "pv" ? stats.pvMax : 20) - stats[restore]);
       patch[restore] = stats[restore] + gain;
-      lines.push(`+${gain} ${restore.toUpperCase()} · Dados ${formula}`);
+      text = `+${gain} ${restore.toUpperCase()} · Dados ${formula}`;
     } else {
-      const effect = art.kind === "Relação" ? "PD para o aliado" : label === "Esconderijo" ? label : "Dano";
-      lines.push(`${effect} · ${formula} = ${total}`);
+      const effectName = art.kind === "Relação" ? "PD para o aliado" : label === "Esconderijo" ? label : "Dano";
+      text = `${effectName} · ${formula} = ${total}`;
     }
+    effect = { faces: results.map(() => sides), rolls: results, total, text };
   }
-  return { patch, lines, failure };
+  const lines = expenses.map(({ amount, resource }) => `−${amount} ${resource}`);
+  if (effect) lines.push(effect.text);
+  return { patch, lines, failure, effect, expenses: expenses.filter(({ amount }) => amount > 0) };
 }

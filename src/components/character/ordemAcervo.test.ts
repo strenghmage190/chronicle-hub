@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { OrdemSystemData } from "@/lib/systems/ordem";
 import { CompendiumItemSchema } from "@/lib/compendium/schema";
-import { classicRecords, fromCatalog, sectionOf, simpleDamage, toGear } from "./ordemAcervo";
+import { classicRecords, fromCatalog, sectionOf, simpleDamage, toArt, toGear } from "./ordemAcervo";
 
 const entry = (categoria: string, fields = {}) => CompendiumItemSchema.parse({
   categoria, nome: "Eco", sistema: "ordem_paranormal", id: "a.b", ...fields,
@@ -66,4 +66,26 @@ it("preserva alvo, resistência e fórmula de rituais clássicos no resumo", () 
   expect(ritual.text).toContain("Resistência: Fortitude anula");
   expect(ritual.text).toContain("Cura (PV): 3d8+3");
   expect(ritual.text).toContain("Discente:\nCusto: 0 PE\nAlcance: Curto");
+});
+
+it("deixa Base, Discente e Verdadeiro legíveis em um ritual publicado", () => {
+  const ritual = fromCatalog(entry("Ritual", {
+    nivelOuCirculo: "1º Círculo", alcance: "Toque", alvoOuArea: "1 pessoa", duracao: "Cena",
+    custos: [{ id: "pe", recurso: "PE", quantidade: 1 }],
+    descricao: "Efeito base.\n\nDiscente (+2 PE): muda a duração para “1 dia”.\n\nVerdadeiro (+5 PE): muda o alcance para curto. Requer afinidade.",
+  }));
+  const [base, discente, verdadeiro] = toArt(ritual, false).forms;
+  expect(base).toMatchObject({ label: "Base", cost: 1, facts: { range: "Toque", target: "1 pessoa" } });
+  expect(discente).toMatchObject({ label: "Discente", cost: 3, reference: true, facts: { range: "Toque", duration: "1 dia" } });
+  expect(verdadeiro).toMatchObject({ label: "Verdadeiro", cost: 6, reference: true, facts: { range: "curto" } });
+  expect(verdadeiro.text).toContain("Requer afinidade.");
+});
+
+it("mantém o texto livre de um ritual antigo e só lista campos identificados", () => {
+  const art = toArt({ id: "antigo", name: "Rito", section: "grimoire", kind: "Ritual", book: "Manual",
+    text: "Alcance: Toque\nTexto completo do ritual antigo.", cost: 0,
+  }, false);
+  expect(art.forms[0]).toMatchObject({ facts: { range: "Toque" }, cost: 0 });
+  expect(art.forms[0].facts?.duration).toBeUndefined();
+  expect(art.forms[0].text).toContain("Texto completo do ritual antigo.");
 });

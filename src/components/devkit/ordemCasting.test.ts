@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { cast, grimoire, restriction } from "./ordemCasting";
+import { cast, conjure, grimoire, restriction } from "./ordemCasting";
+import { pool } from "./ordemRoll";
 
 const stats = { pv: 15, pvMax: 30, pe: 12, pd: 15, san: 18, sanMax: 24, determination: false, used: [] as string[] };
 const [heal, shock, surge] = grimoire.arquivo;
@@ -47,4 +48,39 @@ it("usa 2d4 na motivação de grau 2 sem curar quem invoca", () => {
   const result = cast(bond, 0, stats, null, sides => sides);
   expect(result.lines).toContain("PD para o aliado · 4 + 4 = 8");
   expect(result.patch.pd).toBeUndefined();
+});
+
+it("troca alcance e custo entre Base e Discente no ritual de Sangue", () => {
+  const [ritual] = grimoire.legado;
+  expect(ritual.forms[0]).toMatchObject({ cost: 3, facts: { range: "Curto" } });
+  expect(ritual.forms[1]).toMatchObject({ cost: 6, facts: { range: "Médio" } });
+  expect(ritual.facts).toMatchObject({ execution: "Movimento", target: expect.stringContaining("interlúdio") });
+  expect(ritual.forms[1].text).toContain("Surja junto");
+});
+
+it("guarda dado usado, total, dificuldade e gasto da conjuração em campos distintos", () => {
+  const [ritual] = grimoire.legado;
+  const rolls = [17, 16];
+  const receipt = conjure(ritual, 0, stats, pool("legado", 2, 15), () => rolls.shift()!);
+  expect(receipt.test).toMatchObject({
+    dt: 23, rolls: [17, 16], bonus: 15, result: { total: 32, outcome: "Sucesso", keptIndex: 0 },
+  });
+  expect(receipt.expenses).toEqual([{ resource: "PE", amount: 3 }]);
+  expect(receipt.patch.pe).toBe(9);
+});
+
+it("registra as perdas reais na falha e os dados de uma runa sem teste", () => {
+  const [ritual] = grimoire.legado;
+  const failure = conjure(ritual, 1, { ...stats, determination: true, pd: 10 }, pool("legado", 2), () => 1);
+  expect(failure.test?.result.outcome).toBe("Falha crítica");
+  expect(failure.expenses).toEqual([{ resource: "PD", amount: 10 }]);
+  const healFailure = conjure(heal, 0, { ...stats, pv: 28 }, pool("arquivo", 1), () => 1);
+  expect(healFailure.expenses).toEqual([
+    { resource: "PE", amount: 1 }, { resource: "SAN", amount: 1 }, { resource: "SAN máxima", amount: 1 },
+  ]);
+  expect(healFailure.effect).toMatchObject({ total: 6, text: expect.stringContaining("+2 PV") });
+  const receipt = conjure(rune, 0, stats, pool("vigilia", 4, 6), () => 5);
+  expect(receipt.test).toBeNull();
+  expect(receipt.expenses).toEqual([]);
+  expect(receipt.effect).toMatchObject({ rolls: [5], faces: [10], total: 5 });
 });

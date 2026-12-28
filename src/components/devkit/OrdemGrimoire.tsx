@@ -1,13 +1,13 @@
-import { useState, type CSSProperties, type HTMLAttributes } from "react";
+import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, LayoutGrid, List, Star, RotateCcw, Sparkles } from "lucide-react";
 import { renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
-import { OrdemRitualDescription } from "@/components/character/OrdemRitualDescription";
+import { OrdemConjurationResult, OrdemRitualOverview } from "./OrdemGrimoireDetails";
 import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { Modal } from "@/components/ui/Modal";
 import { OrdemSigil } from "./OrdemSigil";
-import { cast, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
-import { pool, resolve, normalizeSkill, type Edition } from "./ordemRoll";
+import { conjurationDifficulty, conjure, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
+import { pool, normalizeSkill, type Edition } from "./ordemRoll";
 import "./ordem-grimoire.css";
 
 type Props = {
@@ -49,7 +49,8 @@ function Seal({ art, spent }: { art: Art; spent: boolean }) {
 export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, favorites, favorite }: Props) {
   const [active, setActive] = useState<Art | null>(null);
   const [form, setForm] = useState(0);
-  const [receipt, setReceipt] = useState<string[] | null>(null);
+  const [receipt, setReceipt] = useState<ReturnType<typeof conjure> | null>(null);
+  const applying = useRef(false);
   const beta = edition === "vigilia";
   const unit = stats.determination ? "PD" : "PE";
   const balance = stats.determination ? stats.pd : stats.pe;
@@ -76,19 +77,18 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
     const points = art.forms[index].cost;
     return points || !art.once ? `${points} ${unit}` : "1 uso";
   };
+  const selected = active?.forms[form];
+  const consult = active?.reference || selected?.reference;
   const check = pool(edition, value("int"), value("Ocultismo"));
+  const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
   const action = active?.kind === "Ritual" ? beta ? "Invocar" : "Conjurar" : active?.kind === "Relação" ? "Invocar" : "Ativar";
-  const block = active && !active.reference && restriction(active, form, stats);
+  const block = active && !consult && restriction(active, form, stats);
   function invoke(art: Art) {
-    if (block || receipt || art.reference) return;
-    const roll = (sides: number) => 1 + Math.floor(Math.random() * sides);
-    const dt = 20 + art.forms[form].cost;
-    const rolls = art.circle ? check.faces.map(roll) : [];
-    const test = art.circle ? resolve(check, rolls, dt) : null;
-    const { patch, lines } = cast(art, form, stats, test, roll);
-    if (test) lines.unshift(`Ocultismo · ${rolls.join(" / ")} + ${check.bonus} = ${test.total} · DT ${dt} · ${test.outcome}`);
-    update(patch);
-    setReceipt(lines);
+    if (readOnly || block || receipt || consult || applying.current) return;
+    applying.current = true;
+    const next = conjure(art, form, stats, check, sides => 1 + Math.floor(Math.random() * sides));
+    update(next.patch);
+    setReceipt(next);
   }
 
   return <section className={owned ? "og-panel" : "ol-sheet og-panel"} aria-label="Rituais, poderes e habilidades">
@@ -111,7 +111,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
       <ul data-grid={grid && !!favorite}>
       {entries.map(art => <li key={art.name} style={artElementStyle(art)}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
-          onClick={() => { setActive(art); setForm(0); setReceipt(null); }}>
+          onClick={() => { setActive(art); setForm(0); setReceipt(null); applying.current = false; }}>
           <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
           <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
           {art.forms[0].cost > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
@@ -124,40 +124,60 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
     {!readOnly && used.length > 0 && <button className="og-reset" type="button" onClick={beta ? () => update({ used: [] }) : startScene}>
       <RotateCcw size={15} />{beta ? "Renovar usos da missão" : "Nova cena"}
     </button>}
-    {active && host && createPortal(<div {...skin} style={{ ...skin.style, ...artElementStyle(active) }}>
-      <Modal open title={active.name} eyebrow={(active.group || active.kind) + (active.circle ? ` · ${active.circle}º círculo` : "")}
+    {active && selected && host && createPortal(<div {...skin} style={{ ...skin.style, ...artElementStyle(active) }}>
+      <Modal open title={active.name}
+        eyebrow={[active.group || active.kind, active.circle && `${active.circle}º círculo`, getOrdemElementTone(active.detail.split(" · ")[0])?.label].filter(Boolean).join(" · ")}
+        subtitle={receipt ? selected.label : undefined}
+        emblem={<Seal art={active} spent={!!receipt || used.includes(active.name)} />}
         onClose={() => setActive(null)} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
-        footer={!readOnly && <div className="ol-actions">
-          {active.reference || receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
+        footer={<div className="ol-actions">
+          {readOnly || consult || receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
             <button className="ol-primary" type="button" onClick={() => invoke(active)}>
               <Sparkles />{action} · {cost(active, form)}
             </button>}
         </div>}>
-        <div className="og-meta"><span>{active.detail}</span><b>{balance} {unit}</b></div>
-        {favorite && <button className="og-reset" type="button" aria-pressed={favorites?.includes(active.name)}
-          onClick={() => favorite(active.name)}><Star size={16} fill={favorites?.includes(active.name) ? "currentColor" : "none"} />
-          {favorites?.includes(active.name) ? "Remover dos favoritos" : "Favoritar"}</button>}
-        <Seal art={active} spent={!!receipt || used.includes(active.name)} />
-        {active.forms.length > 1 && !receipt && <div className="og-forms">
-          {active.forms.map(({ label }, i) => <button type="button" key={label} aria-pressed={i === form}
-            onClick={() => setForm(i)}>{label === "Determinação" ? "PD" : label === "Vida" ? "PV" : label}</button>)}
-        </div>}
-        {active.kind === "Ritual" ? <OrdemRitualDescription text={active.forms[form].text} />
-          : <p className="whitespace-pre-wrap">{renderCompendiumRuleText(active.forms[form].text)}</p>}
-        <div className="og-trace" role="status">
-          {receipt ? <>
-            <strong>{active.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado"}</strong>
-            {receipt.map(line => <span key={line}>{line}</span>)}
-          </> : <>
-            {!active.reference && active.circle && <>
-              <span>Ocultismo {check.formula} · DT {20 + active.forms[form].cost}</span>
-              <small>Falha · −{active.forms[form].cost} {stats.determination ? "PD adicionais" : "SAN. Por 5 ou mais, −1 SAN máxima."}</small>
+        <span className="sr-only" role="status" aria-atomic="true">
+          {receipt ? receipt.test
+            ? `${receipt.test.result.outcome}. Total ${receipt.test.result.total}, DT ${receipt.test.dt}.`
+            : completedLabel : ""}
+        </span>
+        {receipt ? <>
+          <OrdemConjurationResult edition={edition} receipt={receipt} completedLabel={completedLabel} />
+          <details className="og-receipt-details">
+            <summary>{active.kind === "Ritual" ? "Detalhes do ritual" : "Detalhes do efeito"}</summary>
+            {active.kind === "Ritual"
+              ? <OrdemRitualOverview art={active} index={form} cost={selected.costLabel ?? `${selected.cost} ${unit}`} />
+              : <p className="whitespace-pre-wrap">{renderCompendiumRuleText(selected.text)}</p>}
+          </details>
+        </> : <>
+          <div className="og-meta">
+            {favorite && <button type="button" aria-pressed={favorites?.includes(active.name)}
+              onClick={() => favorite(active.name)}><Star size={16} fill={favorites?.includes(active.name) ? "currentColor" : "none"} />
+              {favorites?.includes(active.name) ? "Remover dos favoritos" : "Favoritar"}</button>}
+            <span className="og-balance">Disponível <b className="font-mono-num">{balance} {unit}</b></span>
+          </div>
+          {active.forms.length > 1 && <div className="og-forms" role="group" aria-label="Versão">
+            {active.forms.map((option, i) => <button type="button" key={option.label} aria-pressed={i === form} onClick={() => setForm(i)}>
+              <span>{option.label === "Determinação" ? "PD" : option.label}</span>
+              {(!active.reference || option.costLabel) && <small className="font-mono-num">{option.costLabel ?? cost(active, i)}</small>}
+            </button>)}
+          </div>}
+          {active.kind === "Ritual"
+            ? <OrdemRitualOverview art={active} index={form}
+                cost={selected.costLabel ?? (active.reference ? "Consulte o efeito" : `${selected.cost} ${unit}`)} />
+            : <p className="whitespace-pre-wrap">{renderCompendiumRuleText(selected.text)}</p>}
+          <div className="og-trace">
+            {!consult && active.circle && <>
+              <span>Ocultismo {check.formula} · <strong>DT de conjuração {conjurationDifficulty(selected)}</strong></span>
+              {!!selected.cost && <small>{stats.determination
+                ? `Falha · até ${selected.cost} PD adicionais.`
+                : `Falha · até ${selected.cost} SAN. Por 5 ou mais, pode perder 1 SAN máxima.`}</small>}
             </>}
-            {active.reference && <span>Consulta · Resolva os efeitos e custos na mesa.</span>}
+            {consult && <span>Consulta · Resolva os efeitos e custos na mesa.</span>}
             {active.once && !block && <span>Uma vez por {active.once}</span>}
             {block && <strong>{block}</strong>}
-          </>}
-        </div>
+          </div>
+        </>}
       </Modal>
     </div>, host)}
   </section>;
