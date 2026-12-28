@@ -1,0 +1,33 @@
+import { expect, it } from "vitest";
+import { evaluate, step, advance, initial, budget, limits, loss, skillCap, prepare } from "./gamma";
+
+it("conserva RA e RB e exclui somente resultados menores que o Pavor", () => {
+  expect(evaluate([7,2],4,0,7)).toMatchObject({total:7,high:7,low:2,outcome:"Sucesso"});
+  expect(evaluate([4,2],4,0,7).total).toBe(4);
+  expect(evaluate([3,2],5,2,1)).toMatchObject({total:0,outcome:"Falha crítica"});
+});
+it("separa modificador, descarte e críticos", () => {
+  expect(evaluate([1,1,1],0,2,1).outcome).toBe("Falha crítica");
+  expect(evaluate([6,2,6,4],0,1,30,1)).toMatchObject({outcome:"Sucesso crítico",total:17,high:6});
+  expect(evaluate([5,5],0,2,12).outcome).toBe("Sucesso");
+});
+it("aplica passos, poderes e limites", () => {
+  expect(step(4,-3)).toBe(4); expect(step(10,2)).toBe(12);
+  expect(skillCap(0,false)).toBe(6); expect(skillCap(0,true)).toBe(8);
+  expect(prepare(8,6,[4,8],1,1)).toEqual([10,8,4,8]);
+  expect(()=>prepare(8,6,[4,6,8],0,0)).toThrow();
+  expect(()=>prepare(8,6,[],2,1)).toThrow();
+});
+it("distingue rodada, cena, missão e descanso",()=>{
+  const g={...initial,analysis:4,impulse:3,readyUsed:true,fear:6,tempPV:4,bonds:[{id:"x",name:"A",note:"",degree:2,used:true}]};
+  expect(advance(g,"rodada")).toMatchObject({analysis:4,readyUsed:false});
+  expect(advance(g,"cena")).toMatchObject({analysis:0,impulse:0,fear:6,tempPV:4,bonds:g.bonds});
+  expect(advance(g,"missão").tempPV).toBe(0);
+  expect(advance(g,"descanso").bonds[0].used).toBe(false);
+});
+it("calcula orçamento, máximos e dano com temporários",()=>{
+  expect(budget(8,"Cativante",2)).toBe(7);
+  expect(limits(10,12,8,"Física","Robusto")).toEqual([64,28]);
+  expect(limits(3,6,8,"Equilibrada","")).toEqual([15,17]);
+  expect(loss(10,2,13,true)).toEqual({current:9,temp:0});
+});

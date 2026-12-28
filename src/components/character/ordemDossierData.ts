@@ -1,3 +1,4 @@
+import { initial } from "./gamma";
 import { classicRecords, gearKey, type RecordEntry } from "./ordemAcervo";
 import type { CharacterData } from "@/lib/v5/types";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
@@ -21,6 +22,7 @@ export type OrdemMetersData = ReturnType<typeof sampleMeters>;
 type Profile = Omit<OrdemMetersData["identity"], "photo" | "name">;
 type PersistedMeters = Omit<OrdemMetersData, "identity"> & { profile: Profile };
 type DossierRecord = {
+  gamma?: Partial<typeof initial>;
   portrait?: string | null;
   meters?: Partial<PersistedMeters>;
   values?: Record<string, number>;
@@ -85,6 +87,7 @@ export function readOrdemDossier(character: CharacterData, edition: Edition) {
   }
   return {
     records, classic, meters, pathChoices: state.pathChoices ?? {},
+    gamma: { ...initial, ...state.gamma },
     portrait: state.portrait,
     rank: standard ? original.patente : "",
     peLimit: standard ? original.peMax : state.peLimit ?? (vigilia ? 1 : original.peMax),
