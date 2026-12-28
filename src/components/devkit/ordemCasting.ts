@@ -34,6 +34,7 @@ export type Art = {
   forms: GrimoireForm[];
 };
 export type CastingStats = {
+  pdLimit?:number; healingBonus?:number;
   pe: number; pd: number; san: number; sanMax: number; pv: number; pvMax: number;
   powerElements?: Record<string,string>;
   activePowers?: ActivePower[]; turnUses?: string[];
@@ -232,9 +233,9 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     const formula = [...rolls, ...(bonus ? [bonus] : [])].join(" + ");
     let text;
     if (restore) {
-      const gain = Math.max(0, Math.min(total, (restore === "pv" ? stats.pvMax : 20) - stats[restore]));
+      const gain = Math.max(0, Math.min(total+(stats.healingBonus??0), (restore === "pv" ? stats.pvMax : stats.pdLimit??20) - stats[restore]));
       patch[restore] = stats[restore] + gain;
-      text = `+${gain} ${restore.toUpperCase()} · Dados ${formula}`;
+      text = `+${gain} ${restore.toUpperCase()} · Dados ${formula}${stats.healingBonus?" + "+stats.healingBonus+" de Curandeiro":""}`;
     } else {
       const effectName = art.kind === "Relação" ? "PD para o aliado" : label === "Esconderijo" ? label : "Dano";
       text = `${effectName} · ${formula} = ${total}`;

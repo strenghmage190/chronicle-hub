@@ -32,7 +32,29 @@ import {
 import { cn, safeUuid } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
 import { computeOrdemVitalStatus } from "../character/ordemSheetHelpers";
+import {advanceGammaGroup} from "@/lib/firebase/gamma";
+import {readOrdemDossier} from "../character/ordemDossierData";
+import type {Phase} from "../character/gamma";
 import "./ordem-desk.css";
+
+function GammaDesk({agents,cid}:{agents:CharacterData[];cid:string}){
+ const [status,setStatus]=useState("");
+ const roster=agents.filter(a=>a.systemData?.ordemEdition==="vigilia").map(a=>({id:a.id,name:a.name,...readOrdemDossier(a,"vigilia")}));
+ if(!roster.length)return null;
+ const pending=roster.some(a=>a.gamma.pending);
+ async function end(phase:Phase){
+ if(!confirm("Encerrar "+phase+" para "+roster.length+" agente(s) Gamma?"))return;
+ setStatus("Salvando…");
+ try{await advanceGammaGroup(cid,roster.map(a=>({id:a.id,rev:a.gamma.rev})),phase);setStatus("Atualizado.")}
+ catch{setStatus("Não foi possível avançar. Confira as permissões e os testes pendentes.")}
+ }
+ return <section className="ordem-desk-panel space-y-2 p-3">
+ <h3>Contos da Vigília · Gamma</h3>
+ {roster.map(({id,name,meters,gamma:g,pdLimit})=><p key={id}>{name} · PV {meters.pv}/{meters.pvMax} · PD {meters.pd}/{pdLimit} · Cena {g.scene} / Rodada {g.round} {g.pending?"· Teste em andamento":""}</p>)}
+ <div className="flex flex-wrap gap-2">{(["rodada","cena","missão","descanso"] as const).map(p=><button key={p} disabled={pending||status==="Salvando…"} className="ordem-desk-btn px-3 py-2" onClick={()=>end(p)}>Encerrar {p}</button>)}</div>
+ <small role="status">{pending?"Resolva os testes antes de avançar.":status}</small>
+ </section>
+}
 
 interface OrdemDeskProps {
   cid: string;
@@ -350,12 +372,13 @@ export default function OrdemDesk({
           </div>
 
           <div className="space-y-2.5 p-3">
+            <GammaDesk key={cid} agents={agents} cid={cid}/>
             {agents.length === 0 ? (
               <p className="py-6 text-center text-xs text-[var(--text-muted)]">
                 Nenhum agente de Ordem Paranormal cadastrado nesta mesa.
               </p>
             ) : (
-              agents.map((char) => {
+              agents.filter(char=>char.systemData?.ordemEdition!=="vigilia").map((char) => {
                 const ord = normalizeOrdemData(char.systemData);
                 const usePd = Boolean(ord.optionalRules?.determinationPoints);
                 const pdMax = ord.pdMax ?? Math.max(1, ord.peMax);

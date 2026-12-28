@@ -40,7 +40,7 @@ function nativeEntries(edition: Edition, section: Section, unit: string): Record
   if (section === "inventory") return catalog[edition].map(item => ({
     id: "native:" + item.name, section, name: item.name, kind: item.kind, text: item.description, book, spaces: item.extra ? 0 : 1,
   }));
-  return grimoire[edition].filter(a => (a.kind === "Ritual") === (section === "grimoire")).map(a => ({
+  return grimoire[edition].filter(a => !(edition==="vigilia"&&(a.kind==="Pavor"||a.kind==="Relação")) && (a.kind === "Ritual") === (section === "grimoire")).map(a => ({
     id: "native:" + a.name, section, name: a.name, kind: a.kind === "Poder" ? "Poder paranormal" : a.kind,
     text: [a.detail, ...a.forms.map(form => `${form.label} · ${form.cost} ${unit}:\n${form.text}`)].join("\n\n"),
     book, glyph: a.glyph, circle: a.circle, cost: a.forms[0].cost,

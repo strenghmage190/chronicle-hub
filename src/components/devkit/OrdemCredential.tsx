@@ -1,3 +1,5 @@
+import {useGamma} from "../character/GammaPanel";
+import {tier} from "../character/gamma";
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -47,6 +49,7 @@ export function CredentialModal({ edition, values, progress, close, update, port
   portraitEditor?: ReactNode;
 }) {
   const [draft, setDraft] = useState(values.identity);
+  const gamma=useGamma();
   const [rank, setRank] = useState(values.rank);
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
@@ -60,7 +63,7 @@ export function CredentialModal({ edition, values, progress, close, update, port
   const marks = milestones(edition, draft.role);
   const next = marks.find(n => n > amount);
   function save() {
-    if (progress) update({ [id]: amount, rank });
+    if (progress) update({ [id]: amount, rank:gamma?tier(amount):rank });
     else update({ identity: { ...draft, name: draft.name.trim(), origin: draft.origin.trim() } });
     close();
   }
@@ -111,7 +114,7 @@ export function CredentialModal({ edition, values, progress, close, update, port
             {steps.map(n => <option key={n} value={n}>{format(n)}</option>)}
           </select>
         </label>
-        {beta && <label>Patamar<select aria-label="Patamar" value={rank} onChange={e => setRank(Number(e.target.value))}>
+        {beta && <label>Patamar<select aria-label="Patamar" disabled={!!gamma} value={gamma?tier(amount):rank} onChange={e => setRank(Number(e.target.value))}>
           {ranks.map((name, i) => <option key={name} value={i}>{name}</option>)}
         </select></label>}
         <div className="oi-path" aria-hidden>{steps.map(n =>

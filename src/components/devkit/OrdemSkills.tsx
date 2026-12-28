@@ -223,7 +223,8 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
       <ul className={part ? "chronicle-scroll os-index" : undefined}>
         {visible.map(({ name, attr }, index) => {
           const short = attrs.find(a => a.key === attr)?.short;
-          const formula = pool(edition, skillDice(activePowers, value(attr), attr), skillValue(name)).formula;
+          const chosen=selectedAttrs[name]||attr;
+          const formula = pool(edition, skillDice(activePowers, value(chosen), chosen), skillValue(name)).formula;
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;

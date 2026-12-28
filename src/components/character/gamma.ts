@@ -40,12 +40,27 @@ export type Attempt = {
   modifier: number;
   attack: boolean;
   damage: number;
+  sources?: string[];
   rerolled: boolean;
   cost: number;
 };
 export type Result = ReturnType<typeof evaluate> &
   Attempt & { relevant: boolean; claimed: boolean; potential: number; discard: number };
+export type Offer = {
+  id: string;
+  target: string;
+  test: string;
+  kind: "Prontidão" | "Mentor" | "Motivação";
+  bond: string;
+  amount: number;
+  delivered: boolean;
+  index: number;
+};
+export type Receipt = { source: string; id: string; status: "aceita" | "recusada" | "aplicada"; index: number };
 export const initial = {
+  offer: null as Offer | null,
+  receipt: null as Receipt | null,
+  mentorTest: "",
   settings: defaults,
   readySheet: false,
   rev: 0,
@@ -67,12 +82,7 @@ export const initial = {
   bonds: [] as Bond[],
   pending: null as Attempt | null,
   last: null as Result | null,
-  assist: 0,
-  assistStep: 0,
-  replacement: 0,
   warn: "",
-  notes: "",
-  newTestBonus: 0,
 };
 export type Gamma = typeof initial;
 export const tier = (level: number) => (level < 3 ? 0 : level < 6 ? 1 : level < 9 ? 2 : 3);
@@ -98,11 +108,10 @@ export function advance(g: Gamma, phase: Phase): Gamma {
   const next = {
     ...g,
     round: g.round + 1,
+    offer: g.offer?.delivered ? g.offer : null,
+    receipt: g.receipt?.status === "aceita" ? null : g.receipt,
     readyUsed: false,
     extraAction: false,
-    replacement: 0,
-    assistStep: 0,
-    assist: 0,
   };
   if (phase === "rodada") return next;
   return {
@@ -113,7 +122,6 @@ export function advance(g: Gamma, phase: Phase): Gamma {
     impulse: 0,
     raised: "",
     warn: "",
-    newTestBonus: 0,
     last: g.last ? { ...g.last, claimed: true } : null,
     ...(phase === "missão" ? { tempPV: 0, tempPD: 0 } : {}),
   };

@@ -182,3 +182,10 @@ it("altera as fórmulas de afinidade sem modificar o poder da ficha", () => {
   expect(linked.power?.fields.get("Cura")).toBe("2d4 PV");
   expect(cast(power, 0, stats, null, () => 1).power?.fields.get("Dano")).toBe("2d6 de Morte");
 });
+
+it("respeita a determinação da ficha Gamma e soma Curandeiro uma vez",()=>{
+ const gamma={...stats,determination:true,pd:22,pdLimit:30,healingBonus:3};
+ expect(cast(rune,1,gamma,null,()=>2).patch.pd).toBe(27);
+ expect(cast(rune,1,gamma,null,()=>10).patch.pd).toBe(30);
+ expect(cast(rune,0,gamma,null,()=>2).patch.pv).toBe(20);
+});

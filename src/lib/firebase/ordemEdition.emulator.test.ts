@@ -1,5 +1,5 @@
-import { saveGamma } from "./gamma";
-import { initial,finish } from "@/components/character/gamma";
+import { saveGamma, advanceGammaGroup } from "./gamma";
+import { initial, finish } from "@/components/character/gamma";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator,
@@ -56,14 +56,23 @@ it.skipIf(!host)(
 
     try {
       db = owner;
-      const params = { system: "ordem_paranormal" as const, campaignId: id, userId: "owner", name: "Ana", playerName: "Jogadora" };
+      const params = {
+        system: "ordem_paranormal" as const,
+        campaignId: id,
+        userId: "owner",
+        name: "Ana",
+        playerName: "Jogadora",
+      };
 
       const key = await createCharacter(params);
       const ref = (client: Firestore) => doc(client, "campaigns", id, "characters", key);
       const denied = { code: "permission-denied" };
-      const setEdition = (edition: string) => updateCharacter(id, key, { systemDataPatch: { ordemEdition: edition } });
+      const setEdition = (edition: string) =>
+        updateCharacter(id, key, { systemDataPatch: { ordemEdition: edition } });
       await expect(setEdition("legado")).rejects.toMatchObject(denied);
-      await expect(createCharacter({ ...params, initialSystemData: { ordemEdition: "vigilia" } })).rejects.toMatchObject(denied);
+      await expect(
+        createCharacter({ ...params, initialSystemData: { ordemEdition: "vigilia" } }),
+      ).rejects.toMatchObject(denied);
       db = gm;
       await setEdition("vigilia");
       await expect(setEdition("invalida")).rejects.toMatchObject(denied);
@@ -72,24 +81,120 @@ it.skipIf(!host)(
       expect((await getDocFromServer(ref(owner))).get("systemData.ordemEdition")).toBe("vigilia");
       await expect(updateDoc(ref(owner), { systemData: {} })).rejects.toMatchObject(denied);
       for (const client of [reader, outside]) {
-        await expect(updateDoc(ref(client), { "systemData.ordemEdition": "arquivo" })).rejects.toMatchObject(denied);
+        await expect(updateDoc(ref(client), { "systemData.ordemEdition": "arquivo" })).rejects.toMatchObject(
+          denied,
+        );
       }
-      const action = (uid:string) => saveGamma(id,key,uid,"Ana",{...initial,analysis:2,rev:1},{},1,0);
-      for(const client of [reader,outside]){
-        db=client;
+      const action = (uid: string) =>
+        saveGamma(id, key, uid, "Ana", { ...initial, analysis: 2, rev: 1 }, {}, 1, 0);
+      for (const client of [reader, outside]) {
+        db = client;
         await expect(action("reader")).rejects.toMatchObject(denied);
       }
-      db=owner;
+      db = owner;
       await action("owner");
       await expect(action("owner")).rejects.toThrow("Ficha alterada");
-      const pending={id:"abc",name:"Inspecionar",attr:"men",dt:7,faces:[8,6],raw:[5,6],rolls:[5,6],fear:0,modifier:0,attack:false,damage:0,rerolled:false,cost:0};
-      await saveGamma(id,key,"owner","Ana",{...initial,analysis:2,rev:2,pending},{},1,0);
-      const last=finish(pending,[6,6],-1,false);
-      const publish=()=>saveGamma(id,key,"owner","Ana",{...initial,analysis:1,rev:3,last},{},1,0,last);
+      const pending = {
+        id: "abc",
+        name: "Inspecionar",
+        attr: "men",
+        dt: 7,
+        faces: [8, 6],
+        raw: [5, 6],
+        rolls: [5, 6],
+        fear: 0,
+        modifier: 0,
+        attack: false,
+        damage: 0,
+        rerolled: false,
+        cost: 0,
+      };
+      await saveGamma(id, key, "owner", "Ana", { ...initial, analysis: 2, rev: 2, pending }, {}, 1, 0);
+      const last = finish(pending, [6, 6], -1, false);
+      const publish = () =>
+        saveGamma(id, key, "owner", "Ana", { ...initial, analysis: 1, rev: 3, last }, {}, 1, 0, last);
       await publish();
       await expect(publish()).rejects.toThrow("Ficha alterada");
-      const saved=(await getDocFromServer(ref(gm))).get("systemData.ordemDossiers.vigilia.gamma");
-      expect(saved).toMatchObject({analysis:1,last:{total:12,outcome:"Sucesso crítico"}});
+      const saved = (await getDocFromServer(ref(gm))).get("systemData.ordemDossiers.vigilia.gamma");
+      expect(saved).toMatchObject({ analysis: 1, last: { total: 12, outcome: "Sucesso crítico" } });
+      db = reader;
+      const other = await createCharacter({ ...params, userId: "reader", name: "Bia" });
+      db = gm;
+      await updateCharacter(id, other, { systemDataPatch: { ordemEdition: "vigilia" } });
+      const offer = {
+        id: "reacao",
+        target: other,
+        kind: "Prontidão" as const,
+        test: pending.id,
+        bond: "",
+        amount: 0,
+        delivered: false,
+        index: 0,
+      };
+      db = reader;
+      await saveGamma(id, other, "reader", "Bia", { ...initial, pending, rev: 1 }, {}, 1, 0);
+      db = owner;
+      await saveGamma(id, key, "owner", "Ana", { ...saved, offer, rev: 4 }, { "meters.pd": 2 }, 1, 0, undefined, {
+        id: other,
+        rev: 1,
+      });
+      db = reader;
+      const receipt = { id: offer.id, source: key, status: "aceita" as const, index: 0 };
+      await saveGamma(id, other, "reader", "Bia", { ...initial, pending, receipt, rev: 2 }, {}, 1, 0, undefined, {
+        id: key,
+        rev: 4,
+      });
+      db = owner;
+      const deliver = (rev: number) =>
+        saveGamma(
+          id,
+          key,
+          "owner",
+          "Ana",
+          { ...saved, offer: { ...offer, delivered: true, amount: 3 }, readyUsed: true, rev: 5 },
+          { "meters.pd": 0 },
+          1,
+          2,
+          undefined,
+          { id: other, rev },
+        );
+      await expect(deliver(1)).rejects.toThrow("Reação expirada");
+      await deliver(2);
+      await expect(deliver(2)).rejects.toThrow("Ficha alterada");
+      db = reader;
+      await saveGamma(
+        id,
+        other,
+        "reader",
+        "Bia",
+        {
+          ...initial,
+          pending: { ...pending, rolls: [3, 6] },
+          receipt: { ...receipt, status: "aplicada" },
+          rev: 3,
+        },
+        {},
+        1,
+        0,
+        undefined,
+        { id: key, rev: 5 },
+      );
+      db = gm;
+      await expect(
+        advanceGammaGroup(
+          id,
+          [
+            { id: key, rev: 5 },
+            { id: other, rev: 3 },
+          ],
+          "cena",
+        ),
+      ).rejects.toThrow("pendente");
+      await advanceGammaGroup(id, [{ id: key, rev: 5 }], "rodada");
+      expect((await getDocFromServer(ref(owner))).get("systemData.ordemDossiers.vigilia.gamma")).toMatchObject({
+        round: 2,
+        readyUsed: false,
+      });
       db = co;
       await setEdition("legado");
       expect((await getDocFromServer(ref(owner))).get("systemData.ordemEdition")).toBe("legado");

@@ -306,11 +306,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   }
 
   const [busy,setBusy]=useState(false);
-  async function save(patch:Partial<Gamma>, fields:Record<string,unknown>={}, result?:Result){
+  async function save(patch:Partial<Gamma>, fields:Record<string,unknown>={}, result?:Result,peer?:{id:string;rev:number}){
     if(!canEdit||!user||busy||!vigilia)return false;
     setBusy(true);
     try{
-      await saveGamma(campaign.id,character.id,user.uid,member.displayName,{...g,...patch,rev:g.rev+1},fields,meters.pv,meters.pd,result);
+      await saveGamma(campaign.id,character.id,user.uid,member.displayName,{...g,...patch,rev:g.rev+1},fields,meters.pv,meters.pd,result,peer);
       if(result)setRecent(prev=>[result.name,...prev.filter(n=>n!==result.name)].slice(0,5));
       return true;
     }catch{
@@ -380,10 +380,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       saveFields({ [path + key]: next });
     },
   };
+  const healingBonus=vigilia&&g.vocation==="Curandeiro"?tier(meters.level)+2:0;
   const inventory = <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} equipment={equipment} readOnly={!canEdit} {...surface} bag={bag}
     update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
-    missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
-    consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />;
+    missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount + healingBonus })}
+    consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount + healingBonus }, bagFields(nextBag))} />;
   const spellbook = (gammaCombat || tab === "powers" || tab === "grimoire") && <OrdemGrimoire key={rollScope + tab} owned={gammaCombat ? arts.slice(0, 4) : arts} fieldGuide={gammaCombat}
     weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)}
     ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
@@ -398,7 +399,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, total: test.result.total, difficulty: test.dt }),
           effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
       }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
-    }} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={() => finishScene()}
+    }} powers={powers} readOnly={!canEdit} {...surface} stats={vigilia?{...meters,pdLimit,healingBonus}:meters} update={update} value={value} startScene={() => finishScene()}
     favorites={options.favoriteArts} favorite={gammaCombat ? undefined : name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
       ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />;
   const themeLabel = paper === "slate" ? "Papel manila" : "Fundo preto";
@@ -419,7 +420,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     </label>;
   }
 
-  return <GammaContext.Provider value={vigilia?{g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
+  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,visible:canEdit&&!character.isPrivate,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
     data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
     <div ref={setHost} />
     <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
@@ -578,7 +579,8 @@ function GammaRecord({ meters, photo, tab, navigate, powers, items }: {
 }) {
   const { identity, journal } = meters;
   const story = journal.pages.find(page => page.kind === "História" && page.text.trim());
-  const relations=useGamma()?.g.bonds??[];
+  const gamma=useGamma()?.g;
+  const relations=gamma?.bonds??[];
   const bond = journal.pages.find(page => page.kind === "Vínculos" && page.text.trim());
   const pinned = journal.pages.find(page => page.id === journal.pin);
   return <section className="ol-sheet gamma-record" aria-label="Registro do personagem" data-role={identity.role}>
@@ -587,8 +589,13 @@ function GammaRecord({ meters, photo, tab, navigate, powers, items }: {
         <div className="gamma-name">
           <h2>{identity.name || "Sem identificação"}</h2>
           <div>{identity.role && <strong>{identity.role}</strong>}<small>{identity.origin}</small></div>
+          {gamma?.vocation&&<small>{gamma.vocation}</small>}
           <b aria-label={`Nível ${meters.level}`}>{meters.level}</b>
         </div>
+        {gamma?.last&&tab==="combat"&&<div className="gx-last">
+          <strong>{gamma.last.name} · {gamma.last.outcome}</strong>
+          <p>{gamma.last.rolls.join(" + ")} → {gamma.last.total} · RA {gamma.last.high} · RB {gamma.last.low}{gamma.last.attack?" · Dano "+gamma.last.potential:""}</p>
+        </div>}
         {powers || (tab !== "case" && story && <p>{story.text}</p>)}
         {tab === "combat" && <button type="button" className="gamma-link" onClick={() => navigate("powers")}>
           {powers ? "Ver todos os poderes" : "Consultar poderes"} <ChevronDown size={14} />

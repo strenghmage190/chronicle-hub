@@ -83,7 +83,7 @@ export function Meter({ id, value, max, status, change }: {
   status?: string;
   change: (value: number) => void;
 }) {
-  const gamma=useGamma();
+  const context=useGamma();const gamma=id==="pv"||id==="pd"?context:null;
   const temp=gamma?(id==="pv"?gamma.g.tempPV:gamma.g.tempPD):0;
   const { label, unit, icon: Icon } = tracks[id];
   const [input, setInput] = useState<string | null>(null);

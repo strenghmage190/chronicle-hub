@@ -1,3 +1,4 @@
+import { finish, tier, vocations } from "./gamma";
 import { expect, it } from "vitest";
 import { evaluate, step, advance, initial, budget, limits, loss, skillCap, prepare } from "./gamma";
 
@@ -40,4 +41,43 @@ it("calcula orçamento, máximos e dano com temporários", () => {
   expect(limits(10, 12, 8, "Física", "Robusto")).toEqual([64, 28]);
   expect(limits(3, 6, 8, "Equilibrada", "")).toEqual([15, 17]);
   expect(loss(10, 2, 13, true)).toEqual({ current: 9, temp: 0 });
+});
+
+it("preserva dados de origem e contabiliza o crítico após a intervenção", () => {
+  const a = {
+    id: "t",
+    name: "Luta",
+    attr: "fis",
+    dt: 7,
+    faces: [8, 6],
+    raw: [5, 6],
+    rolls: [5, 6],
+    fear: 0,
+    modifier: 0,
+    attack: true,
+    damage: 4,
+    rerolled: false,
+    cost: 0,
+  };
+  expect(finish(a, [6, 6], -1, false)).toMatchObject({
+    raw: [5, 6],
+    rolls: [6, 6],
+    total: 12,
+    high: 6,
+    low: 6,
+    outcome: "Sucesso crítico",
+    potential: 16,
+  });
+  expect(finish(a, [5, 6], -1, false).potential).toBe(10);
+});
+it("separa os patamares e preserva o limite de cada vocação", () => {
+  for (const level of [1, 3, 6, 9])
+    for (const vocation of vocations) {
+      const rank = tier(level);
+      const [pv, pd] = limits(level, 6, 8, "Emocional", vocation);
+      expect(pv).toBe(6 + 2 * level + (vocation === "Robusto" ? 3 * (rank + 1) : 0));
+      expect(pd).toBe(8 + 4 * level + (vocation === "Resoluto" ? 3 * (rank + 1) : 0));
+      expect(budget(8, vocation, rank)).toBe(4 + (vocation === "Cativante" ? rank + 1 : 0));
+    }
+  expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(tier)).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 3, 3]);
 });
