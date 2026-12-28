@@ -35,6 +35,21 @@ export const arsenal: Record<Edition, Weapon[]> = {
   ],
 };
 
+export function remainingAmmo(weapon: Weapon, ammo: Record<string, number>) {
+  return ammo[weapon.key ?? weapon.name] ?? ammo[weapon.name] ?? weapon.capacity;
+}
+
+export function ammoChanges(available: Weapon[], weapon: Weapon, ammo: Record<string, number>, count: number) {
+  const changes = { [weapon.key ?? weapon.name]: count };
+  // Antes de alterar o contador antigo por nome, preserve o saldo das cópias sem chave gravada.
+  if (!weapon.key) for (const other of available) {
+    if (other.key && other.name === weapon.name && other.capacity && ammo[other.key] === undefined) {
+      changes[other.key] = ammo[weapon.name] ?? other.capacity;
+    }
+  }
+  return changes;
+}
+
 export function modifiedWeapon(weapon: Weapon, active: ActivePower[]): Weapon {
   if (!("threat" in weapon)) return weapon;
   const key = weapon.key ?? weapon.name;

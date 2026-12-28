@@ -8,22 +8,16 @@ import { useToast } from "../ui/ToastProvider";
 import { useInitiative } from "../live/useInitiative";
 import { ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
 import { Initiative } from "../devkit/OrdemInitiative";
-import { inventorySummary } from "../devkit/ordemInventory";
-import { defenses } from "../devkit/ordemGuard";
-import { dossierScore, useOrdemRollContext } from "./useOrdemRollContext";
+import { useOrdemRollContext } from "./useOrdemRollContext";
 import { loadEncounter, splitEncounter } from "./ordemLiveEncounter";
 import "../devkit/ordem-clues.css";
 
 function combatant(char: CharacterData, edition: ReturnType<typeof ordemEdition>) {
   const original = ordemEdition(char.systemData?.ordemEdition);
   const sheet = readOrdemDossier(char, edition);
-  const score = dossierScore(sheet, edition);
-  const { meters } = sheet;
-  const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
-  const defense = edition === "vigilia" ? inventorySummary(edition, sheet.bag, 0).armor :
-    defenses(edition, score, meters.protection - (vulnerable ? 2 : 0)).defense;
+  const { meters, defense, value: score } = sheet;
   const life = original === edition ? meters : readOrdemDossier(char, original).meters;
-  return { pv: life.pv, pvMax: life.pvMax, defense, score };
+  return { pv: life.pv, pvMax: life.pvMax, defense, score, activePowers: meters.activePowers, equipped: sheet.equipped };
 }
 
 export default function OrdemLiveCombat({ characters, npcs, health }: {

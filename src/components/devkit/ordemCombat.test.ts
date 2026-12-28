@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { arsenal, attackPool, hit, damage, attackRecord, damageRecord } from "./ordemCombat";
+import { ammoChanges, remainingAmmo, arsenal, attackPool, hit, damage, attackRecord, damageRecord } from "./ordemCombat";
 
 it("só multiplica os dados em acertos dentro da margem", () => {
   const [gun, blade] = arsenal.arquivo;
@@ -40,4 +40,16 @@ it("registra ataque e dano sem repetir a rolagem nem perder o crítico", () => {
   expect(damageRecord(blade, damage(blade, 1, false, [4, 2]), [], [4, 2])).toMatchObject({
     kind: "damage", total: 8, formula: "4 + 4", dice: [4, 2],
   });
+});
+
+it("separa munição de armas homônimas sem recarregar fichas antigas", () => {
+  const native = arsenal.arquivo[0];
+  const copy = { ...native, key: "item_a" };
+  const saved = { [native.name]: 0 };
+  expect(remainingAmmo(copy, saved)).toBe(0);
+  const reloaded = { ...saved, ...ammoChanges([native, copy], native, saved, 6) };
+  expect(remainingAmmo(copy, reloaded)).toBe(0);
+  expect(remainingAmmo(native, reloaded)).toBe(6);
+  expect(ammoChanges([native, copy], copy, reloaded, 4)).toEqual({ item_a: 4 });
+  expect(saved).toEqual({ [native.name]: 0 });
 });

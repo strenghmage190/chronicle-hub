@@ -1,9 +1,13 @@
-import { classicRecords, gearKey, type RecordEntry } from "./ordemAcervo";
+import { passivePowers } from "../devkit/ordemCatalogEffects";
+import { bonus, guardBonus } from "../devkit/ordemBonuses";
+import { fieldReflexes } from "../devkit/ordemPowers";
+import { arsenal as weapons } from "../devkit/ordemCombat";
+import { classicRecords, gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
 import type { CharacterData } from "@/lib/v5/types";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import type { sampleMeters } from "@/components/devkit/OrdemMeters";
-import { danger, initialDanger } from "@/components/devkit/ordemGuard";
-import type { Bag } from "@/components/devkit/ordemInventory";
+import { danger, initialDanger, defenses } from "@/components/devkit/ordemGuard";
+import { catalog, inventorySummary, type Bag } from "@/components/devkit/ordemInventory";
 import type { Journal } from "@/components/devkit/ordemJournal";
 import type { Edition } from "@/components/devkit/ordemRoll";
 
@@ -59,7 +63,7 @@ export function readOrdemDossier(character: CharacterData, edition: Edition) {
     ],
     pin: null,
   };
-  const meters: OrdemMetersData = {
+  const rawMeters: OrdemMetersData = {
     protection: 0, reaction: "", blocked: false, lastRest: "", effects: [], injuries: 0, traumas: 0,
     powerElements: {}, activePowers: [], turnUses: [], used: [], cursed: false, load: 0, rank: 0, level: 1, manifestation: "", connection: "", pact: "",
     ...stored, danger, journal, pv, san, pe, pd,
@@ -83,13 +87,36 @@ export function readOrdemDossier(character: CharacterData, edition: Edition) {
   if (standard) for (const item of original.ordemInventory) {
     bag[gearKey("gear:" + item.id)] ??= { quantity: item.quantity, equipped: false };
   }
+  const basePE = standard ? original.peMax : state.peLimit ?? (vigilia ? 1 : original.peMax);
+  const values: Record<string, number> = vigilia ? state.values ?? {} : { ...original.attributes, ...original.skills, ...state.values };
+  // Só a leitura recebe os bônus. Gravações comparam com os limites e efeitos originais.
+  const allRecords = [...classic, ...records];
+  const passives = standard ? passivePowers(allRecords.filter(e => e.section === "powers")
+    .map(e => toArt(e, rawMeters.determination)), rawMeters) : [];
+  const peLimit = basePE + bonus(passives, ["maxPE"]);
+  const meters = { ...rawMeters, activePowers: [...rawMeters.activePowers, ...passives],
+    pvMax: rawMeters.pvMax + bonus(passives, ["maxPV"]) };
+  const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
+  const value = (key: string) => {
+    const count = meters.effects.filter(effect => effect.attribute === key).length;
+    const modifier = standard && ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(meters.activePowers, [key]) : key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
+    return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1) + modifier);
+  };
+  const gear = allRecords.filter(e => e.section === "inventory");
+  const equipment = [...catalog[edition], ...gear.map(toGear)];
+  const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
+  const equipped = available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name].quantity > 0);
+  const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
+  const protection = meters.protection + guardBonus(meters.activePowers, meters.protection, "").defense;
+  const defense = vigilia ? inventorySummary(edition, bag, 0, meters.load, equipment).armor
+    : defenses(edition, value, protection - (vulnerable ? 2 : 0)).defense;
   return {
+    stored: rawMeters, basePE, peLimit, passives, allRecords, base, value, defense, equipment, available, equipped,
     records, classic, meters, pathChoices: state.pathChoices ?? {},
     portrait: state.portrait,
     rank: standard ? original.patente : "",
-    peLimit: standard ? original.peMax : state.peLimit ?? (vigilia ? 1 : original.peMax),
     pdLimit: standard ? original.pdMax ?? 20 : state.pdLimit ?? (vigilia ? 1 : 20),
-    values: vigilia ? state.values ?? {} : { ...original.attributes, ...original.skills, ...state.values },
+    values,
     learned: [...new Set([...(state.learned ?? []), ...classic.filter(e => e.section !== "inventory").map(e => e.name)])],
     ammo: state.ammo ?? {},
     bag,

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { luckyRoll } from "./ordemCatalogEffects";
-import { specialAttacks, arsenal, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
+import { specialAttacks, arsenal, ammoChanges, remainingAmmo, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
 import { DiceTrade, RollStage } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import type { Edition } from "./ordemRoll";
@@ -39,7 +39,7 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
   available?: Weapon[];
   bag: Bag;
   savedAmmo?: Record<string, number>;
-  onAmmo?: (name: string, count: number) => void;
+  onAmmo?: (changes: Record<string, number>) => void;
   useSceneWeapon?: boolean;
   openInventory?: () => void;
   quickAttack?: string;
@@ -53,12 +53,12 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
   const blood = activePowers.find(e => e.bonuses?.bloodWeapon);
   if (blood) weapons.push({ name: "Arma de Sangue", icon: "Espada", skill: "Luta", detail: "Sangue · Leve",
     count: 1, sides: blood.affinity ? 10 : 6, threat: 20, multiplier: 2 });
-  const active = weapons.find(w => (w.key ?? w.name) === (quickAttack || selected?.key))
-    ?? (quickAttack ? weapons.find(w => w.name === quickAttack) : undefined);
-  const remaining = (w: Weapon) => (savedAmmo ?? ammo)[w.name] ?? w.capacity;
+  const active = weapons.find(w => (w.key ?? w.name) === (quickAttack || selected?.key));
+  const remaining = (w: Weapon) => remainingAmmo(w, savedAmmo ?? ammo);
   const change = (w: Weapon, count: number) => {
-    if (onAmmo) onAmmo(w.name, count);
-    else setAmmo(old => ({ ...old, [w.name]: count }));
+    const changes = ammoChanges(available ?? arsenal[edition], w, savedAmmo ?? ammo, count);
+    if (onAmmo) onAmmo(changes);
+    else setAmmo(old => ({ ...old, ...changes }));
   };
 
   return <section className="ol-sheet oc-panel" aria-label="Combate">

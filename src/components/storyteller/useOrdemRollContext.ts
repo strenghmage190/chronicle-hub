@@ -11,15 +11,6 @@ import type { RollContext } from "../devkit/OrdemTableRolls";
 import type { TableRoll } from "../devkit/ordemTable";
 import { rollPayload } from "./ordemRollLog";
 
-export function dossierScore(sheet: ReturnType<typeof readOrdemDossier> | undefined, edition: ReturnType<typeof ordemEdition>) {
-  const beta = edition === "vigilia";
-  return (key: string) => {
-    const base = sheet?.values[key] ?? (beta ? 4 : 0);
-    const penalties = sheet?.meters.effects.filter(e => e.attribute === key).length ?? 0;
-    return Math.max(beta ? 4 : 0, base - penalties * (beta ? 2 : 1));
-  };
-}
-
 export function useOrdemRollContext(characters: CharacterData[]) {
   const { campaign, member } = useCampaign();
   const { pushToast } = useToast();
@@ -31,7 +22,7 @@ export function useOrdemRollContext(characters: CharacterData[]) {
   const agent = agents.find(c => c.id === id);
   const edition = ordemEdition(agent ? agent.systemData?.ordemEdition : campaign.ordemEdition);
   const sheet = agent && readOrdemDossier(agent, edition);
-  const value = dossierScore(sheet, edition);
+  const value = sheet?.value ?? (() => edition === "vigilia" ? 4 : 0);
   async function log(row: TableRoll) {
     if (!row.secret && agent?.isPrivate) return;
     setBusy(true);
@@ -43,7 +34,7 @@ export function useOrdemRollContext(characters: CharacterData[]) {
     } finally { setBusy(false); }
   }
   const context: RollContext = {
-    edition, host, skin, stage, value, log,
+    edition, host, skin, stage, value, log, activePowers: sheet?.meters.activePowers,
     actors: agents.map(c => c.name),
     element: sheet?.meters.manifestation || sheet?.meters.affinity || "Conhecimento",
     live: { key: edition + ":" + (agent?.id ?? ""), privateActors: agents.map(c => !!c.isPrivate), selected: agent ? agents.indexOf(agent) : agents.length, busy,

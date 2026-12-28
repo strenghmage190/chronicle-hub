@@ -110,9 +110,9 @@ type Props = {
   toggleTools: () => void;
   attributes: readonly { key: string; label: string }[];
   roll: (attribute: string) => void;
-  weapons: string[];
+  weapons: { key?: string; name: string }[];
   favorites: string[];
-  attack: (name: string) => void;
+  attack: (key: string) => void;
   testSkill: (name: string) => void;
   notes: () => void;
 };
@@ -155,8 +155,8 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
   const title = resource ? tracks[resource][0] : panel === "preferences" ? "Preferências" :
     panel === "party" ? "Equipe da campanha" : panel === "photo" ? meters.identity.name : panel === "attack" ? "Armas equipadas" : panel === "favorites" ? "Perícias favoritas" :
     panel === "shortcuts" ? "Ações rápidas" : panel === "dice" ? "Teste de atributo" : "Navegar pelo dossiê";
-  function choice(label: string, Icon: LucideIcon, action: () => void, selected?: boolean) {
-    return <button key={label} type="button" aria-current={selected ? "page" : undefined} onClick={action}>
+  function choice(label: string, Icon: LucideIcon, action: () => void, selected?: boolean, key = label) {
+    return <button key={key} type="button" aria-current={selected ? "page" : undefined} onClick={action}>
       <Icon size={25} strokeWidth={1.6} aria-hidden />{label}
     </button>;
   }
@@ -224,12 +224,9 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
         {choice("Navegar", Pentagon, () => open("nav"))}
       </div>}
       {(panel === "attack" || panel === "favorites") && canEdit && <div className="omob-picks">
-        {(panel === "attack" ? weapons : favorites).map(name =>
-          choice(name, panel === "attack" ? Swords : Dices, () => {
-            close();
-            if (panel === "attack") attack(name);
-            else testSkill(name);
-          }))}
+        {panel === "attack" ? weapons.map(w =>
+          choice(w.name, Swords, () => { close(); attack(w.key ?? w.name); }, false, w.key ?? w.name))
+          : favorites.map(name => choice(name, Dices, () => { close(); testSkill(name); }))}
       </div>}
       {panel === "dice" && canEdit && <div className="omob-grid">{attributes.map(a =>
         choice(a.label, Dices, () => { close(); roll(a.key); }))}</div>}

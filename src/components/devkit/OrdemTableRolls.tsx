@@ -41,6 +41,7 @@ function Entry({ row, expanded, toggle }: { row: HistoryRow; expanded: boolean; 
 }
 
 export type RollContext = {
+  activePowers?: import("./ordemPowers").ActivePower[];
   live?: {
     key: string; privateActors: boolean[]; selected: number; select: (index: number) => void; busy: boolean;
   };
@@ -70,7 +71,7 @@ export function TableTest({ context, secret, skill, close }: {
     "--wear": stage / 4, "--worn": stage ? 'url("' + ORDEM_PAPERS[stage > 2 ? 5 : 6] + '")' : "none",
   } as CSSProperties}>
     <OrdemRollModal key={context.live?.key ?? edition} edition={edition} attribute={attrs.find(a => a.key === selected?.attr) ?? attrs[0]}
-      skill={selected?.name} skills={list} attrs={attrs} value={value}
+      activePowers={context.activePowers} skill={selected?.name} skills={list} attrs={attrs} value={value}
       close={close} table={{ ...context.live, actors: names, secret, value: score, log }}/>
   </div>, host);
 }

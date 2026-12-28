@@ -14,7 +14,9 @@ import { VigiliaEditor, VigiliaRoll, VigiliaSheet } from "./OrdemVigilia";
 import { creatures } from "./ordemVigilia";
 import { wound } from "./ordemThreat";
 import { AttackModal } from "./OrdemCombat";
-import { arsenal } from "./ordemCombat";
+import { checkBonus } from "./ordemBonuses";
+import type { ActivePower } from "./ordemPowers";
+import { arsenal, modifiedWeapon, type Weapon } from "./ordemCombat";
 import { advance, arrange, fighter, phases, remove, restart, rollOrder, setHealth, toggleUsed, type Encounter, type Fighter } from "./ordemEncounter";
 import "./ordem-initiative.css";
 
@@ -48,7 +50,7 @@ function RecordEditor({ row, set, beta }: { row: Fighter; set: (next: Fighter) =
 }
 
 export function Initiative({ context, state, agents, guard, save, health, revision, conditions }: {
-  context: RollContext; state: Encounter; agents: { pv: number; pvMax: number; defense?: number; score?: (key: string) => number }[]; guard: number;
+  context: RollContext; state: Encounter; agents: { pv: number; pvMax: number; defense?: number; activePowers?: ActivePower[]; equipped?: Weapon[]; score?: (key: string) => number }[]; guard: number;
   revision?: string; conditions?: (id: string) => string;
   save: (next: Encounter) => void | Promise<boolean>; health: (agent: number, hp: number) => void;
 }) {
@@ -82,7 +84,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
     const i = r.agent;
     return { ...r, name: actors[i], hp: agents[i].pv, max: agents[i].pvMax,
       defense: agents[i].defense ?? (i === 0 ? guard : beta ? (i === 1 ? 2 : 0) : (i === 1 ? 16 : 12)),
-      agility: score(i, "agi"), bonus: score(i, "Iniciativa") };
+      agility: score(i, "agi"), bonus: score(i, "Iniciativa") + checkBonus(agents[i].activePowers ?? [], "Iniciativa") };
   }
   const rows = state.rows.map(live);
   const [selected, inspect] = useState("");
@@ -90,7 +92,9 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
   const active = rows.find(r => r.id === state.active) ?? rows[0];
   const attacker = rows.find(r => r.id === source);
   const victim = rows.find(r => r.id === target);
-  const weapons = arsenal[edition];
+  const agent = attacker?.agent == null ? undefined : agents[attacker.agent];
+  const equipped = agent?.equipped ?? [];
+  const weapons = equipped.length ? equipped : arsenal[edition];
   const actions = (r: Fighter) => beta ? r.vigilia?.actions ?? [] : r.profile?.actions ?? [];
   const custom = attacker && actions(attacker)[weapon - weapons.length];
   const full = view === "edit" && draft?.kind === "Ameaça";
@@ -112,7 +116,8 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
     if (!other) return;
     from(actor.id);
     to(other.id);
-    equip(actions(actor).length ? weapons.length : beta && state.phase === 1 ? 1 : 0);
+    const hasGear = actor.agent != null && agents[actor.agent]?.equipped?.length;
+    equip(actions(actor).length ? arsenal[edition].length : beta && state.phase === 1 && !hasGear ? 1 : 0);
     open("attack");
   }
   function harm(id: string, n = 1) {
@@ -235,7 +240,8 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
       "--wear": stage / 4, "--worn": stage ? 'url("' + ORDEM_PAPERS[stage > 2 ? 5 : 6] + '")' : "none",
       "--seal": 'url("' + getOrdemElementCutoutSrc(art) + '")',
     } as CSSProperties}>
-      {view === "roll" ? attacker && victim && <AttackModal edition={edition} weapon={weapons[weapon]}
+      {view === "roll" ? attacker && victim && weapons[weapon] && <AttackModal edition={edition} activePowers={agent?.activePowers}
+        weapon={modifiedWeapon(weapons[weapon], agent?.activePowers ?? [])}
         target={{ name: victim.name, defense: victim.defense, apply: n => harm(victim.id,n) }}
         value={key => attacker.agent != null ? score(attacker.agent, key) :
           beta ? 8 : key === "agi" ? attacker.agility : key === "for" ? 2 : 5}
@@ -275,15 +281,15 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
           {view === "attack" && attacker && <div className="oiq-fields">
             <label className="oiq-wide">Atacante<select value={source} onChange={e => {
               const actor = rows.find(r => r.id === e.target.value)!;
-              equip(actions(actor).length ? weapons.length : 0);
+              equip(actions(actor).length ? arsenal[edition].length : 0);
               from(e.target.value); if (target === e.target.value) to(source);
             }}>{rows.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
             <label className="oiq-wide">Alvo<select value={target} onChange={e => to(e.target.value)}>
               {rows.filter(r => r.id !== source).map(r => <option key={r.id} value={r.id}>{r.name} · {r.hp} PV{beta && " · Armadura " + r.defense}</option>)}
             </select></label>
-            <label className="oiq-wide">{actions(attacker).length ? "Ação ou arma de exemplo" : "Arma de exemplo"}<select value={weapon} onChange={e => equip(Number(e.target.value))}>
+            <label className="oiq-wide">{equipped.length ? "Arma equipada" : actions(attacker).length ? "Ação ou arma de exemplo" : "Arma de exemplo"}<select value={weapon} onChange={e => equip(Number(e.target.value))}>
               {actions(attacker).map((a,i) => <option key={i} value={weapons.length+i}>{a.name}{a.count > 1 && " ×" + a.count} · {a.type}</option>)}
-              {weapons.map((w,i) => <option key={w.name} value={i}>{w.name} · {w.skill}</option>)}
+              {weapons.map((w,i) => <option key={w.key ?? w.name} value={i}>{w.name} · {w.skill}</option>)}
             </select></label>
             {custom && "skill" in custom && attacker.vigilia && victim ? <div className="oiq-wide oth-custom">
               <strong>{custom.type} · {custom.skill || "Efeito"}</strong>

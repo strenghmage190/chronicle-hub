@@ -18,8 +18,6 @@ import { FieldManual, type ManualControls } from "../devkit/OrdemFieldManual";
 import { PressureBar } from "../devkit/OrdemPressureBar";
 import { ShieldSeal } from "../devkit/OrdemShieldSeal";
 import { readPressure, changePressure, initialPressure, type Pressure } from "../devkit/ordemShield";
-import { inventorySummary } from "../devkit/ordemInventory";
-import { defenses } from "../devkit/ordemGuard";
 import "../devkit/ordem-lab.css";
 import "../devkit/ordem-shield.css";
 
@@ -28,11 +26,7 @@ type Resource = "pv" | "san" | "pe" | "pd";
 
 function fieldAgent(character: CharacterData) {
   const edition = ordemEdition(character.systemData?.ordemEdition);
-  const { meters, portrait, peLimit, pdLimit, values, bag } = readOrdemDossier(character, edition);
-  const value = (key: string) => Math.max(0, (values[key] ?? 0) - meters.effects.filter(e => e.attribute === key).length);
-  const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
-  const defense = edition === "vigilia" ? inventorySummary(edition, bag, 0).armor :
-    defenses(edition, value, meters.protection - (vulnerable ? 2 : 0)).defense;
+  const { meters, portrait, peLimit, pdLimit, defense } = readOrdemDossier(character, edition);
   return { ...meters, live: { id: character.id, edition, defense, peLimit, pdLimit,
     portrait: sanitizeImageUrl(portrait) ?? character.avatarUrl ?? undefined } };
 }

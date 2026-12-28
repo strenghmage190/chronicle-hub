@@ -10,6 +10,7 @@ import "./ordem-inventory.css";
 type Props = {
   readOnly?: boolean;
   equipment?: Item[];
+  attackKeys?: string[];
   attack?: (key: string) => void;
   healing?: boolean;
   closeHealing?: () => void;
@@ -40,7 +41,7 @@ function Print({ item }: { item: Item }) {
   </span>;
 }
 
-export function OrdemInventory({ equipment, attack, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+export function OrdemInventory({ equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -66,7 +67,7 @@ export function OrdemInventory({ equipment, attack, healing, closeHealing, readO
   }
   const slot = active && bag[active.key ?? active.name];
   const quantity = slot?.quantity ?? 0;
-  const canAttack = attack && active?.kind === "Arma" && quantity > 0 && slot?.equipped;
+  const canAttack = attack && active?.kind === "Arma" && attackKeys?.includes(active.key ?? active.name);
   const busy = active?.action === "Empunhar" && !slot?.equipped && hands >= 2;
   const blocked = limit !== null && used + (active?.spaces ?? 1) > limit * 2 && !active?.extra;
   function adjust(delta: number) {

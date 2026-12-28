@@ -111,3 +111,19 @@ describe("recursos da equipe em campo", () => {
     expect(adjustDossier(character(data), "arquivo", "pv", -1)).toBe(data);
   });
 });
+
+it("aplica os passivos do compêndio na equipe e conserva os limites básicos ao curar e reabrir", () => {
+  const records = ["Sangue de Ferro", "Potencial Aprimorado", "Precognição"].map(name => ({
+    name, id: name, kind: "Poder", section: "powers", book: "Livro de Regras", text: "",
+  }));
+  const data = { nex: 25, pvCurrent: 20, pvMax: 20, peCurrent: 10, peMax: 10, ordemDossiers: { arquivo: { records } } };
+  const healed = adjustDossier(character(data), "arquivo", "pv", 12);
+  const recovered = adjustDossier(character(healed), "arquivo", "pe", 9);
+  expect(recovered).toMatchObject({ pvCurrent: 30, pvMax: 20, peCurrent: 15, peMax: 10 });
+  const reopened = readOrdemDossier(character(recovered), "arquivo");
+  expect(reopened.meters).toMatchObject({ pv: 30, pvMax: 30, pe: 15 });
+  expect(reopened.peLimit).toBe(15);
+  expect(reopened.meters.activePowers.map(p => p.name)).toContain("Precognição");
+  expect(recovered.ordemDossiers).toMatchObject({ arquivo: { records } });
+  expect(readOrdemDossier(character(data), "vigilia").meters.activePowers).toEqual([]);
+});
