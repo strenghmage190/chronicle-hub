@@ -1,7 +1,7 @@
-import {balancedColumns} from "../character/gammaFear";
-import {useGamma} from "../character/GammaPanel";
 "use client";
 
+import { balancedColumns } from "../character/gammaFear";
+import { useGamma } from "../character/GammaPanel";
 import { bonusSummary } from "./ordemBonuses";
 import { createPortal } from "react-dom";
 import { Credential, CredentialModal } from "./OrdemCredential";

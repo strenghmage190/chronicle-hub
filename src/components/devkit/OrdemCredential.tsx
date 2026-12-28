@@ -1,7 +1,7 @@
-import {useGamma} from "../character/GammaPanel";
-import {tier} from "../character/gamma";
 "use client";
 
+import { useGamma } from "../character/GammaPanel";
+import { tier } from "../character/gamma";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Camera, Fingerprint, Pencil, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
