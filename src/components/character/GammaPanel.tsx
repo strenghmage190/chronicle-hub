@@ -1,3 +1,4 @@
+import { resolveCondition } from "./gammaConsequences";
 import { GammaHelp } from "./GammaHelp";
 import { safeUuid } from "@/lib/utils";
 import { createContext, useContext, useState, useEffect, useRef } from "react";
@@ -170,7 +171,11 @@ function Bonds() {
           {b.degree >= 2 && !b.used && (
             <button
               onClick={() => {
-                const why = prompt("Como você ajuda " + b.name + "?");
+                const why = prompt(
+                  "Uso manual, sem envio de PD. Para enviar, use Ajuda entre agentes. Como você ajuda " +
+                    b.name +
+                    "?",
+                );
                 if (!why?.trim()) return;
                 const d = b.degree === 2 ? 4 : 8;
                 save({
@@ -185,7 +190,7 @@ function Bonds() {
                 });
               }}
             >
-              Motivar
+              Motivar manualmente
             </button>
           )}
           {b.degree === 3 && !b.used && !g.extraAction && (
@@ -244,12 +249,7 @@ export function GammaPanel() {
   const [heal, curing] = useState(false);
   const [shield, protect] = useState(false);
   const [emotional, choose] = useState(false);
-  const [attr, select] = useState("fis");
   const rank = tier(m.level),
-    role = m.identity.role,
-    a = role === "Analista",
-    x = role === "Executor",
-    v = role === "Vigilante",
     last = g.last;
   const [pv, pd] = limits(m.level, values.fis ?? 4, values.emo ?? 4, g.nature, g.vocation);
   const key = emotional ? "pd" : "pv",
@@ -274,67 +274,6 @@ export function GammaPanel() {
       )}
       {resume && g.pending && <GammaTest close={() => setResume(false)} />}
       <fieldset disabled={busy || !!g.pending}>
-        <details open>
-          <summary>
-            {a
-              ? "Análise · " + g.analysis + "/4"
-              : x
-                ? "Ímpeto · " + g.impulse + "/3"
-                : v
-                  ? "Prontidão · " +
-                    (g.readyUsed ? "usada" : m.pd + g.tempPD < 2 ? "PD insuficientes" : "disponível")
-                  : "Escolha o perfil na identidade"}
-          </summary>
-          {a && (
-            <>
-              <p>Gaste uma ação para analisar. Após rolar, cada marcador altera uma face em ±1.</p>
-              <button disabled={g.analysis >= 4} onClick={() => save({ analysis: Math.min(4, g.analysis + 2) })}>
-                Analisar (+2)
-              </button>
-            </>
-          )}
-          {x && (
-            <>
-              <p>
-                Uma falha relevante concede um espaço. Use 1 para +d4 ao rolar ou 3 para elevar um atributo nesta
-                cena.
-              </p>
-              <button
-                disabled={!last?.outcome.startsWith("Falha") || last.claimed || g.impulse === 3}
-                onClick={() =>
-                  last && save({ impulse: g.impulse + 1, last: { ...last, relevant: true, claimed: true } })
-                }
-              >
-                Registrar falha relevante
-              </button>
-              <select aria-label="Elevar atributo" value={attr} onChange={(e) => select(e.target.value)}>
-                {names.map(([k, l]) => (
-                  <option key={k} value={k}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-              <button
-                disabled={g.impulse < 3 || !!g.raised || (values[attr] ?? 4) >= 12}
-                onClick={() => save({ raised: attr, impulse: 0 })}
-              >
-                Elevar (3)
-              </button>
-              {g.raised && <small>{attributes[g.raised as keyof typeof attributes]} +1 passo nesta cena</small>}
-            </>
-          )}
-          {v && <p>Uma vez por rodada, gaste 2 PD para rerrolar um dado diferente de 1. Mantenha a nova face.</p>}
-          {(a || x) && (
-            <details>
-              <summary>Ajustar contador</summary>
-              {Array.from({ length: a ? 5 : 4 }, (_, i) => (
-                <button key={i} onClick={() => save(a ? { analysis: i } : { impulse: i })}>
-                  {i}
-                </button>
-              ))}
-            </details>
-          )}
-        </details>
         <div className="gx-fear" data-active={!!g.fear}>
           <Eye size={19} /> Pavor {g.fear ? "d" + g.fear : "—"}
           <button disabled={g.fear === 12} onClick={() => save({ fear: g.fear ? step(g.fear, 1) : 6 })}>
@@ -538,13 +477,14 @@ export function GammaPanel() {
 }
 
 type TestProps = {
+  condition?: Attempt["condition"];
   skill?: string;
   attribute?: string;
   close: () => void;
   weapon?: { name: string; highBonus: number; accuracy: number; capacity?: number };
   rounds?: number;
 };
-export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: TestProps) {
+export function GammaTest({ condition, skill, attribute = "fis", close, weapon, rounds }: TestProps) {
   const { g, m, value, save, busy } = useGamma()!;
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -554,7 +494,8 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
   }, []);
   const [attr, select] = useState(attribute);
   const [s, set] = useState(g.settings);
-  const [dt, target] = useState(7);
+  const [difficulty, target] = useState(7);
+  const dt = condition ? 7 + 3 * m[condition] : difficulty;
   const [mode, change] = useState("");
   const [boost, toggleBoost] = useState(false);
   const [voc, toggleVoc] = useState(false);
@@ -581,7 +522,11 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
     voc ? special : 0,
   ].filter(Boolean);
   const fear = !g.fear || mode === "embrace" ? 0 : mode === "control" ? step(g.fear, -1) : g.fear;
-  const title = weapon?.name ?? skill ?? attributes[attr as keyof typeof attributes];
+  const title = condition
+    ? condition === "injuries"
+      ? "Lesão"
+      : "Trauma"
+    : (weapon?.name ?? skill ?? attributes[attr as keyof typeof attributes]);
   let faces: number[] = [],
     warning = "";
   try {
@@ -589,6 +534,8 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
   } catch (e) {
     warning = (e as Error).message;
   }
+  if (bond && !b) warning = "Relação indisponível. Reabra o teste.";
+  if (mode && !g.fear) warning = "O Pavor terminou. Reabra o teste.";
   if (boost && (role !== "Executor" || !g.impulse)) warning = "Ímpeto indisponível. Reabra o teste.";
   if (cost > m.pd + g.tempPD) warning = "PD insuficientes.";
   if (weapon?.capacity && !rounds) warning = "Recarregue antes de atacar.";
@@ -606,6 +553,7 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
       id: safeUuid(),
       attr,
       name: title,
+      ...(condition ? { condition } : {}),
       dt,
       faces,
       raw,
@@ -662,6 +610,7 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
               <label>
                 Atributo
                 <select
+                  disabled={!!condition}
                   value={attr}
                   onChange={(e) => {
                     select(e.target.value);
@@ -675,7 +624,15 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
                   ))}
                 </select>
               </label>
-              <Numeric label="Dificuldade" n={dt} set={target} />
+              {condition ? (
+                <p>
+                  {skill} · DT {dt}
+                  <br />
+                  Tabela d20 +{rank}
+                </p>
+              ) : (
+                <Numeric label="Dificuldade" n={dt} set={target} />
+              )}
             </div>
             <details>
               <summary>Ajustes deste teste</summary>
@@ -724,6 +681,7 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
                 onChange={(e) => describe(e.target.value)}
               />
             )}
+            {role === "Analista" && <p>Análise · {g.analysis}/4 disponíveis após rolar</p>}
             <p>
               {faces.map((f) => "d" + f).join(" + ")} {mod ? (mod > 0 ? "+" + mod : mod) : ""}{" "}
               {fear ? " · Pavor d" + fear : ""}
@@ -739,7 +697,7 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
   );
 }
 function Resolve({ r, close }: { r: Attempt; close: () => void }) {
-  const { g, m, save } = useGamma()!;
+  const { g, m, save, pdLimit } = useGamma()!;
   const [rolls, edit] = useState(r.rolls),
     [discard, drop] = useState(-1);
   const role = m.identity.role,
@@ -774,7 +732,7 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
           <Eye /> Pavor {r.fear} · {r.fear === 1 ? "Efeito encerrado" : "Anula faces menores que " + r.fear}
         </p>
       )}
-      {analysis && (
+      {analysis && g.analysis > 0 && (
         <p>
           Análise · {g.analysis} → {g.analysis - n} <button onClick={() => edit(r.rolls)}>Desfazer ajustes</button>
         </p>
@@ -787,6 +745,7 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
             {v < r.fear ? " · anulado" : ""}
           </span>
           {analysis &&
+            g.analysis > 0 &&
             [-1, 1].map((d) => (
               <button
                 key={d}
@@ -824,15 +783,24 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
           {r.attack ? " · Dano " + result.potential : ""}
         </p>
       )}
+      {r.condition && (
+        <p>
+          O registro aplica a consequência e conta o teste nesta cena. Se necessário, a tabela usa d20 +
+          {tier(m.level)}.
+        </p>
+      )}
       {g.receipt?.status === "aceita" && <p>Resolva a ajuda em Recursos antes de publicar.</p>}
       <button
         className="gx-main"
         disabled={g.receipt?.status === "aceita" || (rolls.length === 4 && discard < 0)}
         onClick={async () => {
-          if (await save({ analysis: g.analysis - n, pending: null, last: result }, {}, result)) close();
+          const { fields, patch, summary } = resolveCondition(result, m, g, pdLimit);
+          const final = summary ? { ...result, consequence: summary } : result;
+          if (await save({ ...patch, analysis: g.analysis - n, pending: null, last: final }, fields, final))
+            close();
         }}
       >
-        Confirmar e publicar
+        {r.condition ? "Confirmar e aplicar consequência" : "Confirmar e publicar"}
       </button>
     </>
   );

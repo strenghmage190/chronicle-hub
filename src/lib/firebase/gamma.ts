@@ -91,6 +91,7 @@ export async function saveGamma(
           cost: r.cost,
           sources: r.sources ?? [],
           damage: r.potential,
+          consequence:r.consequence??"",
           high: r.high,
           low: r.low,
         },

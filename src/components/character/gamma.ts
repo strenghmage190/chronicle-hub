@@ -40,6 +40,8 @@ export type Attempt = {
   modifier: number;
   attack: boolean;
   damage: number;
+  condition?:"injuries"|"traumas";
+  consequence?:string;
   sources?: string[];
   rerolled: boolean;
   cost: number;

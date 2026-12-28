@@ -224,3 +224,54 @@
   & dialog.gx-dialog {margin:auto;width:min(440px,94vw);max-height:90dvh;overflow:auto;padding:16px;background:var(--stock);border:1px solid var(--stamp);box-shadow:inset 0 0 0 4px var(--stock),inset 0 0 0 5px var(--gamma-brass);}
   & dialog.gx-dialog::backdrop {background:#000b;}
 }
+
+.ordem-live-skin.ordem-lab[data-edition-study="vigilia"] {
+  &[data-role="Analista"] { --stamp:#afd97c; }
+
+  & .gp {
+    --edge:color-mix(in srgb,var(--stamp) 56%,#151610);
+    container-type:inline-size;
+    position:relative;isolation:isolate;display:grid;grid-template-columns:auto 1fr auto;
+    align-items:center;gap:5px 16px;padding:13px 20px;margin:12px 0 2px;
+    color:var(--ink);border-block:1px solid var(--edge);
+    background:linear-gradient(100deg,color-mix(in srgb,var(--stamp) 12%,#060704),#080907 57%,color-mix(in srgb,var(--stamp) 5%,#060704));
+    &::before,&::after {content:"";position:absolute;inset:-3px 0 auto;height:5px;background:linear-gradient(90deg,var(--stamp) 0 18px,transparent 18px calc(100% - 18px),var(--stamp) 0);pointer-events:none;}
+    &::after {inset:auto 0 -3px;}
+    & .gp-seal {width:88px;grid-row:1/4;color:var(--stamp);}
+    & .gp-heading small {display:block;font:700 11px var(--heading);letter-spacing:.14em;text-transform:uppercase;color:var(--stamp);}
+    & h3 {font:800 29px/1.1 var(--heading);text-transform:uppercase;letter-spacing:.025em;margin:3px 0 0;}
+    & button,& select {color:var(--ink);border:1px solid var(--edge);display:inline-flex;align-items:center;justify-content:center;min-height:34px;min-width:34px;background:transparent;cursor:pointer;}
+    & button:focus-visible,& select:focus-visible {outline:2px solid white;outline-offset:-4px;}
+    & button:disabled {opacity:.8;cursor:default;}
+    & .gp-tools {display:flex;align-self:start;justify-self:end;}
+    & .gp-tools button {border:none;color:#d4d4c9;}
+    & .gp-tools button[aria-expanded=true],& button:enabled:hover {color:var(--stamp);background:#ffffff13;}
+    & .gp-track {display:flex;align-items:center;gap:10px;padding:2px 5px;grid-area:2/2;}
+    & .gp-track i {width:15px;height:15px;transform:rotate(45deg);border:1px solid var(--edge);outline:1px solid #ffffff18;outline-offset:2px;background:#060705;box-shadow:inset 0 0 0 2px #060705;}
+    & .gp-track i[data-lit=true] {background:var(--stamp);border-color:var(--stamp);}
+    &[data-profile=Executor] .gp-track i {transform:skew(-18deg);width:22px;}
+    & .gp-track b {margin-left:4px;font:700 15px var(--heading);font-variant-numeric:tabular-nums;}
+    & .gp-action {grid-area:2/3;display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:end;}
+    & .gp-action button,& .gp-action span {font:800 14px var(--heading);padding:9px 17px;min-height:38px;background:var(--stamp);color:#090b07;clip-path:polygon(2% 4%,68% 0,100% 5%,97% 46%,100% 94%,37% 100%,0 95%,3% 63%,0 31%);display:inline-flex;align-items:center;gap:6px;}
+    & .gp-action button:hover:enabled {color:black;background:#fffdf4;}
+    & .gp-action small {color:#d9d6cb;font-size:12px;}
+    & p {grid-column:2/-1;font-size:14px;line-height:1.45;margin:0;color:#e2dfd7;}
+    & aside {grid-column:1/-1;display:flex;align-items:center;gap:12px;border-top:1px solid var(--edge);padding-top:10px;font-size:14px;}
+    & aside select,& aside button {background:#090a08;padding:5px 10px;}
+    @container (width < 480px) {
+      & .gp-seal {width:52px;grid-row:1;}
+      & .gp-track,& .gp-action,& p {grid-area:auto/1/auto/-1;justify-content:start;}
+      & h3 {font-size:21px;}
+      & .gp-heading small {font-size:10px;letter-spacing:.04em;}
+    }
+  }
+
+  @media (width < 64rem) { & .gp {padding:15px 12px;gap:10px 7px;} }
+  & .gx .gx-fear {border-block:1px solid #58413c;color:#efb7a9;padding:7px 5px;}
+  & .gx .gx-fear button {background:transparent;border:1px solid #88544b;color:#ffdbcf;}
+  & .gx .gx-fear[data-active=true] {background:linear-gradient(100deg,#5e1019,#160608);color:#ffcdc1;}
+}
+.ordem-live-skin.ordem-lab[data-edition-study="vigilia"] .gp-quick summary {
+  color:var(--stamp);font:700 15px var(--heading);padding:12px 5px;cursor:pointer;
+  border-bottom:1px solid var(--gamma-brass);
+}

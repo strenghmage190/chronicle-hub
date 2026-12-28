@@ -1,4 +1,4 @@
-import {useGamma} from "../character/GammaPanel";
+import {GammaTest,useGamma} from "../character/GammaPanel";
 import {step} from "../character/gamma";
 import { ranks } from "./ordemIdentity";
 import { useState, type HTMLAttributes } from "react";
@@ -102,7 +102,7 @@ export function OrdemAfflictions(props: Props) {
             </form>}
           <small>Nova cena zera os testes e encerra os efeitos marcados como cena.</small>
         </div>
-      </Modal> : <TestModal {...props} kind={page} close={close} />}
+      </Modal> : gamma?<GammaTest condition={page} attribute={page==="injuries"?"fis":"emo"} skill={page==="injuries"?"Vigor":"Disciplina"} close={close}/>:<TestModal {...props} kind={page} close={close} />}
     </div>, host)}
   </>;
 }
@@ -128,8 +128,7 @@ function TestModal({ kind, edition, stats, update, close, value }: Props & { kin
     ? body ? "Ao chegar a 0 PV ou perder vida já com 0 PV." : "A 0 PD por efeito externo ou ao sofrer novo dano emocional nesse estado."
     : body ? "Regra opcional. Ao iniciar o turno morrendo pela segunda vez na mesma cena."
       : "Efeito de insanidade na primeira vez que ficar perturbado na cena.";
-  const gamma=useGamma();
-  async function advance() {
+  function advance() {
     if (saved) return close();
     if (!check && !direct) {
       setRolls(faces.map(roll));
@@ -152,12 +151,9 @@ function TestModal({ kind, edition, stats, update, close, value }: Props & { kin
       effects,
       [kind]: previous + 1,
       pv: Math.min(stats.pvMax, Math.max(0, stats.pv + (check?.recover ? 1 : effect?.pv ?? 0))),
-      pd: Math.min(gamma?.pdLimit??20, Math.max(0, stats.pd + (effect?.pd ?? 0))),
+      pd: Math.min(20, Math.max(0, stats.pd + (effect?.pd ?? 0))),
     };
-    if(gamma){
-      if(!await gamma.save(effect?.name==="Pânico"?{fear:gamma.g.fear?step(gamma.g.fear,1):6}:{},
-        Object.fromEntries(Object.entries(patch).map(([k,v])=>["meters."+k,v]))))return;
-    }else update(patch);
+    update(patch);
     setSaved(true);
   }
   return <Modal open onClose={close} title={title} frameClassName="ol-sheet oe-modal" maxWidthClass="max-w-md"

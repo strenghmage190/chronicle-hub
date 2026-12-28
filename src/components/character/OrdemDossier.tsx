@@ -1,5 +1,6 @@
 "use client";
 
+import {GammaProfile} from "./GammaProfile";
 import {GammaPanel,GammaContext,useGamma} from "./GammaPanel";
 import {advance,tier,loss,step,type Gamma,type Result} from "./gamma";
 import {saveGamma} from "@/lib/firebase/gamma";
@@ -160,6 +161,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     setTools(false);
     requestAnimationFrame(() => { if (scroll) scroll.scrollTop = page === id ? 0 : offsets.current[id] ?? 0; });
   }
+  const [wide,setWide]=useState(false);
+  useEffect(()=>{
+    const mq=window.matchMedia("(min-width: 64rem)");
+    const resize=()=>setWide(mq.matches);
+    resize();
+    mq.addEventListener("change",resize);
+    return ()=>mq.removeEventListener("change",resize);
+  },[]);
   const tab = allowed.find(t => t.id === page)?.id ?? desktopTab;
   const favoritesKey = edition === "arquivo" ? `ordem:pericias-favoritas:${scope}` : `ordem:pericias-favoritas:${scope}:${edition}`;
   const [attributeFilter, changeFilter] = useState("");
@@ -211,6 +220,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
   if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
   const gammaCombat = vigilia && tab === "combat";
+  const centeredProfile=gammaCombat&&(wide||page==="combat");
   const powers = tab === "powers" || gammaCombat;
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
   const officialRituals = useOfficialCompendiumItems("ordem_paranormal", tab === "grimoire" &&
@@ -505,7 +515,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               </>}
           </details>}
         />
-        {vigilia&&<GammaPanel/>}
+        {vigilia&&<>{!centeredProfile&&(wide||page!=="skills")&&<GammaProfile/>}<GammaPanel/></>}
         {changes.length > 0 && <details className="ol-sheet ordem-changes">
           <summary>Ajustes recentes · {latest.key.toUpperCase()} {latest.before} → {latest.after}</summary>
           {changes.map((change, i) => <p key={i}>{change.key.toUpperCase()} · {change.before} → {change.after}</p>)}
@@ -532,6 +542,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 </button>
               </div>}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
+            {centeredProfile&&<GammaProfile/>}
             {(!!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
               {bag.Cicatrizante?.quantity > 0 && <button type="button" onClick={() => setHealing(true)}>
                 Cicatrizante ×{bag.Cicatrizante.quantity}</button>}
@@ -566,7 +577,12 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
         </div>
       </div>}
-      rightColumn={<fieldset className="ordem-live-skill-column"><OrdemSkills key={rollScope} {...skillProps} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined} part="skills" recent={recent} quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
+      rightColumn={<fieldset className="ordem-live-skill-column">
+        {vigilia&&!wide&&page==="skills"&&<details className="gp-quick">
+          <summary>{meters.identity.role==="Analista"?"Análise · "+g.analysis+"/4":meters.identity.role==="Executor"?"Ímpeto · "+g.impulse+"/3":meters.identity.role==="Vigilante"?"Prontidão · "+(g.readyUsed?"usada":meters.pd+g.tempPD<2?"PD insuficientes":"disponível"):"Perfil"}{g.fear>0&&" · Pavor d"+g.fear}</summary>
+          <GammaProfile/>
+        </details>}
+        <OrdemSkills key={rollScope} {...skillProps} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined} part="skills" recent={recent} quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
     />
     </div>
   </div></GammaContext.Provider>;
@@ -594,7 +610,7 @@ function GammaRecord({ meters, photo, tab, navigate, powers, items }: {
         </div>
         {gamma?.last&&tab==="combat"&&<div className="gx-last">
           <strong>{gamma.last.name} · {gamma.last.outcome}</strong>
-          <p>{gamma.last.rolls.join(" + ")} → {gamma.last.total} · RA {gamma.last.high} · RB {gamma.last.low}{gamma.last.attack?" · Dano "+gamma.last.potential:""}</p>
+          <p>{gamma.last.rolls.join(" + ")} → {gamma.last.total} · RA {gamma.last.high} · RB {gamma.last.low}{gamma.last.attack?" · Dano "+gamma.last.potential:""}</p>{gamma.last.consequence&&<p>{gamma.last.consequence}</p>}
         </div>}
         {powers || (tab !== "case" && story && <p>{story.text}</p>)}
         {tab === "combat" && <button type="button" className="gamma-link" onClick={() => navigate("powers")}>
