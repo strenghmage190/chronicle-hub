@@ -1,0 +1,24 @@
+export function initialPressure(critical: boolean) {
+  return { membrane: critical ? 4 : 0, current: critical ? 4 : 1, limit: 4 };
+}
+export type Pressure = ReturnType<typeof initialPressure>;
+
+export function changePressure(state: Pressure, patch: Partial<Pressure>): Pressure {
+  const limit = Math.min(8, Math.max(2, patch.limit ?? state.limit));
+  return {
+    limit,
+    current: Math.min(limit, Math.max(0, patch.current ?? state.current)),
+    membrane: Math.min(4, Math.max(0, patch.membrane ?? state.membrane)),
+  };
+}
+
+export type MasterNote = { id: string; title: string; text: string; pinned: boolean };
+export type Notes = { scratch: string; pages: MasterNote[] };
+
+export function saveNote(notes: Notes, draft: MasterNote): Notes {
+  if (!draft.text.trim()) return notes;
+  const page = { ...draft, title: draft.title.trim(), text: draft.text.trim() };
+  const editing = notes.pages.some(p => p.id === draft.id);
+  const pages = editing ? notes.pages.map(p => p.id === page.id ? page : p) : [page, ...notes.pages];
+  return { scratch: editing ? notes.scratch : "", pages };
+}
