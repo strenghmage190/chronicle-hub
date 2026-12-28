@@ -2293,6 +2293,14 @@ service cloud.firestore {
         isStrongInvite(request.resource.data.inviteCode) &&
         isValidCampaign(request.resource.data);
 
+      // Legacy campaigns can predate required settings unrelated to the Ordem manual.
+      allow update: if isAuthenticated() && resource.data.storytellerId == request.auth.uid &&
+        resource.data.get('system', '') == 'ordem_paranormal' &&
+        resource.data.get('archived', false) == false &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ordemEdition', 'updatedAt']) &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.ordemEdition in ['arquivo', 'vigilia', 'legado'];
+
       // Calendar-only saves avoid evaluating unrelated campaign settings.
       allow update: if isStoryteller(campaignId) && resource.data.get('archived', false) == false &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['worldCalendar', 'updatedAt']) &&
