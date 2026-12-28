@@ -2321,6 +2321,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             open={compendiumOpen}
             onClose={() => setCompendiumOpen(false)}
             initialTab={compendiumTab}
+            ritualDt={ritualDt}
             ownedRitualNames={ordem.rituals.map((r) => r.name)}
             ownedAbilityNames={ordem.abilities.map((a) => a.name)}
             canEdit={canEdit}
