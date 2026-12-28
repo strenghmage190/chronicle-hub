@@ -2,6 +2,8 @@
 
 ## Roteador de skills
 
+Antes da primeira resposta, use sempre `superpowers:using-superpowers` do plugin `superpowers@openai-curated` e `ponytail:ponytail` do plugin `ponytail@ponytail` no modo `full`. Mantenha os dois ativos durante a conversa. Para essas famílias, use exclusivamente as skills `superpowers:*` e `ponytail:*` dos plugins, mesmo quando houver cópias antigas.
+
 ### Projeto (Chronicle Hub)
 - Novo RPG ou revisão da integração inteira → [chronicle-new-system](.agents/skills/chronicle-new-system/SKILL.md) coordena as fases abaixo.
 - UI, arte, TSX ou CSS → leia [DESIGN.md](DESIGN.md), [chronicle-craft](.agents/skills/chronicle-craft/SKILL.md) para composição e [chronicle-ui](.agents/skills/chronicle-ui/SKILL.md) para implementação antes de editar.
@@ -19,19 +21,19 @@
   - `review-animations` para revisar uma interação, `improve-animations` para uma auditoria solicitada e `remove-animations` para eliminar movimento desnecessário.
 
 ### Fluxo de engenharia (Superpowers)
-- Ideia nova ou design → `brainstorming` → `writing-plans`.
-- Execução → `executing-plans` (linear) ou `subagent-driven-development` / `dispatching-parallel-agents` (paralela); isolamento com `using-git-worktrees`.
-- Código, bug e validação → `test-driven-development`, `systematic-debugging`, `verification-before-completion`.
-- Revisão e encerramento → `requesting-code-review`, `receiving-code-review`, `finishing-a-development-branch`.
-- Meta → `using-superpowers`, `diagnosing-superpowers`, `writing-skills`.
+- Ideia nova ou design → `superpowers:brainstorming` → `superpowers:writing-plans`.
+- Execução → `superpowers:executing-plans` (linear) ou `superpowers:subagent-driven-development` / `superpowers:dispatching-parallel-agents` (paralela); isolamento com `superpowers:using-git-worktrees`.
+- Código, bug e validação → `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `superpowers:verification-before-completion`.
+- Revisão e encerramento → `superpowers:requesting-code-review`, `superpowers:receiving-code-review`, `superpowers:finishing-a-development-branch`.
+- Meta → `superpowers:using-superpowers`, `superpowers:diagnosing-superpowers`, `superpowers:writing-skills`.
 
 ### Código enxuto e revisão (Ponytail)
-- Implementação mínima (YAGNI, zero bloat) → [ponytail](.agents/skills/ponytail/SKILL.md) (`lite`, `full`, `ultra`).
-- Revisão de diff/commit/PR → [ponytail-review](.agents/skills/ponytail-review/SKILL.md).
-- Auditoria do repositório inteiro → [ponytail-audit](.agents/skills/ponytail-audit/SKILL.md).
-- Dívida técnica de atalhos (`shortcut:`) → [ponytail-debt](.agents/skills/ponytail-debt/SKILL.md).
-- Referência rápida / impacto → [ponytail-help](.agents/skills/ponytail-help/SKILL.md), [ponytail-gain](.agents/skills/ponytail-gain/SKILL.md).
-- Fluxo ticket → PR (somente quando pedido explicitamente) → [ponytail-task-to-pr](.agents/skills/ponytail-task-to-pr/SKILL.md).
+- Implementação mínima (YAGNI, zero bloat) → `ponytail:ponytail` (modo `full`).
+- Revisão de diff/commit/PR → `ponytail:ponytail-review`.
+- Auditoria do repositório inteiro → `ponytail:ponytail-audit`.
+- Dívida técnica de atalhos (`shortcut:`) → `ponytail:ponytail-debt`.
+- Referência rápida / impacto → `ponytail:ponytail-help`, `ponytail:ponytail-gain`.
+- Fluxo ticket → PR (somente quando pedido explicitamente) → `ponytail:ponytail-task-to-pr`.
 
 ### Regras gerais
 - Combine apenas as áreas afetadas. Edite a fonte em `.agents/skills/`. As entradas em `.codex/skills/` apontam para ela.
