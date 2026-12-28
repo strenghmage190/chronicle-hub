@@ -16,7 +16,7 @@ import { expect, it, vi } from "vitest";
 import { createCharacter } from "./characters";
 import { createCombatSession } from "./beyondersCombat";
 import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
-import { logV20WillpowerRoll } from "./dice";
+import { logDiceRoll, logSecretDiceRoll, logV20WillpowerRoll } from "./dice";
 import { saveInitiativeState } from "./live";
 import { finishScene } from "./sceneJournal";
 import { commitClue, loadClue, timelineClue } from "./ordemClues";
@@ -231,6 +231,18 @@ it.skipIf(!host)("limita os medidores ao sistema da mesa e ao Mestre, e gasta Fd
   await expect(setDoc(peerMembrane, { value: 1, updatedAt: serverTimestamp() })).rejects.toThrow();
 
   db = gm;
+  const test = { rollerUid: master.uid, rollerName: "Mestre", system: "ordem_paranormal" as const,
+    rollType: "ordem_check", label: "Vigor", summary: "Teste da mesa", details: { dice: [3, 6] }, outcome: "success" };
+  const privateId = await logSecretDiceRoll(ordem.id, test);
+  const privateLog = doc(gm, "campaigns", ordem.id, "secretDiceLogs", privateId);
+  expect((await getDoc(privateLog)).get("details.dice")).toEqual([3, 6]);
+  await expect(getDoc(doc(participant, privateLog.path))).rejects.toMatchObject({ code: "permission-denied" });
+  db = participant;
+  await expect(logSecretDiceRoll(ordem.id, { ...test, rollerUid: player.uid })).rejects.toMatchObject({ code: "permission-denied" });
+  db = gm;
+  await new Promise(resolve => setTimeout(resolve, 300));
+  const sharedId = await logDiceRoll(ordem.id, test);
+  expect((await getDocs(collection(participant, "campaigns", ordem.id, "diceLogs"))).docs.map(d => d.id)).toEqual([sharedId]);
   const { id } = await createCampaign(master, { name: "Domínio da Vigília", system: "vtm_v20" });
   const characterId = await createCharacter({ campaignId: id, system: "vtm_v20", userId: master.uid,
     name: "Lia Duarte", playerName: "Lia", initialSystemData: { willpowerTemp: 1 } });
