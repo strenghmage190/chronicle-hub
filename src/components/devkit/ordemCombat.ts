@@ -90,3 +90,13 @@ export function damageRecord(weapon: Weapon, harm: ReturnType<typeof damage>, wo
   };
 }
 export type CombatRecord = ReturnType<typeof attackRecord | typeof damageRecord>;
+
+// Livro Básico 1.3, tabela 1.3. A divisão é escolhida antes de rolar.
+export function specialAttacks(active: ActivePower[], melee: boolean) {
+  const steps = bonus(active, ["specialAttack"]);
+  const unit = melee && bonus(active, ["doubleSpecial"]) ? 10 : 5;
+  return Array.from({ length: steps }, (_, i) =>
+    Array.from({ length: i + 2 }, (_, n) => ({
+      cost: i + 2, attack: unit * (i + 1 - n), damage: unit * n,
+    }))).flat();
+}

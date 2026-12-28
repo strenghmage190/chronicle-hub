@@ -245,6 +245,7 @@ const labels: Record<string, string> = {
 
 export function bonusSummary(effect: ActivePower) {
   const parts = Object.entries(effect.bonuses ?? {}).map(([key, n]) =>
+    key === "specialAttack" ? "Ataque especial · até +" + n * 5 : key === "doubleSpecial" ? "Ataque especial dobrado corpo a corpo" :
     key === "blockVig" ? "+VIG no bloqueio" : key === "immune" ? "Imune a dano enquanto não observado" :
     key === "lucky" ? (effect.affinity ? "Rerrolar um 1 · inclui d20 em testes" : "Rerrolar um 1 · exceto d20") :
     key === "hurtTarget" ? "+" + n + " ataque e dano contra machucado" :

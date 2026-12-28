@@ -48,6 +48,8 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
     if (coreBook.test(art.book ?? "")) {
       if (Object.hasOwn(core, name)) bonuses = { ...core[name] };
       switch (name) {
+        case "Ataque Especial": bonuses.specialAttack = [5,25,55,85].filter(n => (stats.nex ?? 0) >= n).length; break;
+        case "Potência Máxima": bonuses.doubleSpecial = 1; break;
         case "Golpe de Sorte": bonuses.threat = 1; if (linked) bonuses.multiplier = 1; break;
         case "Sangue de Ferro": bonuses.maxPV = levels * 2; if (linked) bonuses.Fortitude = 5; break;
         case "Potencial Aprimorado": bonuses.maxPE = levels * (linked ? 2 : 1); break;

@@ -149,7 +149,7 @@ function readRitualFacts(text: string) {
     return false;
   });
   const body = lines.join("\n").trim();
-  const formula = /\b(\d+d\d+(?:\s*\+\s*\d+d\d+)*(?:\s*[+−-]\s*\d+)?)\s+(?:pontos? de )?dano(?: de (\p{L}+))?/iu.exec(body);
+  const formula = /\b(\d+d\d+(?:\s*\+\s*\d+d\d+)*(?:\s*[+−-]\s*\d+)?)\s+(?:pon\s*tos? de )?dano(?: de (\p{L}+))?/iu.exec(body);
   if (!facts.damage && formula) facts.damage = [formula[1], formula[2]].filter(Boolean).join(" de ");
   const recovery = /(?:recupera(?:m)?|cura para)\s+(\d+d\d+(?:\s*\+\s*\d+d\d+)*(?:\s*[+−-]\s*\d+)?\s+(?:PV|SAN|PE|PD))\b/i.exec(body);
   if (!facts.healing && recovery) facts.healing = recovery[1];

@@ -4,18 +4,18 @@ import { createPortal } from "react-dom";
 import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { luckyRoll } from "./ordemCatalogEffects";
-import { arsenal, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
+import { specialAttacks, arsenal, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
 import { DiceTrade, RollStage } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import type { Edition } from "./ordemRoll";
 import "./ordem-combat.css";
 
-type Sample = { activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
+type Sample = { effort?: { balance: number; unit: string; spend: (cost: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const roll = (sides: number) => 1 + Math.floor(Math.random() * sides);
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
   available?: Weapon[];
   bag: Bag;
@@ -71,13 +71,13 @@ export function OrdemCombat({ activePowers = [], available, actions, onRoll, hos
       </article>;
     })}
     {active && weapons.includes(active) && host && createPortal(<div {...skin}>
-      <AttackModal onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
+      <AttackModal effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
         rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />
     </div>, host)}
   </section>;
 }
 
-function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+function AttackModal({ effort, activePowers = [], onRoll, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
   weapon: Weapon;
   rounds?: number;
   change: (count: number) => void;
@@ -97,6 +97,12 @@ function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds
   const [hurt, setHurt] = useState(false);
   const flow = activePowers.find(e => e.bonuses?.hurtTarget);
   const applied = activePowers.map(e => hurt && e === flow ? { ...e, bonuses: { attack: e.bonuses!.hurtTarget, damage: e.bonuses!.hurtTarget } } : e);
+  const [specialIndex, setSpecialIndex] = useState(-1);
+  const specials = specialAttacks(activePowers, weapon.skill === "Luta");
+  const selected = specials[specialIndex];
+  const unavailable = selected && (!effort || effort.balance < selected.cost);
+  if (selected) applied.push({ name: "Ataque Especial", duration: "Ataque", note: "", affinity: "",
+    bonuses: { attack: selected.attack, damage: selected.damage } });
   const dice = attackPool(edition, weapon, n, value(skill), trade, applied, skill);
   const result = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
   const harm = damage(weapon, value("for"), !!result?.critical, rolls, applied);
@@ -106,6 +112,7 @@ function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds
   const outcome = result?.critical ? "Acerto crítico" : result?.success ? "Acerto" : result?.outcome ?? "Ataque";
   function advance() {
     if (impact || (result && !result.success)) {
+      setSpecialIndex(-1);
       setHurt(false);
       setCharged(false);
       setRolls([]);
@@ -117,6 +124,8 @@ function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds
     } else if (reload && weapon.capacity) {
       change(weapon.capacity);
     } else {
+      if (unavailable) return;
+      if (selected) effort?.spend(selected.cost);
       const attack = dice.faces.map(luckyRoll(roll, activePowers, lucky, true));
       setRolls(attack);
       onRoll?.(attackRecord(dice, weapon, attack, +defense));
@@ -130,7 +139,7 @@ function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds
   return <Modal open title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${skill}`}
     frameClassName="ol-sheet or-modal oc-modal" maxWidthClass="max-w-md" onClose={close}
     footer={<div className="ol-actions">
-      <button type="button" className="ol-primary" disabled={!valid && !reload} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{action}</button>
+      <button type="button" className="ol-primary" disabled={!reload && (!valid || (!result && !!unavailable))} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{action}</button>
     </div>}>
     <div className="or-options">
       <span>{weapon.detail}</span>
@@ -138,6 +147,14 @@ function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds
         <input type="number" min="1" max="999" aria-invalid={!valid}
           value={defense} onChange={e => setDefense(e.target.value)} />}</label>
     </div>
+    {!result && effort && specials.length > 0 && <label className="od-check">Ataque especial
+      <select value={specialIndex} onChange={e => setSpecialIndex(+e.target.value)}>
+        <option value="-1">Sem gasto · {effort.balance} {effort.unit}</option>
+        {specials.map((s,i) => <option key={i} value={i} disabled={s.cost > effort.balance}>
+          {s.cost} {effort.unit} · +{s.attack} ataque · +{s.damage} dano
+        </option>)}
+      </select>
+    </label>}
     {!result && flow && <label className="od-check"><input type="checkbox" checked={hurt} onChange={e => setHurt(e.target.checked)} />
       Alvo machucado · +{flow.bonuses?.hurtTarget} no ataque e dano</label>}
     {!impact && activePowers.some(e => e.bonuses?.lucky) && <label className="od-check">

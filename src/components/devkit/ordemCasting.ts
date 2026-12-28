@@ -115,7 +115,8 @@ export function consultationReason(art: Art, form: GrimoireForm, stats: CastingS
   if (/^Requer afinidade$/i.test(requirement ?? "") && stats.affinity === art.detail.split(" · ")[0] &&
       (stats.nex ?? 0) >= 50 && /^\d+ (PE|PD)$/.test(form.costLabel ?? "")) return "";
   if (!requirement && coreBook.test(art.book ?? "") && /^\d+ (PE|PD)$/.test(form.costLabel ?? "") &&
-      ["Cinerária", "Tela de Ruído", "Forma Monstruosa", "Distorcer Aparência", "Ódio Incontrolável"].includes(art.name)) return "";
+      ["Cinerária", "Tela de Ruído", "Forma Monstruosa", "Distorcer Aparência", "Ódio Incontrolável",
+       "Paradoxo", "Decadência", "Hemofagia", "Inexistir", "Deflagração de Energia", "Poeira da Podridão"].includes(art.name)) return "";
   if (circle && getOrdemMaxRitualCircle(stats.nex ?? 0) >= Number(circle) &&
       (!affinity || affinity.toLowerCase() === stats.affinity?.toLowerCase()) &&
       (!form.costLabel || /^\d+ (PE|PD)$/.test(form.costLabel)) &&
@@ -128,6 +129,13 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
   const facts = { ...art.facts, ...form.facts };
   if (effectChoices(art).weapon) return [];
   const specs = form.effects ?? [];
+  if (art.name === "Deflagração de Energia" && coreBook.test(art.book ?? "")) {
+    const spec = { formula: "3d10", damageType: "Energia", half: true };
+    const result = rollRitualEffect(spec, maximize ? sides => sides : roll)!;
+    const total = result.total * 10;
+    return [{ ...result, total, half: total / 2, spec: { ...spec, formula: "3d10 × 10" },
+      text: "Dano de Energia · 3d10 × 10 = " + total + " · Metade " + total / 2 }];
+  }
   if (!form.effects && form.dice) {
     const [n, sides, bonus] = form.dice;
     specs.push({ formula: n + "d" + sides + (bonus ? (bonus > 0 ? "+" : "") + bonus : ""),
@@ -141,7 +149,7 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
     }
   }
   return specs.map(spec => rollRitualEffect(spec.resource ? spec : {
-    ...spec, half: spec.half ?? /metade/i.test(facts.resistance ?? ""),
+    ...spec, half: spec.half ?? (/metade/i.test(facts.resistance ?? "") && !/resistência para .nenhuma/i.test(form.text)),
     drainRatio: spec.drainRatio ?? (/^Hemofagia$/i.test(art.name) && !facts.healing ? 0.5 : undefined),
   }, maximize && !spec.resource ? sides => sides : roll)).filter(effect => effect != null);
 }

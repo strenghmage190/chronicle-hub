@@ -5,7 +5,7 @@ import { cast, consultationReason, restriction } from "./ordemCasting";
 import { powerActivation } from "./ordemPowers";
 import { luckyRoll, prepareArt, receiveHit, passivePowers, incomingDamage } from "./ordemCatalogEffects";
 import { checkBonus, guardBonus } from "./ordemBonuses";
-import { modifiedWeapon, arsenal } from "./ordemCombat";
+import { specialAttacks, modifiedWeapon, arsenal } from "./ordemCombat";
 
 const catalog = buildOrdemOfficialItems().filter(item => ["powers","grimoire"].includes(sectionOf(item) ?? ""))
   .map(item => toArt(fromCatalog(item), false));
@@ -94,4 +94,16 @@ it("identifica afinidade pelo requisito único nos suplementos e ajusta distânc
   const upgraded = prepareArt(art,agent);
   expect(upgraded.forms).toHaveLength(8);
   expect(cast(upgraded,7,agent,null,s=>s).effect?.total).toBe(64);
+});
+
+it("divide Ataque Especial pelo NEX e dobra só corpo a corpo com Potência Máxima", () => {
+  const arts = [find("Ataque Especial"),find("NEX 99% - Potência Máxima")];
+  expect(specialAttacks(passivePowers(arts,stats),true)).toContainEqual({ cost:4, attack:5, damage:10 });
+  const active = passivePowers(arts,{...stats,nex:99});
+  expect(specialAttacks(active,true)).toContainEqual({ cost:5, attack:10, damage:30 });
+  expect(specialAttacks(active,false)).toContainEqual({ cost:5, attack:5, damage:15 });
+});
+it("multiplica o dano de Deflagração e recupera a fórmula fragmentada de Paradoxo", () => {
+  expect(cast(find("Deflagração de Energia"),0,stats,null,()=>4).effect).toMatchObject({total:120,half:60});
+  expect(cast(find("Paradoxo"),0,stats,null,()=>3).effect?.total).toBe(18);
 });
