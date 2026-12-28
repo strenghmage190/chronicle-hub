@@ -51,7 +51,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const armored = beta && reduction && armor > 0;
   const block = reaction === "Bloqueio" && !stats.blocked;
   const rd = beta ? armored ? 10 : 0 : extra.rd + (paranormal ? 0 : guard.rd) + (block && reduction ? guard.block : 0);
-  const damage = receiveHit(stats, bonus(stats.activePowers, ["immune"]) ? 0 : Math.max(0, Math.trunc(Number(amount) / (extra.half ? 2 : 1)) - rd), damageType, massive);
+  const damage = receiveHit(stats, bonus(stats.activePowers, damageType === "Sangue" ? ["immune", "immuneBlood"] : ["immune"]) ? 0 : Math.max(0, Math.trunc(Number(amount) / (extra.half ? 2 : 1)) - rd), damageType, massive);
   const { hit, absorbed } = damage;
   const close = () => { setMode(null); setMassive(false); setAmount(""); setReduction(false); };
   const reactions = [

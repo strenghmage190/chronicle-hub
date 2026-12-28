@@ -31,6 +31,36 @@ const core: Record<string, Record<string, number>> = {
   Afortunado: { lucky: 1 }, "Escapar da Morte": { escape: 1 },
 };
 
+// Nomes iguais em suplementos podem modificar perícias diferentes.
+const supplementPassives: Record<string, Record<string, Record<string,number>>> = {
+  Renascimento: {
+    "O Sorriso": { Diplomacia: 2, Enganação: 2 },
+    "Rastrear o Paranormal": { Sobrevivência: 3 },
+    "Iniciativa Aprimorada": { Iniciativa: 5 },
+    "Mente Sã": { resistRitual: 5, paranormal: 5 },
+    Gatuno: { Atletismo: 5, Furtividade: 5 }, Mascate: { capacity: 5 },
+    "Golpes Dolorosos": { meleeDamage: 5 }, "Mão Pesada": { meleeDamage: 2 },
+    "Resista e Se Esforce": { Vontade: 2 }, Acalentar: { calm: 5 }, "Mirar na Cabeça": { gunDamage: 5 },
+  },
+  "Sobrevivendo ao Horror": {
+    "O Sorriso": { Diplomacia: 2, Enganação: 2 }, "Ser Macabro (Morte)": { Intimidação: 5 },
+    Mascate: { capacity: 5 },
+  },
+  "Arsenal dos Agentes": {
+    "Instinto de Luta": { defense: 2 }, Sinais: { Intuição: 2 }, Estonteante: { pre: 1 },
+    Repelente: { Diplomacia: -5, Enganação: -5, Intimidação: 5 },
+    "Caluniador Caótico": { Enganação: 5 }, "Ladrão de Tempo": { Crime: 2 },
+  },
+  "Do Outro Lado": { "Sentidos Aguçados": { Percepção: 5 } },
+  "OTA · Ordem x Termina": {
+    "Proficiência Corpo-a-Corpo": { meleeAttack: 2 }, "Eu Cobri Guerras, Sabia?": { Diplomacia: 5 },
+  },
+};
+
+function requiredNex(art: Art) {
+  return Number(art.name.match(/^NEX (\d+)%/i)?.[1] ?? art.forms[0].text.match(/^Pré-requisitos: NEX (\d+)%/im)?.[1] ?? 0);
+}
+
 export function passivePowers(arts: Art[], stats: CastingStats & { protection?: number }) {
   const results = new Map<string, ActivePower>();
   const levels = Math.floor((stats.nex ?? 0) / 5) + (stats.nex === 99 ? 1 : 0);
@@ -41,7 +71,7 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
   for (const art of arts) {
     if (art.kind !== "Poder" && art.kind !== "Habilidade") continue;
     const milestone = art.name.match(/^NEX (\d+)% [-–—] /);
-    if (milestone && Number(milestone[1]) > (stats.nex ?? 0)) continue;
+    if (requiredNex(art) > (stats.nex ?? 0)) continue;
     const name = art.name.slice(milestone?.[0].length ?? 0);
     const linked = hasAffinity(art, stats);
     let bonuses: Record<string, number> = {};
@@ -64,9 +94,19 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
       const element = powerElement(art);
       if (element && name === "Resistir a " + element) bonuses[element] = linked ? 20 : 10;
     }
+    const table = art.book && Object.hasOwn(supplementPassives,art.book) ? supplementPassives[art.book] : undefined;
+    if (table && Object.hasOwn(table,name)) bonuses = { ...table[name] };
+    if (art.book?.endsWith("Sobrevivendo ao Horror") && name === "Espreitar da Besta")
+      bonuses.Furtividade = linked ? 10 : 5;
     if (art.book === "Do Outro Lado" && name === "Presteza Finita" && linked) bonuses.Reflexos = 5;
     if (art.book === "Projeto Achromatopsia" && name === "Fluxo Sanguinário") bonuses.hurtTarget = linked ? 5 : 2;
     if (art.book === "Arsenal dos Agentes") {
+      if (name === "Olhar Faminto") bonuses.Medicina = linked ? 5 : 2;
+      if (name === "Casca da Morte" && hurt) bonuses.Acrobacia = linked ? 5 : 2;
+      if (name === "Corpo Senciente") {
+        bonuses.presenceDice = -1;
+        if (linked) bonuses.Reflexos = 5;
+      }
       if (name === "Resistir ao Outro Lado") bonuses.resistRitual = 5;
       if (name === "Armadura Viva" && !stats.protection) {
         const others = new Set(arts.filter(a => a.name !== name && a.group === "Poder paranormal" && powerElement(a) === "Sangue").map(a => a.name));
@@ -121,7 +161,7 @@ export function prepareArt(art: Art, stats: CastingStats): Art {
   const base = art.forms[0];
   const nex = stats.nex ?? 0;
   const step = [40,65,99].filter(n => nex >= n).length;
-  if (Number(art.name.match(/^NEX (\d+)%/)?.[1] ?? 0) > nex) return art;
+  if (requiredNex(art) > nex) return art;
   const ready = (cost: number, text = base.text): Art => ({ ...art, reference: false, forms: [{ ...base, text, cost }] });
   if (coreBook.test(art.book)) {
     switch (art.name) {
@@ -162,7 +202,15 @@ export function prepareArt(art: Art, stats: CastingStats): Art {
     if (art.name === "Sobrecarga Mental") return { ...ready(2), forms: [{ ...base, cost: 2,
       effects: [{formula: hasAffinity(art,stats) ? "3d8" : "1d8", damageType:"eletricidade"}] }] };
   }
-  if (art.book === "Arsenal dos Agentes" && art.name === "Cauda de Sangue") return ready(0);
+  if (art.book === "Arsenal dos Agentes") {
+    if (art.name === "Olhar Faminto") return ready(2);
+    if (art.name === "Cauda de Sangue" || art.name === "Confiança Bioquímica") return ready(0);
+    if (art.name === "Conforto Obscuro") return { ...ready(0), forms: ["Lua", "Sol"].map(label => ({ ...base, label })) };
+  }
+  if (art.book === "Do Outro Lado" && art.name === "Medidor de Estilo")
+    return { ...ready(0), forms: ["D","C","B","A","S"].map(label => ({ ...base, label })) };
+  if (art.book === "Renascimento" && art.name === "Mirar na Cabeça") return { ...ready(2), once: "turno" };
+  if (art.book === "Sobrevivendo ao Horror" && art.name === "Traçado Conjuratório") return ready(1);
   return art;
 }
 

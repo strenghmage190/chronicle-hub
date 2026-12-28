@@ -51,7 +51,8 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
   const linked = activation?.linked;
   const tier = form.label === "Verdadeiro" ? 2 : form.label === "Discente" ? 1 : 0;
   const note = activation?.note ?? form.text.split(/^Afinidade:/im)[0];
-  const duration = rule === "Consumir Manancial" ? "Cena" : power?.duration ?? facts.duration ?? note.match(/^Duração:\s*(.+)$/im)?.[1] ?? "";
+  const cleanup = art.book === "Biblioteca Ritualística" && art.name === "Limpeza Prática";
+  let duration = cleanup ? "1d4 rodadas" : rule === "Consumir Manancial" ? "Cena" : power?.duration ?? facts.duration ?? note.match(/^Duração:\s*(.+)$/im)?.[1] ?? "";
   if (/instantâne|permanente/i.test(duration)) return;
   const bonuses: Record<string, number> = {};
   let damageDice = "";
@@ -91,7 +92,26 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
     if (art.name === "Arma de Sangue" && !linked) bonuses.bloodWeapon = 1;
     if (art.name === "NEX 40% - Discurso Motivador") bonuses.skillDice = form.cost / 4;
   }
+  if (art.book === "Renascimento" && art.name === "Mirar na Cabeça") {
+    bonuses.Pontaria = 5;
+    duration = "Turno";
+  }
+  if (art.book?.endsWith("Sobrevivendo ao Horror") && art.name === "Mutar") bonuses.Furtividade = 10;
+  if (art.book === "Sobrevivendo ao Horror" && art.name === "Traçado Conjuratório")
+    bonuses.Ocultismo = bonuses.ritualDt = 2;
+  if (art.book === "Arsenal dos Agentes") {
+    if (art.name === "Olhar Faminto") {
+      bonuses.Investigação = bonuses.Percepção = bonuses.Pontaria = linked ? 5 : 2;
+      duration = "Turno";
+    }
+    if (art.name === "Confiança Bioquímica") bonuses.checks = bonuses.meleeDamage = bonuses.defense = linked ? 5 : 2;
+    if (art.name === "Conforto Obscuro") bonuses.checks = (linked ? 2 : 1) * (form.label === "Lua" ? 1 : -1);
+  }
   if (art.book === "Do Outro Lado") {
+    if (art.name === "Medidor de Estilo") {
+      bonuses.attack = 2 * (index + 1);
+      bonuses.speed = 1.5 * (index + 1);
+    }
     if (art.name === "Ouvindo o Silêncio") { bonuses.intSkills = 5; if (linked) bonuses.int = 2; }
     if (art.name === "Gato de Schrödinger") { bonuses.speed = linked ? 12 : 6; if (linked) bonuses.immune = 1; }
   }
@@ -102,6 +122,32 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
   }
   if (art.book === "Arsenal dos Agentes" && art.name === "Cauda de Sangue")
     bonuses.Atletismo = bonuses.Acrobacia = bonuses.Crime = linked ? 5 : 2;
+  if (art.book === "Biblioteca Ritualística") {
+    switch (art.name) {
+      case "Ritmo de Combate":
+        bonuses.Reflexos = tier ? 5 : 2;
+        if (tier) duration = "Cena";
+        break;
+      case "Limpeza Prática": bonuses.Adestramento = bonuses.Diplomacia = bonuses.Enganação = 2; break;
+      case "Olhar Estático": bonuses.Intuição = bonuses.Investigação = bonuses.Percepção = tier ? 5 : 2; break;
+      case "Vozes Internas":
+        if (tier !== 1) Object.assign(bonuses, { Artes:5, Atualidades:5, Ciências:5, Intuição:5, Investigação:5, Profissão:5, Religião:5, Tecnologia:5 });
+        break;
+      case "Articulações Reversas":
+        if (!tier) bonuses.Acrobacia = bonuses.Artes = bonuses.Atletismo = bonuses.Furtividade = bonuses.Luta = 5;
+        break;
+      case "Corpo Que Age": bonuses.Reflexos = 5; break;
+      case "Manto Cadavérico": bonuses.Intimidação = tier ? 5 : 2; break;
+      case "Mente Entregue":
+        if (!tier) Object.assign(bonuses, { agi:1, for:1, vig:1, int:-1, pre:-1 });
+        break;
+      case "Aspecto da Morte":
+        bonuses.agi = bonuses.pre = bonuses.vig = bonuses.immuneBlood = 1;
+        bonuses.Fortitude = bonuses.Furtividade = bonuses.Iniciativa = bonuses.Intimidação = bonuses.Vontade = tier ? 5 : 2;
+        break;
+      case "Entropia Libertadora": if (tier !== 1) bonuses.Acrobacia = bonuses.Atletismo = 10; break;
+    }
+  }
   if (art.book === "Biblioteca Ritualística" && tier < 2) {
     if (art.name === "Colosso de Energia") { shield = 100; bonuses.defense = bonuses.damage = bonuses.rd = 10; }
     if (art.name === "Personificação Espiritual") {
@@ -237,7 +283,7 @@ export function bonusDamage(active: ActivePower[], weapon: Weapon) {
 const labels: Record<string, string> = {
   intSkills: "perícias de Intelecto", disguise: "Enganação para disfarce", charm: "Diplomacia com o alvo",
   calm: "Religião ao acalmar", identify: "Ocultismo para identificar", hack: "Tecnologia para invadir",
-  mystery: "Enganação e Intimidação contra leigos", fastHealing: "cura por turno", speed: "m de deslocamento", maxPV: "PV máximos", maxPE: "PE máximos", regen: "cura por turno", ritualDt: "DT dos rituais",
+  mystery: "Enganação e Intimidação contra leigos",  capacity: "espaços de carga", fastHealing: "cura por turno", speed: "m de deslocamento", maxPV: "PV máximos", maxPE: "PE máximos", regen: "cura por turno", ritualDt: "DT dos rituais",
   gunDamage: "dano com arma de fogo", meleeThreat: "margem de ameaça corpo a corpo",
   resistRitual: "resistência paranormal", defense: "Defesa", armor: "proteção", rd: "RD", physical: "RD física", paranormal: "RD paranormal",
   attack: "ataque", damage: "dano", meleeDamage: "dano corpo a corpo", meleeAttack: "ataque corpo a corpo",
@@ -248,6 +294,7 @@ const labels: Record<string, string> = {
 export function bonusSummary(effect: ActivePower) {
   const parts = Object.entries(effect.bonuses ?? {}).map(([key, n]) =>
     key === "specialAttack" ? "Ataque especial · até +" + n * 5 : key === "doubleSpecial" ? "Ataque especial dobrado corpo a corpo" :
+    key === "immuneBlood" ? "Imune a dano de Sangue" : key === "presenceDice" ? "−1d20 em testes de Presença" :
     key === "blockVig" ? "+VIG no bloqueio" : key === "immune" ? "Imune a dano enquanto não observado" :
     key === "lucky" ? (effect.affinity ? "Rerrolar um 1 · inclui d20 em testes" : "Rerrolar um 1 · exceto d20") :
     key === "hurtTarget" ? "+" + n + " ataque e dano contra machucado" :
@@ -262,6 +309,7 @@ export function bonusSummary(effect: ActivePower) {
   return parts.join(" · ");
 }
 
-export function skillDice(active: ActivePower[], attribute: number) {
-  return attribute + bonus(active, ["skillDice"]);
+export function skillDice(active: ActivePower[], attribute: number, key?: string, paired = true) {
+  const count = attribute + (paired ? bonus(active, ["skillDice"]) : 0) + (key === "pre" ? bonus(active, ["presenceDice"]) : 0);
+  return Math.max(0, count);
 }

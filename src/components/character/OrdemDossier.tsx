@@ -204,6 +204,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const equipment = [...catalog[edition], ...gear.map(toGear)];
   const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
   const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
+  if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
   const powers = tab === "powers";
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
   const officialRituals = useOfficialCompendiumItems("ordem_paranormal", tab === "grimoire" &&

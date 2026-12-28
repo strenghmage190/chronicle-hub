@@ -100,7 +100,7 @@ export function OrdemRollModal({ activePowers = [], edition, attribute: initial,
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, paired ? skillDice(activePowers, n) : n, (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier));
+  const dice = adjustPool(pool(edition, skillDice(activePowers, n, attribute.key, !!paired), (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier));
   const valid = Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const result = attempt.rolls.length ? resolve(dice, attempt.rolls, Number(dt)) : null;
   function reset() {
@@ -154,7 +154,7 @@ export function OrdemRollModal({ activePowers = [], edition, attribute: initial,
           {items.map(s => <button key={s.name} type="button" aria-pressed={paired === s.name}
             onClick={() => choose(s.name)}>
             {paired === s.name && <Check size={15} />}{s.name}
-            <small>{pool(edition, skillDice(activePowers, skill ? value(a.key) : n), value(s.name) + checkBonus(activePowers, s.name), paired === s.name ? trade : 0).formula}</small>
+            <small>{pool(edition, skillDice(activePowers, skill ? value(a.key) : n, skill ? a.key : attribute.key), value(s.name) + checkBonus(activePowers, s.name), paired === s.name ? trade : 0).formula}</small>
           </button>)}
         </section>;
       })}

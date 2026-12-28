@@ -123,3 +123,27 @@ it("libera o custo fixo sem exigência extra e preserva custo permanente para co
   const summon = find("Convocação Instantânea");
   expect(consultationReason(summon,summon.forms[2],stats)).not.toBe("");
 });
+
+it("respeita a fonte de Gatuno e o NEX exigido por habilidades de suplemento", () => {
+  const art = find("NEX 40% - Gatuno","Renascimento");
+  expect(passivePowers([art],{...stats,nex:35})).toEqual([]);
+  expect(passivePowers([art],stats)[0].bonuses).toEqual({ Atletismo:5, Furtividade:5 });
+  expect(passivePowers([find(art.name)],stats)[0].bonuses).toEqual({ Atletismo:5, Crime:5 });
+});
+it("combina o passivo e o foco de Olhar Faminto sem substituir o passivo", () => {
+  const agent = {...stats,affinity:"Sangue"};
+  const art = prepareArt(find("Olhar Faminto","Arsenal dos Agentes"),agent);
+  const passive = passivePowers([art],agent);
+  const result = cast(art,0,{...agent,activePowers:passive},null,()=>1);
+  expect(result.patch.pe).toBe(48);
+  expect(checkBonus(result.patch.activePowers!,"Medicina")).toBe(5);
+  expect(checkBonus(result.patch.activePowers!,"Pontaria")).toBe(5);
+  expect(result.applied?.duration).toBe("Turno");
+});
+it("aplica os dois lados de Mente Entregue e sorteia duração só ao conjurar Limpeza Prática", () => {
+  const lookup = (name:string) => find(name,"Biblioteca Ritualística");
+  expect(cast(lookup("Mente Entregue"),0,stats,null,()=>1).applied?.bonuses).toEqual({agi:1,for:1,vig:1,int:-1,pre:-1});
+  const clean = cast(lookup("Limpeza Prática"),0,stats,null,()=>3);
+  expect(clean.applied?.rounds).toBe(3);
+  expect(checkBonus(clean.patch.activePowers!,"Diplomacia")).toBe(2);
+});

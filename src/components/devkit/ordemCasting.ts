@@ -115,6 +115,8 @@ export function consultationReason(art: Art, form: GrimoireForm, stats: CastingS
   const fixed = /^\d+ (PE|PD)$/.test(form.costLabel ?? "");
   if (fixed && /^Requer afinidade(?: com \p{L}+)?$/iu.test(requirement ?? "") &&
       stats.affinity === (affinity ?? art.detail.split(" · ")[0]) && (stats.nex ?? 0) >= 50) return "";
+  if (!requirement && fixed && ((art.book?.endsWith("Sobrevivendo ao Horror") && art.name === "Mutar") ||
+      (art.book === "Biblioteca Ritualística" && ["Limpeza Prática","Olhar Estático","Manto Cadavérico","Ritmo de Combate"].includes(art.name)))) return "";
   if (!requirement && fixed && art.kind === "Ritual" && coreBook.test(art.book ?? "") &&
       art.book !== "Ficha clássica" && !/permanentemente|pré-requisito|afinidade|círculo/i.test(form.text)) return "";
   if (circle && getOrdemMaxRitualCircle(stats.nex ?? 0) >= Number(circle) &&
@@ -189,6 +191,10 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
   const failure = check !== null && check.outcome.startsWith("Falha");
   if (art.curse) patch.cursed = true;
   const applied = activeEffect(art, index, power, target);
+  if (applied?.duration === "1d4 rodadas") {
+    applied.rounds = roll(4);
+    applied.duration = applied.rounds === 1 ? "1 rodada" : applied.rounds + " rodadas";
+  }
   if (applied?.bonuses?.shieldDice) {
     const dice = Array.from({ length: applied.bonuses.shieldDice }, () => roll(6));
     applied.shield = dice.reduce((sum, n) => sum + n, 0);
@@ -196,7 +202,7 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     delete applied.bonuses.shieldDice;
   }
   if (applied) patch.activePowers = [...(stats.activePowers ?? []).filter(item =>
-    item.name !== applied.name || !!item.singleHit !== !!applied.singleHit || item.weapon !== applied.weapon || !!item.ritual !== !!applied.ritual), applied];
+    item.passive || item.name !== applied.name || !!item.singleHit !== !!applied.singleHit || item.weapon !== applied.weapon || !!item.ritual !== !!applied.ritual), applied];
   if (power?.once === "turno") patch.turnUses = [...(stats.turnUses ?? []), art.name];
   else if (art.once || power?.once) patch.used = [...stats.used, art.name];
   if (cost) {

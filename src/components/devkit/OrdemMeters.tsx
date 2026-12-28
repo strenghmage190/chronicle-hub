@@ -234,7 +234,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
                 update({ ...advancePowerTurn(values), ...(gain && { pv: Math.min(values.pvMax, values.pv + gain) }) });
               }}>Próximo turno</button>}
           </div>
-          {values.activePowers.map(effect => <details key={JSON.stringify([effect.name, effect.weapon, !!effect.ritual, !!effect.singleHit])}>
+          {values.activePowers.map(effect => <details key={JSON.stringify([effect.name, effect.weapon, !!effect.passive, !!effect.ritual, !!effect.singleHit])}>
             <summary>{effect.name} <small>{bonusSummary(effect) && bonusSummary(effect) + " · "}{effect.affinity && "Afinidade · " + effect.affinity + " · "}
               {effect.rounds ? effect.rounds + (effect.rounds === 1 ? " rodada" : " rodadas") : effect.duration}</small></summary>
             <p>{renderCompendiumRuleText(effect.note)}</p>
