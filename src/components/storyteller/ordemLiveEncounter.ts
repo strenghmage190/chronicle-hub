@@ -41,7 +41,7 @@ export function loadEncounter(scene: Scene, edition: Edition, saved: Encounter |
     past: same && beta === (saved.phase >= 0) ? saved.past : [], used: same && beta === (saved.phase >= 0) ? saved.used : [] };
 }
 
-export function splitEncounter(base: Scene, next: Encounter) {
+export function splitEncounter(base: Scene, next: Encounter, effect?: { id: string; label: string }) {
   const step = next.phase < 0 && next.rows.length === base.entries.length &&
     next.rows.every((r,i) => r.id === base.entries[i].id) &&
     (next.round > base.round || (next.round === base.round && next.rows[base.turnIndex + 1]?.id === next.active));
@@ -49,6 +49,10 @@ export function splitEncounter(base: Scene, next: Encounter) {
     const old = base.entries.find(e => e.id === r.id) ?? (r.entry?.id === r.id ? r.entry : undefined);
     const entry: InitiativeEntry = { kind: r.kind === "NPC" ? "npc" : "other", conditions: [], notes: "",
       ...old, id: r.id, name: r.name, initiative: r.init };
+    if (effect?.id === r.id && !entry.conditions.includes(effect.label)) {
+      if (entry.conditions.length >= 12) throw Error("Limite de 12 condições. Remova uma antes de aplicar o efeito.");
+      entry.conditions = [...entry.conditions, effect.label];
+    }
     if (entry.sceneResources) entry.sceneResources = entry.sceneResources.map(s =>
       s.label === "PV" ? { ...s, current: r.hp, max: r.max } : s);
     if (entry.deadlines?.some(d => !next.rows.some(n => n.id === d.anchor))) {

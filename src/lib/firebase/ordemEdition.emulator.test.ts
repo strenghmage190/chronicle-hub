@@ -2,7 +2,7 @@ import { arsenalCommit } from "./ordemArsenal";
 import { attackPool, attackRecord, damage, damageRecord, remainingAmmo } from "@/components/devkit/ordemCombat";
 import { updateCampaignSettings } from "./campaigns";
 import { logDiceRoll, logSecretDiceRoll, subscribeDiceLogs, subscribeSecretDiceLogs } from "./dice";
-import { rollPayload } from "@/components/storyteller/ordemRollLog";
+import { actionPayload, rollPayload } from "@/components/storyteller/ordemRollLog";
 import { recordTest } from "@/components/devkit/ordemTable";
 import { pool } from "@/components/devkit/ordemRoll";
 import { createElement } from "react";
@@ -313,6 +313,34 @@ it.skipIf(!host)("Arsenal e iniciativa disputam o último disparo sem duplicar c
     }
   } finally {
     stop.forEach(unsubscribe => unsubscribe());
+    await Promise.all(clients.map(client => deleteApp(client.app)));
+  }
+}, 30000);
+
+it.skipIf(!host)("Ataques personalizados registram o dano público e isolam o teste secreto do mestre", async () => {
+  const { clients, id } = await fixture();
+  const [gm, player] = clients;
+  try {
+    db = gm;
+    for (const edition of ["arquivo","vigilia","legado"] as const) {
+      const member = { uid:"gm", displayName:"Mestre" };
+      const attack = actionPayload(member, edition, "Guia", "Ana", "Garras", {
+        formula: edition === "vigilia" ? "d8+d6" : "2d20+3", rolls:[7,3], total:10,
+        faces: edition === "vigilia" ? [8,6] : [20,20], verdict:"Sucesso", difficulty:9,
+      });
+      const hidden = await logSecretDiceRoll(id, attack);
+      await expect(getDocFromServer(doc(player,"campaigns",id,"secretDiceLogs",hidden)))
+        .rejects.toMatchObject({ code:"permission-denied" });
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const damage = actionPayload(member, edition, "Guia", "Ana", "Garras", {
+        formula:"2d6", rolls:[2,4], faces:[6,6], total:6, verdict:"Dano",
+      });
+      const pub = await logDiceRoll(id, damage);
+      const seen = await getDocFromServer(doc(player,"campaigns",id,"diceLogs",pub));
+      expect(seen.data()).toMatchObject({ rollType:"ordem_damage", details: { edition, target:"Ana", total:6 } });
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+  } finally {
     await Promise.all(clients.map(client => deleteApp(client.app)));
   }
 }, 30000);

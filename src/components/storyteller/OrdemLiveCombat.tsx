@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { CharacterData, NpcPublic } from "@/lib/v5/types";
+import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
+import { actionPayload } from "./ordemRollLog";
 import { arsenalCommit } from "@/lib/firebase/ordemArsenal";
 import { saveCombat, watchCombat } from "@/lib/firebase/ordemCombat";
 import { useCampaign } from "../providers/CampaignProvider";
@@ -74,10 +76,13 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
           }}
           context={context} agents={agents} guard={0} state={state}
           health={(i, hp) => health(roster[i].id, hp - agents[i].pv)}
-          save={async next => {
+          recordAction={async (actor, target, name, secret, roll) => {
+            await (secret ? logSecretDiceRoll : logDiceRoll)(cid, actionPayload(member, edition, actor, target, name, roll));
+          }}
+          save={async (next, effect) => {
             wait(true);
             try {
-              const split = splitEncounter(scene, next);
+              const split = splitEncounter(scene, next, effect);
               await saveCombat(cid, member.uid, split.scene, content, JSON.stringify(split.privateState));
               return true;
             } catch (e) {

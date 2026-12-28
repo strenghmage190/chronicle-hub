@@ -59,3 +59,29 @@
   .oth button { min-height: 44px; }
 }
 .ordem-lab .oth .oth-type select { color: var(--stamp-ink); background: var(--stamp); }
+
+.oth-custom fieldset { min-width: 0; gap: 6px; margin-top: 8px; }
+.oth-custom fieldset > button, .oiq-fields .oth-manual {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1 1 auto;
+  min-height: 44px;
+  border: 1px solid currentColor;
+  font: 700 14px var(--label);
+  color: var(--stamp);
+  cursor: pointer;
+}
+.oth-custom fieldset > button:first-of-type, .oth-custom fieldset > output + button {
+  color: var(--stamp-ink);
+  background: var(--stamp);
+  border-color: var(--stamp);
+}
+.oth-custom fieldset > button:disabled { opacity: .55; cursor: default; }
+.oth-custom fieldset > output {
+  flex-basis: 100%;
+  padding: 6px 8px;
+  border-left: 3px solid var(--stamp);
+  background: color-mix(in srgb, var(--stamp) 8%, transparent);
+}
+.oiq-fields .oth-manual { border-style: dashed; }

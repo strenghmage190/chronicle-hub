@@ -19,3 +19,9 @@ it("mantém o melhor d20, soma dano e rejeita expressões inválidas", () => {
   expect(rollAction("200d8", false)).toBeNull();
   expect(rollAction("2d8+FOR", false)).toBeNull();
 });
+
+it("mantém as faces do dano misto e separa o tipo de dano da fórmula", () => {
+  expect(rollAction("1d6+2d8+3 Energia", false, () => 0)).toMatchObject({
+    formula: "1d6+2d8+3", faces: [6,8,8], rolls:[1,1,1], total:6
+  });
+});

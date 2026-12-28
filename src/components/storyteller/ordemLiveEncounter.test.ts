@@ -50,3 +50,13 @@ it("marca condições antigas no avanço, sem antecipar no retorno", () => {
   expect(next.entries[0].deadlines?.[0].due).toBe(true);
   expect(timed.entries[0]).not.toEqual(next.entries[0]);
 });
+
+it.each(["arquivo","legado","vigilia"] as const)("aplica só a condição confirmada sem publicar a ficha do NPC em %s", edition => {
+  const state = loadEncounter(old, edition, null, ["char"], []);
+  state.rows[1].notes = "segredo";
+  const { scene, privateState } = splitEncounter(old, state, { id: "a", label: "Atordoado" });
+  expect(scene.entries[0].conditions).toEqual(["Caído","Atordoado"]);
+  expect(JSON.stringify(scene)).not.toContain("segredo");
+  expect(loadEncounter(scene, edition, privateState, ["char"], []).rows[1].notes).toBe("segredo");
+  expect(splitEncounter(scene,state,{ id:"a", label:"Atordoado" }).scene.entries).toEqual(scene.entries);
+});

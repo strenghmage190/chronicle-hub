@@ -9,6 +9,7 @@ import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, getOrdemElementCutoutSrc } from "@
 import { ShieldSeal } from "./OrdemShieldSeal";
 import { agentScore, type RollContext } from "./OrdemTableRolls";
 import { ritualStyle } from "./OrdemSkills";
+import type { RecordAction, Publish } from "./useThreatRoll";
 import { ThreatEditor, ActionRoll } from "./OrdemThreat";
 import { VigiliaEditor, VigiliaRoll, VigiliaSheet } from "./OrdemVigilia";
 import { creatures } from "./ordemVigilia";
@@ -50,13 +51,14 @@ function RecordEditor({ row, set, beta }: { row: Fighter; set: (next: Fighter) =
   </div>;
 }
 
-export function Initiative({ context, state, agents, guard, save, health, revision, conditions }: {
+export function Initiative({ context, state, agents, guard, save, health, revision, conditions, recordAction }: {
+  recordAction?: RecordAction;
   context: RollContext; state: Encounter; agents: {
     arsenal?: { traits: AttackTraits; edition: RollContext["edition"]; ammo: Record<string, number>; cursed: boolean;
       effort: { unit: string; balance: number }; persist: ArsenalCommit };
     shortcuts?: React.ReactNode; pv: number; pvMax: number; defense?: number; activePowers?: ActivePower[]; equipped?: Weapon[]; score?: (key: string) => number }[]; guard: number;
   revision?: string; conditions?: (id: string) => string;
-  save: (next: Encounter) => void | Promise<boolean>; health: (agent: number, hp: number) => void;
+  save: (next: Encounter, effect?: { id: string; label: string }) => void | Promise<boolean>; health: (agent: number, hp: number) => void;
 }) {
   const { edition, actors, host, skin, stage, element } = context;
   const beta = edition === "vigilia";
@@ -105,7 +107,11 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
   const rounds = current && liveArsenal ? remainingAmmo(current, liveArsenal.ammo) : undefined;
   const actions = (r: Fighter) => beta ? r.vigilia?.actions ?? [] : r.profile?.actions ?? [];
   const custom = attacker && actions(attacker)[weapon - weapons.length];
-  const full = view === "edit" && draft?.kind === "Ameaça";
+  const publish: Publish | undefined = recordAction && attacker && victim && custom
+    ? roll => recordAction(attacker.name, victim.name, custom.name, secret, roll) : undefined;
+  const [effect, describe] = useState<string>();
+  const [condition, label] = useState("");
+  const full = view === "edit" && draft != null && draft.kind !== "Agente";
   function close() { open(null); confirm(false); touch(false); }
   function cancel() {
     if (discard) confirm(false);
@@ -113,30 +119,31 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
     else close();
   }
   async function commit(next: Encounter, message = "") {
-    if (stale || await save(next) === false) return false;
+    if (stale || await save(next, view === "damage" && !heal && condition.trim() ? { id: target, label: condition.trim() } : undefined) === false) return false;
     announce(message);
     close();
     return true;
   }
   function edit(r: Fighter) { keep(false); set(r); open("edit"); }
-  function attack(actor: Fighter) {
+  function attack(actor: Fighter, index = 0, targetId?: string) {
     const other = rows.find(r => r.id !== actor.id);
     if (!other) return;
-    setSecret(false);
+    setSecret(actor.kind !== "Agente");
     from(actor.id);
-    to(other.id);
+    to(targetId ?? other.id);
     const hasGear = actor.agent != null && agents[actor.agent]?.equipped?.length;
-    equip(actions(actor).length ? arsenal[edition].length : beta && state.phase === 1 && !hasGear && actor.agent == null ? 1 : 0);
+    equip(actions(actor).length ? arsenal[edition].length + index : beta && state.phase === 1 && !hasGear && actor.agent == null ? 1 : 0);
     open("attack");
   }
-  function harm(id: string, n = 1) {
+  function harm(id: string, n = 1, text?: string) {
+    describe(text); label("");
     to(id); change(String(n)); reduce("0"); cure(false); open("damage");
   }
   async function apply(r: Fighter, reserve = false) {
     const row = { ...r, name: r.name.trim() };
     const next = reserve ? remove(state, row.id, row) : arrange(state, row);
-    if (beta && full) inspect(reserve ? "" : row.id);
-    if (template && full) next.templates = [...(state.templates ?? []), { ...row, id: safeUuid(), hp: row.max }];
+    if (beta && full && row.kind === "Ameaça") inspect(reserve ? "" : row.id);
+    if (template && full && row.kind === "Ameaça") next.templates = [...(state.templates ?? []), { ...row, id: safeUuid(), hp: row.max }];
     if (await commit(next, row.name + " · " + (reserve ? "Na reserva" : row.hp + " PV")) &&
       r.agent != null && agents[r.agent].pv !== r.hp) health(r.agent, r.hp);
   }
@@ -182,12 +189,14 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
       <ShieldSeal name={seal(r)}/><span>{r.name}<small>{r.kind} · {r.hp} PV</small></span><ChevronRight size={17}/>
     </button>)}
   </div>;
+  const Editor = beta ? VigiliaEditor : ThreatEditor;
+  const update = (r: Fighter) => { set(r); touch(true); };
   const editor = view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (draft.name.trim()) apply(draft); }}>
     {full ? <>
-      {beta ? <VigiliaEditor row={draft} set={r => { set(r); touch(true); }}/> :
-        <ThreatEditor row={draft} set={r => { set(r); touch(true); }}/>}
-      <label className="oth-flag"><input type="checkbox" checked={template} onChange={e => { keep(e.target.checked); touch(true); }}/>Salvar cópia no bestiário</label>
-    </> : <RecordEditor row={draft} set={r => { set(r); touch(true); }} beta={beta}/>}
+      <Editor row={draft} set={update} npc={draft.kind === "NPC" ?
+        <RecordEditor row={draft} set={update} beta={beta}/> : undefined}/>
+      {draft.kind === "Ameaça" && <label className="oth-flag"><input type="checkbox" checked={template} onChange={e => { keep(e.target.checked); touch(true); }}/>Salvar cópia no bestiário</label>}
+    </> : <RecordEditor row={draft} set={update} beta={beta}/>}
     {inQueue && <button type="button" className="oiq-out" disabled={!draft.name.trim()} onClick={e => {
       if (e.currentTarget.form?.reportValidity()) apply(draft, true);
     }}>Mover para a reserva</button>}
@@ -241,7 +250,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
       </Fragment>)}
     </div>
     {sheet && <VigiliaSheet key={sheet.id} row={sheet} targets={rows.filter(r => r.id !== sheet.id)}
-      attack={() => attack(sheet)} edit={() => edit(sheet)} close={() => inspect("")} harm={harm} health={() => harm(sheet.id)}/>}
+      prepare={recordAction ? (i,id) => attack(sheet,i,id) : undefined} attack={() => attack(sheet)} edit={() => edit(sheet)} close={() => inspect("")} harm={harm} health={() => harm(sheet.id)}/>}
     {active && !sheet && <div className="oiq-foot">
       <span aria-live="polite">{beta ? "Ações simultâneas" : "Vez de " + active.name}</span>
       <button className="osh-action" disabled={rows.length < 2} onClick={() => attack(active)}><Swords size={16}/>Atacar</button>
@@ -270,7 +279,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
             {view === "reset" && <button className="ol-primary" onClick={() => commit(restart(state))}>Reiniciar</button>}
             {view === "order" && <button className="ol-primary" onClick={() => commit(restart({ ...state, rows: queue, finalPhase }))}>Iniciar</button>}
             {view === "attack" && !custom && <button className="ol-primary" disabled={!current} onClick={() => open("roll")}>Preparar</button>}
-            {view === "damage" && victim && <button className="ol-primary" disabled={!amount || !Number.isInteger(+amount) || +amount <= 0 || (!heal && (!Number.isInteger(+reduction) || +reduction < 0))}
+            {view === "damage" && victim && <button className="ol-primary" disabled={!amount || !Number.isInteger(+amount) || +amount < 0 || (+amount === 0 && (heal || !condition.trim())) || (!heal && (!Number.isInteger(+reduction) || +reduction < 0))}
               onClick={() => apply({ ...victim, hp: nextHp })}>Aplicar</button>}
           </>}
         </div>}>
@@ -294,6 +303,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
             <label className="oiq-wide">Atacante<select value={source} onChange={e => {
               const actor = rows.find(r => r.id === e.target.value)!;
               equip(actions(actor).length ? arsenal[edition].length : 0);
+              setSecret(actor.kind !== "Agente");
               from(e.target.value); if (target === e.target.value) to(source);
             }}>{rows.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
             <label className="oiq-wide">Alvo<select value={target} onChange={e => to(e.target.value)}>
@@ -303,16 +313,20 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
               {actions(attacker).map((a,i) => <option key={i} value={weapons.length+i}>{a.name}{a.count > 1 && " ×" + a.count} · {a.type}</option>)}
               {weapons.map((w,i) => <option key={w.key ?? w.name} value={i}>{w.name} · {w.skill}</option>)}
             </select></label>}
+            {custom && publish && <label className="oiq-wide oiq-check">
+              <input type="checkbox" checked={secret} onChange={e => setSecret(e.target.checked)}/>
+              {secret ? "Rolagem secreta · só o mestre" : "Pública · mostra nomes, ação e dados"}
+            </label>}
             {custom && "skill" in custom && attacker.vigilia && victim ? <div className="oiq-wide oth-custom">
               <strong>{custom.type} · {custom.skill || "Efeito"}</strong>
               <p>{custom.effect}</p>
               {custom.type === "Corpo a corpo" && custom.dt === 7 && <small>Em ataque mútuo, compare os totais. O maior acerta se atingir DT 7. Em empate a partir de 7, ambos acertam.</small>}
-              <VigiliaRoll key={JSON.stringify([source,target,weapon])} data={attacker.vigilia} action={custom} apply={n => harm(victim.id,n)}/>
+              <VigiliaRoll key={JSON.stringify([source,target,weapon,secret])} publish={publish} data={attacker.vigilia} action={custom} apply={n => harm(victim.id,n,custom.effect)}/>
             </div> : custom && "range" in custom && victim ? <div className="oiq-wide oth-custom">
               <strong>{custom.range} · Defesa {victim.defense}</strong>
               <p>{[custom.test,custom.damage,custom.effect].filter(Boolean).join(" · ")}</p>
               {custom.count > 1 && <small>Role cada um dos {custom.count} ataques separadamente.</small>}
-              <ActionRoll key={JSON.stringify([source,target,weapon])} action={custom} apply={n => harm(victim.id,n)}/>
+              <ActionRoll edition={edition} defense={victim.defense} key={JSON.stringify([source,target,weapon,secret])} publish={publish} action={custom} apply={n => harm(victim.id,n,custom.effect)}/>
             </div> : liveArsenal ? current ? <>
               <small className="oiq-wide">{rounds !== undefined && ("Munição " + rounds + "/" + current.capacity + " · ")}
                 {liveArsenal.effort.balance} {liveArsenal.effort.unit} · Gastos na ficha</small>
@@ -320,12 +334,21 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
                 Ataque e dano secretos</label>
             </> : <small className="oiq-wide">Equipe uma arma no inventário do agente para atacar.</small>
             : <small className="oiq-wide">Simulação sem gasto de munição.{attacker.agent == null && (beta ? " Físico d8 e perícia d8." : " Força 2 e perícia +5.")}</small>}
+            {custom && victim && publish && <button type="button" className="oiq-wide oth-manual" onClick={() => harm(victim.id,0,custom.effect)}>
+              Aplicar efeito ou dano manual
+            </button>}
           </div>}
           {view === "damage" && victim && <>
             <div className="oiq-total">{victim.name}<b>{victim.hp} → {nextHp} / {victim.max} PV</b></div>
             <div className="oiq-fields">
               <label>Operação<select value={heal ? "heal" : "damage"} onChange={e => cure(e.target.value === "heal")}><option value="damage">Dano</option><option value="heal">Cura</option></select></label>
-              <label>Quantidade<input type="number" min="1" value={amount} onChange={e => change(e.target.value)}/></label>
+              <label>Quantidade<input type="number" min={heal || effect == null ? 1 : 0} value={amount} onChange={e => change(e.target.value)}/></label>
+              {!heal && effect != null && recordAction && <>
+                {effect && <p className="oiq-wide oth-custom">Só para o mestre · {effect}</p>}
+                <label className="oiq-wide">Condição pública (opcional)
+                  <input maxLength={48} value={condition} placeholder="Ex. Caído" onChange={e => label(e.target.value)}/>
+                </label>
+              </>}
               {!heal && <label className="oiq-wide">Redução manual<input type="number" min="0" value={reduction} onChange={e => reduce(e.target.value)}/></label>}
             </div>
           </>}

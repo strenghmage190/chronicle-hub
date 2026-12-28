@@ -28,3 +28,18 @@ export function rollRow(entry: DiceLogEntry, characterName?: string) {
     outcome: typeof d.verdict === "string" ? d.verdict : entry.summary,
   };
 }
+
+export function actionPayload(member: { uid: string; displayName: string }, edition: TableRoll["dice"]["edition"],
+  actor: string, target: string, name: string, roll: import("../devkit/useThreatRoll").ThreatRoll) {
+  const { formula, rolls, faces, total, difficulty, verdict, keptIndex, damage } = roll;
+  const hit = verdict.startsWith("Sucesso");
+  const result = verdict + (damage != null ? " · Dano " + damage : "");
+  return {
+    rollerUid: member.uid, rollerName: member.displayName, system: "ordem_paranormal" as const,
+    rollType: verdict === "Dano" ? "ordem_damage" : "ordem_attack",
+    label: name + " → " + target,
+    summary: actor + " · " + name + " → " + target + " · " + formula + " = " + total + " · " + result,
+    outcome: hit ? verdict.endsWith("crítico") ? "critical" : "success" : verdict.startsWith("Falha") ? "failure" : "event",
+    details: { actor, target, edition, formula, dice: rolls, diceSides: faces, total, difficulty, keptIndex, damage, verdict: result },
+  };
+}
