@@ -5,6 +5,8 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { ORDEM_MEMBRANE_RULES as stages } from "@/lib/systems/ordemRules";
 import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
+import { letters } from "./ordemLetters";
+import { LetterBox } from "./OrdemLetterBox";
 import { TableRolls } from "./OrdemTableRolls";
 import { sampleHistory } from "./ordemTable";
 import { ClueBoard } from "./OrdemClueBoard";
@@ -31,12 +33,13 @@ const cracks = [
   "M0 34L64 39 131 17 161 27 201 14 264 17M131 17 147 1M201 14 206 1M-149 20-189 3-208 0",
 ];
 
-function Selector<T extends SealName>({ labels, current, choose, title }: {
-  labels: Record<T, string>; current: T; choose: (key: T) => void; title: string;
+function Selector<T extends SealName>({ labels, current, choose, title, unread }: {
+  labels: Record<T, string>; current: T; choose: (key: T) => void; title: string; unread?: number;
 }) {
   return <div role="group" aria-label={title} className="osh-tabs">
-    {(Object.keys(labels) as T[]).map(key => <button key={key} aria-pressed={current === key} onClick={() => choose(key)}>
+    {(Object.keys(labels) as T[]).map(key => <button key={key} aria-pressed={current === key} aria-description={key === "bilhete" && unread ? `${unread} por ler` : undefined} onClick={() => choose(key)}>
       <ShieldSeal name={key} />{labels[key]}
+      {key === "bilhete" && !!unread && <span className="omb-count" aria-hidden>{unread}</span>}
     </button>)}
   </div>;
 }
@@ -77,7 +80,7 @@ function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Parti
 
 function scene(critical: boolean, edition: Edition, empty: boolean) {
   const clues = empty ? [] : initialClues(edition, missions[edition].slice(1));
-  return { clues, rolls: empty ? [] : sampleHistory(edition), team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
+  return { clues, mail: empty ? [] : letters(edition), rolls: empty ? [] : sampleHistory(edition), team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
     tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, prompt: 0 };
 }
 
@@ -97,6 +100,7 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
     setScenes(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }));
   }
   const beta = edition === "vigilia";
+  const unread = active.mail.filter(item => !item.read).length;
   const [mission, , , note] = missions[edition];
   const agents = empty ? [] : [stats, ...active.team];
   const vulnerable = stats.effects.some(effect => effect.name === "Vulnerável");
@@ -141,11 +145,12 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
               </div>)}
         </section>}
         <aside className="ol-sheet osh-tools">
-          <Selector labels={tools} current={tool} choose={tool => update({ tool })} title="Ferramentas do Mestre"/>
+          <Selector labels={tools} current={tool} choose={tool => update({ tool })} title="Ferramentas do Mestre" unread={unread}/>
           {tool === "rolagem" && <TableRolls key={edition} edition={edition} actors={agents.map(a => a.identity.name)}
             rows={active.rolls} log={roll => update({ rolls: [roll, ...active.rolls] })} value={value}
             skin={skin} host={host} element={stats.manifestation} stage={level}/>}
-          {tool === "bilhete" && <p>Nenhum bilhete recebido.</p>}
+          {tool === "bilhete" && <LetterBox key={edition} names={agents.map(a => a.identity.name)} box={active.mail}
+            update={mail => update({ mail })} host={host} skin={skin} stage={level} unread={unread}/>}
           {tool === "gerador" && <><p>{prompts[prompt]}</p>
             <button className="osh-action" onClick={() => update({ prompt: (prompt + 1) % prompts.length })}>Outra sugestão</button></>}
           {tool === "regras" && <><div className="osh-line">{stages[level].label}</div>
