@@ -151,3 +151,25 @@ describe("arsenal compartilhado", () => {
     expect(readOrdemDossier(old, edition).ammo[name]).toBe(1);
   });
 });
+
+it("liga habilidades aprendidas do Legado ao arsenal e respeita o NEX da ficha", () => {
+  const sheet = readOrdemDossier(character({ ordemEdition: "legado", ordemDossiers: { legado: {
+    learned: ["Golpes Amaldiçoados"], meters: { nex: 40, profile: { trail: "Guerreiro" } },
+  } } }), "legado");
+  expect(sheet.traits).toMatchObject({ steps: 2, curse: true, double: false, fear: 0 });
+});
+
+it("consome Pavor preparado sem descontar PD duas vezes e preserva as demais condições", () => {
+  const agent = character({ ordemEdition: "vigilia", ordemDossiers: { vigilia: {
+    bag: { Gládio: { quantity: 1, equipped: true } }, pdLimit: 8,
+    meters: { pd: 5, effects: [{name:"Pavor"}, {name:"Caído"}], activePowers: [{preparedFear:"control"}] },
+  } } });
+  const sheet = readOrdemDossier(agent, "vigilia");
+  expect(sheet.traits.fear).toBe(6);
+  const action = { edition: "vigilia", weapon: sheet.equipped[0], cost: 0, unit: "PD", cursed: false,
+    fear: { sides: 6, mode: "control", prepared: true, ended: true } } as const;
+  const data = spendWeapon(agent, action);
+  const next = readOrdemDossier(character(data), "vigilia");
+  expect(next.meters).toMatchObject({pd:5, effects:[{name:"Caído"}], activePowers:[]});
+  expect(() => spendWeapon(character(data), action)).toThrow(/Pavor/);
+});

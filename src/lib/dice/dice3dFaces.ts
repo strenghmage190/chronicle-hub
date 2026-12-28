@@ -100,15 +100,20 @@ export function extractVisualDiceFromLog(entry: DiceLogEntry, limit = 16): Visua
   const sizes = ordem && Array.isArray(details.diceSides) ? details.diceSides : legacy?.slice(1).map(Number);
   const valid = sizes?.length === genericRolls.length && sizes.every((n, i) =>
     Number.isInteger(n) && n >= 2 && n <= 100 && genericRolls[i] >= 1 && genericRolls[i] <= n);
+  const fear = ordem && valid && details.edition === "vigilia" && genericRolls.length === 3 &&
+    details.fear && typeof details.fear === "object" ? (details.fear as {mode?: string}).mode : undefined;
+  const threshold = fear === "normal" || fear === "control" ? genericRolls[2] : 0;
+  const used = threshold ? genericRolls.slice(0, 2).filter(n => n >= threshold) : genericRolls;
   genericRolls.forEach((value, idx) => {
     const size = valid ? sizes[idx] : sides;
-    const matching = genericRolls[0] === genericRolls[1];
+    const dread = threshold > 0 && idx === 2;
     faces.push({
       id: `g-${idx}`,
       value,
       sides: size,
-      tone: pair && valid
-        ? matching && value >= 6 ? "crit" : matching && value === 1 ? "botch" : "normal"
+      ...(threshold && !dread && value < threshold ? { discarded: true } : {}),
+      tone: dread ? "arcane" : (pair || fear) && valid
+        ? value >= 6 && used.filter(n => n === value).length >= 2 ? "crit" : used.every(n => n === 1) ? "botch" : "normal"
         : value === size ? "crit" : value === 1 ? "botch" : "normal",
     });
   });

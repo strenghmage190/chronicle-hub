@@ -1,7 +1,7 @@
 import { passivePowers } from "../devkit/ordemCatalogEffects";
 import { bonus, guardBonus } from "../devkit/ordemBonuses";
 import { fieldReflexes } from "../devkit/ordemPowers";
-import { arsenal as weapons, ammoChanges, equippedWeapons, remainingAmmo, type Weapon } from "../devkit/ordemCombat";
+import { arsenal as weapons, ammoChanges, attackTraits, isFear, type Fear, equippedWeapons, remainingAmmo, type Weapon } from "../devkit/ordemCombat";
 import { classicRecords, gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
 import type { CharacterData } from "@/lib/v5/types";
 import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
@@ -99,6 +99,10 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const equipment = [...catalog[edition], ...gear.map(toGear)];
   const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
   const equipped = equippedWeapons(available, bag, meters.activePowers);
+  const learned = [...new Set([...(state.learned ?? []), ...classic.filter(e => e.section !== "inventory").map(e => e.name)])];
+  const powers = allRecords.filter(e => e.section === "powers").map(e => e.name.replace(/^NEX \d+% [-–—] /, ""));
+  const traits = attackTraits(edition, meters.nex, standard ? String(character.systemData?.classe ?? "") : meters.identity.trail,
+    [...learned, ...powers], meters.effects);
   const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
   const protection = meters.protection + guardBonus(meters.activePowers, meters.protection, "").defense;
   const defense = vigilia ? inventorySummary(edition, bag, 0, meters.load, equipment).armor
@@ -112,7 +116,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
     rank: standard ? original.patente : "",
     pdLimit: standard ? original.pdMax ?? 20 : state.pdLimit ?? (vigilia ? 1 : 20),
     values,
-    learned: [...new Set([...(state.learned ?? []), ...classic.filter(e => e.section !== "inventory").map(e => e.name)])],
+    learned, traits,
     ammo: state.ammo ?? {},
     bag,
   };
@@ -140,19 +144,25 @@ export function adjustDossier(character: CharacterData, edition: Edition, field:
 }
 
 export type WeaponSpend = {
+  fear?: Fear & { ended: boolean; prepared?: boolean };
   edition: Edition; weapon: Weapon; rounds?: number; cost: number; unit: string; cursed: boolean; reload?: boolean;
 };
 
 // Executado sobre a versão lida na transação, inclusive em tentativas após concorrência.
 export function spendWeapon(character: CharacterData, action: WeaponSpend) {
   const { edition, weapon, rounds, cost, reload } = action;
-  const { equipped, available, ammo, meters } = readOrdemDossier(character, edition);
+  const { equipped, available, ammo, meters, traits } = readOrdemDossier(character, edition);
   const key = weapon.key ?? weapon.name;
   const current = equipped.find(w => (w.key ?? w.name) === key);
   if (ordemEdition(character.systemData?.ordemEdition) !== edition || !current ||
       current.capacity !== weapon.capacity || current.name !== weapon.name ||
       remainingAmmo(current, ammo) !== rounds || (!reload && action.cursed !== meters.cursed)) {
     throw Error("O arsenal mudou. Confira a arma e a munição.");
+  }
+  const fear = action.fear;
+  const prepared = meters.activePowers.find(p => p.preparedFear)?.preparedFear;
+  if (!reload && ((fear?.sides ?? 0) !== traits.fear || (fear && (fear.prepared ? fear.mode : undefined) !== prepared))) {
+    throw Error("O Pavor mudou. Confira a condição na ficha.");
   }
   const field = meters.determination ? "pd" : "pe";
   if (!Number.isSafeInteger(cost) || cost < 0 || (reload && cost) ||
@@ -163,12 +173,16 @@ export function spendWeapon(character: CharacterData, action: WeaponSpend) {
     throw Error("Confira a recarga da arma.");
   }
   const data = cost ? adjustDossier(character, edition, field, -cost) : character.systemData ?? {};
-  if (rounds === undefined && !meters.cursed) return data;
+  if (rounds === undefined && !meters.cursed && !fear?.ended && !fear?.prepared) return data;
   const dossiers = data.ordemDossiers as Partial<Record<Edition, DossierRecord>> | undefined;
   const record = dossiers?.[edition];
   return { ...data, ordemDossiers: { ...dossiers, [edition]: {
     ...record,
     ...(rounds !== undefined && { ammo: { ...ammo, ...ammoChanges(available, current, ammo, reload ? current.capacity! : rounds - 1) } }),
-    ...(!reload && meters.cursed && { meters: { ...record?.meters, cursed: false } }),
+    ...(!reload && (meters.cursed || fear?.ended || fear?.prepared) && { meters: {
+      ...record?.meters, cursed: false,
+      ...(fear?.ended && { effects: meters.effects.filter(e => !isFear(e)) }),
+      ...(fear?.prepared && { activePowers: meters.activePowers.filter(p => !p.preparedFear && !p.passive) }),
+    } }),
   } } };
 }

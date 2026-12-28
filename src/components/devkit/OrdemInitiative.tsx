@@ -17,7 +17,7 @@ import { AttackModal } from "./OrdemCombat";
 import { checkBonus } from "./ordemBonuses";
 import type { ActivePower } from "./ordemPowers";
 import type { ArsenalCommit } from "@/lib/firebase/ordemArsenal";
-import { arsenal, remainingAmmo, modifiedWeapon, type Weapon } from "./ordemCombat";
+import { arsenal, remainingAmmo, modifiedWeapon, type AttackTraits, type Weapon } from "./ordemCombat";
 import { advance, arrange, fighter, phases, remove, restart, rollOrder, setHealth, toggleUsed, type Encounter, type Fighter } from "./ordemEncounter";
 import "./ordem-initiative.css";
 
@@ -52,7 +52,7 @@ function RecordEditor({ row, set, beta }: { row: Fighter; set: (next: Fighter) =
 
 export function Initiative({ context, state, agents, guard, save, health, revision, conditions }: {
   context: RollContext; state: Encounter; agents: {
-    arsenal?: { edition: RollContext["edition"]; ammo: Record<string, number>; cursed: boolean;
+    arsenal?: { traits: AttackTraits; edition: RollContext["edition"]; ammo: Record<string, number>; cursed: boolean;
       effort: { unit: string; balance: number }; persist: ArsenalCommit };
     shortcuts?: React.ReactNode; pv: number; pvMax: number; defense?: number; activePowers?: ActivePower[]; equipped?: Weapon[]; score?: (key: string) => number }[]; guard: number;
   revision?: string; conditions?: (id: string) => string;
@@ -252,7 +252,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
       "--seal": 'url("' + getOrdemElementCutoutSrc(art) + '")',
     } as CSSProperties}>
       {view === "roll" ? attacker && victim && current && <AttackModal edition={liveArsenal?.edition ?? edition} activePowers={agent?.activePowers}
-        persist={liveArsenal?.persist} effort={liveArsenal?.effort} cursed={liveArsenal?.cursed} rounds={rounds} secret={secret}
+        traits={liveArsenal?.traits} persist={liveArsenal?.persist} effort={liveArsenal?.effort} cursed={liveArsenal?.cursed} rounds={rounds} secret={secret}
         weapon={modifiedWeapon(current, agent?.activePowers ?? [])}
         target={{ name: victim.name, defense: victim.defense, apply: n => harm(victim.id,n) }}
         value={key => attacker.agent != null ? score(attacker.agent, key) :

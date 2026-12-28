@@ -17,10 +17,10 @@ import "../devkit/ordem-clues.css";
 
 function combatant(char: CharacterData, cid: string, member: { uid: string; displayName: string }) {
   const edition = ordemEdition(char.systemData?.ordemEdition);
-  const { meters, defense, value: score, equipped, ammo } = readOrdemDossier(char, edition);
+  const { meters, defense, value: score, equipped, ammo, traits } = readOrdemDossier(char, edition);
   const unit = meters.determination ? "PD" : "PE";
   const arsenal = {
-    edition, ammo, cursed: meters.cursed, effort: { unit, balance: meters.determination ? meters.pd : meters.pe },
+    edition, ammo, traits, cursed: meters.cursed, effort: { unit, balance: meters.determination ? meters.pd : meters.pe },
     persist: arsenalCommit(cid, member, { id: char.id, edition, ammo, unit, cursed: meters.cursed, fromShield: true }),
   };
   return { shortcuts: <details className="oiq-tests" key={char.id}>

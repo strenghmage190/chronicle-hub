@@ -181,7 +181,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { stored, meters, passives, portrait, rank, basePE, peLimit, pdLimit, base, value, bag, ammo, learned, allRecords, records, pathChoices, equipment, available, equipped } = readOrdemDossier(character, edition);
+  const { stored, meters, passives, portrait, rank, basePE, peLimit, pdLimit, base, value, bag, ammo, traits, learned, allRecords, records, pathChoices, equipment, available, equipped } = readOrdemDossier(character, edition);
   const alternate = sanitizeImageUrl(portrait);
   const photo = alternate ?? character.avatarUrl ?? undefined;
   const prefix = `ordemDossiers.${edition}.`;
@@ -452,7 +452,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE" }}
+            <OrdemCombat traits={traits} effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE" }}
               persist={arsenalCommit(campaign.id, member, { id: character.id, edition, ammo, cursed: meters.cursed,
                 unit: meters.determination ? "PD" : "PE" })}
               secret={isStoryteller && character.isPrivate} cursed={meters.cursed}

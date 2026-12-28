@@ -98,3 +98,11 @@ describe("Ordem · dados da Vigília", () => {
     expect(visual({dice:[5],sides:6})).toEqual([[6,"normal"]]);
   });
 });
+
+it("distingue Pavor de dado bônus e sinaliza dados anulados na Vigília", () => {
+  const show = (mode: string) => extractVisualDiceFromLog(makeEntry({system:"ordem_paranormal",rollType:"ordem_attack",
+    details:{edition:"vigilia",dice:[6,3,6],diceSides:[8,6,6],fear:{mode}}}));
+  expect(show("normal").map(d => d.tone)).toEqual(["normal","normal","arcane"]);
+  expect(show("normal")[1].discarded).toBe(true);
+  expect(show("embrace").map(d => d.tone)).toEqual(["crit","normal","crit"]);
+});

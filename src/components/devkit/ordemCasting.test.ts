@@ -182,3 +182,11 @@ it("altera as fórmulas de afinidade sem modificar o poder da ficha", () => {
   expect(linked.power?.fields.get("Cura")).toBe("2d4 PV");
   expect(cast(power, 0, stats, null, () => 1).power?.fields.get("Dano")).toBe("2d6 de Morte");
 });
+
+it("reserva Pavor para um ataque sem permitir uma segunda cobrança", () => {
+  const statsPD = { ...stats, determination: true };
+  const powers = grimoire.vigilia.filter(art => art.kind === "Pavor");
+  const { patch } = cast(powers[0], 0, statsPD, null, () => 1);
+  expect(patch).toMatchObject({ pd: 14, activePowers: [{preparedFear:"control"}] });
+  expect(restriction(powers[1], 0, {...statsPD, ...patch})).toBe("Pavor já preparado");
+});
