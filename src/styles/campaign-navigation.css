@@ -432,6 +432,77 @@ body:has([data-campaign-shell][data-system="vampiro-v20"]) [data-notice] {
   }
 }
 
+/* Ordem · índice do dossiê */
+[data-campaign-shell][data-system="ordem"] :is([data-shell-menu], [data-shell-bottom]) {
+  --bg-sidebar: #eddfc2;
+  --bg-base: #fff8e7;
+  --bg-surface: #f8eed6;
+  --bg-surface-elevated: #fff9e9;
+  --border: #b6a183;
+  --border-strong: #82664a;
+  --text-primary: #30241c;
+  --text-secondary: #49392c;
+  --text-muted: #64503d;
+  --accent: #872e25;
+  --accent-muted: var(--accent);
+  --accent-soft: #872e2514;
+  --nav-mark: var(--accent);
+  --nav-fill: var(--accent);
+  --nav-on: #fff8e8;
+  --nav-ink: var(--text-primary);
+  --nav-muted: var(--text-secondary);
+  --nav-line: var(--accent);
+  --nav-shade: #fff5db;
+  --radius-control: 2px;
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+
+  & :is(button, a, kbd) { border-radius: 2px; }
+  & [data-shell-masthead] { padding: 10px; border-bottom: 3px double var(--border-strong); }
+  & [data-shell-masthead] > :first-child:has(> :only-child) { padding-right: 34px; }
+  & [aria-haspopup="listbox"], & [data-shell-search], & [data-shell-appearance] {
+    min-height: 44px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    box-shadow: 0 2px #40250f24;
+  }
+  & [aria-haspopup="listbox"] > div:first-child { border-radius: 1px; }
+  & [aria-haspopup="listbox"] > div:first-child > span {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: var(--accent);
+    font: bold 15px var(--font-typewriter), monospace;
+  }
+  & [aria-haspopup="listbox"] svg, & [data-shell-search] svg { color: var(--accent); }
+  & [data-shell-search] { border-style: dashed; box-shadow: none; }
+  & [data-shell-search] + * { display: none; }
+  & [data-shell-links] {
+    padding: 8px 10px;
+    background: linear-gradient(90deg, #5f351310, transparent 10%, transparent 93%, #5f351315);
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  & [data-nav-group] > button {
+    font: bold 13px var(--font-typewriter), monospace;
+    color: var(--accent);
+  }
+  & :is([data-nav-hint], [data-nav-group] > div > a, .shell-action):not([data-shell-current]) {
+    color: var(--text-primary);
+    border-bottom: 1px solid #82664a55;
+    & .nav-glyph { color: var(--accent); }
+  }
+  & :is(a, button):not([data-shell-current]):hover { background: var(--nav-shade); color: var(--accent); }
+  & [data-shell-current] {
+    border: 1px solid #671912;
+    box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px #f5dfb894;
+    font-weight: 700;
+  }
+  & [data-shell-links] + div { border-top: 3px double var(--border-strong); padding: 10px; }
+  & [data-shell-links] + div > div { border-radius: 2px; }
+}
+
 .player-perspective {
   & label { color: var(--text-secondary); font-weight: 600; }
   & select { color: var(--text-primary); padding-inline: 0.75rem; }
