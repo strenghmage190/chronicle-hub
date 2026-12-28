@@ -226,10 +226,12 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
       {(values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">
           <div><strong>Efeitos ativos</strong>
-            {(values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen)) &&
+            {(values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen || item.bonuses?.fastHealing)) &&
               <button type="button" onClick={() => {
                 const regen = values.activePowers.find(e => e.bonuses?.regen)?.bonuses?.regen;
-                update({ ...advancePowerTurn(values), ...(regen && { pv: Math.min(Math.floor(values.pvMax / 2), values.pv + regen) }) });
+                const fast = values.activePowers.find(e => e.bonuses?.fastHealing)?.bonuses?.fastHealing;
+                const gain = (fast ?? 0) + Math.min(regen ?? 0, Math.max(0, Math.floor(values.pvMax / 2) - values.pv));
+                update({ ...advancePowerTurn(values), ...(gain && { pv: Math.min(values.pvMax, values.pv + gain) }) });
               }}>Próximo turno</button>}
           </div>
           {values.activePowers.map(effect => <details key={JSON.stringify([effect.name, effect.weapon, !!effect.ritual])}>

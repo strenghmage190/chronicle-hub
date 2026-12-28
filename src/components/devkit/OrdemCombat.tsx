@@ -3,6 +3,7 @@ import { useState, type ReactNode, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { luckyRoll } from "./ordemCatalogEffects";
 import { arsenal, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
 import { DiceTrade, RollStage } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
@@ -10,7 +11,7 @@ import type { Edition } from "./ordemRoll";
 import "./ordem-combat.css";
 
 type Sample = { activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
-const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random() * sides));
+const roll = (sides: number) => 1 + Math.floor(Math.random() * sides);
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
@@ -92,26 +93,31 @@ function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
   const [charged, setCharged] = useState(!!consumeCurse);
   const skill = charged ? "Ocultismo" : weapon.skill;
-  const dice = attackPool(edition, weapon, n, value(skill), trade, activePowers, skill);
+  const [lucky, setLucky] = useState(false);
+  const [hurt, setHurt] = useState(false);
+  const flow = activePowers.find(e => e.bonuses?.hurtTarget);
+  const applied = activePowers.map(e => hurt && e === flow ? { ...e, bonuses: { attack: e.bonuses!.hurtTarget, damage: e.bonuses!.hurtTarget } } : e);
+  const dice = attackPool(edition, weapon, n, value(skill), trade, applied, skill);
   const result = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
-  const harm = damage(weapon, value("for"), !!result?.critical, rolls, activePowers);
+  const harm = damage(weapon, value("for"), !!result?.critical, rolls, applied);
   const total = wounds ? wounds.reduce((sum, die) => sum + die, harm.fixed) : null;
   const impact = total !== null;
   const reload = !result && rounds === 0;
   const outcome = result?.critical ? "Acerto crítico" : result?.success ? "Acerto" : result?.outcome ?? "Ataque";
   function advance() {
     if (impact || (result && !result.success)) {
+      setHurt(false);
       setCharged(false);
       setRolls([]);
       setWounds(null);
     } else if (result) {
-      const wounds = roll(harm.faces);
+      const wounds = harm.faces.map(luckyRoll(roll, activePowers, lucky, false));
       setWounds(wounds);
       onRoll?.(damageRecord(weapon, harm, wounds, rolls));
     } else if (reload && weapon.capacity) {
       change(weapon.capacity);
     } else {
-      const attack = roll(dice.faces);
+      const attack = dice.faces.map(luckyRoll(roll, activePowers, lucky, true));
       setRolls(attack);
       onRoll?.(attackRecord(dice, weapon, attack, +defense));
       consumeCurse?.();
@@ -132,6 +138,12 @@ function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds
         <input type="number" min="1" max="999" aria-invalid={!valid}
           value={defense} onChange={e => setDefense(e.target.value)} />}</label>
     </div>
+    {!result && flow && <label className="od-check"><input type="checkbox" checked={hurt} onChange={e => setHurt(e.target.checked)} />
+      Alvo machucado · +{flow.bonuses?.hurtTarget} no ataque e dano</label>}
+    {!impact && activePowers.some(e => e.bonuses?.lucky) && <label className="od-check">
+      <input type="checkbox" checked={lucky} onChange={e => setLucky(e.target.checked)} />
+      Afortunado · rerrolar um 1 {activePowers.some(e => e.bonuses?.lucky && e.affinity) ? "no ataque e dano" : "no dano"}
+    </label>}
     {!valid && <small role="alert">Use um valor inteiro de 1 a 999.</small>}
     {edition === "legado" && n > 1 && !result && <DiceTrade count={n} trade={trade} change={setTrade} />}
     <div data-impact={impact} data-critical={result?.critical}>

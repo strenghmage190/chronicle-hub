@@ -7,7 +7,7 @@ export function powerElement(art: Art) {
   const element = art.detail.split(" · ")[0];
   if (elements.includes(element)) return element;
   return art.name.match(/^Resistir a (Sangue|Morte|Energia|Conhecimento)$/)?.[1] ??
-    (art.book === "Projeto Achromatopsia" ? art.forms[0].text.match(/^Pré-requisitos: (Sangue|Morte|Energia|Conhecimento) \d/m)?.[1] : undefined);
+    (art.group === "Poder paranormal" ? art.forms[0].text.match(/^Pré-requisitos: (Sangue|Morte|Energia|Conhecimento)(?: \d)?(?:,|$)/m)?.[1] : undefined);
 }
 
 export function hasAffinity(art: Art, stats: CastingStats) {
@@ -25,14 +25,19 @@ const core: Record<string, Record<string, number>> = {
   "Para Bellum": { gunDamage: 2 }, "Balística Avançada": { gunDamage: 2 },
   "Iniciativa Aprimorada": { Iniciativa: 5 }, "Técnica Letal": { meleeThreat: 2 },
   Gatuno: { Atletismo: 5, Crime: 5 }, "Rituais Eficientes": { ritualDt: 5 },
+  "Identificação Paranormal": { identify: 10 }, "Hacker": { hack: 5 }, Acalentar: { calm: 5 },
+  "Envolto em Mistério": { mystery: 5 },
   "Mente Sã": { resistRitual: 5 }, Inabalável: { paranormal: 10 },
-  "Escapar da Morte": { escape: 1 },
+  Afortunado: { lucky: 1 }, "Escapar da Morte": { escape: 1 },
 };
 
 export function passivePowers(arts: Art[], stats: CastingStats & { protection?: number }) {
   const results = new Map<string, ActivePower>();
-  const hurt = stats.pv > 0 && stats.pv * 2 <= stats.pvMax;
   const levels = Math.floor((stats.nex ?? 0) / 5) + (stats.nex === 99 ? 1 : 0);
+  const maxNames = new Set(arts.filter(a => coreBook.test(a.book ?? "") && (!a.name.startsWith("NEX ") ||
+    Number(a.name.match(/^NEX (\d+)/)?.[1]) <= (stats.nex ?? 0))).map(a => a.name.replace(/^NEX \d+% [-–—] /, "")));
+  const extra = levels * (2 * Number(maxNames.has("Sangue de Ferro")) + Number(maxNames.has("Calejado")) + Number(maxNames.has("Casca Grossa")));
+  const hurt = stats.pv > 0 && stats.pv * 2 <= stats.pvMax + extra;
   for (const art of arts) {
     if (art.kind !== "Poder" && art.kind !== "Habilidade") continue;
     const milestone = art.name.match(/^NEX (\d+)% [-–—] /);
@@ -46,7 +51,9 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
         case "Golpe de Sorte": bonuses.threat = 1; if (linked) bonuses.multiplier = 1; break;
         case "Sangue de Ferro": bonuses.maxPV = levels * 2; if (linked) bonuses.Fortitude = 5; break;
         case "Potencial Aprimorado": bonuses.maxPE = levels * (linked ? 2 : 1); break;
-        case "Calejado": case "Casca Grossa": bonuses.maxPV = levels; break;
+        case "Dedicação": bonuses.maxPE = Math.ceil(levels / 2); break;
+        case "Calejado": bonuses.maxPV = levels; break;
+        case "Casca Grossa": bonuses.maxPV = levels; bonuses.blockVig = 1; break;
 
         case "Inquebrável": if (hurt) bonuses.defense = bonuses.rd = 5; break;
         case "Sangue Vivo": if (hurt && !stats.used.includes(name)) bonuses.regen = linked ? 5 : 2; break;
@@ -55,6 +62,8 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
       const element = powerElement(art);
       if (element && name === "Resistir a " + element) bonuses[element] = linked ? 20 : 10;
     }
+    if (art.book === "Do Outro Lado" && name === "Presteza Finita" && linked) bonuses.Reflexos = 5;
+    if (art.book === "Projeto Achromatopsia" && name === "Fluxo Sanguinário") bonuses.hurtTarget = linked ? 5 : 2;
     if (art.book === "Arsenal dos Agentes") {
       if (name === "Resistir ao Outro Lado") bonuses.resistRitual = 5;
       if (name === "Armadura Viva" && !stats.protection) {
@@ -93,4 +102,78 @@ export function receiveHit(stats: CastingStats, amount: number, type: string, ma
     return { ...result, hit: escape.affinity && !massive ? 0 : stats.pv - 1, used: [...stats.used, escape.name] };
   }
   return { ...result, used: undefined };
+}
+
+// Apenas custos e gatilhos identificados. Não presume custo zero em textos livres.
+export function prepareArt(art: Art, stats: CastingStats): Art {
+  if (art.kind === "Ritual") {
+    const discount = stats.activePowers?.some(e => e.bonuses?.discount);
+    if (!discount || !art.circle || art.reference) return art;
+    return { ...art, forms: art.forms.map(form => {
+      const cost = Math.max(1, form.cost - 2);
+      return { ...form, cost, ...(form.costLabel && /^\d+ (PE|PD)$/.test(form.costLabel) &&
+        { costLabel: cost + (stats.determination ? " PD" : " PE") }) };
+    }) };
+  }
+  if (!art.reference || !art.book) return art;
+  const base = art.forms[0];
+  const nex = stats.nex ?? 0;
+  const step = [40,65,99].filter(n => nex >= n).length;
+  if (Number(art.name.match(/^NEX (\d+)%/)?.[1] ?? 0) > nex) return art;
+  const ready = (cost: number, text = base.text): Art => ({ ...art, reference: false, forms: [{ ...base, text, cost }] });
+  if (coreBook.test(art.book)) {
+    switch (art.name) {
+      case "Surto Temporal": return { ...ready(3), once: "cena" };
+      case "Campo Protetor": return ready(1);
+      case "Manipular Entropia": return ready(2);
+      case "Sangue Fervente": return ready(0);
+      case "Arma de Sangue": return hasAffinity(art,stats) ? art : ready(2);
+      case "NEX 10% - Ataque Furtivo":
+        return { ...ready(1), once: "turno", forms: [{ ...base, cost: 1, dice: [1 + step, 6, 0] }] };
+      case "NEX 10% - Paramédico":
+        return { ...ready(2), forms: Array.from({ length: step + 1 }, (_, i) => ({
+          ...base, label: (2 + i) + "d10", cost: 2 + i, effects: [{ formula: (2 + i) + "d10", resource: "PV" as const }],
+        })) };
+      case "NEX 40% - Discurso Motivador":
+        return { ...ready(4), forms: [4,8].slice(0,nex >= 65 ? 2 : 1).map(cost => ({
+          ...base, cost, label: "+" + cost / 4 + "d20",
+        })) };
+    }
+  }
+  if (art.book === "Projeto Achromatopsia") {
+    if (["Campo Energético", "Surto de Euforia", "Memorização"].includes(art.name)) return ready(0);
+    if (art.name === "Aceleração Mortífera") return ready(2);
+    if (art.name === "Falso Passado" || art.name === "Inverter Polaridade") return ready(2);
+  }
+  if (art.book === "Do Outro Lado") {
+    if (art.name === "Ouvindo o Silêncio" || art.name === "Gato de Schrödinger") return ready(0);
+    if (art.name === "Entre Linhas") return ready(1);
+    if (art.name === "Presteza Finita") return { ...ready(3), once: "turno" };
+    if (art.name === "Resmuda Lodacenta") return { ...ready(2), forms: Array.from({length: hasAffinity(art,stats) ? 8 : 6}, (_,i) => ({
+      ...base, label: ((i+1)*1.5).toLocaleString("pt-BR") + " m", cost: 2,
+      effects: [{formula: (i+1) + (hasAffinity(art,stats) ? "d8" : "d6"), damageType:"Morte"}],
+    })) };
+  }
+  if (art.book === "OTA · Ordem x Termina") {
+    if (["Flor de Cérebro","Necromancia","Revelar Aura"].includes(art.name)) return ready(3);
+    if (art.name === "Flor de Coração") return ready(2);
+    if (art.name === "Sobrecarga Mental") return { ...ready(2), forms: [{ ...base, cost: 2,
+      effects: [{formula: hasAffinity(art,stats) ? "3d8" : "1d8", damageType:"eletricidade"}] }] };
+  }
+  if (art.book === "Arsenal dos Agentes" && art.name === "Cauda de Sangue") return ready(0);
+  return art;
+}
+
+// Afortunado é opcional. Cada chamada corresponde a uma única rolagem.
+export function luckyRoll(roll: (sides: number) => number, active: ActivePower[], enabled: boolean, test: boolean) {
+  const lucky = enabled && active.find(e => e.bonuses?.lucky);
+  let available = !!lucky && (!test || !!lucky.affinity);
+  return (sides: number) => {
+    const n = roll(sides);
+    if (available && n === 1 && (test ? sides === 20 : sides !== 20)) {
+      available = false;
+      return roll(sides);
+    }
+    return n;
+  };
 }

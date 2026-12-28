@@ -1,6 +1,6 @@
 "use client";
 
-import { passivePowers } from "@/components/devkit/ordemCatalogEffects";
+import { passivePowers, prepareArt } from "@/components/devkit/ordemCatalogEffects";
 import { bonus, checkBonus } from "@/components/devkit/ordemBonuses";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
@@ -210,7 +210,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id)));
   const native = grimoire[edition].filter(a => learned.includes(a.name) && (a.kind !== "Ritual") === powers);
   const arts = section === "inventory" ? [] : [...native, ...allRecords.filter(e => e.section === section && !native.some(a => a.name === e.name))
-    .map(e => toArt(e, meters.determination, officialRituals))];
+    .map(e => toArt(e, meters.determination, officialRituals))].map(art => standard ? prepareArt(art, meters) : art);
   function addEntry(entry: RecordEntry) {
     const builtin = entry.id.startsWith("native:");
     const fields: Record<string, unknown> = {};

@@ -1,3 +1,4 @@
+import { coreBook, luckyRoll } from "./ordemCatalogEffects";
 import { bonus, activeEffect, effectChoices, type EffectTarget } from "./ordemBonuses";
 import { powerActivation, type ActivePower } from "./ordemPowers";
 import { ritualEffectFromField, rollRitualEffect, type RitualEffect } from "@/lib/systems/ordemRitualEffects";
@@ -28,7 +29,7 @@ export type Art = {
   reference?: boolean;
   circle?: number;
   curse?: boolean;
-  once?: "cena" | "missão";
+  once?: "cena" | "missão" | "turno";
   facts?: RitualFacts;
   forms: GrimoireForm[];
 };
@@ -107,10 +108,14 @@ export const grimoire: Record<Edition, Art[]> = {
 export function consultationReason(art: Art, form: GrimoireForm, stats: CastingStats) {
   if (art.reference) return "Custo ou recurso a confirmar na mesa";
   if (!form.reference) return "";
-  const requirement = form.text.match(/Re\s*quer[^.\n]*/i)?.[0].replace(/^Re\s*quer/i, "Requer").trim();
+  const requirement = form.text.match(/Re\s*quer[^.\n]*/i)?.[0].replace("°", "º").replace(/^Re\s*quer/i, "Requer").trim();
   const circle = requirement?.match(/([1-4])º círculo/i)?.[1];
   const affinity = requirement?.match(/afinidade com (\p{L}+)/iu)?.[1] ??
     (/e afinidade$/i.test(requirement ?? "") ? art.detail.split(" · ")[0] : undefined);
+  if (/^Requer afinidade$/i.test(requirement ?? "") && stats.affinity === art.detail.split(" · ")[0] &&
+      (stats.nex ?? 0) >= 50 && /^\d+ (PE|PD)$/.test(form.costLabel ?? "")) return "";
+  if (!requirement && coreBook.test(art.book ?? "") && /^\d+ (PE|PD)$/.test(form.costLabel ?? "") &&
+      ["Cinerária", "Tela de Ruído", "Forma Monstruosa", "Distorcer Aparência", "Ódio Incontrolável"].includes(art.name)) return "";
   if (circle && getOrdemMaxRitualCircle(stats.nex ?? 0) >= Number(circle) &&
       (!affinity || affinity.toLowerCase() === stats.affinity?.toLowerCase()) &&
       (!form.costLabel || /^\d+ (PE|PD)$/.test(form.costLabel)) &&
@@ -142,6 +147,7 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
 }
 
 export function restriction(art: Art, index: number, stats: CastingStats) {
+  if (coreBook.test(art.book ?? "") && art.name === "Sangue Fervente" && (!stats.pv || stats.pv * 2 > stats.pvMax)) return "Requer estar machucado";
   if (art.curse && stats.cursed) return "Preparado para o próximo ataque";
   if (art.curse && (stats.nex ?? 0) < 35) return "Requer NEX 35%";
   const power = powerActivation(art, index, stats);
@@ -160,7 +166,7 @@ export function conjure(art: Art, index: number, stats: CastingStats, check: Ret
   let test = null;
   if (art.circle) {
     const dt = conjurationDifficulty(art.forms[index]);
-    const rolls = check.faces.map(roll);
+    const rolls = check.faces.map(luckyRoll(roll, stats.activePowers ?? [], !!target?.lucky, true));
     test = { ...check, dt, rolls, result: resolve(check, rolls, dt) };
   }
   return { ...cast(art, index, stats, test?.result ?? null, roll, target), test };
@@ -198,9 +204,9 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     if (patch.san !== undefined) expenses.push({ amount: stats.san - patch.san, resource: "SAN" });
     if (patch.sanMax !== undefined) expenses.push({ amount: stats.sanMax - patch.sanMax, resource: "SAN máxima" });
   }
-  const effects = rollEffects(art, index, roll, bonus(stats.activePowers ?? [], ["maxDamage"]) > 0);
+  const effects = rollEffects(art, index, luckyRoll(roll, stats.activePowers ?? [], !!target?.lucky, false), bonus(stats.activePowers ?? [], ["maxDamage"]) > 0);
   const effect = effects[0] ?? null;
-  if (effect && (restore || !art.circle)) {
+  if (effect && (restore || (!art.circle && !art.forms[index].effects))) {
     const { total, rolls, bonus } = effect;
     const formula = [...rolls, ...(bonus ? [bonus] : [])].join(" + ");
     let text;

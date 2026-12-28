@@ -1,4 +1,4 @@
-import { bonus, checkBonus } from "./ordemBonuses";
+import { skillDice, bonus, checkBonus } from "./ordemBonuses";
 import { fieldReflexes, type ActivePower } from "./ordemPowers";
 import { useState, type CSSProperties } from "react";
 import type { Effect } from "./ordemEffects";
@@ -219,7 +219,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
       <ul className={part ? "chronicle-scroll os-index" : undefined}>
         {visible.map(({ name, attr }) => {
           const short = attrs.find(a => a.key === attr)?.short;
-          const formula = pool(edition, value(attr), skillValue(name)).formula;
+          const formula = pool(edition, skillDice(activePowers, value(attr)), skillValue(name)).formula;
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;

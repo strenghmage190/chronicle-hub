@@ -1,6 +1,6 @@
 "use client";
 import { receiveHit, elements } from "./ordemCatalogEffects";
-import { guardBonus } from "./ordemBonuses";
+import { bonus, guardBonus } from "./ordemBonuses";
 import { OrdemCombatSeal } from "./OrdemCombatSeal";
 
 import { useState, type HTMLAttributes } from "react";
@@ -41,6 +41,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const vulnerable = effects.some(e => e.name === "Vulnerável");
   const extra = guardBonus(stats.activePowers, stats.protection, damageType);
   const guard = defenses(edition, value, stats.protection + extra.defense - (vulnerable ? 2 : 0));
+  if (bonus(stats.activePowers, ["blockVig"])) guard.block += value("vig");
   const trained = (key: string) => value(key) > (key === "Reflexos" ? fieldReflexes(stats.activePowers) : 0);
   const dodge = guard.dodge + (stats.activePowers.some(item => item.protectiveField) ? 5 : 0);
   const mentalLimit = legacy && stats.identity.origin === "Cultista" && stats.nex >= 95 ? 5 : 3;
@@ -50,7 +51,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const armored = beta && reduction && armor > 0;
   const block = reaction === "Bloqueio" && !stats.blocked;
   const rd = beta ? armored ? 10 : 0 : extra.rd + (paranormal ? 0 : guard.rd) + (block && reduction ? guard.block : 0);
-  const damage = receiveHit(stats, Math.max(0, Math.trunc(Number(amount) / (extra.half ? 2 : 1)) - rd), damageType, massive);
+  const damage = receiveHit(stats, bonus(stats.activePowers, ["immune"]) ? 0 : Math.max(0, Math.trunc(Number(amount) / (extra.half ? 2 : 1)) - rd), damageType, massive);
   const { hit, absorbed } = damage;
   const close = () => { setMode(null); setMassive(false); setAmount(""); setReduction(false); };
   const reactions = [
@@ -139,7 +140,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
         </> : <>
           <div className="od-banner"><Shield />
             {beta ? cover === -1 ? "Cobertura total" : "DT " + dt : "Defesa " + guard.defense}
-            <span>{beta ? armor + " de armadura" : guard.movement.toLocaleString("pt-BR") + " m"}</span>
+            <span>{beta ? armor + " de armadura" : (guard.movement + bonus(stats.activePowers, ["speed"])).toLocaleString("pt-BR") + " m"}</span>
           </div>
           {beta ? <div className="od-row">
             <label>Alcance<select value={range} onChange={e => setRange(+e.target.value)}>

@@ -61,17 +61,36 @@ export function powerActivation(art: Art, index: number, stats: CastingStats) {
     if (art.name === "Interior Pútrido") fields.set("Dano", linked ? "4d6 de Morte" : "2d6 de Morte");
     if (art.name === "Estática Dentada") fields.set("Dano", linked ? "2d8 de Energia" : "1d6 de Energia");
   }
+  // Fórmulas isoladas de poderes são oferecidas para rolagem no gatilho descrito.
+  // Não deduz custo, alvo ou multiplicador de frases condicionais.
+  if (!form.effects && !form.dice) {
+    const damage = [...info.body.matchAll(/\b(\d+d\d+(?:\s*[+-]\s*\d+)?)(?: pontos?)? (?:de )?dano(?: de (Energia|Morte|Sangue|Conhecimento|Impacto|Corte|Perfuração|Químico|Fogo|Mental))?(?! por )/giu)];
+    const healing = /(?:cura|curar|recupera|recuperar) (\d+d\d+(?:\s*[+-]\s*\d+)?) (PV|SAN|PE|PD|pontos de vida)\b(?! tempor)/i.exec(info.body);
+    if (damage.length === 1 && !fields.has("Dano") && !/por (?:cada|ponto|nível|círculo)|para cada|dano aumenta/i.test(info.body)) {
+      const [, dice, type] = damage[0];
+      const upgraded = extra?.body.match(/(?:dano|dado de dano) (?:aumenta|muda) para (\d+d\d+)/i)?.[1];
+      fields.set("Dano", (upgraded ?? dice) + (type ? " de " + type : ""));
+    }
+    if (healing && !fields.has("Cura")) fields.set("Cura", healing[1] + " " + (healing[2].length > 3 ? "PV" : healing[2]));
+  }
+  if (art.book === "Arsenal dos Agentes" && linked) {
+    if (art.name === "Dentes Sanguinários") fields.set("Dano", "1d10 de Perfuração");
+    if (art.name === "Abraço do Abismo") fields.set("Dano", "2d10 de Morte");
+    if (art.name === "Ódio Indesejado") fields.set("Dano", "2d6 Mental");
+    if (art.name === "Aumenta o Som!!!") fields.set("Dano", "5d8");
+  }
+  if (art.book === "OTA · Ordem x Termina" && art.name === "Necromancia") fields.set("Dano", linked ? "2d6+5" : "1d6+2");
   const override = extra?.explicitCost?.match(/^(\d+) (PE|PD)$/i);
   const cost = override && (override[2].toUpperCase() === "PE" || stats.determination) ? Number(override[1]) : form.cost;
   const baseFrequency = info.fields.get("Frequência") ?? info.body;
   const upgrade = extra?.fields.get("Frequência") ?? extra?.body ?? "";
-  const frequency = /uma vez por (turno|cena)/i.test(upgrade) ? upgrade : baseFrequency;
-  const once = /uma vez por turno/i.test(frequency) ? "turno" : art.once ??
+  const frequency = /uma vez por (turno|cena)|1x\/turno/i.test(upgrade) ? upgrade : baseFrequency;
+  const once = /uma vez por turno|1x\/turno/i.test(frequency) ? "turno" : art.once ??
     (/uma vez por cena/i.test(frequency) ? "cena" : undefined);
   if (once) fields.set("Frequência", "Uma vez por " + once);
   const description = [info.body, extra?.body].filter(Boolean).join("\n");
   const protectiveField = art.name === "Campo Protetor" && coreBook.test(art.book ?? "") && element === "Energia";
-  const duration = fields.get("Duração") ?? (protectiveField || once === "turno" || /neste turno|início de seu próximo turno/i.test(description) ? "Turno" :
+  const duration = art.name === "Arma de Sangue" && coreBook.test(art.book ?? "") ? "Cena" : fields.get("Duração") ?? (protectiveField || once === "turno" || /neste turno|início de seu próximo turno/i.test(description) ? "Turno" :
     /nesta cena|até o (?:fim|final) da cena/i.test(description) ? "Cena" : "");
   const rounds = duration.match(/^(\d{1,3}) rodadas?$/i);
   const note = [description, ...Array.from(fields, ([key, value]) => key + ": " + value)].filter(Boolean).join("\n");
@@ -81,5 +100,5 @@ export function powerActivation(art: Art, index: number, stats: CastingStats) {
     ...(rounds && { rounds: Number(rounds[1]) }),
     ...(protectiveField && { protectiveField: true }),
   };
-  return { info, fields, cost, once, linked, effect, note };
+  return { info, element, fields, cost, once, linked, effect, note };
 }

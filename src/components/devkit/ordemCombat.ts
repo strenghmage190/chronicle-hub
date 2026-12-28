@@ -1,4 +1,4 @@
-import { bonus, bonusDamage, checkBonus } from "./ordemBonuses";
+import { skillDice, bonus, bonusDamage, checkBonus } from "./ordemBonuses";
 import type { ActivePower } from "./ordemPowers";
 import { pool, resolve, type Edition } from "./ordemRoll";
 
@@ -47,7 +47,7 @@ export function attackPool(edition: Edition, weapon: Weapon, attr: number, skill
     const pair = pool(edition, attr, skill);
     return { ...pair, bonus: weapon.accuracy, formula: pair.formula + (weapon.accuracy ? " +1" : "") };
   }
-  return pool(edition, attr, skill + checkBonus(active, skillName, weapon) + (edition === "legado" ? 20 - weapon.threat : 0), trade);
+  return pool(edition, skillDice(active, attr), skill + checkBonus(active, skillName, weapon) + (edition === "legado" ? 20 - weapon.threat : 0), trade);
 }
 
 export function hit(dice: ReturnType<typeof pool>, weapon: Weapon, rolls: number[], defense: number) {

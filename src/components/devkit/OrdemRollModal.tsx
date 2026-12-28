@@ -1,5 +1,6 @@
 import type { ActivePower } from "./ordemPowers";
-import { checkBonus } from "./ordemBonuses";
+import { luckyRoll } from "./ordemCatalogEffects";
+import { bonus, skillDice, checkBonus } from "./ordemBonuses";
 import { useRef, useState } from "react";
 import { Check, ChevronDown, Dices, Minus, Plus, Search } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -86,17 +87,27 @@ export function OrdemRollModal({ activePowers = [], edition, attribute: initial,
   const [dt, setDt] = useState(beta ? "7" : "15");
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[] });
   const [modifier, setModifier] = useState("0");
+  const [lucky, setLucky] = useState(false);
+  const [conditional, setConditional] = useState<string[]>([]);
+  const conditions: Record<string, [string,string][]> = {
+    Ocultismo: [["identify","Identificar o paranormal"]], Tecnologia: [["hack","Invadir sistema"]],
+    Religião: [["calm","Acalmar"]], Diplomacia: [["charm","Conversar com o alvo enfeitiçado"]],
+    Enganação: [["disguise","Usar disfarce"], ["mystery","Contra pessoa sem treino em Ocultismo"]],
+    Intimidação: [["mystery","Contra pessoa sem treino em Ocultismo"]],
+  };
+  const options = (conditions[paired ?? ""] ?? []).filter(([key]) => bonus(activePowers,[key]));
+  const conditionalBonus = bonus(activePowers,options.filter(([key]) => conditional.includes(key)).map(([key]) => key));
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, n, (paired ? value(paired) : 0) + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier));
+  const dice = adjustPool(pool(edition, paired ? skillDice(activePowers, n) : n, (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier));
   const valid = Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const result = attempt.rolls.length ? resolve(dice, attempt.rolls, Number(dt)) : null;
   function reset() {
     setAttempt({ id: 0, rolls: [] });
   }
   function roll() {
-    const rolls = dice.faces.map(sides => 1 + Math.floor(Math.random() * sides));
+    const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
     setAttempt({ id: attempt.id + 1, rolls });
     if (onRoll) {
       const result = resolve(dice, rolls, Number(dt));
@@ -112,7 +123,7 @@ export function OrdemRollModal({ activePowers = [], edition, attribute: initial,
 
   function choose(name?: string) {
     if (paired !== name) {
-      setResisting(false);
+      setConditional([]); setResisting(false);
       setPaired(name);
       setTrade(0);
       reset();
@@ -143,7 +154,7 @@ export function OrdemRollModal({ activePowers = [], edition, attribute: initial,
           {items.map(s => <button key={s.name} type="button" aria-pressed={paired === s.name}
             onClick={() => choose(s.name)}>
             {paired === s.name && <Check size={15} />}{s.name}
-            <small>{pool(edition, skill ? value(a.key) : n, value(s.name) + checkBonus(activePowers, s.name), paired === s.name ? trade : 0).formula}</small>
+            <small>{pool(edition, skillDice(activePowers, skill ? value(a.key) : n), value(s.name) + checkBonus(activePowers, s.name), paired === s.name ? trade : 0).formula}</small>
           </button>)}
         </section>;
       })}
@@ -164,6 +175,14 @@ export function OrdemRollModal({ activePowers = [], edition, attribute: initial,
         <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
           aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
       </div>
+      {activePowers.some(e => e.bonuses?.lucky && e.affinity) && <label className="od-check">
+        <input type="checkbox" checked={lucky} onChange={e => setLucky(e.target.checked)} />Afortunado · rerrolar um 1
+      </label>}
+      {options.map(([key,label]) => <label key={key} className="od-check">
+        <input type="checkbox" checked={conditional.includes(key)} onChange={e => {
+          setConditional(e.target.checked ? [...conditional, key] : conditional.filter(k => k !== key)); reset();
+        }} />{label} · +{bonus(activePowers,[key])}
+      </label>)}
       {canResist && <label className="od-check">
         <input type="checkbox" checked={resisting} onChange={e => { setResisting(e.target.checked); reset(); }} />
         Resistir a ritual ou habilidade paranormal

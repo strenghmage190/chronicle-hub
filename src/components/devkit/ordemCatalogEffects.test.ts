@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { buildOrdemOfficialItems } from "@/lib/compendium/systems/ordem";
 import { fromCatalog, sectionOf, toArt } from "../character/ordemAcervo";
-import { cast, consultationReason } from "./ordemCasting";
+import { cast, consultationReason, restriction } from "./ordemCasting";
 import { powerActivation } from "./ordemPowers";
-import { passivePowers, incomingDamage } from "./ordemCatalogEffects";
+import { luckyRoll, prepareArt, receiveHit, passivePowers, incomingDamage } from "./ordemCatalogEffects";
 import { checkBonus, guardBonus } from "./ordemBonuses";
 import { modifiedWeapon, arsenal } from "./ordemCombat";
 
@@ -46,4 +46,52 @@ it("avalia todas as formas do catálogo sem alterar os registros", () => {
     if (result.applied) expect(Object.values(result.applied.bonuses ?? {}).every(Number.isFinite)).toBe(true);
   }
   expect(JSON.stringify(catalog)).toEqual(before);
+});
+
+it("mantém os custos e progressões por NEX das habilidades de trilha", () => {
+  const medic = prepareArt(find("NEX 10% - Paramédico"),stats);
+  expect(medic.forms.map(f => f.cost)).toEqual([2,3]);
+  expect(cast(medic,1,stats,null,()=>5).effect).toMatchObject({ total:15, resource:"PV" });
+  const rogue = prepareArt(find("NEX 10% - Ataque Furtivo"),stats);
+  expect(cast(rogue,0,stats,null,()=>3).effect?.total).toBe(6);
+  const speech = prepareArt(find("NEX 40% - Discurso Motivador"),stats);
+  expect(cast(speech,0,stats,null,()=>1).applied?.bonuses?.skillDice).toBe(1);
+});
+it("ativa Sangue Fervente só machucado e aplica afinidade ao atributo escolhido", () => {
+  const agent = { ...stats, affinity:"Sangue" };
+  const art = prepareArt(find("Sangue Fervente"),agent);
+  expect(restriction(art,0,{...agent,pv:20})).toContain("machucado");
+  expect(cast(art,0,agent,null,()=>1,{attribute:"for"}).applied?.bonuses).toEqual({ for:2 });
+});
+it("aplica Escapar da Morte após RD e reserva, uma vez por cena", () => {
+  const activePowers = passivePowers([find("Escapar da Morte")],{...stats,affinity:"Morte"});
+  const result = receiveHit({...stats,activePowers},20,"Físico",false);
+  expect(result.hit).toBe(0);
+  expect(receiveHit({...stats,activePowers,used:result.used!},20,"Físico",false).hit).toBe(20);
+  expect(receiveHit({...stats,activePowers},20,"Físico",true).hit).toBe(9);
+});
+it("conserva o custo mínimo e maximiza somente dano sob Cinerária", () => {
+  const mist = find("Cinerária");
+  const withMist = (i:number) => ({...stats,...cast(mist,i,stats,null,()=>1).patch});
+  expect(prepareArt(find("Eletrocussão"),withMist(1)).forms[0].cost).toBe(1);
+  expect(cast(find("Eletrocussão"),0,withMist(2),null,()=>1).effect?.total).toBe(18);
+  expect(cast(find("Cicatrização"),0,withMist(2),null,()=>1).effect?.total).toBe(6);
+});
+
+it("Afortunado rerrola um único 1 por rolagem e exige afinidade no teste", () => {
+  const agents = (affinity: string) => passivePowers([find("Afortunado")],{...stats,affinity});
+  const dice = [1,5,1];
+  expect([20,20].map(luckyRoll(()=>dice.shift()!,agents("Energia"),true,true))).toEqual([5,1]);
+  expect(luckyRoll(()=>1,agents("Morte"),true,true)(20)).toBe(1);
+  const damage = [1,4,1];
+  expect([6,6].map(luckyRoll(()=>damage.shift()!,agents("Morte"),true,false))).toEqual([4,1]);
+});
+
+it("identifica afinidade pelo requisito único nos suplementos e ajusta distância e dano", () => {
+  const art = find("Resmuda Lodacenta","Do Outro Lado");
+  const agent = {...stats,affinity:"Morte"};
+  expect(prepareArt(art,stats).forms).toHaveLength(6);
+  const upgraded = prepareArt(art,agent);
+  expect(upgraded.forms).toHaveLength(8);
+  expect(cast(upgraded,7,agent,null,s=>s).effect?.total).toBe(64);
 });
