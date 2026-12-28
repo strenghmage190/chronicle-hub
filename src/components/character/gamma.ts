@@ -87,7 +87,7 @@ export const initial = {
 export type Gamma = typeof initial;
 export const tier = (level: number) => (level < 3 ? 0 : level < 6 ? 1 : level < 9 ? 2 : 3);
 export const step = (die: number, delta: number) =>
-  dice[Math.min(4, Math.max(0, Math.floor((die - 4) / 2) + delta))];
+  dice[Math.min(4, Math.max(0, Math.min(4,Math.floor((die - 4) / 2)) + delta))];
 export const skillCap = (rank: number, expert: boolean) => Math.min(12, 6 + rank * 2 + (expert ? 2 : 0));
 export const budget = (emotion: number, vocation: string, rank: number) =>
   emotion / 2 + (vocation === "Cativante" ? rank + 1 : 0);
@@ -109,7 +109,6 @@ export function advance(g: Gamma, phase: Phase): Gamma {
     ...g,
     round: g.round + 1,
     offer: g.offer?.delivered ? g.offer : null,
-    receipt: g.receipt?.status === "aceita" ? null : g.receipt,
     readyUsed: false,
     extraAction: false,
   };

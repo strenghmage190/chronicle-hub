@@ -42,7 +42,7 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
     g.vocation === "Mentor" &&
     g.last?.dt === 7 &&
     g.last.outcome.startsWith("Sucesso") &&
-    g.last.id !== g.mentorTest;
+    !g.last.claimed && g.last.id !== g.mentorTest;
   function offer(kind: Offer["kind"], bond = "") {
     if (!recipient || (kind === "Prontidão" && !confirm("Alvo em alcance curto?"))) return;
     if (kind === "Motivação" && !prompt("Descreva à mesa como este vínculo ajuda.")?.trim()) return;

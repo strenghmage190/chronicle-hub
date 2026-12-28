@@ -589,6 +589,7 @@ export function GammaTest({ skill, attribute = "fis", close, weapon, rounds }: T
   } catch (e) {
     warning = (e as Error).message;
   }
+  if (boost && (role !== "Executor" || !g.impulse)) warning = "Ímpeto indisponível. Reabra o teste.";
   if (cost > m.pd + g.tempPD) warning = "PD insuficientes.";
   if (weapon?.capacity && !rounds) warning = "Recarregue antes de atacar.";
   const mod =

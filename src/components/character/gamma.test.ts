@@ -81,3 +81,12 @@ it("separa os patamares e preserva o limite de cada vocação", () => {
     }
   expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(tier)).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 3, 3]);
 });
+
+it("preserva o aceite até aplicar uma ajuda já paga",()=>{
+ const receipt={id:"v",source:"b",index:0,status:"aceita" as const};
+ for(const phase of ["rodada","cena","missão"] as const)
+ expect(advance({...initial,receipt},phase).receipt).toEqual(receipt);
+});
+it("limita o dado do Perito antes da redução de passo",()=>{
+ expect(step(14,-1)).toBe(10);
+});
