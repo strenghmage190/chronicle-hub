@@ -19,18 +19,18 @@
   --stamp-ink: #30120c;
 }
 .ordem-lab[data-edition-study="vigilia"] {
-  --stock: #0c0b0a;
-  --ink: #fff7ea;
-  --stamp: #e4b36b;
+  --stock: #111015;
+  --ink: #fffaf1;
+  --stamp: #efbf76;
   --stamp-ink: #130e08;
   --edge: #9e6022;
-  --line: color-mix(in srgb, var(--stamp) 48%, transparent);
+  --line: color-mix(in srgb, var(--stamp) 32%, transparent);
   --label: var(--font-space-grotesk, system-ui), sans-serif;
   --heading: var(--label);
 }
 .ordem-lab[data-edition-study="vigilia"][data-paper="slate"] {
-  --stock: #101115;
-  --stamp: #f1c88b;
+  --stock: #101720;
+  --stamp: #ffd598;
   --ink: #faf9f6;
 }
 .ordem-lab[data-edition-study="legado"] {
