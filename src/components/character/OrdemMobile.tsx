@@ -2,32 +2,34 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, Backpack, BatteryCharging, BookOpen, BookOpenText, Brain, Check, Dices, Fingerprint,
-  Flame, HeartPulse, Lock, MoreHorizontal, NotebookPen, Pentagon, ScanSearch, Settings2,
+  Activity, BatteryCharging, Brain, Check, Dices, Fingerprint,
+  Flame, HeartPulse, MoreHorizontal, NotebookPen, Pentagon, ScanSearch, Settings2,
   Star, Swords, X, Zap, type LucideIcon,
 } from "lucide-react";
+import { CombatIcon, GrimoireIcon, PowersIcon, InventoryIcon, CaseIcon, SecretIcon } from "./ordemNavIcons";
 import { Portrait } from "@/components/devkit/OrdemCredential";
 import type { OrdemMetersData } from "./ordemDossierData";
 
 export const centerPages = [
-  { id: "combat", label: "Combate", icon: Swords },
-  { id: "grimoire", label: "Grimório", icon: BookOpen },
-  { id: "inventory", label: "Inventário", icon: Backpack },
-  { id: "case", label: "Caso", icon: BookOpenText },
-  { id: "secret", label: "Segredos", icon: Lock },
+  { id: "combat", label: "Combate", icon: CombatIcon },
+  { id: "grimoire", label: "Grimório", icon: GrimoireIcon },
+  { id: "powers", label: "Poderes", icon: PowersIcon },
+  { id: "inventory", label: "Inventário", icon: InventoryIcon },
+  { id: "case", label: "Caso", icon: CaseIcon },
+  { id: "secret", label: "Segredos", icon: SecretIcon },
 ] as const;
 export type CenterPage = typeof centerPages[number]["id"];
 const pages = [
   { id: "agent", label: "Agente", icon: Fingerprint },
   { id: "attributes", label: "Atributos", icon: Pentagon },
   { id: "skills", label: "Perícias", icon: ScanSearch },
-  centerPages[0], centerPages[2], centerPages[1],
+  ...centerPages.slice(0, 4),
   { id: "resources", label: "Recursos", icon: HeartPulse },
-  centerPages[3], centerPages[4],
+  ...centerPages.slice(4),
 ] as const;
 export type MobilePage = typeof pages[number]["id"];
 export type Resource = "pv" | "san" | "pe" | "pd";
-const tracks = {
+export const tracks = {
   pv: ["Vida", Activity], san: ["Sanidade", Brain], pe: ["Esforço", BatteryCharging], pd: ["Determinação", Flame],
 } as const;
 type Panel = "party" | "photo" | "attack" | "favorites" | "nav" | "shortcuts" | "preferences" | "dice" | Resource;

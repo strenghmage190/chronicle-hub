@@ -17,6 +17,7 @@ interface SheetCockpitLayoutProps {
   onRetrySave?: () => void;
   saveStatusText?: string;
   headerStatus?: ReactNode;
+  visibilityAction?: ReactNode;
   canEdit?: boolean;
   isEditMode?: boolean;
   onToggleEditMode?: () => void;
@@ -51,6 +52,7 @@ export function SheetCockpitLayout({
   onRetrySave,
   saveStatusText = "Salvo",
   headerStatus,
+  visibilityAction = <SheetVisibility />,
   canEdit = false,
   isEditMode = false,
   onToggleEditMode,
@@ -125,7 +127,7 @@ export function SheetCockpitLayout({
               Tentar novamente
             </button>
           )}
-          <SheetVisibility />
+          {visibilityAction}
           {headerStatus}
         </div>
 
