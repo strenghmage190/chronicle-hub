@@ -7,6 +7,7 @@ import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import { letters } from "./ordemLetters";
 import { LetterBox } from "./OrdemLetterBox";
+import { MasterNotes, masterNotes } from "./OrdemMasterNotes";
 import { Initiative } from "./OrdemInitiative";
 import { encounter } from "./ordemEncounter";
 import { FieldManual } from "./OrdemFieldManual";
@@ -83,10 +84,10 @@ function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Parti
   </section>;
 }
 
-function scene(critical: boolean, edition: Edition, empty: boolean) {
+function scene(critical: boolean, edition: Edition, empty: boolean, long: boolean) {
   const clues = empty ? [] : initialClues(edition, missions[edition].slice(1));
   return { clues, mail: empty ? [] : letters(edition), rolls: empty ? [] : sampleHistory(edition), team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
-    tool: "rolagem" as keyof typeof tools, notes: "", combat: encounter(edition, empty), deck: initialScenes(edition, empty), manual: { pin: "", query: "" } };
+    tool: "rolagem" as keyof typeof tools, notes: masterNotes(edition, empty, long), combat: encounter(edition, empty), deck: initialScenes(edition, empty), manual: { pin: "", query: "" } };
 }
 
 export function OrdemShield({ edition, stats, tape, host, skin, updateSample, value, armor }: {
@@ -98,7 +99,8 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
   const stress = useStress();
   const empty = stress === "Vazio";
   const critical = stress === "Alerta Crítico";
-  const [scenes, setScenes] = useState(() => ({ arquivo: scene(critical, "arquivo", empty), vigilia: scene(critical, "vigilia", empty), legado: scene(critical, "legado", empty) }));
+  const long = stress === "Texto Longo";
+  const [scenes, setScenes] = useState(() => ({ arquivo: scene(critical, "arquivo", empty, long), vigilia: scene(critical, "vigilia", empty, long), legado: scene(critical, "legado", empty, long) }));
   const active = scenes[edition];
   const { pressure, mode, tool } = active;
   function update(patch: Partial<typeof active>) {
@@ -143,11 +145,7 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
           skin={skin} host={host} stage={level} tape={tape}/> :
         mode === "combate" ? <Initiative key={"combat-" + edition} context={context} state={active.combat}
           agents={agents} guard={guard} save={combat => update({ combat })} health={(i, pv) => adjust(i, { pv })}/> :
-        <section className="ol-sheet osh-board">
-          <div className="osh-line">Notas do Mestre<b>03h17</b></div>
-          <textarea aria-label="Notas da cena" placeholder="Anotações da cena…" value={active.notes}
-            onChange={e => update({ notes: e.target.value })}/>
-        </section>}
+        <MasterNotes key={edition} context={context} notes={active.notes} update={notes => update({ notes })}/>}
         <aside className="ol-sheet osh-tools">
           <Selector labels={tools} current={tool} choose={tool => update({ tool })} title="Ferramentas do Mestre" unread={unread}/>
           {tool === "rolagem" && <TableRolls key={edition} context={context} rows={active.rolls}/>}

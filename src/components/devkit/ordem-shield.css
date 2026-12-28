@@ -203,7 +203,6 @@
 .osh-actor[aria-current="true"] { background: color-mix(in srgb,var(--stamp) 10%,transparent); font-weight: 700; }
 .osh .osh-action { padding-inline: 12px; }
 .osh-tools .osh-action { margin-top: 12px; }
-.dk .osh-board textarea { width: 100%; min-height: 220px; color: var(--ink); border: none; background: repeating-linear-gradient(transparent 0 29px,var(--line) 29px 30px); font: 16px/30px var(--font-inter),sans-serif; }
 [data-fx="off"] .osh-desk { background-image: none; }
 [data-fx="off"] .osh-track svg { display: none; }
 @media (prefers-reduced-motion: no-preference) {
