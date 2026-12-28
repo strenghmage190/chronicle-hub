@@ -1,3 +1,4 @@
+import {balancedColumns} from "../character/gammaFear";
 import {useGamma} from "../character/GammaPanel";
 "use client";
 
@@ -127,7 +128,7 @@ export function Meter({ id, value, max, status, change }: {
           </button>;
         })}
         {gamma?<div className="gx-tally" role="group" aria-label={label+" · "+value+" de "+max}
-          style={{gridTemplateColumns:"repeat("+(max>40?20:10)+",minmax(0,1fr))"}}>
+          style={{gridTemplateColumns:"repeat("+balancedColumns(max)+",minmax(0,1fr))"}}>
           {Array.from({length:Math.min(max,200)},(_,i)=>{
             const n=i+1,after=n===value?n-1:n;
             return <button type="button" key={n} aria-pressed={n<=value} aria-label={label+" para "+after}

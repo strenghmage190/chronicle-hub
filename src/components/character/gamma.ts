@@ -1,3 +1,4 @@
+import type {FearMode} from "./gammaFear";
 // Playtest Gamma v1.0, pp. 52–56, 61, 90–95 e 101–110.
 export const dice = [4, 6, 8, 10, 12];
 export const grades = ["Destreinado", "Treinado", "Especialista", "Mestre", "Grão-mestre"];
@@ -37,6 +38,7 @@ export type Attempt = {
   raw: number[];
   rolls: number[];
   fear: number;
+  fearDie?:number; fearBonus?:number; criticalDie?:number;
   modifier: number;
   attack: boolean;
   damage: number;
@@ -74,6 +76,7 @@ export const initial = {
   extraAction: false,
   raised: "",
   fear: 0,
+  fearMode:"" as FearMode,
   tempPV: 0,
   tempPD: 0,
   vocation: "",

@@ -1,5 +1,5 @@
 import {GammaTest,useGamma} from "../character/GammaPanel";
-import {step} from "../character/gamma";
+import {fearStep} from "../character/gammaFear";
 import { ranks } from "./ordemIdentity";
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
@@ -51,7 +51,7 @@ export function OrdemAfflictions(props: Props) {
     update({ effects: effects.filter((_, i) => i !== index) });
   }
   function add(name: string, note: string, scene = false) {
-    if(gamma&&name==="Pavor"){void gamma.save({fear:gamma.g.fear?step(gamma.g.fear,1):6});close();return;}
+    if(gamma&&name==="Pavor"){void gamma.save({fear:fearStep(gamma.g.fear,1)});close();return;}
     update({ effects: [...effects, { name, note, kind: "condition", scene }] });
   }
 

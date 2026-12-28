@@ -2,7 +2,7 @@ import { Heart, Flame } from "lucide-react";
 export function GammaInline({ text }: { text: string }) {
   return (
     <>
-      {text.split(/(d(?:12|10|8|6|4)\b|\bPV\b|\bPD\b)/gi).map((s, i) => {
+      {text.split(/(d(?:20|12|10|8|6|4)\b|\bPV\b|\bPD\b)/gi).map((s, i) => {
         if (i % 2 === 0) return s;
         const Icon = s.toUpperCase() === "PV" ? Heart : Flame;
         return /^d/i.test(s) ? (

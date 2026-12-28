@@ -1,5 +1,6 @@
+import {fearStep} from "./gammaFear";
 import { consequence, drawEffect } from "../devkit/ordemEffects";
-import { loss, step, tier, rollFace, type Gamma, type Result } from "./gamma";
+import { loss, tier, rollFace, type Gamma, type Result } from "./gamma";
 import type { OrdemMetersData } from "./ordemDossierData";
 
 export function resolveCondition(r: Result, m: OrdemMetersData, g: Gamma, pdLimit: number, roll = rollFace) {
@@ -33,7 +34,7 @@ export function resolveCondition(r: Result, m: OrdemMetersData, g: Gamma, pdLimi
   ) {
     fields["meters.effects"] = [...active, effect];
   }
-  if (effect?.name === "Pânico") patch.fear = g.fear ? step(g.fear, 1) : 6;
+  if (effect?.name === "Pânico") patch.fear = fearStep(g.fear,1);
   for (const k of ["pv", "pd"] as const) {
     const amount = k === "pv" && check.recover ? 1 : (effect?.[k] ?? 0);
     const t = k === "pv" ? "tempPV" : "tempPD";
