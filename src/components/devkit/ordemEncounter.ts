@@ -9,6 +9,7 @@ export type Fighter = {
 };
 
 export type Encounter = {
+  templates?: Fighter[];
   rows: Fighter[]; reserve: Fighter[]; active: string; round: number; phase: number;
   used: string[]; past: string[][];
 };
