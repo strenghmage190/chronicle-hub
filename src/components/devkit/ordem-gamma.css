@@ -118,3 +118,28 @@
   }
   & .ol-sheet :is(input, textarea, select) { color-scheme: dark; }
 }
+
+/* O número permanece texto. A forma identifica a etapa mesmo sem cor. */
+.ordem-lab[data-edition-study="vigilia"] {
+  & :is(.os-attrs button, .os-die, .gamma-group, .omob-related, .or-dice) b[data-step] {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    font: 800 14px/1 var(--heading);
+    background: var(--gamma-gilt);
+    color: var(--stamp-ink);
+    clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
+    &[data-step="4"] { clip-path: polygon(50% 3%,100% 94%,0 94%); padding-top: 7px; }
+    &[data-step="6"] { clip-path: inset(9% round 2px); }
+    &[data-step="10"] { clip-path: polygon(50% 7%,100% 50%,50% 93%,0 50%); }
+    &[data-step="12"] { clip-path: polygon(50% 0,98% 35%,80% 95%,20% 95%,2% 35%); }
+    &::before, &::after { display: none; }
+  }
+  & .or-dice span:has(b[data-step]) { border: 0; background: transparent; color: var(--ink); gap: 4px; }
+  & .or-dice [data-kept="false"] b[data-step] { background: var(--gamma-muted); }
+  & .or-dice span b[data-step],
+  & .os-attrs button b[data-step] { width: 42px; height: 42px; font-size: 18px; }
+  & .os-attrs button[aria-pressed="true"] b[data-step],
+  & :is(.os-attrs button, .os-die):is(:hover,:focus-visible) b[data-step] { background: var(--ink); }
+}

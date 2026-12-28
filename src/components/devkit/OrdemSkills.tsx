@@ -149,7 +149,8 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
   }
   const initial = beta ? betaExample : example;
   const ordered = favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))) : matching;
-  const visible = part || all || selected || q ? ordered :
+  const grouped = beta && part === "skills";
+  const visible = grouped ? attrs.flatMap(a => ordered.filter(skill => skill.attr === a.key)) : part || all || selected || q ? ordered :
     [...matching].sort((a, b) => (initial[b.name] ?? 0) - (initial[a.name] ?? 0)).slice(0, 6);
 
   function picker(key: string, label: string, attribute = false) {
@@ -180,7 +181,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
             if (selected === a && !readOnly) setTarget({ attr: a.key });
             else setFilter(selected === a ? "" : a.key);
           }}>
-          <b>{beta && "d"}{value(a.key)}</b><span>{beta ? a.label : a.short}</span>
+          <b data-step={beta ? value(a.key) : undefined}>{value(a.key)}</b><span>{beta ? a.label : a.short}</span>
         </button>)}
       </div>
       {selected && <div className="os-edit">{selected.label}{base(selected.key) !== value(selected.key) && " (base)"}{picker(selected.key, selected.label, true)}
@@ -190,7 +191,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
       {part && selected && <div className="omob-related">
         <h3>Perícias relacionadas</h3>
         {matching.map(({ name, attr }) => <button key={name} type="button" disabled={readOnly} onClick={() => setTarget({ name, attr })}>
-          {name}<span>{beta ? "d" : "+"}{skillValue(name)}</span><Dices size={17} aria-hidden />
+          {name}<span>{beta ? <b data-step={skillValue(name)}>{skillValue(name)}</b> : "+" + skillValue(name)}</span><Dices size={17} aria-hidden />
         </button>)}
       </div>}
       {!selected && <p>Toque para filtrar{!readOnly && " · Toque de novo para rolar"}</p>}
@@ -215,23 +216,27 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
         {!!filters && <button type="button" onClick={clearFilters}>Limpar filtros ({filters})</button>}
       </div>}
       <ul className={part ? "chronicle-scroll os-index" : undefined}>
-        {visible.map(({ name, attr }) => {
+        {visible.map(({ name, attr }, index) => {
           const short = attrs.find(a => a.key === attr)?.short;
           const formula = pool(edition, skillDice(activePowers, value(attr), attr), skillValue(name)).formula;
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;
           if (part) return <li key={name} data-open={open} data-trained={base(name) > (beta ? 4 : 0)}>
+            {grouped && visible[index - 1]?.attr !== attr && <h3 className="gamma-group">
+              {attrs.find(a => a.key === attr)?.label}<b data-step={value(attr)}>{value(attr)}</b>
+            </h3>}
             <button type="button" className="os-entry" aria-expanded={open}
               onClick={() => setExpanded(open ? "" : name)}>
               {favorite ? <Star size={17} fill="currentColor" aria-label="Favorita" /> : <Icon size={17} aria-hidden />}
               <span>{name}</span>
-              <small>{short}</small>
-              <b className="font-mono-num">{beta ? "d" : "+"}{skillValue(name)}</b>
+              {beta ? <span className="sr-only">{short} d{skillValue(name)}</span> : <><small>{short}</small>
+                <b className="font-mono-num">+{skillValue(name)}</b></>}
             </button>
             <button type="button" className="os-die" disabled={readOnly} aria-label={`Rolar ${name}`} title={`${name} · ${formula}`}
               aria-haspopup="dialog" onClick={() => setTarget({ name, attr })}>
-              <i aria-hidden style={{ maskImage: `url("/images/ordem/icons/dices/d${beta ? skillValue(name) : 20}.svg")` }} />
+              {beta ? <b data-step={skillValue(name)}>{skillValue(name)}</b> :
+                <i aria-hidden style={{ maskImage: 'url("/images/ordem/icons/dices/d20.svg")' }} />}
             </button>
             {open && <div className="os-training">
               <label>{beta ? "Dado" : "Treino"}{picker(name, name)}</label>

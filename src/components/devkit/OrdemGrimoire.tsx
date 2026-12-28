@@ -29,6 +29,7 @@ type Props = {
   value: (key: string) => number;
   owned?: Art[];
   powers?: boolean;
+  fieldGuide?: boolean;
   favorites?: string[];
   favorite?: (name: string) => void;
 };
@@ -60,7 +61,7 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, favorites, favorite }: Props) {
+export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const [formLabel, setForm] = useState<string>();
@@ -84,7 +85,7 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
     normalizeSkill([art.name, art.detail, art.group, art.book].join(" ")).includes(normalizeSkill(query)));
   const sections = new Map<string, Art[]>();
   for (const art of visible) {
-    const title = powers ? category(art) : "";
+    const title = powers && !fieldGuide ? category(art) : "";
     if (!sections.has(title)) sections.set(title, []);
     sections.get(title)!.push(art);
   }
@@ -181,8 +182,9 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
       {entries.map(art => <li key={art.name + art.detail} style={artElementStyle(art)}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
           onClick={() => { setChoice({}); setActive(art); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
-          <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
-          <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
+          {!fieldGuide && <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />}
+          {fieldGuide ? <span className="gamma-effect"><strong>{art.name}</strong> {art.forms[0].text || art.detail}</span> :
+          <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>}
           {(powerActivation(art, 0, stats)?.cost ?? art.forms[0].cost) > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
           <b>{used.includes(art.name) ? "Usado" : art.curse && stats.cursed ? "Pronto" : cost(art)}</b>
         </button>
@@ -190,7 +192,7 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
       </ul>
     </div>)}
     {!!arts.length && !visible.length && <button className="og-reset" onClick={() => { setFilter(""); setQuery(""); }}>Nenhum registro · Limpar filtros</button>}
-    {!readOnly && used.length > 0 && <button className="og-reset" type="button" onClick={beta ? () => update({ used: [] }) : startScene}>
+    {!fieldGuide && !readOnly && used.length > 0 && <button className="og-reset" type="button" onClick={beta ? () => update({ used: [] }) : startScene}>
       <RotateCcw size={15} />{beta ? "Renovar usos da missão" : "Nova cena"}
     </button>}
     {active && selected && host && createPortal(<div {...skin} style={{ ...skin.style, ...artElementStyle(active) }}>

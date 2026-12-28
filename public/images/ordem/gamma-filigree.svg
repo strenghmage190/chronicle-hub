@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 54" fill="none" stroke="#d5a051" stroke-width="1.35">
+<g id="vine">
+<path d="M0 50Q48 53 81 41C121 24 83 4 76 23C72 36 95 41 89 27Q87 24 83 26M43 51C70 49 92 25 117 40S151 51 160 19M104 50Q118 46 124 28C128 15 148 23 141 31Q137 34 135 29M126 51Q139 44 148 48L160 52"/>
+<path fill="#d5a051" d="M123 33Q110 30 110 16Q123 20 123 33M99 36Q106 22 102 16Q93 20 99 36M59 48Q45 42 34 45Q43 52 59 48M57 12Q57 24 48 24Q57 24 57 36Q57 24 66 24Q57 24 57 12M146 11L148 15L146 19L144 15Z"/>
+<circle cx="67" cy="36" r="2"/><circle cx="106" cy="9" r="1"/>
+</g>
+<use href="#vine" transform="translate(320) scale(-1 1)"/>
+<path fill="#d5a051" d="M160 2L166 18L160 30L154 18Z"/>
+</svg>

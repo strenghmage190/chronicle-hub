@@ -275,11 +275,6 @@ button.ordem-live-edition:hover,
   background-size: cover;
 }
 
-.ordem-live-root[data-edition-study="vigilia"] {
-  --edition-grain: url("/images/ordem/papers/lab-mata.webp");
-  --edition-glow: #191108;
-}
-
 .ordem-live-root[data-edition-study="legado"] {
   --edition-grain: url("/images/ordem/papers/lab-xerox.webp");
   --edition-glow: #1b1810;

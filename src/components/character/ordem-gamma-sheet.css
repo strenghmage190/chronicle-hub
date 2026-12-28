@@ -1,0 +1,162 @@
+.ordem-live-root.ordem-lab[data-edition-study="vigilia"] {
+  background: #000;
+  --bg-base: #030303;
+  --bg-surface: #0b0a08;
+  &[data-paper="manila"] { background: #080603; }
+}
+
+.ordem-live-skin.ordem-lab[data-edition-study="vigilia"] {
+  --stock: #050505;
+  --ink: #fffdf8;
+  --stamp: #e1ae64;
+  --gamma-gilt: linear-gradient(96deg,#c38b46,#f1c27e 55%,#d39b53);
+  --gamma-brass: #ba8845;
+  &[data-paper="manila"] { --stock: #110e09; }
+  & .ol-desk .ol-sheet {
+    background: var(--stock);
+    border-color: var(--gamma-brass);
+    outline-color: #93652e;
+  }
+  & .ol-sheet::after { opacity: 0; }
+  & .sheet-cockpit > header { background: #050505; border-color: var(--gamma-brass); }
+  & .ol-desk .ordem-live-tabs { background: #050505; }
+  & .ol-desk .ordem-live-tabs button:not([aria-pressed="true"]):not(:hover) svg { color: var(--stamp); }
+  & .ordem-live-skill-column .os-panel::before,
+  & .ol-desk .gamma-record::before {
+    background: url("/images/ordem/gamma-corner.svg") top left / 68px no-repeat,
+      url("/images/ordem/gamma-corner.svg#bottom") bottom right / 52px no-repeat;
+    opacity: 1;
+    mask: none;
+    mix-blend-mode: normal;
+  }
+  & .om-main .om-value input[type="number"] {
+    background: var(--gamma-gilt);
+    color: var(--stamp-ink);
+    border: none;
+    clip-path: polygon(2% 12%,100% 9%,97% 91%,0 88%);
+  }
+  & .om-main .om-value input[type="number"]:focus-visible { background: var(--ink); outline: 2px solid black; outline-offset: -7px; }
+  & .os-index .os-entry { grid-template-columns: 20px minmax(0,1fr); }
+  & .os-index .os-entry span { font: 700 13px var(--heading); text-transform: uppercase; }
+  & .os-index li[data-trained="false"] .os-entry span { color: var(--stamp); }
+  & .os-index li[data-trained="true"] .os-entry span { color: var(--ink); }
+  & .os-index li { border-color: #cca15c24; }
+  & .os-index .os-die { background: transparent; border: 0; }
+  & .os-index .os-die:is(:hover,:focus-visible) { background: #dfaa5226; }
+  & .gamma-group {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 6px 4px;
+    border-top: 1px solid var(--gamma-brass);
+    text-transform: uppercase;
+    font: 800 19px/1 var(--heading);
+  }
+  & .ol-desk .gamma-record {
+    container-type: inline-size;
+    padding: clamp(18px, 2.1vw, 30px) clamp(18px, 2vw, 28px) 42px;
+    background: url("/images/ordem/gamma-filigree.svg") center bottom 5px / min(58%, 240px) auto no-repeat, var(--stock);
+  }
+  @media (width >= 64rem) {
+    &:has(.gamma-portrait) .om-head .oi-id .oi-photo { display: none; }
+    &:has(.gamma-portrait) .om-head .oi-id { display: flex; justify-content: flex-end; }
+    &:has(.gamma-portrait) .om-head .oi-copy { display: grid; }
+  }
+  & .gamma-record .og-panel { padding: 0; margin: 0; }
+  & .gamma-record .og-panel ul { display: block; }
+  & .gamma-record .og-panel li button {
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+    padding-block: 9px;
+    font: 500 14px/1.5 var(--heading);
+  }
+  & .gamma-record .og-low { grid-area: 2 / 1 / auto / -1; }
+  & .gamma-record .og-panel li b { grid-area: 1 / 2; color: var(--stamp); font-size: 13px; }
+  & .gamma-record button { cursor: pointer; }
+  & .gamma-record button:hover { background-color: #edae5814; }
+  & .gamma-record strong {
+    background: var(--gamma-gilt);
+    color: var(--stamp-ink);
+    padding: 2px 6px;
+    text-transform: uppercase;
+    font: 800 13px/1.5 var(--heading);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  & .gamma-effect, & .gamma-back span, & .gamma-record p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  & .gamma-front { display: flex; gap: 10px; align-items: stretch; }
+  & .gamma-front > div:first-child { flex: 1; min-width: 0; }
+  & .gamma-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--stamp);
+    padding-bottom: 10px;
+    margin-bottom: 6px;
+  }
+  & .gamma-name h2 { font: 800 clamp(24px, 5.5cqi, 44px)/1 var(--heading); text-transform: uppercase; letter-spacing: -.045em; }
+  & .gamma-name small { display: block; font-weight: 600; margin-top: 3px; }
+  & .gamma-name b {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
+    background: var(--stamp);
+    color: var(--stamp-ink);
+    font: 800 16px var(--heading);
+  }
+  & .gamma-portrait {
+    position: relative;
+    width: 31%;
+    min-height: 175px;
+    background: radial-gradient(ellipse, color-mix(in srgb,var(--class-color,var(--stamp)) 18%, transparent), transparent 70%);
+  }
+  & .gamma-portrait img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(-4px 0 var(--class-color,var(--stamp))) drop-shadow(2px -2px var(--class-color,var(--stamp)));
+  }
+  & .gamma-link {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--stamp);
+    min-height: 44px;
+    font: 700 13px var(--heading);
+  }
+  & .gamma-link svg { transform: rotate(-90deg); }
+  & .gamma-back {
+    border-top: 1px solid var(--gamma-brass);
+    margin-top: 12px;
+    padding-top: 14px;
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr));
+  }
+  & .gamma-back button { text-align: left; align-self: start; font: 500 14px/1.4 var(--heading); }
+  & .gamma-back span { margin-top: 5px; }
+  & .gamma-back span:first-of-type { font-weight: 700; }
+  & .gamma-back .gamma-gear span { border-bottom: 1px solid var(--line); }
+  & .gamma-record p { font-size: 15px; line-height: 1.55; -webkit-line-clamp: 5; }
+  @container (max-width: 470px) {
+    & .gamma-portrait { display: none; }
+    & .gamma-name { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+    & .gamma-name b { grid-column: 2; grid-row: 1 / 3; }
+    & .gamma-name small { display: inline; margin-inline-start: 8px; }
+    & .gamma-record .og-panel li button { font-size: 13px; }
+  }
+  &[data-fx="off"] .ol-desk .gamma-record { background-image: none; }
+  &[data-fx="off"] .gamma-portrait img { filter: none; }
+}

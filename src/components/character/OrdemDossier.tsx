@@ -43,6 +43,7 @@ import { arsenal as weapons, type CombatRecord } from "@/components/devkit/ordem
 import "@/components/devkit/ordem-lab.css";
 import "./ordem-live-dossier.css";
 import "./ordem-mobile.css";
+import "./ordem-gamma-sheet.css";
 
 type Write = (rest: Partial<CharacterData>, immediate?: boolean, fields?: Record<string, unknown>) => void;
 type SkillRoll = Parameters<NonNullable<Parameters<typeof OrdemSkills>[0]["onRoll"]>>[0];
@@ -205,7 +206,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
   const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
   if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
-  const powers = tab === "powers";
+  const gammaCombat = vigilia && tab === "combat";
+  const powers = tab === "powers" || gammaCombat;
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
   const officialRituals = useOfficialCompendiumItems("ordem_paranormal", tab === "grimoire" &&
     allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id)));
@@ -356,6 +358,23 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
     missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
     consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />;
+  const spellbook = (gammaCombat || tab === "powers" || tab === "grimoire") && <OrdemGrimoire key={rollScope + tab} owned={gammaCombat ? arts.slice(0, 4) : arts} fieldGuide={gammaCombat}
+    weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)}
+    ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
+    onConjure={(label, receipt, repeat) => {
+      const test = receipt.test;
+      if (!user || !canEdit || !test) return;
+      const summary = repeat ? "Repetição do efeito" : test.formula + " = " + test.result.total + " · DT " + test.dt + " · " + test.result.outcome;
+      void logDiceRoll(campaign.id, {
+        rollerUid: user.uid, rollerName: member.displayName, system: "ordem_paranormal", rollType: "ordem_ritual",
+        label, summary: [summary, ...receipt.lines].join(" · "),
+        outcome: repeat ? "event" : receipt.failure ? "failure" : "success",
+        details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, total: test.result.total, difficulty: test.dt }),
+          effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
+      }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
+    }} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={() => finishScene()}
+    favorites={options.favoriteArts} favorite={gammaCombat ? undefined : name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
+      ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />;
   const themeLabel = paper === "slate" ? "Papel manila" : "Fundo preto";
   const ThemeIcon = paper === "slate" ? Sun : Moon;
   const nav = <nav aria-label="Seções do dossiê" className="ordem-live-tabs">
@@ -497,23 +516,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
             owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
             {section === "inventory" ? inventory :
-              <OrdemGrimoire key={rollScope + section} owned={arts}
-                weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)}
-                ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
-                onConjure={(label, receipt, repeat) => {
-                  const test = receipt.test;
-                  if (!user || !canEdit || !test) return;
-                  const summary = repeat ? "Repetição do efeito" : test.formula + " = " + test.result.total + " · DT " + test.dt + " · " + test.result.outcome;
-                  void logDiceRoll(campaign.id, {
-                    rollerUid: user.uid, rollerName: member.displayName, system: "ordem_paranormal", rollType: "ordem_ritual",
-                    label, summary: [summary, ...receipt.lines].join(" · "),
-                    outcome: repeat ? "event" : receipt.failure ? "failure" : "success",
-                    details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, total: test.result.total, difficulty: test.dt }),
-                      effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
-                  }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
-                }} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={() => finishScene()}
-                favorites={options.favoriteArts} favorite={name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
-                  ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />}
+              spellbook}
           </OrdemAcervo>}
           {healing && tab !== "inventory" && <div hidden>{inventory}</div>}
           <div hidden={tab !== "case"}>
@@ -525,6 +528,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 </article>)}
               </section>}
           </div>
+          {vigilia && tab !== "secret" && <GammaRecord meters={meters} photo={photo} tab={tab} navigate={navigate}
+            powers={gammaCombat && arts.length ? spellbook : null}
+            items={equipment.filter(item => bag[item.key ?? item.name]?.quantity > 0).map(item => item.name)} />}
           {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
         </div>
       </div>}
@@ -532,4 +538,47 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     />
     </div>
   </div>;
+}
+
+
+function GammaRecord({ meters, photo, tab, navigate, powers, items }: {
+  meters: OrdemMetersData; photo?: string; tab: Tab; navigate: (tab: Tab) => void;
+  powers: ReactNode; items: string[];
+}) {
+  const { identity, journal } = meters;
+  const story = journal.pages.find(page => page.kind === "História" && page.text.trim());
+  const bond = journal.pages.find(page => page.kind === "Vínculos" && page.text.trim());
+  const pinned = journal.pages.find(page => page.id === journal.pin);
+  return <section className="ol-sheet gamma-record" aria-label="Registro do personagem" data-role={identity.role}>
+    <div className="gamma-front">
+      <div>
+        <div className="gamma-name">
+          <h2>{identity.name || "Sem identificação"}</h2>
+          <div>{identity.role && <strong>{identity.role}</strong>}<small>{identity.origin}</small></div>
+          <b aria-label={`Nível ${meters.level}`}>{meters.level}</b>
+        </div>
+        {powers || (tab !== "case" && story && <p>{story.text}</p>)}
+        {tab === "combat" && <button type="button" className="gamma-link" onClick={() => navigate("powers")}>
+          {powers ? "Ver todos os poderes" : "Consultar poderes"} <ChevronDown size={14} />
+        </button>}
+      </div>
+      {photo && <div className="gamma-portrait">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img alt="" src={photo} />
+      </div>}
+    </div>
+    <div className="gamma-back">
+      {tab !== "case" && <button type="button" onClick={() => navigate("case")}>
+        <strong>{bond ? "Relações" : "Caso"}</strong>
+        <span>{bond?.title || pinned?.title || "Abrir diário"}</span>
+        <span>{bond?.text || pinned?.text}</span>
+      </button>}
+      {tab !== "inventory" && <button type="button" className="gamma-gear" onClick={() => navigate("inventory")}>
+        <strong>Equipamento</strong>
+        {items.slice(0, 4).map((name, i) => <span key={i}>{name}</span>)}
+        {!items.length && <span>Abrir inventário</span>}
+        {items.length > 4 && <small>+ {items.length - 4} no inventário</small>}
+      </button>}
+    </div>
+  </section>;
 }

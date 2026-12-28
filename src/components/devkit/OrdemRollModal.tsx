@@ -271,7 +271,7 @@ export function RollStage({ edition, attr, faces, rolls, result, compact, facete
           ? rolls[i] === 20 ? "20 NATURAL" : rolls.every(n => n === 1) ? "DESASTRE" : undefined
           : undefined;
         return <span key={i} data-natural={natural} data-kept={kept} className={faceted ? "or-facet" : undefined}>
-          <b>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>
+          <b data-step={edition === "vigilia" ? face : undefined}>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>
         </span>;
       })}
     </div>
