@@ -125,6 +125,7 @@ export function OrdemInterlude({ edition, stats, presence, update, close, startS
     </div>
     {receipt ? <div className="or-record" role="status">{receipt}</div> : <>
       {beta ? <>
+        <small>Para renovar relações, use Caso → Avançar a sessão → Descanso.</small>
         <label>Fonte da recuperação<select value={method} onChange={e => setMethod(Number(e.target.value))}>
           {vigilActions.map((name, i) => <option key={name} value={i} disabled={i === 0 && !canUseRune}>{name}</option>)}
         </select></label>
@@ -134,8 +135,8 @@ export function OrdemInterlude({ edition, stats, presence, update, close, startS
           </select></label>
           <small>{blocked || "Invocar apaga a runa no grimório até o fim da missão."}</small>
         </> : method === 1 ? <>
-          <NumberField label="PD recebidos do aliado" value={support} min={2} max={12} change={setSupport} />
-          <small>Informe o resultado do aliado. Grau 2 usa 2d4 e grau 3 usa 2d6. A relação é gasta por quem motiva.</small>
+          <NumberField label="PD recebidos do aliado" value={support} min={2} max={16} change={setSupport} />
+          <small>Informe o resultado do aliado. Grau 2 usa 2d4 e grau 3 usa 2d8. A relação é gasta por quem motiva.</small>
         </> : <>
           <div className="or-pair">
             <NumberField label="Somar PV" value={pv} max={stats.pvMax} change={setPv} />

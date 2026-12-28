@@ -8,6 +8,7 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { FearControl, FearResult } from "./GammaFear";
 import { fearPlan, fearState, criticalEffects, type FearMode } from "./gammaFear";
 import {
+  aptitudeFields,
   skills,
   attributes,
   advance,
@@ -47,12 +48,14 @@ export type Sheet = {
     peer?: { id: string; rev: number },
   ) => Promise<boolean>;
   scene: (mission: boolean) => void;
+  armImpulse?: boolean;
+  setImpulse?: (active: boolean) => void;
   spend: () => Record<string, unknown>;
 };
 export const GammaContext = createContext<Sheet | null>(null);
 export const useGamma = () => useContext(GammaContext);
 const names = Object.entries(attributes);
-const grades = ["Neutro", "Respeito", "Amizade", "Grande Afeição"];
+const grades = ["Neutro", "Afinidade", "Vínculo", "Devoção"];
 const bondDie = [0, 6, 8, 12];
 function Numeric({
   label,
@@ -85,7 +88,14 @@ function Settings({ s, set }: { s: typeof defaults; set: (v: typeof defaults) =>
     <div className="gx-pair gx-settings">
       {(["bonus1", "bonus2"] as const).map((k, i) => (
         <label key={k}>
-          <span>Dado bônus {i + 1}{s[k] > 0 && <b className="gx-inline" data-step={s[k]}>{s[k]}</b>}</span>
+          <span>
+            Dado bônus {i + 1}
+            {s[k] > 0 && (
+              <b className="gx-inline" data-step={s[k]}>
+                {s[k]}
+              </b>
+            )}
+          </span>
           <select value={s[k]} onChange={(e) => set({ ...s, [k]: +e.target.value })}>
             {[0, ...dice].map((d) => (
               <option key={d} value={d}>
@@ -108,7 +118,7 @@ function Settings({ s, set }: { s: typeof defaults; set: (v: typeof defaults) =>
     </div>
   );
 }
-function Bonds() {
+function Bonds({ invoke }: { invoke: (id: string) => void }) {
   const { g, m, save, values, cid, busy } = useGamma()!;
   const [uid, link] = useState("");
   const [name, setName] = useState("");
@@ -144,6 +154,10 @@ function Bonds() {
           ? "2 neutras e uma de cada grau"
           : "Emoção ÷ 2" + (g.vocation === "Cativante" ? " + " + (tier(m.level) + 1) + " de Cativante" : "")}
       </small>
+      <p>
+        Uma invocação por missão. Escolha a relação ao rolar um teste ligado à pessoa. O descanso narrativo
+        renova os usos.
+      </p>
       {!fits(g.bonds) && <strong>Distribuição excedida. Revise os graus.</strong>}
       {g.bonds.map((b) => (
         <article key={b.id}>
@@ -194,6 +208,9 @@ function Bonds() {
             </button>
           )}
           {b.degree > 0 && !b.used && (
+            <button onClick={() => invoke(b.id)}>Invocar relação · 1× por missão</button>
+          )}
+          {b.degree > 0 && !b.used && (
             <small>
               +d{bondDie[b.degree]} no teste
               {b.degree >= 2 ? " · Motivar outra pessoa com 2d" + (b.degree === 2 ? 4 : 8) + " PD" : ""}
@@ -229,7 +246,10 @@ function Bonds() {
             <button
               onClick={() => {
                 if (confirm("A pessoa está em perigo e será beneficiada?"))
-                  save({ extraAction: true, bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)) });
+                  save({
+                    extraAction: true,
+                    bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
+                  });
               }}
             >
               Ação extra
@@ -277,13 +297,26 @@ function Bonds() {
 export function GammaVitals() {
   const { g, save, busy, m } = useGamma()!;
   const [resume, setResume] = useState(false);
+  const [minimized, minimize] = useState("");
   return (
     <section className="gx gx-vitals">
       {g.pending && (
-        <button className="gx-resume" disabled={busy} onClick={() => setResume(true)}>
-          <Dices size={16} /><span>Resolver {g.pending.name}</span>
-          <small>{g.pending.faces.map(f => "d" + f).join(" + ")}</small>
-        </button>
+        <div className="gx-pending">
+          <button className="gx-resume" disabled={busy} onClick={() => setResume(true)}>
+            <Dices size={16} />
+            <span>{minimized === g.pending.id ? "Teste pendente" : "Resolver " + g.pending.name}</span>
+            {minimized !== g.pending.id && <small>{g.pending.faces.map((f) => "d" + f).join(" + ")}</small>}
+          </button>
+          {minimized !== g.pending.id && (
+            <button
+              aria-label="Recolher teste pendente"
+              title="Recolher sem perder a rolagem"
+              onClick={() => minimize(g.pending!.id)}
+            >
+              ×
+            </button>
+          )}
+        </div>
       )}
       {resume && g.pending && <GammaTest close={() => setResume(false)} />}
       <fieldset disabled={busy || !!g.pending}>
@@ -300,6 +333,7 @@ export function GammaVitals() {
   );
 }
 export function GammaPanel() {
+  const [invoking, invoke] = useState("");
   const { g, m, save, scene, busy, values, pdLimit, armor, spend } = useGamma()!;
   const [s, set] = useState(g.settings);
 
@@ -318,15 +352,21 @@ export function GammaPanel() {
     m[key] + amount + (heal && g.vocation === "Curandeiro" ? rank + 2 : 0),
   );
   const hit = loss(m[key], g[temp], amount, guard);
+  const resets = {
+    rodada: "Avança a rodada e renova Prontidão. A ação extra expira.",
+    cena: "Limpa Ímpeto, Análise, aumento de atributo, poderes e condições da cena. Reinicia os testes de lesão e trauma.",
+    missão: "Encerra a cena, limpa recursos temporários e renova usos de missão.",
+    descanso: "Renova as invocações das relações.",
+  };
   function end(p: Phase) {
-    if (p !== "rodada" && !confirm("Confirmar fim de " + p + "?")) return;
+    if (p !== "rodada" && !confirm(resets[p] + " Confirmar?")) return;
     if (p === "cena" || p === "missão") scene(p === "missão");
     else save(advance(g, p));
   }
   return (
     <section className="gx">
       <fieldset disabled={busy || !!g.pending}>
-        <Bonds />
+        <Bonds invoke={invoke} />
         <details>
           <summary>Estatísticas</summary>
           <p>
@@ -357,7 +397,9 @@ export function GammaPanel() {
         <details>
           <summary>Ajustes de teste e recursos</summary>
           <Settings s={s} set={set} />
-          <button className="gx-apply" onClick={() => save({ settings: s })}>Aplicar aos testes</button>
+          <button className="gx-apply" onClick={() => save({ settings: s })}>
+            Aplicar aos testes
+          </button>
           <button
             onClick={() => {
               set(defaults);
@@ -383,7 +425,8 @@ export function GammaPanel() {
           </div>
           {!emotional && armor > 0 && (
             <label>
-              <input type="checkbox" checked={shield} onChange={() => protect(!shield)} /> Armadura −10 ({armor})
+              <input type="checkbox" checked={shield} onChange={() => protect(!shield)} /> Armadura −10 (
+              {armor})
             </label>
           )}
           <p>
@@ -424,7 +467,9 @@ export function GammaPanel() {
               {k === "nature" ? "Natureza" : "Vocação"}
               <select
                 value={g[k]}
-                onChange={(e) => save({ [k]: e.target.value, ...(k === "vocation" ? { specialty: "" } : {}) })}
+                onChange={(e) =>
+                  save({ [k]: e.target.value, ...(k === "vocation" ? { specialty: "" } : {}) })
+                }
               >
                 <option value="">Escolher</option>
                 {(k === "nature" ? ["Física", "Equilibrada", "Emocional"] : vocations).map((n) => (
@@ -464,7 +509,11 @@ export function GammaPanel() {
           )}
           {g.vocation === "Cativante" && <p>Na criação, pode começar com mais um ponto alocado.</p>}
           {g.vocation === "Focado" && (
-            <select aria-label="Foco" value={g.specialty} onChange={(e) => save({ specialty: e.target.value })}>
+            <select
+              aria-label="Foco"
+              value={g.specialty}
+              onChange={(e) => save({ specialty: e.target.value })}
+            >
               <option value="">Atributo</option>
               {names.map(([k, l]) => (
                 <option key={k} value={k}>
@@ -508,12 +557,13 @@ export function GammaPanel() {
         <details className="gx-advance">
           <summary>Avançar a sessão</summary>
           {(["rodada", "cena", "missão", "descanso"] as const).map((p) => (
-            <button key={p} onClick={() => end(p)}>
+            <button key={p} title={resets[p]} onClick={() => end(p)}>
               {p === "descanso" ? "Descanso · renovar relações" : "Fim de " + p}
             </button>
           ))}
         </details>
       </fieldset>
+      {invoking && <GammaTest invoking={invoking} skill="Acrobacia" close={() => invoke("")} />}
       <Help />
     </section>
   );
@@ -526,9 +576,26 @@ type TestProps = {
   close: () => void;
   weapon?: { name: string; highBonus: number; accuracy: number; capacity?: number };
   rounds?: number;
+  action?: string;
+  extraDie?: number;
+  field?: string;
+  invoking?: string;
 };
-export function GammaTest({ condition, skill, attribute = "fis", close, weapon, rounds }: TestProps) {
-  const { g, m, value, save, busy } = useGamma()!;
+export function GammaTest({
+  condition,
+  skill: initialSkill,
+  attribute = "fis",
+  close,
+  weapon,
+  rounds,
+  action,
+  extraDie,
+  field,
+  invoking,
+}: TestProps) {
+  const [invokedSkill, changeSkill] = useState(initialSkill);
+  const skill = invoking ? invokedSkill : initialSkill;
+  const { g, m, value, save, busy, armImpulse, setImpulse } = useGamma()!;
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -541,9 +608,11 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
   const dt = condition ? 7 + 3 * m[condition] : difficulty;
   const [mode, change] = useState<FearMode>(g.fearMode);
   const plan = fearPlan(g.fear, mode);
-  const [boost, toggleBoost] = useState(false);
+  const [boost, toggleBoost] = useState(!!armImpulse && !!g.impulse && m.identity.role === "Executor");
+  const [nonlethal, reduce] = useState<0 | 1 | 2>();
+  const [specialty, specify] = useState(field ?? "");
   const [voc, toggleVoc] = useState(false);
-  const [bond, link] = useState("");
+  const [bond, link] = useState(invoking ?? "");
   const [reason, describe] = useState("");
   const role = m.identity.role,
     rank = tier(m.level),
@@ -556,6 +625,7 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
         : 0;
   const cost = plan.cost + (voc && special && g.vocation !== "Observador" ? rank + 2 : 0);
   const bonuses = [
+    extraDie ?? 0,
     s.bonus1,
     s.bonus2,
     boost ? 4 : 0,
@@ -568,11 +638,21 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
     ? condition === "injuries"
       ? "Lesão"
       : "Trauma"
-    : (weapon?.name ?? skill ?? attributes[attr as keyof typeof attributes]);
+    : (action ??
+      weapon?.name ??
+      (skill === "Aptidão" && specialty ? "Aptidão · " + specialty : skill) ??
+      attributes[attr as keyof typeof attributes]);
   let faces: number[] = [],
     warning = "";
   try {
-    faces = prepare(value(attr), skill ? value(skill) : 4, bonuses, s.attr, s.training);
+    faces = prepare(
+      value(attr),
+      skill ? value(skill === "Aptidão" && specialty ? title : skill) : 4,
+      bonuses,
+      s.attr,
+      s.training,
+      nonlethal,
+    );
   } catch (e) {
     warning = (e as Error).message;
   }
@@ -602,6 +682,7 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
       rolls: raw,
       sources: [
         boost ? "Ímpeto" : "",
+        nonlethal !== undefined ? "Não letal" : "",
         b ? "Relação" : "",
         voc ? g.vocation : "",
         mode === "control" ? "Controlar" : mode === "embrace" ? "Abraçar" : "",
@@ -628,7 +709,9 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
         warn: b ? b.name + " · " + reason : "",
       },
       { ...fields, ...(weapon?.capacity ? { ["ammo." + weapon.name]: (rounds ?? 1) - 1 } : {}) },
-    );
+    ).then((ok) => {
+      if (ok) setImpulse?.(false);
+    });
   }
   const r = g.pending;
   return (
@@ -679,6 +762,49 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
                 <Numeric label="Dificuldade" n={dt} set={target} />
               )}
             </div>
+            {invoking && (
+              <label>
+                Perícia do teste
+                <select
+                  value={skill}
+                  onChange={(e) => {
+                    changeSkill(e.target.value);
+                    select(skills.find((s) => s.name === e.target.value)?.attr ?? "fis");
+                  }}
+                >
+                  {skills.map((s) => (
+                    <option key={s.name}>{s.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {skill === "Aptidão" && (
+              <label>
+                Especialidade
+                <select value={specialty} onChange={(e) => specify(e.target.value)}>
+                  <option value="">Aptidão geral</option>
+                  {aptitudeFields.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {weapon && (
+              <label>
+                Tipo de dano
+                <select
+                  value={nonlethal ?? ""}
+                  onChange={(e) =>
+                    reduce(e.target.value === "" ? undefined : (Number(e.target.value) as 0 | 1 | 2))
+                  }
+                >
+                  <option value="">Padrão da arma</option>
+                  <option value="1">Não letal · −1 em cada dado</option>
+                  <option value="2">Não letal · −2 no atributo</option>
+                  <option value="0">Não letal · −2 no treino</option>
+                </select>
+              </label>
+            )}
             <details>
               <summary>Ajustes deste teste</summary>
               <Settings s={s} set={set} />
@@ -694,8 +820,13 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
                 {g.vocation === "Focado" && rank === 2 ? "· confirmar 4 PD com a mesa" : ""}
               </button>
             )}
-            <FearControl die={g.fear} mode={mode} choose={change} balance={m.pd + g.tempPD - (cost - plan.cost)}
-              receive={g.fear ? undefined : (fear) => save({ fear, fearMode: "" })} />
+            <FearControl
+              die={g.fear}
+              mode={mode}
+              choose={change}
+              balance={m.pd + g.tempPD - (cost - plan.cost)}
+              receive={g.fear ? undefined : (fear) => save({ fear, fearMode: "" })}
+            />
             {g.bonds.some((x) => x.degree && !x.used) && (
               <label>
                 Relação

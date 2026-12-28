@@ -1,7 +1,8 @@
 "use client";
+import { GammaCombat } from "./GammaCombat";
 
 import {GammaProfile} from "./GammaProfile";
-import {GammaSecret} from "./GammaSecret";
+import {GammaSecret, DiscoveredSins} from "./GammaSecret";
 import {GammaInline} from "./GammaInline";
 import {GammaPanel,GammaContext,GammaVitals} from "./GammaPanel";
 import {advance,tier,loss,step,type Gamma,type Result} from "./gamma";
@@ -126,7 +127,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
-  const allowed = tabs.filter(({ id }) => id !== "secret" || isStoryteller);
+  const allowed = tabs.filter(({ id }) => id !== "secret" || isStoryteller || edition === "vigilia");
   const [desktopTab, setTab] = useSheetTab<Tab>(`ordem-dossie-${edition}`, "combat", allowed.map(({ id }) => id));
   const scope = useContext(SheetScope);
   const root = useRef<HTMLDivElement>(null);
@@ -183,9 +184,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   useEffect(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(favoritesKey) ?? "[]");
-      if (Array.isArray(saved)) setFavorites(saved.filter((entry): entry is string => typeof entry === "string"));
+      setFavorites(Array.isArray(saved) ? saved.filter((entry): entry is string => typeof entry === "string") : []);
     } catch {
-      // Os favoritos também ficam disponíveis durante a sessão.
+      setFavorites([]);
     }
   }, [favoritesKey]);
   function toggleFavorite(skill: string) {
@@ -193,10 +194,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     setFavorites(next);
     try { localStorage.setItem(favoritesKey, JSON.stringify(next)); } catch { /* armazenamento opcional */ }
   }
+  const [impulseScope, reserve] = useState("");
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const { gamma:g, meters: stored, portrait, rank, peLimit: basePE, pdLimit, values, bag, ammo, learned, classic, records, pathChoices } = readOrdemDossier(character, edition);
+  const impulseKey = rollScope + ":" + g.scene;
+  useEffect(() => { if (!g.impulse || impulseScope !== impulseKey) reserve(""); }, [g.impulse, impulseScope, impulseKey]);
   const alternate = sanitizeImageUrl(portrait);
   const photo = alternate ?? character.avatarUrl ?? undefined;
   const prefix = `ordemDossiers.${edition}.`;
@@ -335,8 +339,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   function finishScene(patch: Partial<OrdemMetersData> = {},mission=false) {
     if(vigilia){
       if(g.pending)return pushToast({title:"Resolva o teste antes de encerrar a cena.",variant:"error"});
+      const survived = meters.pv === 0 && patch.pv === undefined && confirm("Sobreviveu à cena com 0 PV? Confirme para recuperar 1 PV. Cancelar mantém 0 PV.");
       void save(advance(g,mission?"missão":"cena"),Object.fromEntries(Object.entries({
-        activePowers:[],turnUses:[],cursed:false,effects:nextScene(meters.effects),reaction:"",blocked:false,
+        activePowers:[],turnUses:[],cursed:false,effects:nextScene(meters.effects).filter(e=>!survived || !e.name.startsWith("Moribundo")),...(survived ? {pv:1} : {}),reaction:"",blocked:false,
         injuries:0,traumas:0,used:mission?[]:meters.used,...patch
       }).map(([k,v])=>["meters."+k,v])));
       return;
@@ -398,7 +403,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
     missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount + healingBonus })}
     consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount + healingBonus }, bagFields(nextBag))} />;
-  const spellbook = (gammaCombat || tab === "powers" || tab === "grimoire") && <OrdemGrimoire key={rollScope + tab} owned={gammaCombat ? arts.slice(0, 4) : arts} fieldGuide={gammaCombat}
+  const spellbook = (gammaCombat || tab === "powers" || tab === "grimoire") && <OrdemGrimoire key={rollScope + tab} owned={arts} fieldGuide={gammaCombat}
     weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)}
     ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
     onConjure={(label, receipt, repeat) => {
@@ -417,6 +422,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />;
   const themeLabel = paper === "slate" ? "Papel manila" : "Fundo preto";
   const ThemeIcon = paper === "slate" ? Sun : Moon;
+  const canReadSin = vigilia && !!user && (isStoryteller || character.userId === user.uid || (!character.isPrivate && g?.bonds.some(b=>b.uid===user.uid && b.degree===3)));
+  const sin = vigilia && canReadSin && <GammaSecret key={rollScope} cid={campaign.id} id={character.id} edit={canEdit} allowed={canReadSin}/>;
   const nav = <nav aria-label="Seções do dossiê" className="ordem-live-tabs">
     {allowed.map(({ id, label, icon: Icon }) => <button key={id} type="button"
       aria-pressed={tab === id} onClick={() => { setTab(id); selectPage(id); }} aria-label={label} title={label}>
@@ -433,11 +440,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     </label>;
   }
 
-  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,visible:canEdit&&!character.isPrivate,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
+  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,visible:canEdit&&!character.isPrivate,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
     data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
     <div ref={setHost} />
     <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
     <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
+      backLabel={vigilia ? "Voltar" : undefined}
+      saveDetail={vigilia ? "Cache em memória · sem persistência offline após fechar a aba." : undefined}
       saveStatusText={saveStatusText} onRetrySave={retry}
       visibilityAction={<>
         <button type="button" className="ordem-table" popoverTarget={partyId} aria-expanded={showParty}
@@ -455,14 +464,16 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           {isStoryteller && <Link href={`/c/${campaign.id}/session`} prefetch={false}><TableIcon size={17} />Escudo do Mestre</Link>}
         </div>
       </>}
-      headerStatus={<><span className="ordem-live-summary">
+      headerStatus={<>
+        {vigilia && isStoryteller && character.userId !== user?.uid && <small className="gx-viewing">Ficha de {character.name}</small>}
+        <span className="ordem-live-summary">
         {(meters.determination ? ["pv", "pd"] as const : ["pv", "san", "pe"] as const).map(key => {
           const [label, Icon] = tracks[key];
           return <span key={key} data-track={key} title={label}><Icon size={16} aria-hidden />
             {key.toUpperCase()} <b>{meters[key]}/{limits[key]}</b></span>;
         })}
       </span>
-        <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
+        <OrdemMobile gamma={vigilia} page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
           options={options} configure={configure} photo={photo}
           limits={limits}
           adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
@@ -508,7 +519,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             </details>
           </div>}
           editLimits={<>{vigilia && <GammaVitals />}<details className="ordem-live-limits">
-            <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />Limites</summary>
+            <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />{vigilia ? `Limites · Carga ${load.used}/${load.limit}` : "Limites"}</summary>
             {limit("PV máximos", stored.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
             {meters.determination
               ? limit("PD máximos", pdLimit, next => saveFields({ [standard ? "pdMax" : prefix + "pdLimit"]: next, [standard ? "pdCurrent" : prefix + "meters.pd"]: Math.min(next, meters.pd) }))
@@ -545,6 +556,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               </div>}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
             {centeredProfile&&<GammaProfile/>}
+            {vigilia && <GammaCombat key={rollScope + ":" + g.scene} />}
             {(!!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
               {bag.Cicatrizante?.quantity > 0 && <button type="button" onClick={() => setHealing(true)}>
                 Cicatrizante ×{bag.Cicatrizante.quantity}</button>}
@@ -567,7 +579,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           {vigilia&&tab==="case"&&<section className="ol-sheet gx-case">
             <h2>Informações do agente</h2>
             <GammaPanel/>
-            <div className="gx"><GammaSecret cid={campaign.id} id={character.id} edit={canEdit} allowed={canEdit||(!character.isPrivate&&g.bonds.some(b=>!!b.uid&&b.uid===user?.uid&&b.degree===3))}/></div>
+            <div className="gx">{sin}</div>
           </section>}
           <div hidden={tab !== "case"}>
             {canEdit ? <Notebook inline draftKey={`ordem:caso:${scope}:${campaign.id}:${character.id}:${edition}`} journal={meters.journal} edition={edition} save={journal => update({ journal })}
@@ -586,6 +598,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             {!arts.length&&!meters.activePowers.length&&!g.vocation&&<p>Nenhum poder ativo nesta cena.</p>}
             <button className="gamma-link" onClick={()=>navigate("powers")}>Consultar poderes <ChevronDown size={14}/></button>
             {g.last&&<div className="gx-last"><strong>{g.last.name} · {g.last.outcome}</strong><p>{g.last.rolls.join(" + ")} → {g.last.total} · RA {g.last.high} · RB {g.last.low}{g.last.attack?" · Dano "+g.last.potential:""}</p>{g.last.consequence&&<p>{g.last.consequence}</p>}</div>}
+          </section>}
+          {vigilia && tab === "secret" && user && <section className="gx gx-case ol-sheet">
+            {sin && <><h2>Segredos de {character.name}</h2>{sin}</>}
+            <h2>Segredos que descobri</h2>
+            <DiscoveredSins key={rollScope} cid={campaign.id} uid={user.uid} current={character.id} />
+            <h2>Descobertas da campanha</h2>
+            <Link href={`/c/${campaign.id}/documents`} prefetch={false}>Abrir documentos da campanha</Link>
+            {isStoryteller && <h2>Notas exclusivas do Mestre</h2>}
           </section>}
           {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
         </div>

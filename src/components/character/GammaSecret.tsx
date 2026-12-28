@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { LockKeyhole } from "lucide-react";
 import { watchSin, saveSin } from "@/lib/firebase/gammaSecret";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
-import type { CampaignMember } from "@/lib/v5/types";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { readOrdemDossier } from "./ordemDossierData";
+import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
 export function BondMember({ cid, uid, change }: { cid: string; uid: string; change: (s: string) => void }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
@@ -52,10 +54,20 @@ function SecretText({ cid, id, edit }: { cid: string; id: string; edit: boolean 
   const [attempt, retry] = useState(0);
   useEffect(() => watchSin(cid, id, set), [cid, id, attempt]);
   if (text === undefined) return <small>Verificando acesso…</small>;
-  if (text === null) return <div role="status">
-    Não foi possível ler o segredo. Confira sua conexão e as permissões da ficha.{" "}
-    <button onClick={() => { set(undefined); retry(n => n + 1); }}>Tentar novamente</button>
-  </div>;
+  if (text === null)
+    return (
+      <div role="status">
+        Não foi possível ler o segredo. Confira sua conexão e as permissões da ficha.{" "}
+        <button
+          onClick={() => {
+            set(undefined);
+            retry((n) => n + 1);
+          }}
+        >
+          Tentar novamente
+        </button>
+      </div>
+    );
   if (!edit) return <p>{text || "Nenhum pecado registrado."}</p>;
   return (
     <>
@@ -84,6 +96,39 @@ function SecretText({ cid, id, edit }: { cid: string; id: string; edit: boolean 
         Salvar pecado
       </button>
       <small role="status">{status}</small>
+    </>
+  );
+}
+
+export function DiscoveredSins({ cid, uid, current }: { cid: string; uid: string; current: string }) {
+  const [team, set] = useState<CharacterData[]>();
+  const [failed, fail] = useState(false);
+  const [opened, show] = useState("");
+  useEffect(() => subscribeCampaignCharacters(cid, set, () => fail(true)), [cid]);
+  if (failed) return <p role="alert">Equipe indisponível.</p>;
+  if (!team) return <p>Verificando relações…</p>;
+  const linked = team.filter(
+    (agent) =>
+      agent.id !== current &&
+      agent.userId !== uid &&
+      !agent.isPrivate &&
+      agent.systemData?.ordemEdition === "vigilia" &&
+      readOrdemDossier(agent, "vigilia").gamma.bonds.some((b) => b.uid === uid && b.degree === 3),
+  );
+  if (!linked.length) return <p>Nenhum outro agente compartilhou um pecado por Devoção.</p>;
+  return (
+    <>
+      {linked.map((agent) => (
+        <article key={agent.id}>
+          <button
+            aria-expanded={opened === agent.id}
+            onClick={() => show(opened === agent.id ? "" : agent.id)}
+          >
+            {agent.name}
+          </button>
+          {opened === agent.id && <SecretText cid={cid} id={agent.id} edit={false} />}
+        </article>
+      ))}
     </>
   );
 }

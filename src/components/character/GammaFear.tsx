@@ -19,7 +19,11 @@ export function FearControl({ die, mode, choose, balance, receive }: Options) {
       <div className="fear-empty">
         <Eye size={17} />
         <strong>Pavor</strong>
-        {receive && <button onClick={() => receive(6)}>+ Receber <GammaInline text="d6" /></button>}
+        {receive && (
+          <button onClick={() => receive(6)}>
+            + Receber <GammaInline text="d6" />
+          </button>
+        )}
       </div>
     );
   return (
@@ -33,13 +37,26 @@ export function FearControl({ die, mode, choose, balance, receive }: Options) {
               ? "d" + die + " → d" + plan.die
               : plan.bonus
                 ? "d" + die + " no teste"
-                : "d" + die + " separado"}
+                : "d" + die + " · Anula menores · 1 encerra"}
           </small>
         </div>
         {receive && (
-          <button disabled={die === 20} onClick={() => receive(fearStep(die, 1))}>
-            + Passo
-          </button>
+          <div className="gx-steps">
+            <button
+              aria-label="Reduzir Pavor sem gastar PD"
+              title="Corrigir um passo"
+              disabled={die === 4}
+              onClick={() => receive(fearStep(die, -1))}
+            >
+              −
+            </button>
+            <button aria-label="+ Passo" disabled={die === 20} onClick={() => receive(fearStep(die, 1))}>
+              +
+            </button>
+            <button aria-label="Limpar Pavor" title="Limpar Pavor" onClick={() => receive(0)}>
+              ×
+            </button>
+          </div>
         )}
         <button aria-label="Regra de Pavor" aria-expanded={help} onClick={() => toggle(!help)}>
           <CircleHelp size={17} />
@@ -62,7 +79,9 @@ export function FearControl({ die, mode, choose, balance, receive }: Options) {
       </div>
       {balance < 5 && <small>Abraçar requer 5 PD. {balance < 1 && "Controlar requer 1 PD."}</small>}
       {balance === 1 && <small role="status">Controlar deixa 0 PD. Risco de trauma.</small>}
-      {mode && <small role="status">Próximo teste · {plan.cost} PD ao rolar. Toque de novo para cancelar.</small>}
+      {mode && (
+        <small role="status">Próximo teste · {plan.cost} PD ao rolar. Toque de novo para cancelar.</small>
+      )}
       {help && (
         <aside>
           O Pavor anula faces menores que a dele. Se todas forem anuladas, o teste é uma falha crítica. Um 1

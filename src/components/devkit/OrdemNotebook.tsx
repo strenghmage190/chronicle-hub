@@ -87,6 +87,7 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
   const page = pages.find(p => p.id === selection[section]) ?? pages[0];
   const multiple = section === "Vínculos" || section === "Anotações" || section === "Páginas";
   const bond = section === "Vínculos";
+  const gamma = inline && edition === "vigilia";
   const pinned = !!page && draft.pin === page.id;
   const label = bond ? "vínculo" : section === "Páginas" ? "página" : "anotação";
   function edit(patch: Partial<Pick<Page, "text" | "title">>) {
@@ -148,11 +149,26 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
         <textarea rows={6} maxLength={16000} aria-label={"Texto · " + section} placeholder={prompts[section]}
           value={page.text} onChange={e => edit({ text: e.target.value })} />
         <div className="oj-margin">
-          <button aria-pressed={pinned} onClick={() => setDraft({ ...draft, pin: pinned ? null : page.id })}>
+          <button title="Mostra um atalho para esta página junto ao retrato" aria-pressed={pinned} onClick={() => setDraft({ ...draft, pin: pinned ? null : page.id })}>
             <Bookmark size={17} fill={pinned ? "currentColor" : "none"} />
             {pinned ? "Fixado no monitor" : "Fixar no monitor"}
           </button>
-          <span aria-hidden>F. {String(draft.pages.indexOf(page) + 1).padStart(2, "0")}</span>
+          {gamma ? <div className="gx-pages">
+            {[-1,1].map(delta=>{
+              const at = draft.pages.indexOf(page);
+              const next = draft.pages[at+delta];
+              return <button key={delta} aria-label={delta < 0 ? "Folha anterior" : "Próxima folha"} disabled={!next}
+                onClick={()=>{setSection(next.kind);setSelection({...selection,[next.kind]:next.id});}}>
+                {delta < 0 ? "‹ F. " + String(at+1).padStart(2,"0") : "›"}
+              </button>;
+            })}
+            {!multiple && <button onClick={()=>{
+              const id=safeUuid();
+              setSection("Páginas");
+              setSelection({...selection,"Páginas":id});
+              setDraft({...draft,pages:[...draft.pages,{id,kind:"Páginas",title:"",text:""}]});
+            }}>+ Página</button>}
+          </div> : <span aria-hidden>F. {String(draft.pages.indexOf(page) + 1).padStart(2, "0")}</span>}
         </div>
       </div> : <div className="oj-empty"><BookOpenText size={32} />{prompts[section]}</div>}
     </>}
@@ -163,7 +179,7 @@ export function Notebook({ journal, edition, save, close, inline, quickHost, ski
       setDraft(previous => previous && ({ ...previous, pages: [...previous.pages, note] }));
       setSelection(previous => ({ ...previous, Anotações: note.id }));
     }} /></div>, quickHost)}
-    <h2>{covers[edition]}</h2>
+    <h2>{gamma && <BookOpenText size={18} aria-hidden />}{covers[edition]}</h2>
     {dirty && draftKey && <small role="status">{localError ? "Salve antes de sair desta versão" : "Rascunho nesta aba · ainda não enviado"}</small>}
     {content}
     {footer}

@@ -20,6 +20,7 @@ export const skills = Object.entries({
   men: ["Aptidão", "Inspecionar", "Máquinas", "Medicina", "Ocultismo", "Percepção", "Sobrevivência", "Tecnologia"],
   emo: ["Carisma", "Disciplina", "Enganação", "Intimidar", "Intuição"],
 }).flatMap(([attr, list]) => list.map((name) => ({ name, attr })));
+export const aptitudeFields = ["Artes","Atualidades","Burocracia","Erudição","Exatas","Folclore","Guerra","Humanas","Nobreza","Religião","Tática"];
 export const legacySkills = [
   { name: "Bruxaria", attr: "men" },
   { name: "Metalurgia", attr: "men" },
@@ -131,10 +132,11 @@ export function advance(g: Gamma, phase: Phase): Gamma {
     ...(phase === "missão" ? { tempPV: 0, tempPD: 0 } : {}),
   };
 }
-export function prepare(attr: number, skill: number, bonuses: number[], a: number, s: number) {
+export function prepare(attr: number, skill: number, bonuses: number[], a: number, s: number, nonlethal?: 0 | 1 | 2) {
   if (Math.max(0, a) + Math.max(0, s) > 2) throw Error("Escolha até dois aumentos de passo.");
   if (bonuses.length > 2) throw Error("Escolha apenas dois dados bônus.");
-  return [step(attr, a), step(skill, s), ...bonuses];
+  const penalty = nonlethal ?? 0;
+  return [step(attr, a - penalty), step(skill, s - (nonlethal === undefined ? 0 : 2 - penalty)), ...bonuses];
 }
 export function evaluate(rolls: number[], fear: number, modifier: number, dt: number, discard = -1) {
   const kept = rolls.filter((v, i) => i !== discard && v >= fear);

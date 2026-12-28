@@ -216,6 +216,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
   const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
   const editorId = useId();
   const beta = edition === "vigilia";
+  const gamma = useGamma();
   const secondary = beta
     ? [
         { id: "level", name: "Nível", display: values.level },
@@ -230,6 +231,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
     <section className="ol-sheet om-panel" data-role={beta ? values.identity.role : undefined} aria-label="Medidores do agente">
       <header className="om-head">
         <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />
+        {gamma && <button className="gx-level" aria-haspopup="dialog" onClick={()=>setDialog("progress")}>Nível {values.level}</button>}
         {dialog && host && createPortal(<div {...skin}>
           {dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
             update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />
@@ -279,7 +281,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
             <small key={name}>{name} · usado neste turno</small>)}
         </section>}
       <div className="om-index" data-beta={beta}>
-        {secondary.map(({ id, name, display }) => (
+        {!gamma && secondary.map(({ id, name, display }) => (
           <button type="button" key={id} aria-expanded={id === "load" ? expanded === id : undefined}
             aria-controls={id === "load" ? editorId : undefined} aria-haspopup={id !== "load" ? "dialog" : undefined}
             onClick={() => id === "load" ? setExpanded(expanded === id ? null : id) : setDialog("progress")}>

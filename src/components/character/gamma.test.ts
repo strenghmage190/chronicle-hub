@@ -90,3 +90,11 @@ it("preserva o aceite até aplicar uma ajuda já paga",()=>{
 it("limita o dado do Perito antes da redução de passo",()=>{
  expect(step(14,-1)).toBe(10);
 });
+
+it("aplica duas reduções ao ataque não letal, sem mudar os demais dados", () => {
+  expect(prepare(10, 8, [6], 0, 0, 2)).toEqual([6, 8, 6]);
+  expect(prepare(6, 8, [], 0, 0, 2)).toEqual([4, 8]);
+  expect(prepare(10, 8, [], 0, 0, 1)).toEqual([8, 6]);
+  expect(prepare(10, 8, [], 0, 0, 0)).toEqual([10, 4]);
+  expect(prepare(10, 8, [], 0, 0)).toEqual([10, 8]);
+});

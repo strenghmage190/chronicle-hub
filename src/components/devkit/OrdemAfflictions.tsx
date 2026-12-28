@@ -64,7 +64,7 @@ export function OrdemAfflictions(props: Props) {
     </button>
     <div className="oe-strip">
       <button type="button" aria-haspopup="dialog" onClick={() => setPage("condition")}>
-        <Stethoscope size={16} /> Condições <b>{effects.length}</b>
+        <Stethoscope size={16} /> Condições <b>{effects.length}</b>{gamma && <span aria-hidden>＋</span>}
       </button>
       {effects.slice(-2).reverse().map((e, i) => <button key={i} data-kind={e.kind} type="button"
         aria-haspopup="dialog" onClick={() => setPage("condition")}>{e.name}</button>)}

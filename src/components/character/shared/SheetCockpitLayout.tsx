@@ -16,6 +16,7 @@ interface SheetCockpitLayoutProps {
   backLabel?: string;
   onRetrySave?: () => void;
   saveStatusText?: string;
+  saveDetail?: string;
   headerStatus?: ReactNode;
   visibilityAction?: ReactNode;
   canEdit?: boolean;
@@ -51,6 +52,7 @@ export function SheetCockpitLayout({
   backLabel = "Fichas",
   onRetrySave,
   saveStatusText = "Salvo",
+  saveDetail,
   headerStatus,
   visibilityAction = <SheetVisibility />,
   canEdit = false,
@@ -106,7 +108,7 @@ export function SheetCockpitLayout({
             <span>{backLabel}</span>
           </Link>
           <span className="h-3.5 w-px bg-[var(--border)]" aria-hidden="true" />
-          <span
+          <div
             role="status"
             className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]"
           >
@@ -120,8 +122,8 @@ export function SheetCockpitLayout({
                     : "bg-[var(--accent-muted)]",
               )}
             />
-            {saveStatusText}
-          </span>
+            {saveDetail ? <details className="gx-sync"><summary>{saveStatusText}</summary><small>{saveDetail}</small></details> : saveStatusText}
+          </div>
           {onRetrySave && (
             <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onRetrySave}>
               Tentar novamente

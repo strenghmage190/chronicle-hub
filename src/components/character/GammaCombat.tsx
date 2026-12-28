@@ -1,0 +1,121 @@
+import { useEffect, useState } from "react";
+import { advance } from "./gamma";
+import { GammaTest, useGamma } from "./GammaPanel";
+
+const actions = {
+  "Defender-se": "Acrobacia + d6 contra o ataque. Contra corpo a corpo, também vale Luta.",
+  Ajudar: "Escolha a perícia que descreve sua ajuda. Para ajudar com uma relação, abra Caso.",
+  Fintar:
+    "Enganação contra Intuição. Se vencer, +2 passos no próximo ataque contra esse alvo até o fim da próxima rodada.",
+  Mirar:
+    "Escolha um alvo visível ao alcance. Na próxima rodada, adicione d6 ao ataque à distância contra ele.",
+  Manobras: "Ataque oposto a Acrobacia ou Luta. Se o alvo também atacar você, compare os ataques.",
+};
+type Action = keyof typeof actions;
+type Check = { action: string; skill: string; extraDie?: number };
+
+export function GammaCombat() {
+  const { g, save, busy } = useGamma()!;
+  const [phase, select] = useState("Geral");
+  const [spent, mark] = useState(false);
+  const [action, choose] = useState<Action>();
+  const [test, roll] = useState<Check>();
+  const [aim, target] = useState({ round: 0, name: "" });
+  useEffect(() => {
+    select("Geral");
+    mark(false);
+    choose(undefined);
+  }, [g.round]);
+  const [maneuver, pick] = useState("Agarrar");
+  const blocked = busy || !!g.pending;
+  return (
+    <section className="gx gx-round" aria-label="Rodada de combate">
+      <div className="gx-turn">
+        <strong>Rodada {g.round}</strong>
+        <button title="Marcador local desta rodada" aria-pressed={spent} onClick={() => mark(!spent)}>
+          Ação · {spent ? "Gasta" : "Disponível"}
+        </button>
+        <button
+          disabled={blocked}
+          title="Avançar a rodada e renovar Prontidão"
+          onClick={() => save(advance(g, "rodada"))}
+        >
+          Fim da rodada
+        </button>
+      </div>
+      <div className="gx-phases" aria-label="Fases da rodada">
+        {["Geral", "Distância", "Corpo a corpo"].map((p) => (
+          <button key={p} aria-pressed={phase === p} onClick={() => select(p)}>
+            {p}
+          </button>
+        ))}
+      </div>
+      <div className="gx-moves">
+        {(Object.keys(actions) as Action[]).map((a) => (
+          <button key={a} aria-expanded={action === a} onClick={() => choose(action === a ? undefined : a)}>
+            {a}
+          </button>
+        ))}
+      </div>
+      {aim.round + 1 === g.round && aim.name && (
+        <button
+          disabled={blocked}
+          onClick={() => roll({ action: "Mirar · " + aim.name, skill: "Pontaria", extraDie: 6 })}
+        >
+          Pontaria + d6 · {aim.name}
+        </button>
+      )}
+      {action && (
+        <div className="gx-tactic">
+          <p>{actions[action]}</p>
+          {action === "Defender-se" &&
+            ["Acrobacia", "Luta"].map((skill) => (
+              <button key={skill} disabled={blocked} onClick={() => roll({ action, skill, extraDie: 6 })}>
+                {skill} + d6
+              </button>
+            ))}
+          {action === "Fintar" && (
+            <button disabled={blocked} onClick={() => roll({ action, skill: "Enganação" })}>
+              Rolar Enganação
+            </button>
+          )}
+          {action === "Ajudar" &&
+            ["Enganação", "Intimidar", "Pontaria"].map((skill) => (
+              <button key={skill} disabled={blocked} onClick={() => roll({ action, skill })}>
+                {skill}
+              </button>
+            ))}
+          {action === "Mirar" && (
+            <label>
+              Alvo da próxima rodada
+              <input
+                maxLength={60}
+                value={aim.round === g.round ? aim.name : ""}
+                onChange={(e) => target({ round: g.round, name: e.target.value })}
+              />
+            </label>
+          )}
+          {action === "Manobras" && (
+            <>
+              <select aria-label="Manobra" value={maneuver} onChange={(e) => pick(e.target.value)}>
+                {["Agarrar", "Derrubar", "Desarmar", "Empurrar", "Quebrar"].map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+              <button disabled={blocked} onClick={() => roll({ action: maneuver, skill: "Luta" })}>
+                Rolar Luta
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {test && (
+        <GammaTest
+          {...test}
+          attribute={["Enganação", "Intimidar"].includes(test.skill) ? "emo" : "fis"}
+          close={() => roll(undefined)}
+        />
+      )}
+    </section>
+  );
+}

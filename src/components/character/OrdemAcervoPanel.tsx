@@ -79,6 +79,7 @@ export function OrdemAcervo(props: Props) {
       {sources.map(([id, label]) => <button type="button" key={id}
         aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
     </nav>
+    {gammaBook && <p className="gx-ritual-note">Conjuração · Bruxaria. Confira o custo em PD de cada ritual.</p>}
     {tab === "own" && gammaBook && !owned.length && <div className="gx-book-actions">
       <button onClick={() => setTab("official")}>Abrir Compêndio</button>
       {canEdit && <button onClick={() => setTab("create")}>+ Criar ritual</button>}

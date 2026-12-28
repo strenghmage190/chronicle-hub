@@ -107,7 +107,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
       <button aria-haspopup="dialog" onClick={openDefense}><Shield size={16} />
         {beta ? "Armadura" : "Defesa"} <b>{beta ? armor : guard.defense}</b></button>
       <button aria-haspopup="dialog" data-alert={alert} onClick={() => setMode("survival")}><HeartPulse size={16} />
-        {alert ? "Em risco" : "Socorro"}</button>
+        {alert ? "Em risco" : beta ? "Socorro · estável" : "Socorro"}</button>
       {!beta && <OrdemAffinity stats={stats} update={update} edition={edition} host={host} skin={skin} />}
     </div>
     {mode && host && createPortal(<div {...skin}>

@@ -32,7 +32,7 @@ function Seal({ role }: { role: string }) {
   );
 }
 export function GammaProfile() {
-  const { m, g, save, busy, values } = useGamma()!;
+  const { m, g, save, busy, values, armImpulse, setImpulse } = useGamma()!;
   const [panel, open] = useState("");
   const [attr, choose] = useState("fis");
   const role = m.identity.role,
@@ -96,11 +96,16 @@ export function GammaProfile() {
             );
           })
         )}
-        <b>{v ? (g.readyUsed ? "Usada" : available ? "Disponível" : "PD insuficientes") : count + " / " + max}</b>
+        <b>
+          {v ? (g.readyUsed ? "Usada" : available ? "Disponível" : "PD insuficientes") : count + " / " + max}
+        </b>
       </div>
       <div className="gp-action">
         {a && (
-          <button disabled={busy || !!g.pending || count === max} onClick={() => adjust(Math.min(max, count + 2))}>
+          <button
+            disabled={busy || !!g.pending || count === max}
+            onClick={() => adjust(Math.min(max, count + 2))}
+          >
             {count === max ? "Análise completa" : "Analisar (+" + Math.min(2, max - count) + ")"}
           </button>
         )}
@@ -113,7 +118,7 @@ export function GammaProfile() {
                 : g.last && save({ impulse: count + 1, last: { ...g.last, relevant: true, claimed: true } })
             }
           >
-            {count === 3 ? "Elevar atributo" : "Falha relevante (+1)"}
+            {count === 3 ? "Gastar 3 · +1 passo" : "+1 Ímpeto (falha)"}
           </button>
         )}
         {v && (
@@ -132,6 +137,16 @@ export function GammaProfile() {
           "Rerrole um dado diferente de 1, seu ou de um aliado em alcance curto."
         )}
       </p>
+      {x && count > 0 && (
+        <button
+          className="gx-arm"
+          aria-pressed={armImpulse}
+          disabled={busy || !!g.pending}
+          onClick={() => setImpulse?.(!armImpulse)}
+        >
+          {armImpulse ? "Cancelar +d4 no próximo teste" : "Gastar 1 · +d4 no próximo teste"}
+        </button>
+      )}
       {x && g.raised && <p>{attributes[g.raised as keyof typeof attributes]} +1 passo nesta cena</p>}
       {panel === "info" && (
         <aside>

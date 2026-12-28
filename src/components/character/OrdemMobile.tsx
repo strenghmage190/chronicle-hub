@@ -94,6 +94,7 @@ function Drawer({ title, close, children }: { title: string; close: () => void; 
 }
 
 type Props = {
+  gamma?: boolean;
   page: MobilePage;
   navigate: (id: MobilePage) => void;
   options: Options;
@@ -117,7 +118,7 @@ type Props = {
   notes: () => void;
 };
 
-export function OrdemMobile({ page, navigate, options, configure, meters, limits, adjust, canEdit, master, campaignId, party,
+export function OrdemMobile({ gamma, page, navigate, options, configure, meters, limits, adjust, canEdit, master, campaignId, party,
   photo, tools, toggleTools, attributes, roll, weapons, favorites, attack, testSkill, notes }: Props) {
   const [recent, setRecent] = useState<MobilePage[]>([]);
   useEffect(() => {
@@ -135,7 +136,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
     desktop.addEventListener("change", dismiss);
     return () => { stop(); desktop.removeEventListener("change", dismiss); };
   }, []);
-  const available = pages.filter(p => master || p.id !== "secret");
+  const available = pages.filter(p => gamma || master || p.id !== "secret");
   const active = available.find(p => p.id === page) ?? pages[0];
   const visible: Resource[] = meters.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
   const resource = visible.find(id => id === panel);
@@ -174,7 +175,12 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
         <Icon size={17} aria-hidden />{options.hideNumbers ? id.toUpperCase() : <>{meters[id]}<small>/{limits[id]}</small></>}
       </button>;
     })}</div>
-    <nav className="omob-recent" aria-label="Seções recentes">
+    {gamma ? <nav className="omob-recent gx-mobile" aria-label="Acesso rápido">
+      {choice("Vital", HeartPulse, () => go("resources"), page === "resources")}
+      {choice("Combate", Swords, () => go("combat"), page === "combat")}
+      {choice("Perícias", ScanSearch, () => go("skills"), page === "skills")}
+      {choice("Caso", NotebookPen, () => go("case"), page === "case")}
+    </nav> : <nav className="omob-recent" aria-label="Seções recentes">
       {recent.length < 2 && <button type="button" onClick={() => open("shortcuts")}><Zap size={16} />Ações rápidas</button>}
       {recent.filter(id => id !== page).map(id => {
         const item = available.find(p => p.id === id);
@@ -182,7 +188,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
           <item.icon size={16} aria-hidden />{item.label}
         </button>;
       })}
-    </nav>
+    </nav>}
     <button className="omob-fab" type="button" aria-label="Navegar pelo dossiê" aria-haspopup="dialog"
       onPointerDown={e => {
         if (!e.isPrimary || e.button !== 0) return;
@@ -192,7 +198,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
       onPointerLeave={stop} onPointerCancel={stop} onPointerUp={stop}
       onContextMenu={e => e.preventDefault()}
       onClick={e => { if (!held.current || !e.detail) open("nav"); held.current = false; }}>
-      <active.icon size={23} aria-hidden />
+      {gamma ? <><MoreHorizontal size={18} aria-hidden />Mais</> : <active.icon size={23} aria-hidden />}
     </button>
     {panel && <Drawer title={title} close={close}>
       {panel === "nav" && <>
