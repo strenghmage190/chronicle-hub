@@ -3,7 +3,8 @@ import { resolveCondition } from "./gammaConsequences";
 import { GammaHelp } from "./GammaHelp";
 import { safeUuid } from "@/lib/utils";
 import { createContext, useContext, useState, useEffect, useRef } from "react";
-import { Eye } from "lucide-react";
+import { FearControl, FearResult } from "./GammaFear";
+import { fearPlan, fearState, criticalEffects, type FearMode } from "./gammaFear";
 import {
   skills,
   attributes,
@@ -16,7 +17,6 @@ import {
   loss,
   prepare,
   rollFace,
-  step,
   tier,
   vocations,
   type Gamma,
@@ -273,7 +273,7 @@ function Bonds() {
   );
 }
 export function GammaVitals() {
-  const { g, save, busy } = useGamma()!;
+  const { g, save, busy, m } = useGamma()!;
   const [resume, setResume] = useState(false);
   return (
     <section className="gx">
@@ -284,13 +284,13 @@ export function GammaVitals() {
       )}
       {resume && g.pending && <GammaTest close={() => setResume(false)} />}
       <fieldset disabled={busy || !!g.pending}>
-        <div className="gx-fear" data-active={!!g.fear}>
-          <Eye size={19} /> Pavor {g.fear ? "d" + g.fear : "—"}
-          <button disabled={g.fear === 12} onClick={() => save({ fear: g.fear ? step(g.fear, 1) : 6 })}>
-            Receber
-          </button>
-          {!!g.fear && <button onClick={() => save({ fear: 0 })}>Encerrar</button>}
-        </div>
+        <FearControl
+          die={g.fear}
+          mode={g.fearMode}
+          balance={m.pd + g.tempPD}
+          choose={(fearMode) => save({ fearMode })}
+          receive={(fear) => save({ fear, ...(!fear ? { fearMode: "" as const } : {}) })}
+        />
         {g.warn && <p role="status">{g.warn}</p>}
       </fieldset>
     </section>
@@ -338,6 +338,11 @@ export function GammaPanel() {
                 {last.name} · {last.total}
               </summary>
               {last.outcome} · DT {last.dt}
+              {last.criticalDie && (
+                <p>
+                  1d8 · {last.criticalDie} — {criticalEffects[last.criticalDie - 1]}
+                </p>
+              )}
               {last.sources?.length ? <small>{last.sources.join(" · ")}</small> : null}
               <p>
                 {last.raw.join(" + ")} → {last.rolls.join(" + ")} · RA {last.high} · RB {last.low} · Dano{" "}
@@ -531,7 +536,8 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
   const [s, set] = useState(g.settings);
   const [difficulty, target] = useState(7);
   const dt = condition ? 7 + 3 * m[condition] : difficulty;
-  const [mode, change] = useState("");
+  const [mode, change] = useState<FearMode>(g.fearMode);
+  const plan = fearPlan(g.fear, mode);
   const [boost, toggleBoost] = useState(false);
   const [voc, toggleVoc] = useState(false);
   const [bond, link] = useState("");
@@ -545,18 +551,16 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
       : (g.vocation === "Focado" && attr === g.specialty) || (g.vocation === "Observador" && skill)
         ? 4 + rank * 2
         : 0;
-  const cost =
-    (mode === "control" ? 1 : mode === "embrace" ? 5 : 0) +
-    (voc && special && g.vocation !== "Observador" ? rank + 2 : 0);
+  const cost = plan.cost + (voc && special && g.vocation !== "Observador" ? rank + 2 : 0);
   const bonuses = [
     s.bonus1,
     s.bonus2,
     boost ? 4 : 0,
     b ? bondDie[b.degree] : 0,
-    mode === "embrace" ? g.fear : 0,
     voc ? special : 0,
+    plan.bonus,
   ].filter(Boolean);
-  const fear = !g.fear || mode === "embrace" ? 0 : mode === "control" ? step(g.fear, -1) : g.fear;
+  const fear = plan.die;
   const title = condition
     ? condition === "injuries"
       ? "Lesão"
@@ -601,6 +605,8 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
         s.bonus1 || s.bonus2 || s.attr || s.training ? "Ajustes" : "",
       ].filter(Boolean),
       fear: p,
+      fearDie: fear,
+      fearBonus: plan.bonus,
       modifier: mod,
       attack: !!weapon,
       damage: s.damage + (weapon?.highBonus ?? 0),
@@ -614,6 +620,7 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
         tempPD,
         impulse: g.impulse - Number(boost),
         fear: p === 1 ? 0 : g.fear,
+        fearMode: "",
         bonds: g.bonds.map((x) => (x === b ? { ...x, used: true } : x)),
         warn: b ? b.name + " · " + reason : "",
       },
@@ -684,16 +691,7 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
                 {g.vocation === "Focado" && rank === 2 ? "· confirmar 4 PD com a mesa" : ""}
               </button>
             )}
-            {!!g.fear && (
-              <label className="gx-fear" data-active="true">
-                <Eye /> Pavor d{g.fear}
-                <select value={mode} onChange={(e) => change(e.target.value)}>
-                  <option value="">Rolar à parte</option>
-                  <option value="control">Controlar · 1 PD</option>
-                  <option value="embrace">Abraçar · 5 PD</option>
-                </select>
-              </label>
-            )}
+            {!!g.fear && <FearControl die={g.fear} mode={mode} choose={change} balance={m.pd + g.tempPD} />}
             {g.bonds.some((x) => x.degree && !x.used) && (
               <label>
                 Relação
@@ -739,6 +737,7 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
     analysis = role === "Analista";
   const n = rolls.reduce((sum, v, i) => sum + Math.abs(v - r.rolls[i]), 0);
   const result = finish(r, rolls, discard, false);
+  if (fearState(rolls, r.fear, discard) !== "all") delete result.criticalDie;
   if (n) result.sources = [...(r.sources ?? []), "Análise −" + n];
   function reroll(i: number) {
     const paid = loss(m.pd, g.tempPD, 2);
@@ -762,22 +761,34 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
       <p>
         {attributes[r.attr as keyof typeof attributes]} · DT {r.dt} · {r.cost} PD
       </p>
-      {!!r.fear && (
-        <p className="gx-fear" data-active="true">
-          <Eye /> Pavor {r.fear} · {r.fear === 1 ? "Efeito encerrado" : "Anula faces menores que " + r.fear}
-        </p>
-      )}
+      <FearResult
+        r={r}
+        rolls={rolls}
+        discard={discard}
+        draw={() => save({ pending: { ...r, criticalDie: rollFace(8) } })}
+      />
       {analysis && g.analysis > 0 && (
         <p>
           Análise · {g.analysis} → {g.analysis - n} <button onClick={() => edit(r.rolls)}>Desfazer ajustes</button>
         </p>
       )}
       {rolls.map((v, i) => (
-        <div className="gx-row" key={i}>
+        <div
+          className="gx-row"
+          key={i}
+          data-cancelled={v < r.fear && i !== discard}
+          data-gold={!!r.fearBonus && i === rolls.length - 1}
+        >
           <b data-step={r.faces[i]}>{r.faces[i]}</b>
           <span>
-            {r.raw[i]} → <strong>{v}</strong>
-            {v < r.fear ? " · anulado" : ""}
+            {r.raw[i]} → <strong className={v < r.fear && i !== discard ? "die-annulled" : undefined}>{v}</strong>
+            {i === discard ? (
+              " · Descarte"
+            ) : v < r.fear ? (
+              <em>ANULADO</em>
+            ) : r.fearBonus && i === rolls.length - 1 ? (
+              <em>+ BÔNUS</em>
+            ) : null}
           </span>
           {analysis &&
             g.analysis > 0 &&

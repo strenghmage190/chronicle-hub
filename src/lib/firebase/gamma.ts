@@ -86,6 +86,7 @@ export async function saveGamma(
           difficulty: r.dt,
           raw: r.raw,
           fear: r.fear,
+          fearDie:r.fearDie??0, fearBonus:r.fearBonus??0, criticalDie:r.criticalDie??0,
           discard: r.discard,
           modifier: r.modifier,
           cost: r.cost,
