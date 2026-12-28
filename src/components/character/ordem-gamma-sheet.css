@@ -418,7 +418,7 @@
     margin:0;display:grid;place-items:center;font-size:12px;padding:4px 7px;background:transparent;border-color:transparent;
   }
   & .gx-playback button[aria-pressed=true], & .gx-adjust button {background:color-mix(in srgb,var(--stamp) 10%,transparent);border-color:var(--profile-accent-border);}
-  & .gx-playback button:nth-last-child(2) {margin-left:auto;}
+  & .gx-playback button:last-child {margin-left:auto;}
   & .gx-adjust {gap:0;}
   & .gx-adjust>div {flex:0 1 96px;min-width:0;}
   & .gx-adjust button {width:32px;min-width:0;font-size:16px;padding:0;}
