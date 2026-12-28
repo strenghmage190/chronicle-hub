@@ -7,7 +7,9 @@ import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import { letters } from "./ordemLetters";
 import { LetterBox } from "./OrdemLetterBox";
-import { TableRolls } from "./OrdemTableRolls";
+import { SceneGenerator } from "./OrdemSceneGenerator";
+import { initialScenes } from "./ordemScenes";
+import { TableRolls, type RollContext } from "./OrdemTableRolls";
 import { sampleHistory } from "./ordemTable";
 import { ClueBoard } from "./OrdemClueBoard";
 import { initialClues } from "./ordemClues";
@@ -81,7 +83,7 @@ function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Parti
 function scene(critical: boolean, edition: Edition, empty: boolean) {
   const clues = empty ? [] : initialClues(edition, missions[edition].slice(1));
   return { clues, mail: empty ? [] : letters(edition), rolls: empty ? [] : sampleHistory(edition), team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
-    tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, prompt: 0 };
+    tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, deck: initialScenes(edition, empty) };
 }
 
 export function OrdemShield({ edition, stats, tape, host, skin, updateSample, value, armor }: {
@@ -95,13 +97,13 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
   const critical = stress === "Alerta Crítico";
   const [scenes, setScenes] = useState(() => ({ arquivo: scene(critical, "arquivo", empty), vigilia: scene(critical, "vigilia", empty), legado: scene(critical, "legado", empty) }));
   const active = scenes[edition];
-  const { pressure, mode, tool, turn, prompt } = active;
+  const { pressure, mode, tool, turn } = active;
   function update(patch: Partial<typeof active>) {
     setScenes(prev => ({ ...prev, [edition]: { ...prev[edition], ...patch } }));
   }
   const beta = edition === "vigilia";
   const unread = active.mail.filter(item => !item.read).length;
-  const [mission, , , note] = missions[edition];
+  const mission = missions[edition][0];
   const agents = empty ? [] : [stats, ...active.team];
   const vulnerable = stats.effects.some(effect => effect.name === "Vulnerável");
   const guard = beta ? armor : defenses(edition, value, stats.protection - (vulnerable ? 2 : 0)).defense;
@@ -112,7 +114,10 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
     }) });
   }
   const level = pressure.membrane;
-  const prompts = [note, "O relógio voltou a marcar 03h17.", "Há uma sombra a mais na fotografia."];
+  const context: RollContext = {
+    edition, actors: agents.map(a => a.identity.name), value, skin, host, stage: level,
+    element: stats.manifestation, log: roll => update({ rolls: [roll, ...active.rolls] }),
+  };
   return <fieldset disabled={stress === "Desabilitado"} className="osh" aria-label="Escudo do Mestre"
     data-stage={level} style={{
       "--wear": level / 4, "--bond": 0,
@@ -146,13 +151,11 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
         </section>}
         <aside className="ol-sheet osh-tools">
           <Selector labels={tools} current={tool} choose={tool => update({ tool })} title="Ferramentas do Mestre" unread={unread}/>
-          {tool === "rolagem" && <TableRolls key={edition} edition={edition} actors={agents.map(a => a.identity.name)}
-            rows={active.rolls} log={roll => update({ rolls: [roll, ...active.rolls] })} value={value}
-            skin={skin} host={host} element={stats.manifestation} stage={level}/>}
+          {tool === "rolagem" && <TableRolls key={edition} context={context} rows={active.rolls}/>}
           {tool === "bilhete" && <LetterBox key={edition} names={agents.map(a => a.identity.name)} box={active.mail}
             update={mail => update({ mail })} host={host} skin={skin} stage={level} unread={unread}/>}
-          {tool === "gerador" && <><p>{prompts[prompt]}</p>
-            <button className="osh-action" onClick={() => update({ prompt: (prompt + 1) % prompts.length })}>Outra sugestão</button></>}
+          {tool === "gerador" && <SceneGenerator key={edition} context={context} deck={active.deck}
+            update={deck => update({ deck })}/>}
           {tool === "regras" && <><div className="osh-line">{stages[level].label}</div>
             <p>{beta ? "A Membrana indica a atmosfera desta cena. Nenhum modificador automático." : stages[level].summary}</p>
             <p>Urgência · {pressure.current}/{pressure.limit}</p></>}

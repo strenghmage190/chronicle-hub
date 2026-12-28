@@ -40,17 +40,16 @@ function Entry({ row, expanded, toggle }: { row: TableRoll; expanded: boolean; t
   </article>;
 }
 
-export function TableRolls({ edition, actors, rows, log, value, host, skin, stage, element }: {
-  edition: Edition; actors: string[]; rows: TableRoll[]; log: (row: TableRoll) => void;
+export type RollContext = {
+  edition: Edition; actors: string[]; log: (row: TableRoll) => void;
   value: (key: string) => number; host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>; stage: number; element: string;
+};
+
+export function TableTest({ context, secret, skill, close }: {
+  context: RollContext; secret: boolean; skill?: string; close: () => void;
 }) {
-  const [mode, setMode] = useState<"public" | "secret" | null>(null);
-  const [audience, filter] = useState<Audience>("all");
-  const [query, search] = useState("");
-  const [opened, expand] = useState<TableRoll | null | undefined>();
-  const visible = tableHistory(rows, audience, query);
-  const current = opened === undefined && !visible[0]?.secret ? visible[0] : opened;
+  const { edition, actors, log, value, host, skin, stage, element } = context;
   const beta = edition === "vigilia";
   const { attrs, list } = skillCatalog(edition);
   const names = [...actors, "Mestre"];
@@ -59,6 +58,23 @@ export function TableRolls({ edition, actors, rows, log, value, host, skin, stag
     if (!index) return value(key);
     return profiles[index - 1]?.[key] ?? (beta ? 4 : 0);
   }
+  const selected = list.find(s => s.name === (skill || (beta ? "Inspecionar" : "Investigação")));
+  return host && createPortal(<div {...skin} style={{ ...skin.style, ...ritualStyle(element),
+    "--wear": stage / 4, "--worn": stage ? 'url("' + ORDEM_PAPERS[stage > 2 ? 5 : 6] + '")' : "none",
+  } as CSSProperties}>
+    <OrdemRollModal edition={edition} attribute={attrs.find(a => a.key === selected?.attr) ?? attrs[0]}
+      skill={selected?.name} skills={list} attrs={attrs} convert={false} value={value}
+      close={close} table={{ actors: names, secret, value: score, log }}/>
+  </div>, host);
+}
+
+export function TableRolls({ rows, context }: { rows: TableRoll[]; context: RollContext }) {
+  const [mode, setMode] = useState<"public" | "secret" | null>(null);
+  const [audience, filter] = useState<Audience>("all");
+  const [query, search] = useState("");
+  const [opened, expand] = useState<TableRoll | null | undefined>();
+  const visible = tableHistory(rows, audience, query);
+  const current = opened === undefined && !visible[0]?.secret ? visible[0] : opened;
   return <section className="ot" aria-label="Rolagens da mesa">
     <div className="ot-buttons">
       <button aria-label="Teste público" aria-haspopup="dialog" onClick={() => setMode("public")}><Eye size={17}/>Público</button>
@@ -75,15 +91,7 @@ export function TableRolls({ edition, actors, rows, log, value, host, skin, stag
       {visible.length === 0 && <p>{rows.length ? "Nenhum teste encontrado." : "Nenhuma rolagem."}</p>}
       {visible.map((row, i) => <Entry key={i} row={row} expanded={row === current} toggle={() => expand(row === current ? null : row)}/>)}
     </div>
-    {mode && host && createPortal(<div {...skin} style={{ ...skin.style, ...ritualStyle(element),
-      "--wear": stage / 4, "--worn": stage ? 'url("' + ORDEM_PAPERS[stage > 2 ? 5 : 6] + '")' : "none",
-    } as CSSProperties}>
-      <OrdemRollModal edition={edition} attribute={attrs.find(a => a.key === (beta ? "men" : "int")) ?? attrs[0]}
-        skill={beta ? "Inspecionar" : "Investigação"} skills={list} attrs={attrs} convert={false} value={value}
-        close={() => setMode(null)} table={{ actors: names, secret: mode === "secret", value: score, log: row => {
-          log(row);
-          expand(undefined);
-        } }}/>
-    </div>, host)}
+    {mode && <TableTest secret={mode === "secret"} close={() => setMode(null)}
+      context={{ ...context, log: row => { context.log(row); expand(undefined); } }}/>}
   </section>;
 }
