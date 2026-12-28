@@ -1,28 +1,4 @@
-/* Dossiês de campo. A edição é a da campanha, inclusive nas fichas antigas. */
-[data-ordem-edition] {
-  --npc-stock: #eadbbd;
-  --npc-ink: #28221d;
-  --npc-seal: #8a211b;
-  --npc-on-seal: #fff6e1;
-  --npc-label: var(--font-typewriter), monospace;
-  --npc-print: url("/images/ordem/papers/lab-stamp.webp");
-  --npc-health: #88261c;
-  --npc-grain: url("/images/ordem/scenes/manila-dossier-paper.webp");
-}
-[data-ordem-edition="vigilia"] {
-  --npc-stock: #dee5e3;
-  --npc-ink: #112e2c;
-  --npc-seal: #114c42;
-  --npc-label: var(--font-cinzel), serif;
-  --npc-print: none;
-}
-[data-ordem-edition="legado"] {
-  --npc-stock: #eeeae1;
-  --npc-ink: #161512;
-  --npc-seal: #151411;
-  --npc-on-seal: #ffcc42;
-  --npc-print: url("/images/ordem/papers/lab-marker.webp");
-}
+@import "../ordem-world.css";
 [data-ordem-edition] [data-ordem-dark] {
   --npc-stock: #222528;
   --npc-ink: #f7ead6;
@@ -51,7 +27,7 @@
   border-radius: 2px;
 }
 [data-ordem-edition] :is(.wiki-forge .studio-main, .wiki-forge .studio-card, .enemy-card, .enemy-mini-sheet,
-  .ordem-npc-dialog, .world-create[data-record="npc"], .npc-summary, .wiki-book, .wiki-entry[data-record="npc"], fieldset.enemy-form) {
+  .ordem-npc-dialog, .world-create[data-record], .npc-summary, .wiki-book, .wiki-entry, fieldset.enemy-form) {
   --text-primary: var(--npc-ink);
   --text-secondary: color-mix(in srgb, var(--npc-ink) 87%, var(--npc-stock));
   --text-muted: var(--text-secondary);
@@ -172,8 +148,8 @@
 [data-ordem-edition="legado"] .enemy-card { border-top: 5px solid #dfad16; }
 [data-ordem-edition] :is(.wiki-book,fieldset.enemy-form,.npc-summary) { min-width: 0; padding: 14px; }
 [data-ordem-edition] :is(.wiki-book,fieldset.enemy-form) > legend { background: var(--npc-stock); padding: 0 8px; font-size: 16px; }
-[data-ordem-edition] .wiki-entry[data-record=npc] {
-  & .wiki-caption { background: linear-gradient(transparent,#14100df5); color: #fff6e1; }
+[data-ordem-edition] .wiki-entry {
+  & .wiki-caption { padding: 10px; }
   & .wiki-caption :is(h2,span,.osh-seal) { color: #fff6e1; }
   & .wiki-caption .osh-seal { width: 23px; height: 23px; margin-right: 4px; }
 }
@@ -228,7 +204,7 @@
     & .studio-next, & .studio-back { font-size: 13px; padding-inline: 10px; min-height: 44px; }
     & .studio-mobile-card { font-size: 13px; min-height: 44px; max-width: 88px; }
   }
-  [data-ordem-edition] :is(.enemy-card,.wiki-forge,.ordem-npc-dialog,.world-create[data-record=npc]) :is(.enemy-button,.btn-accent,select,input:not([type=checkbox],[type=radio],[type=file])) { min-height: 44px; font-size: 16px; }
+  [data-ordem-edition] :is(.enemy-card,.wiki-forge,.ordem-npc-dialog,.world-create[data-record]) :is(.enemy-button,.btn-accent,select,input:not([type=checkbox],[type=radio],[type=file])) { min-height: 44px; font-size: 16px; }
 }
 @container (width < 420px) {
   [data-ordem-edition] .enemy-card .enemy-attack-head { display: grid; grid-template-columns: minmax(0,1fr); }

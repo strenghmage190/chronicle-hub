@@ -1,0 +1,102 @@
+/* Dossiês de campo. A edição é a da campanha, inclusive nas fichas antigas. */
+[data-ordem-edition] {
+  --npc-stock: #eadbbd;
+  --npc-ink: #28221d;
+  --npc-seal: #8a211b;
+  --npc-on-seal: #fff6e1;
+  --npc-label: var(--font-typewriter), monospace;
+  --npc-print: url("/images/ordem/papers/lab-stamp.webp");
+  --npc-health: #88261c;
+  --npc-grain: url("/images/ordem/scenes/manila-dossier-paper.webp");
+}
+[data-ordem-edition="vigilia"] {
+  --npc-stock: #dee5e3;
+  --npc-ink: #112e2c;
+  --npc-seal: #114c42;
+  --npc-label: var(--font-cinzel), serif;
+  --npc-print: none;
+}
+[data-ordem-edition="legado"] {
+  --npc-stock: #eeeae1;
+  --npc-ink: #161512;
+  --npc-seal: #151411;
+  --npc-on-seal: #ffcc42;
+  --npc-print: url("/images/ordem/papers/lab-marker.webp");
+}
+
+[data-ordem-edition] {
+  & .wiki-banner:not(:has(> img)), & .relations-board-canvas, & .world-graph .vvd-canvas-stage {
+    border: 1px solid #76654c;
+    border-radius: 2px;
+    background: linear-gradient(#160f09a8, #100c08bb), url("/images/ordem/scenes/ordo-desk.webp") center / cover;
+  }
+  & .wiki-categories a, & .world-graph .vvd-surface button {
+    font: 700 14px var(--npc-label);
+    border-radius: 2px;
+  }
+  & .wiki-categories a[aria-current], & .world-graph button[aria-pressed=true] {
+    background: var(--npc-seal);
+    color: var(--npc-on-seal);
+    border-color: currentColor;
+    box-shadow: none;
+  }
+  & .world-graph .vvd-surface {
+    padding: 8px;
+    border-radius: 2px;
+    background: #191713;
+    --vvd-border-subtle: #716758;
+    --vvd-bg: #26231e;
+    --text-secondary: #eee4d2;
+  }
+  & .world-graph [data-graph-node], & .relations-board-canvas .tree-card-node {
+    --text-primary: var(--npc-ink);
+    --text-secondary: var(--npc-ink);
+    --text-muted: var(--npc-ink);
+    --vvd-bg: var(--npc-seal);
+    --vvd-border-subtle: var(--npc-ink);
+    border-radius: 2px;
+    background: var(--npc-stock) var(--npc-grain) center / cover;
+    background-blend-mode: luminosity;
+    color: var(--npc-ink);
+    box-shadow: 2px 3px 0 #0006;
+  }
+  & .world-graph [data-graph-node] > span svg { color: var(--npc-on-seal); }
+  & .world-graph [data-graph-node] svg.lucide-lock { color: var(--npc-seal); }
+  & .world-graph [data-graph-node] p { font: 12px var(--npc-label); }
+  & .world-graph [data-graph-node][data-selected] { outline: 3px double var(--npc-stock); outline-offset: 3px; }
+  & .world-graph [data-graph-node]::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe0ba, #be3327 35%, #561510 75%);
+    box-shadow: 1px 3px 3px #0006;
+  }
+}
+[data-ordem-edition] .world-graph {
+  container-type: inline-size;
+  @container (max-width: 720px) {
+    & .vvd-surface > div:first-child { flex-basis: 100%; }
+    & .vvd-surface > div:first-child > div { flex-basis: 100%; max-width: none; }
+    & .vvd-surface button[aria-pressed] { flex: 1; padding-inline: 3px; font-size: 12px; }
+    & .vvd-surface > div:last-child { margin-left: auto; }
+  }
+}
+
+[data-ordem-edition] :is(.wiki-feature,.wiki-entry) .wiki-art {
+  background: var(--npc-stock) var(--npc-grain) center / cover;
+  background-blend-mode: luminosity;
+  border-radius: 2px;
+  &::after { background: linear-gradient(transparent 30%, #16110fdb 85%); }
+  & .wiki-monogram { color: var(--npc-seal); font-family: var(--npc-label); }
+  & .wiki-caption, & .wiki-caption span { color: #fff6e1; }
+}
+[data-ordem-edition] .wiki-feature .wiki-corner {
+  background: var(--npc-seal);
+  color: var(--npc-on-seal);
+  font-family: var(--npc-label);
+  border-radius: 0 0 2px;
+}

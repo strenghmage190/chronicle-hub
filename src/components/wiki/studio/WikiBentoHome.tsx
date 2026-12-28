@@ -211,7 +211,7 @@ export function WikiBentoHome({
                   <Artwork item={entry} />
                   {badge && <span className="wiki-fog" data-state={entry.state}><Fog size={13}/>{fogLabels[entry.state]}</span>}
                   <div className="wiki-caption">
-                    <span>{campaign.system === "ordem_paranormal" && entry.type === "npc" && <ShieldSeal name="npc" />}{names[entry.type]}</span>
+                    <span>{campaign.system === "ordem_paranormal" && <ShieldSeal name={entry.type === "npc" ? "npc" : entry.type === "location" ? "pista" : "credencial"} />}{names[entry.type]}</span>
                     <h2 className="font-display line-clamp-2">{entry.name}</h2>
                   </div>
                 </Link>
