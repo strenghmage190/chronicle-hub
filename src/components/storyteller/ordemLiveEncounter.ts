@@ -1,5 +1,7 @@
+import { profile } from "../devkit/ordemThreat";
+import { rite, vigiliaProfile } from "../devkit/ordemVigilia";
 import { markDue } from "@/lib/systems/conditionTurns";
-import type { CampaignInitiativeState as Scene, InitiativeEntry, NpcPublic } from "@/lib/v5/types";
+import type { CampaignInitiativeState as Scene, EnemyAttack, InitiativeEntry, NpcPublic } from "@/lib/v5/types";
 import { safeUuid } from "@/lib/utils";
 import { fighter, type Encounter, type Fighter } from "../devkit/ordemEncounter";
 import type { Edition } from "../devkit/ordemRoll";
@@ -69,4 +71,16 @@ export function splitEncounter(base: Scene, next: Encounter, effect?: { id: stri
   const privateState = { ...next, rows: next.rows.map((r: Linked) => stored({ ...r, entry: undefined })),
     reserve: next.reserve.filter((r: Linked) => !r.available).map(stored) };
   return { scene, privateState };
+}
+
+export function copyAttack(row: Fighter, attack: EnemyAttack, edition: Edition, skill: string): Fighter {
+  const { name, poolOrFormula, damageFormula, notes } = attack;
+  if (edition === "vigilia") {
+    const data = row.vigilia ?? vigiliaProfile();
+    const action = rite(name, null, notes, skill, skill === "Pontaria" ? "À distância" : "Corpo a corpo", damageFormula);
+    return { ...row, vigilia: { ...data, actions: [...data.actions, action] } };
+  }
+  const data = profile(row);
+  const action = { name, type:"Padrão", count:1, range:"", test:poolOrFormula, damage:damageFormula, effect:notes };
+  return { ...row, profile: { ...data, actions: [...data.actions, action] } };
 }

@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { loadEncounter, splitEncounter } from "./ordemLiveEncounter";
+import { copyAttack, loadEncounter, splitEncounter } from "./ordemLiveEncounter";
 import { arrange, fighter, remove } from "../devkit/ordemEncounter";
 
 const old = { active: true, sceneName: "Torre", round: 4, turnIndex: 1, entries: [
@@ -59,4 +59,18 @@ it.each(["arquivo","legado","vigilia"] as const)("aplica só a condição confir
   expect(JSON.stringify(scene)).not.toContain("segredo");
   expect(loadEncounter(scene, edition, privateState, ["char"], []).rows[1].notes).toBe("segredo");
   expect(splitEncounter(scene,state,{ id:"a", label:"Atordoado" }).scene.entries).toEqual(scene.entries);
+});
+
+it.each(["arquivo","legado","vigilia"] as const)("copia a Forja sem alterar o original nem revelar notas em %s", edition => {
+  const attack = { id:"x", name:"Garras", poolOrFormula:"3d20+5", damageFormula:"1d8", notes:"segredo" };
+  const state = loadEncounter(old, edition, null, [], []);
+  const row = copyAttack(state.rows[1], attack, edition, "Luta");
+  expect(row.kind).toBe("NPC");
+  if (edition === "vigilia") expect(row.vigilia?.actions[0]).toMatchObject({ skill:"Luta", extra:"1d8", bonus:null });
+  else expect(row.profile?.actions[0]).toMatchObject({ test:"3d20+5", damage:"1d8" });
+  expect(JSON.stringify(state)).not.toContain("segredo");
+  state.rows[1] = row;
+  const { scene, privateState } = splitEncounter(old,state);
+  expect(JSON.stringify(scene)).not.toContain("segredo");
+  expect(JSON.stringify(privateState)).toContain("segredo");
 });

@@ -51,8 +51,9 @@ function RecordEditor({ row, set, beta }: { row: Fighter; set: (next: Fighter) =
   </div>;
 }
 
-export function Initiative({ context, state, agents, guard, save, health, revision, conditions, recordAction }: {
+export function Initiative({ context, state, agents, guard, save, health, revision, conditions, recordAction, forge }: {
   recordAction?: RecordAction;
+  forge?: (row: Fighter, update: (row: Fighter) => void) => React.ReactNode;
   context: RollContext; state: Encounter; agents: {
     arsenal?: { traits: AttackTraits; edition: RollContext["edition"]; ammo: Record<string, number>; cursed: boolean;
       effort: { unit: string; balance: number }; persist: ArsenalCommit };
@@ -195,6 +196,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
     {full ? <>
       <Editor row={draft} set={update} npc={draft.kind === "NPC" ?
         <RecordEditor row={draft} set={update} beta={beta}/> : undefined}/>
+      {forge?.(draft,update)}
       {draft.kind === "Ameaça" && <label className="oth-flag"><input type="checkbox" checked={template} onChange={e => { keep(e.target.checked); touch(true); }}/>Salvar cópia no bestiário</label>}
     </> : <RecordEditor row={draft} set={update} beta={beta}/>}
     {inQueue && <button type="button" className="oiq-out" disabled={!draft.name.trim()} onClick={e => {

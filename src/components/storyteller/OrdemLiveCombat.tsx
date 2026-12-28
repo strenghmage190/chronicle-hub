@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { CharacterData, NpcPublic } from "@/lib/v5/types";
+import type { CharacterData, EnemyAttack, NpcPublic } from "@/lib/v5/types";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
 import { actionPayload } from "./ordemRollLog";
 import { arsenalCommit } from "@/lib/firebase/ordemArsenal";
@@ -14,8 +14,48 @@ import { ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
 import { ShieldSeal } from "../devkit/OrdemShieldSeal";
 import { Initiative } from "../devkit/OrdemInitiative";
 import { useOrdemRollContext } from "./useOrdemRollContext";
-import { loadEncounter, splitEncounter } from "./ordemLiveEncounter";
+import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
+import type { Fighter } from "../devkit/ordemEncounter";
+import type { Edition } from "../devkit/ordemRoll";
+import { copyAttack, loadEncounter, splitEncounter } from "./ordemLiveEncounter";
 import "../devkit/ordem-clues.css";
+
+function ForgeAttacks({ cid, npc, edition, row, update }: {
+  cid: string; npc: string; edition: Edition; row: Fighter; update: (next: Fighter) => void;
+}) {
+  const [open, toggle] = useState(false);
+  const [attacks, receive] = useState<EnemyAttack[] | null>();
+  const [skill, choose] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    receive(undefined);
+    return subscribeNpcStatblock(cid, npc, block => receive(
+      block?.enabled && block.system === "ordem_paranormal" ? block.attacks ?? [] : []
+    ), () => receive(null));
+  }, [cid, npc, open]);
+  const actions = edition === "vigilia" ? row.vigilia?.actions : row.profile?.actions;
+  return <details className="oth" onToggle={e => toggle(e.currentTarget.open)}>
+    <summary>Copiar ataques da Forja</summary>
+    {open && (attacks === undefined ? <small>Consultando ficha…</small> :
+      attacks === null ? <small role="alert">Ficha privada indisponível.</small> :
+      !attacks.length ? <small>Sem ataques de Ordem na Forja.</small> : <>
+        {edition === "vigilia" && <label>Perícia da Vigília para substituir o teste original
+          <select value={skill} onChange={e => choose(e.target.value)}>
+            <option value="">Escolha a perícia</option>
+            {Object.keys(row.vigilia?.skills ?? { Luta:6 }).map(s => <option key={s}>{s}</option>)}
+          </select>
+        </label>}
+        {attacks.map(a => {
+          const exists = actions?.some(r => r.name === a.name);
+          return <button type="button" key={a.id} disabled={exists || (edition === "vigilia" && !skill)}
+            onClick={() => update(copyAttack(row, a, edition, skill))}>
+            {exists ? "Já incluído" : "+ Copiar"} · {a.name} · {a.poolOrFormula} · {a.damageFormula}
+          </button>;
+        })}
+        <small>Revise a ação e salve o participante. A ficha da Forja permanece intacta.</small>
+      </>)}
+  </details>;
+}
 
 function combatant(char: CharacterData, cid: string, member: { uid: string; displayName: string }) {
   const edition = ordemEdition(char.systemData?.ordemEdition);
@@ -76,6 +116,11 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
           }}
           context={context} agents={agents} guard={0} state={state}
           health={(i, hp) => health(roster[i].id, hp - agents[i].pv)}
+          forge={(row, update) => {
+            const npc = scene.entries.find(entry => entry.id === row.id)?.npcId;
+            return npc && <ForgeAttacks key={JSON.stringify([cid,npc,edition])} cid={cid} npc={npc}
+              edition={edition} row={row} update={update}/>;
+          }}
           recordAction={async (actor, target, name, secret, roll) => {
             await (secret ? logSecretDiceRoll : logDiceRoll)(cid, actionPayload(member, edition, actor, target, name, roll));
           }}
