@@ -17,9 +17,10 @@ Antes da primeira resposta, use sempre `superpowers:using-superpowers` do plugin
 
 ### Movimento & UI (Emil Kowalski)
 - Para refinar interações na web, escolha só a skill pertinente em `.agents/skills/<nome>/SKILL.md`. Preserve a identidade do RPG, o modo foco e o movimento reduzido definidos em DESIGN.md.
-  - `emil-design-eng` para acabamento geral, `animate` para uma transição, `choreograph` para sequências e `gestures` para arraste ou deslize.
-  - `animation-performance` para quedas de quadros e `interrupt-ui` para cliques ou gestos durante uma animação.
-  - `review-animations` para revisar uma interação, `improve-animations` para uma auditoria solicitada e `remove-animations` para eliminar movimento desnecessário.
+  - Use `emil-design-eng` para acabamento e novas transições, `choreograph` para sequências e `gestures` para arraste ou deslize.
+  - Para movimento existente, escolha o modo de `improve-animations` conforme o pedido.
+    - `review` revisa uma interação, `audit` avalia o conjunto e `find` identifica onde animar.
+    - `performance` investiga quedas de quadros, `interrupt` trata interrupções por cliques ou gestos e `remove` elimina movimento desnecessário.
 
 ### Fluxo de engenharia (Superpowers)
 - Ideia nova ou design → `superpowers:brainstorming` → `superpowers:writing-plans`.
