@@ -2,6 +2,8 @@
 
 Use como inventário e exemplo de dependências. Um sistema existente pode começar pelo escudo, por uma peça ou por uma revisão. Consulte o arquivo ligado apenas quando precisar daquele comportamento. Não importe componentes específicos de Ordem como base obrigatória de outro jogo.
 
+Para executar o percurso inteiro, siga o [passo a passo da ficha](ficha-do-jogador.md) e o [guia do escudo](escudo-do-mestre.md). Ao revisar apenas uma parte, escolha o trecho correspondente.
+
 ## Como responder “o que falta?”
 
 Marque cada percurso como **ausente**, **visual**, **jogável local**, **integrado e verificado** ou **inaplicável**. Dê um exemplo observável para cada afirmação. Registre também o que não foi ensaiado. Uma peça desenhada ainda pode não aceitar interação. Um protótipo com memória local perde dados ao recarregar.

@@ -14,6 +14,8 @@ Para cada ferramenta, preencha uma linha com **pergunta de mesa | quem pode sabe
 | A criatura acertou? | Mestre até decidir revelar | Ação, teste, alvo | Expandir e rolar | Mostrar dados e resultado. Cancelar a aplicação mantém os PV |
 | O grupo pode ver a pista? | Mestre prepara, mesa recebe a seleção | Pista com anotação privada | Conferir prévia e revelar | Projeção contém só campos públicos. Retirar da tela não apaga o que já foi visto |
 
+Para definir o que a minificha herda da pessoa criada e o que deve permanecer privado, confira a [ligação entre ficha e escudo](ficha-do-jogador.md#10-ligar-criação-evolução-minificha-e-escudo).
+
 ## 2. Compor o espaço
 
 A referência é [OrdemShield](../../../../src/components/devkit/OrdemShield.tsx) e seu [CSS](../../../../src/components/devkit/ordem-shield.css). Reaproveite a divisão de responsabilidades onde ela ajudar.

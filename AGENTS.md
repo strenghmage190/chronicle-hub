@@ -4,7 +4,7 @@
 
 ### Projeto (Chronicle Hub)
 - Novo RPG ou revisão da integração inteira → [chronicle-new-system](.agents/skills/chronicle-new-system/SKILL.md) coordena as fases abaixo.
-- Bancada visual jogável, criação do Escudo do Mestre para outros RPGs e caminho dos componentes à ficha no DevKit → [chronicle-devkit](.agents/skills/chronicle-devkit/SKILL.md).
+- Bancada visual jogável de outros RPGs no DevKit, dos componentes à ficha do jogador, minificha e Escudo do Mestre → [chronicle-devkit](.agents/skills/chronicle-devkit/SKILL.md).
 - UI, arte, TSX ou CSS → leia [DESIGN.md](DESIGN.md), [chronicle-craft](.agents/skills/chronicle-craft/SKILL.md) para composição e [chronicle-ui](.agents/skills/chronicle-ui/SKILL.md) para implementação antes de editar.
   - Para a direção de arte de Etmos e Vampiro V5, leia também [rpg-art-direction](.agents/skills/rpg-art-direction/SKILL.md).
 - Ao adicionar vídeos, loops, cutscenes pré-renderizadas, gravuras, texturas, sons, animações Rive ou modelos GLB, siga [rpg-media-pipeline](.agents/skills/rpg-media-pipeline/SKILL.md).

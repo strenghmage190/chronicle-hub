@@ -1,6 +1,6 @@
 ---
 name: chronicle-devkit
-description: Criar ou continuar a bancada visual jogável de um RPG no DevKit do Chronicle Hub pelo processo de Ordem. Use para passar do livro a controles, ficha e escudo, projetar o Escudo do Mestre de outros sistemas, adaptar variantes ou repensar densidade e modais em mesa. Para ajustes CSS isolados use chronicle-ui.
+description: Criar ou continuar a bancada visual jogável de um RPG no DevKit do Chronicle Hub pelo processo de Ordem. Use para projetar controles, ficha do jogador, minificha e Escudo do Mestre de outros sistemas, adaptar variantes ou repensar densidade e modais em mesa. Para ajustes CSS isolados use chronicle-ui.
 ---
 
 # Do livro à mesa
@@ -11,8 +11,9 @@ Aplique o método à parte pedida. “Vamos continuar” pede retomar a última 
 
 - Identifique RPG, edição, público, superfície e o que precisa continuar visível durante a ação. Consulte [catálogo](../../../src/lib/systems/catalog.ts), [contrato visual](../../../DESIGN.md), a bancada e o trecho do livro pertinentes. Confira o que já existe no produto e no DevKit separadamente.
 - Para identidade nova, “falta carisma”, “está grande” ou “precisa de modal?”, siga o [processo criativo](references/processo-criativo.md). Há exemplos de transferência para outros jogos.
+- Para criar, montar ou revisar a ficha do jogador, leia o [passo a passo da ficha](references/ficha-do-jogador.md). Inclui criação, progressão, uso em sessão, minificha e a passagem ao escudo. Para uma ficha de ameaça, use o guia do escudo.
 - Para criar ou melhorar um escudo, inclusive quando só pedirem “faz como em Ordem”, leia o [guia do Escudo do Mestre](references/escudo-do-mestre.md). Parta das decisões do narrador, do público e das interrupções da cena.
-- Para escolher a próxima peça, planejar a sequência completa ou localizar exemplos reais de Ordem, consulte o [mapa de construção](references/mapa-de-construcao.md). Marque só as peças aplicáveis ao sistema.
+- Para escolher a próxima peça, planejar a sequência completa ou localizar exemplos reais de Ordem, consulte o [mapa de construção](references/mapa-de-construcao.md). Marque só as peças aplicáveis ao sistema. Para “veja tudo”, percorra o mapa e os dois guias, registre lacunas entre as superfícies e diferencie protótipo de produção.
 - Para integração de um RPG novo, [chronicle-new-system](../chronicle-new-system/SKILL.md) coordena a entrega. Use esta skill no estudo jogável. Respeite [craft](../chronicle-craft/SKILL.md) e [UI](../chronicle-ui/SKILL.md) ao desenhar e implementar. Para cálculos e exceções siga [regras](../chronicle-rules/SKILL.md). Preserve as orientações específicas do RPG no [roteador](../../../AGENTS.md#roteador-de-skills).
 
 ## Como conduzir cada etapa
