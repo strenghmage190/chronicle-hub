@@ -1,6 +1,8 @@
+import type { ThreatProfile } from "./ordemThreat";
 import { pool, resolve, type Edition } from "./ordemRoll";
 
 export type Fighter = {
+  profile?: ThreatProfile;
   id: string; kind: "Agente" | "Ameaça" | "NPC"; agent?: number; name: string;
   hp: number; max: number; defense: number; init: number; agility: number; bonus: number;
   element: string; notes: string; enigma: boolean; presence: string;
