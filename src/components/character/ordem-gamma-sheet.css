@@ -305,3 +305,56 @@
 }
 @keyframes gamma-breath {50%{opacity:.8;transform:scale(.96)}}
 @keyframes gamma-release {from{transform:scale(1.12) rotate(-5deg)}to{opacity:.65;transform:scale(.94)}}
+
+.ordem-live-skin .gx .or-stage[data-gamma] {
+  margin-block: 12px;
+  & .or-dice {gap: 4px;}
+  & .or-dice .or-facet {width:min(62px, 18%);min-width:0;}
+  & .or-facet b[data-step] {
+    width: min(48px, 100%); height:auto; aspect-ratio:1;
+    background:var(--die-color,var(--stamp));color:#100d16;
+  }
+  & .or-facet b::before {content:none;}
+  & [data-step="4"] {--facet-shape:polygon(50% 0,100% 98%,0 98%);padding-top:9px;font-size:17px;}
+  & [data-step="6"] {--facet-shape:inset(6%);}
+  & [data-step="10"] {--facet-shape:polygon(50% 0,100% 50%,50% 100%,0 50%);}
+  & [data-step="12"] {--facet-shape:polygon(50% 0,100% 35%,82% 94%,18% 94%,0 35%);}
+  & [data-step="20"] {--facet-shape:polygon(50% 0,94% 20%,100% 75%,50% 100%,0 75%,6% 20%);}
+  & .or-facet:is([data-fate=fear],[data-fate=won],[data-fate=bonus]) {
+    --stamp:#cf95ff; color:var(--stamp);
+    & b[data-step] {background:var(--stamp);color:#100d16;}
+  }
+  & .or-facet[data-fate=bonus] {--stamp:#ffd358;}
+  & [data-fate=discard] b {opacity:.4;}
+  & :is([data-fate=lost],[data-fate=won]) b {opacity:.24;}
+  & .or-dice .or-facet small {font-size:clamp(9px,2.45vw,11px);}
+  & [data-fate=lost] small {color:#efbaff;}
+  @media (prefers-reduced-motion:no-preference) {
+    &:not([data-fx=off] *,[data-reduced=true] *) {
+      & .or-facet b {animation:or-reveal 300ms ease-out backwards;}
+      & [data-fate=fear] b {animation:or-reveal 320ms 180ms ease-out backwards;}
+      & :is([data-fate=lost],[data-fate=won]) b {
+        animation:or-reveal 300ms ease-out backwards, gamma-erode 570ms 510ms ease-in both;
+      }
+      & :is([data-fate=lost],[data-fate=won])::after {
+        content:"";position:absolute;top:44%;left:50%;width:3px;height:3px;
+        background:#f8edff;pointer-events:none;
+        box-shadow:-13px 5px #ad79ff,9px 9px #edaaff,3px -8px white,-8px -12px #cf95ff,
+          11px -14px #a675d8,16px -4px white,-18px -7px #c992ff,-4px 11px #f8edff;
+        animation:gamma-ash 590ms 530ms ease-out both;
+      }
+    }
+  }
+  &:is([data-fx=off] *,[data-reduced=true] *) .or-facet b {animation:none;}
+}
+@keyframes gamma-erode {
+  0%,100% {mask-image:linear-gradient(125deg,transparent 35%,black 54%);mask-size:300% 300%;}
+  0% {opacity:1;mask-position:100% 100%;}
+  45% {opacity:1;background:#e0aeff;}
+  100% {opacity:0;mask-position:0 0;}
+}
+@keyframes gamma-ash {
+  0% {opacity:0;transform:scale(.4);}
+  25% {opacity:1;}
+  100% {opacity:0;transform:translateY(-24px) rotate(32deg) scale(1.6);}
+}

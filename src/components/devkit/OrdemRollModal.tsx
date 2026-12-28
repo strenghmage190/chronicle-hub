@@ -249,7 +249,8 @@ export function marginLabel(total: number, dt: number) {
   return delta === 0 ? "Na DT" : delta > 0 ? "+" + delta + " sobre a DT" : "−" + -delta + " abaixo da DT";
 }
 
-export function RollStage({ edition, attr, faces, rolls, result, compact, faceted }: {
+export function RollStage({ edition, attr, faces, rolls, result, compact, faceted, gamma }: {
+  gamma?: { fear: number; die?: number; bonus?: number; discard: number };
   edition: Edition;
   attr: string;
   faces: number[];
@@ -258,13 +259,24 @@ export function RollStage({ edition, attr, faces, rolls, result, compact, facete
   faceted?: boolean;
   result: { total: number; keptIndex: number | null } | null;
 }) {
-  return <div className="or-stage" data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
+  return <div className="or-stage" data-gamma={gamma ? true : undefined} data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
     {(!faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
       <Ritual edition={edition} selected={attr} />
       {result && <b>{result.total}</b>}
     </div>}
     <div className="or-dice" aria-hidden="true">
-      {faces.map((face, i) => {
+      {(gamma?.fear ? [...faces, gamma.die] : faces).map((face, i) => {
+        if (gamma) {
+          const fear = i === faces.length;
+          const discarded = i === gamma.discard;
+          const lost = !fear && !discarded && rolls[i] < gamma.fear;
+          const bonus = gamma.bonus && i === faces.length - 1;
+          const fate = fear ? gamma.fear === 1 ? "won" : "fear" : discarded ? "discard" : lost ? "lost" : bonus ? "bonus" : "kept";
+          return <span key={i} className="or-facet" data-fate={fate} data-kept={!discarded && !lost}>
+            <b data-step={face}>{fear ? gamma.fear : rolls[i]}</b>
+            <small>{fear ? face ? `Pavor d${face}` : "Pavor" : discarded ? "Descartado" : lost ? "Anulado" : bonus ? "Bônus" : `d${face}`}</small>
+          </span>;
+        }
         const kept = result ? result.keptIndex === null || result.keptIndex === i : undefined;
         const label = faceted && kept != null ? kept ? "Usado" : "Descartado" : `d${face}`;
         const natural = faceted && kept && face === 20 && result?.keptIndex != null

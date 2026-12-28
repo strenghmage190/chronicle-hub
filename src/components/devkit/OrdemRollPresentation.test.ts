@@ -79,3 +79,14 @@ it("preserva custo, requisitos, afinidade e fórmulas separadas da ativação", 
   expect(html).toContain("Afinidade");
   expect(renderToStaticMarkup(createElement(OrdemPowerDetails, { ...props, readOnly: true }))).not.toContain("Rolar dano");
 });
+
+it("o Pavor dissolve só faces menores, preservando empate e descarte", () => {
+  const html = renderToStaticMarkup(createElement(RollStage, {
+    edition: "vigilia", attr: "men", faceted: true, faces: [8, 6, 4], rolls: [4, 2, 1],
+    result: { total: 4, keptIndex: null }, gamma: { fear: 4, die: 8, discard: 2 },
+  }));
+  expect(html.match(/data-fate="lost"/g)).toHaveLength(1);
+  expect(html).toContain('data-fate="fear"');
+  expect(html).toContain(">Pavor d8<");
+  expect(html).toContain(">Descartado<");
+});

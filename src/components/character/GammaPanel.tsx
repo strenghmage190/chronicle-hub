@@ -1,3 +1,4 @@
+import { RollStage } from "../devkit/OrdemRollModal";
 import { BondMember } from "./GammaSecret";
 import { resolveCondition } from "./gammaConsequences";
 import { GammaHelp } from "./GammaHelp";
@@ -761,6 +762,15 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
       <p>
         {attributes[r.attr as keyof typeof attributes]} · DT {r.dt} · {r.cost} PD
       </p>
+      <RollStage
+        edition="vigilia"
+        attr={r.attr}
+        faceted
+        faces={r.faces}
+        rolls={rolls}
+        result={{ total: result.total, keptIndex: null }}
+        gamma={{ fear: r.fear, die: r.fearDie, bonus: r.fearBonus, discard }}
+      />
       <FearResult
         r={r}
         rolls={rolls}
