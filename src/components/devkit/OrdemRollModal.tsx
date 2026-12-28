@@ -272,8 +272,33 @@ export function RollStage({ edition, attr, faces, rolls, result, compact, facete
           const lost = !fear && !discarded && rolls[i] < gamma.fear;
           const bonus = gamma.bonus && i === faces.length - 1;
           const fate = fear ? gamma.fear === 1 ? "won" : "fear" : discarded ? "discard" : lost ? "lost" : bonus ? "bonus" : "kept";
-          return <span key={i} className="or-facet" data-fate={fate} data-kept={!discarded && !lost}>
+          return <span key={i} className="or-facet" data-fate={fate} data-die={face}
+            data-pair={!fear && rolls[i] >= 6 && rolls.some((n, j) => j !== i && n === rolls[i]) || undefined}
+            data-kept={!discarded && !lost}>
             <b data-step={face}>{fear ? gamma.fear : rolls[i]}</b>
+            {fear && face && face >= 10 && (
+              <svg className="gx-dread" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+                <path d="M32 45 12 29 19 20 5 11 M72 61 85 56 82 69 98 75 M68 29 88 20 91 5" />
+                {face >= 12 && <path d="M33 64Q-8 59 8 33T2 7M68 36Q114 47 94 67T98 98M63 78Q80 90 94 80" strokeWidth="2" />}
+                {face === 20 && <g strokeWidth="1.6">
+                  <path d="M8 21Q50 -17 92 21Q50 51 8 21Z" fill="#13091e"/>
+                  <circle cx="50" cy="18" r="10"/><path d="M50 10 53 18 50 26 47 18Z" fill="currentColor"/>
+                </g>}
+              </svg>
+            )}
+            {fate === "won" && <>
+              <svg className="gx-fracture" viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M46 1 34 29 45 35 31 49 40 54 28 79 M34 29 22 22 14 28 3 20 M40 54 55 47 61 57 76 51" />
+              </svg>
+              {Array.from({ length: 18 }, (_, k) => (
+                <i className="gx-ember" key={k} style={{
+                  "--dx": ((k * 37) % 89 - 44) + "px",
+                  "--dy": -(43 + k * 23 % 72) + "px",
+                  "--lag": k * 9 + "ms",
+                } as React.CSSProperties} />
+              ))}
+              <em className="gx-victory">✧</em>
+            </>}
             {lost && Array.from({ length: 12 }, (_, k) => (
               <i key={k} style={{
                 "--target": (faces.length - i) * 100 + "%",

@@ -1,4 +1,4 @@
-import { RollStage } from "../devkit/OrdemRollModal";
+import { GammaStage } from "./GammaStage";
 import { BondMember } from "./GammaSecret";
 import { resolveCondition } from "./gammaConsequences";
 import { GammaHelp } from "./GammaHelp";
@@ -762,14 +762,34 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
       <p>
         {attributes[r.attr as keyof typeof attributes]} · DT {r.dt} · {r.cost} PD
       </p>
-      <RollStage
-        edition="vigilia"
-        attr={r.attr}
-        faceted
-        faces={r.faces}
-        rolls={rolls}
-        result={{ total: result.total, keptIndex: null }}
-        gamma={{ fear: r.fear, die: r.fearDie, bonus: r.fearBonus, discard }}
+      <GammaStage
+        result={result}
+        controls={
+          analysis &&
+          g.analysis > 0 && (
+            <div className="gx-adjust">
+              {rolls.map((v, i) => (
+                <div key={i} role="group" aria-label={"Dado " + (i + 1)}>
+                  {[-1, 1].map((d) => (
+                    <button
+                      key={d}
+                      aria-label={(d < 0 ? "Diminuir" : "Aumentar") + " dado " + (i + 1)}
+                      disabled={
+                        v + d < 1 ||
+                        v + d > r.faces[i] ||
+                        (n === g.analysis && Math.abs(v + d - r.rolls[i]) > Math.abs(v - r.rolls[i]))
+                      }
+                      onClick={() => edit(rolls.map((x, j) => (i === j ? v + d : x)))}
+                    >
+                      {d < 0 ? "−" : "+"}
+                    </button>
+                  ))}
+                </div>
+              ))}
+              {!!r.fear && <div />}
+            </div>
+          )
+        }
       />
       <FearResult
         r={r}
@@ -779,66 +799,54 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
       />
       {analysis && g.analysis > 0 && (
         <p>
-          Análise · {g.analysis} → {g.analysis - n} <button onClick={() => edit(r.rolls)}>Desfazer ajustes</button>
+          Análise · {g.analysis} → {g.analysis - n}{" "}
+          <button onClick={() => edit(r.rolls)}>Desfazer ajustes</button>
         </p>
       )}
-      {rolls.map((v, i) => (
-        <div
-          className="gx-row"
-          key={i}
-          data-cancelled={v < r.fear && i !== discard}
-          data-gold={!!r.fearBonus && i === rolls.length - 1}
-        >
-          <b data-step={r.faces[i]}>{r.faces[i]}</b>
-          <span>
-            {r.raw[i]} → <strong className={v < r.fear && i !== discard ? "die-annulled" : undefined}>{v}</strong>
-            {i === discard ? (
-              " · Descarte"
-            ) : v < r.fear ? (
-              <em>ANULADO</em>
-            ) : r.fearBonus && i === rolls.length - 1 ? (
-              <em>+ BÔNUS</em>
-            ) : null}
-          </span>
-          {analysis &&
-            g.analysis > 0 &&
-            [-1, 1].map((d) => (
-              <button
-                key={d}
-                aria-label={(d < 0 ? "Diminuir" : "Aumentar") + " dado " + (i + 1)}
-                disabled={
-                  v + d < 1 ||
-                  v + d > r.faces[i] ||
-                  (n === g.analysis && Math.abs(v + d - r.rolls[i]) > Math.abs(v - r.rolls[i]))
-                }
-                onClick={() => edit(rolls.map((x, j) => (i === j ? v + d : x)))}
-              >
-                {d < 0 ? "−" : "+"}
+      <details open={role === "Vigilante" || rolls.length === 4}>
+        <summary>
+          Memória do teste · RA {result.high} · RB {result.low}
+        </summary>
+        <p>
+          {rolls.filter((v, i) => i !== discard && v >= r.fear).join(" + ") || "0"}
+          {rolls.some((v, i) => i !== discard && v >= r.fear) && r.modifier !== 0
+            ? " + (" + r.modifier + ")"
+            : ""}{" "}
+          = {result.total}
+        </p>
+        {rolls.map((v, i) => (
+          <div
+            className="gx-row"
+            key={i}
+            data-cancelled={v < r.fear && i !== discard}
+            data-gold={!!r.fearBonus && i === rolls.length - 1}
+          >
+            <b data-step={r.faces[i]}>{r.faces[i]}</b>
+            <span>
+              {r.raw[i]} →{" "}
+              <strong className={v < r.fear && i !== discard ? "die-annulled" : undefined}>{v}</strong>
+              {i === discard ? (
+                " · Descarte"
+              ) : v < r.fear ? (
+                <em>ANULADO</em>
+              ) : r.fearBonus && i === rolls.length - 1 ? (
+                <em>+ BÔNUS</em>
+              ) : null}
+            </span>
+            {role === "Vigilante" && (
+              <button disabled={v === 1 || g.readyUsed || m.pd + g.tempPD < 2} onClick={() => reroll(i)}>
+                Rerrolar · 2 PD
               </button>
-            ))}
-          {role === "Vigilante" && (
-            <button disabled={v === 1 || g.readyUsed || m.pd + g.tempPD < 2} onClick={() => reroll(i)}>
-              Rerrolar · 2 PD
-            </button>
-          )}
-          {rolls.length === 4 && (
-            <button aria-pressed={discard === i} onClick={() => drop(i)}>
-              Descartar
-            </button>
-          )}
-        </div>
-      ))}
-      {rolls.length === 4 && discard < 0 ? (
-        <p>Escolha um descarte.</p>
-      ) : (
-        <p aria-live="polite">
-          <strong>
-            {result.total} · {result.outcome}
-          </strong>{" "}
-          · RA {result.high} · RB {result.low}
-          {r.attack ? " · Dano " + result.potential : ""}
-        </p>
-      )}
+            )}
+            {rolls.length === 4 && (
+              <button aria-pressed={discard === i} onClick={() => drop(i)}>
+                Descartar
+              </button>
+            )}
+          </div>
+        ))}
+      </details>
+      {r.attack && <p>Dano potencial · {result.potential}</p>}
       {r.condition && (
         <p>
           O registro aplica a consequência e conta o teste nesta cena. Se necessário, a tabela usa d20 +

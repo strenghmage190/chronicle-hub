@@ -92,3 +92,14 @@ it("o Pavor dissolve só faces menores, preservando empate e descarte", () => {
   expect(html).toContain(">Pavor d8<");
   expect(html).toContain(">Descartado<");
 });
+
+it("ao vencer o Pavor, fragmenta só o dado de medo e preserva o resultado", () => {
+  const html = renderToStaticMarkup(createElement(RollStage, {
+    edition: "vigilia", attr: "fis", faceted: true, faces: [8, 6], rolls: [6, 6],
+    result: { total: 12, keptIndex: null }, gamma: { fear: 1, die: 20, discard: -1 },
+  }));
+  expect(html.match(/class="gx-ember"/g)).toHaveLength(18);
+  expect(html).toContain('data-fate="won"');
+  expect(html).not.toContain('data-fate="lost"');
+  expect(html).toContain(">12</b>");
+});
