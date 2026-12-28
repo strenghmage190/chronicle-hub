@@ -1,28 +1,90 @@
 .session-dashboard[data-edition="ordem_paranormal"] {
   width: 100%;
   max-width: none;
-  padding: 12px clamp(8px, .85vw, 16px);
+  padding: 0;
+  background: #211813;
+  --rim: #82664a;
+  --cream: #f4e4c4;
+  --wax: #872e25;
   container: ordem-session / inline-size;
 
-  & [data-shield-tabs][aria-label]:not(.ws-segments) > button {
-    min-height: 46px;
-    color: #e1d8c7;
-    font-size: 15px;
-    font-weight: 600;
+  &[data-ordem-fullscreen] {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-modal) - 1);
+    overflow: auto;
+    overscroll-behavior: contain;
   }
-  & [data-shield-tabs][aria-label]:not(.ws-segments) > button[aria-pressed="true"] {
-    background: #ede0c4;
-    color: #301d17;
-    box-shadow: inset 0 -3px #983628;
-    border-color: transparent;
-    font-weight: 750;
+  & .ordo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    margin: 0;
+    background: linear-gradient(#382921, #241b17);
+    border-bottom: 1px solid var(--rim);
+    color: var(--cream);
   }
-  & [data-shield-tabs][aria-label="Painel lateral"]:not(.ws-segments) > button {
+  & .ordo-bar .shield-menu { --nav-ground: #30231c; --nav-ink: var(--cream); --nav-edge: var(--rim); --nav-mark: #efb981; --nav-radius: 2px; --nav-shade: #684032; }
+  & .ordo-bar h1 { flex: 1 1 150px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: bold 19px/1.1 Georgia, serif; }
+  & .ordo-bar small { display: block; font: 600 10px/1.4 monospace; letter-spacing: .15em; text-transform: uppercase; color: #dbbc8c; }
+  & :is(.ordo-bar, [data-ordem-workspace]) .btn-ghost-glass,
+  & .ordo-bar > button, & .ordo-warning :is(summary,button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 9px;
+    border-radius: 2px;
+    border: 1px solid var(--rim);
+    background: #392920;
+    color: var(--cream);
     font-size: 14px;
-    padding-inline: 3px;
+    cursor: pointer;
+  }
+  & .ordo-warning summary, & .ordo-bar > button[aria-pressed=true] { background: var(--wax); border-color: #ce8671; }
+  & .ordo-warning div { position: absolute; z-index: 10; inset-inline-end: 8px; width: min(320px, 94cqi); padding: 12px; background: #321e19; border: 1px solid var(--rim); }
+  & .ordo-warning button { display: flex; margin-top: 8px; }
+  & .ordo-bar :is(button,summary):hover { background: #69412f; }
+  & :is(button,summary):focus-visible { outline: 2px solid #ffcb70; outline-offset: -3px; box-shadow: inset 0 0 0 4px #482215; }
+  & [data-shield-tabs][aria-label]:not(.ws-segments) {
+    display: flex;
+    gap: 3px;
+    padding: 6px 5px 0;
+    background: #211813;
+    border-bottom: 3px solid #d1b78d;
+    margin: 0;
+    & > button {
+      flex: 1 0 auto;
+      min-height: 44px;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 5px;
+      border: 1px solid var(--rim);
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+      background: linear-gradient(#513c2d,#37291e);
+      color: var(--cream);
+    }
+    & > button:hover { background: #744636; color: white; }
+    & > button[aria-pressed=true] {
+      background: linear-gradient(#f6e7c9,#d1b78d);
+      color: #491e16;
+      box-shadow: inset 0 4px var(--wax);
+      font-weight: 750;
+    }
+    &[aria-label="Painel lateral"] > button { font-size: 14px; padding-inline: 3px; }
   }
   & .osh-line { font-size: 15px; }
   & .osh .osh-action { font-size: 15px; }
+  & .osh .osh-line button.osh-action { background: var(--wax); color: #fff3d8; }
+  & .osh .osh-line button.osh-action:hover { background: #641e19; }
+  & .ordem-membrane, & .ordem-membrane-glass { background: #30231c; border-color: var(--rim); border-radius: 2px; }
+  & .membrane-options button { background: #402f24; color: var(--cream); border-radius: 2px; }
+  & .membrane-options button[aria-pressed=true] { background: var(--wax); }
   & .osh .osh-file { padding-block: 14px; }
   & .osh-file .osh-name { gap: 10px; font-size: 18px; margin-bottom: 12px; }
   & .osh-name .oi-photo { width: 48px; flex: none; }
@@ -46,11 +108,35 @@
 
 .session-dashboard [data-ordem-workspace] {
   grid-template-columns: minmax(0,1fr);
-  gap: 12px;
+  gap: 0;
 }
-@container ordem-session (min-width: 1150px) {
+@media (min-width: 980px) {
+  .session-dashboard[data-edition="ordem_paranormal"] {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 40px);
+    &[data-ordem-fullscreen] { height: 100dvh; }
+  }
+  .session-dashboard [data-ordem-workspace] { flex: 1; min-height: 0; overflow: auto; }
+}
+@container ordem-session (min-width: 980px) {
   .session-dashboard [data-ordem-workspace] {
-    grid-template-columns: minmax(0,1fr) clamp(340px, 25cqi, 380px);
+    grid-template-rows: minmax(0,1fr);
+    grid-template-columns: minmax(0,1fr) 0px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .session-dashboard:not([data-ordem-focus]) [data-ordem-workspace] { transition: grid-template-columns 180ms ease-out; }
+  }
+  .session-dashboard [data-ordem-workspace] > :is(section,aside) {
+    position: static;
+    height: 100%;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+
+  .session-dashboard [data-ordem-workspace] > aside { border-left: 1px solid var(--rim); }
+  .session-dashboard [data-ordem-workspace]:has(> aside:not([hidden])) {
+    grid-template-columns: minmax(0,1fr) clamp(320px, 29cqi, 380px);
   }
 }
 @container ordem-session (max-width: 540px) {
@@ -96,7 +182,7 @@
   .ordem-live-shield .osh-head .osh-edition { font-size: 14px; }
 }
 @container (max-width: 709px) {
-  .ordem-live-shield .osh-head .osh-tabs { display: grid; grid-template-columns: auto 1fr 44px 44px; }
+  .ordem-live-shield .osh-head .osh-tabs { width: auto; }
   .ordem-live-shield .osh-head .osh-tabs button { flex-direction: row; }
 
 }
@@ -104,4 +190,18 @@
   .ordem-live-shield .osh-head .osh-tabs button .osh-seal { display: none; }
   .ordem-live-shield .osh-clock { grid-template-columns: 44px minmax(0,1fr) 44px 60px; }
   .ordem-live-shield .osh-track button { min-height: 50px; }
+}
+
+@media (max-width: 767px) {
+  .session-dashboard[data-edition="ordem_paranormal"]:not([data-ordem-fullscreen]) .ordo-bar [data-shield-dice] {
+    display: none;
+  }
+}
+@container ordem-session (max-width: 540px) {
+  .session-dashboard .ordo-bar { justify-content: space-between; }
+  .session-dashboard[data-edition="ordem_paranormal"] .ordo-bar > button { padding-inline: 5px; }
+  .session-dashboard[data-edition="ordem_paranormal"] .ordo-bar :is(.shield-more, [data-shield-dice]) svg { display: none; }
+  .session-dashboard .ordo-bar h1 { flex-basis: 48%; }
+  .session-dashboard .ordo-bar h1:has(+ [data-shield-dice]) { flex-basis: 100%; }
+  .session-dashboard .ordo-warning { margin-left: auto; }
 }

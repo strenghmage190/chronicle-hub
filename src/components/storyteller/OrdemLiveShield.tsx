@@ -1,14 +1,12 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
-import { Focus, Moon, Sun } from "lucide-react";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import { useOrdemSkin } from "./useOrdemPanel";
-import { OrdemAppearance } from "./ordemAppearance";
 import type { Campaign, CharacterData } from "@/lib/v5/types";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ordemEdition, ordemEditions, readOrdemDossier } from "../character/ordemDossierData";
@@ -31,14 +29,13 @@ function fieldAgent(character: CharacterData) {
     portrait: sanitizeImageUrl(portrait) ?? character.avatarUrl ?? undefined } };
 }
 
-export default function OrdemLiveShield({ campaign, primary, characters, adjust, dice, classic, investigation, book }: {
+export default function OrdemLiveShield({ campaign, primary, characters, adjust, classic, investigation, book }: {
   book: ManualControls; campaign: Campaign; primary: boolean; characters: CharacterData[];
   adjust: (id: string, edition: Edition, field: Resource, delta: number) => void;
-  dice: () => void; classic: () => void; investigation?: boolean;
+  classic: () => void; investigation?: boolean;
 }) {
   const { pushToast } = useToast();
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { dark, focus, togglePaper, toggleFocus } = useContext(OrdemAppearance);
   const [pressure, setPressure] = useState<Pressure | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -74,8 +71,6 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
     <section className="osh" aria-label="Escudo do Mestre" data-stage={stage}>
       <div className="osh-desk">
         <header className="ol-sheet osh-head">
-          <div className="osh-title"><ShieldSeal name="pista"/><div><small>Escudo do Mestre</small>
-            <strong>{campaign.name}</strong></div></div>
           <label className="osh-edition">Manual e novas fichas
             <select disabled={!primary || saving} value={edition} onChange={e => {
               const next = ordemEdition(e.target.value);
@@ -85,12 +80,7 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
             </select>
           </label>
           <div className="osh-tabs">
-            <button onClick={dice}><ShieldSeal name="rolagem"/>Dados</button>
             <button onClick={classic}><ShieldSeal name="notas"/>Central clássica</button>
-            <button aria-label={dark ? "Papel manila" : "Fundo preto"} title={dark ? "Papel manila" : "Ardósia"} onClick={togglePaper}>
-              {dark ? <Sun size={18}/> : <Moon size={18}/>}
-            </button>
-            <button aria-label="Modo foco" title="Modo foco" aria-pressed={focus} onClick={toggleFocus}><Focus size={18}/></button>
           </div>
         </header>
         {error ? <p role="alert">{error}</p> : !pressure ? <p role="status">Carregando Membrana…</p> :

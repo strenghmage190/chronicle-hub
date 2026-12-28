@@ -12,7 +12,7 @@ import { OrdemAppearance } from "./ordemAppearance";
 import { InitiativeProvider } from "../live/useInitiative";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { RollBridge } from "./RollBridge";
-import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus } from "lucide-react";
+import { Check, Clock, Copy, Dices, Focus, Moon, Sun, Maximize, Minimize, PanelRightClose, PanelRightOpen, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
@@ -194,6 +194,27 @@ function SessionWorkspace() {
   const combatOpen = tableTab === "Combate & iniciativa";
   const compactCombat = occult && combatOpen;
   const [fullscreen, setFullscreen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const ownsScreen = useRef(false);
+  const toggleScreen = () => {
+    setFullscreen(!fullscreen);
+    if (!fullscreen && !document.fullscreenElement) {
+      ownsScreen.current = true;
+      void document.documentElement.requestFullscreen?.().catch(() => { ownsScreen.current = false; });
+    }
+  };
+  useEffect(() => {
+    if (!ordemDesk || !fullscreen) return;
+    const sync = () => {
+      if (!document.fullscreenElement) setFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      if (ownsScreen.current && document.fullscreenElement === document.documentElement) void document.exitFullscreen();
+      ownsScreen.current = false;
+    };
+  }, [ordemDesk, fullscreen]);
   useEffect(() => {
     if (!fullscreen) return;
     function exitOnEscape(event: KeyboardEvent) {
@@ -719,7 +740,7 @@ function SessionWorkspace() {
           </button>
         </div>
   );
-  const echoPanel = (<aside ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
+  const echoPanel = (<aside hidden={ordemDesk && !panelOpen} ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
@@ -802,16 +823,31 @@ function SessionWorkspace() {
       masked={occult && grayFogMeeting}
     >
     <div {...(fieldDesk ? fieldInput : {})}
-      data-ordem-dark={ordemDesk && dark || undefined} data-ordem-focus={ordemDesk && focus || undefined}
+      data-ordem-fullscreen={ordemDesk && fullscreen || undefined} data-ordem-dark={ordemDesk && dark || undefined} data-ordem-focus={ordemDesk && focus || undefined}
       data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       {isStoryteller && <WikiPins/>}
-      {!planner && <DueScenes onOpen={() => setPlanner(true)}/>}
+      {!ordemDesk && !planner && <DueScenes onOpen={() => setPlanner(true)}/>}
       {campaignSystem==="vtm_v5"?<NightShield key={campaign.id} characters={characters} npcs={npcs} loading={loading}
         cards={renderVampire} actions={masterActions}
         unread={unreadWhispers} messages={<PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers}/>}
         generator={<QuickSceneGenerator prepare={setPlanner} campaignId={campaign.id} system={campaignSystem} userId={member.uid}/>}
         combat={<InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs} renderSheet={renderCombatResources}/>}/>
-      :fieldDesk ? <header className="field-shield">
+      : ordemDesk ? <header className="ordo-bar">
+        <h1 title={campaign.name}><small>Escudo do Mestre</small>{campaign.name}</h1>
+        {!planner && <DueScenes onOpen={() => setPlanner(true)}/>}
+        {openTrayAction}
+        <ShieldActions>{masterActions}</ShieldActions>
+        <button aria-label={dark ? "Papel manila" : "Ardósia"} onClick={() => setDark(v => !v)}>
+          {dark ? <Sun size={18}/> : <Moon size={18}/>}
+        </button>
+        <button aria-label="Modo foco" aria-pressed={focus} onClick={() => setFocus(v => !v)}><Focus size={18}/></button>
+        <button aria-label={panelOpen ? "Recolher painel" : "Abrir painel"} aria-expanded={panelOpen} onClick={() => setPanelOpen(v => !v)}>
+          {panelOpen ? <PanelRightClose size={18}/> : <PanelRightOpen size={18}/>}
+        </button>
+        <button aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} onClick={toggleScreen}>
+          {fullscreen ? <Minimize size={18}/> : <Maximize size={18}/>}
+        </button>
+      </header> :fieldDesk ? <header className="field-shield">
         <div className="field-title" style={{backgroundImage: `linear-gradient(90deg,#09151bf2,#0b1a20a6),url(${JSON.stringify(backdrop)})`}}>
           <div>
             <h1 className="font-display">Escudo do Assimilador</h1>
@@ -830,9 +866,7 @@ function SessionWorkspace() {
           data-sanctuary={etmos || undefined}
           className="shield-banner"
           style={{
-            backgroundImage: campaignSystem === "ordem_paranormal" && !campaign.wallpaperUrl
-              ? `linear-gradient(90deg, #121214 35%, #121214ba), url(${JSON.stringify(backdrop)})`
-              : `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
+            backgroundImage: `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
           }}
         >
           <div>
@@ -840,7 +874,6 @@ function SessionWorkspace() {
             <h1 className="font-display text-3xl sm:text-4xl">{({
               vtm_v5: "A Noite do Narrador",
               vtm_v20: "Escudo do Mestre",
-              ordem_paranormal: "Mesa da Ordo Realitas",
               assimilacao: "Escudo do Assimilador",
               beyonders: "Salão Sefirah",
               etmos: "Santuário do Mestre",
@@ -928,7 +961,7 @@ function SessionWorkspace() {
       </div>}
       {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} data-ordem-workspace={ordemDesk || undefined} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section hidden={fieldDesk && tableTab === "Apoio"} className="min-w-0 space-y-3">
-          {!fieldDesk && (!combatOpen || etmos) && tableTabs}
+          {!fieldDesk && (!combatOpen || etmos || ordemDesk) && tableTabs}
           {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>
             <VisitedPanel active={tableTab === "Dia letivo & eventos"}>
               <EtmosDesk panel="agenda" {...desk} />
@@ -969,7 +1002,7 @@ function SessionWorkspace() {
           </> : <OrdemLiveShield book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
             characters={characters} adjust={(id, edition, field, delta) =>
               adjustSystem(id, char => adjustDossier(char, edition, field, delta))}
-            dice={() => setRollerOpen(true)} classic={() => { setTableTab("Central da Ordem"); setClassicDesk(true); }}
+            classic={() => { setTableTab("Central da Ordem"); setClassicDesk(true); }}
             investigation={tableTab === "Investigação"}/>)}
           <div hidden={tableTab !== "Notas do escudo"}>
             <VisitedPanel active={tableTab === "Notas do escudo"}>
