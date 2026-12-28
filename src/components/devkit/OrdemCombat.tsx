@@ -15,6 +15,25 @@ const roll = (sides: number) => 1 + Math.floor(Math.random() * sides);
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
+function WeaponMark({ weapon, edition, recoil }: { weapon: Weapon; edition: Edition; recoil?: boolean }) {
+  const motif = {
+    arquivo: "M40 0V13M40 67V80M0 40H13M67 40H80",
+    vigilia: "M40 2L7 59H73ZM40 78L7 21H73Z",
+    legado: "M40 1L79 40L40 79L1 40Z",
+  };
+  return <span className="oc-print" data-recoil={recoil} aria-hidden>
+    <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <circle cx="40" cy="40" r="36" strokeDasharray="24 3 2 3" />
+      <path d={motif[edition]} />
+    </svg>
+    <span style={{ backgroundImage: `url("/images/ordem/icons/armament/${weapon.icon}.svg")` }} />
+  </span>;
+}
+
+function criticalLabel(w: Weapon, edition: Edition) {
+  return "threat" in w ? `${edition === "legado" ? "Defesa +10" : w.threat} / ×${w.multiplier}` : null;
+}
+
 export function OrdemCombat({ effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
   available?: Weapon[];
@@ -29,12 +48,12 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
   skin: HTMLAttributes<HTMLDivElement>;
 }) {
   const [ammo, setAmmo] = useState<Record<string, number>>({});
-  const [selected, setActive] = useState<Weapon | null>(null);
+  const [selected, setActive] = useState<{ key: string; inspect: boolean } | null>(null);
   const weapons = (available ?? arsenal[edition]).filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity));
   const blood = activePowers.find(e => e.bonuses?.bloodWeapon);
   if (blood) weapons.push({ name: "Arma de Sangue", icon: "Espada", skill: "Luta", detail: "Sangue · Leve",
     count: 1, sides: blood.affinity ? 10 : 6, threat: 20, multiplier: 2 });
-  const active = weapons.find(w => quickAttack ? w.name === quickAttack : selected && (w.key ?? w.name) === (selected.key ?? selected.name));
+  const active = weapons.find(w => quickAttack ? w.name === quickAttack : (w.key ?? w.name) === selected?.key);
   const remaining = (w: Weapon) => (savedAmmo ?? ammo)[w.name] ?? w.capacity;
   const change = (w: Weapon, count: number) => {
     if (onAmmo) onAmmo(w.name, count);
@@ -42,7 +61,7 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
   };
 
   return <section className="ol-sheet oc-panel" aria-label="Combate">
-    <header><Swords size={18} /> Combate <small>Armas em uso</small></header>
+    <header><Swords size={18} /> Arsenal de campo <small>EQP / {weapons.length}</small></header>
     {actions}
     {!weapons.length && (openInventory ? <div className="oc-empty">
       <p>Equipe uma arma no inventário para atacar.</p>
@@ -52,38 +71,46 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
       const w = modifiedWeapon(original, activePowers);
       const n = value(attribute(edition, w));
       const attack = attackPool(edition, w, n, value(consumeCurse ? "Ocultismo" : w.skill), 0, activePowers, consumeCurse ? "Ocultismo" : w.skill);
-      return <article key={w.name}>
-        <span className="oc-print" style={{ backgroundImage: `url("/images/ordem/icons/armament/${w.icon}.svg")` }} />
-        <div className="oc-name"><b>{w.name}</b><small>{w.detail}</small></div>
-        <div className="oc-stats">
-          <div className="oc-stat"><small>{consumeCurse ? "Ocultismo" : w.skill}</small>{attack.formula}</div>
-          <div className="oc-stat"><small>Dano</small>{damage(w, value("for"), false, [], activePowers).formula}</div>
-          {openInventory && "threat" in w && <div className="oc-stat">
-            <small>Crítico</small>{edition === "legado" ? "Defesa +10" : w.threat} / ×{w.multiplier}
-          </div>}
+      const key = original.key ?? original.name;
+      const critical = criticalLabel(w, edition);
+      return <article key={key}>
+        <button type="button" className="oc-inspect" aria-haspopup="dialog"
+          onClick={() => setActive({ key, inspect: true })}>
+          <WeaponMark weapon={w} edition={edition} />
+          <span className="oc-name">
+            <b><span className="sr-only">Detalhes de </span>{w.name} <span aria-hidden>↗</span></b>
+            <small>{consumeCurse ? "Ocultismo" : w.skill} · {attack.formula}</small>
+            <strong>Dano {damage(w, value("for"), false, [], activePowers).formula}</strong>
+            {critical && <small>Crítico {critical}</small>}
+          </span>
+        </button>
+        <div className="oc-controls">
+          {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar arma"}
+            disabled={remaining(w) === w.capacity} onClick={() => change(w, w.capacity ?? 0)}>
+            <RotateCcw size={14} /> {remaining(w)}/{w.capacity}
+          </button>}
+          <button type="button" className="oc-fire" aria-haspopup="dialog" aria-label={`Atacar com ${w.name}`}
+            onClick={() => setActive({ key, inspect: false })}><Crosshair size={16} />Atacar</button>
         </div>
-        {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar arma"}
-          disabled={remaining(w) === w.capacity} onClick={() => change(w, w.capacity ?? 0)}>
-          <RotateCcw size={14} /> {remaining(w)}/{w.capacity}
-        </button>}
-        <button type="button" aria-haspopup="dialog" aria-label={`Atacar com ${w.name}`}
-          onClick={() => setActive(original)}><Crosshair size={16} />Atacar</button>
       </article>;
     })}
-    {active && weapons.includes(active) && host && createPortal(<div {...skin}>
-      <AttackModal effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
+    {active && host && createPortal(<div {...skin}>
+      <AttackModal key={edition + ":" + (active.key ?? active.name)} inspect={!quickAttack && selected?.inspect}
+        effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
         rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />
     </div>, host)}
   </section>;
 }
 
-export function AttackModal({ effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+export function AttackModal({ inspect = false, effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+  inspect?: boolean;
   weapon: Weapon;
   target?: { name: string; defense: number; apply: (amount: number) => void };
   rounds?: number;
   change: (count: number) => void;
   close: () => void;
 }) {
+  const [details, setDetails] = useState(inspect);
   const beta = edition === "vigilia";
   const attr = attribute(edition, weapon);
   const n = value(attr);
@@ -137,9 +164,27 @@ export function AttackModal({ effort, activePowers = [], onRoll, target, weapon,
   const action = impact || (result && !result.success) ? "Novo ataque" :
     result ? (beta ? "Calcular dano" : "Rolar dano") : rounds === 0 ? "Recarregar" : "Rolar ataque";
 
-  return <Modal open title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${skill}`}
+  const emblem = <WeaponMark recoil={!!result} key={impact ? "damage" : result ? "hit" : "ready"} weapon={weapon} edition={edition} />;
+  const critical = criticalLabel(weapon, edition);
+  if (details) return <Modal open title={weapon.name} eyebrow="Arsenal · Detalhes" emblem={emblem}
+    frameClassName="ol-sheet or-modal oc-modal" maxWidthClass="max-w-md" onClose={close}
+    footer={<div className="ol-actions">
+      <button type="button" className="ol-primary" onClick={() => setDetails(false)}><Crosshair />Atacar</button>
+    </div>}>
+    <p>{weapon.detail}</p>
+    <dl className="oc-profile">
+      <div><dt>{skill}</dt><dd>{dice.formula}</dd></div>
+      <div><dt>Dano</dt><dd>{harm.formula}</dd></div>
+      {critical && <div><dt>Crítico</dt><dd>{critical}</dd></div>}
+      {beta && <div><dt>RA</dt><dd>Maior dado do ataque</dd></div>}
+      {rounds !== undefined && <div><dt>Munição</dt><dd>{rounds}/{weapon.capacity}</dd></div>}
+    </dl>
+  </Modal>;
+
+  return <Modal open emblem={emblem} title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${skill}`}
     frameClassName={target ? "ol-sheet or-modal oc-modal ot-modal" : "ol-sheet or-modal oc-modal"} maxWidthClass="max-w-md" onClose={close}
     footer={<div className="ol-actions">
+      {!target && !result && <button type="button" onClick={() => setDetails(true)}>Detalhes</button>}
       {target && impact && <button onClick={() => target.apply(total)}>Aplicar dano</button>}
       <button type="button" className="ol-primary" disabled={!reload && (!valid || (!result && !!unavailable))} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{action}</button>
     </div>}>
@@ -177,7 +222,7 @@ export function AttackModal({ effort, activePowers = [], onRoll, target, weapon,
     </div>
     <div className="oc-notes">
       <span>{impact ? `${outcome} · ${result?.total}` : `Dano · ${harm.formula}`}</span>
-      {!result && "threat" in weapon && <span>{edition === "legado" ? "Defesa +10" : weapon.threat} / ×{weapon.multiplier}</span>}
+      {!result && critical && <span>{critical}</span>}
       {rounds !== undefined && <span>Munição {rounds}/{weapon.capacity}</span>}
     </div>
     {beta && <small className="oc-rule">{weapon.capacity && !rounds && !result

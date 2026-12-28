@@ -447,25 +447,6 @@ button.ordem-live-edition:hover,
   min-height: 44px;
 }
 .ordem-live-root .oc-empty button:hover { text-decoration: underline; }
-.ordem-live-root .oc-panel article {
-  grid-template-columns: 68px minmax(0, 1fr) 96px;
-  gap: .75rem;
-  padding-block: 1rem;
-}
-.ordem-live-root .oc-panel .oc-print { width: 100%; }
-.ordem-live-root .oc-panel .oc-name { grid-column: 2 / -1; grid-row: 1; }
-.ordem-live-root .oc-panel article:has(.oc-reload) .oc-name { padding-right: 4.5rem; }
-.ordem-live-root .oc-panel .oc-reload { grid-area: 1 / 3; justify-self: end; }
-.ordem-live-root .oc-panel .oc-stats {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / 3;
-  gap: .5rem 1.25rem;
-  justify-content: space-between;
-  margin: 0;
-  max-width: 23rem;
-}
-.ordem-live-root .oc-panel article button[aria-haspopup] { grid-area: 2 / 3; }
 .ordem-live-skin .rpg-modal-close::before,
 .ordem-live-skin .rpg-modal-close::after { width: 21px; height: 3px; }
 .ordem-live-skin .oj-modal .ol-actions { justify-content: flex-end; }
@@ -473,11 +454,6 @@ button.ordem-live-edition:hover,
   flex: 0 1 auto;
   margin-left: 0;
   min-width: 6rem;
-}
-@container (width < 26rem) {
-  .ordem-live-root .oc-panel article { grid-template-columns: 56px minmax(0, 1fr) 86px; }
-  .ordem-live-root .oc-panel .oc-stats { grid-column: 1 / -1; gap: .4rem; }
-  .ordem-live-root .oc-panel article button[aria-haspopup] { grid-area: 3 / 1 / 4 / -1; }
 }
 @media (width >= 64rem) {
   .ordem-live-root .sheet-cockpit-columns > :is(aside, main) {
