@@ -1,3 +1,5 @@
+import { bonus, bonusDamage, checkBonus } from "./ordemBonuses";
+import type { ActivePower } from "./ordemPowers";
 import { pool, resolve, type Edition } from "./ordemRoll";
 
 export type Weapon = {
@@ -33,12 +35,19 @@ export const arsenal: Record<Edition, Weapon[]> = {
   ],
 };
 
-export function attackPool(edition: Edition, weapon: Weapon, attr: number, skill: number, trade: number) {
+export function modifiedWeapon(weapon: Weapon, active: ActivePower[]): Weapon {
+  if (!("threat" in weapon)) return weapon;
+  const key = weapon.key ?? weapon.name;
+  return { ...weapon, threat: Math.max(2, weapon.threat - bonus(active, ["threat"], key)),
+    multiplier: weapon.multiplier + bonus(active, ["multiplier"], key) };
+}
+
+export function attackPool(edition: Edition, weapon: Weapon, attr: number, skill: number, trade: number, active: ActivePower[] = [], skillName: string = weapon.skill) {
   if ("highBonus" in weapon) {
     const pair = pool(edition, attr, skill);
     return { ...pair, bonus: weapon.accuracy, formula: pair.formula + (weapon.accuracy ? " +1" : "") };
   }
-  return pool(edition, attr, skill + (edition === "legado" ? 20 - weapon.threat : 0), trade);
+  return pool(edition, attr, skill + checkBonus(active, skillName, weapon) + (edition === "legado" ? 20 - weapon.threat : 0), trade);
 }
 
 export function hit(dice: ReturnType<typeof pool>, weapon: Weapon, rolls: number[], defense: number) {
@@ -49,7 +58,7 @@ export function hit(dice: ReturnType<typeof pool>, weapon: Weapon, rolls: number
   return { ...check, success, critical };
 }
 
-export function damage(weapon: Weapon, strength: number, critical: boolean, rolls: number[] = []) {
+export function damage(weapon: Weapon, strength: number, critical: boolean, rolls: number[] = [], active: ActivePower[] = []) {
   if ("highBonus" in weapon) {
     const used = critical ? rolls : [Math.max(...rolls)];
     const source = rolls.length ? used.join(" + ") : "RA";
@@ -58,8 +67,10 @@ export function damage(weapon: Weapon, strength: number, critical: boolean, roll
   }
   const count = weapon.count * (critical ? weapon.multiplier : 1);
   const fixed = (weapon.addStrength ?? (weapon.skill === "Luta")) ? strength : 0;
-  return { formula: `${count}d${weapon.sides}` + (fixed ? ` + ${fixed}` : ""),
-    faces: Array<number>(count).fill(weapon.sides), fixed };
+  const extra = bonusDamage(active, weapon);
+  const terms = [count + "d" + weapon.sides, ...(fixed ? [fixed] : []), ...extra.terms];
+  return { formula: terms.join(" + ").replaceAll("+ -", "− "),
+    faces: [...Array<number>(count).fill(weapon.sides), ...extra.faces], fixed: fixed + extra.fixed };
 }
 
 export function attackRecord(pool: ReturnType<typeof attackPool>, weapon: Weapon, dice: number[], difficulty: number) {

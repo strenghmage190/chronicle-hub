@@ -21,7 +21,7 @@ export function powerInfo(text: string) {
   return { fields, requirement, body, cost, explicitCost, affinity: parts.join("\nAfinidade: ").trim() };
 }
 
-export type ActivePower = {
+export type ActivePower = import("./ordemBonuses").Modifiers & {
   name: string;
   note: string;
   affinity: string;
@@ -73,5 +73,5 @@ export function powerActivation(art: Art, index: number, stats: CastingStats) {
     ...(rounds && { rounds: Number(rounds[1]) }),
     ...(protectiveField && { protectiveField: true }),
   };
-  return { info, fields, cost, once, linked, effect };
+  return { info, fields, cost, once, linked, effect, note };
 }

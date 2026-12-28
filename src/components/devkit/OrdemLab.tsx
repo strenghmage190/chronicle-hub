@@ -1,5 +1,6 @@
 "use client";
 
+import { arsenal } from "./ordemCombat";
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Archive, FileSearch, Pencil, Stamp, Trash2, LockKeyhole, Users } from "lucide-react";
@@ -201,7 +202,7 @@ export function OrdemLab() {
         danger: edition === "vigilia" ? sample.danger : danger(sample, patch) } };
     });
   }
-  const skills = useSkillSample(edition, values.effects);
+  const skills = useSkillSample(edition, values.effects, values.activePowers);
   function startScene() {
     setSamples(prev => {
       const sample = prev[edition];
@@ -314,7 +315,7 @@ export function OrdemLab() {
         <OrdemSkills key={edition + "-skills"} {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
-        <OrdemGrimoire startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
+        <OrdemGrimoire weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />
         <OrdemInventory key={`bag-${edition}`} edition={edition} host={host} skin={skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}

@@ -1,3 +1,5 @@
+import { bonus, checkBonus } from "./ordemBonuses";
+import { fieldReflexes, type ActivePower } from "./ordemPowers";
 import { useState, type CSSProperties } from "react";
 import type { Effect } from "./ordemEffects";
 import type { Bag } from "./ordemInventory";
@@ -34,6 +36,7 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  activePowers?: ActivePower[];
   readOnly?: boolean;
   recent?: string[];
   quickRoll?: string;
@@ -80,14 +83,15 @@ const rituals: Record<string, string> = {
   Energia: "Chamas do Caos", Medo: "Cinerária",
 };
 
-export function useSkillSample(edition: Edition, effects: Effect[]) {
+export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = []) {
   const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
   const empty = useStress() === "Vazio";
   const base = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
-  const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length);
+  const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length +
+    (key === "Reflexos" ? fieldReflexes(activePowers) : ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(activePowers, [key]) : 0));
   const update = (key: string, n: number) =>
     setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }));
-  return { value, update, base };
+  return { value, update, base, activePowers };
 }
 
 export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
@@ -105,11 +109,11 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
       <SkillIndex {...options} showEmblem={!symbol} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    {!part && <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
+    {!part && <OrdemCombat activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
   </>;
 }
 
-function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle, host, skin,
+function SkillIndex({ activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
@@ -123,6 +127,7 @@ function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle,
   const stress = useStress();
   const beta = edition === "vigilia";
   const legacy = edition === "legado";
+  const skillValue = (name: string) => value(name) + checkBonus(activePowers, name);
   const attrs = beta ? vigiliaAttributes : ORDEM_ATTRIBUTES;
   const list = beta ? betaList : legacy ? legacyList : baseList;
   const [localFilter, setLocalFilter] = useState("");
@@ -187,7 +192,7 @@ function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle,
       {part && selected && <div className="omob-related">
         <h3>Perícias relacionadas</h3>
         {matching.map(({ name, attr }) => <button key={name} type="button" disabled={readOnly} onClick={() => setTarget({ name, attr })}>
-          {name}<span>{beta ? "d" : "+"}{value(name)}</span><Dices size={17} aria-hidden />
+          {name}<span>{beta ? "d" : "+"}{skillValue(name)}</span><Dices size={17} aria-hidden />
         </button>)}
       </div>}
       {!selected && <p>Toque para filtrar{!readOnly && " · Toque de novo para rolar"}</p>}
@@ -214,7 +219,7 @@ function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle,
       <ul className={part ? "chronicle-scroll os-index" : undefined}>
         {visible.map(({ name, attr }) => {
           const short = attrs.find(a => a.key === attr)?.short;
-          const formula = pool(edition, value(attr), value(name)).formula;
+          const formula = pool(edition, value(attr), skillValue(name)).formula;
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;
@@ -224,11 +229,11 @@ function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle,
               {favorite ? <Star size={17} fill="currentColor" aria-label="Favorita" /> : <Icon size={17} aria-hidden />}
               <span>{name}</span>
               <small>{short}</small>
-              <b className="font-mono-num">{beta ? "d" : "+"}{value(name)}</b>
+              <b className="font-mono-num">{beta ? "d" : "+"}{skillValue(name)}</b>
             </button>
             <button type="button" className="os-die" disabled={readOnly} aria-label={`Rolar ${name}`} title={`${name} · ${formula}`}
               aria-haspopup="dialog" onClick={() => setTarget({ name, attr })}>
-              <i aria-hidden style={{ maskImage: `url("/images/ordem/icons/dices/d${beta ? value(name) : 20}.svg")` }} />
+              <i aria-hidden style={{ maskImage: `url("/images/ordem/icons/dices/d${beta ? skillValue(name) : 20}.svg")` }} />
             </button>
             {open && <div className="os-training">
               <label>{beta ? "Dado" : "Treino"}{picker(name, name)}</label>
@@ -257,7 +262,7 @@ function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle,
     </div>}
     {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
-        <OrdemRollModal lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
+        <OrdemRollModal activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
           setLocalLastRoll(roll);
           onRoll?.(roll);
         }} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}

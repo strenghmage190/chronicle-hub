@@ -1,3 +1,4 @@
+import { activeEffect, effectChoices, type EffectTarget } from "./ordemBonuses";
 import { powerActivation, type ActivePower } from "./ordemPowers";
 import { ritualEffectFromField, rollRitualEffect, type RitualEffect } from "@/lib/systems/ordemRitualEffects";
 import { getOrdemMaxRitualCircle } from "@/lib/systems/ordem";
@@ -106,19 +107,21 @@ export const grimoire: Record<Edition, Art[]> = {
 export function consultationReason(art: Art, form: GrimoireForm, stats: CastingStats) {
   if (art.reference) return "Custo ou recurso a confirmar na mesa";
   if (!form.reference) return "";
-  const requirement = form.text.match(/Requer[^.\n]*/i)?.[0];
+  const requirement = form.text.match(/Re\s*quer[^.\n]*/i)?.[0].replace(/^Re\s*quer/i, "Requer").trim();
   const circle = requirement?.match(/([1-4])º círculo/i)?.[1];
-  const affinity = requirement?.match(/afinidade com (\p{L}+)/iu)?.[1];
+  const affinity = requirement?.match(/afinidade com (\p{L}+)/iu)?.[1] ??
+    (/e afinidade$/i.test(requirement ?? "") ? art.detail.split(" · ")[0] : undefined);
   if (circle && getOrdemMaxRitualCircle(stats.nex ?? 0) >= Number(circle) &&
       (!affinity || affinity.toLowerCase() === stats.affinity?.toLowerCase()) &&
       (!form.costLabel || /^\d+ (PE|PD)$/.test(form.costLabel)) &&
-      /^Requer (?:acesso ao )?[1-4]º círculo(?: e afinidade com \p{L}+)?$/iu.test(requirement!)) return "";
+      /^Requer (?:acesso ao )?[1-4]º círculo(?: e afinidade(?: com \p{L}+)?)?$/iu.test(requirement!)) return "";
   return requirement || "Resolva os requisitos e o custo na mesa";
 }
 
 export function rollEffects(art: Art, index: number, roll: (sides: number) => number) {
   const form = art.forms[index];
   const facts = { ...art.facts, ...form.facts };
+  if (effectChoices(art).weapon) return [];
   const specs = form.effects ?? [];
   if (!form.effects && form.dice) {
     const [n, sides, bonus] = form.dice;
@@ -127,6 +130,7 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
       damageType: facts.damage?.split(/ de /)[1] });
   } else if (!form.effects && art.kind === "Ritual") {
     for (const key of ["damage", "healing"] as const) {
+      if (key === "damage" && facts.damage?.startsWith("+") && !/instantâne/i.test(facts.duration ?? "")) continue;
       const spec = ritualEffectFromField(facts[key] ?? "", key === "healing");
       if (spec) specs.push(spec);
     }
@@ -152,17 +156,17 @@ export function conjurationDifficulty(form: GrimoireForm) {
   return 20 + form.cost;
 }
 
-export function conjure(art: Art, index: number, stats: CastingStats, check: ReturnType<typeof pool>, roll: (sides: number) => number) {
+export function conjure(art: Art, index: number, stats: CastingStats, check: ReturnType<typeof pool>, roll: (sides: number) => number, target?: EffectTarget) {
   let test = null;
   if (art.circle) {
     const dt = conjurationDifficulty(art.forms[index]);
     const rolls = check.faces.map(roll);
     test = { ...check, dt, rolls, result: resolve(check, rolls, dt) };
   }
-  return { ...cast(art, index, stats, test?.result ?? null, roll), test };
+  return { ...cast(art, index, stats, test?.result ?? null, roll, target), test };
 }
 
-export function cast(art: Art, index: number, stats: CastingStats, check: { total: number; outcome: string } | null, roll: (sides: number) => number) {
+export function cast(art: Art, index: number, stats: CastingStats, check: { total: number; outcome: string } | null, roll: (sides: number) => number, target?: EffectTarget) {
   const { restore, label } = art.forms[index];
   const power = powerActivation(art, index, stats);
   const cost = power?.cost ?? art.forms[index].cost;
@@ -170,7 +174,9 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
   const expenses: { amount: number; resource: string }[] = [];
   const failure = check !== null && check.outcome.startsWith("Falha");
   if (art.curse) patch.cursed = true;
-  if (power?.effect) patch.activePowers = [...(stats.activePowers ?? []).filter(item => item.name !== art.name), power.effect];
+  const applied = activeEffect(art, index, power, target);
+  if (applied) patch.activePowers = [...(stats.activePowers ?? []).filter(item =>
+    item.name !== applied.name || item.weapon !== applied.weapon || !!item.ritual !== !!applied.ritual), applied];
   if (power?.once === "turno") patch.turnUses = [...(stats.turnUses ?? []), art.name];
   else if (art.once || power?.once) patch.used = [...stats.used, art.name];
   if (cost) {
@@ -204,5 +210,5 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
   }
   const lines = expenses.map(({ amount, resource }) => `−${amount} ${resource}`);
   lines.push(...effects.map(item => item.text));
-  return { patch, lines, failure, power, effect, effects, restored: patch.pv == null ? 0 : patch.pv - stats.pv, expenses: expenses.filter(({ amount }) => amount > 0) };
+  return { patch, lines, failure, applied, power, effect, effects, restored: patch.pv == null ? 0 : patch.pv - stats.pv, expenses: expenses.filter(({ amount }) => amount > 0) };
 }

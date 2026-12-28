@@ -1,5 +1,6 @@
 "use client";
 
+import { bonus, checkBonus } from "@/components/devkit/ordemBonuses";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
@@ -189,8 +190,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
   const value = (key: string) => {
     const count = meters.effects.filter(effect => effect.attribute === key).length;
-    const bonus = key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
-    return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1)) + bonus;
+    const modifier = standard && ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(meters.activePowers, [key]) : key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
+    return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1) + modifier);
   };
   const allRecords = [...classic, ...records];
   const gear = allRecords.filter(e => e.section === "inventory");
@@ -331,6 +332,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
 
   const surface = { host, skin, edition };
   const skillProps = {
+    activePowers: meters.activePowers,
     ...surface, element, base, value, bag, onRoll, readOnly: !canEdit, attributeFilter, changeFilter,
     update: (key: string, next: number) => {
       const attributes = normalizeOrdemData(character.systemData).attributes;
@@ -455,13 +457,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat available={available} {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
+            <OrdemCombat activePowers={meters.activePowers} available={available} {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
               openInventory={() => navigate("inventory")} useSceneWeapon={false} value={value}
               onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
                 <div ref={setCombatBar} />
                 <button type="button" aria-label="Rolar iniciativa" aria-haspopup="dialog" onClick={() => setQuickSkill("Iniciativa")}>
-                  <OrdemCombatSeal action="initiative" /><span>Iniciativa</span><b>+{value("Iniciativa")}</b>
+                  <OrdemCombatSeal action="initiative" /><span>Iniciativa</span><b>+{value("Iniciativa") + checkBonus(meters.activePowers, "Iniciativa")}</b>
                 </button>
               </div>}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
@@ -482,6 +484,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
             {section === "inventory" ? inventory :
               <OrdemGrimoire key={rollScope + section} owned={arts}
+                weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)}
                 ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage)}
                 onConjure={(label, receipt, repeat) => {
                   const test = receipt.test;

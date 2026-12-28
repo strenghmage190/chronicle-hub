@@ -1,19 +1,20 @@
+import type { ActivePower } from "./ordemPowers";
 import { useState, type ReactNode, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { arsenal, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
+import { arsenal, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
 import { DiceTrade, RollStage } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import type { Edition } from "./ordemRoll";
 import "./ordem-combat.css";
 
-type Sample = { onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
+type Sample = { activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const roll = (faces: number[]) => faces.map(sides => 1 + Math.floor(Math.random() * sides));
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-export function OrdemCombat({ available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
   available?: Weapon[];
   bag: Bag;
@@ -29,7 +30,7 @@ export function OrdemCombat({ available, actions, onRoll, host, skin, edition, v
   const [ammo, setAmmo] = useState<Record<string, number>>({});
   const [selected, setActive] = useState<Weapon | null>(null);
   const weapons = (available ?? arsenal[edition]).filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity));
-  const active = weapons.find(w => w.name === (quickAttack || selected?.name));
+  const active = weapons.find(w => quickAttack ? w.name === quickAttack : selected && (w.key ?? w.name) === (selected.key ?? selected.name));
   const remaining = (w: Weapon) => (savedAmmo ?? ammo)[w.name] ?? w.capacity;
   const change = (w: Weapon, count: number) => {
     if (onAmmo) onAmmo(w.name, count);
@@ -43,15 +44,16 @@ export function OrdemCombat({ available, actions, onRoll, host, skin, edition, v
       <p>Equipe uma arma no inventário para atacar.</p>
       <button type="button" onClick={openInventory}><Backpack size={17} aria-hidden />Abrir inventário</button>
     </div> : <p>Equipe uma arma no inventário para atacar.</p>)}
-    {weapons.map(w => {
+    {weapons.map(original => {
+      const w = modifiedWeapon(original, activePowers);
       const n = value(attribute(edition, w));
-      const attack = attackPool(edition, w, n, value(consumeCurse ? "Ocultismo" : w.skill), 0);
+      const attack = attackPool(edition, w, n, value(consumeCurse ? "Ocultismo" : w.skill), 0, activePowers, consumeCurse ? "Ocultismo" : w.skill);
       return <article key={w.name}>
         <span className="oc-print" style={{ backgroundImage: `url("/images/ordem/icons/armament/${w.icon}.svg")` }} />
         <div className="oc-name"><b>{w.name}</b><small>{w.detail}</small></div>
         <div className="oc-stats">
           <div className="oc-stat"><small>{consumeCurse ? "Ocultismo" : w.skill}</small>{attack.formula}</div>
-          <div className="oc-stat"><small>Dano</small>{damage(w, value("for"), false).formula}</div>
+          <div className="oc-stat"><small>Dano</small>{damage(w, value("for"), false, [], activePowers).formula}</div>
           {openInventory && "threat" in w && <div className="oc-stat">
             <small>Crítico</small>{edition === "legado" ? "Defesa +10" : w.threat} / ×{w.multiplier}
           </div>}
@@ -61,17 +63,17 @@ export function OrdemCombat({ available, actions, onRoll, host, skin, edition, v
           <RotateCcw size={14} /> {remaining(w)}/{w.capacity}
         </button>}
         <button type="button" aria-haspopup="dialog" aria-label={`Atacar com ${w.name}`}
-          onClick={() => setActive(w)}><Crosshair size={16} />Atacar</button>
+          onClick={() => setActive(original)}><Crosshair size={16} />Atacar</button>
       </article>;
     })}
     {active && weapons.includes(active) && host && createPortal(<div {...skin}>
-      <AttackModal onRoll={onRoll} consumeCurse={consumeCurse} weapon={active} edition={edition} value={value}
+      <AttackModal onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
         rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />
     </div>, host)}
   </section>;
 }
 
-function AttackModal({ onRoll, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+function AttackModal({ activePowers = [], onRoll, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
   weapon: Weapon;
   rounds?: number;
   change: (count: number) => void;
@@ -87,9 +89,9 @@ function AttackModal({ onRoll, weapon, edition, value, rounds, change, close, co
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
   const [charged, setCharged] = useState(!!consumeCurse);
   const skill = charged ? "Ocultismo" : weapon.skill;
-  const dice = attackPool(edition, weapon, n, value(skill), trade);
+  const dice = attackPool(edition, weapon, n, value(skill), trade, activePowers, skill);
   const result = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
-  const harm = damage(weapon, value("for"), !!result?.critical, rolls);
+  const harm = damage(weapon, value("for"), !!result?.critical, rolls, activePowers);
   const total = wounds ? wounds.reduce((sum, die) => sum + die, harm.fixed) : null;
   const impact = total !== null;
   const reload = !result && rounds === 0;

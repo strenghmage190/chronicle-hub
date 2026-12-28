@@ -1,3 +1,5 @@
+import type { ActivePower } from "./ordemPowers";
+import { checkBonus } from "./ordemBonuses";
 import { useRef, useState } from "react";
 import { Check, ChevronDown, Dices, Minus, Plus, Search } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -56,6 +58,7 @@ export function DiceTrade({ count, trade, change }: { count: number; trade: numb
 export type OrdemRollRecord = { skill?: boolean; label: string; formula: string; dice: number[]; total: number; outcome: string; difficulty: number };
 
 type Props = {
+  activePowers?: ActivePower[];
   edition: Edition;
   attribute: { key: string; label: string };
   skill?: string;
@@ -67,7 +70,7 @@ type Props = {
   onRoll?: (roll: OrdemRollRecord) => void;
 };
 
-export function OrdemRollModal({ edition, attribute: initial, skill, skills, attrs, value, close, lastRoll, onRoll }: Props) {
+export function OrdemRollModal({ activePowers = [], edition, attribute: initial, skill, skills, attrs, value, close, lastRoll, onRoll }: Props) {
   const beta = edition === "vigilia";
   const [choosing, setChoosing] = useState(false);
   const [query, setQuery] = useState("");
@@ -83,7 +86,10 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
   const [dt, setDt] = useState(beta ? "7" : "15");
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[] });
   const [modifier, setModifier] = useState("0");
-  const dice = adjustPool(pool(edition, n, paired ? value(paired) : 0, trade), Number(modifier));
+  const [resisting, setResisting] = useState(false);
+  const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
+    activePowers.some(effect => effect.bonuses?.resistRitual);
+  const dice = adjustPool(pool(edition, n, (paired ? value(paired) : 0) + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier));
   const valid = Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const result = attempt.rolls.length ? resolve(dice, attempt.rolls, Number(dt)) : null;
   function reset() {
@@ -106,6 +112,7 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
 
   function choose(name?: string) {
     if (paired !== name) {
+      setResisting(false);
       setPaired(name);
       setTrade(0);
       reset();
@@ -136,7 +143,7 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
           {items.map(s => <button key={s.name} type="button" aria-pressed={paired === s.name}
             onClick={() => choose(s.name)}>
             {paired === s.name && <Check size={15} />}{s.name}
-            <small>{pool(edition, skill ? value(a.key) : n, value(s.name), paired === s.name ? trade : 0).formula}</small>
+            <small>{pool(edition, skill ? value(a.key) : n, value(s.name) + checkBonus(activePowers, s.name), paired === s.name ? trade : 0).formula}</small>
           </button>)}
         </section>;
       })}
@@ -157,6 +164,10 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
         <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
           aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
       </div>
+      {canResist && <label className="od-check">
+        <input type="checkbox" checked={resisting} onChange={e => { setResisting(e.target.checked); reset(); }} />
+        Resistir a ritual ou habilidade paranormal
+      </label>}
       {edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade} change={next => { setTrade(next); reset(); }} />}
       {!valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
       <div className="or-check-dice">

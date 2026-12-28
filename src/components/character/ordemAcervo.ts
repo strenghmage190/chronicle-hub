@@ -81,8 +81,12 @@ export function fromCatalog(item: CompendiumItem): RecordEntry {
     ...item.custos.map(c => `Custo: ${c.quantidade} ${c.recurso} por ${c.porUsoOuTurno}`),
     ...item.instanciasDanoCura.map(effect =>
       `${effect.tipoInstancia === "cura" ? "Cura" : "Dano"}: ${effect.formula} · ${effect.tipoDano}`),
-    ...item.modificadores.filter(modifier => modifier.alvoTipo === "resistencia_dano")
-      .map(modifier => `RD: ${modifier.valorOuCondicao} · ${modifier.alvo}`),
+    ...item.modificadores.map(({ alvoTipo, alvo, valorOuCondicao, ativoQuando }) => {
+      if (section !== "inventory" && ativoQuando !== "ativo") return;
+      if (alvoTipo === "resistencia_dano") return `RD: ${valorOuCondicao} · ${alvo}`;
+      if (section === "inventory" || alvoTipo === "condicao") return;
+      return `${alvoTipo === "defesa" ? "Defesa" : alvo}: ${valorOuCondicao}`;
+    }),
     item.arma?.formula,
     item.descricao,
   ].filter(Boolean).join("\n");

@@ -77,3 +77,14 @@ it("reabre um poder com afinidade e escolhas sem vazar entre edições", () => {
     expect(sheet.meters.turnUses).toEqual(edition === "arquivo" ? ["Surto Temporal"] : []);
   }
 });
+
+it("mantém os efeitos por ficha ao alternar e reabrir sem alterar o treino", () => {
+  const effect = { name: "Mira", duration: "Cena", bonuses: { Pontaria: 5 }, affinity: "", note: "" };
+  const data = { skills: { Pontaria: 0 }, ordemDossiers: { arquivo: { meters: { activePowers: [effect] } } } };
+  const read = (fields: Record<string, unknown>) => readOrdemDossier(character(fields), "arquivo");
+  expect(read(data).meters.activePowers).toEqual([effect]);
+  expect(read({}).meters.activePowers).toEqual([]);
+  const reopened = read({ ...data, skills: { Pontaria: 10 } });
+  expect(reopened.meters.activePowers).toEqual([effect]);
+  expect(reopened.values.Pontaria).toBe(10);
+});

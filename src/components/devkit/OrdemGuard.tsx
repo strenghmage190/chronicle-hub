@@ -1,4 +1,5 @@
 "use client";
+import { guardBonus } from "./ordemBonuses";
 import { OrdemCombatSeal } from "./OrdemCombatSeal";
 
 import { useState, type HTMLAttributes } from "react";
@@ -31,11 +32,13 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const [cover, setCover] = useState(0);
   const [range, setRange] = useState(0);
   const [reduction, setReduction] = useState(false);
-  const [paranormal, setParanormal] = useState(false);
+  const [damageType, setDamageType] = useState("Físico");
+  const paranormal = damageType === "Paranormal";
   const beta = edition === "vigilia", legacy = edition === "legado";
   const { danger: state, reaction, effects } = stats;
   const vulnerable = effects.some(e => e.name === "Vulnerável");
-  const guard = defenses(edition, value, stats.protection - (vulnerable ? 2 : 0));
+  const extra = guardBonus(stats.activePowers, stats.protection, damageType);
+  const guard = defenses(edition, value, stats.protection + extra.defense - (vulnerable ? 2 : 0));
   const trained = (key: string) => value(key) > (key === "Reflexos" ? fieldReflexes(stats.activePowers) : 0);
   const dodge = guard.dodge + (stats.activePowers.some(item => item.protectiveField) ? 5 : 0);
   const mentalLimit = legacy && stats.identity.origin === "Cultista" && stats.nex >= 95 ? 5 : 3;
@@ -44,8 +47,8 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const dt = 7 + range + cover + (range && effects.some(e => e.name === "Caído") ? 3 : 0);
   const armored = beta && reduction && armor > 0;
   const block = reaction === "Bloqueio" && !stats.blocked;
-  const rd = beta ? armored ? 10 : 0 : (paranormal ? 0 : guard.rd) + (block && reduction ? guard.block : 0);
-  const hit = Math.max(0, Math.trunc(Number(amount)) - rd);
+  const rd = beta ? armored ? 10 : 0 : extra.rd + (paranormal ? 0 : guard.rd) + (block && reduction ? guard.block : 0);
+  const hit = Math.max(0, Math.trunc(Number(amount) / (extra.half ? 2 : 1)) - rd);
   const close = () => { setMode(null); setAmount(""); setReduction(false); };
   const reactions = [
     { name: "Esquiva", skill: "Reflexos", detail: "Defesa " + dodge, Icon: Footprints },
@@ -161,9 +164,11 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
               onChange={e => setReduction(e.target.checked)} />
             {beta ? "Gastar 1 de armadura · RD 10" : "Aplicar bloqueio neste golpe"}
           </label>}
-          {guard.rd > 0 && !beta && <label className="od-check"><input type="checkbox" checked={paranormal}
-            onChange={e => setParanormal(e.target.checked)} />Dano paranormal · ignorar RD {guard.rd}</label>}
-          <div className="od-result" role="status">RD {rd} · PV {stats.pv} → {Math.max(0, stats.pv - hit)}</div>
+          {!beta && <label className="od-check">Tipo de dano
+            <select value={damageType} onChange={e => setDamageType(e.target.value)}>
+              <option>Físico</option><option>Paranormal</option><option>Outro</option>
+            </select></label>}
+          <div className="od-result" role="status">{extra.half && "Metade · "}RD {rd} · PV {stats.pv} → {Math.max(0, stats.pv - hit)}</div>
         </>}
       </Modal>
     </div>, host)}

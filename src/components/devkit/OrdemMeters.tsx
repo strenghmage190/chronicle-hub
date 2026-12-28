@@ -1,5 +1,6 @@
 "use client";
 
+import { bonusSummary } from "./ordemBonuses";
 import { createPortal } from "react-dom";
 import { Credential, CredentialModal } from "./OrdemCredential";
 import { OrdemGuard } from "./OrdemGuard";
@@ -228,10 +229,16 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
             {(values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds)) &&
               <button type="button" onClick={() => update(advancePowerTurn(values))}>Próximo turno</button>}
           </div>
-          {values.activePowers.map(effect => <details key={effect.name}>
-            <summary>{effect.name} <small>{effect.affinity && "Afinidade · " + effect.affinity + " · "}
+          {values.activePowers.map(effect => <details key={JSON.stringify([effect.name, effect.weapon, !!effect.ritual])}>
+            <summary>{effect.name} <small>{bonusSummary(effect) && bonusSummary(effect) + " · "}{effect.affinity && "Afinidade · " + effect.affinity + " · "}
               {effect.rounds ? effect.rounds + (effect.rounds === 1 ? " rodada" : " rodadas") : effect.duration}</small></summary>
             <p>{renderCompendiumRuleText(effect.note)}</p>
+            {effect.ritual && effect.name === "Embaralhar" && !!effect.bonuses?.defense &&
+              <button type="button" onClick={() => update({ activePowers: values.activePowers.flatMap(item => {
+                if (item !== effect) return [item];
+                const defense = (item.bonuses?.defense ?? 0) - 2;
+                return defense > 0 ? [{ ...item, bonuses: { ...item.bonuses, defense } }] : [];
+              }) })}>Perder cópia · −2 Defesa</button>}
             <button type="button" onClick={() => update({ activePowers: values.activePowers.filter(item => item !== effect) })}>Encerrar efeito</button>
           </details>)}
           {values.cursed && <details><summary>Golpes Amaldiçoados <small>Próximo ataque</small></summary>

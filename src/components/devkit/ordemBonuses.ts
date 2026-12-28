@@ -1,0 +1,196 @@
+import { ORDEM_ATTRIBUTES, ORDEM_SKILLS } from "@/lib/systems/ordem";
+import { parseEffectFormula } from "@/lib/systems/ordemRitualEffects";
+import type { Art } from "./ordemCasting";
+import type { Weapon } from "./ordemCombat";
+import type { ActivePower } from "./ordemPowers";
+import { normalizeSkill } from "./ordemRoll";
+
+export type EffectTarget = { other?: boolean; weapon?: string; weaponName?: string; attribute?: string };
+export type Modifiers = {
+  ritual?: boolean;
+  weapon?: string;
+  weaponName?: string;
+  bonuses?: Record<string, number>;
+  damageDice?: string;
+};
+
+const keys = new Map([
+  ["defesa", "defense"], ["rd", "rd"], ["rd fisica", "physical"], ["rd paranormal", "paranormal"],
+  ["ataque", "attack"], ["ataques", "attack"], ["testes de ataque", "attack"],
+  ["testes", "checks"], ["pericias", "skills"], ["testes de pericias", "skills"],
+  ["testes de atributo", "attributes"], ["margem de ameaca", "threat"],
+  ["dano corpo a corpo", "meleeDamage"], ["ataque corpo a corpo", "meleeAttack"],
+]);
+for (const { key, label } of ORDEM_ATTRIBUTES) {
+  keys.set(normalizeSkill(label), key);
+  keys.set(key, key);
+}
+for (const skill of ORDEM_SKILLS) keys.set(normalizeSkill(skill), skill);
+
+export function ritualRule(art: Art) {
+  if (art.kind !== "Ritual" || !art.circle || (art.book && !/^(Livro de Regras|Ordem Paranormal Livro Básico|Ficha clássica)$/.test(art.book))) return "";
+  return art.name.replace(/ \((Sangue|Energia|Morte|Conhecimento)\)$/, "");
+}
+
+export function effectChoices(art: Art) {
+  const name = ritualRule(art);
+  return {
+    weapon: name === "Amaldiçoar Arma" || name === "Arma Atroz",
+    melee: name === "Arma Atroz",
+    attributes: name === "Aprimorar Físico" ? ["agi", "for"] : name === "Aprimorar Mente" ? ["int", "pre"] : [],
+  };
+}
+
+export function activeEffect(art: Art, index: number, activation: ReturnType<typeof import("./ordemPowers").powerActivation>, target: EffectTarget = {}): ActivePower | undefined {
+  const power = activation?.effect;
+  if (target.other || art.curse || (!power && art.kind !== "Ritual" && art.kind !== "Poder" && art.kind !== "Habilidade")) return;
+  const form = art.forms[index];
+  const facts = { ...art.facts, ...art.forms[0].facts, ...form.facts };
+  const rule = ritualRule(art);
+  const tier = form.label === "Verdadeiro" ? 2 : form.label === "Discente" ? 1 : 0;
+  const note = activation?.note ?? form.text.split(/^Afinidade:/im)[0];
+  const duration = power?.duration ?? facts.duration ?? note.match(/^Duração:\s*(.+)$/im)?.[1] ?? "";
+  if (/instantâne|permanente/i.test(duration)) return;
+  const bonuses: Record<string, number> = {};
+  let damageDice = "";
+  function add(label: string, raw: string) {
+    const key = normalizeSkill(label).replace(/^bonus (?:em |de |na |no )?/, "");
+    const typed = key === "rd" && /^([+−-]?\d+)\s*·\s*(físic[ao]|paranormal|geral|todos?)$/i.exec(raw);
+    if (typed) {
+      const type = normalizeSkill(typed[2]);
+      add(type.startsWith("fisic") ? "RD física" : type === "paranormal" ? "RD paranormal" : "RD", typed[1]);
+      return;
+    }
+    const value = raw.replace(/\s+/g, "").replace("−", "-");
+    if (key === "dano" && (/^bônus/i.test(label) || value.startsWith("+"))) {
+      const formula = value.replace(/^\+/, "");
+      const parsed = parseEffectFormula(formula);
+      if (parsed) damageDice = parsed.normalized;
+      else if (/^[+-]?\d{1,3}$/.test(value)) bonuses.damage = Number(value);
+      return;
+    }
+    const field = keys.get(key);
+    if (field && /^[+-]?\d{1,3}$/.test(value)) bonuses[field] = Number(value);
+  }
+  if (facts.damage?.startsWith("+")) add("Dano", facts.damage);
+  if (facts.reduction) add("RD", facts.reduction);
+  for (const line of (index ? art.forms[0].text + "\n" + note : note).split("\n")) {
+    const field = /^([^:]+):\s*(.+)$/.exec(line.trim());
+    if (field) add(field[1], field[2]);
+    const simple = /^(?:você (?:recebe|ganha)|receba|ganhe|fornece)\s+([+]\d+) (?:em|na|no) ([\p{L} ]+?)\.?$/iu.exec(line.trim());
+    if (simple) add(simple[2], simple[1]);
+  }
+  switch (rule) {
+    case "Coincidência Forçada": bonuses.skills = tier === 2 ? 5 : 2; break;
+    case "Armadura de Sangue":
+      bonuses.armor = 5 * (tier + 1);
+      if (tier) bonuses.physical = tier * 5;
+      break;
+    case "Embaralhar": bonuses.defense = [6, 10, 16][tier]; break;
+    case "Proteção contra Rituais": bonuses.paranormal = bonuses.resistRitual = tier === 2 ? 10 : 5; break;
+    case "Ódio Incontrolável":
+      bonuses.meleeAttack = bonuses.meleeDamage = tier === 2 ? 5 : 2;
+      if (tier < 2) bonuses.physical = 5;
+      else bonuses.halfPhysical = 1;
+      break;
+    case "Aprimorar Físico":
+    case "Aprimorar Mente":
+      if (!target.attribute || !effectChoices(art).attributes.includes(target.attribute)) return;
+      bonuses[target.attribute] = tier + 1;
+      break;
+    case "Arma Atroz":
+      if (!target.weapon) return;
+      bonuses.attack = tier ? 5 : 2;
+      bonuses.threat = tier === 2 ? 2 : 1;
+      if (tier === 2) bonuses.multiplier = 2;
+      break;
+    case "Amaldiçoar Arma":
+      if (!target.weapon) return;
+      damageDice = [1, 2, 4][tier] + "d6";
+      break;
+  }
+  if (!Object.keys(bonuses).length && !damageDice) return power;
+  if (/^0 (?:rodadas?|turnos?)$/i.test(duration)) return;
+  const rounds = duration.match(/^([1-9]\d{0,2}) (?:rodadas?|turnos?)\.?$/i);
+  return {
+    ...power, name: art.name, note, affinity: activation?.linked ? art.detail.split(" · ")[0] : "", duration: /^(?:turno|rodada)$/i.test(duration) ? "Turno" : duration || "Cena",
+    bonuses, ritual: art.kind === "Ritual",
+    ...(rounds && { rounds: Number(rounds[1]) }), ...(damageDice && { damageDice }),
+    ...(target.weapon && { weapon: target.weapon, weaponName: target.weaponName ?? target.weapon }),
+  };
+}
+
+// Livro Básico 1.3, PDF p. 322. Rituais usam o maior bônus e a maior penalidade por teste.
+export function bonus(active: ActivePower[], targets: string[], weapon?: string) {
+  let sum = 0, highest = 0, lowest = 0;
+  for (const effect of active) {
+    if (effect.weapon && effect.weapon !== weapon) continue;
+    const value = targets.reduce((total, key) => total + (effect.bonuses?.[key] ?? 0), 0);
+    if (!effect.ritual) sum += value;
+    else {
+      highest = Math.max(highest, value);
+      lowest = Math.min(lowest, value);
+    }
+  }
+  return sum + highest + lowest;
+}
+
+export function checkBonus(active: ActivePower[], skill?: string, weapon?: Weapon, resistRitual = false) {
+  const targets = skill ? ["checks", "skills", skill] : ["checks", "attributes"];
+  if (resistRitual) targets.push("resistRitual");
+  if (weapon) {
+    targets.push("attack");
+    if (weapon.skill === "Luta") targets.push("meleeAttack");
+  }
+  return bonus(active, targets, weapon?.key ?? weapon?.name);
+}
+
+export function guardBonus(active: ActivePower[], protection: number, type: string) {
+  const armor = bonus(active, ["armor"]);
+  const defense = bonus(active, ["defense"]) + Math.max(0, armor - Math.max(0, protection));
+  const rd = bonus(active, ["rd", type === "Paranormal" ? "paranormal" : type === "Físico" ? "physical" : "other"]);
+  return { defense, rd, half: type === "Físico" && bonus(active, ["halfPhysical"]) > 0 };
+}
+
+export function bonusDamage(active: ActivePower[], weapon: Weapon) {
+  const key = weapon.key ?? weapon.name;
+  const targets = weapon.skill === "Luta" ? ["damage", "meleeDamage"] : ["damage"];
+  let fixed = bonus(active, targets, key);
+  const faces: number[] = [];
+  const terms: string[] = [];
+  if (fixed) terms.push(String(fixed));
+  type Parsed = NonNullable<ReturnType<typeof parseEffectFormula>>;
+  function include(parsed: Parsed) {
+    fixed += parsed.bonus;
+    faces.push(...parsed.faces);
+    terms.push(parsed.normalized);
+  }
+  let best = -Infinity;
+  let strongest: Parsed | undefined;
+  for (const effect of active) {
+    if (!effect.damageDice || (effect.weapon && effect.weapon !== key)) continue;
+    const parsed = parseEffectFormula(effect.damageDice);
+    if (!parsed) continue;
+    if (effect.ritual) {
+      const average = parsed.faces.reduce((n, face) => n + (face + 1) / 2, parsed.bonus);
+      if (average > best) { strongest = parsed; best = average; }
+    } else include(parsed);
+  }
+  if (strongest) include(strongest);
+  return { fixed, faces, terms };
+}
+
+const labels: Record<string, string> = {
+  resistRitual: "resistência paranormal", defense: "Defesa", armor: "proteção", rd: "RD", physical: "RD física", paranormal: "RD paranormal",
+  attack: "ataque", damage: "dano", meleeDamage: "dano corpo a corpo", meleeAttack: "ataque corpo a corpo",
+  checks: "testes", attributes: "testes de atributo", skills: "perícias", multiplier: "multiplicador de crítico",
+  threat: "margem de ameaça", ...Object.fromEntries(ORDEM_ATTRIBUTES.map(a => [a.key, a.label])),
+};
+
+export function bonusSummary(effect: ActivePower) {
+  const parts = Object.entries(effect.bonuses ?? {}).map(([key, n]) =>
+    key === "halfPhysical" ? "Dano físico pela metade" : (n > 0 ? "+" : "") + n + " " + (labels[key] ?? key));
+  if (effect.damageDice) parts.push("+" + effect.damageDice + " dano");
+  if (effect.weapon) parts.push(effect.weaponName ?? effect.weapon);
+  return parts.join(" · ");
+}

@@ -1,3 +1,5 @@
+import { activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
+import type { Weapon } from "./ordemCombat";
 import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, LayoutGrid, List, Star, RotateCcw, Sparkles } from "lucide-react";
@@ -8,11 +10,12 @@ import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { Modal } from "@/components/ui/Modal";
 import { OrdemSigil } from "./OrdemSigil";
 import { conjurationDifficulty, consultationReason, conjure, rollEffects, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
-import { calcOrdemRitualDt } from "@/lib/systems/ordem";
+import { ORDEM_ATTRIBUTES, calcOrdemRitualDt } from "@/lib/systems/ordem";
 import { pool, normalizeSkill, type Edition } from "./ordemRoll";
 import "./ordem-grimoire.css";
 
 type Props = {
+  weapons?: Weapon[];
   readOnly?: boolean;
   ritualDt?: number;
   onConjure?: (label: string, receipt: ReturnType<typeof conjure>, repeat: boolean) => void;
@@ -56,7 +59,7 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, favorites, favorite }: Props) {
+export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const [formLabel, setForm] = useState<string>();
@@ -97,13 +100,22 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
   const recent = active && latest?.name === active.name && latest.detail === active.detail ? latest : undefined;
   const receipt = showReceipt ? recent?.result : undefined;
   const consult = active && selected && consultationReason(active, selected, stats);
-  const check = pool(edition, value("int"), value("Ocultismo"));
+  const check = pool(edition, value("int"), value("Ocultismo") + checkBonus(stats.activePowers ?? [], "Ocultismo"));
   const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
   const action = active?.kind === "Ritual" ? beta ? "Invocar" : "Conjurar" : active?.kind === "Relação" ? "Invocar" : "Ativar";
   const activation = active ? powerActivation(active, form, stats) : undefined;
   const power = activation?.info ?? (selected && active?.kind !== "Ritual" ? powerInfo(selected.text) : undefined);
   const visibleCost = selected?.costLabel ?? (active?.reference ? power?.cost ?? "Sob consulta" : `${activation?.cost ?? selected?.cost ?? 0} ${unit}`);
-  const block = active && !consult && restriction(active, form, stats);
+  const [choice, setChoice] = useState<EffectTarget>({});
+  const choices = active && effectChoices(active);
+  const eligible = weapons.filter(w => !choices?.melee || w.skill === "Luta");
+  const weapon = choices?.weapon ? eligible.find(w => (w.key ?? w.name) === choice.weapon) ?? eligible[0] : undefined;
+  const target = { other: choice.other, weapon: weapon?.key ?? weapon?.name, weaponName: weapon?.name,
+    attribute: choice.attribute ?? choices?.attributes[0] };
+  const preview = active && activeEffect(active, form, activation, { ...target, other: false });
+  const summary = preview && bonusSummary(preview);
+  const block = active && !consult && (restriction(active, form, stats) ||
+    (choices?.weapon && !choice.other && !weapon && (choices.melee ? "Equipe uma arma corpo a corpo" : "Equipe uma arma")));
   const healing = receipt?.effects.find(item => item.resource === "PV");
   const gain = Math.max(0, Math.min(healing?.total ?? 0, stats.pvMax - stats.pv));
   const canRepeat = receipt?.test && receipt.effects.length > 0 &&
@@ -124,7 +136,7 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
   function invoke(art: Art) {
     if (readOnly || block || receipt || consult || applying.current) return;
     applying.current = true;
-    const next = conjure(art, form, stats, check, sides => 1 + Math.floor(Math.random() * sides));
+    const next = conjure(art, form, stats, check, sides => 1 + Math.floor(Math.random() * sides), target);
     update(next.patch);
     if (next.test) onConjure?.(art.name + " · " + art.forms[form].label, next, false);
     setLatest({
@@ -154,7 +166,7 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
       <ul data-grid={grid && !!favorite}>
       {entries.map(art => <li key={art.name} style={artElementStyle(art)}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
-          onClick={() => { setActive(art); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
+          onClick={() => { setChoice({}); setActive(art); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
           <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
           <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
           {(powerActivation(art, 0, stats)?.cost ?? art.forms[0].cost) > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
@@ -189,6 +201,7 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
             ritualDt={ritualDt ?? (edition === "arquivo" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) : undefined)}
             applyHealing={!readOnly && gain && receipt.patch.pv == null ? applyHealing : undefined}
             repeat={!readOnly && canRepeat ? repeatEffect : undefined} />
+          {receipt.applied && bonusSummary(receipt.applied) && <p className="og-requirement">Efeito ativo · {bonusSummary(receipt.applied)}</p>}
           {receipt.power?.linked && <div className="og-requirement"><b>Afinidade aplicada · {active.detail.split(" · ")[0]}</b>
             <p>{receipt.power.info.affinity}</p></div>}
           <details className="og-receipt-details">
@@ -214,6 +227,24 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
             </button>)}
           </div>}
           <Seal art={active} spent={used.includes(active.name)} />
+          {!consult && !readOnly && choices && (summary || choices.weapon) && <div className="og-target">
+            <label>Aplicar bônus
+              <select value={choice.other ? "other" : "self"} onChange={e => setChoice({ ...choice, other: e.target.value === "other" })}>
+                <option value="self">Minha ficha</option><option value="other">Outro alvo · sem aplicar aqui</option>
+              </select>
+            </label>
+            {!choice.other && weapon && <label>Arma
+              <select value={target.weapon} onChange={e => setChoice({ ...choice, weapon: e.target.value })}>
+                {eligible.map(w => <option key={w.key ?? w.name} value={w.key ?? w.name}>{w.name}</option>)}
+              </select>
+            </label>}
+            {!choice.other && choices.attributes.length > 0 && <label>Atributo
+              <select value={target.attribute} onChange={e => setChoice({ ...choice, attribute: e.target.value })}>
+                {ORDEM_ATTRIBUTES.filter(a => choices.attributes.includes(a.key)).map(a => <option key={a.key} value={a.key}>{a.label}</option>)}
+              </select>
+            </label>}
+            {!choice.other && summary && <strong>{summary} · {preview?.duration}</strong>}
+          </div>}
           {recent && (
             <div className="or-last-roll">
               <span>{power ? "Última ativação" : "Última conjuração"} <strong>{recent.label}</strong></span>
