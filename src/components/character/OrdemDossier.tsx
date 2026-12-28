@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
-import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
+import { calcOrdemRitualDt, normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { changedSheetFields } from "@/lib/systems/sheetPatch";
 import { OrdemMeters, meterWear } from "@/components/devkit/OrdemMeters";
@@ -184,6 +184,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const prefix = `ordemDossiers.${edition}.`;
   const vigilia = edition === "vigilia";
   const standard = edition === "arquivo";
+  const agent = standard && tab === "grimoire" ? normalizeOrdemData(character.systemData) : undefined;
   const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
   const value = (key: string) => {
     const count = meters.effects.filter(effect => effect.attribute === key).length;
@@ -477,7 +478,20 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
             owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
             {section === "inventory" ? inventory :
-              <OrdemGrimoire owned={arts} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={finishScene}
+              <OrdemGrimoire key={rollScope + section} owned={arts}
+                ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage)}
+                onConjure={(label, receipt, repeat) => {
+                  const test = receipt.test;
+                  if (!user || !canEdit || !test) return;
+                  const summary = repeat ? "Repetição do efeito" : test.formula + " = " + test.result.total + " · DT " + test.dt + " · " + test.result.outcome;
+                  void logDiceRoll(campaign.id, {
+                    rollerUid: user.uid, rollerName: member.displayName, system: "ordem_paranormal", rollType: "ordem_ritual",
+                    label, summary: [summary, ...receipt.lines].join(" · "),
+                    outcome: repeat ? "event" : receipt.failure ? "failure" : "success",
+                    details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, total: test.result.total, difficulty: test.dt }),
+                      effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
+                  }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
+                }} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={finishScene}
                 favorites={options.favoriteArts} favorite={name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
                   ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />}
           </OrdemAcervo>}

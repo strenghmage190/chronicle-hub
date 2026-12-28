@@ -1,7 +1,7 @@
 import { renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
 import { OrdemRitualDescription } from "@/components/character/OrdemRitualDescription";
 import type { Art, RitualFacts, conjure } from "./ordemCasting";
-import { RollStage } from "./OrdemRollModal";
+import { marginLabel, RollStage } from "./OrdemRollModal";
 import type { Edition } from "./ordemRoll";
 
 const fields = [
@@ -54,7 +54,10 @@ export function OrdemCostBadge({ label, cost, balance }: { label: string; cost: 
   );
 }
 
-export function OrdemConjurationResult({ edition, receipt, completedLabel, balance }: {
+export function OrdemConjurationResult({ edition, receipt, completedLabel, balance, ritualDt, repeat, applyHealing }: {
+  repeat?: () => void;
+  applyHealing?: () => void;
+  ritualDt?: number;
   edition: Edition;
   receipt: ReturnType<typeof conjure>;
   completedLabel: string;
@@ -67,7 +70,7 @@ export function OrdemConjurationResult({ edition, receipt, completedLabel, balan
     <section className="og-result" data-failure={receipt.failure}>
       <div className="og-result-heading">
         <h3>{test?.result.outcome ?? completedLabel}</h3>
-        {test && <span>Ocultismo</span>}
+        {test && <span>Ocultismo · {marginLabel(test.result.total, test.dt)}</span>}
       </div>
       {balance && <OrdemCostBadge label="Custo pago" cost={`${powerCost?.amount ?? 0} ${balance.resource}`}
         balance={`${balance.before} → ${balance.after} ${balance.resource}`} />}
@@ -86,15 +89,30 @@ export function OrdemConjurationResult({ edition, receipt, completedLabel, balan
             ? "Os dois dados entram no total." : `Dado usado: ${test.rolls[test.result.keptIndex]}.`}
         </p>
       </>}
-      {!!losses.length && <dl className="og-consequences">
+      {test && receipt.failure && balance?.resource === "PE" ? <strong className="og-alert">
+        {test.dt - test.result.total >= 5 ? "Falha por 5+" : "Ritual conjurado"}
+        {losses.map(item => " · −" + item.amount + " " + item.resource)}
+      </strong> : !!losses.length && <dl className="og-consequences">
         {losses.map(({ resource, amount }) => (
-          <div key={resource}>
-            <dt>{resource === "PE" || resource === "PD" ? "Custo" : "Perda"}</dt>
-            <dd className="font-mono-num">{amount} {resource}</dd>
-          </div>
+          <div key={resource}><dt>Custo</dt><dd className="font-mono-num">{amount} {resource}</dd></div>
         ))}
       </dl>}
-      {effect && <div className="og-result-effect">
+      {test && receipt.effects.map((item, i) => (
+        <section className="og-effect-roll" key={i} data-heal={!!item.resource}>
+          <h4>{item.label} <strong className="font-mono-num">{item.resource && "+"}{item.total}</strong></h4>
+          <div className="og-pips">
+            <span>{item.spec.formula}</span>
+            {item.rolls.map((n, j) => <b key={j} title={"d" + item.faces[j]} data-max={n === item.faces[j]}>{n}</b>)}
+            {!!item.bonus && <strong>{item.bonus > 0 ? "+" : "−"}{Math.abs(item.bonus)}</strong>}
+          </div>
+          {item.half != null && <p>Se resistir{ritualDt != null && " (DT " + ritualDt + ")"} · {item.half} de dano (metade)</p>}
+          {item.drain != null && <p>Cura de metade do dano causado · até +{item.drain} PV</p>}
+          {item.resource === "PV" && receipt.patch.pv != null && <p>Aplicado na ficha · +{receipt.restored} PV · {receipt.patch.pv} atuais</p>}
+        </section>
+      ))}
+      {applyHealing && <button className="og-repeat" type="button" onClick={applyHealing}>Aplicar cura em mim</button>}
+      {repeat && <button className="og-repeat" type="button" onClick={repeat}>Rolar efeito novamente · sem custo de conjuração</button>}
+      {!test && effect && <div className="og-result-effect">
         <RollStage edition={edition} attr={edition === "vigilia" ? "men" : "int"} faces={effect.faces}
           rolls={effect.rolls} result={{ total: effect.total, keptIndex: null }} compact faceted />
         <p>{effect.text}</p>

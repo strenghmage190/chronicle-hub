@@ -1,3 +1,5 @@
+import { ritualEffectFromField, rollRitualEffect, type RitualEffect } from "@/lib/systems/ordemRitualEffects";
+import { getOrdemMaxRitualCircle } from "@/lib/systems/ordem";
 import { resolve, type Edition, type pool } from "./ordemRoll";
 
 export type RitualFacts = Partial<Record<"execution" | "range" | "target" | "duration" | "resistance" | "damage" | "healing" | "reduction", string>>;
@@ -9,6 +11,7 @@ export type GrimoireForm = {
   facts?: RitualFacts;
   reference?: boolean;
   costLabel?: string;
+  effects?: RitualEffect[];
   dice?: [number, number, number];
   restore?: "pv" | "pd";
 };
@@ -29,7 +32,7 @@ export type Art = {
 };
 export type CastingStats = {
   pe: number; pd: number; san: number; sanMax: number; pv: number; pvMax: number;
-  determination: boolean; used: string[]; cursed?: boolean; nex?: number;
+  determination: boolean; used: string[]; cursed?: boolean; affinity?: string; nex?: number;
 };
 
 const heal: Art = {
@@ -98,6 +101,40 @@ export const grimoire: Record<Edition, Art[]> = {
   }],
 };
 
+export function consultationReason(art: Art, form: GrimoireForm, stats: CastingStats) {
+  if (art.reference) return "Custo ou recurso a confirmar na mesa";
+  if (!form.reference) return "";
+  const requirement = form.text.match(/Requer[^.\n]*/i)?.[0];
+  const circle = requirement?.match(/([1-4])º círculo/i)?.[1];
+  const affinity = requirement?.match(/afinidade com (\p{L}+)/iu)?.[1];
+  if (circle && getOrdemMaxRitualCircle(stats.nex ?? 0) >= Number(circle) &&
+      (!affinity || affinity.toLowerCase() === stats.affinity?.toLowerCase()) &&
+      (!form.costLabel || /^\d+ (PE|PD)$/.test(form.costLabel)) &&
+      /^Requer (?:acesso ao )?[1-4]º círculo(?: e afinidade com \p{L}+)?$/iu.test(requirement!)) return "";
+  return requirement || "Resolva os requisitos e o custo na mesa";
+}
+
+export function rollEffects(art: Art, index: number, roll: (sides: number) => number) {
+  const form = art.forms[index];
+  const facts = { ...art.facts, ...form.facts };
+  const specs = form.effects ?? [];
+  if (!form.effects && form.dice) {
+    const [n, sides, bonus] = form.dice;
+    specs.push({ formula: n + "d" + sides + (bonus ? (bonus > 0 ? "+" : "") + bonus : ""),
+      resource: form.restore === "pv" ? "PV" : form.restore === "pd" ? "PD" : undefined,
+      damageType: facts.damage?.split(/ de /)[1] });
+  } else if (!form.effects && art.kind === "Ritual") {
+    for (const key of ["damage", "healing"] as const) {
+      const spec = ritualEffectFromField(facts[key] ?? "", key === "healing");
+      if (spec) specs.push(spec);
+    }
+  }
+  return specs.map(spec => rollRitualEffect(spec.resource ? spec : {
+    ...spec, half: spec.half ?? /metade/i.test(facts.resistance ?? ""),
+    drainRatio: spec.drainRatio ?? (/^Hemofagia$/i.test(art.name) && !facts.healing ? 0.5 : undefined),
+  }, roll)).filter(effect => effect != null);
+}
+
 export function restriction(art: Art, index: number, stats: CastingStats) {
   if (art.curse && stats.cursed) return "Preparado para o próximo ataque";
   if (art.curse && (stats.nex ?? 0) < 35) return "Requer NEX 35%";
@@ -121,10 +158,9 @@ export function conjure(art: Art, index: number, stats: CastingStats, check: Ret
 }
 
 export function cast(art: Art, index: number, stats: CastingStats, check: { total: number; outcome: string } | null, roll: (sides: number) => number) {
-  const { dice, cost, restore, label } = art.forms[index];
+  const { cost, restore, label } = art.forms[index];
   const patch: Partial<CastingStats> = {};
   const expenses: { amount: number; resource: string }[] = [];
-  let effect: { faces: number[]; rolls: number[]; total: number; text: string } | null = null;
   const failure = check !== null && check.outcome.startsWith("Falha");
   if (art.curse) patch.cursed = true;
   if (art.once) patch.used = [...stats.used, art.name];
@@ -141,23 +177,23 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     if (patch.san !== undefined) expenses.push({ amount: stats.san - patch.san, resource: "SAN" });
     if (patch.sanMax !== undefined) expenses.push({ amount: stats.sanMax - patch.sanMax, resource: "SAN máxima" });
   }
-  if (dice) {
-    const [count, sides, bonus] = dice;
-    const results = Array.from({ length: count }, () => roll(sides));
-    const total = results.reduce((sum, n) => sum + n, bonus);
-    const formula = [...results, ...(bonus ? [bonus] : [])].join(" + ");
+  const effects = rollEffects(art, index, roll);
+  const effect = effects[0] ?? null;
+  if (effect && (restore || !art.circle)) {
+    const { total, rolls, bonus } = effect;
+    const formula = [...rolls, ...(bonus ? [bonus] : [])].join(" + ");
     let text;
     if (restore) {
-      const gain = Math.min(total, (restore === "pv" ? stats.pvMax : 20) - stats[restore]);
+      const gain = Math.max(0, Math.min(total, (restore === "pv" ? stats.pvMax : 20) - stats[restore]));
       patch[restore] = stats[restore] + gain;
       text = `+${gain} ${restore.toUpperCase()} · Dados ${formula}`;
     } else {
       const effectName = art.kind === "Relação" ? "PD para o aliado" : label === "Esconderijo" ? label : "Dano";
       text = `${effectName} · ${formula} = ${total}`;
     }
-    effect = { faces: results.map(() => sides), rolls: results, total, text };
+    effect.text = text;
   }
   const lines = expenses.map(({ amount, resource }) => `−${amount} ${resource}`);
-  if (effect) lines.push(effect.text);
-  return { patch, lines, failure, effect, expenses: expenses.filter(({ amount }) => amount > 0) };
+  lines.push(...effects.map(item => item.text));
+  return { patch, lines, failure, effect, effects, restored: patch.pv == null ? 0 : patch.pv - stats.pv, expenses: expenses.filter(({ amount }) => amount > 0) };
 }

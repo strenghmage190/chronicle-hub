@@ -6,12 +6,15 @@ import { OrdemConjurationResult, OrdemCostBadge, OrdemRitualOverview, type Conju
 import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { Modal } from "@/components/ui/Modal";
 import { OrdemSigil } from "./OrdemSigil";
-import { conjurationDifficulty, conjure, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
+import { conjurationDifficulty, consultationReason, conjure, rollEffects, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
+import { calcOrdemRitualDt } from "@/lib/systems/ordem";
 import { pool, normalizeSkill, type Edition } from "./ordemRoll";
 import "./ordem-grimoire.css";
 
 type Props = {
   readOnly?: boolean;
+  ritualDt?: number;
+  onConjure?: (label: string, receipt: ReturnType<typeof conjure>, repeat: boolean) => void;
   edition: Edition;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
@@ -52,7 +55,7 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, favorites, favorite }: Props) {
+export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const [formLabel, setForm] = useState<string>();
@@ -89,17 +92,35 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
   const selected = active?.forms[form];
   const recent = active && latest?.name === active.name && latest.detail === active.detail ? latest : undefined;
   const receipt = showReceipt ? recent?.result : undefined;
-  const consult = active?.reference || selected?.reference;
+  const consult = active && selected && consultationReason(active, selected, stats);
   const check = pool(edition, value("int"), value("Ocultismo"));
   const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
   const action = active?.kind === "Ritual" ? beta ? "Invocar" : "Conjurar" : active?.kind === "Relação" ? "Invocar" : "Ativar";
   const visibleCost = selected?.costLabel ?? (active?.reference ? "Sob consulta" : `${selected?.cost ?? 0} ${unit}`);
   const block = active && !consult && restriction(active, form, stats);
+  const healing = receipt?.effects.find(item => item.resource === "PV");
+  const gain = Math.max(0, Math.min(healing?.total ?? 0, stats.pvMax - stats.pv));
+  const canRepeat = receipt?.test && receipt.effects.length > 0 &&
+    /sustentad|a cada (rodada|turno)|por (rodada|turno)/i.test([selected?.facts?.duration ?? active?.facts?.duration, selected?.text].join(" "));
+  function repeatEffect() {
+    if (!active || !recent || readOnly || !canRepeat || !receipt) return;
+    const effects = rollEffects(active, form, sides => 1 + Math.floor(Math.random() * sides));
+    const result = { ...receipt, patch: {}, restored: 0, effect: effects[0], effects, lines: effects.map(item => item.text) };
+    setLatest({ ...recent, result });
+    onConjure?.(active.name + " · " + recent.label, result, true);
+  }
+  function applyHealing() {
+    if (!recent || !receipt || readOnly || !gain || receipt.patch.pv != null) return;
+    const pv = stats.pv + gain;
+    update({ pv });
+    setLatest({ ...recent, result: { ...receipt, restored: gain, patch: { ...receipt.patch, pv } } });
+  }
   function invoke(art: Art) {
     if (readOnly || block || receipt || consult || applying.current) return;
     applying.current = true;
     const next = conjure(art, form, stats, check, sides => 1 + Math.floor(Math.random() * sides));
     update(next.patch);
+    if (next.test) onConjure?.(art.name + " · " + art.forms[form].label, next, false);
     setLatest({
       name: art.name, detail: art.detail, label: art.forms[form].label, result: next,
       balance: { before: balance, after: (unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance, resource: unit },
@@ -159,7 +180,10 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
         </span>
         {receipt ? <>
           {active.kind === "Ritual" && <Seal art={active} spent />}
-          <OrdemConjurationResult edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance} />
+          <OrdemConjurationResult edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
+            ritualDt={ritualDt ?? (edition === "arquivo" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) : undefined)}
+            applyHealing={!readOnly && gain && receipt.patch.pv == null ? applyHealing : undefined}
+            repeat={!readOnly && canRepeat ? repeatEffect : undefined} />
           <details className="og-receipt-details">
             <summary>{active.kind === "Ritual" ? "Detalhes do ritual" : "Detalhes do efeito"}</summary>
             {active.kind !== "Ritual" && <Seal art={active} spent />}
@@ -200,7 +224,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
                 ? `Falha · até ${selected.cost} PD adicionais.`
                 : `Falha · até ${selected.cost} SAN. Por 5 ou mais, pode perder 1 SAN máxima.`}</small>}
             </>}
-            {consult && <span>Consulta · Resolva os efeitos e custos na mesa.</span>}
+            {consult && <span>Modo consulta · {consult}</span>}
             {active.once && !block && <span>Uma vez por {active.once}</span>}
             {block && <strong>{block}</strong>}
           </div>

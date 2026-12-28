@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cast, conjure, grimoire, restriction } from "./ordemCasting";
+import { cast, conjure, grimoire, restriction, consultationReason, rollEffects } from "./ordemCasting";
 import { pool } from "./ordemRoll";
 
 const stats = { pv: 15, pvMax: 30, pe: 12, pd: 15, san: 18, sanMax: 24, determination: false, used: [] as string[] };
@@ -95,4 +95,38 @@ it("mostra as versões Verdadeiro verificadas nos rituais nativos sem automatiza
   expect(verdadeiro(translocacao)).toMatchObject({ cost: 8, reference: true, facts: { execution: "Reação", range: "Curto" } });
   expect(verdadeiro(translocacao)?.text).toContain("afinidade com Sangue");
   expect(grimoire.vigilia[0].forms.map(form => form.label)).toEqual(["Vida", "Determinação", "Esconderijo"]);
+});
+
+it("rola o dano discente mesmo na falha e separa o custo da resistência", () => {
+  const result = conjure(shock, 1, stats, pool("arquivo", 1), sides => sides === 20 ? 19 : 5);
+  expect(result.patch).toEqual({ pe: 9, san: 15 });
+  expect(result.effects[0]).toMatchObject({ total: 30, half: 15, rolls: [5,5,5,5,5,5] });
+  expect(conjure(grimoire.legado[0], 0, stats, pool("legado", 1), () => 1).effects).toEqual([]);
+});
+
+it("resolve termos mistos, cura e limites sem executar texto arbitrário", () => {
+  const run = (damage: string) => cast({ ...shock, facts: {}, forms: [
+    { label: "Base", cost: 1, text: "", facts: { damage, healing: "1d6 - 2 SAN" } },
+  ] }, 0, stats, null, sides => sides).effects;
+  expect(run("2d8 + 1d6 + 4 de Energia")).toMatchObject([
+    { total: 26, faces: [8,8,6], bonus: 4 }, { total: 4, resource: "SAN" },
+  ]);
+  for (const bad of ["999d6", "2d0", "3d6 + INT", "1d4 * 2", "1d6; alert()"]) expect(run(bad)).toHaveLength(1);
+  expect(cast(heal, 2, stats, null, () => 8).effects[0]).toMatchObject({ total: 63, resource: "PV" });
+});
+
+it("confere círculo e afinidade antes de liberar as variantes verificadas", () => {
+  expect(consultationReason(heal, heal.forms[2], { ...stats, nex: 85 })).toContain("Morte");
+  expect(consultationReason(heal, heal.forms[2], { ...stats, nex: 85, affinity: "Morte" })).toBe("");
+  expect(consultationReason(shock, shock.forms[1], { ...stats, nex: 20 })).toContain("2º círculo");
+  expect(consultationReason(shock, shock.forms[1], { ...stats, nex: 25 })).toBe("");
+});
+
+it("repete só o efeito e calcula a cura potencial de Hemofagia sobre dano ímpar", () => {
+  const art = { ...shock, name: "Hemofagia", forms: [
+    { label: "Base", cost: 3, text: "", facts: { damage: "6d6 de Sangue" } },
+  ] };
+  const rolls = [1, 2, 3, 4, 5, 6];
+  expect(rollEffects(art, 0, () => rolls.shift()!)[0]).toMatchObject({ total: 21, half: 10, drain: 10 });
+  expect(rolls).toEqual([]);
 });

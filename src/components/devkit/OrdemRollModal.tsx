@@ -168,6 +168,7 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
         <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>
         {result ? <>
           <span>Total <b className="font-mono-num">{result.total}</b> · DT <b className="font-mono-num">{dt}</b></span>
+          <span>{marginLabel(result.total, Number(dt))}</span>
           <span className="sr-only">Dados {attempt.rolls.join(", ")}.
             {result.keptIndex === null ? " Ambos usados." : ` Dado usado: ${attempt.rolls[result.keptIndex]}.`}
           </span>
@@ -175,6 +176,11 @@ export function OrdemRollModal({ edition, attribute: initial, skill, skills, att
       </div>
     </>}
   </Modal>;
+}
+
+export function marginLabel(total: number, dt: number) {
+  const delta = total - dt;
+  return delta === 0 ? "Na DT" : delta > 0 ? "+" + delta + " sobre a DT" : "−" + -delta + " abaixo da DT";
 }
 
 export function RollStage({ edition, attr, faces, rolls, result, compact, faceted }: {
@@ -195,8 +201,11 @@ export function RollStage({ edition, attr, faces, rolls, result, compact, facete
       {faces.map((face, i) => {
         const kept = result ? result.keptIndex === null || result.keptIndex === i : undefined;
         const label = faceted && kept != null ? kept ? "Usado" : "Descartado" : `d${face}`;
-        return <span key={i} data-kept={kept} className={faceted ? "or-facet" : undefined}>
-          <b>{rolls[i] ?? "?"}</b><small>{label}</small>
+        const natural = faceted && kept && face === 20 && result?.keptIndex != null
+          ? rolls[i] === 20 ? "20 NATURAL" : rolls.every(n => n === 1) ? "DESASTRE" : undefined
+          : undefined;
+        return <span key={i} data-natural={natural} data-kept={kept} className={faceted ? "or-facet" : undefined}>
+          <b>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>
         </span>;
       })}
     </div>

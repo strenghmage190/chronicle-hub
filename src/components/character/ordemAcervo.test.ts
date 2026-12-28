@@ -126,3 +126,12 @@ it("mantém Verdadeiro selecionável em todo ritual do catálogo cuja fonte tem 
   const missing = rituals.filter(item => !toArt(fromCatalog(item), false).forms.some(form => form.label === "Verdadeiro"));
   expect(missing.map(item => item.nome)).toEqual([]);
 });
+
+it("recupera dano, resistência e cura dos textos do livro básico", () => {
+  const catalog = buildOrdemOfficialItems();
+  const lookup = (name: string) => toArt(fromCatalog(catalog.find(item => item.nome === name && item.livro_fonte === "Livro de Regras")!), false);
+  expect(lookup("Eletrocussão").forms[0].facts?.damage).toContain("3d6");
+  expect(lookup("Eletrocussão").forms[0].facts?.resistance).toMatch(/metade/i);
+  expect(lookup("Cicatrização").forms[0].facts?.healing).toContain("3d8");
+  expect(lookup("Hemofagia").forms[0].facts?.damage).toContain("6d6");
+});

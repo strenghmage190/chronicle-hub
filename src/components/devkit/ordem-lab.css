@@ -593,3 +593,15 @@
 .ordem-lab :is(.og-modal, .or-check-modal) .rpg-modal-close::after { content: none; }
 .ordem-lab :is(.og-modal, .or-check-modal) > div:last-child { padding-block-end: 18px; }
 .ordem-lab :is(.og-modal, .or-check-modal) .ol-actions { padding-inline-end: 4px; }
+
+.ordem-lab[data-edition-study] :is(.og-modal, .or-check-modal) :is(h2, h4) {
+  text-decoration: none;
+  text-transform: none;
+}
+.ordem-lab[data-edition-study] :is(.og-modal, .or-check-modal) h2 {
+  font: 750 clamp(23px, 5vw, 30px)/1.1 system-ui, sans-serif;
+}
+.ordem-lab[data-edition-study] :is(.og-modal, .or-check-modal) :is(.ol-actions, .og-forms) button:enabled {
+  text-decoration: none;
+}
+.ordem-lab[data-edition-study] :is(.og-modal, .or-check-modal) .ol-actions button { box-shadow: none; }

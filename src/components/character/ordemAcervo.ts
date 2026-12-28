@@ -129,12 +129,23 @@ function readRitualFacts(text: string) {
     const field = /^([\p{L} ()/]+):[ \t]*(\S.*)$/u.exec(line);
     if (!field) return true;
     const label = field[1].trim().toLowerCase();
+    if (/^(sangue|morte|energia|conhecimento|medo|físico|eletricidade|impacto|corte|perfuração)$/i.test(label)) {
+      facts.damage = field[2].trim() + " de " + field[1];
+      return false;
+    }
     if (!Object.hasOwn(ritualFactLabels, label)) return true;
     const key = ritualFactLabels[label as keyof typeof ritualFactLabels];
     facts[key] = field[2].trim();
     return false;
   });
-  return { facts, text: lines.join("\n").trim() };
+  const body = lines.join("\n").trim();
+  const formula = /\b(\d+d\d+(?:\s*\+\s*\d+d\d+)*(?:\s*[+−-]\s*\d+)?)\s+(?:pontos? de )?dano(?: de (\p{L}+))?/iu.exec(body);
+  if (!facts.damage && formula) facts.damage = [formula[1], formula[2]].filter(Boolean).join(" de ");
+  const recovery = /(?:recupera(?:m)?|cura para)\s+(\d+d\d+(?:\s*\+\s*\d+d\d+)*(?:\s*[+−-]\s*\d+)?\s+(?:PV|SAN|PE|PD))\b/i.exec(body);
+  if (!facts.healing && recovery) facts.healing = recovery[1];
+  if (!/metade/i.test(facts.resistance ?? "") && /resistência.{0,40}me\s*tade|^à metade/i.test(body))
+    facts.resistance = (facts.resistance ?? "Sucesso") + " reduz à metade";
+  return { facts, text: body };
 }
 
 function ritualForms(entry: RecordEntry): GrimoireForm[] {
