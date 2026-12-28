@@ -66,6 +66,7 @@ export function OrdemAcervo(props: Props) {
   }
   const creating = tab === "create";
   const gammaBook = props.edition === "vigilia" && section === "grimoire";
+  const emptyBook = props.edition === "vigilia" && section !== "inventory" && !owned.length;
   return <section className="ol-sheet oa-container" aria-label={title}>
     <header className="oa-heading">
       <Icon size={20} aria-hidden /><h2>{title}</h2><b>{gammaBook && "Saldo: "}{props.balance}</b>
@@ -80,11 +81,12 @@ export function OrdemAcervo(props: Props) {
         aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
     </nav>
     {gammaBook && <p className="gx-ritual-note">Conjuração · Bruxaria. Confira o custo em PD de cada ritual.</p>}
-    {tab === "own" && gammaBook && !owned.length && <div className="gx-book-actions">
+    {tab === "own" && emptyBook && <div className="gx-book-actions">
+      <p>{gammaBook ? "Nenhum ritual registrado." : "Nenhum poder registrado."}</p>
       <button onClick={() => setTab("official")}>Abrir Compêndio</button>
-      {canEdit && <button onClick={() => setTab("create")}>+ Criar ritual</button>}
+      {canEdit && <button onClick={() => setTab("create")}>+ Criar {gammaBook ? "ritual" : "poder"}</button>}
     </div>}
-    {tab === "own" && children}
+    {tab === "own" && !emptyBook && children}
     {tab !== "own" && <section className="oa-collection">
       {tab === "create" ? canEdit && <CreateEntry {...props} blocked={blocked} save={save} /> :
         <Browse key={tab} {...props} homebrew={tab === "homebrew"} blocked={blocked} save={save} />}

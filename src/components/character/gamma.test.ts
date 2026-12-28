@@ -26,13 +26,20 @@ it("distingue rodada, cena, missão e descanso", () => {
     ...initial,
     analysis: 4,
     impulse: 3,
+    scene: 3,
+    round: 5,
+    raised: "fis",
+    extraAction: true,
     readyUsed: true,
     fear: 6,
     tempPV: 4,
     bonds: [{ id: "x", name: "A", note: "", degree: 2, used: true }],
   };
-  expect(advance(g, "rodada")).toMatchObject({ analysis: 4, readyUsed: false });
-  expect(advance(g, "cena")).toMatchObject({ analysis: 0, impulse: 0, fear: 6, tempPV: 4, bonds: g.bonds });
+  expect(advance(g, "rodada")).toMatchObject({ analysis: 4, impulse: 3, scene: 3, round: 6, readyUsed: false });
+  expect(advance(g, "cena")).toMatchObject({
+    scene: 4, round: 1, analysis: 0, impulse: 0, raised: "", readyUsed: false,
+    extraAction: false, fear: 6, tempPV: 4, bonds: g.bonds,
+  });
   expect(advance(g, "missão").tempPV).toBe(0);
   expect(advance(g, "descanso").bonds[0].used).toBe(false);
 });

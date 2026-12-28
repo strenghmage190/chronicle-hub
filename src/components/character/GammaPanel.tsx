@@ -143,7 +143,7 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
       ? grades.every((_, i) => rows.filter((b) => b.degree === i).length <= (i ? 1 : 2))
       : rows.reduce((n, b) => n + b.degree, 0) <= cap;
   return (
-    <details open>
+    <details open className="gx-relations">
       <summary>Relações · {g.readySheet ? g.bonds.length + "/5" : used + "/" + cap}</summary>
       <label>
         <input type="checkbox" checked={g.readySheet} onChange={() => save({ readySheet: !g.readySheet })} />{" "}
@@ -270,7 +270,7 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
         onChange={(e) => setNote(e.target.value)}
       />
       {!busy && <BondMember cid={cid} uid={uid} change={link} />}
-      <div>
+      <div className="gx-grades" role="group" aria-label="Grau da relação">
         {grades.map((l, i) => (
           <button key={l} title={l} aria-label={l} aria-pressed={degree === i} onClick={() => setDegree(i)}>
             {i ? "◆".repeat(i) : "○"}
@@ -394,8 +394,9 @@ export function GammaPanel() {
             </details>
           )}
         </details>
-        <details>
+        <details className="gx-modifiers">
           <summary>Ajustes de teste e recursos</summary>
+          <h3>Dados e modificadores</h3>
           <Settings s={s} set={set} />
           <button className="gx-apply" onClick={() => save({ settings: s })}>
             Aplicar aos testes
@@ -408,11 +409,11 @@ export function GammaPanel() {
           >
             Limpar ajustes
           </button>
-          <p>
-            Lesão · {m.injuries} testes · DT {7 + 3 * m.injuries}
-            <br />
-            Trauma · {m.traumas} testes · DT {7 + 3 * m.traumas}
-          </p>
+          <h3>Dano e recuperação</h3>
+          <div className="gx-thresholds">
+            <span>Lesão · {m.injuries} testes <b>DT {7 + 3 * m.injuries}</b></span>
+            <span>Trauma · {m.traumas} testes <b>DT {7 + 3 * m.traumas}</b></span>
+          </div>
           <div className="gx-pair">
             <Numeric label="Quantidade" n={amount} set={change} />
             <label>
@@ -433,6 +434,7 @@ export function GammaPanel() {
             {key.toUpperCase()} {m[key]} → {hit.current} · Temporários {g[temp]} → {hit.temp}
           </p>
           <button
+            className="gx-damage"
             disabled={!amount}
             onClick={() =>
               save(
@@ -557,8 +559,9 @@ export function GammaPanel() {
         <details className="gx-advance">
           <summary>Avançar a sessão</summary>
           {(["rodada", "cena", "missão", "descanso"] as const).map((p) => (
-            <button key={p} title={resets[p]} onClick={() => end(p)}>
-              {p === "descanso" ? "Descanso · renovar relações" : "Fim de " + p}
+            <button key={p} onClick={() => end(p)}>
+              <strong>{p === "descanso" ? "Descanso" : "Fim de " + p}</strong>
+              <span>{resets[p]}</span>
             </button>
           ))}
         </details>
@@ -850,7 +853,7 @@ export function GammaTest({
               />
             )}
             {role === "Analista" && <p>Análise · {g.analysis}/4 disponíveis após rolar</p>}
-            <p>
+            <p className="gx-formula">
               {faces.map((f) => "d" + f).join(" + ")} {mod ? (mod > 0 ? "+" + mod : mod) : ""}{" "}
               {fear ? " · Pavor d" + fear : ""}
             </p>
