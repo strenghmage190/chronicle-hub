@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { changePressure, initialPressure } from "./ordemShield";
+import { changePressure, initialPressure, saveNote } from "./ordemShield";
 
 it("mantém Membrana e urgência independentes nos extremos", () => {
   const start = initialPressure(false);
@@ -16,4 +16,16 @@ it("reduzir o limite não transborda nem avança a cena", () => {
   const short = changePressure(start, { limit: 1 });
   expect(short).toEqual({ membrane: 4, limit: 2, current: 2 });
   expect(changePressure(short, { limit: 10 })).toEqual({ ...short, limit: 8 });
+});
+
+it("guarda o rascunho uma vez e preserva o próximo ao editar uma nota", () => {
+  const note = { id: "1", title: "", text: "  Porta aberta  ", pinned: false };
+  const stored = saveNote({ scratch: "Porta aberta", pages: [] }, note);
+  expect(stored.scratch).toBe("");
+  expect(stored.pages[0].text).toBe("Porta aberta");
+  const edited = saveNote({ ...stored, scratch: "Novo" }, { ...note, title: "Entrada", pinned: true });
+  expect(edited.scratch).toBe("Novo");
+  expect(edited.pages).toHaveLength(1);
+  expect(edited.pages[0].pinned).toBe(true);
+  expect(saveNote(edited, { ...note, text: " " })).toBe(edited);
 });

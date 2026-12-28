@@ -11,3 +11,14 @@ export function changePressure(state: Pressure, patch: Partial<Pressure>): Press
     membrane: Math.min(4, Math.max(0, patch.membrane ?? state.membrane)),
   };
 }
+
+export type MasterNote = { id: string; title: string; text: string; pinned: boolean };
+export type Notes = { scratch: string; pages: MasterNote[] };
+
+export function saveNote(notes: Notes, draft: MasterNote): Notes {
+  if (!draft.text.trim()) return notes;
+  const page = { ...draft, title: draft.title.trim(), text: draft.text.trim() };
+  const editing = notes.pages.some(p => p.id === draft.id);
+  const pages = editing ? notes.pages.map(p => p.id === page.id ? page : p) : [page, ...notes.pages];
+  return { scratch: editing ? notes.scratch : "", pages };
+}
