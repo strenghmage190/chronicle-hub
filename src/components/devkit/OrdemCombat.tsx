@@ -2,7 +2,7 @@ import type { ArsenalCommit } from "@/lib/firebase/ordemArsenal";
 import type { ActivePower } from "./ordemPowers";
 import { useState, type ReactNode, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { Backpack, Crosshair, Dices, RotateCcw, Swords } from "lucide-react";
+import { Backpack, Crosshair, Dices, Minus, Plus, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { luckyRoll } from "./ordemCatalogEffects";
 import { equippedWeapons, specialAttacks, arsenal, ammoChanges, remainingAmmo, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
@@ -122,6 +122,34 @@ export function OrdemCombat({ traits, persist, secret, cursed, effort, activePow
         traits={traits} persist={persist} secret={secret} cursed={cursed} effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
         rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />
     </div>, host)}
+  </section>;
+}
+
+type Special = ReturnType<typeof specialAttacks>[number];
+
+function SpecialAttack({ options, selected, balance, unit, disabled, choose }: {
+  options: Special[]; selected?: Special; balance: number; unit: string; disabled: boolean; choose: (index: number) => void;
+}) {
+  const step = options[0].attack;
+  return <section className="oc-special" aria-label="Ataque especial">
+    <header><Swords size={16} aria-hidden/>Ataque especial
+      <strong aria-live="polite">{selected ? selected.cost + " " + unit : "Sem gasto"}</strong>
+    </header>
+    {(["attack", "damage"] as const).map(key => {
+      const label = key === "attack" ? "Ataque" : "Dano";
+      const value = selected?.[key] ?? 0;
+      const other = key === "attack" ? "damage" : "attack";
+      const next = (delta: number) => options.findIndex(option =>
+        option[key] === value + delta && option[other] === (selected?.[other] ?? 0));
+      const up = next(step);
+      return <div key={key} data-active={value > 0}>
+        <button type="button" disabled={disabled || !value} aria-label={"Reduzir bônus de " + label}
+          onClick={() => choose(next(-step))}><Minus size={16}/></button>
+        <span>{label}<b>+{value}</b></span>
+        <button type="button" disabled={disabled || up < 0 || options[up].cost > balance}
+          aria-label={"Aumentar bônus de " + label} onClick={() => choose(up)}><Plus size={16}/></button>
+      </div>;
+    })}
   </section>;
 }
 
@@ -276,7 +304,7 @@ export function AttackModal({ traits, persist, secret = false, cursed, inspect =
         traits?.curse && <label className="od-check"><input type="checkbox" checked={useCurse}
           disabled={busy || (!useCurse && cost + curseCost > effort.balance)} onChange={e => setUseCurse(e.target.checked)}/>
           Golpes Amaldiçoados · Ocultismo por {curseCost} {effort.unit}</label>}
-      {fear && <label className="od-check">Pavor · d{fear.sides}
+      {fear && <label className="od-check oc-fear">Pavor · d{fear.sides}
         <select value={fear.mode} disabled={busy || !!prepared} onChange={e => chooseFear(e.target.value as FearMode)}>
           <option value="normal">Enfrentar · sem gasto</option>
           <option value="control" disabled={fear.sides <= 4 || effort.balance < fearCosts.control}>Controlar · d{Math.max(4,fear.sides - 2)} · {fearCosts.control} PD</option>
@@ -285,14 +313,9 @@ export function AttackModal({ traits, persist, secret = false, cursed, inspect =
       </label>}
     </>}
     {unavailable && !result && !reload && <small role="alert">{badModifier ? "Use inteiros entre −99 e 99." : "Saldo insuficiente."}</small>}
-    {!result && !reload && effort && specials.length > 0 && <label className="od-check">Ataque especial
-      <select disabled={busy} value={specialIndex} onChange={e => setSpecialIndex(+e.target.value)}>
-        <option value="-1">Sem gasto · {effort.balance} {effort.unit}</option>
-        {specials.map((s,i) => <option key={i} value={i} disabled={s.cost + cost - (selected?.cost ?? 0) > effort.balance}>
-          {s.cost} {effort.unit} · +{s.attack} ataque · +{s.damage} dano
-        </option>)}
-      </select>
-    </label>}
+    {!result && !reload && effort && specials.length > 0 &&
+      <SpecialAttack options={specials} selected={selected} unit={effort.unit} disabled={busy}
+        balance={effort.balance - cost + (selected?.cost ?? 0)} choose={setSpecialIndex}/>}
     {!result && !reload && flow && <label className="od-check"><input type="checkbox" disabled={busy} checked={hurt} onChange={e => setHurt(e.target.checked)} />
       {flow.name} · alvo machucado · +{flow.bonuses?.hurtTarget} no ataque e dano</label>}
     {!impact && !reload && activePowers.some(e => e.bonuses?.lucky) && <label className="od-check">

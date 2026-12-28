@@ -150,3 +150,53 @@
 .oc-modal .oc-homebrew { margin-block: 6px; border-block: 1px dashed var(--line); }
 .oc-modal .oc-homebrew summary { padding: 7px 0; cursor: pointer; font: 600 12px var(--label); }
 .oc-modal .oc-homebrew .or-options { flex-wrap: wrap; padding-bottom: 6px; }
+
+.oc-modal .oc-special {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  padding: 8px 0 4px;
+  color: var(--ink);
+}
+.oc-special header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--stamp);
+  font: 700 14px var(--label);
+}
+.oc-special header strong { margin-left: auto; font-size: 12px; }
+.oc-special > div {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr;
+  align-items: stretch;
+  border: 1px solid var(--line);
+}
+.oc-special > div[data-active="true"] { border-color: var(--stamp); }
+.oc-special span {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.oc-special span b { color: var(--stamp); font: 700 17px var(--label); }
+.oc-modal .oc-special button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--stamp) 10%, transparent);
+  color: var(--stamp);
+}
+.oc-special button:disabled { opacity: .4; }
+.oc-modal .oc-special button:enabled:is(:hover,:focus-visible,:active) {
+  background: var(--stamp);
+  color: var(--stamp-ink);
+}
+.oc-modal .oc-fear select { background: transparent; color: var(--ink); }
+.oc-modal .oc-fear option { color: CanvasText; background: Canvas; }
