@@ -18,14 +18,14 @@
 .oc-panel header small { margin-left: auto; font-size: 11px; }
 .oc-panel article {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   padding-block: 6px;
 }
 .oc-panel article + article { border-top: 1px dashed var(--line); }
 .oc-panel article button { min-height: 44px; cursor: pointer; }
-.oc-inspect { text-align: left; padding: 4px 0; color: var(--ink); }
 .oc-print {
   position: relative;
   flex: none;
@@ -50,20 +50,45 @@
   mask: radial-gradient(black 40%, transparent 72%);
   opacity: calc(.05 + var(--wear) * .38);
 }
-.oc-name { min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: baseline; }
-.oc-name b { width: 100%; font: 700 18px/1.1 var(--heading); }
-.oc-name b span, .oc-name strong { color: var(--stamp); }
-.oc-name strong, .oc-controls { font: 700 14px var(--label); }
-.oc-name small { font: 13px/1.25 var(--font-inter), sans-serif; }
-.oc-inspect:is(:hover,:focus-visible) b { text-decoration: underline; text-underline-offset: 3px; }
-.oc-controls { display: grid; }
-.oc-controls button { justify-content: center; padding: 0 10px; }
-.oc-controls .oc-fire { background: var(--stamp); color: var(--stamp-ink); }
-.oc-fire:hover { filter: brightness(1.2); }
-.oc-reload:enabled { color: var(--stamp); text-decoration: underline; }
-.oc-reload:disabled { opacity: 1; cursor: default; }
-[data-edition-study="vigilia"] .oc-fire { border-radius: 14px 2px; }
-[data-edition-study="legado"] .oc-fire { box-shadow: 2px 2px #dfad16; }
+.oc-name, .oc-spec {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+}
+.oc-inspect { min-width: 0; text-align: left; padding: 4px 0; color: var(--ink); font: 700 18px/1.1 var(--heading); }
+.oc-inspect::after { content: ""; position: absolute; inset: 0; }
+/* Transformar o botão durante o clique encolhe a área de inspeção da gravura. */
+.ordem-lab .oc-panel button.oc-inspect:active:enabled { transform: none; }
+.oc-inspect:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+.oc-spec { width: 100%; margin: -4px 0 5px; font: 13px/1.4 var(--font-inter), sans-serif; }
+.oc-spec strong, .oc-reload, .oc-fire { font: 700 14px var(--label); }
+.oc-spec strong, .oc-inspect [aria-hidden], .oc-reload:enabled { color: var(--stamp); }
+.oc-panel article .oc-reload { position: relative; gap: 4px; padding-inline: 4px; font-size: 13px; }
+.oc-reload:enabled:hover { text-decoration: underline; }
+.oc-panel article .oc-reload:disabled { opacity: .8; cursor: default; }
+.oc-panel article .oc-fire {
+  position: relative;
+  justify-content: center;
+  isolation: isolate;
+  gap: 5px;
+  padding: 0 15px;
+  color: #fff6e1;
+}
+.oc-fire::before {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  z-index: -1;
+  background: var(--stroke, none) center / 100% 100% no-repeat;
+}
+.oc-fire:is(:hover,:focus-visible)::before { filter: brightness(1.2); }
+[data-edition-study="vigilia"] .oc-fire::before {
+  background: #114c42;
+  border: 3px double #dee5e3;
+  border-radius: 14px 2px;
+}
+[data-edition-study="legado"] .oc-panel article .oc-fire { color: #151411; }
 .oc-profile > div {
   display: flex;
   align-items: baseline;
@@ -80,13 +105,14 @@
 @keyframes oc-recoil { from { transform: rotate(-28deg) scale(1.15); } }
 @container (width < 380px) {
   .oc-print { width: 42px; }
-  .oc-name b { font-size: 16px; }
-  .oc-name small { font-size: 12px; }
-  .oc-controls button { padding-inline: 5px; }
+  .oc-inspect { font-size: 16px; }
+  .oc-spec { font-size: 12px; column-gap: 6px; }
+  .oc-spec > :first-child { width: 100%; }
+  .oc-panel article .oc-fire { padding-inline: 10px; }
   .oc-panel header small { display: none; }
 }
-@container (width < 280px) {
-  .oc-controls .oc-fire svg { display: none; }
+@container (width < 310px) {
+  .oc-panel article .oc-fire svg { display: none; }
   .oc-panel article button { gap: 4px; }
   .oc-print { width: 34px; }
 }

@@ -74,24 +74,24 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
       const key = original.key ?? original.name;
       const critical = criticalLabel(w, edition);
       return <article key={key}>
-        <button type="button" className="oc-inspect" aria-haspopup="dialog"
-          onClick={() => setActive({ key, inspect: true })}>
-          <WeaponMark weapon={w} edition={edition} />
-          <span className="oc-name">
-            <b><span className="sr-only">Detalhes de </span>{w.name} <span aria-hidden>↗</span></b>
-            <small>{consumeCurse ? "Ocultismo" : w.skill} · {attack.formula}</small>
-            <strong>Dano {damage(w, value("for"), false, [], activePowers).formula}</strong>
-            {critical && <small>Crítico {critical}</small>}
-          </span>
-        </button>
-        <div className="oc-controls">
-          {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar arma"}
+        <WeaponMark weapon={w} edition={edition} />
+        <div className="oc-name">
+          <button type="button" className="oc-inspect" aria-haspopup="dialog"
+            onClick={() => setActive({ key, inspect: true })}>
+            <span><span className="sr-only">Detalhes de </span>{w.name} <span aria-hidden>↗</span></span>
+          </button>
+          {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}, ${remaining(w)} de ${w.capacity}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar arma"}
             disabled={remaining(w) === w.capacity} onClick={() => change(w, w.capacity ?? 0)}>
             <RotateCcw size={14} /> {remaining(w)}/{w.capacity}
           </button>}
-          <button type="button" className="oc-fire" aria-haspopup="dialog" aria-label={`Atacar com ${w.name}`}
-            onClick={() => setActive({ key, inspect: false })}><Crosshair size={16} />Atacar</button>
+          <div className="oc-spec">
+            <span>{consumeCurse ? "Ocultismo" : w.skill} · {attack.formula}</span>
+            <strong>Dano {damage(w, value("for"), false, [], activePowers).formula}</strong>
+            {critical && <span>Crítico {critical}</span>}
+          </div>
         </div>
+        <button type="button" className="oc-fire" aria-haspopup="dialog" aria-label={`Atacar com ${w.name}`}
+          onClick={() => setActive({ key, inspect: false })}><Crosshair size={16} />Atacar</button>
       </article>;
     })}
     {active && host && createPortal(<div {...skin}>
