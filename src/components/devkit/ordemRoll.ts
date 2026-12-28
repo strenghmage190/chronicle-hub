@@ -1,4 +1,5 @@
-export type Edition = "arquivo" | "vigilia" | "legado";
+import type { Edition } from "@/lib/systems/ordemEdition";
+export type { Edition };
 
 export function pool(edition: Edition, attr: number, skill = 0, exchange = 0) {
   if (edition === "vigilia") {

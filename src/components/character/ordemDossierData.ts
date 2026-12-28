@@ -11,15 +11,8 @@ import { catalog, inventorySummary, type Bag } from "@/components/devkit/ordemIn
 import type { Journal } from "@/components/devkit/ordemJournal";
 import type { Edition } from "@/components/devkit/ordemRoll";
 
-export const ordemEditions = {
-  arquivo: "Ordem Paranormal",
-  vigilia: "Contos da Vigília",
-  legado: "Renascimento Legado",
-};
-
-export function ordemEdition(value: unknown): Edition {
-  return value === "legado" || value === "vigilia" ? value : "arquivo";
-}
+import { ordemEdition } from "@/lib/systems/ordemEdition";
+export { ordemEdition, ordemEditions } from "@/lib/systems/ordemEdition";
 
 export type OrdemMetersData = ReturnType<typeof sampleMeters>;
 type Profile = Omit<OrdemMetersData["identity"], "photo" | "name">;

@@ -35,6 +35,8 @@ import { CAMPAIGN_SYSTEMS, CAMPAIGN_THEMES, getSystemMeta } from "@/lib/systems/
 import { getCampaignCharacterCount } from "@/lib/firebase/characterCounts";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
+import { OrdemEditionPicker } from "./OrdemEditionPicker";
+import { ordemEditions, ordemEdition, type Edition } from "@/lib/systems/ordemEdition";
 import type { Campaign } from "@/lib/v5/types";
 
 const UserProfileModal = dynamic(
@@ -118,7 +120,7 @@ function SystemBadge({ campaign }: { campaign: Campaign }) {
   return (
     <span className={lobby.badge}>
       <Icon size={15} aria-hidden />
-      {sys.shortName}
+      {sys.id === "ordem_paranormal" ? ordemEditions[ordemEdition(campaign.ordemEdition)] : sys.shortName}
     </span>
   );
 }
@@ -182,6 +184,7 @@ function CampaignsLobbyContent() {
   const [createOpen, setCreateOpen] = useState(false);
   const [campaignName, setCampaignName] = useState("");
   const [campaignDesc, setCampaignDesc] = useState("");
+  const [edition, setEdition] = useState<Edition>("arquivo");
   const [campaignSystem, setCampaignSystem] = useState<CampaignSystem>("vtm_v5");
   const [campaignTheme, setCampaignTheme] = useState<CampaignTheme>("crimson-gothic");
   const [themeTouched, setThemeTouched] = useState(false);
@@ -303,6 +306,7 @@ function CampaignsLobbyContent() {
     setCampaignName("");
     setCampaignDesc("");
     setCampaignSystem("vtm_v5");
+    setEdition("arquivo");
     setCampaignTheme("crimson-gothic");
     setThemeTouched(false);
     setUploading(false);
@@ -329,6 +333,7 @@ function CampaignsLobbyContent() {
         name: campaignName,
         description: campaignDesc,
         system: campaignSystem,
+        ordemEdition: campaignSystem === "ordem_paranormal" ? edition : undefined,
         theme: campaignTheme,
         wallpaperUrl,
         wallpaperOpacity,
@@ -412,7 +417,8 @@ function CampaignsLobbyContent() {
     return (
       c.name.toLowerCase().includes(q) ||
       (c.description ?? "").toLowerCase().includes(q) ||
-      getSystemMeta(c.system).shortName.toLowerCase().includes(q)
+      getSystemMeta(c.system).shortName.toLowerCase().includes(q) ||
+      (c.system === "ordem_paranormal" && ordemEditions[ordemEdition(c.ordemEdition)].toLowerCase().includes(q))
     );
   });
 
@@ -827,6 +833,8 @@ function CampaignsLobbyContent() {
                   className="input-dark w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
+
+              {campaignSystem === "ordem_paranormal" && <OrdemEditionPicker value={edition} onChange={setEdition} />}
 
               <div className="space-y-1.5">
                 <label htmlFor="camp-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
