@@ -111,6 +111,7 @@ const LiveTableControlsModal = dynamic(() => import("./LiveTableControlsModal").
 import type { GeneratedScene } from "@/lib/systems/sceneGenerator";
 const ScenePlanner = dynamic(() => import("./ScenePlanner"));
 const DueScenes = dynamic(() => import("./DueScenes"));
+const OrdemLiveNotes = dynamic(() => import("./OrdemLiveNotes"));
 const OrdemLiveCombat = dynamic(() => import("./OrdemLiveCombat"), { loading: LoadingSheet });
 const OrdemLiveManual = dynamic(() => import("./OrdemLiveManual"));
 const OrdemLiveScenes = dynamic(() => import("./OrdemLiveScenes"));
@@ -966,12 +967,12 @@ function SessionWorkspace() {
           <div hidden={tableTab !== "Notas do escudo"}>
             <VisitedPanel active={tableTab === "Notas do escudo"}>
               {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
-              <SecretNotesPanel
+              {ordemDesk ? <OrdemLiveNotes/> : <SecretNotesPanel
                 campaignId={campaign.id}
                 entityType="campaign"
                 entityId="shield"
                 entityTitle="Rascunho da sessão"
-              />
+              />}
             </VisitedPanel>
           </div>
           <div className="@container" hidden={tableTab !== "Mesa & jogadores"}>
