@@ -146,15 +146,15 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
   const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [recentOnly, setRecentOnly] = useState(false);
   const [trained, setTrained] = useState(false);
-  const matching = list.filter(({ name, attr }) => (!selected || attr === selected.key) &&
+  const matching = list.filter(({ name, attr }) => (!selected || (gamma ? selectedAttrs[name] || attr : attr) === selected.key) &&
     (!recentOnly || recent?.includes(name)) && (!favoriteOnly || favorites?.includes(name)) && (!trained || base(name) > (beta ? 4 : 0)) && normalize(name).includes(q));
   const filters = [selected, q, favoriteOnly, recentOnly, trained].filter(Boolean).length;
   function clearFilters() {
     setFilter(""); setQuery(""); setFavoriteOnly(false); setRecentOnly(false); setTrained(false);
   }
   const initial = beta ? betaExample : example;
-  const ordered = favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))) : matching;
-  const grouped = beta && part === "skills";
+  const ordered = gamma ? matching.sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) : favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))) : matching;
+  const grouped = !gamma && beta && part === "skills";
   const visible = grouped ? attrs.flatMap(a => ordered.filter(skill => skill.attr === a.key)) : part || all || selected || q ? ordered :
     [...matching].sort((a, b) => (initial[b.name] ?? 0) - (initial[a.name] ?? 0)).slice(0, 6);
 
@@ -220,10 +220,13 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
           onClick={() => setRecentOnly(!recentOnly)}>Recentes</button>}
         {!!filters && <button type="button" onClick={clearFilters}>Limpar filtros ({filters})</button>}
       </div>}
+      {gamma && part && <div className="gx-skill-summary">
+        {attrs.map(a => <span key={a.key}>{a.short} <b>{value(a.key)}</b></span>)}
+      </div>}
       <ul className={part ? "chronicle-scroll os-index" : undefined}>
         {visible.map(({ name, attr }, index) => {
-          const short = attrs.find(a => a.key === attr)?.short;
-          const chosen=selectedAttrs[name]||attr;
+          const chosen = selectedAttrs[name] || attr;
+          const short = attrs.find(a => a.key === chosen)?.short;
           const formula = pool(edition, skillDice(activePowers, value(chosen), chosen), skillValue(name)).formula;
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
@@ -239,11 +242,11 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
               {beta ? <span className="sr-only">{short} d{skillValue(name)}</span> : <><small>{short}</small>
                 <b className="font-mono-num">+{skillValue(name)}</b></>}
             </button>
-            {gamma&&<label className="gx-attr"><b data-step={value(selectedAttrs[name]||attr)}>{value(selectedAttrs[name]||attr)}</b>
-              <select aria-label={"Atributo de "+name} value={selectedAttrs[name]||attr} onChange={e=>pick({...selectedAttrs,[name]:e.target.value})}>
+            {gamma&&<label className="gx-attr"><b data-step={value(chosen)}>{value(chosen)}</b>
+              <select aria-label={"Atributo de "+name} value={chosen} onChange={e=>pick({...selectedAttrs,[name]:e.target.value})}>
               {attrs.map(a=><option key={a.key} value={a.key}>{a.short}</option>)}</select></label>}
             <button type="button" className="os-die" disabled={readOnly} aria-label={`Rolar ${name}`} title={`${name} · ${formula}`}
-              aria-haspopup="dialog" onClick={() => setTarget({ name, attr:selectedAttrs[name]||attr })}>
+              aria-haspopup="dialog" onClick={() => setTarget({ name, attr:chosen })}>
               {beta ? <b data-step={skillValue(name)}>{skillValue(name)}</b> :
                 <i aria-hidden style={{ maskImage: 'url("/images/ordem/icons/dices/d20.svg")' }} />}
             </button>

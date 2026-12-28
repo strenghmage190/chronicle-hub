@@ -45,15 +45,20 @@
   & .os-index li { border-color: #cca15c24; }
   & .os-index .os-die { background: transparent; border: 0; }
   & .os-index .os-die:is(:hover,:focus-visible) { background: #dfaa5226; }
-  & .gamma-group {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 6px 4px;
-    border-top: 1px solid var(--gamma-brass);
-    text-transform: uppercase;
-    font: 800 19px/1 var(--heading);
+  & .gx-skill-summary {
+    display:flex;justify-content:space-evenly;padding:5px 0;
+    font:700 12px var(--heading);border-bottom:1px solid var(--profile-accent-border);
+    & b {color:var(--stamp);}
+  }
+  @media (width >= 64rem) {
+    & .ordem-live-skill-column {
+      position:sticky;top:0;max-height:100%;
+      & .os-list > :not(.os-index) {flex-shrink:0;}
+      & .os-list .os-index {
+        flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable;
+        scrollbar-width:thin;scrollbar-color:var(--profile-accent) transparent;
+      }
+    }
   }
   & .ol-desk .gx-combat {
     container-type: inline-size;
@@ -252,7 +257,6 @@
     & .os-index li[data-step] :is(.os-entry,.os-die,.gx-attr select) {min-height:30px;height:30px;padding-block:0;}
     & .os-index li[data-step] .os-entry span {font-size:12px;}
     & .os-index li[data-step] b[data-step] {height:25px;width:25px;font-size:12px;}
-    & .os-index .gamma-group {padding:4px 6px 2px;font-size:16px;}
   }
   @media(width < 64rem){& .ol-desk :is(.gx-combat,.gx-case){padding-inline:13px;}}
 }
@@ -296,6 +300,11 @@
     & .die-annulled::after {content:"";position:absolute;inset:48% -20% auto;height:2px;background:#ec7bc2;transform:rotate(-32deg);box-shadow:0 0 5px #c45aec88;}
     & .fear-box[data-state=won] .gx-inline::after {content:"";position:absolute;inset:0;background:#372e48;clip-path:polygon(60% 0,46% 41%,64% 46%,40% 100%,53% 51%,36% 47%);}
     & .fear-top .gx-inline {position:relative;}
+    & .fear-top .gx-inline[data-step="6"] {
+      clip-path:polygon(0 14%,20% 0,100% 0,100% 84%,80% 100%,0 100%);
+      padding:5px 7px 0 0;
+      box-shadow:inset -7px 0 #23103455,inset 0 5px #fff5;
+    }
   }
   @media (prefers-reduced-motion:no-preference) {
     &[data-fx="on"]:not([data-reduced=true]) .fear-box[data-state=live] .gx-inline {animation:gamma-breath 4s ease-in-out infinite;}
