@@ -18,7 +18,8 @@ export function FearControl({ die, mode, choose, balance, receive }: Options) {
     return (
       <div className="fear-empty">
         <Eye size={17} />
-        Sem Pavor<button onClick={() => receive?.(6)}>Receber (d6)</button>
+        <strong>Pavor</strong>
+        {receive && <button onClick={() => receive(6)}>+ Receber <GammaInline text="d6" /></button>}
       </div>
     );
   return (
@@ -59,6 +60,8 @@ export function FearControl({ die, mode, choose, balance, receive }: Options) {
           );
         })}
       </div>
+      {balance < 5 && <small>Abraçar requer 5 PD. {balance < 1 && "Controlar requer 1 PD."}</small>}
+      {balance === 1 && <small role="status">Controlar deixa 0 PD. Risco de trauma.</small>}
       {mode && <small role="status">Próximo teste · {plan.cost} PD ao rolar. Toque de novo para cancelar.</small>}
       {help && (
         <aside>

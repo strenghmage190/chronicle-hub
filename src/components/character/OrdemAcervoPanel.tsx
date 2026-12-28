@@ -65,9 +65,10 @@ export function OrdemAcervo(props: Props) {
     setTab("own");
   }
   const creating = tab === "create";
+  const gammaBook = props.edition === "vigilia" && section === "grimoire";
   return <section className="ol-sheet oa-container" aria-label={title}>
     <header className="oa-heading">
-      <Icon size={20} aria-hidden /><h2>{title}</h2><b>{props.balance}</b>
+      <Icon size={20} aria-hidden /><h2>{title}</h2><b>{gammaBook && "Saldo: "}{props.balance}</b>
       {canEdit && <button type="button" aria-label={creating ? "Cancelar criação" : "Criar"}
         title={creating ? "Cancelar criação" : "Criar nesta ficha"} aria-expanded={creating}
         onClick={() => setTab(creating ? "own" : "create")}>
@@ -78,6 +79,10 @@ export function OrdemAcervo(props: Props) {
       {sources.map(([id, label]) => <button type="button" key={id}
         aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
     </nav>
+    {tab === "own" && gammaBook && !owned.length && <div className="gx-book-actions">
+      <button onClick={() => setTab("official")}>Abrir Compêndio</button>
+      {canEdit && <button onClick={() => setTab("create")}>+ Criar ritual</button>}
+    </div>}
     {tab === "own" && children}
     {tab !== "own" && <section className="oa-collection">
       {tab === "create" ? canEdit && <CreateEntry {...props} blocked={blocked} save={save} /> :

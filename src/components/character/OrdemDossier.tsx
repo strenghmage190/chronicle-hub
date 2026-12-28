@@ -507,7 +507,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               <small>Ao remover, volta a aparecer o retrato principal.</small>
             </details>
           </div>}
-          editLimits={<details className="ordem-live-limits">
+          editLimits={<>{vigilia && <GammaVitals />}<details className="ordem-live-limits">
             <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />Limites</summary>
             {limit("PV máximos", stored.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
             {meters.determination
@@ -516,9 +516,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 {limit("SAN máxima", meters.sanMax, sanMax => update({ sanMax, san: meters.san }))}
                 {limit("PE máximos", basePE, next => saveFields({ [standard ? "peMax" : prefix + "peLimit"]: next, [standard ? "peCurrent" : prefix + "meters.pe"]: Math.min(next + peLimit - basePE, meters.pe) }))}
               </>}
-          </details>}
+          </details></>}
         />
-        {vigilia&&<GammaVitals/>}
         {changes.length > 0 && <details className="ol-sheet ordem-changes">
           <summary>Ajustes recentes · {latest.key.toUpperCase()} {latest.before} → {latest.after}</summary>
           {changes.map((change, i) => <p key={i}>{change.key.toUpperCase()} · {change.before} → {change.after}</p>)}

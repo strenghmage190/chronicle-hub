@@ -49,8 +49,13 @@ function SecretText({ cid, id, edit }: { cid: string; id: string; edit: boolean 
   const [text, set] = useState<string | null>();
   const [draft, write] = useState<string>();
   const [status, message] = useState("");
-  useEffect(() => watchSin(cid, id, set), [cid, id]);
-  if (text == null) return <small>{text === null ? "Acesso indisponível." : "Verificando acesso…"}</small>;
+  const [attempt, retry] = useState(0);
+  useEffect(() => watchSin(cid, id, set), [cid, id, attempt]);
+  if (text === undefined) return <small>Verificando acesso…</small>;
+  if (text === null) return <div role="status">
+    Não foi possível ler o segredo. Confira sua conexão e as permissões da ficha.{" "}
+    <button onClick={() => { set(undefined); retry(n => n + 1); }}>Tentar novamente</button>
+  </div>;
   if (!edit) return <p>{text || "Nenhum pecado registrado."}</p>;
   return (
     <>

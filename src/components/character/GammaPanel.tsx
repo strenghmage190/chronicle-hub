@@ -1,3 +1,4 @@
+import { Dices } from "lucide-react";
 import { GammaStage } from "./GammaStage";
 import { BondMember } from "./GammaSecret";
 import { resolveCondition } from "./gammaConsequences";
@@ -81,10 +82,10 @@ function Numeric({
 }
 function Settings({ s, set }: { s: typeof defaults; set: (v: typeof defaults) => void }) {
   return (
-    <div className="gx-pair">
+    <div className="gx-pair gx-settings">
       {(["bonus1", "bonus2"] as const).map((k, i) => (
         <label key={k}>
-          Dado bônus {i + 1}
+          <span>Dado bônus {i + 1}{s[k] > 0 && <b className="gx-inline" data-step={s[k]}>{s[k]}</b>}</span>
           <select value={s[k]} onChange={(e) => set({ ...s, [k]: +e.target.value })}>
             {[0, ...dice].map((d) => (
               <option key={d} value={d}>
@@ -277,10 +278,11 @@ export function GammaVitals() {
   const { g, save, busy, m } = useGamma()!;
   const [resume, setResume] = useState(false);
   return (
-    <section className="gx">
+    <section className="gx gx-vitals">
       {g.pending && (
-        <button className="gx-main" disabled={busy} onClick={() => setResume(true)}>
-          Resolver {g.pending.name}
+        <button className="gx-resume" disabled={busy} onClick={() => setResume(true)}>
+          <Dices size={16} /><span>Resolver {g.pending.name}</span>
+          <small>{g.pending.faces.map(f => "d" + f).join(" + ")}</small>
         </button>
       )}
       {resume && g.pending && <GammaTest close={() => setResume(false)} />}
@@ -355,7 +357,7 @@ export function GammaPanel() {
         <details>
           <summary>Ajustes de teste e recursos</summary>
           <Settings s={s} set={set} />
-          <button onClick={() => save({ settings: s })}>Aplicar aos testes</button>
+          <button className="gx-apply" onClick={() => save({ settings: s })}>Aplicar aos testes</button>
           <button
             onClick={() => {
               set(defaults);
@@ -503,7 +505,7 @@ export function GammaPanel() {
           )}
         </details>
 
-        <details>
+        <details className="gx-advance">
           <summary>Avançar a sessão</summary>
           {(["rodada", "cena", "missão", "descanso"] as const).map((p) => (
             <button key={p} onClick={() => end(p)}>
@@ -683,7 +685,7 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
             </details>
             {role === "Executor" && (
               <button aria-pressed={boost} disabled={!g.impulse} onClick={() => toggleBoost(!boost)}>
-                Ímpeto · +d4 (1/{g.impulse})
+                Ímpeto · +d4 · saldo {g.impulse}
               </button>
             )}
             {!!special && (
@@ -692,7 +694,8 @@ export function GammaTest({ condition, skill, attribute = "fis", close, weapon, 
                 {g.vocation === "Focado" && rank === 2 ? "· confirmar 4 PD com a mesa" : ""}
               </button>
             )}
-            {!!g.fear && <FearControl die={g.fear} mode={mode} choose={change} balance={m.pd + g.tempPD} />}
+            <FearControl die={g.fear} mode={mode} choose={change} balance={m.pd + g.tempPD - (cost - plan.cost)}
+              receive={g.fear ? undefined : (fear) => save({ fear, fearMode: "" })} />
             {g.bonds.some((x) => x.degree && !x.used) && (
               <label>
                 Relação

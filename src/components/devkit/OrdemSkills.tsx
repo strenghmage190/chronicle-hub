@@ -252,7 +252,9 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
             </button>
             {open && <div className="os-training">
               <label>{gamma?grades[(skillValue(name)-4)/2]:beta ? "Dado" : "Treino"}{picker(name, name)}</label>
-              <span className="font-mono-num">{formula}</span>
+              {gamma ? <button className="gx-roll-skill" type="button" disabled={readOnly} aria-haspopup="dialog"
+                onClick={() => setTarget({ name, attr: chosen })}>Rolar · {formula}</button> :
+                <span className="font-mono-num">{formula}</span>}
               <button type="button" aria-label={`Favoritar ${name}`} title="Favoritar" aria-pressed={favorite}
                 onClick={() => toggleFavorite?.(name)}>
                 <Star size={17} fill={favorite ? "currentColor" : "none"} aria-hidden />
