@@ -593,3 +593,11 @@ body:has([data-campaign-shell][data-system="vampiro-v20"]) [data-notice] {
     & button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   }
 }
+
+[data-campaign-shell][data-system="ordem"] [data-shell-menu] .nav-glyph {
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border: 1px dashed currentColor;
+  border-radius: 50%;
+}

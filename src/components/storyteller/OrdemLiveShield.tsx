@@ -29,7 +29,8 @@ function fieldAgent(character: CharacterData) {
     portrait: sanitizeImageUrl(portrait) ?? character.avatarUrl ?? undefined } };
 }
 
-export default function OrdemLiveShield({ campaign, primary, characters, adjust, classic, investigation, book }: {
+export default function OrdemLiveShield({ campaign, primary, characters, adjust, classic, investigation, book, recruit }: {
+  recruit: React.ReactNode;
   book: ManualControls; campaign: Campaign; primary: boolean; characters: CharacterData[];
   adjust: (id: string, edition: Edition, field: Resource, delta: number) => void;
   classic: () => void; investigation?: boolean;
@@ -86,7 +87,7 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
         {error ? <p role="alert">{error}</p> : !pressure ? <p role="status">Carregando Membrana…</p> :
           <fieldset className="min-w-0" disabled={saving}><PressureBar pressure={pressure} set={change}/></fieldset>}
         <div className={investigation ? "osh-investigation" : "osh-columns"}>
-          {!investigation && <FieldTeam agents={agents} edition={edition} guard={0} host={host} skin={skin} stage={stage}
+          {!investigation && <FieldTeam recruit={recruit} agents={agents} edition={edition} guard={0} host={host} skin={skin} stage={stage}
             adjust={(index, patch) => {
               const agent = agents[index];
               for (const field of ["pv", "san", "pe", "pd"] as const) {

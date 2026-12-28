@@ -46,7 +46,8 @@ function Photo({ agent, index }: { agent: Agent; index: number }) {
   </span>;
 }
 
-export function FieldTeam({ agents, edition, guard, adjust, host, skin, stage }: {
+export function FieldTeam({ agents, edition, guard, adjust, host, skin, stage, recruit }: {
+  recruit?: React.ReactNode;
   agents: Agent[]; edition: Edition; guard: number; stage: number;
   adjust: (index: number, patch: Partial<Agent>) => void;
   host: HTMLElement | null; skin: HTMLAttributes<HTMLDivElement>;
@@ -68,7 +69,9 @@ export function FieldTeam({ agents, edition, guard, adjust, host, skin, stage }:
   }
   return <section className="ol-sheet osh-team">
     <div className="osh-line">Equipe em campo <b>{agents.length}</b></div>
-    {!agents.length && <p>Sem agentes em campo.</p>}
+    {!agents.length && <div className="osh-recruit">
+      <ShieldSeal name="notas"/><p>Sem agentes em campo.</p>{recruit}
+    </div>}
     {agents.map((a, i) => {
       const rows = vitals(a);
       const warning = rows.find(row => row.status)?.status;

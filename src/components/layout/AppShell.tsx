@@ -188,6 +188,14 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || document.querySelector('.campaign-tour,[data-creation-scene],dialog[open],[aria-modal="true"]')) return;
       if(event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,textarea,select,[role=textbox]"))) return;
+      if (campaign.system === "ordem_paranormal" && isStoryteller && event.altKey && event.code === "KeyT"
+        && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.repeat) {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+        setTvMounted(true);
+        setTool("tv");
+        return;
+      }
       const command = shortcutCommand(event, keys, (campaign.system ?? "vtm_v5") === "vtm_v5");
       if (!command) return;
       event.preventDefault();
@@ -196,7 +204,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [campaign.system, keys]);
+  }, [campaign.system, keys, isStoryteller]);
 
   // Close mobile drawer and clear pending route indicator on route change
   useEffect(() => {

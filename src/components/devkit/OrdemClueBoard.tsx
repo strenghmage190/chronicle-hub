@@ -167,7 +167,7 @@ export function ClueBoard({ clues, update, host, skin, stage, tape, live }: {
       </svg>
     </div>}
     {rest.length > 0 && <div className="ocl-list">{rest.map(c =>
-      <button key={c.id} aria-haspopup="dialog" disabled={busy} onClick={() => show(c)} aria-label={c.title + " · " + status(c)}>
+      <button key={c.id} data-revealed={c.revealed} aria-haspopup="dialog" disabled={busy} onClick={() => show(c)} aria-label={c.title + " · " + status(c)}>
         <b>{number(c)}</b><span>{c.title}<small>{formats[c.kind]} · {c.scene || "Sem cena"}</small></span>
         {c.revealed ? <Eye size={16}/> : <EyeOff size={16}/>}<small>{status(c)}</small>
       </button>)}</div>}

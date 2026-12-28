@@ -35,7 +35,7 @@ function Entry({ row, expanded, toggle }: { row: HistoryRow; expanded: boolean; 
         {row.rolls.map((n, i) => <span key={i} data-kept={row.keptIndex === null || row.keptIndex === i}>{n}</span>)}
         <small>{row.dice.formula}</small>
       </div>
-      <strong>{row.outcome}</strong>
+      <strong data-critical={/crític/i.test(row.outcome ?? "") || undefined}>{row.outcome}</strong>
     </div>}
   </article>;
 }
