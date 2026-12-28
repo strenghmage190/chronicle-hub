@@ -6,7 +6,7 @@ import type { Weapon } from "./ordemCombat";
 import type { ActivePower } from "./ordemPowers";
 import { normalizeSkill } from "./ordemRoll";
 
-export type EffectTarget = { other?: boolean; weapon?: string; weaponName?: string; attribute?: string; lucky?: boolean; reaction?: boolean };
+export type EffectTarget = { other?: boolean; weapon?: string; weaponName?: string; attribute?: string; lucky?: boolean; reaction?: boolean; vigor?: number };
 export type Modifiers = {
   ritual?: boolean;
   weapon?: string;
@@ -116,6 +116,7 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
     if (art.name === "Gato de Schrödinger") { bonuses.speed = linked ? 12 : 6; if (linked) bonuses.immune = 1; }
   }
   if (art.book === "Projeto Achromatopsia") {
+    if (art.name === "Absorver Hemoglobina" && linked) { duration = "1 rodada"; bonuses.attack = 2; }
     if (art.name === "Campo Energético") bonuses.defense = linked ? 5 : 2;
     if (art.name === "Surto de Euforia") { shield = linked ? 25 : 10; bonuses.speed = 3; }
     if (art.name === "Memorização" && linked) bonuses.Investigação = 5;
@@ -233,7 +234,7 @@ export function bonus(active: ActivePower[], targets: string[], weapon?: string)
 
 export function checkBonus(active: ActivePower[], skill?: string, weapon?: Weapon, resistRitual = false) {
   const targets = skill ? ["checks", "skills", skill] : ["checks", "attributes"];
-  if (skill && ORDEM_SKILL_ATTRIBUTE[skill] === "int") targets.push("intSkills");
+  if (skill && ORDEM_SKILL_ATTRIBUTE[skill]) targets.push(ORDEM_SKILL_ATTRIBUTE[skill] + "Skills");
   if (resistRitual) targets.push("resistRitual");
   if (weapon) {
     targets.push("attack");
@@ -281,6 +282,7 @@ export function bonusDamage(active: ActivePower[], weapon: Weapon) {
 }
 
 const labels: Record<string, string> = {
+  agiSkills: "perícias de Agilidade", preSkills: "perícias de Presença", forSkills: "perícias de Força", vigSkills: "perícias de Vigor",
   intSkills: "perícias de Intelecto", disguise: "Enganação para disfarce", charm: "Diplomacia com o alvo",
   calm: "Religião ao acalmar", identify: "Ocultismo para identificar", hack: "Tecnologia para invadir",
   mystery: "Enganação e Intimidação contra leigos",  capacity: "espaços de carga", fastHealing: "cura por turno", speed: "m de deslocamento", maxPV: "PV máximos", maxPE: "PE máximos", regen: "cura por turno", ritualDt: "DT dos rituais",
@@ -293,6 +295,7 @@ const labels: Record<string, string> = {
 
 export function bonusSummary(effect: ActivePower) {
   const parts = Object.entries(effect.bonuses ?? {}).map(([key, n]) =>
+    key.startsWith("affection") ? "Afinidade para requisitos de ritual · " + key.slice(9) :
     key === "specialAttack" ? "Ataque especial · até +" + n * 5 : key === "doubleSpecial" ? "Ataque especial dobrado corpo a corpo" :
     key === "immuneBlood" ? "Imune a dano de Sangue" : key === "presenceDice" ? "−1d20 em testes de Presença" :
     key === "blockVig" ? "+VIG no bloqueio" : key === "immune" ? "Imune a dano enquanto não observado" :

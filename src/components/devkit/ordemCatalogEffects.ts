@@ -3,7 +3,22 @@ import type { ActivePower } from "./ordemPowers";
 
 export const coreBook = /^(Livro de Regras|Ordem Paranormal Livro Básico(?: v1\.3)?|Ficha clássica)$/;
 export const elements = ["Sangue", "Morte", "Conhecimento", "Energia"];
-export function powerElement(art: Art) {
+
+export function elementChoice(art: Art) {
+  if (art.book === "Projeto Achromatopsia" && art.name === "Anatomia Alterada") return "anatomy";
+  if (art.book === "Ordem Paranormal Livro Básico v1.3" && art.name.startsWith("Resistir a ")) return "resist";
+  if (art.book === "Arsenal dos Agentes") {
+    if (art.name === "Afeição Paranormal") return "affection";
+    if (art.name === "Aprimoramento Paranormal") return "enhancement";
+  }
+}
+
+export function powerElement(art: Art, stats?: CastingStats) {
+  const key = elementChoice(art);
+  if (key) {
+    const chosen = stats?.powerElements?.[key];
+    return chosen && (elements.includes(chosen) || (key === "enhancement" && chosen === "Medo")) ? chosen : undefined;
+  }
   const element = art.detail.split(" · ")[0];
   if (elements.includes(element)) return element;
   return art.name.match(/^Resistir a (Sangue|Morte|Energia|Conhecimento)$/)?.[1] ??
@@ -11,7 +26,7 @@ export function powerElement(art: Art) {
 }
 
 export function hasAffinity(art: Art, stats: CastingStats) {
-  return (stats.nex ?? 0) >= 50 && !!stats.affinity && powerElement(art)?.toLowerCase() === stats.affinity.toLowerCase();
+  return (stats.nex ?? 0) >= 50 && !!stats.affinity && powerElement(art, stats)?.toLowerCase() === stats.affinity.toLowerCase();
 }
 
 // Livro Básico 1.3, PDF pp. 124–126. Derivados do acervo, nunca salvos em activePowers.
@@ -74,6 +89,8 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
     if (requiredNex(art) > (stats.nex ?? 0)) continue;
     const name = art.name.slice(milestone?.[0].length ?? 0);
     const linked = hasAffinity(art, stats);
+    const element = powerElement(art, stats);
+    const choice = elementChoice(art);
     let bonuses: Record<string, number> = {};
     if (coreBook.test(art.book ?? "")) {
       if (Object.hasOwn(core, name)) bonuses = { ...core[name] };
@@ -91,9 +108,20 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
         case "Sangue Vivo": if (hurt && !stats.used.includes(name)) bonuses.regen = linked ? 5 : 2; break;
         case "Arma de Sangue": if (linked) bonuses.bloodWeapon = 1; break;
       }
-      const element = powerElement(art);
-      if (element && name === "Resistir a " + element) bonuses[element] = linked ? 20 : 10;
+      if (element && (choice === "resist" || name === "Resistir a " + element)) bonuses[element] = linked ? 20 : 10;
     }
+    if (element && choice === "anatomy") {
+      const n = linked ? 5 : 2;
+      if (element === "Sangue") bonuses.forSkills = bonuses.vigSkills = n;
+      if (element === "Morte") bonuses.preSkills = n;
+      if (element === "Energia") bonuses.agiSkills = n;
+      if (element === "Conhecimento") bonuses.intSkills = n;
+    }
+    if (element && choice === "enhancement") {
+      const attrs: Record<string, string> = { Energia:"agi", Morte:"vig", Sangue:"for", Conhecimento:"int", Medo:"pre" };
+      bonuses[attrs[element]] = 1;
+    }
+    if (element && choice === "affection") bonuses["affection" + element] = 1;
     const table = art.book && Object.hasOwn(supplementPassives,art.book) ? supplementPassives[art.book] : undefined;
     if (table && Object.hasOwn(table,name)) bonuses = { ...table[name] };
     if (art.book?.endsWith("Sobrevivendo ao Horror") && name === "Espreitar da Besta")
@@ -109,14 +137,15 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
       }
       if (name === "Resistir ao Outro Lado") bonuses.resistRitual = 5;
       if (name === "Armadura Viva" && !stats.protection) {
-        const others = new Set(arts.filter(a => a.name !== name && a.group === "Poder paranormal" && powerElement(a) === "Sangue").map(a => a.name));
+        const others = new Set(arts.filter(a => a.name !== name && a.group === "Poder paranormal" && powerElement(a, stats) === "Sangue").map(a => a.name));
         bonuses.defense = 2 + Math.floor(others.size / 2);
         if (linked) { bonuses.physical = bonuses.defense; bonuses.Intimidação = 2; }
       }
     }
     if (!Object.keys(bonuses).length) continue;
-    results.set(name, { name, bonuses, passive: true, note: art.forms[0].text, duration: "Passivo",
-      affinity: linked ? powerElement(art)! : "" });
+    const display = choice === "resist" && element ? "Resistir a " + element : name;
+    results.set(display, { name: display, bonuses, passive: true, note: art.forms[0].text, duration: "Passivo",
+      affinity: linked ? powerElement(art, stats)! : "" });
   }
   return [...results.values()];
 }
@@ -183,7 +212,7 @@ export function prepareArt(art: Art, stats: CastingStats): Art {
     }
   }
   if (art.book === "Projeto Achromatopsia") {
-    if (["Campo Energético", "Surto de Euforia", "Memorização"].includes(art.name)) return ready(0);
+    if (["Absorver Hemoglobina", "Campo Energético", "Surto de Euforia", "Memorização"].includes(art.name)) return ready(0);
     if (art.name === "Aceleração Mortífera") return ready(2);
     if (art.name === "Falso Passado" || art.name === "Inverter Polaridade") return ready(2);
   }

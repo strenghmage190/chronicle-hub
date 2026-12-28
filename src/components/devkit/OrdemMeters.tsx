@@ -46,7 +46,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
     sanMax: tracks.san.max,
     used: [] as string[],
     turnUses: [] as string[],
-    activePowers: [] as ActivePower[],
+    powerElements: {} as Record<string, string>, activePowers: [] as ActivePower[],
     cursed: false,
     san: low ? 0 : 18,
     pe: low ? 0 : 12,

@@ -147,3 +147,28 @@ it("aplica os dois lados de Mente Entregue e sorteia duração só ao conjurar L
   expect(clean.applied?.rounds).toBe(3);
   expect(checkBonus(clean.patch.activePowers!,"Diplomacia")).toBe(2);
 });
+
+it("separa elemento escolhido de afinidade e mantém o benefício na perícia correta", () => {
+  const art = find("Anatomia Alterada","Projeto Achromatopsia");
+  expect(passivePowers([art],stats)).toEqual([]);
+  const agent = {...stats, powerElements: { anatomy:"Energia" }};
+  expect(checkBonus(passivePowers([art],agent),"Pontaria")).toBe(5);
+  expect(checkBonus(passivePowers([art],agent),"Vontade")).toBe(0);
+  expect(checkBonus(passivePowers([art],{...agent,affinity:"Morte"}),"Pontaria")).toBe(2);
+});
+it("usa a afeição para requisitos de ritual sem acionar afinidade de outro poder", () => {
+  const art = find("Afeição Paranormal","Arsenal dos Agentes");
+  const armor = find("Armadura de Sangue");
+  const agent = {...stats,nex:99,powerElements:{ affection:"Sangue" }};
+  const activePowers = passivePowers([art],agent);
+  expect(consultationReason(armor,armor.forms[2],agent)).toContain("afinidade");
+  expect(consultationReason(armor,armor.forms[2],{...agent,activePowers})).toBe("");
+  expect(powerActivation(find("Sangue Fervente"),0,{...agent,activePowers})?.linked).toBe(false);
+});
+it("recupera PV por Vigor até o máximo e só dá ataque com afinidade", () => {
+  const art = prepareArt(find("Absorver Hemoglobina","Projeto Achromatopsia"),stats);
+  const result = cast(art,0,{...stats,pv:25,affinity:"Sangue"},null,()=>1,{vigor:4});
+  expect(result.patch.pv).toBe(30);
+  expect(result.applied).toMatchObject({rounds:1,bonuses:{attack:2}});
+  expect(cast(art,0,stats,null,()=>1,{vigor:4}).patch).toEqual({pv:14});
+});

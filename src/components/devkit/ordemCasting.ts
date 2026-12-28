@@ -35,6 +35,7 @@ export type Art = {
 };
 export type CastingStats = {
   pe: number; pd: number; san: number; sanMax: number; pv: number; pvMax: number;
+  powerElements?: Record<string,string>;
   activePowers?: ActivePower[]; turnUses?: string[];
   determination: boolean; used: string[]; cursed?: boolean; affinity?: string; nex?: number;
 };
@@ -113,14 +114,16 @@ export function consultationReason(art: Art, form: GrimoireForm, stats: CastingS
   const affinity = requirement?.match(/afinidade com (\p{L}+)/iu)?.[1] ??
     (/e afinidade$/i.test(requirement ?? "") ? art.detail.split(" · ")[0] : undefined);
   const fixed = /^\d+ (PE|PD)$/.test(form.costLabel ?? "");
+  const meetsAffinity = (element: string) => ((stats.nex ?? 0) >= 50 && stats.affinity?.toLowerCase() === element.toLowerCase()) ||
+    !!stats.activePowers?.some(e => e.bonuses?.["affection" + element]);
   if (fixed && /^Requer afinidade(?: com \p{L}+)?$/iu.test(requirement ?? "") &&
-      stats.affinity === (affinity ?? art.detail.split(" · ")[0]) && (stats.nex ?? 0) >= 50) return "";
+      meetsAffinity(affinity ?? art.detail.split(" · ")[0])) return "";
   if (!requirement && fixed && ((art.book?.endsWith("Sobrevivendo ao Horror") && art.name === "Mutar") ||
       (art.book === "Biblioteca Ritualística" && ["Limpeza Prática","Olhar Estático","Manto Cadavérico","Ritmo de Combate"].includes(art.name)))) return "";
   if (!requirement && fixed && art.kind === "Ritual" && coreBook.test(art.book ?? "") &&
       art.book !== "Ficha clássica" && !/permanentemente|pré-requisito|afinidade|círculo/i.test(form.text)) return "";
   if (circle && getOrdemMaxRitualCircle(stats.nex ?? 0) >= Number(circle) &&
-      (!affinity || affinity.toLowerCase() === stats.affinity?.toLowerCase()) &&
+      (!affinity || meetsAffinity(affinity)) &&
       (!form.costLabel || /^\d+ (PE|PD)$/.test(form.costLabel)) &&
       /^Requer (?:acesso ao )?[1-4]º círculo(?: e afinidade(?: com \p{L}+)?)?$/iu.test(requirement!)) return "";
   return requirement || "Resolva os requisitos e o custo na mesa";
@@ -190,6 +193,10 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
   const expenses: { amount: number; resource: string }[] = [];
   const failure = check !== null && check.outcome.startsWith("Falha");
   if (art.curse) patch.cursed = true;
+  if (art.book === "Projeto Achromatopsia" && art.name === "Absorver Hemoglobina" && !target?.other) {
+    const gain = Math.max(0, Math.trunc(target?.vigor ?? 0)) * (power?.linked ? 2 : 1);
+    patch.pv = Math.min(stats.pvMax, stats.pv + gain);
+  }
   const applied = activeEffect(art, index, power, target);
   if (applied?.duration === "1d4 rodadas") {
     applied.rounds = roll(4);

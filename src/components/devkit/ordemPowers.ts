@@ -53,7 +53,7 @@ export function powerActivation(art: Art, index: number, stats: CastingStats) {
   if (art.kind !== "Poder" && art.kind !== "Habilidade") return;
   const form = art.forms[index];
   const info = powerInfo(form.text);
-  const element = powerElement(art) ?? art.detail.split(" · ")[0];
+  const element = powerElement(art, stats) ?? art.detail.split(" · ")[0];
   const linked = !!info.affinity && hasAffinity(art, stats);
   const extra = linked ? powerInfo(info.affinity) : undefined;
   const fields = new Map([...info.fields, ...(extra?.fields ?? [])]);

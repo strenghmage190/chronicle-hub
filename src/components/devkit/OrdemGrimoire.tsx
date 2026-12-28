@@ -1,3 +1,4 @@
+import { elementChoice, elements, powerElement } from "./ordemCatalogEffects";
 import { ritualRule, skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
 import type { Weapon } from "./ordemCombat";
 import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
@@ -90,6 +91,9 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
   const used = [...stats.used, ...(stats.turnUses ?? [])];
   const cost = (art: Art, index = 0) => {
     if (art.reference) {
+      const passive = stats.activePowers?.some(e => e.passive && e.name === art.name.replace(/^NEX \d+% [-–—] /, ""));
+      if (passive) return "Passivo";
+      if (elementChoice(art)) return powerElement(art, stats) ?? "Escolher";
       const described = art.kind === "Ritual" ? undefined : powerInfo(art.forms[index].text).cost;
       return described?.match(/^\d+ (PE|PV|SAN|PD)\b/i)?.[0] ?? "Consultar";
     }
@@ -99,7 +103,10 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
   const selected = active?.forms[form];
   const recent = active && latest?.name === active.name && latest.detail === active.detail ? latest : undefined;
   const receipt = showReceipt ? recent?.result : undefined;
-  const passive = stats.activePowers?.find(e => e.passive && active?.name.replace(/^NEX \d+% [-–—] /, "") === e.name);
+  const choiceKey = active && elementChoice(active);
+  const passiveName = active && choiceKey === "resist" ? "Resistir a " + powerElement(active, stats) :
+    active?.name.replace(/^NEX \d+% [-–—] /, "");
+  const passive = stats.activePowers?.find(e => e.passive && passiveName === e.name);
   const consult = passive && active?.reference ? "Passivo aplicado · " + bonusSummary(passive) : active && selected && consultationReason(active, selected, stats);
   const check = pool(edition, skillDice(stats.activePowers ?? [], value("int")), value("Ocultismo") + checkBonus(stats.activePowers ?? [], "Ocultismo"));
   const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
@@ -112,7 +119,7 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
   const eligible = weapons.filter(w => !choices?.melee || w.skill === "Luta");
   const weapon = choices?.weapon ? eligible.find(w => (w.key ?? w.name) === choice.weapon) ?? eligible[0] : undefined;
   const screen = active && ritualRule(active) === "Tela de Ruído" && selected?.label !== "Verdadeiro";
-  const target = { reaction: !!screen && choice.reaction, lucky: choice.lucky, other: choice.other, weapon: weapon?.key ?? weapon?.name, weaponName: weapon?.name,
+  const target = { vigor: value("vig"), reaction: !!screen && choice.reaction, lucky: choice.lucky, other: choice.other, weapon: weapon?.key ?? weapon?.name, weaponName: weapon?.name,
     attribute: choice.attribute ?? choices?.attributes[0] };
   const preview = active && activeEffect(active, form, activation, { ...target, other: false });
   const summary = preview && bonusSummary(preview);
@@ -213,6 +220,8 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
             ritualDt={ritualDt ?? (edition === "arquivo" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) : undefined)}
             applyHealing={!readOnly && Number.isSafeInteger(gain) && gain && Number(actualDamage) <= 9999 && receipt.patch.pv == null ? applyHealing : undefined}
             repeat={!readOnly && canRepeat ? repeatEffect : undefined} />
+          {receipt.restored > 0 && active.name === "Absorver Hemoglobina" &&
+            <p className="og-requirement">+{receipt.restored} PV recuperados · {receipt.patch.pv} atuais</p>}
           {receipt.applied && bonusSummary(receipt.applied) && <p className="og-requirement">Efeito ativo · {bonusSummary(receipt.applied)}</p>}
           {receipt.power?.linked && <div className="og-requirement"><b>Afinidade aplicada · {receipt.power.element}</b>
             <p>{receipt.power.info.affinity}</p></div>}
@@ -225,8 +234,8 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
         </> : <>
           <div className="og-meta">
             {power && active.reference ? <div className="og-cost-status">
-              {power.cost && <span className="og-cost-badge"><small>Custo</small><b>{power.cost}</b></span>}
-              <span>{power.fields.get("Execução") === "Passivo" ? "Passivo" : "Consulta"}</span>
+              {!passive && power.cost && <span className="og-cost-badge"><small>Custo</small><b>{power.cost}</b></span>}
+              <span>{passive || power.fields.get("Execução") === "Passivo" ? "Passivo" : choiceKey ? "Escolha de elemento" : "Consulta"}</span>
             </div> : <OrdemCostBadge label="Custo" cost={visibleCost} balance={`${balance} ${unit}`} />}
             {favorite && <button className="og-favorite" type="button" aria-pressed={favorites?.includes(active.name)}
               onClick={() => favorite(active.name)}><Star size={16} fill={favorites?.includes(active.name) ? "currentColor" : "none"} />
@@ -239,6 +248,14 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
             </button>)}
           </div>}
           <Seal art={active} spent={used.includes(active.name)} />
+          {choiceKey && <div className="og-target"><label>Elemento do poder
+            <select disabled={readOnly} value={stats.powerElements?.[choiceKey] ?? ""}
+              onChange={e => update({ powerElements: { ...stats.powerElements, [choiceKey]: e.target.value } })}>
+              <option value="">Escolher elemento</option>
+              {elements.map(element => <option key={element}>{element}</option>)}
+              {choiceKey === "enhancement" && <option>Medo</option>}
+            </select>
+          </label></div>}
           {!consult && !readOnly && choices && (summary || choices.weapon) && <div className="og-target">
             <label>Aplicar bônus
               <select value={choice.other ? "other" : "self"} onChange={e => setChoice({ ...choice, other: e.target.value === "other" })}>
