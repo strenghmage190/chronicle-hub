@@ -26,6 +26,9 @@ Valide recursivamente o payload antes de gravar. Omita campos opcionais ausentes
 
 ## Bundle e modularização
 
+- Para auditar React e Next.js, consulte `vercel-react-best-practices`. Verifique buscas independentes em série, efeitos que repetem leituras e renderizações de painéis inativos. Confirme o impacto antes de memoizar.
+- No build isolado, compare a mesma rota e campanha em rede móvel simulada. Separe JavaScript inicial, fontes, retratos, banners, mapas, áudio e vídeos por bytes transferidos em `chrome-devtools`. Registre viewport, cache, trecho da navegação, maiores arquivos e variação. Confira se abrir uma ficha baixa mídia de sistemas alheios e se fechar um painel libera recursos.
+
 - Evite importar Leaflet, a ficha Beyonders, compêndios grandes e modais pesados no caminho inicial comum. Use `next/dynamic` para componentes opcionais, `import()` para dados e bibliotecas e `import type` para tipos. Reserve `ssr: false` a componentes cliente dependentes do navegador. Confira reexportações e preloads que antecipem a dependência.
 - Compare a rota fria, a abertura do recurso e a reabertura. Registre bytes de JavaScript transferidos e requisições antes e depois com a mesma configuração. O lobby não deve buscar os recursos de todos os sistemas. Reserve a geometria da região pendente e preserve os rascunhos.
 - Ao aproximar-se de 400–500 linhas, revise responsabilidades em páginas como `TerritoryMapHub` e `SessionDashboard`. Extraia consultas, operações puras e painéis com ciclo próprio quando isso reduzir acoplamento. Não divida por contagem de linhas nem replique listeners nos filhos. Para custo de pintura, siga o [orçamento de GPU](../../../docs/veu/componentes.md#orçamento-de-gpu-e-leitura-em-preto-e-branco).
