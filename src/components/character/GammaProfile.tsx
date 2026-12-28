@@ -1,3 +1,4 @@
+import { GammaInline } from "./GammaInline";
 import { useState } from "react";
 import { CircleHelp, SlidersHorizontal, Plus, Minus, RotateCcw } from "lucide-react";
 import { attributes } from "./gamma";
@@ -76,9 +77,25 @@ export function GammaProfile() {
         </button>
       </div>
       <div className="gp-track" aria-live="polite">
-        {Array.from({ length: max }, (_, i) => (
-          <i key={i} aria-hidden data-lit={i < count} />
-        ))}
+        {v ? (
+          <i aria-hidden data-lit={available} />
+        ) : (
+          Array.from({ length: max }, (_, i) => {
+            const next = count === i + 1 ? i : i + 1;
+            return (
+              <button
+                key={i}
+                aria-label={title + " · ajustar para " + next}
+                title={"Ajustar contador para " + next}
+                disabled={busy || !!g.pending}
+                aria-pressed={i < count}
+                onClick={() => adjust(next)}
+              >
+                <i aria-hidden data-lit={i < count} />
+              </button>
+            );
+          })
+        )}
         <b>{v ? (g.readyUsed ? "Usada" : available ? "Disponível" : "PD insuficientes") : count + " / " + max}</b>
       </div>
       <div className="gp-action">
@@ -107,11 +124,13 @@ export function GammaProfile() {
         <small>{a ? "1 ação" : x ? (count === 3 ? "3 espaços" : "Após falhar") : "Uma vez por rodada"}</small>
       </div>
       <p>
-        {a
-          ? "Após rolar, gaste 1 marcador para ajustar uma face em ±1."
-          : x
-            ? "Gaste 1 espaço para +d4 no teste ou 3 para elevar um atributo."
-            : "Rerrole um dado diferente de 1, seu ou de um aliado em alcance curto."}
+        {a ? (
+          "Após rolar, gaste 1 marcador para ajustar uma face em ±1."
+        ) : x ? (
+          <GammaInline text="Gaste 1 espaço para +d4 no teste ou 3 para elevar um atributo." />
+        ) : (
+          "Rerrole um dado diferente de 1, seu ou de um aliado em alcance curto."
+        )}
       </p>
       {x && g.raised && <p>{attributes[g.raised as keyof typeof attributes]} +1 passo nesta cena</p>}
       {panel === "info" && (
@@ -120,7 +139,7 @@ export function GammaProfile() {
             ? "Acumule até quatro marcadores. Use os controles − e + na rolagem antes de publicar. O saldo expira no fim da cena."
             : x
               ? "Cada falha relevante concede um espaço. Marque Ímpeto na preparação do teste para usar o d4. O saldo e o aumento expiram no fim da cena."
-              : "Mantenha a nova face mesmo se for menor. Para ajudar outro agente, abra Ajuda entre agentes em Recursos."}
+              : "Mantenha a nova face mesmo se for menor. Para ajudar outro agente, abra Ajuda entre agentes em Caso."}
         </aside>
       )}
       {panel === "edit" && (

@@ -126,15 +126,33 @@ export function Meter({ id, value, max, status, change }: {
             {delta < 0 ? "−" : "+"}
           </button>;
         })}
-        <div className="om-track" role="meter" aria-label={label}
+        {gamma?<div className="gx-tally" role="group" aria-label={label+" · "+value+" de "+max}
+          style={{gridTemplateColumns:"repeat("+(max>40?20:10)+",minmax(0,1fr))"}}>
+          {Array.from({length:Math.min(max,200)},(_,i)=>{
+            const n=i+1,after=n===value?n-1:n;
+            return <button type="button" key={n} aria-pressed={n<=value} aria-label={label+" para "+after}
+              tabIndex={n===Math.min(200,Math.max(1,value))?0:-1}
+              onKeyDown={e=>{
+                const delta=e.key==="ArrowLeft"||e.key==="ArrowDown"?-1:e.key==="ArrowRight"||e.key==="ArrowUp"?1:0;
+                if(!delta)return;
+                e.preventDefault();
+                const next=clamp(value+delta);
+                change(next);
+                e.currentTarget.parentElement?.querySelectorAll("button")[Math.max(0,next-1)]?.focus();
+              }}
+              onClick={()=>change(after)}><i/></button>
+          })}
+          {temp>0&&<small>+{temp} temporários</small>}
+          {max>200&&<small>+{max-200} pontos na reserva</small>}
+        </div>:<div className="om-track" role="meter" aria-label={label}
           aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}
           aria-valuetext={`${value} de ${max} ${unit}`}>
-          {gamma?<span className="gx-tally" style={{gridTemplateColumns:"repeat("+(max+temp>30?20:10)+",1fr)"}}>{Array.from({length:Math.min(200,max+temp)},(_,i)=><i key={i} data-point={i>=max?"temp":i<value?"on":"off"}/>)}{temp>0&&<small>+{temp} temporários</small>}</span>:<ResourceFill current={value} max={max} className="om-fill" />}
+          <ResourceFill current={value} max={max} className="om-fill" />
           {!gamma && id === "pv" && <svg aria-hidden="true" viewBox="0 0 400 60" preserveAspectRatio="none">
             <path d={value === 0 ? "M0 32H400" :
               "M0 32H19Q24 22 29 32H42L46 39 52 5 58 53 63 31H71Q81 12 91 32H119Q124 22 129 32H142L146 39 152 5 158 53 163 31H171Q181 12 191 32H219Q224 22 229 32H242L246 39 252 5 258 53 263 31H271Q281 12 291 32H319Q324 22 329 32H342L346 39 352 5 358 53 363 31H371Q381 12 391 32H400"} />
           </svg>}
-        </div>
+        </div>}
       </div>
       {status && <strong className="om-warning" role="status">{status}</strong>}
     </div>

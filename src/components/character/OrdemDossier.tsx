@@ -1,7 +1,9 @@
 "use client";
 
 import {GammaProfile} from "./GammaProfile";
-import {GammaPanel,GammaContext,useGamma} from "./GammaPanel";
+import {GammaSecret} from "./GammaSecret";
+import {GammaInline} from "./GammaInline";
+import {GammaPanel,GammaContext,GammaVitals} from "./GammaPanel";
 import {advance,tier,loss,step,type Gamma,type Result} from "./gamma";
 import {saveGamma} from "@/lib/firebase/gamma";
 import { passivePowers, prepareArt } from "@/components/devkit/ordemCatalogEffects";
@@ -218,9 +220,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const equipment = [...catalog[edition], ...gear.map(toGear)];
   const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
   const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
-  if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
+  if(vigilia)load.limit=value("fis");
+  else if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
   const gammaCombat = vigilia && tab === "combat";
-  const centeredProfile=gammaCombat&&(wide||page==="combat");
+  const centeredProfile=gammaCombat;
   const powers = tab === "powers" || gammaCombat;
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
   const officialRituals = useOfficialCompendiumItems("ordem_paranormal", tab === "grimoire" &&
@@ -515,7 +518,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               </>}
           </details>}
         />
-        {vigilia&&<>{!centeredProfile&&(wide||page!=="skills")&&<GammaProfile/>}<GammaPanel/></>}
+        {vigilia&&<GammaVitals/>}
         {changes.length > 0 && <details className="ol-sheet ordem-changes">
           <summary>Ajustes recentes · {latest.key.toUpperCase()} {latest.before} → {latest.after}</summary>
           {changes.map((change, i) => <p key={i}>{change.key.toUpperCase()} · {change.before} → {change.after}</p>)}
@@ -562,6 +565,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               spellbook}
           </OrdemAcervo>}
           {healing && tab !== "inventory" && <div hidden>{inventory}</div>}
+          {vigilia&&tab==="case"&&<section className="ol-sheet gx-case">
+            <h2>Informações do agente</h2>
+            <GammaPanel/>
+            <div className="gx"><GammaSecret cid={campaign.id} id={character.id} edit={canEdit} allowed={canEdit||(!character.isPrivate&&g.bonds.some(b=>!!b.uid&&b.uid===user?.uid&&b.degree===3))}/></div>
+          </section>}
           <div hidden={tab !== "case"}>
             {canEdit ? <Notebook inline draftKey={`ordem:caso:${scope}:${campaign.id}:${character.id}:${edition}`} journal={meters.journal} edition={edition} save={journal => update({ journal })}
               quickHost={quickNotes ? host : null} skin={skin} close={() => setQuickNotes(false)} />
@@ -571,9 +579,15 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 </article>)}
               </section>}
           </div>
-          {vigilia && tab !== "secret" && <GammaRecord meters={meters} photo={photo} tab={tab} navigate={navigate}
-            powers={gammaCombat && arts.length ? spellbook : null}
-            items={equipment.filter(item => bag[item.key ?? item.name]?.quantity > 0).map(item => item.name)} />}
+          {gammaCombat&&<section className="ol-sheet gx-combat">
+            <h2>Poderes em uso</h2>
+            {arts.length>0&&spellbook}
+            {meters.activePowers.map((power,i)=><p key={i}><GammaInline text={power.name+" · "+power.note}/></p>)}
+            {g.vocation&&<p><b>{g.vocation}</b> <GammaInline text={g.vocation==="Marcial"?"Ataque +d"+(6+2*tier(meters.level))+" por "+(2+tier(meters.level))+" PD":g.vocation==="Focado"?"Foco +d"+(4+2*tier(meters.level)):g.vocation==="Curandeiro"?"Cura +"+healingBonus+" PV ou PD":g.vocation==="Talentoso"?[g.talent1,g.talent2].filter(Boolean).join(" · "):""}/></p>}
+            {!arts.length&&!meters.activePowers.length&&!g.vocation&&<p>Nenhum poder ativo nesta cena.</p>}
+            <button className="gamma-link" onClick={()=>navigate("powers")}>Consultar poderes <ChevronDown size={14}/></button>
+            {g.last&&<div className="gx-last"><strong>{g.last.name} · {g.last.outcome}</strong><p>{g.last.rolls.join(" + ")} → {g.last.total} · RA {g.last.high} · RB {g.last.low}{g.last.attack?" · Dano "+g.last.potential:""}</p>{g.last.consequence&&<p>{g.last.consequence}</p>}</div>}
+          </section>}
           {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
         </div>
       </div>}
@@ -586,55 +600,4 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     />
     </div>
   </div></GammaContext.Provider>;
-}
-
-
-function GammaRecord({ meters, photo, tab, navigate, powers, items }: {
-  meters: OrdemMetersData; photo?: string; tab: Tab; navigate: (tab: Tab) => void;
-  powers: ReactNode; items: string[];
-}) {
-  const { identity, journal } = meters;
-  const story = journal.pages.find(page => page.kind === "História" && page.text.trim());
-  const gamma=useGamma()?.g;
-  const relations=gamma?.bonds??[];
-  const bond = journal.pages.find(page => page.kind === "Vínculos" && page.text.trim());
-  const pinned = journal.pages.find(page => page.id === journal.pin);
-  return <section className="ol-sheet gamma-record" aria-label="Registro do personagem" data-role={identity.role}>
-    <div className="gamma-front">
-      <div>
-        <div className="gamma-name">
-          <h2>{identity.name || "Sem identificação"}</h2>
-          <div>{identity.role && <strong>{identity.role}</strong>}<small>{identity.origin}</small></div>
-          {gamma?.vocation&&<small>{gamma.vocation}</small>}
-          <b aria-label={`Nível ${meters.level}`}>{meters.level}</b>
-        </div>
-        {gamma?.last&&tab==="combat"&&<div className="gx-last">
-          <strong>{gamma.last.name} · {gamma.last.outcome}</strong>
-          <p>{gamma.last.rolls.join(" + ")} → {gamma.last.total} · RA {gamma.last.high} · RB {gamma.last.low}{gamma.last.attack?" · Dano "+gamma.last.potential:""}</p>{gamma.last.consequence&&<p>{gamma.last.consequence}</p>}
-        </div>}
-        {powers || (tab !== "case" && story && <p>{story.text}</p>)}
-        {tab === "combat" && <button type="button" className="gamma-link" onClick={() => navigate("powers")}>
-          {powers ? "Ver todos os poderes" : "Consultar poderes"} <ChevronDown size={14} />
-        </button>}
-      </div>
-      {photo && <div className="gamma-portrait">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="" src={photo} />
-      </div>}
-    </div>
-    <div className="gamma-back">
-      {tab !== "case" && <button type="button" onClick={() => navigate("case")}>
-        <strong>{bond||relations.length ? "Relações" : "Caso"}</strong>
-        {relations.map(b=><span key={b.id}>{b.name} · {"◆".repeat(b.degree)||"○"} {b.used?"· usada":""}</span>)}
-        <span>{bond?.title || pinned?.title || "Abrir diário"}</span>
-        <span>{bond?.text || pinned?.text}</span>
-      </button>}
-      {tab !== "inventory" && <button type="button" className="gamma-gear" onClick={() => navigate("inventory")}>
-        <strong>Equipamento</strong>
-        {items.slice(0, 4).map((name, i) => <span key={i}>{name}</span>)}
-        {!items.length && <span>Abrir inventário</span>}
-        {items.length > 4 && <small>+ {items.length - 4} no inventário</small>}
-      </button>}
-    </div>
-  </section>;
 }

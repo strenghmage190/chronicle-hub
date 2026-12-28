@@ -1,3 +1,4 @@
+import {GammaInline} from "../character/GammaInline";
 import { elementChoice, elements, powerElement } from "./ordemCatalogEffects";
 import { ritualRule, skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
 import type { Weapon } from "./ordemCombat";
@@ -183,7 +184,7 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
           onClick={() => { setChoice({}); setActive(art); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
           {!fieldGuide && <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />}
-          {fieldGuide ? <span className="gamma-effect"><strong>{art.name}</strong> {art.forms[0].text || art.detail}</span> :
+          {fieldGuide ? <span className="gamma-effect"><strong>{art.name}</strong> <GammaInline text={art.forms[0].text || art.detail}/></span> :
           <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>}
           {(powerActivation(art, 0, stats)?.cost ?? art.forms[0].cost) > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
           <b>{used.includes(art.name) ? "Usado" : art.curse && stats.cursed ? "Pronto" : cost(art)}</b>

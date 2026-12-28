@@ -90,12 +90,13 @@ export function OrdemInventory({ equipment, healing, closeHealing, readOnly, edi
       <Backpack size={18} />Inventário
       <b>{limit === null ? `Armadura ${armor}` : `Carga ${used}/${limit}`}</b>
     </header>}
+    {edition==="vigilia"&&limit!==null&&<p className="gx-load">Até {limit} sem penalidades · {limit+1} a {limit*2} ficando <b>LENTO</b></p>}
     {limit !== null && <div className="oi-gauge" aria-hidden="true">
       {Array.from({ length: limit }, (_, i) => <i key={i} data-filled={i < used} />)}
     </div>}
     <div className="oi-summary" role="status">
       <span>{count} {count === 1 ? "peça" : "peças"}{extra > 0 && limit !== null && ` · +${extra} avulsa`}</span>
-      {limit !== null && used > limit && <b>{used > limit * 2 ? "Acima do máximo" : "Sobrecarga"}</b>}
+      {limit !== null && used > limit && <b>{used > limit * 2 ? "Acima do máximo" : edition==="vigilia"?"LENTO":"Sobrecarga"}</b>}
       <span>Mãos {hands}/2</span>
     </div>
     <div className="oi-tools">

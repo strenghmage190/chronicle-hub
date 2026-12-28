@@ -1,3 +1,4 @@
+import { BondMember } from "./GammaSecret";
 import { resolveCondition } from "./gammaConsequences";
 import { GammaHelp } from "./GammaHelp";
 import { safeUuid } from "@/lib/utils";
@@ -49,7 +50,7 @@ export type Sheet = {
 export const GammaContext = createContext<Sheet | null>(null);
 export const useGamma = () => useContext(GammaContext);
 const names = Object.entries(attributes);
-const grades = ["Neutra", "Afinidade", "Vínculo", "Devoção"];
+const grades = ["Neutro", "Respeito", "Amizade", "Grande Afeição"];
 const bondDie = [0, 6, 8, 12];
 function Numeric({
   label,
@@ -106,7 +107,8 @@ function Settings({ s, set }: { s: typeof defaults; set: (v: typeof defaults) =>
   );
 }
 function Bonds() {
-  const { g, m, save, values } = useGamma()!;
+  const { g, m, save, values, cid, busy } = useGamma()!;
+  const [uid, link] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [degree, setDegree] = useState(1);
@@ -115,14 +117,21 @@ function Bonds() {
   const cap = budget(values.emo ?? 4, g.vocation, tier(m.level));
   const next = [
     ...g.bonds.filter((b) => b.id !== id),
-    { name: name.trim(), note, degree, id: id || "new", used: g.bonds.find((b) => b.id === id)?.used ?? false },
+    {
+      name: name.trim(),
+      note,
+      degree,
+      uid,
+      id: id || "new",
+      used: g.bonds.find((b) => b.id === id)?.used ?? false,
+    },
   ];
   const fits = (rows: Bond[]) =>
     g.readySheet
       ? grades.every((_, i) => rows.filter((b) => b.degree === i).length <= (i ? 1 : 2))
       : rows.reduce((n, b) => n + b.degree, 0) <= cap;
   return (
-    <details>
+    <details open>
       <summary>Relações · {g.readySheet ? g.bonds.length + "/5" : used + "/" + cap}</summary>
       <label>
         <input type="checkbox" checked={g.readySheet} onChange={() => save({ readySheet: !g.readySheet })} />{" "}
@@ -139,9 +148,30 @@ function Bonds() {
           <strong>
             {b.name} · {grades[b.degree]}
           </strong>
+          <div className="gx-bond">
+            {[1, 2, 3].map((i) => {
+              const target = b.degree === i ? i - 1 : i;
+              const bonds = g.bonds.map((x) => (x === b ? { ...x, degree: target } : x));
+              return (
+                <button
+                  key={i}
+                  aria-pressed={b.degree >= i}
+                  aria-label={b.name + " · " + grades[target]}
+                  disabled={busy || (!fits(bonds) && target > b.degree)}
+                  onClick={() => {
+                    if (target === 3 && b.uid && !confirm("Revelar seu pecado ao jogador vinculado?")) return;
+                    save({ bonds });
+                  }}
+                >
+                  {b.degree >= i ? "◆" : "◇"}
+                </button>
+              );
+            })}
+          </div>
           <p>{b.note}</p>
           <button
             onClick={() => {
+              link(b.uid ?? "");
               edit(b.id);
               setName(b.name);
               setNote(b.note);
@@ -217,6 +247,7 @@ function Bonds() {
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
+      {!busy && <BondMember cid={cid} uid={uid} change={link} />}
       <div>
         {grades.map((l, i) => (
           <button key={l} title={l} aria-label={l} aria-pressed={degree === i} onClick={() => setDegree(i)}>
@@ -229,6 +260,7 @@ function Bonds() {
         disabled={!name.trim() || (!fits(next) && used <= next.reduce((n, b) => n + b.degree, 0))}
         onClick={async () => {
           if (await save({ bonds: next.map((b) => (b.id === "new" ? { ...b, id: safeUuid() } : b)) })) {
+            link("");
             edit("");
             setName("");
             setNote("");
@@ -240,11 +272,34 @@ function Bonds() {
     </details>
   );
 }
+export function GammaVitals() {
+  const { g, save, busy } = useGamma()!;
+  const [resume, setResume] = useState(false);
+  return (
+    <section className="gx">
+      {g.pending && (
+        <button className="gx-main" disabled={busy} onClick={() => setResume(true)}>
+          Resolver {g.pending.name}
+        </button>
+      )}
+      {resume && g.pending && <GammaTest close={() => setResume(false)} />}
+      <fieldset disabled={busy || !!g.pending}>
+        <div className="gx-fear" data-active={!!g.fear}>
+          <Eye size={19} /> Pavor {g.fear ? "d" + g.fear : "—"}
+          <button disabled={g.fear === 12} onClick={() => save({ fear: g.fear ? step(g.fear, 1) : 6 })}>
+            Receber
+          </button>
+          {!!g.fear && <button onClick={() => save({ fear: 0 })}>Encerrar</button>}
+        </div>
+        {g.warn && <p role="status">{g.warn}</p>}
+      </fieldset>
+    </section>
+  );
+}
 export function GammaPanel() {
   const { g, m, save, scene, busy, values, pdLimit, armor, spend } = useGamma()!;
-  const [resume, setResume] = useState(false);
   const [s, set] = useState(g.settings);
-  const [section, show] = useState(0);
+
   const [amount, change] = useState(1);
   const [heal, curing] = useState(false);
   const [shield, protect] = useState(false);
@@ -267,29 +322,10 @@ export function GammaPanel() {
   }
   return (
     <section className="gx">
-      {g.pending && (
-        <button className="gx-main" disabled={busy} onClick={() => setResume(true)}>
-          Resolver {g.pending.name}
-        </button>
-      )}
-      {resume && g.pending && <GammaTest close={() => setResume(false)} />}
       <fieldset disabled={busy || !!g.pending}>
-        <div className="gx-fear" data-active={!!g.fear}>
-          <Eye size={19} /> Pavor {g.fear ? "d" + g.fear : "—"}
-          <button disabled={g.fear === 12} onClick={() => save({ fear: g.fear ? step(g.fear, 1) : 6 })}>
-            Receber
-          </button>
-          {!!g.fear && <button onClick={() => save({ fear: 0 })}>Encerrar</button>}
-        </div>
-        {g.warn && <p role="status">{g.warn}</p>}
-        <div className="gx-tabs">
-          {["Estatísticas", "Informações", "Ajustes"].map((item, i) => (
-            <button key={item} aria-pressed={section === i} onClick={() => show(i)}>
-              {item}
-            </button>
-          ))}
-        </div>
-        <div hidden={section !== 0}>
+        <Bonds />
+        <details>
+          <summary>Estatísticas</summary>
           <p>
             Cena {g.scene} · Rodada {g.round} · Patamar +{rank}
           </p>
@@ -309,8 +345,9 @@ export function GammaPanel() {
               </p>
             </details>
           )}
-        </div>
-        <div hidden={section !== 2}>
+        </details>
+        <details>
+          <summary>Ajustes de teste e recursos</summary>
           <Settings s={s} set={set} />
           <button onClick={() => save({ settings: s })}>Aplicar aos testes</button>
           <button
@@ -368,100 +405,98 @@ export function GammaPanel() {
           )}
           <button onClick={() => save({}, { ["meters." + key]: cure })}>Recuperar até {cure}</button>
           <button onClick={() => save({ [temp]: amount })}>Definir temporários</button>
-        </div>
-        <div hidden={section !== 1}>
-          <details open>
-            <summary>Progressão · nível {m.level}</summary>
+        </details>
+        <details>
+          <summary>Progressão · nível {m.level}</summary>
+          <p>
+            {["Iniciante", "Veterano", "Elite", "Lenda"][rank]} · Bônus +{rank}
+          </p>
+          {(["nature", "vocation"] as const).map((k) => (
+            <label key={k}>
+              {k === "nature" ? "Natureza" : "Vocação"}
+              <select
+                value={g[k]}
+                onChange={(e) => save({ [k]: e.target.value, ...(k === "vocation" ? { specialty: "" } : {}) })}
+              >
+                <option value="">Escolher</option>
+                {(k === "nature" ? ["Física", "Equilibrada", "Emocional"] : vocations).map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+          {g.vocation === "Perito" && (
+            <select
+              aria-label="Especialidade"
+              value={g.specialty}
+              onChange={(e) => save({ specialty: e.target.value })}
+            >
+              <option value="">Perícia</option>
+              {skills.map((s) => (
+                <option key={s.name}>{s.name}</option>
+              ))}
+            </select>
+          )}
+          {g.vocation === "Marcial" && (
+            <select
+              aria-label="Proficiência"
+              value={g.specialty}
+              onChange={(e) => save({ specialty: e.target.value })}
+            >
+              <option value="">Proficiência</option>
+              <option>Históricas</option>
+              <option>Táticas</option>
+            </select>
+          )}
+          {g.vocation === "Observador" && (
             <p>
-              {["Iniciante", "Veterano", "Elite", "Lenda"][rank]} · Bônus +{rank}
+              Investigar permite escolher duas perícias do ponto de interesse. Em Examinar, marque o bônus do
+              Observador.
             </p>
-            {(["nature", "vocation"] as const).map((k) => (
-              <label key={k}>
-                {k === "nature" ? "Natureza" : "Vocação"}
-                <select
-                  value={g[k]}
-                  onChange={(e) => save({ [k]: e.target.value, ...(k === "vocation" ? { specialty: "" } : {}) })}
-                >
-                  <option value="">Escolher</option>
-                  {(k === "nature" ? ["Física", "Equilibrada", "Emocional"] : vocations).map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            {g.vocation === "Perito" && (
-              <select
-                aria-label="Especialidade"
-                value={g.specialty}
-                onChange={(e) => save({ specialty: e.target.value })}
-              >
-                <option value="">Perícia</option>
-                {skills.map((s) => (
-                  <option key={s.name}>{s.name}</option>
-                ))}
-              </select>
-            )}
-            {g.vocation === "Marcial" && (
-              <select
-                aria-label="Proficiência"
-                value={g.specialty}
-                onChange={(e) => save({ specialty: e.target.value })}
-              >
-                <option value="">Proficiência</option>
-                <option>Históricas</option>
-                <option>Táticas</option>
-              </select>
-            )}
-            {g.vocation === "Observador" && (
-              <p>
-                Investigar permite escolher duas perícias do ponto de interesse. Em Examinar, marque o bônus do
-                Observador.
-              </p>
-            )}
-            {g.vocation === "Cativante" && <p>Na criação, pode começar com mais um ponto alocado.</p>}
-            {g.vocation === "Focado" && (
-              <select aria-label="Foco" value={g.specialty} onChange={(e) => save({ specialty: e.target.value })}>
-                <option value="">Atributo</option>
-                {names.map(([k, l]) => (
-                  <option key={k} value={k}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            )}
-            {g.vocation === "Curandeiro" && <p>Curas +{rank + 2} pontos</p>}
-            {g.vocation === "Mentor" && <p>Ajudar · DT 7. Ofereça sua RA ao aliado.</p>}
-            {g.vocation === "Talentoso" &&
-              (["talent1", "talent2"] as const)
-                .slice(0, rank >= 2 ? 2 : 1)
-                .map((k) => (
-                  <input
-                    key={k}
-                    placeholder="Poder escolhido"
-                    defaultValue={g[k]}
-                    onBlur={(e) => save({ [k]: e.target.value })}
-                  />
-                ))}
-            {g.nature && (
-              <button
-                onClick={() =>
-                  save(
-                    {},
-                    {
-                      "meters.pvMax": pv,
-                      "meters.pv": Math.min(pv, m.pv),
-                      pdLimit: pd,
-                      "meters.pd": Math.min(pd, m.pd),
-                    },
-                  )
-                }
-              >
-                Aplicar máximos · {pv} PV / {pd} PD
-              </button>
-            )}
-          </details>
-          <Bonds />
-        </div>
+          )}
+          {g.vocation === "Cativante" && <p>Na criação, pode começar com mais um ponto alocado.</p>}
+          {g.vocation === "Focado" && (
+            <select aria-label="Foco" value={g.specialty} onChange={(e) => save({ specialty: e.target.value })}>
+              <option value="">Atributo</option>
+              {names.map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          )}
+          {g.vocation === "Curandeiro" && <p>Curas +{rank + 2} pontos</p>}
+          {g.vocation === "Mentor" && <p>Ajudar · DT 7. Ofereça sua RA ao aliado.</p>}
+          {g.vocation === "Talentoso" &&
+            (["talent1", "talent2"] as const)
+              .slice(0, rank >= 2 ? 2 : 1)
+              .map((k) => (
+                <input
+                  key={k}
+                  placeholder="Poder escolhido"
+                  defaultValue={g[k]}
+                  onBlur={(e) => save({ [k]: e.target.value })}
+                />
+              ))}
+          {g.nature && (
+            <button
+              onClick={() =>
+                save(
+                  {},
+                  {
+                    "meters.pvMax": pv,
+                    "meters.pv": Math.min(pv, m.pv),
+                    pdLimit: pd,
+                    "meters.pd": Math.min(pd, m.pd),
+                  },
+                )
+              }
+            >
+              Aplicar máximos · {pv} PV / {pd} PD
+            </button>
+          )}
+        </details>
+
         <details>
           <summary>Avançar a sessão</summary>
           {(["rodada", "cena", "missão", "descanso"] as const).map((p) => (
@@ -789,7 +824,7 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
           {tier(m.level)}.
         </p>
       )}
-      {g.receipt?.status === "aceita" && <p>Resolva a ajuda em Recursos antes de publicar.</p>}
+      {g.receipt?.status === "aceita" && <p>Resolva a ajuda em Caso antes de publicar.</p>}
       <button
         className="gx-main"
         disabled={g.receipt?.status === "aceita" || (rolls.length === 4 && discard < 0)}
