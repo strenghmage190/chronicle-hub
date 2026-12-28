@@ -1,3 +1,4 @@
+import { OrdemPath, powerInfo, OrdemPowerDetails } from "./OrdemPowerDetails";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
@@ -56,4 +57,24 @@ it("compacta os metadados e deixa o custo para a barra do ritual", () => {
   expect(html).toContain(">Médio<");
   expect(html).toContain(">Movimento<");
   expect(html).not.toContain(">Custo<");
+});
+
+it("separa os marcos da trilha e mantém as regras de cada habilidade visíveis", () => {
+  const html = renderToStaticMarkup(createElement(OrdemPath, {
+    nex: 35, text: "Introdução.\nNEX 10% - Início. Ignora 10 de RD.\nMais detalhes.\nNEX 40% — Avanço. Custa 3 PE.",
+  }));
+  for (const part of ["Introdução.", "NEX 10%", "Início", "Mais detalhes.", "NEX 40%", "Avanço", "10 de RD", "3 PE", "NEX atingido", "Faltam 5%"]) expect(html).toContain(part);
+});
+
+it("preserva custo, requisitos, afinidade e fórmulas separadas da ativação", () => {
+  const info = powerInfo("Pré-requisitos: Morte 2\nPré-requisito: Morte 2.\nDano: 2d6 + 3 de Morte\nCura: 1d8 PV\nGasta 3 PE.\nAfinidade: Soma +2.");
+  expect(info).toMatchObject({ cost: "3 PE", requirement: "Morte 2", affinity: "Soma +2." });
+  const props = { art: grimoire.arquivo[2], info, stats: {
+    pe: 12, pd: 0, pv: 10, pvMax: 12, san: 15, sanMax: 15, determination: false, used: [],
+  } };
+  const html = renderToStaticMarkup(createElement(OrdemPowerDetails, props));
+  expect(html).toContain("Rolar dano");
+  expect(html).toContain("Rolar cura");
+  expect(html).toContain("Afinidade");
+  expect(renderToStaticMarkup(createElement(OrdemPowerDetails, { ...props, readOnly: true }))).not.toContain("Rolar dano");
 });

@@ -25,6 +25,7 @@ const resources = [
 const resourceAmount = String.raw`(?<![\p{L}\p{N}])${amount}\s*(?:de\s+)?(?:pontos?\s+de\s+)?(?:${resources})\b`;
 const ruleValuePatterns = [
   resourceAmount,
+  String.raw`(?<![\p{L}\p{N}])[+−-]\d+%?(?![\p{L}\p{N}])`,
   String.raw`(?<=\b(?:RD|DT(?: do Ritual)?|Cura|Custo)\s*:\s*)${amount}(?![\p{L}\p{N}])`,
   String.raw`(?<=\b(?:cura|recupera|restaura|gasta|custa|consome)\s+)${amount}(?![\p{L}\p{N}])`,
   String.raw`\b\d+d\d+(?:\s*[+-]\s*\d+)?\b`,

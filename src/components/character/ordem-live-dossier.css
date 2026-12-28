@@ -773,7 +773,7 @@ button.ordem-live-edition:hover,
   text-transform: uppercase;
   font: 600 .72rem var(--label, monospace);
 }
-.oa-collection details[open] summary .lucide-chevron-down { transform: rotate(180deg); }
+.oa-collection details[open] > summary > .lucide-chevron-down { transform: rotate(180deg); }
 .oa-collection p { white-space: pre-wrap; font-size: .9rem; margin-block: .6rem; line-height: 1.55; }
 .oa-collection :is(button, input, select), .ordem-art-filter :is(button,select) { min-height: 44px; }
 .oa-collection .oa-query input, .ordem-art-filter select { flex: 1; min-width: 0; }

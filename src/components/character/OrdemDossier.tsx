@@ -474,7 +474,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             key={JSON.stringify([campaign.id, character.id, edition, section, canEdit])}
             balance={section === "inventory" ? (load.limit === null ? `Armadura ${load.armor}` : `Carga ${load.used}/${load.limit}`)
               : meters.determination ? `${meters.pd} PD` : `${meters.pe} PE`}
-            campaignId={campaign.id} section={section} edition={edition} canEdit={canEdit} add={addEntry}
+            nex={meters.nex} campaignId={campaign.id} section={section} edition={edition} canEdit={canEdit} add={addEntry}
             remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
             owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
             {section === "inventory" ? inventory :

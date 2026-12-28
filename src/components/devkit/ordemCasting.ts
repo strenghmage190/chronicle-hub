@@ -47,7 +47,7 @@ const heal: Art = {
 };
 const surge: Art = {
   name: "Surto Temporal", kind: "Poder", detail: "Morte · No seu turno", glyph: "Eco Espiral", once: "cena",
-  forms: [{ label: "Ativar", cost: 3, text: "Ganhe uma ação padrão adicional neste turno. Requer dois poderes de Morte." }],
+  forms: [{ label: "Ativar", cost: 3, text: "Pré-requisitos: Morte 2\nGanhe uma ação padrão adicional neste turno.\nAfinidade: O limite passa de uma vez por cena para uma vez por turno." }],
 };
 const guide: Art = {
   name: "Guiado pelo Paranormal", kind: "Habilidade", detail: "Ocultista · Investigação", glyph: "Terceiro Olho", once: "cena",

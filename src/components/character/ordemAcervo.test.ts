@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { OrdemSystemData } from "@/lib/systems/ordem";
 import { buildOrdemOfficialItems } from "@/lib/compendium/systems/ordem";
 import { CompendiumItemSchema } from "@/lib/compendium/schema";
-import { classicRecords, fromCatalog, sectionOf, simpleDamage, toArt, toGear } from "./ordemAcervo";
+import { pathReference, classicRecords, fromCatalog, sectionOf, simpleDamage, toArt, toGear } from "./ordemAcervo";
 
 const entry = (categoria: string, fields = {}) => CompendiumItemSchema.parse({
   categoria, nome: "Eco", sistema: "ordem_paranormal", id: "a.b", ...fields,
@@ -134,4 +134,19 @@ it("recupera dano, resistência e cura dos textos do livro básico", () => {
   expect(lookup("Eletrocussão").forms[0].facts?.resistance).toMatch(/metade/i);
   expect(lookup("Cicatrização").forms[0].facts?.healing).toContain("3d8");
   expect(lookup("Hemofagia").forms[0].facts?.damage).toContain("6d6");
+});
+
+it("inclui trilhas completas sem misturar a ficha de classe nem liberar ativação", () => {
+  expect(sectionOf(entry("Classe / Trilha"))).toBeNull();
+  expect(pathReference(entry("Trilha", { isVisibleToPlayers: false }))).toBeUndefined();
+  const trail = pathReference(entry("Trilha", { custos: [{ id: "pe", recurso: "PE", quantidade: 0 }] }));
+  expect(trail?.kind).toBe("Trilha");
+  expect(trail?.cost).toBeUndefined();
+});
+
+it("liga a referência de Aniquilador às habilidades do mesmo livro", () => {
+  const items = buildOrdemOfficialItems().filter(item => item.livro_fonte === "Livro de Regras");
+  const path = items.map(pathReference).find(row => row?.name === "Aniquilador");
+  expect(path?.text).toContain("NEX 99%");
+  expect(items.filter(item => item.categoria === "Habilidade de trilha" && item.subcategoria === path?.name).length).toBeGreaterThanOrEqual(4);
 });

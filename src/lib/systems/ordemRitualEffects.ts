@@ -17,9 +17,9 @@ export function ritualEffectFromField(field: string, healing: boolean): RitualEf
   return { formula: match[1], resource: resource ?? "PV" };
 }
 
-export function rollRitualEffect(spec: RitualEffect, roll: (sides: number) => number) {
-  if (spec.formula.length > 100) return;
-  const { valid, normalized } = validateDiceFormula(spec.formula);
+export function parseEffectFormula(formula: string) {
+  if (formula.length > 100) return;
+  const { valid, normalized } = validateDiceFormula(formula);
   if (!valid || !/^\d+d\d+(?: (?:\+ \d+d\d+|[+-] \d+))*$/.test(normalized)) return;
   const faces: number[] = [];
   let bonus = 0;
@@ -29,6 +29,13 @@ export function rollRitualEffect(spec: RitualEffect, roll: (sides: number) => nu
     else if (count + faces.length > 50) return;
     else faces.push(...Array<number>(count).fill(sides));
   }
+  return { faces, bonus, normalized };
+}
+
+export function rollRitualEffect(spec: RitualEffect, roll: (sides: number) => number) {
+  const parsed = parseEffectFormula(spec.formula);
+  if (!parsed) return;
+  const { faces, bonus, normalized } = parsed;
   const rolls = faces.map(roll);
   const total = Math.max(0, rolls.reduce((sum, n) => sum + n, bonus));
   const half = spec.half ? Math.floor(total / 2) : undefined;

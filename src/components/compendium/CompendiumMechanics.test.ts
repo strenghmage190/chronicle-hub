@@ -56,11 +56,11 @@ describe("mecânicas do Compêndio", () => {
   });
 
   it("destaca valores mecânicos no texto sem reescrever a descrição", () => {
-    const content = "Gasta **3 PE** para frenesi: ignora 10 de RD e recupera 2d8 PV. Na página 50.";
+    const content = "Gasta **3 PE** para frenesi: ignora 10 de RD e recupera 2d8 PV. Recebe +2 em ataques. Na página 50.";
     const html = renderToStaticMarkup(createElement(MarkdownContent, {
       content, renderText: renderCompendiumRuleText,
     }));
-    for (const value of ["3 PE", "10 de RD", "2d8 PV"]) {
+    for (const value of ["3 PE", "10 de RD", "2d8 PV", "[+]2"]) {
       expect(html).toMatch(new RegExp(`font-mono-num[^>]*>${value}</strong>`));
     }
     expect(html).toContain("Na página 50.");

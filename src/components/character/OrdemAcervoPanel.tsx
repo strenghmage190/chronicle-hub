@@ -8,16 +8,17 @@ import type { CompendiumItem } from "@/lib/compendium/schema";
 import { subscribeHomebrewItems } from "@/lib/firebase/homebrew";
 import { ORDEM_ELEMENTS } from "@/lib/systems/ordem";
 import { normalizeSkill, type Edition } from "../devkit/ordemRoll";
+import { OrdemPath } from "../devkit/OrdemPowerDetails";
 import { OrdemSigil } from "../devkit/OrdemSigil";
 import { catalog } from "../devkit/ordemInventory";
 import { grimoire } from "../devkit/ordemCasting";
-import { fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
+import { pathReference, fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
 import { GrimoireIcon, InventoryIcon, PowersIcon } from "./ordemNavIcons";
 import { OrdemRitualDescription } from "./OrdemRitualDescription";
 import { ordemEditions } from "./ordemDossierData";
 
 type Props = {
-  section: Section; campaignId: string; edition: Edition; canEdit: boolean; children: ReactNode;
+  nex?: number; section: Section; campaignId: string; edition: Edition; canEdit: boolean; children: ReactNode;
   balance: string; owned: string[]; add: (entry: RecordEntry) => void; remaining: number | null; unit: string;
 };
 const kinds = {
@@ -85,7 +86,7 @@ export function OrdemAcervo(props: Props) {
 
 type Actions = { blocked: (e: RecordEntry) => string; save: (e: RecordEntry) => void };
 
-function Browse({ campaignId, section, edition, canEdit, homebrew, blocked, save, unit }: Props & Actions & {homebrew: boolean}) {
+function Browse({ nex, campaignId, section, edition, canEdit, homebrew, blocked, save, unit }: Props & Actions & {homebrew: boolean}) {
   const official = useOfficialCatalog("ordem_paranormal", !homebrew);
   const [local, setLocal] = useState<CompendiumItem[]>();
   const [error, setError] = useState("");
@@ -111,12 +112,18 @@ function Browse({ campaignId, section, edition, canEdit, homebrew, blocked, save
   ), [rows, section]);
   const entries = useMemo(() => {
     const entries = Array.from(catalogItems.values(), fromCatalog);
+    if (section === "powers") {
+      for (const row of rows ?? []) {
+        const trail = pathReference(row);
+        if (trail) entries.push(trail);
+      }
+    }
     const priority = edition === "legado" ? "Renascimento" : "Livro de Regras";
     entries.sort((a,b) => Number(b.book === priority) - Number(a.book === priority) || a.name.localeCompare(b.name, "pt-BR"));
     if (homebrew) return entries;
     const native = nativeEntries(edition, section, unit);
     return [...native, ...entries.filter(e => !native.some(n => n.name === e.name && n.book === e.book))];
-  }, [edition, section, catalogItems, homebrew, unit]);
+  }, [edition, section, catalogItems, homebrew, unit, rows]);
   const options = (key: "kind" | "element" | "book" | "branch") => {
     const source = key === "branch" ? entries.filter(e => e.kind === kind && (!book || book === e.book)) : entries;
     return [...new Set(source.map(e => e[key]).filter(Boolean))].sort().map(v => <option key={v}>{v}</option>);
@@ -136,7 +143,7 @@ function Browse({ campaignId, section, edition, canEdit, homebrew, blocked, save
     <div className="oa-filters">
       {section !== "grimoire" && <select aria-label="Tipo" value={kind} onChange={e => { selectKind(e.target.value); selectBranch(""); selectElement(""); }}><option value="">Todos os tipos</option>{options("kind")}</select>}
       {byBranch ? <select aria-label="Trilha ou origem" value={branch} onChange={e => selectBranch(e.target.value)}>
-        <option value="">{/trilha/i.test(kind) ? "Todas as trilhas" : "Todas as origens"}</option>{options("branch")}</select> :
+        <option value="">{kind === "Trilha" ? "Todas as classes" : /trilha/i.test(kind) ? "Todas as trilhas" : "Todas as origens"}</option>{options("branch")}</select> :
       section !== "inventory" && <select aria-label="Elemento" value={element} onChange={e => selectElement(e.target.value)}><option value="">Elementos</option>{options("element")}</select>}
       {section === "grimoire" && <select aria-label="Círculo" value={circle} onChange={e => selectCircle(e.target.value)}><option value="">Círculos</option>
         {[1,2,3,4].map(n => <option value={n} key={n}>{n}º círculo</option>)}</select>}
@@ -152,7 +159,7 @@ function Browse({ campaignId, section, edition, canEdit, homebrew, blocked, save
         <details key={e.id}>
           <summary><OrdemSigil kind={e.kind} name={e.name} glyph={e.glyph} element={e.element} /><span><small>{[e.kind, e.branch, e.element, e.circle && e.circle + "º círculo", e.book].filter(Boolean).join(" · ")}</small>
             {e.name}</span>{blocked(e) === "Já registrado" ? <Check aria-label="Já registrado" size={18} /> : <ChevronDown size={18} />}</summary>
-          {item && section !== "inventory" ? (
+          {e.kind === "Trilha" ? <OrdemPath text={e.text} nex={nex} /> : item && section !== "inventory" ? (
             <div className="space-y-2 py-2">
               <CompendiumMechanics item={item} />
               {section === "grimoire" ? <OrdemRitualDescription text={item.descricao || "Sem descrição."} />
@@ -162,7 +169,11 @@ function Browse({ campaignId, section, edition, canEdit, homebrew, blocked, save
             : <p>{renderCompendiumRuleText(e.text || "Sem descrição.")}</p>}
           {e.kind === "Arma" && !e.id.startsWith("native:") && (!e.weapon || edition === "vigilia") &&
             <small>Equipamento de consulta · Ataque e dano manuais.</small>}
-          {canEdit && <button type="button" disabled={!!blocked(e)} onClick={() => save(e)}>
+          {e.kind === "Trilha" && entries.some(other => other.kind === "Habilidade de trilha" && other.branch === e.name && other.book === e.book) &&
+            <button type="button" onClick={() => {
+              search(""); selectKind("Habilidade de trilha"); selectBranch(e.name); selectBook(e.book); selectElement(""); more(32);
+            }}>Ver habilidades da trilha</button>}
+          {e.kind !== "Trilha" && canEdit && <button type="button" disabled={!!blocked(e)} onClick={() => save(e)}>
             {blocked(e) || labels[section]}{e.cost != null && e.id.startsWith("native:") && e.cost > 0 && " · " + e.cost + " " + unit}
           </button>}
         </details>

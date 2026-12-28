@@ -23,6 +23,12 @@ export function sectionOf(item: CompendiumItem): Section | null {
   return null;
 }
 
+export function pathReference(item: CompendiumItem): RecordEntry | undefined {
+  if (item.sistema !== "ordem_paranormal" || item.categoria !== "Trilha" || item.isVisibleToPlayers === false) return;
+  return { id: item.origem + ":" + item.id, kind: item.categoria, name: item.nome, book: item.livro_fonte,
+    section: "powers", branch: item.subcategoria, text: item.descricao };
+}
+
 export function simpleDamage(formula: string) {
   const hit = formula.match(/^(\d+)d(\d+)$/i);
   if (!hit || +hit[1] < 1 || +hit[1] > 50 || +hit[2] < 2 || +hit[2] > 100) return;
@@ -64,7 +70,7 @@ export function fromCatalog(item: CompendiumItem): RecordEntry {
   const resistance = item.rolagem.resistencia;
   const text = [
     ...ritualFields({
-      execution: section === "grimoire" && item.acao !== "passivo" ? item.acao : undefined,
+      execution: section !== "inventory" && item.acao !== "passivo" ? item.acao : undefined,
       range: item.alcance,
       target: item.alvoOuArea,
       duration: item.duracao,
