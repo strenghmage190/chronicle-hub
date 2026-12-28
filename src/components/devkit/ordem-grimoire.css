@@ -444,6 +444,7 @@
   font-size: 14px;
 }
 .og-target label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.og-modal .od-check input[type="number"] { width: 6em; padding: 6px; }
 .og-target select, .od-check select {
   min-width: 0;
   max-width: 65%;

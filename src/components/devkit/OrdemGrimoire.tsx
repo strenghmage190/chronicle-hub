@@ -1,4 +1,4 @@
-import { skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
+import { ritualRule, skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
 import type { Weapon } from "./ordemCombat";
 import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
@@ -111,20 +111,25 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
   const choices = active && effectChoices(active);
   const eligible = weapons.filter(w => !choices?.melee || w.skill === "Luta");
   const weapon = choices?.weapon ? eligible.find(w => (w.key ?? w.name) === choice.weapon) ?? eligible[0] : undefined;
-  const target = { lucky: choice.lucky, other: choice.other, weapon: weapon?.key ?? weapon?.name, weaponName: weapon?.name,
+  const screen = active && ritualRule(active) === "Tela de Ruído" && selected?.label !== "Verdadeiro";
+  const target = { reaction: !!screen && choice.reaction, lucky: choice.lucky, other: choice.other, weapon: weapon?.key ?? weapon?.name, weaponName: weapon?.name,
     attribute: choice.attribute ?? choices?.attributes[0] };
   const preview = active && activeEffect(active, form, activation, { ...target, other: false });
   const summary = preview && bonusSummary(preview);
   const block = active && !consult && (restriction(active, form, stats) ||
     (choices?.weapon && !choice.other && !weapon && (choices.melee ? "Equipe uma arma corpo a corpo" : "Equipe uma arma")));
   const healing = receipt?.effects.find(item => item.resource === "PV");
-  const gain = Math.max(0, Math.min(healing?.total ?? 0, stats.pvMax - stats.pv));
+  const drain = receipt?.effects.find(item => item.drain != null)?.drain;
+  const [actualDamage, setActualDamage] = useState("");
+  const amount = actualDamage === "" ? drain : Math.floor(Number(actualDamage) / 2);
+  const gain = Math.max(0, Math.min(healing?.total ?? amount ?? 0, stats.pvMax - stats.pv));
   const canRepeat = receipt?.test && receipt.effects.length > 0 &&
     /sustentad|a cada (rodada|turno)|por (rodada|turno)/i.test([selected?.facts?.duration ?? active?.facts?.duration, selected?.text].join(" "));
   function repeatEffect() {
     if (!active || !recent || readOnly || !canRepeat || !receipt) return;
     const effects = rollEffects(active, form, sides => 1 + Math.floor(Math.random() * sides), bonus(stats.activePowers ?? [], ["maxDamage"]) > 0);
     const result = { ...receipt, patch: {}, restored: 0, effect: effects[0], effects, lines: effects.map(item => item.text) };
+    setActualDamage("");
     setLatest({ ...recent, result });
     onConjure?.(active.name + " · " + recent.label, result, true);
   }
@@ -137,6 +142,7 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
   function invoke(art: Art) {
     if (readOnly || block || receipt || consult || applying.current) return;
     applying.current = true;
+    setActualDamage("");
     const next = conjure(art, form, stats, check, sides => 1 + Math.floor(Math.random() * sides), target);
     update(next.patch);
     if (next.test) onConjure?.(art.name + " · " + art.forms[form].label, next, false);
@@ -198,9 +204,14 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
         </span>
         {receipt ? <>
           <Seal art={active} spent />
+          {drain != null && !readOnly && receipt.patch.pv == null && <label className="od-check">
+            Dano efetivo para cura
+            <input type="number" min={0} max={9999} value={actualDamage} placeholder={String(receipt.effect?.total)}
+              onChange={e => setActualDamage(e.target.value)} />
+          </label>}
           <OrdemConjurationResult edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
             ritualDt={ritualDt ?? (edition === "arquivo" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) : undefined)}
-            applyHealing={!readOnly && gain && receipt.patch.pv == null ? applyHealing : undefined}
+            applyHealing={!readOnly && Number.isSafeInteger(gain) && gain && Number(actualDamage) <= 9999 && receipt.patch.pv == null ? applyHealing : undefined}
             repeat={!readOnly && canRepeat ? repeatEffect : undefined} />
           {receipt.applied && bonusSummary(receipt.applied) && <p className="og-requirement">Efeito ativo · {bonusSummary(receipt.applied)}</p>}
           {receipt.power?.linked && <div className="og-requirement"><b>Afinidade aplicada · {receipt.power.element}</b>
@@ -234,6 +245,12 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
                 <option value="self">Minha ficha</option><option value="other">Outro alvo · sem aplicar aqui</option>
               </select>
             </label>
+            {screen && !choice.other && <label>Uso
+              <select value={choice.reaction ? "reaction" : "shield"} onChange={e => setChoice({ ...choice, reaction: e.target.value === "reaction" })}>
+                <option value="shield">PV temporários · cena</option>
+                <option value="reaction">Reação · próximo dano</option>
+              </select>
+            </label>}
             {!choice.other && weapon && <label>Arma
               <select value={target.weapon} onChange={e => setChoice({ ...choice, weapon: e.target.value })}>
                 {eligible.map(w => <option key={w.key ?? w.name} value={w.key ?? w.name}>{w.name}</option>)}

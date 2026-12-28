@@ -112,11 +112,11 @@ export function consultationReason(art: Art, form: GrimoireForm, stats: CastingS
   const circle = requirement?.match(/([1-4])º círculo/i)?.[1];
   const affinity = requirement?.match(/afinidade com (\p{L}+)/iu)?.[1] ??
     (/e afinidade$/i.test(requirement ?? "") ? art.detail.split(" · ")[0] : undefined);
-  if (/^Requer afinidade$/i.test(requirement ?? "") && stats.affinity === art.detail.split(" · ")[0] &&
-      (stats.nex ?? 0) >= 50 && /^\d+ (PE|PD)$/.test(form.costLabel ?? "")) return "";
-  if (!requirement && coreBook.test(art.book ?? "") && /^\d+ (PE|PD)$/.test(form.costLabel ?? "") &&
-      ["Cinerária", "Tela de Ruído", "Forma Monstruosa", "Distorcer Aparência", "Ódio Incontrolável",
-       "Paradoxo", "Decadência", "Hemofagia", "Inexistir", "Deflagração de Energia", "Poeira da Podridão"].includes(art.name)) return "";
+  const fixed = /^\d+ (PE|PD)$/.test(form.costLabel ?? "");
+  if (fixed && /^Requer afinidade(?: com \p{L}+)?$/iu.test(requirement ?? "") &&
+      stats.affinity === (affinity ?? art.detail.split(" · ")[0]) && (stats.nex ?? 0) >= 50) return "";
+  if (!requirement && fixed && art.kind === "Ritual" && coreBook.test(art.book ?? "") &&
+      art.book !== "Ficha clássica" && !/permanentemente|pré-requisito|afinidade|círculo/i.test(form.text)) return "";
   if (circle && getOrdemMaxRitualCircle(stats.nex ?? 0) >= Number(circle) &&
       (!affinity || affinity.toLowerCase() === stats.affinity?.toLowerCase()) &&
       (!form.costLabel || /^\d+ (PE|PD)$/.test(form.costLabel)) &&
@@ -196,7 +196,7 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     delete applied.bonuses.shieldDice;
   }
   if (applied) patch.activePowers = [...(stats.activePowers ?? []).filter(item =>
-    item.name !== applied.name || item.weapon !== applied.weapon || !!item.ritual !== !!applied.ritual), applied];
+    item.name !== applied.name || !!item.singleHit !== !!applied.singleHit || item.weapon !== applied.weapon || !!item.ritual !== !!applied.ritual), applied];
   if (power?.once === "turno") patch.turnUses = [...(stats.turnUses ?? []), art.name];
   else if (art.once || power?.once) patch.used = [...stats.used, art.name];
   if (cost) {
@@ -212,7 +212,7 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     if (patch.san !== undefined) expenses.push({ amount: stats.san - patch.san, resource: "SAN" });
     if (patch.sanMax !== undefined) expenses.push({ amount: stats.sanMax - patch.sanMax, resource: "SAN máxima" });
   }
-  const effects = rollEffects(art, index, luckyRoll(roll, stats.activePowers ?? [], !!target?.lucky, false), bonus(stats.activePowers ?? [], ["maxDamage"]) > 0);
+  const effects = rollEffects(art, index, luckyRoll(roll, stats.activePowers ?? [], !!target?.lucky, false), art.kind === "Ritual" && bonus(stats.activePowers ?? [], ["maxDamage"]) > 0);
   const effect = effects[0] ?? null;
   if (effect && (restore || (!art.circle && !art.forms[index].effects))) {
     const { total, rolls, bonus } = effect;

@@ -107,3 +107,19 @@ it("multiplica o dano de Deflagração e recupera a fórmula fragmentada de Para
   expect(cast(find("Deflagração de Energia"),0,stats,null,()=>4).effect).toMatchObject({total:120,half:60});
   expect(cast(find("Paradoxo"),0,stats,null,()=>3).effect?.total).toBe(18);
 });
+
+it("mantém a reserva de Tela de Ruído ao gastar a reação em um único golpe", () => {
+  const art = find("Tela de Ruído");
+  const shield = cast(art,0,stats,null,()=>1).patch;
+  const reaction = cast(art,1,{...stats,...shield},null,()=>1,{reaction:true}).patch;
+  expect(guardBonus(reaction.activePowers!,0,"Outro").rd).toBe(30);
+  const after = receiveHit({...stats,...reaction},0,"Outro",false);
+  expect(guardBonus(after.activePowers,0,"Outro").rd).toBe(0);
+  expect(after.activePowers[0].shield).toBe(30);
+});
+it("libera o custo fixo sem exigência extra e preserva custo permanente para consulta", () => {
+  const form = find("Corpo Adaptado");
+  expect(consultationReason(form,form.forms[1],stats)).toBe("");
+  const summon = find("Convocação Instantânea");
+  expect(consultationReason(summon,summon.forms[2],stats)).not.toBe("");
+});

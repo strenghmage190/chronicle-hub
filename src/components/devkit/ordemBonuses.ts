@@ -6,7 +6,7 @@ import type { Weapon } from "./ordemCombat";
 import type { ActivePower } from "./ordemPowers";
 import { normalizeSkill } from "./ordemRoll";
 
-export type EffectTarget = { other?: boolean; weapon?: string; weaponName?: string; attribute?: string; lucky?: boolean };
+export type EffectTarget = { other?: boolean; weapon?: string; weaponName?: string; attribute?: string; lucky?: boolean; reaction?: boolean };
 export type Modifiers = {
   ritual?: boolean;
   weapon?: string;
@@ -123,6 +123,8 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
       break;
     case "Tela de Ruído":
       if (tier === 2) return;
+      if (target.reaction) return { name: art.name, note, affinity: "", duration: "Próximo dano",
+        singleHit: true, ritual: true, bonuses: { rd: tier ? 30 : 15 } };
       shield = tier ? 60 : 30;
       break;
     case "Consumir Manancial": if (tier !== 2) bonuses.shieldDice = tier ? 6 : 3; break;

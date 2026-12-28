@@ -24,6 +24,7 @@ export function powerInfo(text: string) {
 
 export type ActivePower = import("./ordemBonuses").Modifiers & {
   passive?: boolean;
+  singleHit?: boolean;
   shield?: number;
   physicalOnly?: boolean;
   name: string;

@@ -118,7 +118,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
           {mode === "defense" && <button disabled={!(Number(amount) > 0) || (beta && cover === -1)}
             className="ol-primary" onClick={() => {
               const patch = { pv: Math.max(0, stats.pv - hit),
-                ...(absorbed && { activePowers: damage.activePowers }), ...(damage.used && { used: damage.used }), blocked: stats.blocked || (block && reduction) };
+                ...((absorbed || stats.activePowers.some(e => e.singleHit)) && { activePowers: damage.activePowers }), ...(damage.used && { used: damage.used }), blocked: stats.blocked || (block && reduction) };
               if (applyDamage) applyDamage(patch, armored);
               else {
                 if (armored) spend();

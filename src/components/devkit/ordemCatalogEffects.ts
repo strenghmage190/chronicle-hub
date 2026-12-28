@@ -98,7 +98,7 @@ export function incomingDamage(active: ActivePower[], amount: number, type: stri
 }
 
 export function receiveHit(stats: CastingStats, amount: number, type: string, massive: boolean) {
-  const result = incomingDamage(stats.activePowers ?? [], amount, type);
+  const result = incomingDamage((stats.activePowers ?? []).filter(e => !e.singleHit), amount, type);
   const escape = result.activePowers.find(e => e.bonuses?.escape && !stats.used.includes(e.name));
   if (escape && stats.pv > 0 && result.hit >= stats.pv && (!massive || escape.affinity)) {
     return { ...result, hit: escape.affinity && !massive ? 0 : stats.pv - 1, used: [...stats.used, escape.name] };
