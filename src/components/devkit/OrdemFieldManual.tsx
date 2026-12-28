@@ -16,9 +16,13 @@ import "./ordem-manual.css";
 const editions = { arquivo: "Ordem Paranormal", vigilia: "Contos da Vigília", legado: "Renascimento Legado" };
 const folio = (n: number) => String(n + 1).padStart(2, "0");
 
-export function FieldManual({ context, pressure, manual, update }: {
-  context: Pick<RollContext, "host" | "skin" | "stage" | "edition">; pressure: Pressure; manual: { pin: string; query: string };
-  update: (next: typeof manual) => void;
+export type ManualControls = {
+  manual: { pin: string; query: string };
+  update: (next: ManualControls["manual"]) => void;
+};
+
+export function FieldManual({ context, pressure, manual, update }: ManualControls & {
+  context: Pick<RollContext, "host" | "skin" | "stage" | "edition">; pressure: Pressure;
 }) {
   const { host, skin, stage, edition } = context;
   const { pin, query } = manual;

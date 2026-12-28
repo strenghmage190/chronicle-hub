@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { changePressure, initialPressure, saveNote } from "./ordemShield";
+import { readPressure, changePressure, initialPressure, saveNote } from "./ordemShield";
 
 it("mantém Membrana e urgência independentes nos extremos", () => {
   const start = initialPressure(false);
@@ -28,4 +28,10 @@ it("guarda o rascunho uma vez e preserva o próximo ao editar uma nota", () => {
   expect(edited.pages).toHaveLength(1);
   expect(edited.pages[0].pinned).toBe(true);
   expect(saveNote(edited, { ...note, text: " " })).toBe(edited);
+});
+
+it("lê campanhas antigas e preserva urgência zero no manual", () => {
+  expect(readPressure()).toEqual(initialPressure(false));
+  expect(readPressure({ value: 2 })).toEqual({ membrane: 2, current: 1, limit: 4 });
+  expect(readPressure({ value: 4, current: 0, limit: 8 })).toEqual({ membrane: 4, current: 0, limit: 8 });
 });

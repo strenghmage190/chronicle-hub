@@ -13,10 +13,10 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { ordemEdition, ordemEditions, readOrdemDossier } from "../character/ordemDossierData";
 import { InvestigationBoard } from "../session/InvestigationBoard";
 import { FieldTeam } from "../devkit/OrdemFieldTeam";
-import { FieldManual } from "../devkit/OrdemFieldManual";
+import { FieldManual, type ManualControls } from "../devkit/OrdemFieldManual";
 import { PressureBar } from "../devkit/OrdemPressureBar";
 import { ShieldSeal } from "../devkit/OrdemShieldSeal";
-import { changePressure, initialPressure, type Pressure } from "../devkit/ordemShield";
+import { readPressure, changePressure, initialPressure, type Pressure } from "../devkit/ordemShield";
 import { inventorySummary } from "../devkit/ordemInventory";
 import { defenses } from "../devkit/ordemGuard";
 import "../devkit/ordem-lab.css";
@@ -36,24 +36,14 @@ function fieldAgent(character: CharacterData) {
     portrait: sanitizeImageUrl(portrait) ?? character.avatarUrl ?? undefined } };
 }
 
-function readPressure(data?: Record<string, unknown>) {
-  const fallback = initialPressure(false);
-  return changePressure(fallback, {
-    membrane: Number(data?.value ?? fallback.membrane),
-    current: Number(data?.current ?? fallback.current),
-    limit: Number(data?.limit ?? fallback.limit),
-  });
-}
-
-export default function OrdemLiveShield({ campaign, primary, characters, adjust, dice, classic, investigation }: {
-  campaign: Campaign; primary: boolean; characters: CharacterData[];
+export default function OrdemLiveShield({ campaign, primary, characters, adjust, dice, classic, investigation, book }: {
+  book: ManualControls; campaign: Campaign; primary: boolean; characters: CharacterData[];
   adjust: (id: string, edition: Edition, field: Resource, delta: number) => void;
   dice: () => void; classic: () => void; investigation?: boolean;
 }) {
   const { pushToast } = useToast();
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [dark, setDark] = useState(false);
-  const [manual, setManual] = useState({ pin: "", query: "" });
   const [pressure, setPressure] = useState<Pressure | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -131,7 +121,7 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
           <InvestigationBoard surface={{ host, skin, stage }}/>
           {!investigation && <aside className="ol-sheet osh-tools">
             <FieldManual key={edition} context={{ host, skin, stage, edition }} pressure={pressure ?? initialPressure(false)}
-              manual={manual} update={setManual}/>
+              {...book}/>
           </aside>}
         </div>
       </div>

@@ -111,6 +111,7 @@ const LiveTableControlsModal = dynamic(() => import("./LiveTableControlsModal").
 import type { GeneratedScene } from "@/lib/systems/sceneGenerator";
 const ScenePlanner = dynamic(() => import("./ScenePlanner"));
 const DueScenes = dynamic(() => import("./DueScenes"));
+const OrdemLiveManual = dynamic(() => import("./OrdemLiveManual"));
 const OrdemLiveScenes = dynamic(() => import("./OrdemLiveScenes"));
 const QuickSceneGenerator = dynamic(() => import("./QuickSceneGenerator").then(m => m.QuickSceneGenerator));
 const OrdemLiveLetters = dynamic(() => import("./OrdemLiveLetters"));
@@ -174,6 +175,12 @@ function SessionWorkspace() {
   );
   const [echoRequest, revealEcho] = useState(0);
   const [combatPane, setCombatPane] = useState("Inspetor");
+  const edition = ordemEdition(campaign.ordemEdition);
+  const [manuals, setManuals] = useState<Record<string, { pin: string; query: string }>>({});
+  const book = {
+    manual: manuals[edition] ?? { pin: "", query: "" },
+    update: (next: typeof manuals[string]) => setManuals(prev => ({ ...prev, [edition]: next })),
+  };
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
@@ -764,7 +771,13 @@ function SessionWorkspace() {
           )}
           <div hidden={sideTab !== "Cola de regras"}>
             <VisitedPanel active={sideTab === "Cola de regras"}>
-              {etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />}
+              {ordemDesk ? <>
+                <OrdemLiveManual key={edition} {...book}/>
+                <details className="mt-2">
+                  <summary className="cursor-pointer p-2 text-sm">Consulta clássica · tabela anterior</summary>
+                  <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+                </details>
+              </> : etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />}
             </VisitedPanel>
           </div>
         </aside>);
@@ -938,7 +951,7 @@ function SessionWorkspace() {
             <OrdemDesk cid={campaign.id} uid={member.uid}
               characters={characters.filter(c => ordemEdition(c.systemData?.ordemEdition) === "arquivo")}
               onAdjustOrdem={handleAdjustOrdem} onOpenDice={() => setRollerOpen(true)} onOpenForge={() => setForgeOpen(true)} />
-          </> : <OrdemLiveShield campaign={campaign} primary={campaign.storytellerId === member.uid}
+          </> : <OrdemLiveShield book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
             characters={characters} adjust={(id, edition, field, delta) =>
               adjustSystem(id, char => adjustDossier(char, edition, field, delta))}
             dice={() => setRollerOpen(true)} classic={() => { setTableTab("Central da Ordem"); setClassicDesk(true); }}
