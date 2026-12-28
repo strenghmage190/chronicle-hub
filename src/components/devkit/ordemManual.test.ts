@@ -9,6 +9,7 @@ it("consulta a tabela do Básico 1.3, PDFs 33, 85 e 321", () => {
   const resources = base.find(p => p.id === "resources")!;
   expect(resources.rows).toContainEqual(["95%", "19 PE"]);
   expect(resources.rows).toContainEqual(["99%", "20 PE"]);
+  expect(searchManual(base, "NEX 99%")).toEqual([resources]);
   expect(base[0].rows).toContainEqual(["Fácil", "DT 5"]);
   expect(searchManual(base, "sangrando")[0].rows.find(([k]) => k === "Sangrando")?.[1]).toContain("Vigor DT 20");
 });

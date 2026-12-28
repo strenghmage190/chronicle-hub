@@ -7,6 +7,7 @@ import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
 import { letters } from "./ordemLetters";
 import { LetterBox } from "./OrdemLetterBox";
+import { FieldManual } from "./OrdemFieldManual";
 import { SceneGenerator } from "./OrdemSceneGenerator";
 import { initialScenes } from "./ordemScenes";
 import { TableRolls, type RollContext } from "./OrdemTableRolls";
@@ -83,7 +84,7 @@ function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Parti
 function scene(critical: boolean, edition: Edition, empty: boolean) {
   const clues = empty ? [] : initialClues(edition, missions[edition].slice(1));
   return { clues, mail: empty ? [] : letters(edition), rolls: empty ? [] : sampleHistory(edition), team: fieldSamples(edition), pressure: initialPressure(critical), mode: "pista" as keyof typeof modes,
-    tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, deck: initialScenes(edition, empty) };
+    tool: "rolagem" as keyof typeof tools, notes: "", turn: 0, deck: initialScenes(edition, empty), manual: { pin: "", query: "" } };
 }
 
 export function OrdemShield({ edition, stats, tape, host, skin, updateSample, value, armor }: {
@@ -156,9 +157,8 @@ export function OrdemShield({ edition, stats, tape, host, skin, updateSample, va
             update={mail => update({ mail })} host={host} skin={skin} stage={level} unread={unread}/>}
           {tool === "gerador" && <SceneGenerator key={edition} context={context} deck={active.deck}
             update={deck => update({ deck })}/>}
-          {tool === "regras" && <><div className="osh-line">{stages[level].label}</div>
-            <p>{beta ? "A Membrana indica a atmosfera desta cena. Nenhum modificador automático." : stages[level].summary}</p>
-            <p>Urgência · {pressure.current}/{pressure.limit}</p></>}
+          {tool === "regras" && <FieldManual key={edition} context={context} pressure={pressure}
+            manual={active.manual} update={manual => update({ manual })}/>}
         </aside>
       </div>
     </div>

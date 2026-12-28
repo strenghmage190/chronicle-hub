@@ -103,7 +103,11 @@ export function fieldManual(edition: Edition): ManualPage[] {
   }];
 }
 
+export function manualTerm(query: string) {
+  return normalizeSkill(query).replace(/^nex\s*(?=\d)/, "");
+}
+
 export function searchManual(pages: ManualPage[], query: string) {
-  const term = normalizeSkill(query);
+  const term = manualTerm(query);
   return pages.filter(page => normalizeSkill([page.title, page.note, ...page.rows.flat()].join(" ")).includes(term));
 }
