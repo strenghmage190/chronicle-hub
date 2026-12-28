@@ -4,7 +4,7 @@
 .ocl-filters { display: grid; grid-template-columns: 1fr 1fr .8fr; gap: 8px; padding-block: 4px; }
 .ordem-lab .ocl-filters label { display: flex; align-items: center; flex-direction: row; min-width: 0; gap: 3px; }
 .ocl-filters svg { flex: none; }
-.dk .ordem-lab .ocl-filters :is(input[type="search"],select), .dk .ordem-lab .ocl-fields :is(input,textarea,select) {
+.ordem-lab .ocl-filters :is(input[type="search"],select), .ordem-lab .ocl-fields :is(input,textarea,select) {
   width: 100%;
   min-width: 0;
   padding: 4px;
@@ -16,7 +16,7 @@
   border-radius: 0;
   font: 500 13px var(--font-inter),sans-serif;
 }
-.dk .ocl-filters input::placeholder, .dk .ocl-fields input::placeholder { color: inherit; opacity: .8; }
+.ordem-lab .ocl-filters input::placeholder, .ordem-lab .ocl-fields input::placeholder { color: inherit; opacity: .8; }
 .ocl-filters option, .ocl-fields option { background: var(--stock); color: var(--ink); }
 .ocl-empty { display: grid; justify-items: center; gap: 8px; padding: 20px 0; }
 .ocl-empty button { color: var(--stamp); text-decoration: underline; }
@@ -57,8 +57,8 @@
 .ocl-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ocl-fields > :not(:nth-child(2),:nth-child(3)) { grid-column: 1/-1; }
 .ordem-lab .ocl-fields label { min-width: 0; gap: 2px; font: 700 13px var(--label); }
-.dk .ordem-lab .ocl-fields :is(input,textarea,select) { font-size: 16px; background: color-mix(in srgb,var(--stock) 58%,transparent); }
-.dk .ocl-fields textarea { line-height: 1.4; resize: vertical; }
+.ordem-lab .ocl-fields :is(input,textarea,select) { font-size: 16px; background: color-mix(in srgb,var(--stock) 58%,transparent); }
+.ordem-lab .ocl-fields textarea { line-height: 1.4; resize: vertical; }
 .ocl-fields small, .ocl-hint { font-size: 13px; }
 .ocl-handout { padding: 12px; color: #2b2019; background: #f4e8cd var(--paper) center/cover; background-blend-mode: soft-light; box-shadow: 1px 2px #23160777; }
 .ocl-handout h3 { font: 700 21px/1.15 var(--heading); }

@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
 import { useSceneAction } from "./useSceneAction";
 import "../live/encounter.css";
 
-const prefix = "Investigação · ";
+import { ClueBoard } from "../devkit/OrdemClueBoard";
+import { Cassette } from "../devkit/OrdemCassette";
+import { timelineClue, loadClue, commitClue, investigationPrefix as prefix } from "@/lib/firebase/ordemClues";
 
 type ClueFormat = "polaroid" | "recorte" | "cassete";
 
@@ -24,7 +26,7 @@ const CLUE_FORMATS: Array<{ id: ClueFormat; label: string; tag: string; Icon: ty
 function parseClueFormat(evidenceObject?: string): { format: ClueFormat; cleanObject: string } {
   const raw = evidenceObject ?? "";
   for (const fmt of CLUE_FORMATS) {
-    if (raw.startsWith(fmt.tag)) {
+    if (raw === fmt.tag.trim() || raw.startsWith(fmt.tag)) {
       return { format: fmt.id, cleanObject: raw.slice(fmt.tag.length).trim() };
     }
   }
@@ -36,8 +38,8 @@ function formatEvidenceObject(format: ClueFormat, objectText: string): string {
   return `${fmt.tag}${objectText.trim()}`.trim();
 }
 
-export function InvestigationBoard({ dossier = false }: { dossier?: boolean } = {}) {
-  const { campaign, isStoryteller } = useCampaign();
+export function InvestigationBoard({ surface }: { surface?: Pick<React.ComponentProps<typeof ClueBoard>, "host" | "skin" | "stage"> } = {}) {
+  const { campaign, isStoryteller, member } = useCampaign();
   const [eventLimit, setEventLimit] = useState(40);
   const [moreEvents, setMoreEvents] = useState(false);
   const [clues, setClues] = useState<TimelineEvent[]>([]);
@@ -71,10 +73,18 @@ export function InvestigationBoard({ dossier = false }: { dossier?: boolean } = 
   const scenes = [...new Set(clues.map((c) => c.era.slice(prefix.length)))].sort();
   const shown = clues.filter((c) => (!filter || c.era === prefix + filter) && (!review || !c.isVisible));
 
+  if (surface && isStoryteller) return <div className="osh-board">
+    {loadError && <p role="alert">{loadError}</p>}
+    <ClueBoard {...surface} tape={<Cassette/>} clues={clues.filter(c => !c.recipientUid).map(timelineClue)}
+      live={{ people, places, load: c => loadClue(campaign.id, c),
+        commit: (original, draft, toggle) => commitClue(campaign.id, member.uid, original, draft, toggle) }}/>
+    {moreEvents && <button className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Buscar pistas anteriores</button>}
+  </div>;
+
   return (
     <section
-      className={dossier ? "ol-sheet investigation-board space-y-3" : "scene-tool scene-form investigation-board space-y-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-cover bg-center p-4"}
-      style={dossier ? undefined : {
+      className="scene-tool scene-form investigation-board space-y-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-cover bg-center p-4"
+      style={{
         backgroundImage: `linear-gradient(rgba(17, 16, 18, 0.72), rgba(17, 16, 18, 0.86)), url(${ORDEM_SCENES.desk})`,
       }}
       aria-label="Mesa Tática de Pistas"

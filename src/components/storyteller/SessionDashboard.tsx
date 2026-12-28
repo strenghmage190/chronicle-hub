@@ -100,7 +100,7 @@ function VisitedPanel({ active, children }: { active: boolean; children: ReactNo
   return active || visited ? children : null;
 }
 
-const InvestigationBoard = dynamic(() => import("@/components/session/InvestigationBoard").then(m => m.InvestigationBoard));
+
 const BeyondersGallery = dynamic(() => import("@/components/ui/BeyondersGallery").then(m => m.BeyondersGallery));
 const TarotOracle = dynamic(() => import("@/components/dice/TarotOracle").then(m => m.TarotOracle));
 const SefirahPendulum = dynamic(() => import("./beyonders/SefirahPendulum").then(m => m.SefirahPendulum));
@@ -840,7 +840,7 @@ function SessionWorkspace() {
         </div>
       </header>}
       {etmos && <EtmosDesk panel="veil" {...desk} />}
-      {isStoryteller && (fieldDesk || (!combatOpen && ((ordemDesk && (classicDesk || tableTab !== "Central da Ordem")) || campaignSystem === "vtm_v20"))) &&
+      {isStoryteller && (fieldDesk || (!combatOpen && ((ordemDesk && tableTab !== "Investigação" && (classicDesk || tableTab !== "Central da Ordem")) || campaignSystem === "vtm_v20"))) &&
         <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} />}
       {rollerOpen && <Modal open title="Bandeja de Dados" onClose={() => setRollerOpen(false)}>
         <ChoiceChips label="Ficha para rolagem" scroll
@@ -929,8 +929,7 @@ function SessionWorkspace() {
               />}
             </VisitedPanel>
           </div>
-          {campaignSystem==="ordem_paranormal" && tableTab==="Investigação" && <InvestigationBoard/>}
-          {ordemDesk && tableTab === "Central da Ordem" && (classicDesk ? <>
+          {ordemDesk && (tableTab === "Central da Ordem" || tableTab === "Investigação") && (classicDesk && tableTab === "Central da Ordem" ? <>
             <button className="btn-ghost-glass" onClick={() => setClassicDesk(false)}>Voltar ao escudo</button>
             <OrdemDesk cid={campaign.id} uid={member.uid}
               characters={characters.filter(c => ordemEdition(c.systemData?.ordemEdition) === "arquivo")}
@@ -938,9 +937,8 @@ function SessionWorkspace() {
           </> : <OrdemLiveShield campaign={campaign} primary={campaign.storytellerId === member.uid}
             characters={characters} adjust={(id, edition, field, delta) =>
               adjustSystem(id, char => adjustDossier(char, edition, field, delta))}
-            dice={() => setRollerOpen(true)} classic={() => setClassicDesk(true)}>
-            <InvestigationBoard dossier/>
-          </OrdemLiveShield>)}
+            dice={() => setRollerOpen(true)} classic={() => { setTableTab("Central da Ordem"); setClassicDesk(true); }}
+            investigation={tableTab === "Investigação"}/>)}
           <div hidden={tableTab !== "Notas do escudo"}>
             <VisitedPanel active={tableTab === "Notas do escudo"}>
               {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}

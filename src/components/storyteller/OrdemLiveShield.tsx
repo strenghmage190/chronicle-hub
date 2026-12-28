@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { Moon, Sun } from "lucide-react";
 import { requireFirebaseDb } from "@/lib/firebase/config";
@@ -11,6 +11,7 @@ import { ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import type { Campaign, CharacterData } from "@/lib/v5/types";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ordemEdition, ordemEditions, readOrdemDossier } from "../character/ordemDossierData";
+import { InvestigationBoard } from "../session/InvestigationBoard";
 import { FieldTeam } from "../devkit/OrdemFieldTeam";
 import { FieldManual } from "../devkit/OrdemFieldManual";
 import { PressureBar } from "../devkit/OrdemPressureBar";
@@ -44,10 +45,10 @@ function readPressure(data?: Record<string, unknown>) {
   });
 }
 
-export default function OrdemLiveShield({ campaign, primary, characters, adjust, dice, classic, children }: {
+export default function OrdemLiveShield({ campaign, primary, characters, adjust, dice, classic, investigation }: {
   campaign: Campaign; primary: boolean; characters: CharacterData[];
   adjust: (id: string, edition: Edition, field: Resource, delta: number) => void;
-  dice: () => void; classic: () => void; children: ReactNode;
+  dice: () => void; classic: () => void; investigation?: boolean;
 }) {
   const { pushToast } = useToast();
   const [host, setHost] = useState<HTMLDivElement | null>(null);
@@ -118,20 +119,20 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
         </header>
         {error ? <p role="alert">{error}</p> : !pressure ? <p role="status">Carregando Membrana…</p> :
           <fieldset className="min-w-0" disabled={saving}><PressureBar pressure={pressure} set={change}/></fieldset>}
-        <div className="osh-columns">
-          <FieldTeam agents={agents} edition={edition} guard={0} host={host} skin={skin} stage={stage}
+        <div className={investigation ? "osh-investigation" : "osh-columns"}>
+          {!investigation && <FieldTeam agents={agents} edition={edition} guard={0} host={host} skin={skin} stage={stage}
             adjust={(index, patch) => {
               const agent = agents[index];
               for (const field of ["pv", "san", "pe", "pd"] as const) {
                 const next = patch[field];
                 if (next !== undefined) adjust(agent.live.id, agent.live.edition, field, next - agent[field]);
               }
-            }}/>
-          <div className="osh-board">{children}</div>
-          <aside className="ol-sheet osh-tools">
+            }}/>}
+          <InvestigationBoard surface={{ host, skin, stage }}/>
+          {!investigation && <aside className="ol-sheet osh-tools">
             <FieldManual key={edition} context={{ host, skin, stage, edition }} pressure={pressure ?? initialPressure(false)}
               manual={manual} update={setManual}/>
-          </aside>
+          </aside>}
         </div>
       </div>
     </section>

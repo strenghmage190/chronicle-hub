@@ -19,6 +19,8 @@ import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./ca
 import { logV20WillpowerRoll } from "./dice";
 import { saveInitiativeState } from "./live";
 import { finishScene } from "./sceneJournal";
+import { commitClue, loadClue, timelineClue } from "./ordemClues";
+import type { TimelineEvent } from "@/lib/v5/types";
 import { createTimelineEvent, updateTimelineEvent } from "./timeline";
 import { adjustAssimilacaoReserveType, saveGroupSheetSection, settleSceneBoon } from "./groupSheet";
 import { recordExpedition } from "./expeditions";
@@ -91,6 +93,29 @@ it.skipIf(!host)(
     expect((await getDocs(publicClues)).size).toBe(0);
     db = gm;
     await updateTimelineEvent(id, clue, { isVisible: true });
+    expect((await getDocs(publicClues)).size).toBe(1);
+    const read = async (key: string) => {
+      const snap = await getDoc(doc(events, key));
+      return timelineClue({ ...snap.data(), id: key } as TimelineEvent, 0);
+    };
+    const old = await read(clue);
+    await commitClue(id, master.uid, old, { ...old, secret: "Só o mestre" }, false);
+    expect((await read(clue)).revealed).toBe(true);
+    const loaded = await loadClue(id, old);
+    expect(loaded.secret).toBe("Só o mestre");
+    await commitClue(id, master.uid, loaded, { ...loaded, object: "Envelope", text: "Alterado", npcs: ["lia"] }, false);
+    expect((await getDocs(publicClues)).empty).toBe(true);
+    await expect(commitClue(id, master.uid, old, old, true)).rejects.toThrow("A pista mudou");
+    const revised = await read(clue);
+    expect(revised).toMatchObject({ scene: "Torre", object: "Envelope", npcs: ["lia"], revealed: false });
+    await commitClue(id, master.uid, revised, revised, true);
+    const visible = (await getDocs(publicClues)).docs[0].data();
+    expect(visible.summary).toBe("Alterado");
+    expect(JSON.stringify(visible)).not.toContain("Só o mestre");
+    await expect(getDoc(doc(participant, "campaigns", id, "secrets", "timeline_" + clue))).rejects.toThrow();
+    const draft = { id: 0, scene: "Arquivo", title: "Registro", text: "Eco", secret: "", revealed: false, kind: "fita" as const };
+    const key = await commitClue(id, master.uid, draft, { ...draft, secret: "Isolada" }, false);
+    expect(await loadClue(id, await read(key))).toMatchObject({ kind: "fita", secret: "Isolada", revealed: false });
     expect((await getDocs(publicClues)).size).toBe(1);
     const refuge = (await createCampaign(master, { name: "Refúgio", system: "assimilacao" })).id;
     await adjustAssimilacaoReserveType(refuge, master.uid, "water", 5, "assimilacao");

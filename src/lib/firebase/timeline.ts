@@ -300,7 +300,7 @@ export async function applyRulerChanges(campaignId:string,changes:{id:string;bef
   });
 }
 
-function recordChange(tx: { set(ref: DocumentReference, data: Record<string, unknown>): unknown }, campaignId:string, eventId:string, action:string, title = "", before: RulerPatch = {}, after: RulerPatch = {}) {
+export function recordChange(tx: { set(ref: DocumentReference, data: Record<string, unknown>): unknown }, campaignId:string, eventId:string, action:string, title = "", before: RulerPatch = {}, after: RulerPatch = {}) {
   const ref = doc(collection(requireFirebaseDb(), "campaigns", campaignId, "timelineHistory"));
   tx.set(ref, {eventId, action, title:title.slice(0,160), before, after, time:serverTimestamp()});
 }
