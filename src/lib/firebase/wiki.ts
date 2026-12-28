@@ -323,7 +323,9 @@ export async function createNpc(
   }
   if (initiative) {
     await runTransaction(db, async tx => {
-      await appendEnemies(tx,campaignId,[enemyEntry(npcRef.id,input.visibilityState==="hidden" ? "Ameaça desconhecida" : input.name)]);
+      await appendEnemies(tx, campaignId, [
+        enemyEntry(npcRef.id, input.visibilityState === "hidden" ? "Ameaça desconhecida" : input.name),
+      ], { preserveBanner: enemy?.system === "ordem_paranormal" });
       writeNpc(tx);
     });
   } else {

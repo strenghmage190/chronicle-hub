@@ -129,6 +129,7 @@ const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m =
 const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
 import { adjustDossier, ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
 const OrdemLiveShield = dynamic(() => import("./OrdemLiveShield"), { loading: LoadingSheet });
+const InvestigationBoard = dynamic(() => import("@/components/session/InvestigationBoard").then(m => m.InvestigationBoard));
 const OrdemDesk = dynamic(() => import("./OrdemDesk"), { loading: LoadingSheet });
 const AssimDesk = dynamic(() => import("./AssimDesk"), { loading: LoadingSheet });
 const AssimilacaoMiniSheet = dynamic(() => import("./mini-sheets/AssimilacaoMiniSheet").then(m => m.AssimilacaoMiniSheet), { loading: LoadingSheet });
@@ -746,6 +747,18 @@ function SessionWorkspace() {
           </button>
         </div>
   );
+  const initiative = <InitiativeTracker proezas={campaign.etmosProezas}
+    campaignId={campaign.id}
+    isStoryteller={isStoryteller}
+    system={campaignSystem}
+    characters={characters}
+    openBestiary={etmos ? () => setForgeOpen(true) : undefined}
+    npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
+  />;
+  const classicOrder = ordemDesk && (classicCombat || classicDesk) && <OrdemDesk cid={campaign.id} uid={member.uid}
+    characters={characters.filter(c => ordemEdition(c.systemData?.ordemEdition) === "arquivo")}
+    combat={combatOpen} initiative={initiative} investigation={drafts => <InvestigationBoard drafts={drafts}/>}
+    onAdjustOrdem={handleAdjustOrdem} onOpenForge={() => setForgeOpen(true)} />;
   const echoPanel = (<aside hidden={ordemDesk && !panelOpen} ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
           {ordemDesk && deskLayout.narrow && <button ref={deskLayout.close} className="btn-ghost-glass ordo-return" onClick={deskLayout.dismiss}>← Voltar à mesa</button>}
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
@@ -994,22 +1007,12 @@ function SessionWorkspace() {
               </button>}
               {ordemDesk && !classicCombat ? <OrdemLiveCombat openForge={() => setForgeOpen(true)} key={edition} characters={characters} npcs={npcs}
                 health={(id, delta) => adjustSystem(id, char => adjustDossier(char, ordemEdition(char.systemData?.ordemEdition), "pv", delta))}/> :
-              !occult &&
-              <InitiativeTracker proezas={campaign.etmosProezas}
-                campaignId={campaign.id}
-                isStoryteller={isStoryteller}
-                system={campaignSystem}
-                characters={characters}
-                openBestiary={etmos ? () => setForgeOpen(true) : undefined}
-                npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
-              />}
+              !occult && (ordemDesk ? combatOpen && classicOrder : initiative)}
             </VisitedPanel>
           </div>
           {ordemDesk && (tableTab === "Central da Ordem" || tableTab === "Investigação") && (classicDesk && tableTab === "Central da Ordem" ? <>
             <button className="btn-ghost-glass" onClick={() => setClassicDesk(false)}>Voltar ao escudo</button>
-            <OrdemDesk cid={campaign.id} uid={member.uid}
-              characters={characters.filter(c => ordemEdition(c.systemData?.ordemEdition) === "arquivo")}
-              onAdjustOrdem={handleAdjustOrdem} onOpenDice={() => setRollerOpen(true)} onOpenForge={() => setForgeOpen(true)} />
+            {classicOrder}
           </> : <OrdemLiveShield order={deskLayout.layout.order} reorder={deskLayout.reorder}
             recruit={<button className="osh-action" {...creation.button}>Nova ficha</button>} book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
             characters={characters} adjust={(id, edition, field, delta) =>

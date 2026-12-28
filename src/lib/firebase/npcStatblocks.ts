@@ -142,7 +142,7 @@ export async function appendEnemies(
   tx: Transaction,
   campaign: string,
   entries: InitiativeEntry[],
-  numberFirst = false,
+  { numberFirst = false, preserveBanner = false } = {},
 ) {
   const ref = doc(
     requireFirebaseDb(),
@@ -161,7 +161,7 @@ export async function appendEnemies(
     throw new Error("A iniciativa comporta até 60 participantes.");
   tx.set(ref, {
     ...state,
-    active: true,
+    active: preserveBanner ? state.active : true,
     entries: [
       ...state.entries.map((e) =>
         numberFirst && e.npcId === entries[0].npcId
@@ -209,7 +209,7 @@ export async function sendEnemyToInitiative(
           enemyEntry(ref.id, baseName + " #" + (firstCopy + i)),
         ),
       ],
-      clones.length > 0,
+      { numberFirst: clones.length > 0, preserveBanner: copyStats.system === "ordem_paranormal" },
     );
     if (clones.length)
       tx.update(statblockRef(campaign, npc), {

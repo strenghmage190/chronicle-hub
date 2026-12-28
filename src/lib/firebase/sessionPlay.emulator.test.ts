@@ -1,3 +1,6 @@
+import { castFromShield } from "./ordemRitual";
+import { normalizeOrdemData } from "../systems/ordem";
+import { parseOrdemRitual } from "../systems/ordemRitualParser";
 import { initializeApp } from "firebase/app";
 import type { User } from "firebase/auth";
 import {
@@ -10,6 +13,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
@@ -285,3 +289,44 @@ it.skipIf(!host)("limita os medidores ao sistema da mesa e ao Mestre, e gasta Fd
   expect((await getDoc(doc(gm, "campaigns", id, "characters", characterId))).get("systemData.willpowerTemp")).toBe(0);
   expect((await getDocs(collection(gm, "campaigns", id, "diceLogs"))).size).toBe(1);
 }, 15000);
+
+it.skipIf(!host)("conjuração do Escudo grava uma única rolagem e impede débito concorrente ou por outro jogador", async () => {
+  const master = { uid:"op-gm", displayName:"Mestre", email:"op-gm@example.org" } as User;
+  const player = { uid:"op-player", displayName:"Agente", email:"op-player@example.org" } as User;
+  const url = new URL("http://" + host);
+  function connect(uid:string) {
+    const client = getFirestore(initializeApp({projectId:"demo-vampiras"}, uid + Math.random()));
+    connectFirestoreEmulator(client, url.hostname, Number(url.port), {mockUserToken:{sub:uid}});
+    return client;
+  }
+  const gm = connect(master.uid);
+  db = gm;
+  const {id, inviteCode} = await createCampaign(master, {name:"Eco",system:"ordem_paranormal"});
+  const ritual = {id:"eco", name:"Eco", element:"Medo" as const, circle:1, costPe:1, execution:"Padrão", range:"Curto", description:""};
+  const agent = await createCharacter({campaignId:id, userId:master.uid, system:"ordem_paranormal",
+    name:"Lia", playerName:"Lia", initialSystemData:{rituals:[ritual],peCurrent:1}});
+  const sheet = doc(gm,"campaigns",id,"characters",agent);
+  const rolls = collection(gm,"campaigns",id,"diceLogs");
+  const data = normalizeOrdemData((await getDoc(sheet)).get("systemData"));
+  const cast = (uid:string) => castFromShield(id,uid,agent,data,ritual,parseOrdemRitual(ritual).versions[0]);
+  db = connect(player.uid);
+  await joinCampaignByCode(player,inviteCode);
+  await expect(cast(player.uid)).rejects.toMatchObject({code:"permission-denied"});
+  expect((await getDocs(rolls)).size).toBe(0);
+  db = gm;
+  const results = await Promise.allSettled([cast(master.uid),cast(master.uid)]);
+  expect(results.map(r => r.status).sort()).toEqual(["fulfilled","rejected"]);
+  expect((await getDoc(sheet)).get("systemData.peCurrent")).toBe(0);
+  expect((await getDocs(rolls)).size).toBe(1);
+  await updateDoc(sheet, {
+    updatedAt: serverTimestamp(),
+    "systemData.optionalRules.determinationPoints": true,
+    "systemData.pdCurrent": 1,
+  });
+  const pd = normalizeOrdemData((await getDoc(sheet)).get("systemData"));
+  // A janela de rolagens da campanha exige 250 ms entre publicações.
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await castFromShield(id, master.uid, agent, pd, ritual, parseOrdemRitual(ritual).versions[0]);
+  expect((await getDoc(sheet)).get("systemData.pdCurrent")).toBe(0);
+  expect((await getDocs(rolls)).size).toBe(2);
+}, 45000);

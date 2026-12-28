@@ -100,6 +100,7 @@ type ArsenalProps = {
   canEdit: boolean;
   close?: () => void;
   initialTab?: ArsenalTab;
+  combat?: { ammo: boolean; strength: number };
 };
 export default function ArsenalDialog(props: ArsenalProps) {
   const { campaign, member, isStoryteller } = useCampaign();
@@ -117,7 +118,7 @@ export default function ArsenalDialog(props: ArsenalProps) {
     />
   );
 }
-function ScopedArsenal({ characterId, canEdit, close, initialTab }: ArsenalProps) {
+function ScopedArsenal({ characterId, canEdit, close, initialTab, combat }: ArsenalProps) {
   const { campaign, member, isStoryteller } = useCampaign();
   const sys = campaign.system ?? "vtm_v5";
   const { pushToast } = useToast();
@@ -127,6 +128,7 @@ function ScopedArsenal({ characterId, canEdit, close, initialTab }: ArsenalProps
     initialTab ?? (isModal || !characterId ? "compendio" : "ficha"),
   );
   const [modalOpen, setModalOpen] = useState(false);
+  const [loadingWeapons, setLoadingWeapons] = useState(Boolean(combat));
   const [owned, setOwned] = useState<CompendiumItem[]>([]);
   const entries = useSheetCompendium(sys, isModal || modalOpen || tab === "compendio");
 
@@ -143,7 +145,10 @@ function ScopedArsenal({ characterId, canEdit, close, initialTab }: ArsenalProps
 
   useEffect(() => {
     if (characterId) {
-      return observeGear(campaign.id, characterId, sys, setOwned, (err) => setError(err.message));
+      return observeGear(campaign.id, characterId, sys, items => {
+        setOwned(items);
+        setLoadingWeapons(false);
+      }, (err) => setError(err.message));
     }
   }, [campaign.id, characterId, sys]);
 
@@ -322,121 +327,131 @@ function ScopedArsenal({ characterId, canEdit, close, initialTab }: ArsenalProps
   const renderCard = (item: CompendiumItem) => {
     const f = item.equipamento?.campos ?? {};
     const alreadyOwned = ownedNames.has(item.nome.trim().toLowerCase());
-    const showAmmo = isOwnedView && canEdit && isFirearmOrRanged(item) && Number(f.Pente) > 0;
+    const showAmmo = isOwnedView && canEdit && (!combat || combat.ammo) && isFirearmOrRanged(item) && Number(f.Pente) > 0;
 
+    const actions = (
+      <>
+        {!combat && isOwnedView && characterId && (
+          <GearControls
+            item={item}
+            campaignId={campaign.id}
+            characterId={characterId}
+            busy={busy}
+            master={isStoryteller}
+            run={
+              canEdit
+                ? async (op) => {
+                    setBusy(true);
+                    try {
+                      const lines = await saveSheetGear(
+                        campaign.id,
+                        characterId,
+                        member.uid,
+                        item,
+                        item.id,
+                        false,
+                        undefined,
+                        item,
+                        op,
+                      );
+                      pushToast({
+                        title: item.nome,
+                        description: lines.join(" · ") || "Inventário atualizado",
+                        variant: "success",
+                      });
+                      return lines;
+                    } finally {
+                      setBusy(false);
+                    }
+                  }
+                : undefined
+            }
+          />
+        )}
+        {isOwnedView &&
+          item.arma &&
+          !sealed(item) &&
+          !(sys === "assimilacao" && f.Durabilidade === "Quebrado") && (
+            <WeaponActions
+              initialStrength={combat?.strength}
+              item={{
+                ...item,
+                rolagem: {
+                  ...item.rolagem,
+                  bonusFixo: item.rolagem.bonusFixo + attackAdjustment(owned, item),
+                },
+              }}
+              characterId={characterId}
+              onDamage={async (result, critical) => {
+                await logDiceRoll(campaign.id, {
+                  rollerUid: member.uid,
+                  rollerName: member.displayName,
+                  system: sys,
+                  rollType: "compendium",
+                  label: item.nome,
+                  summary: result.summary,
+                  details: {
+                    characterId: characterId!,
+                    total: result.total,
+                  },
+                  outcome: critical ? "critical" : "effect",
+                });
+                pushToast({
+                  title: item.nome,
+                  description: result.summary,
+                  variant: "success",
+                });
+              }}
+            />
+          )}
+        {showAmmo && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              className="btn-ghost-glass min-h-8 rounded-md px-2 text-[11px]"
+              disabled={busy || Number(f["Munição atual"] ?? f.Pente) <= 0}
+              onClick={() =>
+                adjust(item, "Munição atual", (v) =>
+                  String(Math.max(0, Number(v["Munição atual"] ?? v.Pente) - 1)),
+                )
+              }
+            >
+              −1 munição ({f["Munição atual"] ?? f.Pente}/{f.Pente})
+            </button>
+            <button
+              type="button"
+              className="btn-ghost-glass min-h-8 rounded-md px-2 text-[11px]"
+              disabled={busy}
+              onClick={() => adjust(item, "Munição atual", (v) => v.Pente)}
+            >
+              Recarregar
+            </button>
+          </div>
+        )}
+        {isOwnedView && canEdit && sys === "assimilacao" && (
+          <ChoiceChips
+            label="Durabilidade"
+            value={f.Durabilidade ?? wear[0]}
+            choices={wear.map((value) => ({ label: value, value }))}
+            onChange={(value) => void adjust(item, "Durabilidade", () => value)}
+          />
+        )}
+      </>
+    );
+    if (combat) {
+      const stats = gearStats(item);
+      return <div key={item.id} className="op-weapon">
+        <strong>{item.nome}</strong>
+        <p>{item.rolagem.pericia} · Crítico {stats.threshold}+ ×{stats.multiplier}</p>
+        {sealed(item) ? <p>Arma selada</p> : actions}
+      </div>;
+    }
     return (
       <ArsenalCard
         key={item.id}
         item={item}
         owned={isOwnedView || alreadyOwned}
-        extra={
-          <>
-            {isOwnedView && characterId && (
-              <GearControls
-                item={item}
-                campaignId={campaign.id}
-                characterId={characterId}
-                busy={busy}
-                master={isStoryteller}
-                run={
-                  canEdit
-                    ? async (op) => {
-                        setBusy(true);
-                        try {
-                          const lines = await saveSheetGear(
-                            campaign.id,
-                            characterId,
-                            member.uid,
-                            item,
-                            item.id,
-                            false,
-                            undefined,
-                            item,
-                            op,
-                          );
-                          pushToast({
-                            title: item.nome,
-                            description: lines.join(" · ") || "Inventário atualizado",
-                            variant: "success",
-                          });
-                          return lines;
-                        } finally {
-                          setBusy(false);
-                        }
-                      }
-                    : undefined
-                }
-              />
-            )}
-            {isOwnedView &&
-              item.arma &&
-              !sealed(item) &&
-              !(sys === "assimilacao" && f.Durabilidade === "Quebrado") && (
-                <WeaponActions
-                  item={{
-                    ...item,
-                    rolagem: {
-                      ...item.rolagem,
-                      bonusFixo: item.rolagem.bonusFixo + attackAdjustment(owned, item),
-                    },
-                  }}
-                  characterId={characterId}
-                  onDamage={async (result, critical) => {
-                    await logDiceRoll(campaign.id, {
-                      rollerUid: member.uid,
-                      rollerName: member.displayName,
-                      system: sys,
-                      rollType: "compendium",
-                      label: item.nome,
-                      summary: result.summary,
-                      details: {
-                        characterId: characterId!,
-                        total: result.total,
-                      },
-                      outcome: critical ? "critical" : "effect",
-                    });
-                    pushToast({
-                      title: item.nome,
-                      description: result.summary,
-                      variant: "success",
-                    });
-                  }}
-                />
-              )}
-            {showAmmo && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  className="btn-ghost-glass min-h-8 rounded-md px-2 text-[11px]"
-                  disabled={busy || Number(f["Munição atual"] ?? f.Pente) <= 0}
-                  onClick={() =>
-                    adjust(item, "Munição atual", (v) =>
-                      String(Math.max(0, Number(v["Munição atual"] ?? v.Pente) - 1)),
-                    )
-                  }
-                >
-                  −1 munição ({f["Munição atual"] ?? f.Pente}/{f.Pente})
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost-glass min-h-8 rounded-md px-2 text-[11px]"
-                  disabled={busy}
-                  onClick={() => adjust(item, "Munição atual", (v) => v.Pente)}
-                >
-                  Recarregar
-                </button>
-              </div>
-            )}
-            {isOwnedView && canEdit && sys === "assimilacao" && (
-              <ChoiceChips
-                label="Durabilidade"
-                value={f.Durabilidade ?? wear[0]}
-                choices={wear.map((value) => ({ label: value, value }))}
-                onChange={(value) => void adjust(item, "Durabilidade", () => value)}
-              />
-            )}
-          </>
-        }
+        extra={actions}
         footer={
           <>
             {canEdit ? (
@@ -478,6 +493,15 @@ function ScopedArsenal({ characterId, canEdit, close, initialTab }: ArsenalProps
       />
     );
   };
+
+  if (combat) {
+    const weapons = owned.filter(item => item.arma);
+    return <section aria-label="Arsenal de combate">
+      {error && <p role="alert">{error}</p>}
+      {!error && (loadingWeapons ? <p role="status">Carregando armas…</p>
+        : weapons.length ? weapons.map(renderCard) : <p>Nenhuma arma configurada na ficha.</p>)}
+    </section>;
+  }
 
   // Inline sheet Inventory view (narrow column inside sheet): shows equipped gear + launcher buttons for wide modal
   if (!isModal) {

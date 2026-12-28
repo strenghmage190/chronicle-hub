@@ -13,17 +13,19 @@ import { assimilationDamageDice, resolveWeaponDamage } from "@/lib/compendium/we
 export function WeaponActions({
   item,
   characterId,
+  initialStrength = 1,
   onDamage,
 }: {
   item: CompendiumItem;
   characterId?: string;
+  initialStrength?: number;
   onDamage: (
     result: ReturnType<typeof resolveWeaponDamage>,
     critical: boolean,
   ) => Promise<void>;
 }) {
   const [margin, setMargin] = useState(0);
-  const [strength, setStrength] = useState(1);
+  const [strength, setStrength] = useState(initialStrength);
   const [critical, setCritical] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
