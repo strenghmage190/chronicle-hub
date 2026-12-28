@@ -1,7 +1,7 @@
 import type { CharacterData } from "@/lib/v5/types";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import type { sampleMeters } from "@/components/devkit/OrdemMeters";
-import { initialDanger } from "@/components/devkit/ordemGuard";
+import { danger, initialDanger } from "@/components/devkit/ordemGuard";
 import type { Bag } from "@/components/devkit/ordemInventory";
 import type { Journal } from "@/components/devkit/ordemJournal";
 import type { Edition } from "@/components/devkit/ordemRoll";
@@ -85,4 +85,25 @@ export function readOrdemDossier(character: CharacterData, edition: Edition) {
     ammo: state.ammo ?? {},
     bag: state.bag ?? {},
   };
+}
+
+export function adjustDossier(character: CharacterData, edition: Edition, field: "pv" | "san" | "pe" | "pd", delta: number) {
+  const data = character.systemData ?? {};
+  if (ordemEdition(data.ordemEdition) !== edition || (character.system && character.system !== "ordem_paranormal")) return data;
+  const { meters, peLimit, pdLimit } = readOrdemDossier(character, edition);
+  if (field !== "pv" && meters.determination !== (field === "pd")) return data;
+  const limit = { pv: meters.pvMax, san: meters.sanMax, pe: peLimit, pd: pdLimit }[field];
+  const value = Math.max(0, Math.min(limit, meters[field] + delta));
+  if (value === meters[field]) return data;
+  const dossiers = data.ordemDossiers as Partial<Record<Edition, DossierRecord>> | undefined;
+  const record = dossiers?.[edition];
+  const next = { ...record?.meters };
+  const result = { ...data };
+  if (edition === "arquivo") result[field + "Current"] = value;
+  else next[field] = value;
+  if (edition !== "vigilia" && field !== "pe") next.danger = danger(meters, { [field]: value });
+  if (edition !== "arquivo" || next.danger) {
+    result.ordemDossiers = { ...dossiers, [edition]: { ...record, meters: next } };
+  }
+  return result;
 }

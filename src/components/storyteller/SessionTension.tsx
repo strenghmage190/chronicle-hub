@@ -225,7 +225,7 @@ export function SessionTension({ campaignId, system }: {
         await runTransaction(db, async transaction => {
           const snapshot = await transaction.get(ref);
           const next = Math.max(0, Math.min(max, change(snapshot.data()?.value ?? 0)));
-          transaction.set(ref, { value: next, updatedAt: serverTimestamp() });
+          transaction.set(ref, { value: next, updatedAt: serverTimestamp() }, { merge: true });
         });
       } catch (err) {
         setError(formatFirebaseError(err));

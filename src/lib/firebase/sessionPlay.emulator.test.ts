@@ -15,7 +15,7 @@ import {
 import { expect, it, vi } from "vitest";
 import { createCharacter } from "./characters";
 import { createCombatSession } from "./beyondersCombat";
-import { createCampaign, joinCampaignByCode } from "./campaigns";
+import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
 import { logV20WillpowerRoll } from "./dice";
 import { saveInitiativeState } from "./live";
 import { finishScene } from "./sceneJournal";
@@ -187,8 +187,12 @@ it.skipIf(!host)("limita os medidores ao sistema da mesa e ao Mestre, e gasta Fd
   db = gm;
   const ordem = await createCampaign(master, { name: "Operação Vigília", system: "ordem_paranormal" });
   const membrane = doc(gm, "campaigns", ordem.id, "liveState", "membrane");
+  await updateCampaignSettings(ordem.id, { ordemEdition: "vigilia" });
+  expect((await getDoc(doc(gm, "campaigns", ordem.id))).get("ordemEdition")).toBe("vigilia");
   await setDoc(membrane, { value: 2, updatedAt: serverTimestamp() });
   await setDoc(membrane, { value: 4, updatedAt: serverTimestamp() });
+  await setDoc(membrane, { value: 4, current: 0, limit: 4, updatedAt: serverTimestamp() });
+  await expect(setDoc(membrane, { value: 4, current: 5, limit: 4, updatedAt: serverTimestamp() })).rejects.toThrow();
   await expect(setDoc(membrane, { value: 5, updatedAt: serverTimestamp() })).rejects.toThrow();
   await expect(setDoc(doc(gm, "campaigns", ordem.id, "liveState", "collapsePressure"),
     { value: 1, updatedAt: serverTimestamp() })).rejects.toThrow();
@@ -196,8 +200,9 @@ it.skipIf(!host)("limita os medidores ao sistema da mesa e ao Mestre, e gasta Fd
   const participant = connect(player);
   db = participant;
   await joinCampaignByCode(player, ordem.inviteCode);
+  await expect(updateCampaignSettings(ordem.id, { ordemEdition: "legado" })).rejects.toThrow();
   const peerMembrane = doc(participant, "campaigns", ordem.id, "liveState", "membrane");
-  expect((await getDoc(peerMembrane)).get("value")).toBe(4);
+  expect((await getDoc(peerMembrane)).data()).toMatchObject({ value: 4, current: 0 });
   await expect(setDoc(peerMembrane, { value: 1, updatedAt: serverTimestamp() })).rejects.toThrow();
 
   db = gm;

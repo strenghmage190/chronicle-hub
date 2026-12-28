@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterData } from "@/lib/v5/types";
-import { ordemEdition, readOrdemDossier } from "./ordemDossierData";
+import { adjustDossier, ordemEdition, readOrdemDossier } from "./ordemDossierData";
 
 function character(systemData: Record<string, unknown>): CharacterData {
   return { name: "Agente de teste", personalNotes: "Uma fita", systemData } as CharacterData;
@@ -40,5 +40,28 @@ describe("dados do dossiê de Ordem", () => {
     expect(legado.meters).toMatchObject({ nex: 50, pact: "Paixão", determination: false });
     expect(legado.bag).toEqual({});
     expect(readOrdemDossier(data, "arquivo").meters.nex).toBe(30);
+  });
+});
+
+describe("recursos da equipe em campo", () => {
+  it("preserva a ficha clássica, sem materializar defaults ou perder campos", () => {
+    const old = { pvCurrent: 1, pvMax: 10, sanCurrent: 0, optionalRules: { determinationPoints: false }, extra: 0 };
+    const result = adjustDossier(character(old), "arquivo", "pv", -2);
+    expect(result).toMatchObject({ ...old, pvCurrent: 0 });
+    expect(result).not.toHaveProperty("ordemEdition");
+    expect(readOrdemDossier(character(result), "arquivo").meters.danger.dying).toBe(true);
+    expect(old.pvCurrent).toBe(1);
+  });
+
+  it.each(["vigilia", "legado"] as const)("limita PD de %s e ignora uma edição trocada durante a gravação", edition => {
+    const data = { ordemEdition: edition, pdCurrent: 12, ordemDossiers: {
+      arquivo: { values: { agi: 3 } },
+      [edition]: { pdLimit: 5, meters: { determination: true, pd: 0, level: 2 } },
+    }};
+    const result = adjustDossier(character(data), edition, "pd", 7);
+    expect(result).toMatchObject({ pdCurrent: 12, ordemDossiers: {
+      arquivo: data.ordemDossiers.arquivo, [edition]: { pdLimit: 5, meters: { pd: 5, level: 2 } },
+    }});
+    expect(adjustDossier(character(data), "arquivo", "pv", -1)).toBe(data);
   });
 });

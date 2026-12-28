@@ -277,6 +277,7 @@ export interface Campaign {
   etmosScarcity?: boolean;
   etmosFamiliar?: boolean;
   etmosStudy?: boolean;
+  ordemEdition?: "arquivo" | "vigilia" | "legado";
   etmosProezas?: boolean;
   genericPresets?: CampaignGenericPreset[];
   worldCalendar?: WorldCalendarConfig | null;

@@ -409,6 +409,7 @@ export function OrdemWizardSteps({
       const resolvedSignature = dossierMeta.signature?.trim() || cleanName;
       const systemData = {
         ...defaults,
+        ordemEdition: campaign.ordemEdition ?? "arquivo",
         classe,
         trilha: trilha.trim(),
         origem: origem || "Desconhecida",

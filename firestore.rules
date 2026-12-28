@@ -639,7 +639,7 @@ service cloud.firestore {
         'wallpaperBlur',
         'ecdiseCaseUrl',
         'allowPlayerHomebrew',
-        'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
+        'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'ordemEdition', 'genericPresets',
         'playerCartographyMode',
         'worldCalendar',
         'journalCover',
@@ -684,6 +684,7 @@ service cloud.firestore {
         (!('etmosScarcity' in data) || (data.system == 'etmos' && data.etmosScarcity is bool)) &&
         (!('etmosFamiliar' in data) || (data.system == 'etmos' && data.etmosFamiliar is bool)) &&
         (!('etmosStudy' in data) || (data.system == 'etmos' && data.etmosStudy is bool)) &&
+        (!('ordemEdition' in data) || (data.system == 'ordem_paranormal' && data.ordemEdition in ['arquivo', 'vigilia', 'legado'])) &&
         (!('etmosProezas' in data) || (data.system == 'etmos' && data.etmosProezas is bool)) &&
         (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
         (!('playerCartographyMode' in data) || data.playerCartographyMode is bool) &&
@@ -2320,7 +2321,7 @@ service cloud.firestore {
               'wallpaperBlur',
               'ecdiseCaseUrl',
               'allowPlayerHomebrew',
-              'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
+              'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'ordemEdition', 'genericPresets',
               'playerCartographyMode',
               'worldCalendar',
               'journalCover',
@@ -3248,7 +3249,11 @@ service cloud.firestore {
               (docId in ['membrane', 'collapsePressure', 'domainTension'] &&
                 get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') ==
                   (docId == 'membrane' ? 'ordem_paranormal' : docId == 'collapsePressure' ? 'assimilacao' : 'vtm_v20') &&
-                request.resource.data.keys().hasOnly(['value', 'updatedAt']) &&
+                (request.resource.data.keys().hasOnly(['value', 'updatedAt']) ||
+                  (docId == 'membrane' && request.resource.data.keys().hasOnly(['value', 'updatedAt', 'current', 'limit']) &&
+                    request.resource.data.limit is int && request.resource.data.limit >= 2 && request.resource.data.limit <= 8 &&
+                    request.resource.data.current is int && request.resource.data.current >= 0 &&
+                    request.resource.data.current <= request.resource.data.limit)) &&
                 request.resource.data.value is int && request.resource.data.value >= 0 &&
                 request.resource.data.value <= (docId == 'membrane' ? 4 : 10) &&
                 request.resource.data.updatedAt == request.time) ||
