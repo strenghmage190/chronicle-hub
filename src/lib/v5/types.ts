@@ -1043,6 +1043,7 @@ export interface CampaignSoundtrack {
 }
 
 export interface CampaignPlayerWhisper {
+  replyTo?: string;
   id: string;
   campaignId: string;
   senderUid: string;

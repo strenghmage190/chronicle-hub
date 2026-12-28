@@ -3098,10 +3098,30 @@ service cloud.firestore {
           request.resource.data.triggeredBy == request.auth.uid && isValidLiveSpotlight(request.resource.data));
       }
 
+      match /gmLetters/{letterId} {
+        function recipient() {
+          return isCampaignMember(campaignId) && resource.data.recipientUid == request.auth.uid;
+        }
+        allow read: if isStoryteller(campaignId) || recipient();
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'ordem_paranormal' &&
+          request.resource.data.keys().hasOnly(['senderUid','recipientUid','message','root','createdAt','read']) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.recipientUid in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.memberIds &&
+          isValidString(request.resource.data.message, 1, 1200) &&
+          isValidString(request.resource.data.root, 1, 160) &&
+          request.resource.data.read == false && request.resource.data.createdAt == request.time;
+        allow update: if canWriteCampaign() && recipient() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool;
+      }
+
       match /playerWhispers/{whisperId} {
         allow read: if isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.senderUid == request.auth.uid);
         allow create: if canWriteCampaign() && isCampaignMember(campaignId) &&
-          request.resource.data.keys().hasOnly(['campaignId', 'senderUid', 'senderName', 'characterName', 'message', 'readByGm', 'createdAt']) &&
+          request.resource.data.keys().hasOnly(['campaignId', 'senderUid', 'senderName', 'characterName', 'message', 'readByGm', 'createdAt', 'replyTo']) &&
+          (!('replyTo' in request.resource.data) ||
+            (request.resource.data.replyTo.matches('^[a-zA-Z0-9]{20}$') &&
+             get(/databases/$(database)/documents/campaigns/$(campaignId)/gmLetters/$(request.resource.data.replyTo)).data.recipientUid == request.auth.uid)) &&
           request.resource.data.keys().hasAll(['campaignId', 'senderUid', 'senderName', 'characterName', 'message', 'readByGm', 'createdAt']) &&
           request.resource.data.campaignId == campaignId &&
           request.resource.data.senderUid == request.auth.uid &&
