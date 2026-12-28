@@ -88,7 +88,7 @@ export function Meter({ id, value, max, status, change }: {
   const deltas = [-1, 1];
   return (
     <div className="om-meter" data-track={id} data-empty={value === 0}
-      style={{ "--depletion": 1 - value / max } as CSSProperties}>
+      style={{ "--points": max, "--depletion": 1 - value / max } as CSSProperties}>
       <div className="om-label">
         <label>
           <Icon size={19} aria-hidden />
@@ -205,7 +205,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
 
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
   return (
-    <section className="ol-sheet om-panel" aria-label="Medidores do agente">
+    <section className="ol-sheet om-panel" data-role={beta ? values.identity.role : undefined} aria-label="Medidores do agente">
       <header className="om-head">
         <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />
         {dialog && host && createPortal(<div {...skin}>

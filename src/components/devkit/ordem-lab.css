@@ -1,3 +1,4 @@
+@import "./ordem-gamma.css";
 .ordem-lab {
   --stock: #eadbbd;
   --ink: #28221d;
@@ -18,18 +19,19 @@
   --stamp-ink: #30120c;
 }
 .ordem-lab[data-edition-study="vigilia"] {
-  --stock: #dee5e3;
-  --stamp: #114c42;
-  --ink: #112e2c;
-  --edge: #113e34;
-  --label: var(--font-cinzel), serif;
-  --heading: var(--font-cinzel), serif;
+  --stock: #0c0b0a;
+  --ink: #fff7ea;
+  --stamp: #e4b36b;
+  --stamp-ink: #130e08;
+  --edge: #9e6022;
+  --line: color-mix(in srgb, var(--stamp) 48%, transparent);
+  --label: var(--font-space-grotesk, system-ui), sans-serif;
+  --heading: var(--label);
 }
 .ordem-lab[data-edition-study="vigilia"][data-paper="slate"] {
-  --stock: #122625;
-  --stamp: #b7e0ce;
-  --stamp-ink: #102922;
-  --ink: #edf3f0;
+  --stock: #101115;
+  --stamp: #f1c88b;
+  --ink: #faf9f6;
 }
 .ordem-lab[data-edition-study="legado"] {
   --stock: #eeeae1;

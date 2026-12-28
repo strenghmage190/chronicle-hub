@@ -1,0 +1,94 @@
+/* Ordem II · Gamma. A moldura e a tinta acompanham a edição, inclusive nos portais. */
+.ordem-lab[data-edition-study="vigilia"] {
+  & > .ol-desk[data-page] { background: #050505; }
+  & .ol-desk .ol-sheet, & .ol-sheet[role="dialog"] {
+    border-color: var(--stamp);
+    outline: 1px solid var(--line);
+    outline-offset: -6px;
+    box-shadow: none;
+    background: var(--stock);
+  }
+  & .ol-sheet::before {
+    mix-blend-mode: luminosity;
+    opacity: .055;
+  }
+  & .ol-desk > .ol-sheet::before, & .ordem-live-column > .ol-sheet::before {
+    background: url("/images/ordem/gamma-corner.svg") left top / 60px 60px no-repeat,
+      url("/images/ordem/gamma-corner.svg#bottom") right bottom / 38px 38px no-repeat;
+    opacity: .68;
+    mix-blend-mode: normal;
+    mask: none;
+  }
+  & .om-panel {
+    --pulse: #ff9480;
+    --mind: #a4caff;
+    --meter-ink: var(--stamp);
+    --signal: var(--stamp);
+    --class-color: var(--stamp);
+  }
+  & [data-role="Analista"] { --class-color: #569cff; }
+  & [data-role="Executor"] { --class-color: #ec5336; }
+  & [data-role="Vigilante"] { --class-color: #78be49; }
+  & .om-head .oi-id { flex-direction: row-reverse; justify-content: space-between; }
+  & .oi-id .oi-photo {
+    width: clamp(68px, 26cqi, 118px);
+    background: none;
+    transform: none;
+    box-shadow: none;
+    border: none;
+    color: var(--class-color);
+    filter: drop-shadow(-3px 0 var(--class-color)) drop-shadow(2px -2px var(--class-color));
+  }
+  & .oi-id .oi-photo::before, & .oi-id .oi-photo::after { display: none; }
+  & .oi-id .oi-copy strong {
+    font: 800 clamp(21px, 8cqi, 40px)/1 var(--heading);
+    letter-spacing: -.04em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  & .oi-copy small { color: var(--stamp); margin-top: 6px; }
+  & .om-head { border-bottom: 1px solid var(--stamp); }
+  & .om-main .om-label label { text-transform: uppercase; font-family: var(--heading); }
+  & .om-main .om-controls button { border-radius: 0; border-color: var(--line); color: var(--stamp); }
+  & .om-main .om-controls button:enabled:is(:hover,:focus-visible) { color: var(--stamp-ink); }
+  & .om-main .om-controls .om-track {
+    height: 20px;
+    transform: none;
+    border: none;
+    background: #514638;
+    clip-path: none;
+    mask: url("/images/ordem/gamma-point.svg") left center / calc(100% / clamp(1, var(--points), 32)) 100% repeat-x;
+  }
+  & .om-main .om-track::after { display: none; }
+  & .om-main .om-track .om-fill { background: var(--ink); }
+  & .ol-desk :is(.op-nav, .ordem-live-tabs) {
+    background: var(--stock);
+    border-block: 1px solid var(--line);
+  }
+  & .ol-desk :is(.op-nav, .ordem-live-tabs) button {
+    font-family: var(--heading);
+    color: var(--ink);
+    text-transform: uppercase;
+    letter-spacing: .045em;
+    font-size: .76rem;
+  }
+  & .ol-desk :is(.op-nav, .ordem-live-tabs) button[aria-pressed="true"] {
+    background: var(--stamp);
+    color: var(--stamp-ink);
+    clip-path: polygon(3% 0,100% 0,97% 100%,0 100%);
+  }
+  & .ol-desk button:focus-visible { outline: 2px solid var(--stamp); outline-offset: -3px; }
+  & .ol-desk :is(.op-nav, .ordem-live-tabs) button[aria-pressed="true"]:focus-visible {
+    outline: 2px solid var(--stamp-ink);
+    outline-offset: -5px;
+  }
+  & .os-panel header, & .oc-panel header { border-color: var(--line); }
+  & .os-panel header strong, & .ol-file strong {
+    color: var(--stamp-ink);
+    background: var(--stamp);
+    padding: 3px 10px;
+    font: 800 14px/1.2 var(--heading);
+    clip-path: polygon(0 4%,100% 0,97% 95%,2% 100%);
+  }
+  & .ol-sheet :is(input, textarea, select) { color-scheme: dark; }
+}

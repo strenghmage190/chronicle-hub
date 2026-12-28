@@ -41,7 +41,7 @@
   color-scheme: dark;
 }
 
-.ordem-live-skin[data-paper="manila"] .ol-sheet :is(input, select, textarea) {
+.ordem-live-skin[data-paper="manila"]:not([data-edition-study="vigilia"]) .ol-sheet :is(input, select, textarea) {
   color-scheme: light;
 }
 
@@ -256,7 +256,7 @@ button.ordem-live-edition:hover,
   --accent-foreground: #21160f;
 }
 
-.ordem-live-root[data-paper="manila"][data-edition-study="vigilia"] { --accent: #b7e0ce; }
+.ordem-live-root[data-paper="manila"][data-edition-study="vigilia"] { --accent: var(--stamp); }
 .ordem-live-root[data-paper="manila"][data-edition-study="legado"] { --accent: #ffcf42; }
 
 .ordem-live-root :is(button, select, input, textarea, summary):focus-visible {
@@ -277,7 +277,7 @@ button.ordem-live-edition:hover,
 
 .ordem-live-root[data-edition-study="vigilia"] {
   --edition-grain: url("/images/ordem/papers/lab-mata.webp");
-  --edition-glow: #0d1816;
+  --edition-glow: #191108;
 }
 
 .ordem-live-root[data-edition-study="legado"] {
