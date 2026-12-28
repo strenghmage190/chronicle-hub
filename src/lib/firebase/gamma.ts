@@ -46,7 +46,7 @@ export async function saveGamma(
     const prefix = "systemData.ordemDossiers.vigilia.";
     tx.update(ref, {
       ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [prefix + k, v])),
-      [prefix + "gamma"]: g,
+      [prefix + "gamma"]: {...g,access:Object.fromEntries(g.bonds.flatMap((b,i)=>b.uid&&b.degree===3?[[b.uid,i]]:[]))},
       updatedAt: serverTimestamp(),
     });
     if (!result) return;

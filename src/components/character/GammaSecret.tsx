@@ -1,0 +1,37 @@
+import {useEffect,useState} from "react";
+import {LockKeyhole} from "lucide-react";
+import {watchSin,saveSin} from "@/lib/firebase/gammaSecret";
+import {subscribeCampaignMembers} from "@/lib/firebase/campaigns";
+import type {CampaignMember} from "@/lib/v5/types";
+
+export function BondMember({cid,uid,change}:{cid:string;uid:string;change:(s:string)=>void}){
+ const [members,setMembers]=useState<CampaignMember[]>([]);
+ useEffect(()=>subscribeCampaignMembers(cid,setMembers,()=>setMembers([])),[cid]);
+ return <label>Vincular a um jogador<select value={uid} onChange={e=>change(e.target.value)}>
+ <option value="">Sem jogador vinculado</option>
+ {members.map(m=><option value={m.uid} key={m.uid}>{m.displayName}</option>)}
+ </select><small>Com 3 pontos, o jogador vinculado poderá ler seu pecado em uma ficha pública.</small></label>
+}
+
+export function GammaSecret({cid,id,edit,allowed}:{cid:string;id:string;edit:boolean;allowed:boolean}){
+ const [open,show]=useState(false);
+ return <details className="gx-secret" onToggle={e=>show(e.currentTarget.open)}>
+ <summary><LockKeyhole size={15}/> Seu pecado</summary>
+ <p>Revelado a jogadores vinculados com 3 pontos de relação. O dono da ficha e o Mestre têm acesso.</p>
+ {open&&allowed&&<SecretText key={cid+":"+id+":"+edit} cid={cid} id={id} edit={edit}/>}
+ </details>
+}
+function SecretText({cid,id,edit}:{cid:string;id:string;edit:boolean}){
+ const [text,set]=useState<string|null>();
+ const [draft,write]=useState<string>();
+ const [status,message]=useState("");
+ useEffect(()=>watchSin(cid,id,set),[cid,id]);
+ if(text==null)return <small>{text===null?"Acesso indisponível.":"Verificando acesso…"}</small>;
+ if(!edit)return <p>{text||"Nenhum pecado registrado."}</p>;
+ return <><textarea maxLength={4000} aria-label="Seu pecado" value={draft??text} onChange={e=>{write(e.target.value);message("")}}/>
+ <button disabled={draft===undefined||status==="Salvando…"} onClick={async()=>{
+ if(draft===undefined)return;
+ message("Salvando…");
+ try{await saveSin(cid,id,draft);message("Salvo.")}catch{message("Não foi possível salvar.")}
+ }}>Salvar pecado</button><small role="status">{status}</small></>
+}

@@ -2460,6 +2460,29 @@ service cloud.firestore {
             (isStoryteller(campaignId) && releasingMemorialSlot()));
       }
 
+      match /characters/{characterId}/gammaSecrets/sin {
+        function agent() {
+          return get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data;
+        }
+        function gammaSheet() {
+          return agent().systemData.ordemEdition == 'vigilia' &&
+            get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'ordem_paranormal';
+        }
+        function keeper() {
+          return isStoryteller(campaignId) || agent().userId == request.auth.uid;
+        }
+        function trusted() {
+          let g = agent().systemData.ordemDossiers.vigilia.gamma;
+          let i = g.access[request.auth.uid];
+          return agent().get('isPrivate',false) == false && i is int && i >= 0 && i < g.bonds.size() &&
+            g.bonds[i].uid == request.auth.uid && g.bonds[i].degree == 3;
+        }
+        allow get: if isCampaignMember(campaignId) && gammaSheet() && (keeper() || trusted());
+        allow create, update: if isCampaignMember(campaignId) && canWriteCampaign() && gammaSheet() &&
+          keeper() && request.resource.data.keys().hasOnly(['text']) && isValidString(request.resource.data.text,0,4000);
+        allow delete: if isCampaignMember(campaignId) && canWriteCampaign() && keeper();
+      }
+
       match /characters/{characterId}/v5Notes/{uid} {
         function ownsNote() {
           let sheet = get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId));

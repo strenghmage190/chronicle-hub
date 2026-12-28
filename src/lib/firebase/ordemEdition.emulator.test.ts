@@ -6,7 +6,7 @@ import {
   doc,
   getDocFromServer,
   getFirestore,
-  updateDoc,
+  updateDoc,setDoc,
   terminate,
   type Firestore,
 } from "firebase/firestore";
@@ -85,6 +85,18 @@ it.skipIf(!host)(
           denied,
         );
       }
+      const sin=(client:Firestore)=>doc(ref(client),"gammaSecrets","sin");
+      await setDoc(sin(owner),{text:"Segredo de teste"});
+      expect((await getDocFromServer(sin(gm))).get("text")).toBe("Segredo de teste");
+      const relation=(degree:number)=>updateDoc(ref(owner),{"systemData.ordemDossiers.vigilia.gamma":{access:{reader:0},bonds:[{uid:"reader",degree}]}});
+      await relation(2);
+      await expect(getDocFromServer(sin(reader))).rejects.toMatchObject(denied);
+      await relation(3);
+      expect((await getDocFromServer(sin(reader))).get("text")).toBe("Segredo de teste");
+      await expect(setDoc(sin(reader),{text:"alterado"})).rejects.toMatchObject(denied);
+      await expect(getDocFromServer(sin(outside))).rejects.toMatchObject(denied);
+      await relation(1);
+      await expect(getDocFromServer(sin(reader))).rejects.toMatchObject(denied);
       const action = (uid: string) =>
         saveGamma(id, key, uid, "Ana", { ...initial, analysis: 2, rev: 1 }, {}, 1, 0);
       for (const client of [reader, outside]) {

@@ -26,7 +26,7 @@ export const legacySkills = [
   { name: "Persuasão", attr: "emo" },
 ];
 export const defaults = { attr: 0, training: 0, bonus1: 0, bonus2: 0, mod: 0, damage: 0 };
-export type Bond = { id: string; name: string; note: string; degree: number; used: boolean };
+export type Bond = { uid?:string; id: string; name: string; note: string; degree: number; used: boolean };
 export type Phase = "rodada" | "cena" | "missão" | "descanso";
 export type Attempt = {
   id: string;
@@ -81,6 +81,7 @@ export const initial = {
   nature: "",
   talent1: "",
   talent2: "",
+  access:{} as Record<string,number>,
   bonds: [] as Bond[],
   pending: null as Attempt | null,
   last: null as Result | null,
