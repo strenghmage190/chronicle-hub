@@ -584,6 +584,7 @@ export function QuickSearchModal({
       open={open}
       onClose={onClose}
       title="Busca rápida"
+      frameClassName={campaignSystem === "ordem_paranormal" ? "ordo-document" : undefined}
       emblem={<TurnSeal system={campaignSystem} />}
       maxWidthClass="max-w-xl"
     >
