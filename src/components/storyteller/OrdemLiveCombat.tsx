@@ -1,0 +1,84 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type { CharacterData, NpcPublic } from "@/lib/v5/types";
+import { saveCombat, watchCombat } from "@/lib/firebase/ordemCombat";
+import { useCampaign } from "../providers/CampaignProvider";
+import { useToast } from "../ui/ToastProvider";
+import { useInitiative } from "../live/useInitiative";
+import { ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
+import { Initiative } from "../devkit/OrdemInitiative";
+import { inventorySummary } from "../devkit/ordemInventory";
+import { defenses } from "../devkit/ordemGuard";
+import { dossierScore, useOrdemRollContext } from "./useOrdemRollContext";
+import { loadEncounter, splitEncounter } from "./ordemLiveEncounter";
+import "../devkit/ordem-clues.css";
+
+function combatant(char: CharacterData, edition: ReturnType<typeof ordemEdition>) {
+  const original = ordemEdition(char.systemData?.ordemEdition);
+  const sheet = readOrdemDossier(char, edition);
+  const score = dossierScore(sheet, edition);
+  const { meters } = sheet;
+  const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
+  const defense = edition === "vigilia" ? inventorySummary(edition, sheet.bag, 0).armor :
+    defenses(edition, score, meters.protection - (vulnerable ? 2 : 0)).defense;
+  const life = original === edition ? meters : readOrdemDossier(char, original).meters;
+  return { pv: life.pv, pvMax: life.pvMax, defense, score };
+}
+
+export default function OrdemLiveCombat({ characters, npcs, health }: {
+  characters: CharacterData[]; npcs: NpcPublic[]; health: (id: string, delta: number) => void;
+}) {
+  const { campaign, member } = useCampaign();
+  const { pushToast } = useToast();
+  const cid = campaign.id;
+  const { scene, saving, save } = useInitiative(cid);
+  const roster = useMemo(() => characters.filter(c => c.system === "ordem_paranormal" && !c.isPrivate), [characters]);
+  const { context, setHost } = useOrdemRollContext(roster);
+  const { edition } = context;
+  const agents = useMemo(() => roster.map(c => combatant(c, edition)), [roster, edition]);
+  const [content, receive] = useState<string>();
+  const [failed, fail] = useState(false);
+  const [busy, wait] = useState(false);
+  useEffect(() => watchCombat(cid, receive, () => fail(true)), [cid]);
+  const state = useMemo(() => {
+    if (!scene || content === undefined) return;
+    try {
+      return loadEncounter(scene, edition, content ? JSON.parse(content) : null, roster.map(c => c.id), npcs);
+    } catch { return null; }
+  }, [scene, edition, content, roster, npcs]);
+  if (failed || state === null) return <p role="alert">Registro privado indisponível. Use a iniciativa clássica.</p>;
+  if (!scene || !state || content === undefined) return <p role="status">Carregando combate…</p>;
+  return <>
+    <div ref={setHost} inert={busy || saving}/>
+    <div {...context.skin} inert={busy || saving}>
+      <div className="osh">
+        <div className="ol-sheet osh-line">
+          <span>{scene.sceneName} · {busy || saving ? "Salvando…" : "Notas privadas"}</span>
+          <button aria-pressed={scene.active} onClick={() => save({ ...scene, active: !scene.active })}>
+            {scene.active ? "Cena ao vivo" : "Ativar na mesa"}
+          </button>
+        </div>
+        <Initiative revision={JSON.stringify([scene.updatedAt, roster.map(c => c.id)])}
+          conditions={id => {
+            const entry = scene.entries.find(e => e.id === id);
+            return entry?.conditions.map(label => entry.deadlines?.some(d => d.label === label && d.due)
+              ? label + " · revisar" : label).join(" · ") ?? "";
+          }}
+          context={context} agents={agents} guard={0} state={state}
+          health={(i, hp) => health(roster[i].id, hp - agents[i].pv)}
+          save={async next => {
+            wait(true);
+            try {
+              const split = splitEncounter(scene, next);
+              await saveCombat(cid, member.uid, split.scene, content, JSON.stringify(split.privateState));
+              return true;
+            } catch (e) {
+              pushToast({ variant: "error", title: e instanceof Error && !("code" in e) ? e.message : "Falha ao salvar combate." });
+              return false;
+            } finally { wait(false); }
+          }}/>
+      </div>
+    </div>
+  </>;
+}

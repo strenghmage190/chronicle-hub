@@ -43,7 +43,7 @@
 .oiq-modal .oiq-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .oiq-wide { grid-column: 1/-1; }
 .ordem-lab .oiq-fields label { font: 700 13px var(--label); }
-.dk .oiq-modal .oiq-fields :is(input:not([type="checkbox"]),select,textarea) {
+.ordem-lab .oiq-modal .oiq-fields :is(input:not([type="checkbox"]),select,textarea) {
   width: 100%;
   min-width: 0;
   min-height: 44px;

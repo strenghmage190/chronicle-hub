@@ -293,6 +293,8 @@ const SYSTEM_SCENES: Record<
   ],
 };
 
+export const classicOrdemScenes = SYSTEM_SCENES.ordem_paranormal;
+
 export function generatePlayableScene(
   system: CampaignSystem,
   options?: {

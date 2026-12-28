@@ -70,6 +70,10 @@ type Props = {
   value: (key: string) => number;
   table?: {
     actors: string[];
+    privateActors?: boolean[];
+    selected?: number;
+    select?: (index: number) => void;
+    busy?: boolean;
     secret: boolean;
     value: (index: number, key: string) => number;
     log: (roll: TableRoll) => void;
@@ -81,7 +85,8 @@ type Props = {
 
 export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
   const beta = edition === "vigilia";
-  const [actor, setActor] = useState(0);
+  const [localActor, setActor] = useState(0);
+  const actor = table?.selected ?? localActor;
   const [base, setBase] = useState(initial);
   const value = (key: string) => table ? table.value(actor, key) : sheetValue(key);
   const [choosing, setChoosing] = useState(false);
@@ -158,7 +163,7 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
     frameClassName={table ? "ol-sheet or-modal ot-modal" + (table.secret ? " ot-secret" : "") : "ol-sheet or-modal or-check-modal"} maxWidthClass="max-w-md"
     footer={<div className="ol-actions">
       {choosing ? <button type="button" onClick={back}>Voltar ao teste</button> :
-        <button type="button" className="ol-primary" disabled={!valid} onClick={roll}>
+        <button type="button" className="ol-primary" disabled={!valid || table?.busy || (!!table && !table.secret && table.privateActors?.[actor])} onClick={roll}>
           <Dices />{label}
         </button>}
     </div>}>
@@ -189,8 +194,8 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
         </div>
       )}
       {table && <div className="ot-select">
-        <label>Quem rola<select aria-label="Quem rola" value={actor} onChange={e => { setActor(Number(e.target.value)); setTrade(0); reset(); }}>
-          {table.actors.map((name, index) => <option key={index} value={index}>{name}</option>)}
+        <label>Quem rola<select aria-label="Quem rola" value={actor} onChange={e => { (table.select ?? setActor)(Number(e.target.value)); setTrade(0); reset(); }}>
+          {table.actors.map((name, index) => <option disabled={!table.secret && table.privateActors?.[index]} key={index} value={index}>{name}{table.privateActors?.[index] ? " · privada" : ""}</option>)}
         </select></label>
         <label>Atributo<select aria-label="Atributo" value={base.key} onChange={e => {
           const key = e.target.value;

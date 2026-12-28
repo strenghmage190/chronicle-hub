@@ -17,7 +17,7 @@ import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SC
 import { calcOrdemRitualDt, normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { changedSheetFields } from "@/lib/systems/sheetPatch";
-import { OrdemMeters, meterWear } from "@/components/devkit/OrdemMeters";
+import { OrdemMeters, meterWear, vitalRows } from "@/components/devkit/OrdemMeters";
 import { OrdemSkills, vigiliaAttributes } from "@/components/devkit/OrdemSkills";
 import { OrdemCombat } from "@/components/devkit/OrdemCombat";
 import { OrdemCombatSeal } from "@/components/devkit/OrdemCombatSeal";
@@ -352,7 +352,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       saveFields({ [path + key]: next });
     },
   };
-  const inventory = <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} equipment={equipment} readOnly={!canEdit} {...surface} bag={bag}
+  const inventory = <OrdemInventory
+    attack={key => { navigate("combat"); setQuickAttack(key); }}
+    healing={healing} closeHealing={() => setHealing(false)} equipment={equipment} readOnly={!canEdit} {...surface} bag={bag}
     update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
     missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
     consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />;
@@ -397,10 +399,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         </div>
       </>}
       headerStatus={<><span className="ordem-live-summary">
-        {(meters.determination ? ["pv", "pd"] as const : ["pv", "san", "pe"] as const).map(key => {
-          const [label, Icon] = tracks[key];
-          return <span key={key} data-track={key} title={label}><Icon size={16} aria-hidden />
-            {key.toUpperCase()} <b>{meters[key]}/{limits[key]}</b></span>;
+        {vitalRows(meters, edition, peLimit, pdLimit).map(({ id, unit, value, max, status }) => {
+          const [label, Icon] = tracks[id];
+          return <span key={id} data-track={id} title={status ?? label}><Icon size={16} aria-hidden />
+            {unit} <b>{value}/{max}</b></span>;
         })}
       </span>
         <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}

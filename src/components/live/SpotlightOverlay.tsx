@@ -1,6 +1,7 @@
 "use client";
 
 import {watchDelivery} from "@/lib/firebase/wikiDelivery";
+import { ScenePrint } from "../devkit/OrdemScenePrint";
 import dynamic from "next/dynamic";
 import { Building2, Dna, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
@@ -83,6 +84,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
 }) {
   const themeId = useThemeId(theme);
   const mutation = spotlight.kind === "mutation";
+  const art = spotlight.kind === "custom" && spotlight.imageUrl?.match(/^\/images\/ordem\/papers\/lab-(relogio|bosque|porta|xerox)\.webp$/)?.[1];
   const scene = spotlight.imageUrl?.startsWith("/images/beyonders/art/");
   const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
   const Icon = meta.Icon;
@@ -111,7 +113,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
             ) : <div className="h-12" aria-hidden="true" />
           )}
           {spotlight.tarot && <TarotSpread cards={spotlight.tarot} />}
-          {spotlight.imageUrl ? (
+          {art ? <ScenePrint scene={{ art, mood: spotlight.subtitle ?? "" }}/> : spotlight.imageUrl ? (
             <div className="relative w-full overflow-hidden border-b border-[var(--border)] bg-black">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -149,7 +151,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
             <h2 className="font-display break-words text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
               {spotlight.title}
             </h2>
-            {spotlight.subtitle ? (
+            {spotlight.subtitle && !art ? (
               <p className="mt-1 text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                 {spotlight.subtitle}
               </p>

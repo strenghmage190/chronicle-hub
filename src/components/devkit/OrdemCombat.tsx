@@ -53,7 +53,8 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
   const blood = activePowers.find(e => e.bonuses?.bloodWeapon);
   if (blood) weapons.push({ name: "Arma de Sangue", icon: "Espada", skill: "Luta", detail: "Sangue · Leve",
     count: 1, sides: blood.affinity ? 10 : 6, threat: 20, multiplier: 2 });
-  const active = weapons.find(w => quickAttack ? w.name === quickAttack : (w.key ?? w.name) === selected?.key);
+  const active = weapons.find(w => (w.key ?? w.name) === (quickAttack || selected?.key))
+    ?? (quickAttack ? weapons.find(w => w.name === quickAttack) : undefined);
   const remaining = (w: Weapon) => (savedAmmo ?? ammo)[w.name] ?? w.capacity;
   const change = (w: Weapon, count: number) => {
     if (onAmmo) onAmmo(w.name, count);

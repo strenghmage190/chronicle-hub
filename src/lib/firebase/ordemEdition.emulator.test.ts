@@ -9,6 +9,10 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
+import { adjustDossier } from "@/components/character/ordemDossierData";
+import type { CharacterData } from "@/lib/v5/types";
+import { characterResources } from "./sessionResources";
+import { settleCampaignEditors } from "./pendingCampaignWrites";
 import { safeUuid } from "@/lib/utils";
 import { createCharacter, updateCharacter } from "./characters";
 
@@ -62,7 +66,26 @@ it.skipIf(!host)(
       const setEdition = (edition: string) => updateCharacter(id, key, { systemDataPatch: { ordemEdition: edition } });
       await expect(setEdition("legado")).rejects.toMatchObject(denied);
       await expect(createCharacter({ ...params, initialSystemData: { ordemEdition: "vigilia" } })).rejects.toMatchObject(denied);
+      await seed("", {
+        system: { stringValue: "ordem_paranormal" },
+        ordemEdition: { stringValue: "vigilia" },
+        storytellerId: { stringValue: "gm" },
+        memberIds: { arrayValue: { values: members.map((stringValue) => ({ stringValue })) } },
+      });
+      const second = await createCharacter({ ...params, initialSystemData: { ordemEdition: "vigilia" } });
+      expect((await getDocFromServer(doc(owner, "campaigns", id, "characters", second))).get("systemData.ordemEdition")).toBe("vigilia");
+      await expect(createCharacter({ ...params, initialSystemData: { ordemEdition: "legado" } })).rejects.toMatchObject(denied);
+      await expect(setEdition("vigilia")).rejects.toMatchObject(denied);
       db = gm;
+      const agent = doc(gm, "campaigns", id, "characters", second);
+      const snapshot = (await getDocFromServer(agent)).data() as CharacterData;
+      characterResources.add(agent.path, snapshot, char => ({
+        systemData: adjustDossier(char, "vigilia", "pd", 1),
+      }), () => {});
+      await settleCampaignEditors(id);
+      const reopened = await getDocFromServer(doc(owner, agent.path));
+      expect(reopened.get("systemData.ordemDossiers.vigilia.meters.pd")).toBe(1);
+      expect(reopened.get("systemData.pvCurrent")).toBe(snapshot.systemData?.pvCurrent);
       await setEdition("vigilia");
       await expect(setEdition("invalida")).rejects.toMatchObject(denied);
       db = owner;

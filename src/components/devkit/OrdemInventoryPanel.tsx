@@ -1,6 +1,6 @@
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { Backpack, Check, ChevronRight, Minus, Plus, Search, X } from "lucide-react";
+import { Backpack, Check, ChevronRight, Crosshair, Minus, Plus, Search, X } from "lucide-react";
 import { OrdemSigil } from "./OrdemSigil";
 import { Modal } from "@/components/ui/Modal";
 import { catalog, type Bag, type Item, type inventorySummary } from "./ordemInventory";
@@ -10,6 +10,7 @@ import "./ordem-inventory.css";
 type Props = {
   readOnly?: boolean;
   equipment?: Item[];
+  attack?: (key: string) => void;
   healing?: boolean;
   closeHealing?: () => void;
   edition: Edition;
@@ -39,7 +40,7 @@ function Print({ item }: { item: Item }) {
   </span>;
 }
 
-export function OrdemInventory({ equipment, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+export function OrdemInventory({ equipment, attack, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -65,6 +66,7 @@ export function OrdemInventory({ equipment, healing, closeHealing, readOnly, edi
   }
   const slot = active && bag[active.key ?? active.name];
   const quantity = slot?.quantity ?? 0;
+  const canAttack = attack && active?.kind === "Arma" && quantity > 0 && slot?.equipped;
   const busy = active?.action === "Empunhar" && !slot?.equipped && hands >= 2;
   const blocked = limit !== null && used + (active?.spaces ?? 1) > limit * 2 && !active?.extra;
   function adjust(delta: number) {
@@ -130,9 +132,12 @@ export function OrdemInventory({ equipment, healing, closeHealing, readOnly, edi
       <Modal open title={active.name} eyebrow={active.kind} frameClassName="ol-sheet oi-modal"
         maxWidthClass="max-w-md" onClose={closeItem}
         footer={!readOnly && <div className="ol-actions">
+          {canAttack &&
+            <button type="button" className="ol-primary" aria-haspopup="dialog"
+              onClick={() => { closeItem(); attack(active.key ?? active.name); }}><Crosshair size={17}/>Atacar</button>}
           {healing && !quantity ? <button type="button" onClick={closeItem}>Concluir</button> : !quantity ? <button type="button" className="ol-primary" disabled={blocked} onClick={() => adjust(1)}>
             <Plus />Adicionar à mochila</button> :
-          active.action ? <button type="button" className="ol-primary" disabled={busy}
+          active.action ? <button type="button" className={canAttack ? undefined : "ol-primary"} disabled={busy}
             onClick={() => update({ ...bag, [active.key ?? active.name]: { ...slot, quantity, equipped: !slot?.equipped } })}>
             {slot?.equipped ? "Guardar" : active.action}</button> :
           !active.key && active.name === "Cicatrizante" ? <button type="button" className="ol-primary" disabled={!missing}

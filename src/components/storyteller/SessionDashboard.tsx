@@ -3,10 +3,12 @@ import { Stamp, type StampKind } from "../character/etmos/Stamp";
 
 import { navigateShieldTabs, ShieldActions } from "./ShieldActions";
 import "./session-tension.css";
+import "./ordem-session.css";
 import "./assim-shield.css";
 import { fieldInput } from "../character/AssimFieldTheme";
 import { classQueue, classView } from "./etmosClassQueue";
 import { commitClass } from "@/lib/firebase/etmos";
+import { OrdemAppearance } from "./ordemAppearance";
 import { InitiativeProvider } from "../live/useInitiative";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { RollBridge } from "./RollBridge";
@@ -100,7 +102,7 @@ function VisitedPanel({ active, children }: { active: boolean; children: ReactNo
   return active || visited ? children : null;
 }
 
-const InvestigationBoard = dynamic(() => import("@/components/session/InvestigationBoard").then(m => m.InvestigationBoard));
+
 const BeyondersGallery = dynamic(() => import("@/components/ui/BeyondersGallery").then(m => m.BeyondersGallery));
 const TarotOracle = dynamic(() => import("@/components/dice/TarotOracle").then(m => m.TarotOracle));
 const SefirahPendulum = dynamic(() => import("./beyonders/SefirahPendulum").then(m => m.SefirahPendulum));
@@ -111,7 +113,12 @@ const LiveTableControlsModal = dynamic(() => import("./LiveTableControlsModal").
 import type { GeneratedScene } from "@/lib/systems/sceneGenerator";
 const ScenePlanner = dynamic(() => import("./ScenePlanner"));
 const DueScenes = dynamic(() => import("./DueScenes"));
+const OrdemLiveNotes = dynamic(() => import("./OrdemLiveNotes"));
+const OrdemLiveCombat = dynamic(() => import("./OrdemLiveCombat"), { loading: LoadingSheet });
+const OrdemLiveManual = dynamic(() => import("./OrdemLiveManual"));
+const OrdemLiveScenes = dynamic(() => import("./OrdemLiveScenes"));
 const QuickSceneGenerator = dynamic(() => import("./QuickSceneGenerator").then(m => m.QuickSceneGenerator));
+const OrdemLiveLetters = dynamic(() => import("./OrdemLiveLetters"));
 const PlayerWhispersPanel = dynamic(() => import("./PlayerWhispersPanel").then(m => m.PlayerWhispersPanel));
 const SecretNotesPanel = dynamic(() => import("@/components/character/SecretNotesPanel").then(m => m.SecretNotesPanel));
 const SessionTension = dynamic(() => import("./SessionTension").then(m => m.SessionTension));
@@ -119,6 +126,8 @@ const InitiativeTracker = dynamic(() => import("@/components/live/InitiativeTrac
 const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => m.V5MiniSheet), { loading: LoadingSheet });
 const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m => m.V20MiniSheet), { loading: LoadingSheet });
 const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
+import { adjustDossier, ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
+const OrdemLiveShield = dynamic(() => import("./OrdemLiveShield"), { loading: LoadingSheet });
 const OrdemDesk = dynamic(() => import("./OrdemDesk"), { loading: LoadingSheet });
 const AssimDesk = dynamic(() => import("./AssimDesk"), { loading: LoadingSheet });
 const AssimilacaoMiniSheet = dynamic(() => import("./mini-sheets/AssimilacaoMiniSheet").then(m => m.AssimilacaoMiniSheet), { loading: LoadingSheet });
@@ -164,14 +173,24 @@ function SessionWorkspace() {
   const [loading, setLoading] = useState(true);
   const fieldDesk = campaignSystem === "assimilacao";
   const ordemDesk = campaignSystem === "ordem_paranormal";
+  const [dark, setDark] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [classicDesk, setClassicDesk] = useState(false);
   const [tableTab, setTableTab] = useState(
     fieldDesk ? "Mesa de campo" : ordemDesk ? "Central da Ordem" : "Mesa & jogadores"
   );
   const [echoRequest, revealEcho] = useState(0);
   const [combatPane, setCombatPane] = useState("Inspetor");
+  const edition = ordemEdition(campaign.ordemEdition);
+  const [manuals, setManuals] = useState<Record<string, { pin: string; query: string }>>({});
+  const book = {
+    manual: manuals[edition] ?? { pin: "", query: "" },
+    update: (next: typeof manuals[string]) => setManuals(prev => ({ ...prev, [edition]: next })),
+  };
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
+  const [classicCombat, setClassicCombat] = useState(false);
   const combatOpen = tableTab === "Combate & iniciativa";
   const compactCombat = occult && combatOpen;
   const [fullscreen, setFullscreen] = useState(false);
@@ -380,8 +399,12 @@ function SessionWorkspace() {
   };
   const handleAdjustV5 = (id: string, field: TrackerField, delta: number) =>
     adjust(id, char => applyCharacterTrackerField(char, field, delta));
-  const handleAdjustOrdem = (id: string, field: OrdemResourceField, delta: number) =>
-    adjustSystem(id, char => applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta));
+  const handleAdjustOrdem = (id: string, field: OrdemResourceField, delta: number) => {
+    const edition = ordemEdition(characters.find(c => c.id === id)?.systemData?.ordemEdition);
+    adjustSystem(id, char => field !== "nex" ? adjustDossier(char, edition, field, delta) :
+      edition === "arquivo" && ordemEdition(char.systemData?.ordemEdition) === edition ?
+        { ...char.systemData, ...applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta) } : char.systemData ?? {});
+  };
   const handleAdjustGeneric = (id: string, field: string, delta: number) =>
     adjustSystem(id, char => applyGenericResourceDelta(normalizeGenericData(char.systemData), field, delta));
   const handleAdjustV20 = (id: string, field: V20ResourceField, delta: number) =>
@@ -536,11 +559,14 @@ function SessionWorkspace() {
     const hp = "#b91c1c", will = "#7e22ce", energy = "#925c13";
     switch (char.system ?? campaignSystem) {
       case "ordem_paranormal": {
-        const o = normalizeOrdemData(char.systemData);
-        return <><div className="encounter-defense"><Shield size={20} /><span>Defesa</span><strong>{o.defense}</strong></div>
-          {bar("PV",o.pvCurrent,o.pvMax,hp,d => handleAdjustOrdem(id,"pv",d))}
-          {bar("SAN",o.sanCurrent,o.sanMax,will,d => handleAdjustOrdem(id,"san",d))}
-          {bar("PE",o.peCurrent,o.peMax,energy,d => handleAdjustOrdem(id,"pe",d))}</>;
+        const edition = ordemEdition(char.systemData?.ordemEdition);
+        const { meters, pdLimit, peLimit } = readOrdemDossier(char, edition);
+        return <>{edition === "arquivo" && <div className="encounter-defense"><Shield size={20} /><span>Defesa</span><strong>{normalizeOrdemData(char.systemData).defense}</strong></div>}
+          {bar("PV",meters.pv,meters.pvMax,hp,d => handleAdjustOrdem(id,"pv",d))}
+          {meters.determination ? bar("PD",meters.pd,pdLimit,will,d => handleAdjustOrdem(id,"pd",d)) : <>
+            {bar("SAN",meters.san,meters.sanMax,will,d => handleAdjustOrdem(id,"san",d))}
+            {bar("PE",meters.pe,peLimit,energy,d => handleAdjustOrdem(id,"pe",d))}
+          </>}</>;
       }
       case "vtm_v5": {
         const track = (label: string, field: "health" | "willpower", color: string) => {
@@ -728,16 +754,18 @@ function SessionWorkspace() {
           </div>
           <div hidden={sideTab !== "Bilhetes"}>
             <VisitedPanel active={sideTab === "Bilhetes"}>
-              <PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers} />
+              {ordemDesk ? <OrdemLiveLetters incoming={playerWhispers} members={members}/> :
+                <PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers} />}
             </VisitedPanel>
           </div>
           <div hidden={sideTab !== "Gerador"}>
             <VisitedPanel active={sideTab === "Gerador"}>
+              {ordemDesk ? <OrdemLiveScenes key={campaign.ordemEdition ?? "arquivo"} characters={characters} prepare={setPlanner}/> :
               <QuickSceneGenerator prepare={setPlanner}
                 campaignId={campaign.id}
                 system={campaignSystem}
                 userId={member.uid}
-              />
+              />}
             </VisitedPanel>
           </div>
           {occult && (
@@ -750,11 +778,18 @@ function SessionWorkspace() {
           )}
           <div hidden={sideTab !== "Cola de regras"}>
             <VisitedPanel active={sideTab === "Cola de regras"}>
-              {etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />}
+              {ordemDesk ? <>
+                <OrdemLiveManual key={edition} {...book}/>
+                <details className="mt-2">
+                  <summary className="cursor-pointer p-2 text-sm">Consulta clássica · tabela anterior</summary>
+                  <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+                </details>
+              </> : etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />}
             </VisitedPanel>
           </div>
         </aside>);
   return (
+    <OrdemAppearance.Provider value={{ dark, focus, togglePaper: () => setDark(v => !v), toggleFocus: () => setFocus(v => !v) }}>
     <RollBridge
       locate={() => {
         setFullscreen(false);
@@ -830,7 +865,7 @@ function SessionWorkspace() {
         </div>
       </header>}
       {etmos && <EtmosDesk panel="veil" {...desk} />}
-      {isStoryteller && (fieldDesk || (!combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "vtm_v20"))) &&
+      {isStoryteller && (fieldDesk || (!combatOpen && ((ordemDesk && tableTab !== "Investigação" && (classicDesk || tableTab !== "Central da Ordem")) || campaignSystem === "vtm_v20"))) &&
         <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} />}
       {rollerOpen && <Modal open title="Bandeja de Dados" onClose={() => setRollerOpen(false)}>
         <ChoiceChips label="Ficha para rolagem" scroll
@@ -889,7 +924,7 @@ function SessionWorkspace() {
             return { ...char.systemData, ...Object.fromEntries(changed) };
           })} />
       </div>}
-      {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+      {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} data-ordem-workspace={ordemDesk || undefined} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section hidden={fieldDesk && tableTab === "Apoio"} className="min-w-0 space-y-3">
           {!fieldDesk && (!combatOpen || etmos) && tableTabs}
           {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>
@@ -908,7 +943,12 @@ function SessionWorkspace() {
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
             <VisitedPanel active={tableTab === "Combate & iniciativa"}>
-              {!occult &&
+              {ordemDesk && <button className="btn-ghost-glass" onClick={() => setClassicCombat(!classicCombat)}>
+                {classicCombat ? "Voltar ao combate de campo" : "Iniciativa clássica · condições e encerramento"}
+              </button>}
+              {ordemDesk && !classicCombat ? <OrdemLiveCombat key={edition} characters={characters} npcs={npcs}
+                health={(id, delta) => adjustSystem(id, char => adjustDossier(char, ordemEdition(char.systemData?.ordemEdition), "pv", delta))}/> :
+              !occult &&
               <InitiativeTracker proezas={campaign.etmosProezas}
                 campaignId={campaign.id}
                 isStoryteller={isStoryteller}
@@ -919,30 +959,25 @@ function SessionWorkspace() {
               />}
             </VisitedPanel>
           </div>
-          {campaignSystem==="ordem_paranormal" && tableTab==="Investigação" && <InvestigationBoard/>}
-          {ordemDesk && (
-            <div hidden={tableTab !== "Central da Ordem"}>
-              <VisitedPanel active={tableTab === "Central da Ordem"}>
-                <OrdemDesk
-                  cid={campaign.id}
-                  uid={member.uid}
-                  characters={characters}
-                  onAdjustOrdem={handleAdjustOrdem}
-                  onOpenDice={() => setRollerOpen(true)}
-                  onOpenForge={() => setForgeOpen(true)}
-                />
-              </VisitedPanel>
-            </div>
-          )}
+          {ordemDesk && (tableTab === "Central da Ordem" || tableTab === "Investigação") && (classicDesk && tableTab === "Central da Ordem" ? <>
+            <button className="btn-ghost-glass" onClick={() => setClassicDesk(false)}>Voltar ao escudo</button>
+            <OrdemDesk cid={campaign.id} uid={member.uid}
+              characters={characters.filter(c => ordemEdition(c.systemData?.ordemEdition) === "arquivo")}
+              onAdjustOrdem={handleAdjustOrdem} onOpenDice={() => setRollerOpen(true)} onOpenForge={() => setForgeOpen(true)} />
+          </> : <OrdemLiveShield book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
+            characters={characters} adjust={(id, edition, field, delta) =>
+              adjustSystem(id, char => adjustDossier(char, edition, field, delta))}
+            dice={() => setRollerOpen(true)} classic={() => { setTableTab("Central da Ordem"); setClassicDesk(true); }}
+            investigation={tableTab === "Investigação"}/>)}
           <div hidden={tableTab !== "Notas do escudo"}>
             <VisitedPanel active={tableTab === "Notas do escudo"}>
               {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
-              <SecretNotesPanel
+              {ordemDesk ? <OrdemLiveNotes/> : <SecretNotesPanel
                 campaignId={campaign.id}
                 entityType="campaign"
                 entityId="shield"
                 entityTitle="Rascunho da sessão"
-              />
+              />}
             </VisitedPanel>
           </div>
           <div className="@container" hidden={tableTab !== "Mesa & jogadores"}>
@@ -1421,6 +1456,7 @@ function SessionWorkspace() {
       </VisitedPanel>
     </div>
     </RollBridge>
+    </OrdemAppearance.Provider>
   );
 }
 

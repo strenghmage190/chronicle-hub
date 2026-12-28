@@ -65,6 +65,8 @@ interface OrdemWizardStepsProps {
   initialMode?: WizardMode;
 }
 
+import { ordemEdition, ordemEditions } from "../ordemDossierData";
+
 const DOSSIER_STEPS: readonly WizardStepDef[] = [
   { id: "intro", label: "Introdução" },
   { id: "atributos", label: "Atributos" },
@@ -409,6 +411,7 @@ export function OrdemWizardSteps({
       const resolvedSignature = dossierMeta.signature?.trim() || cleanName;
       const systemData = {
         ...defaults,
+        ordemEdition: campaign.ordemEdition ?? "arquivo",
         classe,
         trilha: trilha.trim(),
         origem: origem || "Desconhecida",
@@ -487,6 +490,7 @@ export function OrdemWizardSteps({
   }, [open, mode, cutInPayload, onClose]);
 
   if (!open) return null;
+  const edition = ordemEditions[ordemEdition(campaign.ordemEdition)];
 
   // === MODO RÁPIDO (Mantido intacto via WizardShell) ===
   if (mode === "quick") {
@@ -498,7 +502,7 @@ export function OrdemWizardSteps({
         onClose={onClose}
         system="ordem_paranormal"
         title="Novo Agente — Criação Rápida"
-        subtitle={campaign.name}
+        subtitle={campaign.name + " · " + edition}
         mode={mode}
         onModeChange={setMode}
         steps={DOSSIER_STEPS}
@@ -757,7 +761,7 @@ export function OrdemWizardSteps({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="ordem-typewriter truncate text-xs font-bold tracking-[0.2em] text-[var(--dossier-ink)]">
-                    ORDO REALITAS
+                    ORDO REALITAS · {edition}
                   </p>
                   {nexTier === "high" ? (
                     <span className="ordem-typewriter inline-flex items-center gap-1 rounded bg-[var(--dossier-crimson)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[var(--dossier-paper-bright)]">

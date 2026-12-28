@@ -1,5 +1,7 @@
 "use client";
 
+import { ordemEdition, ordemEditions, readOrdemDossier } from "@/components/character/ordemDossierData";
+import { vitalRows } from "@/components/devkit/OrdemMeters";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AlertOctagon, Brain, Dices, Skull, Zap } from "lucide-react";
 import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
@@ -38,6 +40,20 @@ export function OrdemMiniSheet({
   onWhisper: () => void;
   onSecret: () => void;
 }) {
+  const edition = ordemEdition(char.systemData?.ordemEdition);
+  if (edition !== "arquivo") {
+    const { meters, peLimit, pdLimit } = readOrdemDossier(char, edition);
+    return <MiniSheetCardShell character={char} campaignId={campaignId}
+      accentBarClass="from-[var(--accent)] via-[var(--accent-muted)]/60 to-transparent"
+      subtitle={[ordemEditions[edition], meters.identity.role, char.playerName].filter(Boolean).join(" · ")}
+      badges={<StatusBadge tone="info">{edition === "vigilia" ? "Nível " + meters.level : "NEX " + meters.nex + "%"}</StatusBadge>}
+      onWhisper={onWhisper} onSecret={onSecret} onAdjustXp={onAdjustXp}>
+      {vitalRows(meters, edition, peLimit, pdLimit).map(row =>
+        <GaugeResourceRow key={row.id} label={row.unit} current={row.value} max={row.max} sublabel={row.status}
+          icon={<TrackerSymbol kind={row.id === "pv" ? "ordem-pv" : row.id === "san" ? "ordem-san" : "ordem-pe"} />}
+          color={row.id === "pv" ? "rose" : "amber"} onDelta={delta => onAdjustOrdem(row.id, delta)} />)}
+    </MiniSheetCardShell>;
+  }
   const pePerTurn =
     ordem.classe === "Sobrevivente"
       ? (ordem.survivorStage ?? 1)
