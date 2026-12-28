@@ -212,7 +212,12 @@ function catalogRitualForRecord(entry: RecordEntry, items: readonly CompendiumIt
 
 export function toArt(e: RecordEntry, determination: boolean, catalogItems: readonly CompendiumItem[] = []): Art {
   const ritual = e.section === "grimoire";
-  const forms: GrimoireForm[] = ritual ? ritualForms(e) : [{ label: "Base", cost: e.cost ?? 0, text: e.text }];
+  // Alguns poderes do livro trazem o custo só na descrição. Não infira custos variáveis nem os de ataques adicionais.
+  const fixedPower = !ritual && e.id.startsWith("oficial:") && e.book === "Livro de Regras" &&
+    ["Surto Temporal", "Campo Protetor", "Manipular Entropia"].includes(e.name);
+  const amount = fixedPower ? e.text.match(/pode gastar (\d+) PE para/i)?.[1] : undefined;
+  const cost = e.cost ?? (amount ? Number(amount) : undefined);
+  const forms: GrimoireForm[] = ritual ? ritualForms(e) : [{ label: "Base", cost: cost ?? 0, text: e.text }];
   if (ritual && (!forms.some(form => form.label === "Discente") || !forms.some(form => form.label === "Verdadeiro"))) {
     const source = catalogRitualForRecord(e, catalogItems);
     if (source) {
@@ -227,7 +232,7 @@ export function toArt(e: RecordEntry, determination: boolean, catalogItems: read
   }
   return { name: e.name, kind: ritual ? "Ritual" : /poder/i.test(e.kind) ? "Poder" : "Habilidade",
     detail: [e.element, e.kind, e.branch, e.book].filter(Boolean).join(" · "), circle: e.circle,
-    group: e.kind, branch: e.branch, book: e.book, reference: e.cost == null || (e.resource === "PD" && !determination),
+    group: e.kind, branch: e.branch, book: e.book, reference: cost == null || (e.resource === "PD" && !determination),
     forms };
 }
 

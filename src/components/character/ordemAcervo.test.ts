@@ -150,3 +150,12 @@ it("liga a referência de Aniquilador às habilidades do mesmo livro", () => {
   expect(path?.text).toContain("NEX 99%");
   expect(items.filter(item => item.categoria === "Habilidade de trilha" && item.subcategoria === path?.name).length).toBeGreaterThanOrEqual(4);
 });
+
+it("recupera só custos fixos de poderes verificados do livro", () => {
+  const items = buildOrdemOfficialItems().filter(item => item.livro_fonte === "Livro de Regras" && item.categoria === "Poder Paranormal");
+  const lookup = (name: string) => toArt(fromCatalog(items.find(item => item.nome === name)!), false);
+  expect(lookup("Surto Temporal").forms[0].cost).toBe(3);
+  expect(lookup("Campo Protetor").forms[0].cost).toBe(1);
+  expect(lookup("Manipular Entropia").forms[0].cost).toBe(2);
+  expect(lookup("Arma de Sangue").reference).toBe(true);
+});

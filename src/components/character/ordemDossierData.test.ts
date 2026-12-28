@@ -59,3 +59,21 @@ it("preserva itens e poderes clássicos, separa o acervo de cada edição e resp
   expect(readOrdemDossier(old, "legado").records[0].name).toBe("Eco");
   expect(readOrdemDossier(old, "vigilia").classic).toEqual([]);
 });
+
+it("reabre um poder com afinidade e escolhas sem vazar entre edições", () => {
+  const old = readOrdemDossier(character({}), "arquivo");
+  expect(old.meters.activePowers).toEqual([]);
+  expect(old.pathChoices).toEqual({});
+  const data = character({ nex: 50, affinity: "Morte", ordemDossiers: { arquivo: {
+    pathChoices: { item_abc: { "10_0": "Katana" } },
+    meters: { turnUses: ["Surto Temporal"], activePowers: [
+      { name: "Surto Temporal", affinity: "Morte", duration: "Turno", note: "Ação adicional." },
+    ] },
+  } } });
+  for (const edition of ["arquivo", "legado", "arquivo"] as const) {
+    const sheet = readOrdemDossier(data, edition);
+    expect(sheet.meters.activePowers).toHaveLength(edition === "arquivo" ? 1 : 0);
+    expect(sheet.pathChoices.item_abc?.["10_0"]).toBe(edition === "arquivo" ? "Katana" : undefined);
+    expect(sheet.meters.turnUses).toEqual(edition === "arquivo" ? ["Surto Temporal"] : []);
+  }
+});

@@ -205,7 +205,7 @@ export function OrdemLab() {
   function startScene() {
     setSamples(prev => {
       const sample = prev[edition];
-      return { ...prev, [edition]: { ...sample, effects: nextScene(sample.effects),
+      return { ...prev, [edition]: { ...sample, activePowers: [], turnUses: [], cursed: false, effects: nextScene(sample.effects),
         reaction: "", blocked: false,
         danger: { ...initialDanger(false), dying: sample.danger.dying, mad: sample.danger.mad },
         injuries: 0, traumas: 0, used: edition === "vigilia" ? sample.used : [] } };

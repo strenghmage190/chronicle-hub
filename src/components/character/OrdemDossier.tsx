@@ -22,6 +22,7 @@ import { OrdemCombatSeal } from "@/components/devkit/OrdemCombatSeal";
 import { OrdemInventory } from "@/components/devkit/OrdemInventoryPanel";
 import { OrdemGrimoire } from "@/components/devkit/OrdemGrimoire";
 import { Notebook } from "@/components/devkit/OrdemNotebook";
+import { fieldReflexes } from "@/components/devkit/ordemPowers";
 import { nextScene } from "@/components/devkit/ordemEffects";
 import { danger, initialDanger } from "@/components/devkit/ordemGuard";
 import { OrdemAcervo } from "./OrdemAcervoPanel";
@@ -178,7 +179,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { meters, portrait, rank, peLimit, pdLimit, values, bag, ammo, learned, classic, records } = readOrdemDossier(character, edition);
+  const { meters, portrait, rank, peLimit, pdLimit, values, bag, ammo, learned, classic, records, pathChoices } = readOrdemDossier(character, edition);
   const alternate = sanitizeImageUrl(portrait);
   const photo = alternate ?? character.avatarUrl ?? undefined;
   const prefix = `ordemDossiers.${edition}.`;
@@ -188,7 +189,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
   const value = (key: string) => {
     const count = meters.effects.filter(effect => effect.attribute === key).length;
-    return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1));
+    const bonus = key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
+    return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1)) + bonus;
   };
   const allRecords = [...classic, ...records];
   const gear = allRecords.filter(e => e.section === "inventory");
@@ -286,7 +288,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
 
   function finishScene(patch: Partial<OrdemMetersData> = {}) {
     update({
-      effects: nextScene(meters.effects), reaction: "", blocked: false,
+      activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), reaction: "", blocked: false,
       danger: { ...initialDanger(false), dying: meters.danger.dying, mad: meters.danger.mad },
       injuries: 0, traumas: 0, used: vigilia ? meters.used : [], ...patch,
     });
@@ -414,7 +416,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={finishScene} load={load} value={value}
+        <OrdemMeters combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={() => finishScene()} load={load} value={value}
           peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
           spend={() => saveFields(bagFields(spendArmor(bag)))}
           applyDamage={(patch, spendsArmor) => update(patch, spendsArmor ? bagFields(spendArmor(bag)) : {})}
@@ -474,6 +476,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             key={JSON.stringify([campaign.id, character.id, edition, section, canEdit])}
             balance={section === "inventory" ? (load.limit === null ? `Armadura ${load.armor}` : `Carga ${load.used}/${load.limit}`)
               : meters.determination ? `${meters.pd} PD` : `${meters.pe} PE`}
+            pathChoices={pathChoices} saveChoice={(path, stage, value) => saveFields({ [prefix + "pathChoices." + path + "." + stage]: value })}
             nex={meters.nex} campaignId={campaign.id} section={section} edition={edition} canEdit={canEdit} add={addEntry}
             remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
             owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
@@ -491,7 +494,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                     details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, total: test.result.total, difficulty: test.dt }),
                       effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
                   }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
-                }} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={finishScene}
+                }} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={() => finishScene()}
                 favorites={options.favoriteArts} favorite={name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
                   ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />}
           </OrdemAcervo>}

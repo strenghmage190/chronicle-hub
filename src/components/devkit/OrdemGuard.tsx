@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Shield, HeartPulse, ShieldHalf, Swords, Footprints } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { OrdemAffinity } from "./OrdemAffinity";
+import { fieldReflexes } from "./ordemPowers";
 import { defenses } from "./ordemGuard";
 import type { Edition } from "./ordemRoll";
 import type { sampleMeters } from "./OrdemMeters";
@@ -35,6 +36,8 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const { danger: state, reaction, effects } = stats;
   const vulnerable = effects.some(e => e.name === "Vulnerável");
   const guard = defenses(edition, value, stats.protection - (vulnerable ? 2 : 0));
+  const trained = (key: string) => value(key) > (key === "Reflexos" ? fieldReflexes(stats.activePowers) : 0);
+  const dodge = guard.dodge + (stats.activePowers.some(item => item.protectiveField) ? 5 : 0);
   const mentalLimit = legacy && stats.identity.origin === "Cultista" && stats.nex >= 95 ? 5 : 3;
   const down = effects.some(e => e.name.startsWith("Moribundo"));
   const alert = beta ? down || !stats.pv : state.dying || state.mad;
@@ -45,7 +48,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   const hit = Math.max(0, Math.trunc(Number(amount)) - rd);
   const close = () => { setMode(null); setAmount(""); setReduction(false); };
   const reactions = [
-    { name: "Esquiva", skill: "Reflexos", detail: "Defesa " + guard.dodge, Icon: Footprints },
+    { name: "Esquiva", skill: "Reflexos", detail: "Defesa " + dodge, Icon: Footprints },
     { name: "Bloqueio", skill: "Fortitude", detail: "RD " + guard.block, Icon: ShieldHalf },
     { name: "Contra-ataque", skill: "Luta", detail: "Após erro", Icon: Swords },
   ];
@@ -88,9 +91,9 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
         <OrdemCombatSeal action="defense" /><span>Defesa</span><b>{guard.defense}</b>
       </button>
       <button type="button" aria-haspopup="dialog" onClick={openDefense}
-        title={reaction ? reaction + " usada nesta rodada" : value("Reflexos") ? "Ver reações" : "Exige treino em Reflexos"}>
+        title={reaction ? reaction + " usada nesta rodada" : trained("Reflexos") ? "Ver reações" : "Exige treino em Reflexos"}>
         <OrdemCombatSeal action="dodge" /><span>Esquiva</span>
-        <b data-unavailable={!!reaction || !value("Reflexos")}>{reaction ? "Sem reação" : value("Reflexos") ? guard.dodge : "Sem treino"}</b>
+        <b data-unavailable={!!reaction || !trained("Reflexos")}>{reaction ? "Sem reação" : trained("Reflexos") ? dodge : "Sem treino"}</b>
       </button>
     </>, combatBar)}
     <div className="od-strip">
@@ -143,9 +146,9 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
               <span>{vulnerable ? "Vulnerável −2" : legacy ? "10 + maior de FOR e AGI" : "10 + AGI"}</span>
             </div>
             <div className="od-row od-reactions">{reactions.map(({ name, skill, detail, Icon }) =>
-              <button key={name} title={skill} disabled={!!reaction || !value(skill)} aria-pressed={reaction === name}
+              <button key={name} title={skill} disabled={!!reaction || !trained(skill)} aria-pressed={reaction === name}
                 onClick={() => { update({ reaction: name, blocked: false }); setReduction(name === "Bloqueio"); }}>
-                <Icon size={18}/>{name}<small>{value(skill) ? detail : "Sem treino"}</small>
+                <Icon size={18}/>{name}<small>{trained(skill) ? detail : "Sem treino"}</small>
               </button>)}</div>
             {reaction ? <div className="od-row"><span>{reaction} usada</span><button onClick={() => {
               update({ reaction: "" }); setReduction(false);

@@ -1,4 +1,5 @@
-import { OrdemPath, powerInfo, OrdemPowerDetails } from "./OrdemPowerDetails";
+import { powerInfo } from "./ordemPowers";
+import { OrdemPath, OrdemPowerDetails } from "./OrdemPowerDetails";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";

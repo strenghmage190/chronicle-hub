@@ -12,12 +12,14 @@ import { OrdemPath } from "../devkit/OrdemPowerDetails";
 import { OrdemSigil } from "../devkit/OrdemSigil";
 import { catalog } from "../devkit/ordemInventory";
 import { grimoire } from "../devkit/ordemCasting";
-import { pathReference, fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
+import { gearKey, pathReference, fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
 import { GrimoireIcon, InventoryIcon, PowersIcon } from "./ordemNavIcons";
 import { OrdemRitualDescription } from "./OrdemRitualDescription";
 import { ordemEditions } from "./ordemDossierData";
 
 type Props = {
+  pathChoices?: Record<string, Record<string, string>>;
+  saveChoice?: (path: string, stage: string, value: string) => void;
   nex?: number; section: Section; campaignId: string; edition: Edition; canEdit: boolean; children: ReactNode;
   balance: string; owned: string[]; add: (entry: RecordEntry) => void; remaining: number | null; unit: string;
 };
@@ -86,7 +88,7 @@ export function OrdemAcervo(props: Props) {
 
 type Actions = { blocked: (e: RecordEntry) => string; save: (e: RecordEntry) => void };
 
-function Browse({ nex, campaignId, section, edition, canEdit, homebrew, blocked, save, unit }: Props & Actions & {homebrew: boolean}) {
+function Browse({ pathChoices, saveChoice, nex, campaignId, section, edition, canEdit, homebrew, blocked, save, unit }: Props & Actions & {homebrew: boolean}) {
   const official = useOfficialCatalog("ordem_paranormal", !homebrew);
   const [local, setLocal] = useState<CompendiumItem[]>();
   const [error, setError] = useState("");
@@ -159,7 +161,9 @@ function Browse({ nex, campaignId, section, edition, canEdit, homebrew, blocked,
         <details key={e.id}>
           <summary><OrdemSigil kind={e.kind} name={e.name} glyph={e.glyph} element={e.element} /><span><small>{[e.kind, e.branch, e.element, e.circle && e.circle + "º círculo", e.book].filter(Boolean).join(" · ")}</small>
             {e.name}</span>{blocked(e) === "Já registrado" ? <Check aria-label="Já registrado" size={18} /> : <ChevronDown size={18} />}</summary>
-          {e.kind === "Trilha" ? <OrdemPath text={e.text} nex={nex} /> : item && section !== "inventory" ? (
+          {e.kind === "Trilha" ? <OrdemPath text={e.text} nex={nex}
+            choices={pathChoices?.[gearKey(e.id)]}
+            saveChoice={canEdit && saveChoice ? (stage, value) => saveChoice(gearKey(e.id), stage, value) : undefined} /> : item && section !== "inventory" ? (
             <div className="space-y-2 py-2">
               <CompendiumMechanics item={item} />
               {section === "grimoire" ? <OrdemRitualDescription text={item.descricao || "Sem descrição."} />

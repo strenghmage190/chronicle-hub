@@ -1,7 +1,8 @@
 import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, LayoutGrid, List, Star, RotateCcw, Sparkles } from "lucide-react";
-import { OrdemPowerDetails, powerInfo } from "./OrdemPowerDetails";
+import { powerActivation, powerInfo } from "./ordemPowers";
+import { OrdemPowerDetails } from "./OrdemPowerDetails";
 import { OrdemConjurationResult, OrdemCostBadge, OrdemRitualOverview, type ConjurationBalance } from "./OrdemGrimoireDetails";
 import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { Modal } from "@/components/ui/Modal";
@@ -83,13 +84,13 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
     if (!sections.has(title)) sections.set(title, []);
     sections.get(title)!.push(art);
   }
-  const used = stats.used;
+  const used = [...stats.used, ...(stats.turnUses ?? [])];
   const cost = (art: Art, index = 0) => {
     if (art.reference) {
       const described = art.kind === "Ritual" ? undefined : powerInfo(art.forms[index].text).cost;
       return described?.match(/^\d+ (PE|PV|SAN|PD)\b/i)?.[0] ?? "Consultar";
     }
-    const points = art.forms[index].cost;
+    const points = powerActivation(art, index, stats)?.cost ?? art.forms[index].cost;
     return points || !art.once ? `${points} ${unit}` : "1 uso";
   };
   const selected = active?.forms[form];
@@ -99,8 +100,9 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
   const check = pool(edition, value("int"), value("Ocultismo"));
   const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
   const action = active?.kind === "Ritual" ? beta ? "Invocar" : "Conjurar" : active?.kind === "Relação" ? "Invocar" : "Ativar";
-  const power = selected && active?.kind !== "Ritual" ? powerInfo(selected.text) : undefined;
-  const visibleCost = selected?.costLabel ?? (active?.reference ? power?.cost ?? "Sob consulta" : `${selected?.cost ?? 0} ${unit}`);
+  const activation = active ? powerActivation(active, form, stats) : undefined;
+  const power = activation?.info ?? (selected && active?.kind !== "Ritual" ? powerInfo(selected.text) : undefined);
+  const visibleCost = selected?.costLabel ?? (active?.reference ? power?.cost ?? "Sob consulta" : `${activation?.cost ?? selected?.cost ?? 0} ${unit}`);
   const block = active && !consult && restriction(active, form, stats);
   const healing = receipt?.effects.find(item => item.resource === "PV");
   const gain = Math.max(0, Math.min(healing?.total ?? 0, stats.pvMax - stats.pv));
@@ -126,7 +128,7 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
     update(next.patch);
     if (next.test) onConjure?.(art.name + " · " + art.forms[form].label, next, false);
     setLatest({
-      name: art.name, detail: art.detail, label: art.forms[form].label, result: next,
+      name: art.name, detail: art.detail, label: next.power?.linked ? "Afinidade · " + stats.affinity : next.power ? "Normal" : art.forms[form].label, result: next,
       balance: { before: balance, after: (unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance, resource: unit },
     });
     setShowReceipt(true);
@@ -155,7 +157,7 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
           onClick={() => { setActive(art); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
           <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
           <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>
-          {art.forms[0].cost > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
+          {(powerActivation(art, 0, stats)?.cost ?? art.forms[0].cost) > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
           <b>{used.includes(art.name) ? "Usado" : art.curse && stats.cursed ? "Pronto" : cost(art)}</b>
         </button>
       </li>)}
@@ -168,12 +170,12 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
     {active && selected && host && createPortal(<div {...skin} style={{ ...skin.style, ...artElementStyle(active) }}>
       <Modal open title={active.name}
         eyebrow={[active.group || active.kind, active.circle && `${active.circle}º círculo`, getOrdemElementTone(active.detail.split(" · ")[0])?.label].filter(Boolean).join(" · ")}
-        subtitle={receipt ? selected.label : undefined}
+        subtitle={receipt ? recent?.label : undefined}
         onClose={() => setActive(null)} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
           {readOnly || consult || receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
             <button className="ol-primary" type="button" onClick={() => invoke(active)}>
-              <Sparkles />{action} · {cost(active, form)}
+              <Sparkles />{action}{activation?.linked && " com afinidade"} · {cost(active, form)}
             </button>}
         </div>}>
         <span className="sr-only" role="status" aria-atomic="true">
@@ -187,11 +189,13 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
             ritualDt={ritualDt ?? (edition === "arquivo" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) : undefined)}
             applyHealing={!readOnly && gain && receipt.patch.pv == null ? applyHealing : undefined}
             repeat={!readOnly && canRepeat ? repeatEffect : undefined} />
+          {receipt.power?.linked && <div className="og-requirement"><b>Afinidade aplicada · {active.detail.split(" · ")[0]}</b>
+            <p>{receipt.power.info.affinity}</p></div>}
           <details className="og-receipt-details">
             <summary>{active.kind === "Ritual" ? "Detalhes do ritual" : "Detalhes do efeito"}</summary>
             {active.kind === "Ritual"
               ? <OrdemRitualOverview art={active} index={form} />
-              : power && <OrdemPowerDetails art={active} info={power} stats={stats} readOnly={readOnly} />}
+              : power && <OrdemPowerDetails art={active} info={power} stats={stats} readOnly={readOnly} update={update} activation={activation} />}
           </details>
         </> : <>
           <div className="og-meta">
@@ -221,7 +225,7 @@ export function OrdemGrimoire({ ritualDt, onConjure, readOnly, edition, host, sk
           )}
           {active.kind === "Ritual"
             ? <OrdemRitualOverview art={active} index={form} />
-            : power && <OrdemPowerDetails art={active} info={power} stats={stats} readOnly={readOnly} />}
+            : power && <OrdemPowerDetails art={active} info={power} stats={stats} readOnly={readOnly} update={update} activation={activation} />}
           <div className="og-trace">
             {!consult && active.circle && <>
               <span>Ocultismo {check.formula} · <strong>DT de conjuração {conjurationDifficulty(selected)}</strong></span>

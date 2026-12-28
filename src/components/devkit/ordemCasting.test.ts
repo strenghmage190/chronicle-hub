@@ -1,3 +1,4 @@
+import { advancePowerTurn, fieldReflexes } from "./ordemPowers";
 import { expect, it } from "vitest";
 import { cast, conjure, grimoire, restriction, consultationReason, rollEffects } from "./ordemCasting";
 import { pool } from "./ordemRoll";
@@ -129,4 +130,55 @@ it("repete só o efeito e calcula a cura potencial de Hemofagia sobre dano ímpa
   const rolls = [1, 2, 3, 4, 5, 6];
   expect(rollEffects(art, 0, () => rolls.shift()!)[0]).toMatchObject({ total: 21, half: 10, drain: 10 });
   expect(rolls).toEqual([]);
+});
+
+it("Surto Temporal usa a afinidade real, renova por turno e preserva usos da cena", () => {
+  const agent = { ...stats, affinity: "Morte", nex: 50, used: ["Outro"] };
+  const result = cast(surge, 0, agent, null, () => 1);
+  expect(result.patch).toMatchObject({ pe: 9, turnUses: ["Surto Temporal"], activePowers: [
+    { name: surge.name, affinity: "Morte", duration: "Turno" },
+  ] });
+  const after = { ...agent, ...result.patch };
+  expect(restriction(surge, 0, after)).toContain("turno");
+  const renewed = { ...after, ...advancePowerTurn(after) };
+  expect(renewed.used).toEqual(["Outro"]);
+  expect(renewed.activePowers).toEqual([]);
+  expect(restriction(surge, 0, renewed)).toBe("");
+  for (const regular of [{ ...agent, affinity: "Sangue" }, { ...agent, nex: 45 }]) {
+    const normal = { ...regular, ...cast(surge, 0, regular, null, () => 1).patch };
+    expect(restriction(surge, 0, { ...normal, ...advancePowerTurn(normal) })).toContain("cena");
+  }
+});
+
+it("aplica o custo e a duração da afinidade e expira sem cobrar de novo", () => {
+  const art = { ...surge, once: undefined, forms: [{ label: "Base", cost: 3,
+    text: "Duração: Cena\nProteção.\nAfinidade: Custo: 1 PE\nDuração: 2 rodadas\nRD: 5" }] };
+  const agent = { ...stats, affinity: "Morte", nex: 50, pe: 1 };
+  expect(restriction(art, 0, agent)).toBe("");
+  const { patch } = cast(art, 0, agent, null, () => 1);
+  expect(patch.pe).toBe(0);
+  expect(patch.activePowers?.[0].rounds).toBe(2);
+  const next = advancePowerTurn(patch);
+  expect(next.activePowers[0].rounds).toBe(1);
+  expect(advancePowerTurn(next).activePowers).toEqual([]);
+});
+
+it("Campo Protetor aplica Reflexos só com Energia e remove no próximo turno", () => {
+  const art = { ...surge, name: "Campo Protetor", detail: "Energia · Poder paranormal", book: "Livro de Regras",
+    once: undefined, forms: [{ label: "Base", cost: 1, text: "Esquiva.\nAfinidade: Recebe +5 em Reflexo." }] };
+  const agent = { ...stats, affinity: "Energia", nex: 50 };
+  const { patch } = cast(art, 0, agent, null, () => 1);
+  expect(fieldReflexes(patch.activePowers!)).toBe(5);
+  expect(restriction(art, 0, { ...agent, ...patch })).toContain("ativo");
+  expect(fieldReflexes(advancePowerTurn(patch).activePowers)).toBe(0);
+  expect(fieldReflexes(cast(art, 0, stats, null, () => 1).patch.activePowers!)).toBe(0);
+});
+
+it("altera as fórmulas de afinidade sem modificar o poder da ficha", () => {
+  const power = { ...surge, once: undefined, forms: [{ label: "Base", cost: 1,
+    text: "Dano: 2d6 de Morte\nCura: 1d4 PV\nAfinidade: Dano: 3d6 de Morte\nCura: 2d4 PV" }] };
+  const linked = cast(power, 0, { ...stats, nex: 50, affinity: "Morte" }, null, () => 1);
+  expect(linked.power?.fields.get("Dano")).toBe("3d6 de Morte");
+  expect(linked.power?.fields.get("Cura")).toBe("2d4 PV");
+  expect(cast(power, 0, stats, null, () => 1).power?.fields.get("Dano")).toBe("2d6 de Morte");
 });

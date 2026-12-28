@@ -1,3 +1,4 @@
+import { powerActivation, type ActivePower } from "./ordemPowers";
 import { ritualEffectFromField, rollRitualEffect, type RitualEffect } from "@/lib/systems/ordemRitualEffects";
 import { getOrdemMaxRitualCircle } from "@/lib/systems/ordem";
 import { resolve, type Edition, type pool } from "./ordemRoll";
@@ -32,6 +33,7 @@ export type Art = {
 };
 export type CastingStats = {
   pe: number; pd: number; san: number; sanMax: number; pv: number; pvMax: number;
+  activePowers?: ActivePower[]; turnUses?: string[];
   determination: boolean; used: string[]; cursed?: boolean; affinity?: string; nex?: number;
 };
 
@@ -138,8 +140,11 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
 export function restriction(art: Art, index: number, stats: CastingStats) {
   if (art.curse && stats.cursed) return "Preparado para o próximo ataque";
   if (art.curse && (stats.nex ?? 0) < 35) return "Requer NEX 35%";
-  if (stats.used.includes(art.name)) return art.once === "cena" ? "Usado nesta cena" : "Usado nesta missão";
-  if (art.forms[index].cost > (stats.determination ? stats.pd : stats.pe)) return stats.determination ? "PD insuficientes" : "PE insuficientes";
+  const power = powerActivation(art, index, stats);
+  if (power?.effect?.protectiveField && stats.activePowers?.some(effect => effect.protectiveField)) return "Campo Protetor ativo";
+  if (stats.turnUses?.includes(art.name)) return "Usado neste turno";
+  if (stats.used.includes(art.name)) return (power?.once ?? art.once) !== "missão" ? "Usado nesta cena" : "Usado nesta missão";
+  if ((power?.cost ?? art.forms[index].cost) > (stats.determination ? stats.pd : stats.pe)) return stats.determination ? "PD insuficientes" : "PE insuficientes";
   return "";
 }
 
@@ -158,12 +163,16 @@ export function conjure(art: Art, index: number, stats: CastingStats, check: Ret
 }
 
 export function cast(art: Art, index: number, stats: CastingStats, check: { total: number; outcome: string } | null, roll: (sides: number) => number) {
-  const { cost, restore, label } = art.forms[index];
+  const { restore, label } = art.forms[index];
+  const power = powerActivation(art, index, stats);
+  const cost = power?.cost ?? art.forms[index].cost;
   const patch: Partial<CastingStats> = {};
   const expenses: { amount: number; resource: string }[] = [];
   const failure = check !== null && check.outcome.startsWith("Falha");
   if (art.curse) patch.cursed = true;
-  if (art.once) patch.used = [...stats.used, art.name];
+  if (power?.effect) patch.activePowers = [...(stats.activePowers ?? []).filter(item => item.name !== art.name), power.effect];
+  if (power?.once === "turno") patch.turnUses = [...(stats.turnUses ?? []), art.name];
+  else if (art.once || power?.once) patch.used = [...stats.used, art.name];
   if (cost) {
     if (stats.determination) patch.pd = Math.max(0, stats.pd - cost * (failure ? 2 : 1));
     else {
@@ -195,5 +204,5 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
   }
   const lines = expenses.map(({ amount, resource }) => `−${amount} ${resource}`);
   lines.push(...effects.map(item => item.text));
-  return { patch, lines, failure, effect, effects, restored: patch.pv == null ? 0 : patch.pv - stats.pv, expenses: expenses.filter(({ amount }) => amount > 0) };
+  return { patch, lines, failure, power, effect, effects, restored: patch.pv == null ? 0 : patch.pv - stats.pv, expenses: expenses.filter(({ amount }) => amount > 0) };
 }

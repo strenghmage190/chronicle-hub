@@ -15,6 +15,8 @@ import { ResourceFill } from "@/components/ui/ResourceFill";
 import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
 import { OrdemAfflictions } from "./OrdemAfflictions";
 import type { Effect } from "./ordemEffects";
+import { advancePowerTurn, type ActivePower } from "./ordemPowers";
+import { renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
 import "./ordem-meters.css";
 
 type Edition = "arquivo" | "vigilia" | "legado";
@@ -42,6 +44,8 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
     pv: low ? 0 : beta ? 18 : 26,
     sanMax: tracks.san.max,
     used: [] as string[],
+    turnUses: [] as string[],
+    activePowers: [] as ActivePower[],
     cursed: false,
     san: low ? 0 : 18,
     pe: low ? 0 : 12,
@@ -218,6 +222,25 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
       {editLimits}
       <OrdemGuard combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
+      {(values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
+        <section className="om-active" aria-label="Efeitos ativos">
+          <div><strong>Efeitos ativos</strong>
+            {(values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds)) &&
+              <button type="button" onClick={() => update(advancePowerTurn(values))}>Próximo turno</button>}
+          </div>
+          {values.activePowers.map(effect => <details key={effect.name}>
+            <summary>{effect.name} <small>{effect.affinity && "Afinidade · " + effect.affinity + " · "}
+              {effect.rounds ? effect.rounds + (effect.rounds === 1 ? " rodada" : " rodadas") : effect.duration}</small></summary>
+            <p>{renderCompendiumRuleText(effect.note)}</p>
+            <button type="button" onClick={() => update({ activePowers: values.activePowers.filter(item => item !== effect) })}>Encerrar efeito</button>
+          </details>)}
+          {values.cursed && <details><summary>Golpes Amaldiçoados <small>Próximo ataque</small></summary>
+            <p>Use Ocultismo no lugar de Luta ou Pontaria.</p>
+            <button type="button" onClick={() => update({ cursed: false })}>Encerrar efeito</button>
+          </details>}
+          {values.turnUses.filter(name => !values.activePowers.some(item => item.name === name)).map(name =>
+            <small key={name}>{name} · usado neste turno</small>)}
+        </section>}
       <div className="om-index" data-beta={beta}>
         {secondary.map(({ id, name, display }) => (
           <button type="button" key={id} aria-expanded={id === "load" ? expanded === id : undefined}
