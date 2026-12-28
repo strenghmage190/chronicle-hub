@@ -1,0 +1,21 @@
+.ordem-lab .ordem-drawer-tests {
+  padding: 10px;
+  & header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 700 15px var(--label);
+  }
+  & header svg { flex: 0 0 44px; width: 44px; height: 44px; color: var(--stamp); }
+  & small { display: block; font: 13px var(--heading); }
+  & > div { display: flex; gap: 4px; margin-top: 8px; }
+  & button {
+    flex: 1;
+    min-height: 48px;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font: 700 12px var(--label);
+  }
+  & button strong { display: block; font: 700 18px var(--heading); }
+  & button:is(:hover, :focus-visible) { color: var(--stamp-ink); background: var(--stamp); }
+}
