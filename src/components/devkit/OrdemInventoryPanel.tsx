@@ -1,6 +1,6 @@
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { Backpack, Check, ChevronRight, Minus, Plus, Search, X } from "lucide-react";
+import { Backpack, Check, ChevronRight, Crosshair, Minus, Plus, Search, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { catalog, type Bag, type Item, type inventorySummary } from "./ordemInventory";
 import { normalizeSkill, type Edition } from "./ordemRoll";
@@ -8,6 +8,7 @@ import "./ordem-inventory.css";
 
 type Props = {
   readOnly?: boolean;
+  attack?: (name: string) => void;
   healing?: boolean;
   closeHealing?: () => void;
   edition: Edition;
@@ -36,7 +37,7 @@ function Print({ item }: { item: Item }) {
   </span>;
 }
 
-export function OrdemInventory({ healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+export function OrdemInventory({ attack, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -127,9 +128,12 @@ export function OrdemInventory({ healing, closeHealing, readOnly, edition, host,
       <Modal open title={active.name} eyebrow={active.kind} frameClassName="ol-sheet oi-modal"
         maxWidthClass="max-w-md" onClose={closeItem}
         footer={!readOnly && <div className="ol-actions">
+          {attack && active.kind === "Arma" && quantity > 0 && slot?.equipped &&
+            <button type="button" className="ol-primary" aria-haspopup="dialog"
+              onClick={() => { closeItem(); attack(active.name); }}><Crosshair size={17}/>Atacar</button>}
           {healing && !quantity ? <button type="button" onClick={closeItem}>Concluir</button> : !quantity ? <button type="button" className="ol-primary" disabled={blocked} onClick={() => adjust(1)}>
             <Plus />Adicionar à mochila</button> :
-          active.action ? <button type="button" className="ol-primary" disabled={busy}
+          active.action ? <button type="button" className={attack && active.kind === "Arma" && slot?.equipped ? undefined : "ol-primary"} disabled={busy}
             onClick={() => update({ ...bag, [active.name]: { ...slot, quantity, equipped: !slot?.equipped } })}>
             {slot?.equipped ? "Guardar" : active.action}</button> :
           active.name === "Cicatrizante" ? <button type="button" className="ol-primary" disabled={!missing}

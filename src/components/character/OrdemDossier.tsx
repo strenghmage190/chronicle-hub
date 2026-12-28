@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
+import { Activity, BatteryCharging, Brain, Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import Link from "next/link";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
@@ -14,7 +14,7 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { changedSheetFields } from "@/lib/systems/sheetPatch";
-import { OrdemMeters, meterWear } from "@/components/devkit/OrdemMeters";
+import { OrdemMeters, meterWear, vitalRows } from "@/components/devkit/OrdemMeters";
 import { OrdemSkills, vigiliaAttributes } from "@/components/devkit/OrdemSkills";
 import { OrdemCombat } from "@/components/devkit/OrdemCombat";
 import { OrdemCombatSeal } from "@/components/devkit/OrdemCombatSeal";
@@ -320,7 +320,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
     <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
       saveStatusText={saveStatusText} onRetrySave={retry}
-      headerStatus={<><span className="ordem-live-summary font-mono-num text-xs">PV {meters.pv}/{meters.pvMax} · {meters.determination ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</span>
+      headerStatus={<><span className="ordem-live-summary">
+        {vitalRows(meters, edition, peLimit, pdLimit).map(({ id, unit, value, max, status }) => {
+          const Icon = { pv: Activity, san: Brain, pe: BatteryCharging, pd: Flame }[id];
+          return <span key={id} data-track={id} title={status}>
+            <Icon size={17} aria-hidden/><b>{unit}</b> {value}/{max}
+          </span>;
+        })}
+      </span>
         <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
           options={options} configure={configure} photo={photo}
           limits={limits}
@@ -414,7 +421,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               learned={learned} onLearn={name => saveFields({ [prefix + "learned"]: [...learned, name] })} />
           </div>
           <div hidden={tab !== "inventory"}>
-            <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} readOnly={!canEdit} {...surface} bag={bag} update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
+            <OrdemInventory attack={name => { navigate("combat"); setQuickAttack(name); }} healing={healing} closeHealing={() => setHealing(false)} readOnly={!canEdit} {...surface} bag={bag} update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
               missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
               consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />
           </div>

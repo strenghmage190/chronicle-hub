@@ -3,10 +3,12 @@ import { Stamp, type StampKind } from "../character/etmos/Stamp";
 
 import { navigateShieldTabs, ShieldActions } from "./ShieldActions";
 import "./session-tension.css";
+import "./ordem-session.css";
 import "./assim-shield.css";
 import { fieldInput } from "../character/AssimFieldTheme";
 import { classQueue, classView } from "./etmosClassQueue";
 import { commitClass } from "@/lib/firebase/etmos";
+import { OrdemAppearance } from "./ordemAppearance";
 import { InitiativeProvider } from "../live/useInitiative";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { RollBridge } from "./RollBridge";
@@ -171,6 +173,8 @@ function SessionWorkspace() {
   const [loading, setLoading] = useState(true);
   const fieldDesk = campaignSystem === "assimilacao";
   const ordemDesk = campaignSystem === "ordem_paranormal";
+  const [dark, setDark] = useState(false);
+  const [focus, setFocus] = useState(false);
   const [classicDesk, setClassicDesk] = useState(false);
   const [tableTab, setTableTab] = useState(
     fieldDesk ? "Mesa de campo" : ordemDesk ? "Central da Ordem" : "Mesa & jogadores"
@@ -785,6 +789,7 @@ function SessionWorkspace() {
           </div>
         </aside>);
   return (
+    <OrdemAppearance.Provider value={{ dark, focus, togglePaper: () => setDark(v => !v), toggleFocus: () => setFocus(v => !v) }}>
     <RollBridge
       locate={() => {
         setFullscreen(false);
@@ -919,7 +924,7 @@ function SessionWorkspace() {
             return { ...char.systemData, ...Object.fromEntries(changed) };
           })} />
       </div>}
-      {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+      {campaignSystem!=="vtm_v5"&&<div data-pane={combatPane} data-ordem-workspace={ordemDesk || undefined} className={fieldDesk ? (tableTab === "Mesa de campo" ? "hidden" : "field-workspace") : occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section hidden={fieldDesk && tableTab === "Apoio"} className="min-w-0 space-y-3">
           {!fieldDesk && (!combatOpen || etmos) && tableTabs}
           {etmos && <div hidden={tableTab !== "Dia letivo & eventos"}>
@@ -1451,6 +1456,7 @@ function SessionWorkspace() {
       </VisitedPanel>
     </div>
     </RollBridge>
+    </OrdemAppearance.Provider>
   );
 }
 

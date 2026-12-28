@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useState } from "react";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
-import { Moon, Sun } from "lucide-react";
+import { Focus, Moon, Sun } from "lucide-react";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
-import { ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
+import { useOrdemSkin } from "./useOrdemPanel";
+import { OrdemAppearance } from "./ordemAppearance";
 import type { Campaign, CharacterData } from "@/lib/v5/types";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ordemEdition, ordemEditions, readOrdemDossier } from "../character/ordemDossierData";
@@ -43,7 +44,7 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
 }) {
   const { pushToast } = useToast();
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const [dark, setDark] = useState(false);
+  const { dark, focus, togglePaper, toggleFocus } = useContext(OrdemAppearance);
   const [pressure, setPressure] = useState<Pressure | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -73,18 +74,8 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
 
   const agents = characters.filter(c => c.system === "ordem_paranormal").map(fieldAgent);
   const stage = pressure?.membrane ?? 0;
-  const skin = {
-    className: "ordem-lab ordem-live-shield",
-    "data-edition-study": edition, "data-paper": dark ? "slate" : "manila", "data-fx": "on",
-    style: {
-      "--wear": stage / 4, "--bond": 0,
-      "--desk": `url("${ORDEM_SCENES.desk}")`, "--paper": `url("${ORDEM_SCENES.manilaPaper}")`,
-      "--slip": `url("${ORDEM_PAPERS[3]}")`, "--strip": `url("${ORDEM_PAPERS[1]}")`,
-      "--worn": stage ? `url("${ORDEM_PAPERS[stage > 2 ? 5 : 6]}")` : "none",
-      "--manifestation": "none",
-    } as CSSProperties,
-  };
-  return <div {...skin}>
+  const skin = useOrdemSkin(stage);
+  return <div {...skin} className={skin.className + " ordem-live-shield"}>
     <div ref={setHost}/>
     <section className="osh" aria-label="Escudo do Mestre" data-stage={stage}>
       <div className="osh-desk">
@@ -102,9 +93,10 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
           <div className="osh-tabs">
             <button onClick={dice}><ShieldSeal name="rolagem"/>Dados</button>
             <button onClick={classic}><ShieldSeal name="notas"/>Central clássica</button>
-            <button aria-label={dark ? "Papel manila" : "Fundo preto"} onClick={() => setDark(!dark)}>
+            <button aria-label={dark ? "Papel manila" : "Fundo preto"} title={dark ? "Papel manila" : "Ardósia"} onClick={togglePaper}>
               {dark ? <Sun size={18}/> : <Moon size={18}/>}
             </button>
+            <button aria-label="Modo foco" title="Modo foco" aria-pressed={focus} onClick={toggleFocus}><Focus size={18}/></button>
           </div>
         </header>
         {error ? <p role="alert">{error}</p> : !pressure ? <p role="status">Carregando Membrana…</p> :

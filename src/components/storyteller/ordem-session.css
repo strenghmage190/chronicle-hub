@@ -1,0 +1,107 @@
+.session-dashboard[data-edition="ordem_paranormal"] {
+  width: 100%;
+  max-width: none;
+  padding: 12px clamp(8px, .85vw, 16px);
+  container: ordem-session / inline-size;
+
+  & [data-shield-tabs][aria-label]:not(.ws-segments) > button {
+    min-height: 46px;
+    color: #e1d8c7;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  & [data-shield-tabs][aria-label]:not(.ws-segments) > button[aria-pressed="true"] {
+    background: #ede0c4;
+    color: #301d17;
+    box-shadow: inset 0 -3px #983628;
+    border-color: transparent;
+    font-weight: 750;
+  }
+  & [data-shield-tabs][aria-label="Painel lateral"]:not(.ws-segments) > button {
+    font-size: 14px;
+    padding-inline: 3px;
+  }
+  & .osh-line { font-size: 15px; }
+  & .osh .osh-action { font-size: 15px; }
+  & .osh .osh-file { padding-block: 14px; }
+  & .osh-file .osh-name { gap: 10px; font-size: 18px; margin-bottom: 12px; }
+  & .osh-name .oi-photo { width: 48px; flex: none; }
+  & .osh-file .osh-name small { font-size: 13px; }
+  & .osh-file .osh-gauge { grid-template-columns: 30px 1fr auto; font-size: 14px; line-height: 1.8; }
+  & .osh-file .osh-gauge i { height: 12px; }
+  & .osh-file .osh-flag { margin-top: 9px; font-size: 14px; }
+  & .osh .ofm-link { min-height: 50px; padding-block: 7px; font-size: 16px; }
+  & .ofm header small { font-size: 12px; }
+  & .ofm footer, & .ofm-link b { font-size: 14px; }
+  & .osh .ot-buttons button { font: 700 15px var(--label); min-height: 48px; }
+  & .ot-log { max-height: max(400px, 52dvh); }
+  & .osh .ot-entry button { font-size: 16px; padding-block: 11px; }
+  & .ot-entry button b { font-size: 23px; }
+  & .ot-entry button[aria-expanded="true"] b { font-size: 34px; }
+  & .ot-entry small { font-size: 14px; }
+  & .ot-faces span { min-width: 33px; font-size: 18px; line-height: 32px; }
+  & .ot-record strong { font-size: 15px; padding: 3px 8px; }
+  & .ot-find :is(input[type="search"], select) { font-size: 15px; }
+}
+
+.session-dashboard [data-ordem-workspace] {
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+}
+@container ordem-session (min-width: 1150px) {
+  .session-dashboard [data-ordem-workspace] {
+    grid-template-columns: minmax(0,1fr) clamp(340px, 25cqi, 380px);
+  }
+}
+@container ordem-session (max-width: 540px) {
+  .session-dashboard[data-edition="ordem_paranormal"] [data-shield-tabs][aria-label]:not(.ws-segments) > button {
+    padding-inline: 3px;
+    font-size: 13px;
+    min-height: 44px;
+  }
+}
+
+.ordem-live-shield > .osh { container-name: ordem-desk; }
+.ordem-live-shield .osh-desk { padding: clamp(8px, 1.2cqi, 16px); }
+.ordem-live-shield .osh-status { font-size: 14px; }
+.ordem-live-shield .osh-status strong { font-size: 18px; }
+.ordem-live-shield .osh-track button { font-size: 14px; min-height: 64px; }
+.ordem-live-shield .osh-track i { width: 16px; height: 16px; top: 17px; }
+.ordem-live-shield .osh-ticks i { height: 32px; }
+.ordem-live-shield .osh-clock label { font-size: 13px; gap: 2px; }
+.ordem-live-shield .osh-clock select { width: 60px; min-height: 44px; height: 44px; padding: 2px 6px; }
+.ordem-live-shield .osh-title { min-width: 0; }
+.ordem-live-shield .osh-head .osh-tabs button:has(> .lucide:only-child) { flex: none; padding: 0; }
+@container ordem-desk (min-width: 790px) {
+  .ordem-live-shield .osh-columns {
+    grid-template-columns: clamp(220px, 25%, 360px) minmax(0, 1fr) clamp(230px, 28%, 360px);
+  }
+  .ordem-live-shield .osh-columns > .osh-tools { grid-column: auto; align-self: stretch; }
+  .ordem-live-shield .osh-columns > .osh-board { display: flex; flex-direction: column; }
+  .ordem-live-shield .osh-columns .ocl { flex: 1; display: flex; flex-direction: column; }
+  .ordem-live-shield .ocl-empty {
+    flex: 1;
+    align-content: center;
+    text-align: center;
+    font: 700 18px/1.4 var(--heading);
+    border: 1px dashed var(--line);
+    margin-top: 14px;
+    padding: 24px;
+  }
+  .ordem-live-shield .ocl-empty .osh-seal { width: 72px; height: 72px; transform: rotate(-9deg); }
+}
+@container (min-width: 970px) {
+  .ordem-live-shield .osh .osh-pressure { grid-template-columns: minmax(0,1fr) max(364px, 36%); }
+  .ordem-live-shield .osh .osh-head { padding: 12px 16px; }
+  .ordem-live-shield .osh-head .osh-edition { font-size: 14px; }
+}
+@container (max-width: 709px) {
+  .ordem-live-shield .osh-head .osh-tabs { display: grid; grid-template-columns: auto 1fr 44px 44px; }
+  .ordem-live-shield .osh-head .osh-tabs button { flex-direction: row; }
+
+}
+@container (max-width: 425px) {
+  .ordem-live-shield .osh-head .osh-tabs button .osh-seal { display: none; }
+  .ordem-live-shield .osh-clock { grid-template-columns: 44px minmax(0,1fr) 44px 60px; }
+  .ordem-live-shield .osh-track button { min-height: 50px; }
+}
