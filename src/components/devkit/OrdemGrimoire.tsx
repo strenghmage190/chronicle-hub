@@ -144,7 +144,7 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
       <Modal open title={active.name}
         eyebrow={[active.group || active.kind, active.circle && `${active.circle}º círculo`, getOrdemElementTone(active.detail.split(" · ")[0])?.label].filter(Boolean).join(" · ")}
         subtitle={receipt ? selected.label : undefined}
-        emblem={receipt ? undefined : <Seal art={active} spent={used.includes(active.name)} />}
+        emblem={receipt || active.kind === "Ritual" ? undefined : <Seal art={active} spent={used.includes(active.name)} />}
         onClose={() => setActive(null)} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
           {readOnly || consult || receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
@@ -158,24 +158,16 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
             : completedLabel : ""}
         </span>
         {receipt ? <>
+          {active.kind === "Ritual" && <Seal art={active} spent />}
           <OrdemConjurationResult edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance} />
           <details className="og-receipt-details">
             <summary>{active.kind === "Ritual" ? "Detalhes do ritual" : "Detalhes do efeito"}</summary>
-            <Seal art={active} spent />
+            {active.kind !== "Ritual" && <Seal art={active} spent />}
             {active.kind === "Ritual"
               ? <OrdemRitualOverview art={active} index={form} />
               : <p className="whitespace-pre-wrap">{renderCompendiumRuleText(selected.text)}</p>}
           </details>
         </> : <>
-          {recent && (
-            <div className="or-last-roll">
-              <span>Última conjuração <strong>{recent.label}</strong></span>
-              <span>{recent.result.test && <><b className="font-mono-num">{recent.result.test.result.total}</b> · {recent.result.test.result.outcome}</>}
-                {recent.result.expenses.length > 0 && <small>{recent.result.expenses.map(({ amount, resource }) => `−${amount} ${resource}`).join(" · ")}</small>}
-                {!recent.result.test && !recent.result.expenses.length && completedLabel}
-              </span>
-            </div>
-          )}
           <div className="og-meta">
             <OrdemCostBadge label="Custo" cost={visibleCost} balance={`${balance} ${unit}`} />
             {favorite && <button className="og-favorite" type="button" aria-pressed={favorites?.includes(active.name)}
@@ -188,6 +180,16 @@ export function OrdemGrimoire({ readOnly, edition, host, skin, stats, update, va
               {(!active.reference || option.costLabel) && <small className="font-mono-num">{option.costLabel ?? cost(active, i)}</small>}
             </button>)}
           </div>}
+          {active.kind === "Ritual" && <Seal art={active} spent={used.includes(active.name)} />}
+          {recent && (
+            <div className="or-last-roll">
+              <span>Última conjuração <strong>{recent.label}</strong></span>
+              <span>{recent.result.test && <><b className="font-mono-num">{recent.result.test.result.total}</b> · {recent.result.test.result.outcome}</>}
+                {recent.result.expenses.length > 0 && <small>{recent.result.expenses.map(({ amount, resource }) => `−${amount} ${resource}`).join(" · ")}</small>}
+                {!recent.result.test && !recent.result.expenses.length && completedLabel}
+              </span>
+            </div>
+          )}
           {active.kind === "Ritual"
             ? <OrdemRitualOverview art={active} index={form} />
             : <p className="whitespace-pre-wrap">{renderCompendiumRuleText(selected.text)}</p>}
