@@ -25,7 +25,7 @@ import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assim
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { etmosSummary,normalizeEtmos } from "@/lib/systems/etmos";
 import { normalizeGenericData } from "@/lib/systems/generic";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { ordemAgent } from "@/components/character/ordemAgent";
 import { normalizeV20Data } from "@/lib/systems/v20";
 import { cn } from "@/lib/utils";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -235,7 +235,7 @@ export const CharacterListCard = memo(function CharacterListCard({ char, campaig
   const symbol = getPathwaySymbolSrc(pathway);
   const charSystem = char.system ?? campaignSystem;
   const ordemData =
-    charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
+    charSystem === "ordem_paranormal" ? ordemAgent(char) : null;
   const v20Data =
     charSystem === "vtm_v20"
       ? normalizeV20Data(char.systemData, char.generation)
@@ -312,8 +312,8 @@ export const CharacterListCard = memo(function CharacterListCard({ char, campaig
               </p>
             ) : charSystem === "ordem_paranormal" && ordemData ? (
               <p className="text-xs font-medium text-cyan-300">
-                {ordemData.classe} ·{" "}
-                <span className="font-mono-num">NEX {ordemData.nex}%</span>
+                {ordemData.title} ·{" "}
+                <span className="font-mono-num">{ordemData.progress}</span>
               </p>
             ) : charSystem === "assimilacao" && assimData ? (
               <p className="text-xs font-medium text-amber-300">
@@ -411,34 +411,16 @@ export const CharacterListCard = memo(function CharacterListCard({ char, campaig
             </div>
           </div>
         ) : charSystem === "ordem_paranormal" && ordemData ? (
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
-              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                <Heart className="h-3 w-3 text-rose-400" />
-                PV
-              </p>
-              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                {ordemData.pvCurrent}/{ordemData.pvMax}
-              </p>
-            </div>
-            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
-              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                <Brain className="h-3 w-3 text-cyan-400" />
-                SAN
-              </p>
-              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                {ordemData.sanCurrent}/{ordemData.sanMax}
-              </p>
-            </div>
-            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
-              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                <Zap className="h-3 w-3 text-amber-400" />
-                PE
-              </p>
-              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                {ordemData.peCurrent}/{ordemData.peMax}
-              </p>
-            </div>
+          <div className="flex gap-2 text-center">
+            {ordemData.rows.map(({ id, unit, value, max }) => {
+              const Icon = id === "pv" ? Heart : id === "san" ? Brain : Zap;
+              return <div key={id} className="flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
+                <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                  <Icon className="size-3" />{unit}
+                </p>
+                <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">{value}/{max}</p>
+              </div>;
+            })}
           </div>
         ) : charSystem === "assimilacao" && assimData ? (
           <div className="grid grid-cols-3 gap-2 text-center">

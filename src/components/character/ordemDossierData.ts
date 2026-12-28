@@ -114,6 +114,8 @@ export function readOrdemDossier(character: CharacterData, edition: Edition) {
     stored: rawMeters, basePE, peLimit, passives, allRecords, base, value, defense, equipment, available, equipped,
     records, classic, meters, pathChoices: state.pathChoices ?? {},
     portrait: state.portrait,
+    protocol: original.dossierMeta?.protocolNumber,
+    survivorStage: original.survivorStage,
     rank: standard ? original.patente : "",
     pdLimit: standard ? original.pdMax ?? 20 : state.pdLimit ?? (vigilia ? 1 : 20),
     values,

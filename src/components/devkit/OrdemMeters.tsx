@@ -13,7 +13,8 @@ import { sampleIdentity } from "./ordemIdentity";
 import { useState, useId, type CSSProperties, type ReactNode } from "react";
 import { MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
-import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
+import { vitalRows } from "./ordemVitals";
+export { vitalRows } from "./ordemVitals";
 import { OrdemAfflictions } from "./OrdemAfflictions";
 import type { Effect } from "./ordemEffects";
 import { advancePowerTurn, type ActivePower } from "./ordemPowers";
@@ -136,34 +137,6 @@ export function Meter({ id, value, max, status, change }: {
       {status && <strong className="om-warning" role="status">{status}</strong>}
     </div>
   );
-}
-
-export function vitalRows(values: Values, edition: Edition, peLimit = tracks.pe.max, pdLimit = tracks.pd.max) {
-  const beta = edition === "vigilia";
-  const { pvMax } = values;
-  const status = computeOrdemVitalStatus({
-    pvCurrent: values.pv, pvMax,
-    sanCurrent: values.san, sanMax: values.sanMax,
-    pdCurrent: values.pd, pdMax: pdLimit,
-    usePd: values.determination,
-  });
-  const alerts: Partial<Record<Track, string>> = {};
-  if (beta) {
-    if (!values.pv) alerts.pv = "Verificar lesão";
-    if (!values.pd && !values.danger.mad) alerts.pd = "Verificar origem do dano emocional";
-  } else {
-    if (values.danger.dying) alerts.pv = "Morrendo";
-    else if (status.isBloodied) alerts.pv = "Machucado";
-    if (values.danger.mad) alerts[values.determination ? "pd" : "san"] = "Enlouquecendo";
-    else if (values.san < values.sanMax / 2) alerts.san = "Perturbado";
-    if (!values.pe) alerts.pe = "Sem esforço";
-    if (!values.pd && !values.danger.mad) alerts.pd = "Sem determinação";
-  }
-  const vital: Exclude<Track, "load">[] = values.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
-  return vital.map(id => ({
-    id, value: values[id], unit: tracks[id].unit, status: alerts[id],
-    max: id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit : pdLimit,
-  }));
 }
 
 export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
