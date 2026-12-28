@@ -1,8 +1,10 @@
+import type { Vigilia } from "./ordemVigilia";
 import type { ThreatProfile } from "./ordemThreat";
 import { pool, resolve, type Edition } from "./ordemRoll";
 
 export type Fighter = {
   profile?: ThreatProfile;
+  vigilia?: Vigilia;
   id: string; kind: "Agente" | "Ameaça" | "NPC"; agent?: number; name: string;
   hp: number; max: number; defense: number; init: number; agility: number; bonus: number;
   element: string; notes: string; enigma: boolean; presence: string;
@@ -10,6 +12,7 @@ export type Fighter = {
 
 export type Encounter = {
   templates?: Fighter[];
+  finalPhase?: boolean;
   rows: Fighter[]; reserve: Fighter[]; active: string; round: number; phase: number;
   used: string[]; past: string[][];
 };
@@ -70,7 +73,7 @@ export function restart(state: Encounter): Encounter {
 export function advance(state: Encounter, delta: 1 | -1): Encounter {
   if (!state.rows.length) return state;
   const beta = state.phase >= 0;
-  const size = beta ? phases.length : state.rows.length;
+  const size = beta ? phases.length + Number(!!state.finalPhase) : state.rows.length;
   const next = (beta ? state.phase : state.rows.findIndex(r => r.id === state.active)) + delta;
   if (next < 0 && state.round === 1) return state;
   const step = (next + size) % size;

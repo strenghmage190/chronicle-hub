@@ -15,19 +15,7 @@ type Surface = {
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
 };
-const vigiliaAttributes = [
-  { key: "fis", label: "Físico", short: "FÍS" },
-  { key: "men", label: "Mente", short: "MEN" },
-  { key: "emo", label: "Emoção", short: "EMO" },
-];
-const vigiliaSkills = {
-  fis: ["Acrobacia", "Atletismo", "Crime", "Furtividade", "Luta", "Pontaria", "Vigor"],
-  men: ["Aptidão", "Bruxaria", "Inspecionar", "Medicina", "Metalurgia", "Percepção", "Sobrevivência"],
-  emo: ["Animais", "Disciplina", "Enganação", "Intimidar", "Intuição", "Persuasão"],
-};
-const betaList = Object.entries(vigiliaSkills)
-  .flatMap(([attr, names]) => names.map(name => ({ name, attr })))
-  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+import { betaList, vigiliaAttributes } from "./ordemVigilia";
 const baseList = ORDEM_SKILLS.map(name => ({ name: String(name), attr: ORDEM_SKILL_ATTRIBUTE[name] }));
 const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
   ? ["Aérea", "Aquática", "Terrestre"].map(type => ({ ...skill, name: "Pilotagem · " + type }))
