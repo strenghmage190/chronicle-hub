@@ -677,6 +677,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       data-theme={effectiveTheme}
       data-system={resolveHubSystemSkin(campaign.system)}
       data-campaign-shell=""
+      data-ordem-edition={campaign.system === "ordem_paranormal" ? campaign.ordemEdition ?? "arquivo" : undefined}
       data-edition={campaign.system ?? "vtm_v5"}
       data-night-shell={night || undefined}
       data-night-still={night && motionOff || undefined}

@@ -1,6 +1,7 @@
 "use client";
 
 import "./enemy-sheet.css";
+import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 import { useEffect, useRef, useState } from "react";
 import { useNpcEdits } from "./useNpcEdits";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -76,7 +77,7 @@ export function NpcEnemyStatblockPanel({
       disabled={busy}
       className="enemy-form min-w-0 space-y-3"
     >
-      <legend className="font-display text-xl">Ficha de combate</legend>
+      <legend className="font-display text-xl">{system === "ordem_paranormal" && <ShieldSeal name="combate" />} Ficha de combate</legend>
       {onAddToScene && <button type="button" className={enemyButton} disabled={!block || pending > 0} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
       {pending > 0 && <small role="status">Salvando… ({pending})</small>}
       {legacy && !block && (

@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import {
   OrdemElementSymbol,
@@ -469,6 +470,7 @@ function CreateForm({
       ref={dialog}
       aria-labelledby="world-create-title"
       data-system={system}
+      data-record={kind}
       className="world-create font-sans rpg-panel m-auto w-[calc(100%-1rem)] max-w-4xl text-[var(--text-primary)] backdrop:bg-black/65 backdrop:backdrop-blur-sm"
       onCancel={(e) => {
         e.preventDefault();
@@ -512,6 +514,7 @@ function CreateForm({
               <span>Trocar molde</span>
             </button>
           )}
+          {system === "ordem_paranormal" && kind === "npc" && <ShieldSeal name="npc" />}
           <h2
             id="world-create-title"
             className="font-display min-w-0 flex-1 break-words text-xl"

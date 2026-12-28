@@ -7,6 +7,7 @@ import { useCampaign } from "../providers/CampaignProvider";
 import { useToast } from "../ui/ToastProvider";
 import { useInitiative } from "../live/useInitiative";
 import { ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
+import { ShieldSeal } from "../devkit/OrdemShieldSeal";
 import { Initiative } from "../devkit/OrdemInitiative";
 import { useOrdemRollContext } from "./useOrdemRollContext";
 import { loadEncounter, splitEncounter } from "./ordemLiveEncounter";
@@ -20,7 +21,8 @@ function combatant(char: CharacterData, edition: ReturnType<typeof ordemEdition>
   return { pv: life.pv, pvMax: life.pvMax, defense, score, activePowers: meters.activePowers, equipped: sheet.equipped };
 }
 
-export default function OrdemLiveCombat({ characters, npcs, health }: {
+export default function OrdemLiveCombat({ characters, npcs, health, openForge }: {
+  openForge: () => void;
   characters: CharacterData[]; npcs: NpcPublic[]; health: (id: string, delta: number) => void;
 }) {
   const { campaign, member } = useCampaign();
@@ -47,8 +49,11 @@ export default function OrdemLiveCombat({ characters, npcs, health }: {
     <div ref={setHost} inert={busy || saving}/>
     <div {...context.skin} inert={busy || saving}>
       <div className="osh">
-        <div className="ol-sheet osh-line">
+        <div className="ol-sheet osh-line flex-wrap">
           <span>{scene.sceneName} · {busy || saving ? "Salvando…" : "Notas privadas"}</span>
+          <button type="button" className="osh-action" aria-haspopup="dialog" onClick={openForge}>
+            <ShieldSeal name="ameaca" /> Forja de inimigos
+          </button>
           <button aria-pressed={scene.active} onClick={() => save({ ...scene, active: !scene.active })}>
             {scene.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>

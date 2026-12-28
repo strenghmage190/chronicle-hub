@@ -76,6 +76,8 @@ import { WorldNarrative } from "./WorldNarrative";
 import { WorldInfobox } from "./WorldInfobox";
 import { backlinks, createArticle, names, routes, WorldContext, type Article, type Kind } from "./worldData";
 import "./worldStudio.css";
+import "./ordem-npc.css";
+import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 
 export function WorldStudio({ kind }: {kind: Kind}) {
   const world = useContext(WorldContext);
@@ -386,11 +388,11 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
       )}
       {gm && !screenShareMode && <button type="button" className="world-shortcut" onClick={()=>setTools(true)}>{home ? "Gerenciar acervo" : "Ferramentas"}</button>}
       {gm && !screenShareMode && kind === "npc" && (
-        <details>
+        <details className="npc-tools">
           <summary className="world-shortcut cursor-pointer">Ferramentas de NPC</summary>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="world-shortcut" onClick={()=>{if(discard())setGenerating(true);}}>Gerar NPC</button>
-            <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>
+            <button type="button" className="world-shortcut" onClick={()=>{if(discard())setGenerating(true);}}>{system === "ordem_paranormal" && <ShieldSeal name="npc" />}Gerar NPC</button>
+            <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>{system === "ordem_paranormal" ? <><ShieldSeal name="ameaca" />Forja de inimigos</> : "Nova ameaça / Inimigo"}</button>
           </div>
         </details>
       )}

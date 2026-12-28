@@ -705,7 +705,7 @@ function SessionWorkspace() {
           </button>
           <button onClick={() => setForgeOpen(true)}>
             <ShieldSealIcon kind="threat" />
-            {campaignSystem === "assimilacao" ? "Forja de Infectados" : "Ameaça"}
+            {campaignSystem === "assimilacao" ? "Forja de Infectados" : ordemDesk ? "Forja de inimigos" : "Ameaça"}
           </button>
           <strong>Campanha</strong>
           {(!fieldDesk || tableTab !== "Mesa de campo") && invite}
@@ -801,7 +801,9 @@ function SessionWorkspace() {
       authors={Object.fromEntries(members.map(m => [m.uid, m.displayName]))}
       masked={occult && grayFogMeeting}
     >
-    <div {...(fieldDesk ? fieldInput : {})} data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
+    <div {...(fieldDesk ? fieldInput : {})}
+      data-ordem-dark={ordemDesk && dark || undefined} data-ordem-focus={ordemDesk && focus || undefined}
+      data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       {isStoryteller && <WikiPins/>}
       {!planner && <DueScenes onOpen={() => setPlanner(true)}/>}
       {campaignSystem==="vtm_v5"?<NightShield key={campaign.id} characters={characters} npcs={npcs} loading={loading}
@@ -946,7 +948,7 @@ function SessionWorkspace() {
               {ordemDesk && <button className="btn-ghost-glass" onClick={() => setClassicCombat(!classicCombat)}>
                 {classicCombat ? "Voltar ao combate de campo" : "Iniciativa clássica · condições e encerramento"}
               </button>}
-              {ordemDesk && !classicCombat ? <OrdemLiveCombat key={edition} characters={characters} npcs={npcs}
+              {ordemDesk && !classicCombat ? <OrdemLiveCombat openForge={() => setForgeOpen(true)} key={edition} characters={characters} npcs={npcs}
                 health={(id, delta) => adjustSystem(id, char => adjustDossier(char, ordemEdition(char.systemData?.ordemEdition), "pv", delta))}/> :
               !occult &&
               <InitiativeTracker proezas={campaign.etmosProezas}

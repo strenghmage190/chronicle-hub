@@ -247,6 +247,8 @@ function StandardEnemyForge({
         submitting={busy}
         onSubmit={() => void save()}
         submitLabel="Salvar inimigo na Wiki"
+        previewTitle={system === "ordem_paranormal" ? "Dossiê da ameaça" : undefined}
+        backdropUrl={system === "ordem_paranormal" ? "/images/ordem/scenes/ordo-desk.webp" : undefined}
         livePreview={preview}
         secondaryAction={
           (review || mode === "quick") && (

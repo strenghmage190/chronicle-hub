@@ -1,6 +1,7 @@
 import { NpcFocusContext } from "./WikiFieldSearch";
 import { noteCategory } from "./wikiEditTools";
 import { useContext, useRef, useEffect, useState } from "react";
+import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -178,7 +179,7 @@ export default function WikiNpcBook({
   return (
     <fieldset ref={form} className="wiki-book" disabled={busy}>
       <legend className="studio-heading">
-        Caderno de direção · somente Mestres
+        {campaign.system === "ordem_paranormal" && <ShieldSeal name="notas" />} Caderno de direção · somente Mestres
       </legend>
       <p>As anotações são salvas separadamente do verbete.</p>
       {error && (
