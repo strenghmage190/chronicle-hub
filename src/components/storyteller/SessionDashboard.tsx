@@ -1010,7 +1010,8 @@ function SessionWorkspace() {
             <OrdemDesk cid={campaign.id} uid={member.uid}
               characters={characters.filter(c => ordemEdition(c.systemData?.ordemEdition) === "arquivo")}
               onAdjustOrdem={handleAdjustOrdem} onOpenDice={() => setRollerOpen(true)} onOpenForge={() => setForgeOpen(true)} />
-          </> : <OrdemLiveShield recruit={<button className="osh-action" {...creation.button}>Nova ficha</button>} book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
+          </> : <OrdemLiveShield order={deskLayout.layout.order} reorder={deskLayout.reorder}
+            recruit={<button className="osh-action" {...creation.button}>Nova ficha</button>} book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
             characters={characters} adjust={(id, edition, field, delta) =>
               adjustSystem(id, char => adjustDossier(char, edition, field, delta))}
             classic={() => { setTableTab("Central da Ordem"); setClassicDesk(true); }}

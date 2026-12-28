@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { panelWidth, readLayout } from "./ordemLayout";
+import { panelWidth, readLayout, type DeskSection } from "./ordemLayout";
 
 export function useOrdemLayout(key: string | null) {
   const root = useRef<HTMLDivElement>(null);
@@ -86,7 +86,7 @@ export function useOrdemLayout(key: string | null) {
       const left = x < box.width / 2;
       setLayout(prev => ({...prev, left, width:panelWidth(left ? x : box.width - x)}));
     }}/>;
-  return {root, layout, toggle, dragging, separator, narrow, drawer, trigger, close, dismiss,
+  return {root, layout, toggle, reorder: (order: DeskSection[]) => setLayout(prev => ({...prev, order})), dragging, separator, narrow, drawer, trigger, close, dismiss,
     open: narrow ? drawer : layout.panel,
     togglePanel: () => narrow ? setDrawer(v => !v) : toggle("panel")};
 }
