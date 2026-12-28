@@ -14,7 +14,8 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { sheetRollOptions } from "@/lib/dice/sheetOptions";
 import { normalizeGenericData } from "@/lib/systems/generic";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { ordemAgent } from "../character/ordemAgent";
+import { OrdemInitiativeShortcuts } from "./OrdemInitiativeShortcuts";
 import { Mycelium } from "../character/AssimFieldTheme";
 import { AssimilationInspector } from "./AssimilationInspector";
 import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
@@ -61,14 +62,14 @@ export function InitiativeInspector({
     return () => { active=false; stop(); };
   }, [campaignId, entry.npcId, scope]);
   const beast = system === "etmos" ? profile(entry) : undefined;
-  const ordem = char && system === "ordem_paranormal" && normalizeOrdemData(char.systemData);
+  const ordem = char && system === "ordem_paranormal" && ordemAgent(char);
   const assim = char && system === "assimilacao" && normalizeAssimilacaoData(char.systemData);
-  const identity = ordem ? `${ordem.classe} · NEX ${ordem.nex}%` : assim ? assim.geracao
+  const identity = ordem ? ordem.identity : assim ? assim.geracao
     : char && system === "generic" ? normalizeGenericData(char.systemData).archetype
     : char?.clan || block?.archetype;
-  const attrs = char && !assim ? (sheetRollOptions(system, char)?.attrs ?? []) : [];
+  const attrs = char && !assim && !ordem ? (sheetRollOptions(system, char)?.attrs ?? []) : [];
   const powers = ordem
-    ? [...ordem.rituals, ...ordem.abilities].map((a) => a.name)
+    ? []
     : char && system === "generic"
         ? normalizeGenericData(char.systemData).abilities.map((a) => a.name)
         : (char?.disciplines?.flatMap((d) => [d.name, ...d.powers.map((p) => p.name)]) ??
@@ -190,7 +191,7 @@ export function InitiativeInspector({
           </details>
         </>
       )}
-      {!assim && !threat && tab === "Atributos" && (
+      {!assim && !threat && tab === "Atributos" && (ordem && char ? <OrdemInitiativeShortcuts character={char} section="tests"/> :
         <div className="flex flex-wrap gap-2">
           {attrs.map((a) => (
             <button
@@ -241,7 +242,7 @@ export function InitiativeInspector({
           )}
         </div>
       )}
-      {!assim && !threat && tab === "Poderes / Rituais" && (
+      {!assim && !threat && tab === "Poderes / Rituais" && (ordem && char ? <OrdemInitiativeShortcuts character={char} section="powers"/> :
         <div className="space-y-3 text-sm">
           {powers.length > 0 && (
             <div className="enemy-chips">

@@ -11,8 +11,9 @@ import { rollPayload } from "../storyteller/ordemRollLog";
 import "../devkit/ordem-table.css";
 import "./ordem-drawer.css";
 
-export default function OrdemDrawerTests({ character, secret, actor, busy, send }: {
+export default function OrdemDrawerTests({ character, secret, actor, busy, send, initial }: {
   character: CharacterData | null; secret: boolean; actor: string; busy: boolean;
+  initial?: { attributeKey?: string; skillKey?: string };
   send: (entry: ReturnType<typeof rollPayload>) => void;
 }) {
   const { campaign, member, isStoryteller } = useCampaign();
@@ -20,7 +21,7 @@ export default function OrdemDrawerTests({ character, secret, actor, busy, send 
   const sheet = character && readOrdemDossier(character, edition);
   const skin = useOrdemSkin(sheet ? meterWear(sheet.meters, sheet.peLimit, sheet.pdLimit).stage : 0);
   const { attrs, list } = skillCatalog(edition);
-  const [key, select] = useState("");
+  const [key, select] = useState(initial?.attributeKey ?? "");
   const attribute = attrs.find(a => a.key === key);
   const value = sheet?.value ?? ((name: string) => edition === "vigilia" ? 4 : attrs.some(a => a.key === name) ? 1 : 0);
   const element = sheet?.meters.manifestation || sheet?.meters.affinity || "Conhecimento";
@@ -39,7 +40,7 @@ export default function OrdemDrawerTests({ character, secret, actor, busy, send 
         </button>)}
       </div>
     </section>
-    {attribute && !restricted && createPortal(<div {...surface}><OrdemRollModal edition={edition} attribute={attribute} attrs={attrs} skills={list}
+    {attribute && !restricted && createPortal(<div {...surface}><OrdemRollModal edition={edition} attribute={attribute} skill={key === initial?.attributeKey ? list.find(s => s.name === initial.skillKey)?.name : undefined} attrs={attrs} skills={list}
       activePowers={sheet?.meters.activePowers} value={value} close={() => select("")}
       table={{ actors: [actor], secret, busy, value: (_, name) => value(name),
         log: row => send(rollPayload(row, member.uid, member.displayName, character?.id)) }} /></div>, document.body)}

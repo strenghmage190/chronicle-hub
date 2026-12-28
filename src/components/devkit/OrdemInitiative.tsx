@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useRef, type CSSProperties } from "react";
+import { Fragment, useId, useState, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Dices, Plus, RotateCcw, Shield, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -50,7 +50,7 @@ function RecordEditor({ row, set, beta }: { row: Fighter; set: (next: Fighter) =
 }
 
 export function Initiative({ context, state, agents, guard, save, health, revision, conditions }: {
-  context: RollContext; state: Encounter; agents: { pv: number; pvMax: number; defense?: number; activePowers?: ActivePower[]; equipped?: Weapon[]; score?: (key: string) => number }[]; guard: number;
+  context: RollContext; state: Encounter; agents: { shortcuts?: React.ReactNode; pv: number; pvMax: number; defense?: number; activePowers?: ActivePower[]; equipped?: Weapon[]; score?: (key: string) => number }[]; guard: number;
   revision?: string; conditions?: (id: string) => string;
   save: (next: Encounter) => void | Promise<boolean>; health: (agent: number, hp: number) => void;
 }) {
@@ -217,7 +217,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
     </div>
     {!rows.length && <p>Sem participantes. Inclua uma ameaça ou NPC.</p>}
     <div className="oiq-list">
-      {rows.map((r,i) => <div className="osh-actor" key={r.id} aria-current={r.id === state.active} data-down={!r.hp}>
+      {rows.map((r,i) => <Fragment key={r.id}><div className="osh-actor" aria-current={r.id === state.active} data-down={!r.hp}>
         <button className="oiq-person" aria-label={(beta && r.kind === "Ameaça" ? "Ficha de " : "Editar ") + r.name}
           aria-expanded={beta && r.kind === "Ameaça" ? selected === r.id : undefined}
           onClick={() => beta && r.kind === "Ameaça" ? inspect(selected === r.id ? "" : r.id) : edit(r)}>
@@ -227,7 +227,9 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
         <button className="oiq-hp" aria-label={"Dano e cura de " + r.name} onClick={() => harm(r.id)}>{r.hp} PV</button>
         <button title={used + " usada"} aria-label={used + " de " + r.name} aria-pressed={state.used.includes(r.id)}
           onClick={() => save(toggleUsed(state,r.id))}>{state.used.includes(r.id) ? <Check size={17}/> : <Shield size={16}/>}</button>
-      </div>)}
+      </div>
+      {r.agent != null && agents[r.agent].shortcuts}
+      </Fragment>)}
     </div>
     {sheet && <VigiliaSheet key={sheet.id} row={sheet} targets={rows.filter(r => r.id !== sheet.id)}
       attack={() => attack(sheet)} edit={() => edit(sheet)} close={() => inspect("")} harm={harm} health={() => harm(sheet.id)}/>}

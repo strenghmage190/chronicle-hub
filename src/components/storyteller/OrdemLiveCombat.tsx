@@ -5,6 +5,7 @@ import type { CharacterData, NpcPublic } from "@/lib/v5/types";
 import { saveCombat, watchCombat } from "@/lib/firebase/ordemCombat";
 import { useCampaign } from "../providers/CampaignProvider";
 import { useToast } from "../ui/ToastProvider";
+import { OrdemInitiativeShortcuts } from "../live/OrdemInitiativeShortcuts";
 import { useInitiative } from "../live/useInitiative";
 import { ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
 import { ShieldSeal } from "../devkit/OrdemShieldSeal";
@@ -18,7 +19,10 @@ function combatant(char: CharacterData, edition: ReturnType<typeof ordemEdition>
   const sheet = readOrdemDossier(char, edition);
   const { meters, defense, value: score } = sheet;
   const life = original === edition ? meters : readOrdemDossier(char, original).meters;
-  return { pv: life.pv, pvMax: life.pvMax, defense, score, activePowers: meters.activePowers, equipped: sheet.equipped };
+  return { shortcuts: <details className="oiq-tests" key={char.id}>
+    <summary aria-label={"Testes e habilidades de " + char.name}>Testes e habilidades</summary>
+    <OrdemInitiativeShortcuts character={char}/>
+  </details>, pv: life.pv, pvMax: life.pvMax, defense, score, activePowers: meters.activePowers, equipped: sheet.equipped };
 }
 
 export default function OrdemLiveCombat({ characters, npcs, health, openForge }: {

@@ -1500,7 +1500,8 @@ function StandardDiceDrawer({
               </div>
             ) : system === "ordem_paranormal" ? (
               <div className="space-y-2">
-                {!rollRequest && <OrdemDrawerTests character={currentSheet} actor={rollerName}
+                {(!rollRequest || rollRequest.detail.ordemTest) && <OrdemDrawerTests
+                  key={rollRequest?.seq ?? "manual"} initial={rollRequest?.detail} character={currentSheet} actor={rollerName}
                   secret={isStoryteller && secretRoll} busy={rolling}
                   send={async entry => {
                     if (!user || rolling) return;
@@ -1510,7 +1511,7 @@ function StandardDiceDrawer({
                       pushToast({ title: "Rolagem não enviada", description: formatFirebaseError(error), variant: "error" });
                     } finally { setRolling(false); }
                   }} />}
-                <details key={rollRequest?.seq ?? "manual"} open={!!rollRequest} className="space-y-2">
+                <details key={rollRequest?.seq ?? "manual"} open={!!rollRequest && !rollRequest.detail.ordemTest} className="space-y-2">
                   <summary className="cursor-pointer py-2 text-xs font-semibold">Teste manual de d20 e ataque</summary>
                 {/* Linha 1: 5 Atributos + Livre + Contador inline de d20 */}
                 <div className="flex flex-wrap items-center gap-1.5">
