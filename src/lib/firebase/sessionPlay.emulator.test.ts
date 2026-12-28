@@ -17,6 +17,7 @@ import { createCharacter } from "./characters";
 import { createCombatSession } from "./beyondersCombat";
 import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
 import { logDiceRoll, logSecretDiceRoll, logV20WillpowerRoll } from "./dice";
+import { saveCombat } from "./ordemCombat";
 import { saveInitiativeState } from "./live";
 import { finishScene } from "./sceneJournal";
 import { commitClue, loadClue, timelineClue } from "./ordemClues";
@@ -86,6 +87,16 @@ it.skipIf(!host)(
     });
     db = participant;
     await joinCampaignByCode(player, inviteCode);
+    db = gm;
+    const prior = (await getDoc(live)).get("updatedAt");
+    const record = doc(participant, "campaigns", id, "secrets", "ordem-combat");
+    await saveCombat(id, master.uid, { ...state, updatedAt: prior }, "", "Segredo");
+    await expect(saveCombat(id, master.uid, { ...state, updatedAt: prior }, "", "Conflito")).rejects.toThrow();
+    expect((await getDoc(doc(gm, record.path))).get("content")).toBe("Segredo");
+    expect((await getDoc(doc(participant, live.path))).get("entries")).toEqual(state.entries);
+    await expect(getDoc(record)).rejects.toThrow();
+    await expect(setDoc(record, {entityType:"campaign", entityId:id, content:"", updatedBy:player.uid, updatedAt:serverTimestamp()})).rejects.toThrow();
+    db = participant;
     const publicClues = query(
       collection(participant, "campaigns", id, "timelineEvents"),
       where("isVisible", "==", true),

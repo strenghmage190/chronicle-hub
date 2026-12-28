@@ -111,6 +111,7 @@ const LiveTableControlsModal = dynamic(() => import("./LiveTableControlsModal").
 import type { GeneratedScene } from "@/lib/systems/sceneGenerator";
 const ScenePlanner = dynamic(() => import("./ScenePlanner"));
 const DueScenes = dynamic(() => import("./DueScenes"));
+const OrdemLiveCombat = dynamic(() => import("./OrdemLiveCombat"), { loading: LoadingSheet });
 const OrdemLiveManual = dynamic(() => import("./OrdemLiveManual"));
 const OrdemLiveScenes = dynamic(() => import("./OrdemLiveScenes"));
 const QuickSceneGenerator = dynamic(() => import("./QuickSceneGenerator").then(m => m.QuickSceneGenerator));
@@ -184,6 +185,7 @@ function SessionWorkspace() {
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
+  const [classicCombat, setClassicCombat] = useState(false);
   const combatOpen = tableTab === "Combate & iniciativa";
   const compactCombat = occult && combatOpen;
   const [fullscreen, setFullscreen] = useState(false);
@@ -935,7 +937,12 @@ function SessionWorkspace() {
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
             <VisitedPanel active={tableTab === "Combate & iniciativa"}>
-              {!occult &&
+              {ordemDesk && <button className="btn-ghost-glass" onClick={() => setClassicCombat(!classicCombat)}>
+                {classicCombat ? "Voltar ao combate de campo" : "Iniciativa clássica · condições e encerramento"}
+              </button>}
+              {ordemDesk && !classicCombat ? <OrdemLiveCombat key={edition} characters={characters} npcs={npcs}
+                health={(id, delta) => adjustSystem(id, char => adjustDossier(char, ordemEdition(char.systemData?.ordemEdition), "pv", delta))}/> :
+              !occult &&
               <InitiativeTracker proezas={campaign.etmosProezas}
                 campaignId={campaign.id}
                 isStoryteller={isStoryteller}
