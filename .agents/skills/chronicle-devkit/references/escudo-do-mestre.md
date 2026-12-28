@@ -18,6 +18,8 @@ Para definir o que a minificha herda da pessoa criada e o que deve permanecer pr
 
 ## 2. Compor o espaço
 
+Use o [guia de CSS](css-da-bancada.md) para dimensionar as colunas e manter o tema nas expansões e janelas.
+
 A referência é [OrdemShield](../../../../src/components/devkit/OrdemShield.tsx) e seu [CSS](../../../../src/components/devkit/ordem-shield.css). Reaproveite a divisão de responsabilidades onde ela ajudar.
 
 - **Topo** — nome da cena, mudança de atividade e o estado coletivo que altera decisões. Mostre valor e consequência em poucas palavras. Só inclua um relógio se houver motivo na regra ou na condução. Uma crise individual não muda a atmosfera de todos por padrão.

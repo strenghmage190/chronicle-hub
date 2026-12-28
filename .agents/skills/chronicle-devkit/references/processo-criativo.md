@@ -30,6 +30,8 @@ Use os mesmos dados, largura, tema e estado crítico. Compare visão do contexto
 
 ## 4. Construir a matéria em camadas
 
+Para transformar a direção escolhida em estilos, siga o [guia de CSS](css-da-bancada.md).
+
 - **Base** — escolha uma superfície contínua para o conjunto. Compartilhe textura e iluminação entre quadro, barra e entorno. Se o interior de cada medidor parecer pertencer a outro livro, remova o segundo fundo e use máscara só no preenchimento.
 - **Informação** — estabilize alinhamento, contraste e tamanho dos números antes da ornamentação. Separe título, corpo, rótulo e valor pela função. Teste nomes portugueses compridos e fonte de reserva.
 - **Marca** — desenhe SVGs com espessura e silhueta aparentadas. Use cor herdada, texto acessível para o significado e esconda ornamento da árvore de acessibilidade. Teste o desenho no tamanho final. Um emblema maior na consulta pode substituir vários ícones repetidos.

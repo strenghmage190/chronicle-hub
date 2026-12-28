@@ -12,6 +12,8 @@ Priorize a operação que impede concluir a cena. Exemplo — se o ataque rola m
 
 ## Sequência que funcionou em Ordem
 
+Aplique o [passo a passo de CSS](css-da-bancada.md) em cada etapa visual. Comece pela raiz do estudo e confira o componente no tamanho da mesa.
+
 | Etapa | Referência de implementação | Evidência para avançar |
 |---|---|---|
 | 1. Bancada e identidade | [Laboratório](../../../../src/components/devkit/OrdemLab.tsx), superfícies, tipografia, símbolos, botões, campos, cartões, seletores e fechamento | Uma interação completa mantém o tema em todas as camadas, inclusive janelas |

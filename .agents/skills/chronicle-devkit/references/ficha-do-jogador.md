@@ -29,6 +29,8 @@ Use o [processo criativo](processo-criativo.md). Escolha uma peça que dê ident
 
 ## 4. Ensaiar os controles antes de montar a página
 
+Confira o [guia de CSS](css-da-bancada.md) para controles, medidores, composição e estados no contêiner real.
+
 Monte uma amostra com ação principal, alternativa, ação destrutiva, seletor, busca, valor ajustável, cartão com detalhe e fechamento. Teste ativo, indisponível, vazio, foco, erro e retorno. Faça o mesmo verbo ter o mesmo efeito no cartão, no detalhe e na minificha.
 
 - Ajustar um valor recorrente pode acontecer na linha. Mantenha nome, atual, máximo, unidade e limites próximos.
