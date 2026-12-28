@@ -210,7 +210,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
   if (beta && (full || picker)) return <section data-mode="combate" className="ol-sheet osh-board oiq ov-inline" aria-label="Combate em campo">
     <div className="osh-line">
       <button autoFocus onClick={cancel}><ChevronLeft size={16}/>{discard ? "Continuar" : "Combate"}</button>
-      <b>{picker ? "Participantes" : inQueue ? "Editar ameaça" : "Nova ameaça"}</b>
+      <b>{picker ? "Participantes" : draft?.kind === "NPC" ? (inQueue ? "Editar NPC" : "Novo NPC") : inQueue ? "Editar ameaça" : "Nova ameaça"}</b>
     </div>
     {discard && <div role="alert"><p>Descartar as alterações desta ficha?</p>
       <button onClick={close}>Descartar</button></div>}

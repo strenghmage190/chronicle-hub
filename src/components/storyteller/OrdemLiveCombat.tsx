@@ -17,7 +17,7 @@ import { useOrdemRollContext } from "./useOrdemRollContext";
 import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
 import type { Fighter } from "../devkit/ordemEncounter";
 import type { Edition } from "../devkit/ordemRoll";
-import { copyAttack, loadEncounter, splitEncounter } from "./ordemLiveEncounter";
+import { forgeNpcId, copyAttack, loadEncounter, splitEncounter } from "./ordemLiveEncounter";
 import "../devkit/ordem-clues.css";
 
 function ForgeAttacks({ cid, npc, edition, row, update }: {
@@ -34,7 +34,7 @@ function ForgeAttacks({ cid, npc, edition, row, update }: {
     ), () => receive(null));
   }, [cid, npc, open]);
   const actions = edition === "vigilia" ? row.vigilia?.actions : row.profile?.actions;
-  return <details className="oth" onToggle={e => toggle(e.currentTarget.open)}>
+  return <details className="oth oth-forge" onToggle={e => toggle(e.currentTarget.open)}>
     <summary>Copiar ataques da Forja</summary>
     {open && (attacks === undefined ? <small>Consultando ficha…</small> :
       attacks === null ? <small role="alert">Ficha privada indisponível.</small> :
@@ -117,7 +117,7 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
           context={context} agents={agents} guard={0} state={state}
           health={(i, hp) => health(roster[i].id, hp - agents[i].pv)}
           forge={(row, update) => {
-            const npc = scene.entries.find(entry => entry.id === row.id)?.npcId;
+            const npc = forgeNpcId(row);
             return npc && <ForgeAttacks key={JSON.stringify([cid,npc,edition])} cid={cid} npc={npc}
               edition={edition} row={row} update={update}/>;
           }}

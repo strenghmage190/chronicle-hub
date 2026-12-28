@@ -569,7 +569,7 @@ body:has([data-campaign-shell][data-system="vampiro-v20"]) [data-notice] {
   & .workspace-tab[data-current]::before { border-left-color: #973327; }
   & .chronicle-scroll { scrollbar-color: #a58261 transparent; scrollbar-width: thin; }
   & .nav-hint { border-left: 4px solid var(--accent); font-family: var(--font-typewriter), monospace; }
-  & :is(.rpg-modal-frame, .edition-dice) {
+  & :is(.rpg-modal-frame:not(.ol-sheet), .edition-dice) {
     border: 1px solid #987655;
     border-radius: 2px;
     background-color: #231c17;

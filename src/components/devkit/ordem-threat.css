@@ -85,3 +85,16 @@
   background: color-mix(in srgb, var(--stamp) 8%, transparent);
 }
 .oiq-fields .oth-manual { border-style: dashed; }
+
+.ordem-lab .oth-forge button {
+  width: 100%;
+  border: 1px dashed currentColor;
+  padding-inline: 8px;
+  overflow-wrap: anywhere;
+}
+.ordem-lab .oth-forge button:disabled {
+  color: inherit;
+  opacity: 1;
+  border-style: dotted;
+  cursor: default;
+}

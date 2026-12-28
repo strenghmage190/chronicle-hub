@@ -8,6 +8,10 @@ import type { Edition } from "../devkit/ordemRoll";
 
 type Linked = Fighter & { entry?: InitiativeEntry; available?: boolean; armor?: number; classicDefense?: number };
 
+export function forgeNpcId(row: Linked) {
+  return row.entry?.id === row.id ? row.entry.npcId : undefined;
+}
+
 export function loadEncounter(scene: Scene, edition: Edition, saved: Encounter | null, ids: string[], npcs: NpcPublic[]): Encounter {
   const beta = edition === "vigilia";
   const pool: Linked[] = [...(saved?.rows ?? []), ...(saved?.reserve ?? [])];

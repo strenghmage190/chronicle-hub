@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { copyAttack, loadEncounter, splitEncounter } from "./ordemLiveEncounter";
+import { forgeNpcId, copyAttack, loadEncounter, splitEncounter } from "./ordemLiveEncounter";
 import { arrange, fighter, remove } from "../devkit/ordemEncounter";
 
 const old = { active: true, sceneName: "Torre", round: 4, turnIndex: 1, entries: [
@@ -73,4 +73,13 @@ it.each(["arquivo","legado","vigilia"] as const)("copia a Forja sem alterar o or
   const { scene, privateState } = splitEncounter(old,state);
   expect(JSON.stringify(scene)).not.toContain("segredo");
   expect(JSON.stringify(privateState)).toContain("segredo");
+});
+
+it("mantém o vínculo com a Forja na reserva e na iniciativa sem herdar o vínculo em cópias", () => {
+  const state = loadEncounter(old, "arquivo", null, ["char"], []);
+  const npc = state.rows[1];
+  expect(forgeNpcId(npc)).toBe("npc");
+  expect(forgeNpcId(remove(state, npc.id).reserve.find(r => r.id === npc.id)!)).toBe("npc");
+  expect(forgeNpcId({ ...npc, id:"cópia" })).toBeUndefined();
+  expect(forgeNpcId(state.rows[0])).toBeUndefined();
 });
