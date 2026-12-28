@@ -2515,7 +2515,10 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.lastId == characterId && ((
             isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && request.resource.data.userId == request.auth.uid &&
-              request.resource.data.get('systemData', {}).get('ordemEdition', 'arquivo') == 'arquivo' &&
+              request.resource.data.get('systemData', {}).get('ordemEdition', 'arquivo') ==
+                (request.resource.data.get('system', '') == 'ordem_paranormal'
+                  ? get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('ordemEdition', 'arquivo')
+                  : 'arquivo') &&
               validPlayerStartingXp(request.resource.data))
           ) &&
           isValidCharacter(request.resource.data, campaignId));
