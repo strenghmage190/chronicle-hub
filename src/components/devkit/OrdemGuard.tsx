@@ -25,7 +25,7 @@ type Props = {
   combatBar?: HTMLElement | null;
   armor: number;
   spend: () => void;
-  applyDamage?: (patch: Partial<Stats>, spendArmor: boolean) => void;
+  applyDamage?: (patch: Partial<Stats>, spendArmor: boolean, hit:number) => void;
 };
 export function OrdemGuard({ combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
   const [mode, setMode] = useState<"defense" | "survival" | null>(null);
@@ -119,7 +119,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
             className="ol-primary" onClick={() => {
               const patch = { pv: Math.max(0, stats.pv - hit),
                 ...((absorbed || stats.activePowers.some(e => e.singleHit)) && { activePowers: damage.activePowers }), ...(damage.used && { used: damage.used }), blocked: stats.blocked || (block && reduction) };
-              if (applyDamage) applyDamage(patch, armored);
+              if (applyDamage) applyDamage(patch, armored,hit);
               else {
                 if (armored) spend();
                 update(patch);

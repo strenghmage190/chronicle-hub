@@ -1,3 +1,5 @@
+import { saveGamma } from "./gamma";
+import { initial,finish } from "@/components/character/gamma";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator,
@@ -72,6 +74,22 @@ it.skipIf(!host)(
       for (const client of [reader, outside]) {
         await expect(updateDoc(ref(client), { "systemData.ordemEdition": "arquivo" })).rejects.toMatchObject(denied);
       }
+      const action = (uid:string) => saveGamma(id,key,uid,"Ana",{...initial,analysis:2,rev:1},{},1,0);
+      for(const client of [reader,outside]){
+        db=client;
+        await expect(action("reader")).rejects.toMatchObject(denied);
+      }
+      db=owner;
+      await action("owner");
+      await expect(action("owner")).rejects.toThrow("Ficha alterada");
+      const pending={id:"abc",name:"Inspecionar",attr:"men",dt:7,faces:[8,6],raw:[5,6],rolls:[5,6],fear:0,modifier:0,attack:false,damage:0,rerolled:false,cost:0};
+      await saveGamma(id,key,"owner","Ana",{...initial,analysis:2,rev:2,pending},{},1,0);
+      const last=finish(pending,[6,6],-1,false);
+      const publish=()=>saveGamma(id,key,"owner","Ana",{...initial,analysis:1,rev:3,last},{},1,0,last);
+      await publish();
+      await expect(publish()).rejects.toThrow("Ficha alterada");
+      const saved=(await getDocFromServer(ref(gm))).get("systemData.ordemDossiers.vigilia.gamma");
+      expect(saved).toMatchObject({analysis:1,last:{total:12,outcome:"Sucesso crítico"}});
       db = co;
       await setEdition("legado");
       expect((await getDocFromServer(ref(owner))).get("systemData.ordemEdition")).toBe("legado");

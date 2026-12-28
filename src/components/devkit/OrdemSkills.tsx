@@ -1,3 +1,5 @@
+import {useGamma,GammaTest} from "../character/GammaPanel";
+import {skills,legacySkills,skillCap,tier,grades} from "../character/gamma";
 import { skillDice, bonus, checkBonus } from "./ordemBonuses";
 import { fieldReflexes, type ActivePower } from "./ordemPowers";
 import { betaList, vigiliaAttributes } from "./ordemVigilia";
@@ -127,7 +129,10 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
   const stress = useStress();
   const beta = edition === "vigilia";
   const skillValue = (name: string) => value(name) + checkBonus(activePowers, name);
-  const { attrs, list } = skillCatalog(edition);
+  const { attrs, list:catalog } = skillCatalog(edition);
+  const gamma=useGamma();
+  const [selectedAttrs,pick]=useState<Record<string,string>>({});
+  const list=gamma?[...skills,...legacySkills.filter(s=>Object.hasOwn(gamma.values,s.name))]:catalog;
   const [localFilter, setLocalFilter] = useState("");
   const filter = attributeFilter ?? localFilter;
   const setFilter = changeFilter ?? setLocalFilter;
@@ -157,7 +162,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
     const choices = beta ? dice : attribute ? [0, 1, 2, 3, 4, 5] : [0, 5, 10, 15];
     return <select aria-label={label} value={base(key)} disabled={readOnly || stress === "Vazio"}
       onChange={e => update(key, Number(e.target.value))}>
-      {choices.map(n => <option key={n} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}</option>)}
+      {choices.map(n => <option key={n} disabled={!!gamma && n>(attribute?(gamma.m.level<6?10:12):skillCap(tier(gamma.m.level),gamma.g.vocation==="Perito"&&gamma.g.specialty===key))} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}</option>)}
     </select>;
   }
 
@@ -222,7 +227,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;
-          if (part) return <li key={name} data-open={open} data-trained={base(name) > (beta ? 4 : 0)}>
+          if (part) return <li key={name} data-step={gamma?skillValue(name):undefined} data-open={open} data-trained={base(name) > (beta ? 4 : 0)}>
             {grouped && visible[index - 1]?.attr !== attr && <h3 className="gamma-group">
               {attrs.find(a => a.key === attr)?.label}<b data-step={value(attr)}>{value(attr)}</b>
             </h3>}
@@ -233,13 +238,16 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
               {beta ? <span className="sr-only">{short} d{skillValue(name)}</span> : <><small>{short}</small>
                 <b className="font-mono-num">+{skillValue(name)}</b></>}
             </button>
+            {gamma&&<label className="gx-attr"><b data-step={value(selectedAttrs[name]||attr)}>{value(selectedAttrs[name]||attr)}</b>
+              <select aria-label={"Atributo de "+name} value={selectedAttrs[name]||attr} onChange={e=>pick({...selectedAttrs,[name]:e.target.value})}>
+              {attrs.map(a=><option key={a.key} value={a.key}>{a.short}</option>)}</select></label>}
             <button type="button" className="os-die" disabled={readOnly} aria-label={`Rolar ${name}`} title={`${name} · ${formula}`}
-              aria-haspopup="dialog" onClick={() => setTarget({ name, attr })}>
+              aria-haspopup="dialog" onClick={() => setTarget({ name, attr:selectedAttrs[name]||attr })}>
               {beta ? <b data-step={skillValue(name)}>{skillValue(name)}</b> :
                 <i aria-hidden style={{ maskImage: 'url("/images/ordem/icons/dices/d20.svg")' }} />}
             </button>
             {open && <div className="os-training">
-              <label>{beta ? "Dado" : "Treino"}{picker(name, name)}</label>
+              <label>{gamma?grades[(skillValue(name)-4)/2]:beta ? "Dado" : "Treino"}{picker(name, name)}</label>
               <span className="font-mono-num">{formula}</span>
               <button type="button" aria-label={`Favoritar ${name}`} title="Favoritar" aria-pressed={favorite}
                 onClick={() => toggleFavorite?.(name)}>
@@ -265,11 +273,11 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
     </div>}
     {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
-        <OrdemRollModal activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
+        {gamma?<GammaTest attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{pick({});setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
           setLocalLastRoll(roll);
           onRoll?.(roll);
         }} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}
-          skills={list} attrs={attrs} value={value} close={() => { setTarget(null); clearQuickRoll?.(); }} />
+          skills={list} attrs={attrs} value={value} close={() => { setTarget(null); clearQuickRoll?.(); }} />}
       </div>, host)}
   </div>;
 }

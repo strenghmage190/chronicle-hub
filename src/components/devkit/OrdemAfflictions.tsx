@@ -1,3 +1,5 @@
+import {useGamma} from "../character/GammaPanel";
+import {step} from "../character/gamma";
 import { ranks } from "./ordemIdentity";
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
@@ -37,6 +39,7 @@ const field = [
 const roll = (sides: number) => 1 + Math.floor(Math.random() * sides);
 
 export function OrdemAfflictions(props: Props) {
+  const gamma=useGamma();
   const { edition, stats, update, host, skin } = props;
   const [page, setPage] = useState<TestKind | "condition" | null>(null);
   const [temporary, setTemporary] = useState(false);
@@ -48,6 +51,7 @@ export function OrdemAfflictions(props: Props) {
     update({ effects: effects.filter((_, i) => i !== index) });
   }
   function add(name: string, note: string, scene = false) {
+    if(gamma&&name==="Pavor"){void gamma.save({fear:gamma.g.fear?step(gamma.g.fear,1):6});close();return;}
     update({ effects: [...effects, { name, note, kind: "condition", scene }] });
   }
 
@@ -124,7 +128,8 @@ function TestModal({ kind, edition, stats, update, close, value }: Props & { kin
     ? body ? "Ao chegar a 0 PV ou perder vida já com 0 PV." : "A 0 PD por efeito externo ou ao sofrer novo dano emocional nesse estado."
     : body ? "Regra opcional. Ao iniciar o turno morrendo pela segunda vez na mesma cena."
       : "Efeito de insanidade na primeira vez que ficar perturbado na cena.";
-  function advance() {
+  const gamma=useGamma();
+  async function advance() {
     if (saved) return close();
     if (!check && !direct) {
       setRolls(faces.map(roll));
@@ -143,12 +148,16 @@ function TestModal({ kind, edition, stats, update, close, value }: Props & { kin
     if (effect && !effect.instant && (!effects.some(e => e.name === effect.name) || effect.name === "Laceração profunda" || effect.attribute)) {
       effects = [...effects, effect];
     }
-    update({
+    const patch={
       effects,
       [kind]: previous + 1,
       pv: Math.min(stats.pvMax, Math.max(0, stats.pv + (check?.recover ? 1 : effect?.pv ?? 0))),
-      pd: Math.min(20, Math.max(0, stats.pd + (effect?.pd ?? 0))),
-    });
+      pd: Math.min(gamma?.pdLimit??20, Math.max(0, stats.pd + (effect?.pd ?? 0))),
+    };
+    if(gamma){
+      if(!await gamma.save(effect?.name==="Pânico"?{fear:gamma.g.fear?step(gamma.g.fear,1):6}:{},
+        Object.fromEntries(Object.entries(patch).map(([k,v])=>["meters."+k,v]))))return;
+    }else update(patch);
     setSaved(true);
   }
   return <Modal open onClose={close} title={title} frameClassName="ol-sheet oe-modal" maxWidthClass="max-w-md"

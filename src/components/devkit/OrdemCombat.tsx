@@ -1,3 +1,4 @@
+import {useGamma,GammaTest} from "../character/GammaPanel";
 import type { ActivePower } from "./ordemPowers";
 import { useState, type ReactNode, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
@@ -28,6 +29,7 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
 }) {
+  const gamma=useGamma();
   const [ammo, setAmmo] = useState<Record<string, number>>({});
   const [selected, setActive] = useState<Weapon | null>(null);
   const weapons = (available ?? arsenal[edition]).filter(w => (useSceneWeapon && w.name === "Balista") || (bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity));
@@ -71,8 +73,8 @@ export function OrdemCombat({ effort, activePowers = [], available, actions, onR
       </article>;
     })}
     {active && weapons.includes(active) && host && createPortal(<div {...skin}>
-      <AttackModal effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
-        rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />
+      {gamma&&"highBonus" in active?<GammaTest weapon={active} rounds={remaining(active)} skill={active.skill} close={()=>{setActive(null);clearAttack?.()}}/>:<AttackModal effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
+        rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />}
     </div>, host)}
   </section>;
 }

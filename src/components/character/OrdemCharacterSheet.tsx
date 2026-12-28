@@ -356,7 +356,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   const edition = ordemEdition(character.systemData?.ordemEdition);
   if (!classic || edition !== "arquivo") {
-    return <OrdemDossier key={edition} character={character} edition={edition} canEdit={canEdit}
+    return <OrdemDossier key={[campaign.id,character.id,user?.uid,canEdit,edition].join(":")} character={character} edition={edition} canEdit={canEdit}
       write={queuePatch} openClassic={() => setClassic(true)} retry={canEdit && saveState === "error" ? flushPending : undefined}
       saveStatusText={!canEdit ? "Somente leitura" : saveState === "error" ? "Falha ao salvar" : saveState === "saving" ? "Salvando…" : "Sincronizado"}
       arsenal={edition === "arquivo" ? <Arsenal compact characterId={characterId} canEdit={canEdit} /> : undefined}

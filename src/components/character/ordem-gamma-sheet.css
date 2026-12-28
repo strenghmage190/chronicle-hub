@@ -160,3 +160,60 @@
   &[data-fx="off"] .ol-desk .gamma-record { background-image: none; }
   &[data-fx="off"] .gamma-portrait img { filter: none; }
 }
+
+.ordem-live-skin.ordem-lab[data-edition-study="vigilia"] {
+  &[data-role="Analista"] { --stamp: #94d957; }
+  &[data-role="Executor"] { --stamp: #ff6253; }
+  &[data-role="Vigilante"] { --stamp: #70adff; }
+  &[data-role] {
+    --gamma-brass: color-mix(in srgb,var(--stamp) 68%,#221f18);
+    --gamma-gilt: linear-gradient(100deg,var(--gamma-brass),var(--stamp) 42%,var(--stamp) 80%,var(--gamma-brass));
+    --stamp-ink: #090906;
+    --class-color: var(--stamp);
+    & .om-panel[data-role] { --class-color: var(--stamp); }
+    & .ol-desk .ol-sheet { outline-color: var(--gamma-brass); }
+  }
+  & [data-step="4"] { --die-color:#f7f5ef; }
+  & [data-step="6"] { --die-color:#ffd358; }
+  & [data-step="8"] { --die-color:#96de72; }
+  & [data-step="10"] { --die-color:#7cc5ff; }
+  & [data-step="12"] { --die-color:#daa3ff; }
+  & .os-index li[data-step] { grid-template-columns:minmax(0,1fr) auto 40px;align-items:center; }
+  & .os-index li[data-step] .os-entry span {color:var(--die-color);overflow-wrap:anywhere;white-space:normal;}
+  & .gx-attr {display:flex;align-items:center;gap:3px;}
+  & .gx-attr select {width:58px;min-height:36px;background:var(--stock);color:var(--ink);font-size:12px;border:0;}
+  & :is(.os-index,.os-attrs,.gx) b[data-step] {background:var(--die-color);color:#070807;}
+  & :is(.gx-attr,.gx-row) b[data-step] {display:grid;place-items:center;width:27px;height:29px;font:bold 13px var(--heading);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);}
+  & :is(.gx-attr,.gx-row) b[data-step="4"] {clip-path:polygon(50% 0,100% 98%,0 98%);padding-top:7px;}
+  & :is(.gx-attr,.gx-row) b[data-step="6"] {clip-path:inset(8%);}
+  & :is(.gx-attr,.gx-row) b[data-step="10"] {clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);}
+  & :is(.gx-attr,.gx-row) b[data-step="12"] {clip-path:polygon(50% 0,100% 35%,82% 94%,18% 94%,0 35%);}
+  & .om-main .om-controls .om-track:has(.gx-tally) {height:auto;mask:none;background:transparent;overflow:visible;}
+  & .gx-tally {display:grid;gap:3px;transform:skew(-12deg);margin:2px 5px;}
+  & .gx-tally i {height:13px;background:#fffdf5;}
+  & .gx-tally i[data-point="off"] {background:#282829;outline:1px solid #636363;}
+  & .gx-tally i[data-point="temp"] {background:var(--stamp);}
+  & .gx-tally small {grid-column:1/-1;color:var(--stamp);transform:skew(12deg);}
+  & .gx {
+    color:var(--ink);font-size:13px;line-height:1.45;min-width:0;overflow-wrap:anywhere;
+    & fieldset {min-width:0;border:0;padding:0;margin:0;}
+    & summary, & header {font:700 16px var(--heading);text-transform:uppercase;color:var(--stamp);cursor:pointer;padding:9px 4px;}
+    & details, & article, & .gx-row {border-bottom:1px solid color-mix(in srgb,var(--stamp) 33%,transparent);padding-block:4px;}
+    & fieldset>details:first-child>summary, & button.gx-main {color:#090909;background:var(--gamma-gilt);clip-path:polygon(0 3%,40% 6%,100% 0,98% 48%,100% 95%,36% 100%,1% 96%);padding-inline:12px;}
+    & button, & select, & input:not([type="checkbox"]) {min-width:0;max-width:100%;border:1px solid #575750;border-radius:2px;background:#121310;color:var(--ink);font:inherit;padding:6px;margin:3px 0;min-height:34px;}
+    & input:not([type="checkbox"]), & select {width:100%;}
+    & button {cursor:pointer;margin-right:4px;font-weight:600;}
+    & button.gx-main {width:100%;font-size:15px;}
+    & button:hover:enabled, & button[aria-pressed="true"] {border-color:var(--stamp);color:var(--stamp);}
+    & button.gx-main:hover {color:black;filter:brightness(1.15);}
+    & :focus-visible {outline:2px solid var(--ink);outline-offset:-3px;}
+    & button:disabled {opacity:.55;cursor:default;}
+    & small, & p {display:block;margin:6px 0;font-size:13px;}
+    & .gx-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;}
+    & .gx-fear, & .gx-row, & header {display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between;}
+    & .gx-fear {padding:5px 0;font-weight:bold;}
+    & .gx-fear[data-active="true"] {color:#ff918b;background:radial-gradient(ellipse at left,#681619,transparent 83%);border-bottom:1px solid #be3428;}
+  }
+  & dialog.gx-dialog {margin:auto;width:min(440px,94vw);max-height:90dvh;overflow:auto;padding:16px;background:var(--stock);border:1px solid var(--stamp);box-shadow:inset 0 0 0 4px var(--stock),inset 0 0 0 5px var(--gamma-brass);}
+  & dialog.gx-dialog::backdrop {background:#000b;}
+}
