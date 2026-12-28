@@ -1,3 +1,4 @@
+import { betaList, vigiliaAttributes } from "./ordemVigilia";
 import { useState, type CSSProperties } from "react";
 import type { Effect } from "./ordemEffects";
 import type { Bag } from "./ordemInventory";
@@ -47,19 +48,7 @@ type IndexOptions = {
   changeFilter?: (key: string) => void;
 };
 
-export const vigiliaAttributes = [
-  { key: "fis", label: "Físico", short: "FÍS" },
-  { key: "men", label: "Mente", short: "MEN" },
-  { key: "emo", label: "Emoção", short: "EMO" },
-];
-const vigiliaSkills = {
-  fis: ["Acrobacia", "Atletismo", "Crime", "Furtividade", "Luta", "Pontaria", "Vigor"],
-  men: ["Aptidão", "Bruxaria", "Inspecionar", "Medicina", "Metalurgia", "Percepção", "Sobrevivência"],
-  emo: ["Animais", "Disciplina", "Enganação", "Intimidar", "Intuição", "Persuasão"],
-};
-const betaList = Object.entries(vigiliaSkills)
-  .flatMap(([attr, names]) => names.map(name => ({ name, attr })))
-  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+export { vigiliaAttributes };
 const baseList = ORDEM_SKILLS.map(name => ({ name: String(name), attr: ORDEM_SKILL_ATTRIBUTE[name] }));
 const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
   ? ["Aérea", "Aquática", "Terrestre"].map(type => ({ ...skill, name: "Pilotagem · " + type }))
@@ -79,6 +68,18 @@ const rituals: Record<string, string> = {
   Energia: "Chamas do Caos", Medo: "Cinerária",
 };
 
+export function skillCatalog(edition: Edition) {
+  return {
+    attrs: edition === "vigilia" ? vigiliaAttributes : ORDEM_ATTRIBUTES,
+    list: edition === "vigilia" ? betaList : edition === "legado" ? legacyList : baseList,
+  };
+}
+
+export function ritualStyle(element: string) {
+  const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
+  return symbol ? { "--ritual": `url("${symbol}")` } as CSSProperties : {};
+}
+
 export function useSkillSample(edition: Edition, effects: Effect[]) {
   const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
   const empty = useStress() === "Vazio";
@@ -95,13 +96,12 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   }) {
   const { part } = options;
   const [compact, setCompact] = useState(false);
-  const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
-  const style = symbol ? { "--ritual": `url("${symbol}")` } as CSSProperties : {};
+  const style = ritualStyle(element);
   const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
   return <>
     <section className="ol-sheet os-panel" aria-label={part === "skills" ? "Perícias" : part === "attributes" ? "Atributos" : "Atributos e perícias"}
       data-layout={compact ? "linha" : "ritual"} style={style}>
-      <SkillIndex {...options} showEmblem={!symbol} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
+      <SkillIndex {...options} showEmblem={!("--ritual" in style)} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
     {!part && <OrdemCombat {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
@@ -120,9 +120,7 @@ function SkillIndex({ showEmblem, edition, value, base, update, compact, toggle,
 }) {
   const stress = useStress();
   const beta = edition === "vigilia";
-  const legacy = edition === "legado";
-  const attrs = beta ? vigiliaAttributes : ORDEM_ATTRIBUTES;
-  const list = beta ? betaList : legacy ? legacyList : baseList;
+  const { attrs, list } = skillCatalog(edition);
   const [localFilter, setLocalFilter] = useState("");
   const filter = attributeFilter ?? localFilter;
   const setFilter = changeFilter ?? setLocalFilter;

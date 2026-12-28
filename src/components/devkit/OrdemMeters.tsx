@@ -70,7 +70,7 @@ export function meterWear(values: Values, peLimit = tracks.pe.max, pdLimit = tra
   return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
 }
 
-function Meter({ id, value, max, status, change }: {
+export function Meter({ id, value, max, status, change }: {
   id: Track;
   value: number;
   max: number;
@@ -133,6 +133,34 @@ function Meter({ id, value, max, status, change }: {
   );
 }
 
+export function vitalRows(values: Values, edition: Edition, peLimit = tracks.pe.max, pdLimit = tracks.pd.max) {
+  const beta = edition === "vigilia";
+  const { pvMax } = values;
+  const status = computeOrdemVitalStatus({
+    pvCurrent: values.pv, pvMax,
+    sanCurrent: values.san, sanMax: values.sanMax,
+    pdCurrent: values.pd, pdMax: pdLimit,
+    usePd: values.determination,
+  });
+  const alerts: Partial<Record<Track, string>> = {};
+  if (beta) {
+    if (!values.pv) alerts.pv = "Verificar lesão";
+    if (!values.pd && !values.danger.mad) alerts.pd = "Verificar origem do dano emocional";
+  } else {
+    if (values.danger.dying) alerts.pv = "Morrendo";
+    else if (status.isBloodied) alerts.pv = "Machucado";
+    if (values.danger.mad) alerts[values.determination ? "pd" : "san"] = "Enlouquecendo";
+    else if (values.san < values.sanMax / 2) alerts.san = "Perturbado";
+    if (!values.pe) alerts.pe = "Sem esforço";
+    if (!values.pd && !values.danger.mad) alerts.pd = "Sem determinação";
+  }
+  const vital: Exclude<Track, "load">[] = values.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
+  return vital.map(id => ({
+    id, value: values[id], unit: tracks[id].unit, status: alerts[id],
+    max: id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit : pdLimit,
+  }));
+}
+
 export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   host: HTMLElement | null;
@@ -161,26 +189,6 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
   const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
   const editorId = useId();
   const beta = edition === "vigilia";
-  const { pvMax } = values;
-  const status = computeOrdemVitalStatus({
-    pvCurrent: values.pv, pvMax,
-    sanCurrent: values.san, sanMax: values.sanMax,
-    pdCurrent: values.pd, pdMax: pdLimit ?? tracks.pd.max,
-    usePd: values.determination,
-  });
-  const alerts: Partial<Record<Track, string>> = {};
-  if (beta) {
-    if (!values.pv) alerts.pv = "Verificar lesão";
-    if (!values.pd && !values.danger.mad) alerts.pd = "Verificar origem do dano emocional";
-  } else {
-    if (values.danger.dying) alerts.pv = "Morrendo";
-    else if (status.isBloodied) alerts.pv = "Machucado";
-    if (values.danger.mad) alerts[values.determination ? "pd" : "san"] = "Enlouquecendo";
-    else if (values.san < values.sanMax / 2) alerts.san = "Perturbado";
-    if (!values.pe) alerts.pe = "Sem esforço";
-    if (!values.pd && !values.danger.mad) alerts.pd = "Sem determinação";
-  }
-  const vital: Track[] = values.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
   const secondary = beta
     ? [
         { id: "level", name: "Nível", display: values.level },
@@ -191,12 +199,6 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
       ] as const;
 
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
-  function meter(id: Track) {
-    if (id === "load" && !free && !values.load) return <p>Sem espaço para carga avulsa.</p>;
-    const max = id === "load" ? values.load + free : id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit ?? tracks.pe.max : pdLimit ?? tracks.pd.max;
-    return <Meter key={id} id={id} max={max}
-      value={values[id]} status={alerts[id]} change={value => id !== "load" && onAdjust ? onAdjust(id, value) : update({ [id]: value })} />;
-  }
   return (
     <section className="ol-sheet om-panel" aria-label="Medidores do agente">
       <header className="om-head">
@@ -214,7 +216,8 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
         </button>}
       </header>
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
-      <div className="om-main">{vital.map(meter)}</div>
+      <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
+        <Meter key={row.id} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {editLimits}
       <OrdemGuard combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
@@ -234,7 +237,8 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
           setExpanded(null);
         }
       }}>
-        {expanded && meter(expanded)}
+        {expanded && (!free && !values.load ? <p>Sem espaço para carga avulsa.</p> :
+          <Meter id="load" value={values.load} max={values.load + free} change={load => update({ load })} />)}
       </div>
       <div className="or-foot">
         <button className="or-open" aria-haspopup="dialog" onClick={() => setDialog("rest")}>

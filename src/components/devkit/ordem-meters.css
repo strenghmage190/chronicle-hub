@@ -1,4 +1,4 @@
-.ol-desk .om-panel {
+:is(.ol-desk,.osh-mini) .om-panel {
   margin-bottom: 22px;
   padding: clamp(12px, 2.3cqi, 22px);
   container-type: inline-size;
