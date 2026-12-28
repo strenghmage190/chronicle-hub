@@ -1207,3 +1207,33 @@
     & button[aria-pressed=true] svg { animation:forge-seal 220ms ease-out; }
   }
 }
+
+.compendium[data-system="ordem_paranormal"] .compendium-hero {
+  min-height: 7rem;
+  padding: clamp(.875rem, 2vw, 1.5rem);
+  gap: .75rem;
+  border-radius: 2px;
+  overflow-wrap: anywhere;
+
+  & h1 { font-size: clamp(1.35rem, 2.3vw, 2rem); }
+  & .ordem-classification {
+    display: inline-block;
+    margin: .2rem .5rem;
+    padding: .2em .5em;
+    border: 1px solid currentColor;
+    color: #ffb5a8;
+    background: #461715;
+    font: 700 .72rem var(--font-typewriter), monospace;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    transform: rotate(-2deg);
+  }
+}
+[data-ordem-edition="vigilia"] .compendium .compendium-hero .ordem-classification {
+  color: #b7e0ce;
+  background: #102922;
+}
+[data-ordem-edition="legado"] .compendium .compendium-hero .ordem-classification {
+  color: #ffd04b;
+  background: #151411;
+}

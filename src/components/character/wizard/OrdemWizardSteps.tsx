@@ -502,6 +502,7 @@ export function OrdemWizardSteps({
         onClose={onClose}
         system="ordem_paranormal"
         title="Novo Agente — Criação Rápida"
+        backdropUrl="/images/ordem/scenes/ordo-desk.webp"
         subtitle={campaign.name + " · " + edition}
         mode={mode}
         onModeChange={setMode}
