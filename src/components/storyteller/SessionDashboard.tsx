@@ -111,6 +111,7 @@ const LiveTableControlsModal = dynamic(() => import("./LiveTableControlsModal").
 import type { GeneratedScene } from "@/lib/systems/sceneGenerator";
 const ScenePlanner = dynamic(() => import("./ScenePlanner"));
 const DueScenes = dynamic(() => import("./DueScenes"));
+const OrdemLiveScenes = dynamic(() => import("./OrdemLiveScenes"));
 const QuickSceneGenerator = dynamic(() => import("./QuickSceneGenerator").then(m => m.QuickSceneGenerator));
 const OrdemLiveLetters = dynamic(() => import("./OrdemLiveLetters"));
 const PlayerWhispersPanel = dynamic(() => import("./PlayerWhispersPanel").then(m => m.PlayerWhispersPanel));
@@ -745,11 +746,12 @@ function SessionWorkspace() {
           </div>
           <div hidden={sideTab !== "Gerador"}>
             <VisitedPanel active={sideTab === "Gerador"}>
+              {ordemDesk ? <OrdemLiveScenes key={campaign.ordemEdition ?? "arquivo"} characters={characters} prepare={setPlanner}/> :
               <QuickSceneGenerator prepare={setPlanner}
                 campaignId={campaign.id}
                 system={campaignSystem}
                 userId={member.uid}
-              />
+              />}
             </VisitedPanel>
           </div>
           {occult && (
