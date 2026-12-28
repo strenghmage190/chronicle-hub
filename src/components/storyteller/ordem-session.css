@@ -4,7 +4,18 @@
   padding: 0;
   background: #211813;
   --rim: #82664a;
-  --cream: #f4e4c4;
+  --folio: #ede0c5;
+  --slip: #fff8e8;
+  --print: #30241c;
+  --mark: #82271f;
+  --over: #e1c59f;
+  &[data-ordem-dark] {
+    --folio: #302722;
+    --slip: #41352c;
+    --print: #fff3df;
+    --mark: #ffbb9d;
+    --over: #644332;
+  }
   --wax: #872e25;
   container: ordem-session / inline-size;
 
@@ -22,13 +33,13 @@
     gap: 4px;
     padding: 4px 8px;
     margin: 0;
-    background: linear-gradient(#382921, #241b17);
+    background: var(--folio);
     border-bottom: 1px solid var(--rim);
-    color: var(--cream);
+    color: var(--print);
   }
-  & .ordo-bar .shield-menu { --nav-ground: #30231c; --nav-ink: var(--cream); --nav-edge: var(--rim); --nav-mark: #efb981; --nav-radius: 2px; --nav-shade: #684032; }
+  & .ordo-bar .shield-menu { --nav-ground: var(--folio); --nav-ink: var(--print); --nav-edge: var(--rim); --nav-mark: var(--mark); --nav-radius: 2px; --nav-shade: var(--over); }
   & .ordo-bar h1 { flex: 1 1 150px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: bold 19px/1.1 Georgia, serif; }
-  & .ordo-bar small { display: block; font: 600 10px/1.4 monospace; letter-spacing: .15em; text-transform: uppercase; color: #dbbc8c; }
+  & .ordo-bar small { display: block; font: 600 10px/1.4 monospace; letter-spacing: .15em; text-transform: uppercase; color: var(--mark); }
   & :is(.ordo-bar, [data-ordem-workspace]) .btn-ghost-glass,
   & .ordo-bar > button, & .ordo-warning :is(summary,button) {
     display: inline-flex;
@@ -40,41 +51,45 @@
     padding: 4px 9px;
     border-radius: 2px;
     border: 1px solid var(--rim);
-    background: #392920;
-    color: var(--cream);
-    font-size: 14px;
+    background: var(--slip);
+    color: var(--print);
+    font: 700 14px/1.2 var(--font-typewriter), monospace;
+    box-shadow: 0 2px 0 #24170d33;
     cursor: pointer;
   }
-  & .ordo-warning summary, & .ordo-bar > button[aria-pressed=true] { background: var(--wax); border-color: #ce8671; }
-  & .ordo-warning div { position: absolute; z-index: 10; inset-inline-end: 8px; width: min(320px, 94cqi); padding: 12px; background: #321e19; border: 1px solid var(--rim); }
+  & .ordo-bar > button svg, & .ordo-warning summary { color: var(--mark); }
+  & .ordo-warning summary { border-color: currentColor; border-style: dashed; }
+  & .ordo-bar > button[aria-pressed=true], & .ordo-bar .shield-more:has(+ .shield-menu:popover-open),
+  & .ordo-warning[open] summary { background: var(--wax); color: #fff8e8; border-color: #651810; }
+  & .ordo-bar > button:is([aria-pressed=true], :has(+ .shield-menu:popover-open)) svg { color: inherit; }
+  & .ordo-warning div { position: absolute; z-index: 10; inset-inline-end: 8px; width: min(320px, 94cqi); padding: 12px; background: var(--slip); border: 1px solid var(--rim); }
   & .ordo-warning button { display: flex; margin-top: 8px; }
-  & .ordo-bar :is(button,summary):hover { background: #69412f; }
+  & .ordo-bar > button:enabled:hover, & .ordo-warning :is(button,summary):hover,
+  & [data-ordem-workspace] .btn-ghost-glass:enabled:hover { background: var(--over); color: var(--print); }
   & :is(button,summary):focus-visible { outline: 2px solid #ffcb70; outline-offset: -3px; box-shadow: inset 0 0 0 4px #482215; }
   & [data-shield-tabs][aria-label]:not(.ws-segments) {
     display: flex;
     gap: 3px;
     padding: 6px 5px 0;
-    background: #211813;
-    border-bottom: 3px solid #d1b78d;
+    background: #38281e;
+    border-bottom: 3px solid var(--wax);
     margin: 0;
     & > button {
       flex: 1 0 auto;
       min-height: 44px;
-      font-size: 15px;
-      font-weight: 600;
+      font: 700 15px/1.2 var(--font-typewriter), monospace;
       padding: 5px;
       border: 1px solid var(--rim);
       border-bottom: none;
-      border-radius: 5px 5px 0 0;
-      background: linear-gradient(#513c2d,#37291e);
-      color: var(--cream);
+      border-radius: 3px 3px 0 0;
+      background: var(--folio);
+      color: var(--print);
     }
-    & > button:hover { background: #744636; color: white; }
+    & > button:hover { background: var(--slip); color: var(--mark); box-shadow: inset 0 3px var(--mark); }
     & > button[aria-pressed=true] {
-      background: linear-gradient(#f6e7c9,#d1b78d);
-      color: #491e16;
-      box-shadow: inset 0 4px var(--wax);
-      font-weight: 750;
+      background: var(--wax);
+      color: #fff8e8;
+      border-color: #bc7161;
     }
     &[aria-label="Painel lateral"] > button { font-size: 14px; padding-inline: 3px; }
   }
@@ -82,9 +97,9 @@
   & .osh .osh-action { font-size: 15px; }
   & .osh .osh-line button.osh-action { background: var(--wax); color: #fff3d8; }
   & .osh .osh-line button.osh-action:hover { background: #641e19; }
-  & .ordem-membrane, & .ordem-membrane-glass { background: #30231c; border-color: var(--rim); border-radius: 2px; }
-  & .membrane-options button { background: #402f24; color: var(--cream); border-radius: 2px; }
-  & .membrane-options button[aria-pressed=true] { background: var(--wax); }
+  & .ordem-membrane, & .ordem-membrane-glass { background: var(--folio); border-color: var(--rim); border-radius: 2px; }
+  & .membrane-options button { background: var(--slip); color: var(--print); border-radius: 2px; }
+  & .membrane-options button[aria-pressed=true] { background: var(--wax); color: #fff8e8; }
   & .osh .osh-file { padding-block: 14px; }
   & .osh-file .osh-name { gap: 10px; font-size: 18px; margin-bottom: 12px; }
   & .osh-name .oi-photo { width: 48px; flex: none; }
@@ -201,7 +216,7 @@
   .session-dashboard .ordo-bar { justify-content: space-between; }
   .session-dashboard[data-edition="ordem_paranormal"] .ordo-bar > button { padding-inline: 5px; }
   .session-dashboard[data-edition="ordem_paranormal"] .ordo-bar :is(.shield-more, [data-shield-dice]) svg { display: none; }
-  .session-dashboard .ordo-bar h1 { flex-basis: 48%; }
+  .session-dashboard .ordo-bar h1 { flex-basis: 52%; }
   .session-dashboard .ordo-bar h1:has(+ [data-shield-dice]) { flex-basis: 100%; }
-  .session-dashboard .ordo-warning { margin-left: auto; }
+  .session-dashboard .ordo-warning { margin-left: auto; max-width: 46%; }
 }
