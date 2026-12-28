@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 export default async function DevKitPage() {
   // Only the gallery's own, explicitly listed examples are exposed as source.
   const files = [
+    "OrdemLab",
     "Signature",
     "Trackers",
     "Collection",

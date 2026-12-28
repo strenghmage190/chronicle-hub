@@ -1,0 +1,535 @@
+"use client";
+
+import { passivePowers, prepareArt } from "@/components/devkit/ordemCatalogEffects";
+import { bonus, checkBonus } from "@/components/devkit/ordemBonuses";
+import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
+import type { CharacterData } from "@/lib/v5/types";
+import Link from "next/link";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { logDiceRoll } from "@/lib/firebase/dice";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { useCampaign } from "@/components/providers/CampaignProvider";
+import { useToast } from "@/components/ui/ToastProvider";
+import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
+import { ImageUpload } from "@/components/ui/ImageUpload";
+import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
+import { calcOrdemRitualDt, normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
+import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
+import { changedSheetFields } from "@/lib/systems/sheetPatch";
+import { OrdemMeters, meterWear } from "@/components/devkit/OrdemMeters";
+import { OrdemSkills, vigiliaAttributes } from "@/components/devkit/OrdemSkills";
+import { OrdemCombat } from "@/components/devkit/OrdemCombat";
+import { OrdemCombatSeal } from "@/components/devkit/OrdemCombatSeal";
+import { OrdemInventory } from "@/components/devkit/OrdemInventoryPanel";
+import { OrdemGrimoire } from "@/components/devkit/OrdemGrimoire";
+import { Notebook } from "@/components/devkit/OrdemNotebook";
+import { fieldReflexes } from "@/components/devkit/ordemPowers";
+import { nextScene } from "@/components/devkit/ordemEffects";
+import { danger, initialDanger } from "@/components/devkit/ordemGuard";
+import { OrdemAcervo } from "./OrdemAcervoPanel";
+import { gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
+import { grimoire } from "../devkit/ordemCasting";
+import { catalog, inventorySummary, spendArmor, type Bag } from "@/components/devkit/ordemInventory";
+import type { Edition } from "@/components/devkit/ordemRoll";
+import { TableIcon } from "./ordemNavIcons";
+import { SheetVisibility } from "./shared/SheetVisibility";
+import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
+import { SheetScope, useSheetTab } from "./shared/SheetTabs";
+import { SecretNotesPanel } from "./SecretNotesPanel";
+import { ordemEdition, ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
+import { OrdemMobile, tracks, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage, type Resource } from "./OrdemMobile";
+import { arsenal as weapons, type CombatRecord } from "@/components/devkit/ordemCombat";
+import "@/components/devkit/ordem-lab.css";
+import "./ordem-live-dossier.css";
+import "./ordem-mobile.css";
+
+type Write = (rest: Partial<CharacterData>, immediate?: boolean, fields?: Record<string, unknown>) => void;
+type SkillRoll = Parameters<NonNullable<Parameters<typeof OrdemSkills>[0]["onRoll"]>>[0];
+
+const editionIcons = { arquivo: Archive, vigilia: Flame, legado: Hourglass };
+const editionShort = { arquivo: "Ordem", vigilia: "Vigília", legado: "Legado" };
+
+function Party({ campaignId, current }: { campaignId: string; current: string }) {
+  const [team, setTeam] = useState<CharacterData[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => subscribeCampaignCharacters(campaignId, setTeam, () => setFailed(true)), [campaignId]);
+  if (failed) return <p role="alert">Não foi possível abrir a equipe.</p>;
+  if (!team?.length) return <p>{team ? "Nenhuma ficha disponível." : "Carregando equipe…"}</p>;
+  return <nav className="ordem-team" aria-label="Equipe da campanha">
+    {team.map(agent => {
+      const id = ordemEdition(agent.systemData?.ordemEdition);
+      const { meters, peLimit, pdLimit, portrait } = readOrdemDossier(agent, id);
+      const photo = sanitizeImageUrl(portrait) ?? sanitizeImageUrl(agent.avatarUrl);
+      return <Link key={agent.id} href={`/c/${campaignId}/characters/${agent.id}`} prefetch={false}
+        aria-current={current === agent.id ? "page" : undefined}>
+        <span className="ordem-party-photo" aria-hidden>
+          {photo ? <img src={photo} alt="" loading="lazy" /> : agent.name.slice(0, 1)}
+        </span>
+        <strong>{agent.name}</strong>
+        <small>PV {meters.pv}/{meters.pvMax} · {meters.determination
+          ? `PD ${meters.pd}/${pdLimit}` : `SAN ${meters.san}/${meters.sanMax} · PE ${meters.pe}/${peLimit}`}</small>
+      </Link>;
+    })}
+  </nav>;
+}
+
+function EditionPicker({ edition, onChange }: { edition: Edition; onChange?: (id: Edition) => void }) {
+  const panelId = useId();
+  const Icon = editionIcons[edition];
+  const label = <>
+    <Icon size={18} aria-hidden />
+    <span>{ordemEditions[edition]}</span>
+    <span aria-hidden>{editionShort[edition]}</span>
+  </>;
+  if (!onChange) return <span className="ordem-live-edition" title={ordemEditions[edition]}>{label}</span>;
+  return <>
+    <button type="button" className="ordem-live-edition" popoverTarget={panelId}
+      title="Escolher versão de Ordem" aria-label={`Escolher versão de Ordem · ${ordemEditions[edition]}`}>
+      {label}<ChevronDown size={15} aria-hidden />
+    </button>
+    <div id={panelId} className="ordem-live-options ordem-editions" popover="auto"
+      role="group" aria-label="Versão desta ficha">
+      <strong>Versão desta ficha</strong>
+      {(Object.keys(ordemEditions) as Edition[]).map(id => {
+        const Mark = editionIcons[id];
+        return <button type="button" key={id} aria-pressed={id === edition}
+          onClick={event => {
+            event.currentTarget.parentElement?.hidePopover();
+            if (id !== edition) onChange(id);
+          }}>
+          <Mark size={18} aria-hidden />{ordemEditions[id]}
+          {id === edition && <Check size={17} aria-hidden />}
+        </button>;
+      })}
+    </div>
+  </>;
+}
+
+export function OrdemDossier({ character, edition, canEdit, write, openClassic, saveStatusText, retry, arsenal }: {
+  character: CharacterData;
+  edition: Edition;
+  canEdit: boolean;
+  write: Write;
+  openClassic: () => void;
+  saveStatusText: string;
+  retry?: () => void;
+  arsenal?: ReactNode;
+}) {
+  const { campaign, member, isStoryteller } = useCampaign();
+  const { user } = useAuth();
+  const { pushToast } = useToast();
+  const allowed = tabs.filter(({ id }) => id !== "secret" || isStoryteller);
+  const [desktopTab, setTab] = useSheetTab<Tab>(`ordem-dossie-${edition}`, "combat", allowed.map(({ id }) => id));
+  const scope = useContext(SheetScope);
+  const root = useRef<HTMLDivElement>(null);
+  const offsets = useRef<Partial<Record<MobilePage, number>>>({});
+  const prefKey = `ordem:mobile:${scope}:${edition}`;
+  const [options, setOptions] = useState(() => {
+    try { return mobileOptions(localStorage.getItem(prefKey), isStoryteller); }
+    catch { return mobileOptions(null, isStoryteller); }
+  });
+  function configure(next: typeof options) {
+    setOptions(next);
+    try { localStorage.setItem(prefKey, JSON.stringify(next)); } catch { /* Preferências da sessão */ }
+  }
+  const [preferred] = useState(() => options.start);
+  const [page, selectPage] = useSheetTab<MobilePage>("ordem-mobile-" + edition, preferred || "agent",
+    ["agent", "attributes", "skills", "resources", ...allowed.map(t => t.id)], !!preferred);
+  const [showParty, setShowParty] = useState(false);
+  const partyId = useId();
+  const party = <Party key={campaign.id} campaignId={campaign.id} current={character.id} />;
+  const [healing, setHealing] = useState(false);
+  const [tools, setTools] = useState(false);
+  const [quickRoll, setQuickRoll] = useState("");
+  const [quickAttack, setQuickAttack] = useState("");
+  const [combatBar, setCombatBar] = useState<HTMLDivElement | null>(null);
+  const [quickSkill, setQuickSkill] = useState("");
+  const [quickNotes, setQuickNotes] = useState(false);
+  const pane = page === "skills" ? "skills" : page === "agent" || page === "resources" || page === "attributes" ? "vitals" : "center";
+  function navigate(id: MobilePage) {
+    const scroll = root.current?.querySelector(".sheet-cockpit-columns");
+    if (scroll) offsets.current[page] = scroll.scrollTop;
+    const target = allowed.find(t => t.id === id);
+    if (target) setTab(target.id);
+    selectPage(id);
+    setTools(false);
+    requestAnimationFrame(() => { if (scroll) scroll.scrollTop = page === id ? 0 : offsets.current[id] ?? 0; });
+  }
+  const tab = allowed.find(t => t.id === page)?.id ?? desktopTab;
+  const favoritesKey = edition === "arquivo" ? `ordem:pericias-favoritas:${scope}` : `ordem:pericias-favoritas:${scope}:${edition}`;
+  const [attributeFilter, changeFilter] = useState("");
+  const rollScope = JSON.stringify([campaign.id, character.id, member.uid, edition, canEdit]);
+  const [lastSkillRoll, setLastSkillRoll] = useState<{ scope: string; roll: SkillRoll }>();
+  const [recent, setRecent] = useState<string[]>([]);
+  const [attacks, setAttacks] = useState<CombatRecord[]>([]);
+  const [changes, setChanges] = useState<{ key: Resource; before: number; after: number; previous: OrdemMetersData["danger"]; expected: OrdemMetersData["danger"] }[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(favoritesKey) ?? "[]");
+      if (Array.isArray(saved)) setFavorites(saved.filter((entry): entry is string => typeof entry === "string"));
+    } catch {
+      // Os favoritos também ficam disponíveis durante a sessão.
+    }
+  }, [favoritesKey]);
+  function toggleFavorite(skill: string) {
+    const next = favorites.includes(skill) ? favorites.filter(entry => entry !== skill) : [...favorites, skill];
+    setFavorites(next);
+    try { localStorage.setItem(favoritesKey, JSON.stringify(next)); } catch { /* armazenamento opcional */ }
+  }
+  const optionsId = useId();
+  const { paper, focus } = options;
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const { meters: stored, portrait, rank, peLimit: basePE, pdLimit, values, bag, ammo, learned, classic, records, pathChoices } = readOrdemDossier(character, edition);
+  const alternate = sanitizeImageUrl(portrait);
+  const photo = alternate ?? character.avatarUrl ?? undefined;
+  const prefix = `ordemDossiers.${edition}.`;
+  const vigilia = edition === "vigilia";
+  const standard = edition === "arquivo";
+  const allRecords = [...classic, ...records];
+  const passives = standard ? passivePowers(allRecords.filter(e => e.section === "powers")
+    .map(e => toArt(e, stored.determination)), stored) : [];
+  const peLimit = basePE + bonus(passives, ["maxPE"]);
+  const meters = { ...stored, activePowers: [...stored.activePowers, ...passives],
+    pvMax: stored.pvMax + bonus(passives, ["maxPV"]) };
+  const agent = standard && tab === "grimoire" ? normalizeOrdemData(character.systemData) : undefined;
+  const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
+  const value = (key: string) => {
+    const count = meters.effects.filter(effect => effect.attribute === key).length;
+    const modifier = standard && ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(meters.activePowers, [key]) : key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
+    return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1) + modifier);
+  };
+  const gear = allRecords.filter(e => e.section === "inventory");
+  const equipment = [...catalog[edition], ...gear.map(toGear)];
+  const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
+  const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
+  if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
+  const powers = tab === "powers";
+  const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
+  const officialRituals = useOfficialCompendiumItems("ordem_paranormal", tab === "grimoire" &&
+    allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id)));
+  const native = grimoire[edition].filter(a => learned.includes(a.name) && (a.kind !== "Ritual") === powers);
+  const arts = section === "inventory" ? [] : [...native, ...allRecords.filter(e => e.section === section && !native.some(a => a.name === e.name))
+    .map(e => toArt(e, meters.determination, officialRituals))].map(art => standard ? prepareArt(art, meters) : art);
+  function addEntry(entry: RecordEntry) {
+    const builtin = entry.id.startsWith("native:");
+    const fields: Record<string, unknown> = {};
+    if (!builtin && !records.some(e => e.id === entry.id)) fields[prefix + "records"] = [...records, entry];
+    if (entry.section === "inventory") {
+      const key = builtin ? entry.name : gearKey(entry.id);
+      fields[prefix + "bag." + key] = { quantity: 1, equipped: false };
+    } else if (builtin) {
+      fields[prefix + "learned"] = [...new Set([...learned, entry.name])];
+    }
+    saveFields(fields);
+  }
+  const manifestation = meters.manifestation || meters.affinity || "";
+  const element = Object.hasOwn(ORDEM_ELEMENT_SYMBOLS, manifestation) ? manifestation : "";
+  const wear = meterWear(meters, peLimit, pdLimit);
+  const symbol = element ? getOrdemElementCutoutSrc(element, paper === "manila" ? "dark" : "light") : "";
+  const skin: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> = {
+    className: "ordem-lab ordem-live-skin",
+    "data-edition-study": edition,
+    "data-paper": paper,
+    "data-fx": focus ? "off" : "on",
+    "data-element": element,
+    style: {
+      "--wear": wear.stage / 4, "--physical": wear.physical, "--mental": wear.mental, "--fatigue": wear.fatigue,
+      "--seal": symbol ? `url("${symbol}")` : "none",
+      "--paper": `url("${ORDEM_SCENES.manilaPaper}")`,
+      "--slip": `url("${ORDEM_PAPERS[3]}")`, "--strip": `url("${ORDEM_PAPERS[1]}")`,
+      "--worn": wear.stage ? `url("${ORDEM_PAPERS[wear.physical >= .5 ? 5 : 6]}")` : "none",
+      "--manifestation": element ? `url("/images/ordem/papers/lab-${element.toLowerCase()}.webp")` : "none",
+    } as CSSProperties,
+  };
+
+  function saveFields(fields: Record<string, unknown>) {
+    if (canEdit && Object.keys(fields).length) write({}, true, fields);
+  }
+
+  function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}, undo = false) {
+    if (!canEdit) return;
+    const { identity, ...next } = patch;
+    if (next.activePowers) next.activePowers = next.activePowers.filter(e => !e.passive);
+    if (next.pv !== undefined && meters.pv * 2 <= meters.pvMax && next.pv * 2 > meters.pvMax &&
+        passives.some(e => e.bonuses?.regen)) next.used = [...(next.used ?? meters.used), "Sangue Vivo"];
+    if (next.pv !== undefined && next.pv * 2 > meters.pvMax && stored.activePowers.some(e => e.name === "Sangue Fervente"))
+      next.activePowers = (next.activePowers ?? stored.activePowers).filter(e => e.name !== "Sangue Fervente");
+    if (next.pv !== undefined) next.pv = Math.max(0, Math.min(next.pvMax ?? meters.pvMax, next.pv));
+    if (next.san !== undefined) next.san = Math.max(0, Math.min(next.sanMax ?? meters.sanMax, next.san));
+    if (next.pe !== undefined) next.pe = Math.max(0, Math.min(peLimit, next.pe));
+    if (next.pd !== undefined) next.pd = Math.max(0, Math.min(pdLimit, next.pd));
+    if (!undo && !vigilia && (next.danger || next.pv !== undefined || next.san !== undefined || next.pd !== undefined)) {
+      next.danger = danger(meters, next);
+    }
+    const fields = { ...extra };
+    const originalFields: Partial<Record<keyof OrdemMetersData, string>> = {
+      pv: "pvCurrent", pvMax: "pvMax", san: "sanCurrent", sanMax: "sanMax",
+      pe: "peCurrent", pd: "pdCurrent", nex: "nex", affinity: "affinity", determination: "optionalRules.determinationPoints",
+    };
+    for (const [key, value] of Object.entries(changedSheetFields(stored, next))) {
+      const original = originalFields[key as keyof OrdemMetersData];
+      fields[standard && original ? original : prefix + "meters." + key] = value;
+    }
+    if (standard && next.protection !== undefined) {
+      delete fields[prefix + "meters.protection"];
+      fields.defense = Math.max(0, 10 + base("agi") + next.protection);
+    }
+    if (identity) {
+      const { origin, role, trail } = identity;
+      if (standard) {
+        fields.origem = origin;
+        if (role) fields.classe = role;
+        fields.trilha = trail;
+      } else fields[prefix + "meters.profile"] = { origin, role, trail };
+    }
+    if (standard && next.journal) {
+      for (const [kind, field] of [["História", "backstory"], ["Aparência", "appearance"], ["Personalidade", "personality"]] as const) {
+        fields[`dossierMeta.${field}`] = next.journal.pages.find(page => page.kind === kind)?.text ?? "";
+      }
+    }
+    const rest: Partial<CharacterData> = identity ? { name: identity.name } : {};
+    if (standard && next.journal) rest.personalNotes = next.journal.pages.find(page => page.kind === "Anotações")?.text ?? "";
+    if (Object.keys(fields).length || Object.keys(rest).length) write(rest, true, fields);
+  }
+
+  function bagFields(next: Bag) {
+    const edits = changedSheetFields(bag, next);
+    return Object.fromEntries(Object.entries(edits).map(([key, value]) => [prefix + "bag." + key, value]));
+  }
+
+  function finishScene(patch: Partial<OrdemMetersData> = {}) {
+    update({
+      activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), reaction: "", blocked: false,
+      danger: { ...initialDanger(false), dying: meters.danger.dying, mad: meters.danger.mad },
+      injuries: 0, traumas: 0, used: vigilia ? meters.used : [], ...patch,
+    });
+  }
+
+  function onRoll(roll: SkillRoll | CombatRecord) {
+    if (!canEdit || !user) return;
+    const kind = "kind" in roll ? roll.kind : "check";
+    const difficulty = "difficulty" in roll ? roll.difficulty : undefined;
+    const outcome = roll.outcome.startsWith("Falha") ? "failure" :
+      roll.outcome.endsWith("crítico") ? "critical" : kind === "damage" ? "event" : "success";
+    if ("kind" in roll) setAttacks(previous => [roll, ...previous].slice(0, 8));
+    else {
+      setLastSkillRoll({ scope: rollScope, roll });
+      if (roll.skill) setRecent(previous => [roll.label, ...previous.filter(name => name !== roll.label)].slice(0, 5));
+    }
+    void logDiceRoll(campaign.id, {
+      rollerUid: user.uid,
+      rollerName: member.displayName,
+      system: "ordem_paranormal",
+      rollType: "ordem_" + kind,
+      label: roll.label,
+      summary: `${roll.formula} = ${roll.total}${difficulty === undefined ? "" : " · DT " + difficulty} · ${roll.outcome}`,
+      details: { characterId: character.id, edition, dice: roll.dice, total: roll.total, difficulty, formula: roll.formula },
+      outcome,
+    }).catch(() => pushToast({ title: "A rolagem não chegou ao histórico", variant: "error" }));
+  }
+
+  function adjustResource(key: Resource, after: number) {
+    if (!canEdit || meters[key] === after) return;
+    const expected = vigilia || key === "pe" ? meters.danger : danger(meters, { [key]: after });
+    setChanges(previous => [{ key, before: meters[key], after, previous: meters.danger, expected }, ...previous].slice(0, 8));
+    update({ [key]: after });
+  }
+  const latest = changes[0];
+  const limits = { pv: meters.pvMax, san: meters.sanMax, pe: peLimit, pd: pdLimit };
+  const canUndo = latest && Object.entries(latest.expected).every(([key, value]) =>
+    meters.danger[key as keyof typeof meters.danger] === value) && meters[latest.key] === latest.after && latest.before <= limits[latest.key] &&
+    (latest.key === "pv" || (meters.determination ? latest.key === "pd" : latest.key !== "pd"));
+
+  const surface = { host, skin, edition };
+  const skillProps = {
+    activePowers: meters.activePowers,
+    ...surface, element, base, value, bag, onRoll, readOnly: !canEdit, attributeFilter, changeFilter,
+    update: (key: string, next: number) => {
+      const attributes = normalizeOrdemData(character.systemData).attributes;
+      const path = standard ? (Object.hasOwn(attributes, key) ? "attributes." : "skills.") : prefix + "values.";
+      saveFields({ [path + key]: next });
+    },
+  };
+  const inventory = <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} equipment={equipment} readOnly={!canEdit} {...surface} bag={bag}
+    update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
+    missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount })}
+    consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount }, bagFields(nextBag))} />;
+  const themeLabel = paper === "slate" ? "Papel manila" : "Fundo preto";
+  const ThemeIcon = paper === "slate" ? Sun : Moon;
+  const nav = <nav aria-label="Seções do dossiê" className="ordem-live-tabs">
+    {allowed.map(({ id, label, icon: Icon }) => <button key={id} type="button"
+      aria-pressed={tab === id} onClick={() => { setTab(id); selectPage(id); }} aria-label={label} title={label}>
+      <Icon aria-hidden size={25} strokeWidth={1.55} /><span>{label}</span></button>)}
+  </nav>;
+  function limit(label: string, amount: number, change: (next: number) => void) {
+    return <label key={label}>{label}
+      <input type="number" aria-label={label} min={1} max={999} defaultValue={amount} key={amount}
+        onBlur={event => {
+          const next = Math.min(999, Math.max(1, Math.trunc(event.currentTarget.valueAsNumber)));
+          if (Number.isFinite(next) && next !== amount) change(next);
+          else event.currentTarget.value = String(amount);
+        }} />
+    </label>;
+  }
+
+  return <div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
+    data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
+    <div ref={setHost} />
+    <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+    <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
+      saveStatusText={saveStatusText} onRetrySave={retry}
+      visibilityAction={<>
+        <button type="button" className="ordem-table" popoverTarget={partyId} aria-expanded={showParty}
+          aria-label="Mesa" title={character.isPrivate ? "Mesa · ficha privada" : "Mesa · fichas e visibilidade"}>
+          <TableIcon size={19} strokeWidth={1.65} aria-hidden />Mesa
+          {character.isPrivate && <small>Privada</small>}
+        </button>
+        <div popover="auto" id={partyId} className="ordem-live-options ordem-party" aria-label="Mesa"
+          onToggle={e => setShowParty(e.currentTarget.matches(":popover-open"))}>
+          <header>Fichas da mesa</header>
+          {showParty && party}
+          <div className="ordem-privacy" onClick={e => {
+            if ((e.target as Element).closest("button")) e.currentTarget.parentElement?.hidePopover();
+          }}><SheetVisibility /></div>
+          {isStoryteller && <Link href={`/c/${campaign.id}/session`} prefetch={false}><TableIcon size={17} />Escudo do Mestre</Link>}
+        </div>
+      </>}
+      headerStatus={<><span className="ordem-live-summary">
+        {(meters.determination ? ["pv", "pd"] as const : ["pv", "san", "pe"] as const).map(key => {
+          const [label, Icon] = tracks[key];
+          return <span key={key} data-track={key} title={label}><Icon size={16} aria-hidden />
+            {key.toUpperCase()} <b>{meters[key]}/{limits[key]}</b></span>;
+        })}
+      </span>
+        <OrdemMobile page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
+          options={options} configure={configure} photo={photo}
+          limits={limits}
+          adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
+          attributes={vigilia ? vigiliaAttributes : ORDEM_ATTRIBUTES} roll={setQuickRoll}
+          weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name].quantity).map(w => w.name)}
+          favorites={favorites} attack={setQuickAttack} testSkill={setQuickSkill} notes={() => setQuickNotes(true)} />
+      </>}
+      arsenalAction={<>
+        <EditionPicker edition={edition} onChange={isStoryteller && canEdit
+          ? ordemEdition => saveFields({ ordemEdition }) : undefined} />
+        {arsenal}
+        <button className="sheet-tool" type="button" title={themeLabel} aria-label={themeLabel}
+          onClick={() => configure({ ...options, paper: paper === "slate" ? "manila" : "slate" })}><ThemeIcon size={18} aria-hidden /></button>
+        <button className="sheet-tool" type="button" title="Modo foco" aria-label="Modo foco"
+          aria-pressed={focus} onClick={() => configure({ ...options, focus: !focus })}><Focus size={18} aria-hidden /></button>
+        <button className="sheet-tool" type="button" title="Mais opções" aria-label="Mais opções"
+          popoverTarget={optionsId}><Ellipsis size={20} aria-hidden /></button>
+        <div className="ordem-live-options" popover="auto" id={optionsId}>
+          <a href={`/c/${campaign.id}/relations`}><GitBranch size={17} aria-hidden />Relações da campanha</a>
+          <button type="button" onClick={event => { event.currentTarget.parentElement?.hidePopover(); print(); }}>
+            <Printer size={17} aria-hidden />Imprimir PDF</button>
+          {standard && <button type="button" onClick={openClassic}><FileText size={17} aria-hidden />Ficha clássica</button>}
+        </div>
+      </>}
+      mobilePane={pane} mobileNavigation={() => null}
+      leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
+        <OrdemMeters combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={() => finishScene()} load={load} value={value}
+          peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
+          spend={() => saveFields(bagFields(spendArmor(bag)))}
+          applyDamage={(patch, spendsArmor) => update(patch, spendsArmor ? bagFields(spendArmor(bag)) : {})}
+          portraitSrc={photo} rankStamp={rank}
+          portraitEditor={<div className="ordem-photos">
+            <ImageUpload value={character.avatarUrl ?? null} label="Retrato principal"
+              onChange={avatarUrl => write({ avatarUrl }, true)} />
+            <details><summary>Retrato desta versão</summary>
+              <ImageUpload value={alternate} label={ordemEditions[edition]}
+                onChange={url => saveFields({ [prefix + "portrait"]: url })} />
+              <small>Ao remover, volta a aparecer o retrato principal.</small>
+            </details>
+          </div>}
+          editLimits={<details className="ordem-live-limits">
+            <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />Limites</summary>
+            {limit("PV máximos", stored.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
+            {meters.determination
+              ? limit("PD máximos", pdLimit, next => saveFields({ [standard ? "pdMax" : prefix + "pdLimit"]: next, [standard ? "pdCurrent" : prefix + "meters.pd"]: Math.min(next, meters.pd) }))
+              : <>
+                {limit("SAN máxima", meters.sanMax, sanMax => update({ sanMax, san: meters.san }))}
+                {limit("PE máximos", basePE, next => saveFields({ [standard ? "peMax" : prefix + "peLimit"]: next, [standard ? "peCurrent" : prefix + "meters.pe"]: Math.min(next + peLimit - basePE, meters.pe) }))}
+              </>}
+          </details>}
+        />
+        {changes.length > 0 && <details className="ol-sheet ordem-changes">
+          <summary>Ajustes recentes · {latest.key.toUpperCase()} {latest.before} → {latest.after}</summary>
+          {changes.map((change, i) => <p key={i}>{change.key.toUpperCase()} · {change.before} → {change.after}</p>)}
+          {canUndo && <button type="button" onClick={() => {
+            update({ [latest.key]: latest.before, danger: latest.previous }, {}, true);
+            setChanges(previous => previous.slice(1));
+          }}>Desfazer último ajuste</button>}
+        </details>}
+        <OrdemSkills key={rollScope} {...skillProps} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined} part="attributes" quickRoll={quickRoll} clearQuickRoll={() => setQuickRoll("")} />
+      </fieldset>}
+      centerColumn={<div className="ordem-live-column">
+        <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
+        <div className="ordem-live-column">
+          <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
+            <OrdemCombat effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE",
+              spend: cost => update(meters.determination ? { pd: meters.pd - cost } : { pe: meters.pe - cost }) }}
+              activePowers={meters.activePowers} available={available} {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
+              openInventory={() => navigate("inventory")} useSceneWeapon={false} value={value}
+              onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
+              actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
+                <div ref={setCombatBar} />
+                <button type="button" aria-label="Rolar iniciativa" aria-haspopup="dialog" onClick={() => setQuickSkill("Iniciativa")}>
+                  <OrdemCombatSeal action="initiative" /><span>Iniciativa</span><b>+{value("Iniciativa") + checkBonus(meters.activePowers, "Iniciativa")}</b>
+                </button>
+              </div>}
+              consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
+            {(!!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
+              {bag.Cicatrizante?.quantity > 0 && <button type="button" onClick={() => setHealing(true)}>
+                Cicatrizante ×{bag.Cicatrizante.quantity}</button>}
+              {!!attacks.length && <><h3>Últimas rolagens de combate</h3>
+                {attacks.map((roll, i) => <p key={i}><span>{roll.label}<small>{roll.formula} · {roll.outcome}</small></span><b>{roll.total}</b></p>)}</>}
+            </section>}
+          </fieldset>
+          {(tab === "grimoire" || tab === "powers" || tab === "inventory") && <OrdemAcervo
+            key={JSON.stringify([campaign.id, character.id, edition, section, canEdit])}
+            balance={section === "inventory" ? (load.limit === null ? `Armadura ${load.armor}` : `Carga ${load.used}/${load.limit}`)
+              : meters.determination ? `${meters.pd} PD` : `${meters.pe} PE`}
+            pathChoices={pathChoices} saveChoice={(path, stage, value) => saveFields({ [prefix + "pathChoices." + path + "." + stage]: value })}
+            nex={meters.nex} campaignId={campaign.id} section={section} edition={edition} canEdit={canEdit} add={addEntry}
+            remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
+            owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
+            {section === "inventory" ? inventory :
+              <OrdemGrimoire key={rollScope + section} owned={arts}
+                weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)}
+                ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
+                onConjure={(label, receipt, repeat) => {
+                  const test = receipt.test;
+                  if (!user || !canEdit || !test) return;
+                  const summary = repeat ? "Repetição do efeito" : test.formula + " = " + test.result.total + " · DT " + test.dt + " · " + test.result.outcome;
+                  void logDiceRoll(campaign.id, {
+                    rollerUid: user.uid, rollerName: member.displayName, system: "ordem_paranormal", rollType: "ordem_ritual",
+                    label, summary: [summary, ...receipt.lines].join(" · "),
+                    outcome: repeat ? "event" : receipt.failure ? "failure" : "success",
+                    details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, total: test.result.total, difficulty: test.dt }),
+                      effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
+                  }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
+                }} powers={powers} readOnly={!canEdit} {...surface} stats={meters} update={update} value={value} startScene={() => finishScene()}
+                favorites={options.favoriteArts} favorite={name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
+                  ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />}
+          </OrdemAcervo>}
+          {healing && tab !== "inventory" && <div hidden>{inventory}</div>}
+          <div hidden={tab !== "case"}>
+            {canEdit ? <Notebook inline draftKey={`ordem:caso:${scope}:${campaign.id}:${character.id}:${edition}`} journal={meters.journal} edition={edition} save={journal => update({ journal })}
+              quickHost={quickNotes ? host : null} skin={skin} close={() => setQuickNotes(false)} />
+              : <section className="ol-sheet ordem-live-notebook"><h2>Caderno</h2>
+                {meters.journal.pages.filter(page => page.text).map(page => <article key={page.id}>
+                  <h3>{page.title || page.kind}</h3><p className="whitespace-pre-wrap">{page.text}</p>
+                </article>)}
+              </section>}
+          </div>
+          {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
+        </div>
+      </div>}
+      rightColumn={<fieldset className="ordem-live-skill-column"><OrdemSkills key={rollScope} {...skillProps} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined} part="skills" recent={recent} quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
+    />
+    </div>
+  </div>;
+}

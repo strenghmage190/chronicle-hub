@@ -6,6 +6,7 @@ export interface RawCompendiumJsonEntry {
   nome: string;
   categoria: string;
   descricao: string;
+  prerequisitos?: string;
   sistema: string;
   livro_fonte: string;
   pagina: string;
@@ -67,6 +68,7 @@ export function mapRawEntry(
     raridade: preset.rarities[0] ?? "Comum",
     tags: extraTags,
     descricao: raw.descricao,
+    prerequisitos: raw.prerequisitos ?? "",
     livro_fonte: raw.livro_fonte,
     pagina: raw.pagina,
     rolagem: {

@@ -1,0 +1,93 @@
+.ov-strip, .ov-skill, .ov-roll { display: flex; gap: 6px; align-items: center; }
+.ov-strip { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.ov-strip div { flex: 1; min-width: 0; }
+.ov-strip span { display: block; overflow-wrap: anywhere; }
+.ov-strip b { color: var(--stamp); font: 700 16px var(--heading); }
+.ov .oth-tabs button { border-radius: 14px 2px 0 0; }
+.ov .ov-dice label { text-align: center; }
+.dk .ordem-lab .ov-dice select { text-align: center; font: bold 21px var(--heading); color: var(--stamp); }
+.ov-skill { border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
+.ov-skill > label { flex: 0 0 30%; }
+.ov-roll { flex: 1; flex-wrap: wrap; min-width: 0; }
+.ov-roll button { display: flex; align-items: center; gap: 4px; color: var(--stamp); min-height: 44px; padding: 2px 5px; cursor: pointer; font-size: 13px; font-weight: 650; }
+.dk .ordem-lab .ov-roll label { display: flex; align-items: center; gap: 4px; font: 700 13px var(--label); }
+.dk .ordem-lab .ov-roll input[type="number"] { width: 52px; }
+.ov-roll output { flex-basis: 100%; border-left: 3px solid var(--stamp); padding: 6px; font-size: 14px; }
+.ov-roll b { color: var(--stamp); }
+.ov details summary, .ov-guide summary { color: var(--stamp); cursor: pointer; font-weight: 700; min-height: 40px; }
+.ov-guide, .ov article p, .ov-strip span { font-size: 14px; line-height: 1.4; }
+.ov-guide summary { padding-top: 10px; }
+.ov article { border-bottom: none; }
+.ov .oth-tabs button { overflow-wrap: anywhere; }
+.oiq-phases:has(b:nth-child(4)) { flex-wrap: wrap; }
+.dk .ordem-lab .oiq-fields .ov-roll label { flex-direction: row; white-space: nowrap; }
+.dk .ordem-lab .oiq-fields .ov-roll input[type="number"] { flex: none; width: 56px; }
+.ov .ov-roll button { white-space: nowrap; }
+.ov :is(textarea,article p) { overflow-wrap: anywhere; }
+
+.osh .oiq-person[aria-expanded="true"] { color: var(--stamp); box-shadow: inset 3px 0; }
+.ov-field { margin-top: 6px; border-block: 3px double var(--stamp); overflow-wrap: anywhere; }
+.ov-field header, .ov-field footer, .ov-submit, .ov-trio, .ov-trio div { display: flex; align-items: center; }
+.ov-field header { position: relative; min-height: 98px; isolation: isolate; gap: 6px; }
+.ov-field header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/images/ordem/papers/lab-bosque.webp") center/cover;
+  opacity: calc(.13 + .1 * var(--wear));
+  mask-image: linear-gradient(90deg,black,transparent 85%);
+}
+[data-fx="off"] .ov-field header::before { display: none; }
+.ov-mark { width: 28%; max-width: 128px; color: var(--stamp); flex: none; }
+.ov-field header div, .ov-field .ov-life span, .ov-move span { flex: 1; min-width: 0; }
+.ov-field header button { align-self: start; }
+.ordem-lab .ov-field h3 { font: 700 clamp(21px,6cqi,30px)/1.05 var(--heading); color: var(--ink); margin-block: 3px; }
+.osh .ov-field small, .ov-field header span { font: 600 12px/1.25 var(--label); color: var(--stamp); display: block; }
+.osh .ov-field .ov-life { width: 100%; min-height: 32px; font: 700 14px var(--label); }
+.ov-life span { height: 7px; background: var(--line); }
+.ov-life i { display: block; height: 100%; background: var(--stamp); clip-path: polygon(0 0,98% 0,100% 60%,96% 100%,0 100%); }
+.ov-trio { padding-block: 8px; border-block: 1px solid var(--line); }
+.ov-trio div { flex: 1; justify-content: center; gap: 6px; font-size: 13px; }
+.ov-trio div + div { border-left: 1px solid var(--line); }
+.ov-trio b { font: 700 21px var(--heading); color: var(--stamp); }
+.ov-field p { font-size: 14px; line-height: 1.45; margin: 6px 0; white-space: pre-wrap; }
+.osh .ov-move > button { width: 100%; text-align: left; padding-block: 5px; }
+.ov-move > button svg, .ov-move b { color: var(--stamp); }
+.ov-move b { font: 700 13px var(--label); max-width: 45%; text-align: right; }
+.ov-field summary { cursor: pointer; padding-block: 12px; font-size: 14px; font-weight: 600; }
+.ov-field details, .ov-move, .ov-field footer { border-top: 1px dashed var(--line); }
+.ov-field footer, .ov-submit { justify-content: space-between; }
+.ov-use { padding: 6px 10px; border-left: 2px solid var(--stamp); background: color-mix(in srgb,var(--stamp) 6%,transparent); }
+.dk .ov-use select { width: 100%; color: var(--ink); background: var(--stock); min-height: 40px; }
+.ov-inline { align-self: start; }
+.osh .ov-inline .oiq-reserve > button { text-align: left; }
+.ov-inline .oiq-reserve .ol-actions { justify-content: start; }
+.osh .ov-inline .oth-tabs { position: static; }
+.osh .ov-inline .oth button { font-size: 13px; }
+.osh .ov-inline .oth [aria-pressed="true"] { background: var(--stamp); color: var(--stamp-ink); }
+.osh .ov-inline button:not(.osh-action):disabled { opacity: .45; }
+.ov-submit { border-top: 1px solid var(--line); padding-top: 6px; }
+@container (max-width: 330px) {
+  .ov-trio div { flex-direction: column; gap: 0; }
+  .ov-field header { min-height: 80px; }
+  .ov-field .ov-skill { display: block; }
+  .osh .ov-inline .oth-tabs button { font-size: 12px; padding: 2px; }
+  .ov-inline .ov-skill { flex-wrap: wrap; }
+  .ov-inline .ov-skill > label { flex-basis: 100%; }
+}
+.ov-entry { display: flex; align-items: center; border-bottom: 1px dashed var(--line); }
+.osh .ov-entry button:first-child { flex: 1; text-align: left; padding-block: 5px; }
+.osh .ov-entry button:last-child { color: var(--stamp); }
+.osh .ov-inline .oiq-reserve > small { margin-block: 10px 4px; color: var(--stamp); }
+@container (max-width: 330px) {
+  .osh .ov-move > button { display: grid; grid-template-columns: 17px minmax(0,1fr) auto; gap: 3px; }
+  .ov-move > button > span { display: contents; }
+  .ov-move small { grid-column: 2/-1; grid-row: 2; font-size: 11px; }
+  .ov-move b { grid-row: 1; grid-column: 3; max-width: none; font-size: 12px; }
+}
+@container (max-width: 280px) {
+  .ordem-lab .ov-field h3 { font-size: 18px; }
+  .ov-mark { width: 23%; }
+  .osh .ov-field footer button { font-size: 12px; }
+}

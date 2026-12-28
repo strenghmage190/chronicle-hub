@@ -5,6 +5,8 @@ description: Integrar um RPG novo ao Chronicle Hub, do livro à produção, ou p
 
 # Adicionar um sistema ao Chronicle Hub
 
+Para uma integração nova, use `superpowers:brainstorming` para definir a experiência de mesa e `superpowers:writing-plans` para separar regras, dados e interface. Aplique `ponytail:ponytail` em modo `full` ao reaproveitar os módulos existentes.
+
 Leia [Sistemas e extensões](../../../docs/sistemas-e-extensoes.md). Identifique edição, idioma, materiais autorizados, ID pretendido e escopo. Para um estudo visual, entregue a fase 1 e as verificações aplicáveis da fase 5. Para integração, percorra as cinco fases na mesma tarefa. Mantenha uma lista de superfícies verificadas, lacunas e motivos para itens inaplicáveis. Preserve Sistema Livre, V20 e campanhas existentes.
 
 ## 1. Livro e identidade

@@ -5,6 +5,8 @@ description: Sistema de animações táteis, física 2D estilo Persona 5 e Aranh
 
 # Motion Design & Game Feel — Chronicle Hub
 
+Para uma transição nova use `emil-design-eng`, para sequências use `choreograph` e para arraste use `gestures`. Para movimento existente, escolha o modo de `improve-animations` no [roteador](../../../AGENTS.md#roteador-de-skills). Confira o modo foco e a preferência por movimento reduzido.
+
 Animações aqui não são enfeite lento: elas dão **peso físico** (papel batendo na mesa, fita colando, carimbo seco, monitor CRT, lâmpada de rua falhando, câmera instantânea) mantendo **resposta rápida e responsiva**.
 
 ## 1. CURVAS E TIMINGS PADRÃO

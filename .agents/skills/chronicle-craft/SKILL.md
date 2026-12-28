@@ -5,6 +5,8 @@ description: Planejar direção de arte, composição, gestos e referências do 
 
 # Chronicle Craft
 
+Para uma composição nova, use `frontend-design`. Para crítica ou acabamento de uma tela existente, use `impeccable`. Consulte `ui-ux-pro-max` apenas quando faltar um padrão do design system, como escala tipográfica ou paleta. Evite carregar as três por padrão. Valide a escolha com a identidade do RPG e o modo de uso em mesa.
+
 ## Escolha o escopo
 
 - **Modo Cirúrgico** · Para correção ou pedido pontual, mexa apenas no alvo e em dependências indispensáveis. Preserve layout, tema e comportamento adjacente. Pule a pesquisa e a exploração de alternativas.

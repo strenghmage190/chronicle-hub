@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { CAMPAIGN_SYSTEMS, CAMPAIGN_THEMES } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
+import { OrdemLab } from "./OrdemLab";
 import { Signature } from "./Signature";
 import { Trackers } from "./Trackers";
 import { DiceTray, Collection } from "./Collection";
@@ -272,6 +273,7 @@ const tokens = [
 import { PaletteSample } from "./PaletteSample";
 type Spec = (typeof specs)[number];
 const previews: Record<string, ComponentType<{ system: CampaignSystem; theme: CampaignTheme }>> = {
+  OrdemLab,
   Signature,
   PaletteSample,
   Trackers,
@@ -309,7 +311,7 @@ function Showcase({
   const stress = useStress();
   const panel = useRef<HTMLElement>(null);
   const Component = previews[spec.component];
-  const noProps = ["Abyss", "Primitives", "MissionsPreview"].includes(spec.component);
+  const noProps = ["OrdemLab", "Abyss", "Primitives", "MissionsPreview"].includes(spec.component);
   const code = `import { ${spec.component} } from "@/components/devkit/${spec.file}";\n\nexport default function Exemplo() {\n  return (\n    <section className="dk" data-theme="${theme}">\n      <${spec.component}${noProps ? "" : ` system="${system}"${spec.file === "LivePreviews" ? ` theme="${theme}"` : ""}`} />\n    </section>\n  );\n}\n\n/* Estilos: src/app/devkit/devkit.css e src/app/globals.css */`;
   async function copy(prompt: boolean) {
     try {
@@ -349,7 +351,7 @@ function Showcase({
         )}
         {stress === "Vazio" &&
         spec.file !== "LivePreviews" &&
-        !["Collection", "DiceTray", "Trackers", "Signature"].includes(
+        !["OrdemLab", "Collection", "DiceTray", "Trackers", "Signature"].includes(
           spec.component,
         ) ? (
           <p className="dk-empty">Nenhum registro em {title.toLowerCase()}.</p>
@@ -534,6 +536,17 @@ export function ChronicleDevKit({
             )
           : spec.group === section),
     );
+  const labTitle = "Arquivo Ordo Realitas · Estudos de interface";
+  const labRefs = "Condições, efeitos, lesões, traumas, insanidade, rituais, poderes, habilidades, conjuração, runas, inventário, mochila, equipamentos, itens, combate, armas, ataques, dano, munição, rolagem, dados, atributos, perícias, treinamento, medidores, barras, vida, sanidade, esforço, determinação, NEX, carga, cards, credencial, fotografia, relatório, ritual, botões, campos, modais, deterioração, Ordem II, Renascimento Legado";
+  if (system === "ordem_paranormal" && (query.trim()
+    ? norm(labTitle + " " + labRefs).includes(norm(query.trim()))
+    : section === 0 || section === 2 || section === 4)) {
+    visible.unshift({
+      spec: { group: section, component: "OrdemLab", file: "OrdemLab", refs: [labRefs] },
+      title: labTitle,
+      refs: labRefs,
+    });
+  }
   return (
     <StressContext.Provider value={stress}>
       <main

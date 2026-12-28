@@ -5,6 +5,8 @@ description: Escrever ou revisar TSX e CSS do Chronicle Hub, tokens, acessibilid
 
 # Implementação de interface
 
+Para padrões de HTML e CSS, consulte `modern-web-guidance` com termos genéricos, sem dados da campanha. Para revisão de interface use `web-design-guidelines`. Investigue foco e teclado com `a11y-debugging` e deslocamentos durante o carregamento com `fix-layout-shift`.
+
 - **Modo Cirúrgico** · Corrija o alvo, valide a interação afetada e preserve o restante. Não aproveite para refatorar ou trocar o shell.
 - **Modo Estúdio** · Siga a [escolha de escopo](../chronicle-craft/SKILL.md#escolha-o-escopo) e teste a composição selecionada com o componente real.
 

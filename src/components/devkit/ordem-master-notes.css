@@ -1,0 +1,23 @@
+.osh .omn { align-self: start; width: 100%; container-type: inline-size; }
+.omn .osh-line span, .omn-index > div { display: flex; align-items: center; gap: 4px; }
+.omn .osh-line .osh-action { padding-inline: 7px; gap: 3px; }
+.omn .oj-leaf { margin-top: 8px; }
+.omn .ocl-filters { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+.omn .ocl-filters b { color: var(--stamp); font: 700 13px var(--label); }
+.omn-index { max-height: 242px; overflow-y: auto; }
+.omn-index > div { border-bottom: 1px dashed var(--line); }
+.omn-index button[aria-pressed="true"] { color: var(--stamp); transform: rotate(-12deg); }
+.osh .omn-index button:last-child { display: grid; justify-content: stretch; min-width: 0; flex: 1; text-align: left; gap: 1px; padding-block: 8px; }
+.omn-index :is(strong,span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omn-index strong { font: 700 16px var(--heading); }
+.omn-index span { font: 400 13px/1.45 var(--font-inter),sans-serif; }
+.omn-modal :is(h2,h3,p) { overflow-wrap: anywhere; }
+.omn-modal .oj-leaf p { white-space: pre-wrap; background: repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px); font: 16px/28px var(--font-inter),sans-serif; }
+.omn .ocl-filters label { grid-column: auto; }
+.dk .ordem-lab .omn .ocl-filters input[type="search"] { font-size: 16px; }
+.omn-modal .oj-leaf h3 { font: 700 18px/1.2 var(--heading); padding-block: 8px; }
+@container (max-width: 260px) {
+  .omn .osh-line { gap: 2px; font-size: 11px; }
+  .omn .osh-line .osh-seal { width: 26px; }
+  .omn .osh-line .osh-action { font-size: 12px; padding-inline: 4px; }
+}

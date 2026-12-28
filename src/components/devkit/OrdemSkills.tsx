@@ -1,0 +1,270 @@
+import { skillDice, bonus, checkBonus } from "./ordemBonuses";
+import { fieldReflexes, type ActivePower } from "./ordemPowers";
+import { betaList, vigiliaAttributes } from "./ordemVigilia";
+import { useState, type CSSProperties } from "react";
+import type { Effect } from "./ordemEffects";
+import type { Bag } from "./ordemInventory";
+import { OrdemCombat } from "./OrdemCombat";
+import { createPortal } from "react-dom";
+import { OrdemRollModal, Ritual, vertices, type OrdemRollRecord } from "./OrdemRollModal";
+import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
+import {
+  Anvil, Atom, BadgeCheck, BicepsFlexed, BookOpen, Brain, BriefcaseBusiness, Car, ChevronDown,
+  Compass, Crosshair, Dices, Drama, Eye, EyeOff, Feather, Flame, Footprints, Handshake,
+  HeartPulse, KeyRound, Laptop, List, Pentagon, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
+  Shield, Ship, Sparkles, Star, Swords, Target, Wrench, Zap, type LucideIcon,
+} from "lucide-react";
+import { ORDEM_ATTRIBUTES, ORDEM_SKILLS, ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
+import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
+import { useStress } from "./stress";
+import "./ordem-skills.css";
+
+type Surface = {
+  host: HTMLElement | null;
+  skin: React.HTMLAttributes<HTMLDivElement>;
+};
+export const skillIcons: Record<string, LucideIcon> = {
+  Acrobacia: Feather, Adestramento: PawPrint, Animais: PawPrint, Aptidão: Wrench,
+  Artes: Palette, Atletismo: Footprints, Atualidades: Newspaper, Bruxaria: Sparkles,
+  Ciências: Atom, Crime: KeyRound, Diplomacia: Handshake, Disciplina: Shield,
+  Enganação: Drama, Fortitude: Shield, Furtividade: EyeOff, Iniciativa: Zap,
+  Inspecionar: Search, Intimidação: Flame, Intimidar: Flame, Intuição: Brain,
+  Investigação: Search, Luta: Swords, Medicina: HeartPulse, Metalurgia: Anvil,
+  Ocultismo: ScanEye, Percepção: Eye, Persuasão: Handshake, Pilotagem: Car,
+  "Pilotagem · Aérea": Plane, "Pilotagem · Aquática": Ship, "Pilotagem · Terrestre": Car,
+  Pontaria: Crosshair, Profissão: BriefcaseBusiness, Reflexos: Zap, Religião: BookOpen,
+  Sobrevivência: Compass, Tática: Target, Tecnologia: Laptop, Vigor: BicepsFlexed, Vontade: Brain,
+};
+
+type IndexOptions = {
+  activePowers?: ActivePower[];
+  readOnly?: boolean;
+  recent?: string[];
+  quickRoll?: string;
+  clearQuickRoll?: () => void;
+  quickSkill?: string;
+  part?: "attributes" | "skills";
+  favorites?: string[];
+  toggleFavorite?: (skill: string) => void;
+  onRoll?: Parameters<typeof OrdemRollModal>[0]["onRoll"];
+  lastRoll?: OrdemRollRecord;
+  attributeFilter?: string;
+  changeFilter?: (key: string) => void;
+};
+
+export { vigiliaAttributes };
+const baseList = ORDEM_SKILLS.map(name => ({ name: String(name), attr: ORDEM_SKILL_ATTRIBUTE[name] }));
+const legacyList = baseList.flatMap(skill => skill.name === "Pilotagem"
+  ? ["Aérea", "Aquática", "Terrestre"].map(type => ({ ...skill, name: "Pilotagem · " + type }))
+  : [skill]);
+
+const example: Record<string, number> = {
+  agi: 2, for: 1, int: 3, pre: 2, vig: 1, fis: 6, men: 10, emo: 8,
+  Investigação: 10, Medicina: 5, Ocultismo: 10, Percepção: 5, Pontaria: 5, Reflexos: 5,
+};
+const betaExample: Record<string, number> = {
+  ...example, Bruxaria: 8, Disciplina: 6, Inspecionar: 10, Medicina: 8, Percepção: 6, Pontaria: 6,
+};
+const dice = [4, 6, 8, 10, 12];
+
+const rituals: Record<string, string> = {
+  Conhecimento: "Aprimoramento Mental", Morte: "Âncora Temporal", Sangue: "Armadura de Sangue",
+  Energia: "Chamas do Caos", Medo: "Cinerária",
+};
+
+export function skillCatalog(edition: Edition) {
+  return {
+    attrs: edition === "vigilia" ? vigiliaAttributes : ORDEM_ATTRIBUTES,
+    list: edition === "vigilia" ? betaList : edition === "legado" ? legacyList : baseList,
+  };
+}
+
+export function ritualStyle(element: string) {
+  const symbol = getOrdemRitualSymbolSrc(rituals[element], element);
+  return symbol ? { "--ritual": `url("${symbol}")` } as CSSProperties : {};
+}
+
+export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = []) {
+  const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
+  const empty = useStress() === "Vazio";
+  const base = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
+  const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length +
+    (key === "Reflexos" ? fieldReflexes(activePowers) : ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(activePowers, [key]) : 0));
+  const update = (key: string, n: number) =>
+    setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }));
+  return { value, update, base, activePowers };
+}
+
+export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
+  Surface & ReturnType<typeof useSkillSample> & IndexOptions & {
+    edition: Edition; element: string; bag: Bag; consumeCurse?: () => void;
+  }) {
+  const { part } = options;
+  const [compact, setCompact] = useState(false);
+  const style = ritualStyle(element);
+  const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
+  return <>
+    <section className="ol-sheet os-panel" aria-label={part === "skills" ? "Perícias" : part === "attributes" ? "Atributos" : "Atributos e perícias"}
+      data-layout={compact ? "linha" : "ritual"} style={style}>
+      <SkillIndex {...options} showEmblem={!("--ritual" in style)} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
+        update={update} />
+    </section>
+    {!part && <OrdemCombat activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
+  </>;
+}
+
+function SkillIndex({ activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
+  part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
+  showEmblem: boolean;
+  compact: boolean;
+  toggle: () => void;
+  edition: Edition;
+  base: (key: string) => number;
+  value: (key: string) => number;
+  update: (key: string, n: number) => void;
+}) {
+  const [localLastRoll, setLocalLastRoll] = useState<OrdemRollRecord>();
+  const stress = useStress();
+  const beta = edition === "vigilia";
+  const skillValue = (name: string) => value(name) + checkBonus(activePowers, name);
+  const { attrs, list } = skillCatalog(edition);
+  const [localFilter, setLocalFilter] = useState("");
+  const filter = attributeFilter ?? localFilter;
+  const setFilter = changeFilter ?? setLocalFilter;
+  const [expanded, setExpanded] = useState("");
+  const layoutLabel = compact ? "Ver ritual" : "Ver em linha";
+  const LayoutIcon = compact ? Pentagon : List;
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
+  const selected = attrs.find(a => a.key === filter);
+  const q = normalize(query);
+  const [favoriteOnly, setFavoriteOnly] = useState(false);
+  const [recentOnly, setRecentOnly] = useState(false);
+  const [trained, setTrained] = useState(false);
+  const matching = list.filter(({ name, attr }) => (!selected || attr === selected.key) &&
+    (!recentOnly || recent?.includes(name)) && (!favoriteOnly || favorites?.includes(name)) && (!trained || base(name) > (beta ? 4 : 0)) && normalize(name).includes(q));
+  const filters = [selected, q, favoriteOnly, recentOnly, trained].filter(Boolean).length;
+  function clearFilters() {
+    setFilter(""); setQuery(""); setFavoriteOnly(false); setRecentOnly(false); setTrained(false);
+  }
+  const initial = beta ? betaExample : example;
+  const ordered = favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))) : matching;
+  const visible = part || all || selected || q ? ordered :
+    [...matching].sort((a, b) => (initial[b.name] ?? 0) - (initial[a.name] ?? 0)).slice(0, 6);
+
+  function picker(key: string, label: string, attribute = false) {
+    const choices = beta ? dice : attribute ? [0, 1, 2, 3, 4, 5] : [0, 5, 10, 15];
+    return <select aria-label={label} value={base(key)} disabled={readOnly || stress === "Vazio"}
+      onChange={e => update(key, Number(e.target.value))}>
+      {choices.map(n => <option key={n} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}</option>)}
+    </select>;
+  }
+
+  const [target, setTarget] = useState<{ attr: string; name?: string } | null>(null);
+  const requested = list.find(s => s.name === quickSkill);
+  const attribute = attrs.find(a => a.key === (quickRoll || requested?.attr || target?.attr));
+
+  return <div className="os-grid" data-part={part}>
+    {part !== "skills" && <div className="os-diagram">
+      <header><strong>Atributos</strong>
+        <button type="button" aria-label={layoutLabel} title={layoutLabel} onClick={toggle}>
+          <LayoutIcon size={18} aria-hidden />
+        </button>
+      </header>
+      <div className="os-attrs">
+        {!compact && <Ritual edition={edition} selected={selected?.key} showEmblem={showEmblem} />}
+        {attrs.map(a => <button type="button" key={a.key}
+          style={compact ? undefined : { left: vertices[a.key][0] / 2.4 + "%", top: vertices[a.key][1] / 2.4 + "%" }} aria-pressed={selected === a}
+          aria-label={a.label + " " + (beta ? "d" : "") + value(a.key)}
+          onClick={() => {
+            if (selected === a && !readOnly) setTarget({ attr: a.key });
+            else setFilter(selected === a ? "" : a.key);
+          }}>
+          <b>{beta && "d"}{value(a.key)}</b><span>{beta ? a.label : a.short}</span>
+        </button>)}
+      </div>
+      {selected && <div className="os-edit">{selected.label}{base(selected.key) !== value(selected.key) && " (base)"}{picker(selected.key, selected.label, true)}
+        <button type="button" className="os-roll" disabled={readOnly} aria-haspopup="dialog" aria-label={`Rolar ${selected.label}`}
+          onClick={() => setTarget({ attr: selected.key })}><Dices size={16} />Rolar</button>
+        <button type="button" onClick={() => setFilter("")}>Limpar</button></div>}
+      {part && selected && <div className="omob-related">
+        <h3>Perícias relacionadas</h3>
+        {matching.map(({ name, attr }) => <button key={name} type="button" disabled={readOnly} onClick={() => setTarget({ name, attr })}>
+          {name}<span>{beta ? "d" : "+"}{skillValue(name)}</span><Dices size={17} aria-hidden />
+        </button>)}
+      </div>}
+      {!selected && <p>Toque para filtrar{!readOnly && " · Toque de novo para rolar"}</p>}
+    </div>}
+    {part !== "attributes" && <div className="os-list">
+      <header><strong>Perícias</strong>
+        <label><Search size={16} aria-hidden /><input type="search" aria-label="Buscar perícia"
+          placeholder="Buscar" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      </header>
+      {part && <div className="omob-filter" data-filtered={trained || favoriteOnly}>
+        <select aria-label="Filtrar por atributo" value={filter} onChange={e => setFilter(e.target.value)}>
+          <option value="">Todos</option>
+          {attrs.map(a => <option key={a.key} value={a.key}>{a.label}</option>)}
+        </select>
+        <button type="button" aria-pressed={trained} onClick={() => setTrained(!trained)}>{beta ? "Acima de d4" : "Treinadas"}</button>
+        <button type="button" aria-label="Somente favoritas" aria-pressed={!!favoriteOnly}
+          onClick={() => setFavoriteOnly(!favoriteOnly)}><Star size={17} /></button>
+      </div>}
+      {part && (!!filters || !!recent?.length) && <div className="os-filter-summary">
+        {!!recent?.length && <button type="button" aria-pressed={recentOnly}
+          onClick={() => setRecentOnly(!recentOnly)}>Recentes</button>}
+        {!!filters && <button type="button" onClick={clearFilters}>Limpar filtros ({filters})</button>}
+      </div>}
+      <ul className={part ? "chronicle-scroll os-index" : undefined}>
+        {visible.map(({ name, attr }) => {
+          const short = attrs.find(a => a.key === attr)?.short;
+          const formula = pool(edition, skillDice(activePowers, value(attr), attr), skillValue(name)).formula;
+          const Icon = skillIcons[name] ?? BadgeCheck;
+          const favorite = favorites?.includes(name);
+          const open = expanded === name;
+          if (part) return <li key={name} data-open={open} data-trained={base(name) > (beta ? 4 : 0)}>
+            <button type="button" className="os-entry" aria-expanded={open}
+              onClick={() => setExpanded(open ? "" : name)}>
+              {favorite ? <Star size={17} fill="currentColor" aria-label="Favorita" /> : <Icon size={17} aria-hidden />}
+              <span>{name}</span>
+              <small>{short}</small>
+              <b className="font-mono-num">{beta ? "d" : "+"}{skillValue(name)}</b>
+            </button>
+            <button type="button" className="os-die" disabled={readOnly} aria-label={`Rolar ${name}`} title={`${name} · ${formula}`}
+              aria-haspopup="dialog" onClick={() => setTarget({ name, attr })}>
+              <i aria-hidden style={{ maskImage: `url("/images/ordem/icons/dices/d${beta ? skillValue(name) : 20}.svg")` }} />
+            </button>
+            {open && <div className="os-training">
+              <label>{beta ? "Dado" : "Treino"}{picker(name, name)}</label>
+              <span className="font-mono-num">{formula}</span>
+              <button type="button" aria-label={`Favoritar ${name}`} title="Favoritar" aria-pressed={favorite}
+                onClick={() => toggleFavorite?.(name)}>
+                <Star size={17} fill={favorite ? "currentColor" : "none"} aria-hidden />
+              </button>
+            </div>}
+          </li>;
+          return <li key={name}>
+            <small>{short}</small>
+            <button type="button" className="os-skill" aria-label={`Rolar ${name}`} aria-haspopup="dialog"
+              onClick={() => setTarget({ name, attr })}>
+              <Dices size={15} />{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
+              <span>{formula}</span>
+            </button>
+            {picker(name, name)}
+          </li>;
+        })}
+      </ul>
+      {!visible.length && <p role="status">Nenhuma perícia encontrada.</p>}
+      {!part && !selected && !q && <button className="os-more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
+        {all ? "Recolher" : `Ver todas as ${list.length} perícias`} <ChevronDown size={14} aria-hidden />
+      </button>}
+    </div>}
+    {host && (target || quickRoll || requested) && attribute && createPortal(
+      <div {...skin}>
+        <OrdemRollModal activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
+          setLocalLastRoll(roll);
+          onRoll?.(roll);
+        }} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}
+          skills={list} attrs={attrs} value={value} close={() => { setTarget(null); clearQuickRoll?.(); }} />
+      </div>, host)}
+  </div>;
+}

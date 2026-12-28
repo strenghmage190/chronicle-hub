@@ -5,6 +5,8 @@ description: Pipeline de mídia leve, otimização FFmpeg e integração plug-an
 
 # Media Pipeline — Chronicle Hub (Leve, Rápido e Plug-and-Play)
 
+Para vídeos pré-renderizados em Remotion, consulte `remotion-best-practices`. Ao avaliar o custo da mídia na página, use `chrome-devtools` para conferir as requisições e `playwright-cli` para validar o fallback sem o arquivo.
+
 ## 1. REGRA DE OURO: CSS-FIRST & SLOTS OPCIONAIS
 - Toda tela e cutscene deve funcionar perfeitamente **sem** depender de arquivos externos pesados.
 - Cutscenes com **dados dinâmicos** (Nome, Retrato, Clã, Geração, Resultado de Dados) devem ser renderizadas em **CSS / SVG / Framer Motion**, nunca travadas dentro de vídeo pré-renderizado.
