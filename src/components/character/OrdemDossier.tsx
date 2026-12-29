@@ -1,4 +1,8 @@
 "use client";
+import { safeUuid } from "@/lib/utils";
+import type { BreachAttack } from "@/lib/systems/ordemCommands";
+import type { RecentDamage } from "./OrdemCommands";
+import { inspirationState } from "@/lib/systems/ordemInspiration";
 import { OrdemInspiration } from "./OrdemInspiration";
 import { survivorTalents, survivorChoicesPath, scarCost, type ScarTrigger } from "@/lib/systems/ordemSurvivor";
 import { normalizeSkill } from "@/components/devkit/ordemRoll";
@@ -160,6 +164,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const [tools, setTools] = useState(false);
   const [quickRoll, setQuickRoll] = useState("");
   const [quickAttack, setQuickAttack] = useState("");
+  const [breachAttack, setBreachAttack] = useState<BreachAttack>();
+  const [recentDamage, setRecentDamage] = useState<RecentDamage>();
   const [combatBar, setCombatBar] = useState<HTMLDivElement | null>(null);
   const [quickSkill, setQuickSkill] = useState("");
   const [quickNotes, setQuickNotes] = useState(false);
@@ -630,14 +636,25 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat traits={traits} effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE",
+            <OrdemCombat
+              inspiration={!vigilia && user && canEdit && user.uid === character.userId && !character.isPrivate ?
+                (roll, onResult) => <OrdemInspiration arsenal campaignId={campaign.id} character={character}
+                  uid={user.uid} edition={edition} roll={roll} onResult={onResult} /> : undefined}
+              inspirationPending={!vigilia && !!inspirationState(character.systemData,edition).request?.pool.attack}
+              order={breachAttack && {target:breachAttack.grant.signal.target, defense:breachAttack.grant.signal.defense}}
+              traits={traits} effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE",
                 recover: edition === "legado" && canEdit ? amount => update({ [effortTrack]: meters[effortTrack] + amount }) : undefined }}
-              persist={arsenalCommit(campaign.id, member, { id: character.id, edition, ammo, cursed: meters.cursed,
+              persist={arsenalCommit(campaign.id, member, { id: character.id, edition, ammo, breach:breachAttack, cursed: meters.cursed,
                 unit: meters.determination ? "PD" : "PE" })}
               secret={isStoryteller && character.isPrivate} cursed={meters.cursed}
               activePowers={meters.activePowers} available={available} {...surface}
-              onRoll={roll => setAttacks(previous => [roll, ...previous].slice(0, 8))}
-              bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
+              onRoll={roll => {
+                setAttacks(previous => [roll, ...previous].slice(0, 8));
+                if (!vigilia && !character.isPrivate && roll.kind === "damage" && roll.total > 0) setRecentDamage({
+                  id:safeUuid(), expires:Date.now()+120_000, total:roll.total,
+                });
+              }}
+              bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => { setQuickAttack(""); setBreachAttack(undefined); }}
               openInventory={() => navigate("inventory")} useSceneWeapon={false} value={value}
               actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
                 <div ref={setCombatBar} />
@@ -701,6 +718,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           <div hidden={tab !== "case"}>
             {!vigilia && canEdit && user && character.userId === user.uid && !character.isPrivate && tab === "case" &&
               <OrdemInspiration key={rollScope} campaignId={campaign.id} character={character} uid={user.uid} edition={edition}
+                damage={recentDamage} weapons={equipped}
+                openAttack={(key, attack) => { setBreachAttack(attack); setQuickAttack(key); navigate("combat"); }}
                 roll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined}
                 onResult={roll=>setLastSkillRoll({scope:rollScope,roll})} />}
             {canEdit ? <Notebook inline draftKey={`ordem:caso:${scope}:${campaign.id}:${character.id}:${edition}`} journal={meters.journal} edition={edition} save={journal => update({ journal })}

@@ -136,6 +136,11 @@ export async function changeInspiration(context: Context, action: Action) {
       grant.extra,
       (faces) => 1 + Math.floor(numbers[i++] * faces),
     );
+    if (request.pool.attack && result.outcome.startsWith("Sucesso")) {
+      const kept = request.pool.low ? Math.min(...result.dice) : Math.max(...result.dice);
+      const critical = edition === "arquivo" ? kept >= (request.pool.threat ?? 20) : result.outcome === "Sucesso crítico";
+      result.outcome = critical ? "Acerto crítico" : "Acerto";
+    }
     update({ [field("request")]: null });
     markRoll(tx, uid, log);
     tx.set(
@@ -144,7 +149,7 @@ export async function changeInspiration(context: Context, action: Action) {
         rollerUid: uid,
         rollerName: actor.playerName || actor.name,
         system: "ordem_paranormal",
-        rollType: "ordem_check",
+        rollType: request.pool.attack ? "ordem_attack" : "ordem_check",
         label: result.label,
         summary: [
           "Inspirar Confiança",
@@ -152,7 +157,7 @@ export async function changeInspiration(context: Context, action: Action) {
           "DT " + result.difficulty,
           result.outcome,
         ].join(" · "),
-        outcome: result.outcome.startsWith("Falha") ? "failure" : "success",
+        outcome: result.outcome.startsWith("Falha") ? "failure" : result.outcome.endsWith("crítico") ? "critical" : "success",
         details: {
           characterId: id,
           edition,

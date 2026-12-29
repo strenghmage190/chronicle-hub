@@ -1,5 +1,8 @@
 "use client";
 
+import { OrdemCommands, type RecentDamage } from "./OrdemCommands";
+import type { Weapon } from "../devkit/ordemCombat";
+import type { BreachAttack } from "@/lib/systems/ordemCommands";
 import { useEffect, useState } from "react";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { changeInspiration } from "@/lib/firebase/ordemInspiration";
@@ -14,10 +17,14 @@ type Props = {
   uid: string;
   edition: "arquivo" | "legado";
   roll?: OrdemRollRecord;
+  arsenal?: boolean;
+  damage?: RecentDamage;
+  weapons?: Weapon[];
+  openAttack?: (key:string, attack:BreachAttack)=>void;
   onResult: (result: OrdemRollRecord) => void;
 };
 
-export function OrdemInspiration({ campaignId, character, uid, edition, roll, onResult }: Props) {
+export function OrdemInspiration({ campaignId, character, uid, edition, roll, arsenal, damage, weapons, openAttack, onResult }: Props) {
   const [open, setOpen] = useState(false);
   const [team, setTeam] = useState<CharacterData[]>([]);
   const [leaderId, setLeader] = useState("");
@@ -56,6 +63,7 @@ export function OrdemInspiration({ campaignId, character, uid, edition, roll, on
   const approved = leader && inspirationState(leader.systemData, edition).grant;
   const canRoll =
     request &&
+    !!request.pool.attack === !!arsenal &&
     validInspiration(request, now) &&
     approved?.id === request.id &&
     approved.target === character.id;
@@ -157,7 +165,7 @@ export function OrdemInspiration({ campaignId, character, uid, edition, roll, on
           ) : (
             <small>Role um teste de perícia ou atributo na ficha para pedir inspiração.</small>
           )}
-          {ready && (
+          {ready && !arsenal && (
             <>
               <label>
                 <input type="checkbox" checked={inRange} onChange={(e) => setInRange(e.target.checked)} />{" "}
@@ -203,6 +211,8 @@ export function OrdemInspiration({ campaignId, character, uid, edition, roll, on
               })}
             </>
           )}
+          {!arsenal && openAttack && <OrdemCommands campaignId={campaignId} character={character} edition={edition}
+            uid={uid} allies={allies} damage={damage} weapons={weapons ?? []} openAttack={openAttack} />}
           {message && <p role="status">{message}</p>}
         </>
       )}

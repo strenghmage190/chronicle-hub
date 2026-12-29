@@ -7,6 +7,8 @@ export type InspirationPool = {
   low: boolean;
   extraD4: boolean;
   lucky: boolean;
+  attack?: boolean;
+  threat?: number;
 };
 export type InspirationTest = {
   id: string;
@@ -44,6 +46,8 @@ export function commander(edition: Edition, role: string, trail: string, nex: nu
   )
     return;
   return {
+    strategist: nex >= 40,
+    breach: nex >= (edition === "legado" ? 60 : 65),
     potential: edition === "legado" && nex >= 20,
     range:
       edition === "legado" && nex >= 70

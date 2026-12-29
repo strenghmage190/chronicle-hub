@@ -11,7 +11,7 @@ const test: InspirationTest = {
 };
 
 it("usa alcance e marcos de cada livro", () => {
-  expect(commander("arquivo", "Combatente", "Comandante de Campo", 60)).toEqual({
+  expect(commander("arquivo", "Combatente", "Comandante de Campo", 60)).toMatchObject({
     potential: false,
     range: "curto",
   });

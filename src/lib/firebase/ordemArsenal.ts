@@ -1,3 +1,6 @@
+import { consumeBreach } from "./ordemCommands";
+import { ordersPath, type BreachAttack } from "@/lib/systems/ordemCommands";
+import { applySheetFields } from "@/lib/systems/sheetPatch";
 import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import type { CharacterData } from "../v5/types";
 import { ordemEdition, spendWeapon } from "@/components/character/ordemDossierData";
@@ -7,7 +10,7 @@ import { requireFirebaseDb } from "./config";
 import { markRoll, publicRollData } from "./dice";
 
 type Actor = {
-  id: string; fromShield?: boolean; edition: Edition; ammo: Record<string, number>; cursed: boolean; unit: string;
+  id: string; breach?: BreachAttack; fromShield?: boolean; edition: Edition; ammo: Record<string, number>; cursed: boolean; unit: string;
 };
 export type ArsenalCommit = (weapon: Weapon, event: CombatRecord | "reload", cost: number, secret: boolean) => Promise<void>;
 
@@ -26,16 +29,20 @@ export function arsenalCommit(cid: string, member: { uid: string; displayName: s
         throw Error("A ficha mudou. Abra o arsenal novamente.");
       }
       if (event === "reload" || event.kind === "attack") {
-        const systemData = spendWeapon(character, {
+        const orders = event !== "reload" && actor.breach && edition !== "vigilia"
+          ? await consumeBreach(tx, collection(db,"campaigns",cid,"characters"),actor.id,edition,character,actor.breach,event.difficulty)
+          : undefined;
+        let systemData = spendWeapon(character, {
           edition, weapon, rounds: remainingAmmo(weapon, actor.ammo), cost,
           fear: event === "reload" ? undefined : event.fear, unit: actor.unit, cursed: actor.cursed, reload: event === "reload",
         });
+        if (orders && edition !== "vigilia") systemData = applySheetFields(systemData, { [ordersPath(edition)]: orders });
         if (systemData !== character.systemData) tx.update(ref, { systemData, updatedAt: serverTimestamp() });
       }
       if (event === "reload") return;
       const difficulty = event.kind === "attack" ? event.difficulty : undefined;
       const powers = event.kind === "attack" ? event.powers : undefined;
-      const verdict = [event.outcome, powers?.join(" · ")].filter(Boolean).join(" · ");
+      const verdict = [event.outcome, powers?.join(" · "), actor.breach && "Brecha na Guarda · " + actor.breach.grant.signal.target].filter(Boolean).join(" · ");
       markRoll(tx, member.uid, log);
       tx.set(log, publicRollData(cid, {
         rollerUid: member.uid, rollerName: member.displayName,

@@ -1,14 +1,15 @@
 import {useGamma,GammaTest} from "../character/GammaPanel";
 import type { ArsenalCommit } from "@/lib/firebase/ordemArsenal";
 import type { ActivePower } from "./ordemPowers";
-import { useState, type ReactNode, type HTMLAttributes } from "react";
+import { useRef, useState, type ReactNode, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Backpack, Crosshair, Dices, Minus, Plus, RotateCcw, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { luckyRoll } from "./ordemCatalogEffects";
 import { equippedWeapons, specialAttacks, arsenal, ammoChanges, remainingAmmo, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
 import { lethalRecoveryDice } from "./ordemCombat";
-import { DiceTrade, RollStage } from "./OrdemRollModal";
+import { safeUuid } from "@/lib/utils";
+import { DiceTrade, RollStage, type OrdemRollRecord } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import { adjustPool, type Edition } from "./ordemRoll";
 import { bonus, bonusDamage, checkBonus } from "./ordemBonuses";
@@ -16,7 +17,8 @@ import { grimoire } from "./ordemCasting";
 import type { AttackTraits, Fear, FearMode } from "./ordemCombat";
 import "./ordem-combat.css";
 
-type Sample = { traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
+type ArsenalInspiration = (test: OrdemRollRecord, receive: (result: OrdemRollRecord) => void) => ReactNode;
+type Sample = { inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const curseCost = grimoire.legado.find(a => a.curse)!.forms[0].cost;
 const fearCosts = {
   normal: 0,
@@ -46,7 +48,7 @@ function criticalLabel(w: Weapon, edition: Edition) {
   return "threat" in w ? `${edition === "legado" ? "Defesa +10" : w.threat} / ×${w.multiplier}` : null;
 }
 
-export function OrdemCombat({ traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
   available?: Weapon[];
   bag: Bag;
@@ -123,7 +125,7 @@ export function OrdemCombat({ traits, persist, secret, cursed, effort, activePow
     {active && host && createPortal(<div {...skin}>
       {gamma && "highBonus" in active && remaining(active) !== 0 && (quickAttack || !selected?.inspect)
         ? <GammaTest weapon={active} rounds={remaining(active)} skill={active.skill} close={() => { setActive(null); clearAttack?.(); }} />
-        : <AttackModal onAttack={gamma && remaining(active) !== 0 ? () => setActive({ key: active.key ?? active.name, inspect: false }) : undefined}
+        : <AttackModal inspiration={inspiration} inspirationPending={inspirationPending} order={quickAttack ? order : undefined} onAttack={gamma && remaining(active) !== 0 ? () => setActive({ key: active.key ?? active.name, inspect: false }) : undefined}
          key={edition + ":" + (active.key ?? active.name)} inspect={!quickAttack && selected?.inspect}
         traits={traits} persist={persist} secret={secret} cursed={cursed} effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={modifiedWeapon(active, activePowers)} edition={edition} value={value}
         rounds={remaining(active)} change={count => change(active, count)} close={() => { setActive(null); clearAttack?.(); }} />}
@@ -159,7 +161,7 @@ function SpecialAttack({ options, selected, balance, unit, disabled, choose }: {
   </section>;
 }
 
-export function AttackModal({ onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+export function AttackModal({ inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
   onAttack?: () => void;
   inspect?: boolean;
   weapon: Weapon;
@@ -172,10 +174,11 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
   const beta = edition === "vigilia";
   const attr = attribute(edition, weapon);
   const n = value(attr);
-  const [defense, setDefense] = useState(beta ? "7" : String(target?.defense ?? 15));
+  const [defense, setDefense] = useState(beta ? "7" : String(order?.defense ?? target?.defense ?? 15));
   const [trade, setTrade] = useState(0);
+  const lastPublished = useRef(0);
   const [shot, setShot] = useState<{
-    rolls: number[]; dice: ReturnType<typeof attackPool>; cost: number; skill: string; harm: ReturnType<typeof damage>;
+    rolls: number[]; dice: ReturnType<typeof attackPool>; cost: number; skill: string; harm: ReturnType<typeof damage>; normal?: ReturnType<typeof damage>; critical?: ReturnType<typeof damage>; test?: OrdemRollRecord;
   }>();
   const rolls = shot?.rolls ?? [];
   const [actualDamage, setActualDamage] = useState("");
@@ -217,9 +220,9 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
   const base = attackPool(edition, weapon, n, value(skill), trade, applied, skill, fear);
   const dice = shot?.dice ?? { ...base, ...adjustPool(base, attackMod) };
   const result = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
-  function damageFor(values: number[]) {
+  function damageFor(values: number[], critical?: boolean) {
     const check = values.length ? hit(dice, weapon, values, +defense) : null;
-    const raw = damage(weapon, value("for"), !!check?.critical, check?.used ?? [], applied);
+    const raw = damage(weapon, value("for"), critical ?? !!check?.critical, check?.used ?? [], applied);
     return !damageMod ? raw : { ...raw, fixed: raw.fixed + damageMod,
       formula: raw.formula + (damageMod < 0 ? " − " : " + ") + Math.abs(damageMod) };
   }
@@ -229,7 +232,7 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
   const reload = !result && rounds === 0;
   const outcome = result?.critical ? "Acerto crítico" : result?.success ? "Acerto" : result?.outcome ?? "Ataque";
   async function advance() {
-    if (busy) return;
+    if (busy || (shot?.test && inspirationPending)) return;
     fail("");
     wait(true);
     try {
@@ -241,6 +244,7 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
   }
   async function resolveStep() {
     if (impact || (result && !result.success)) {
+      if (order) { close(); return; }
       setSpecialIndex(-1);
       setAttackMod(0);
       setDamageMod(0);
@@ -254,7 +258,12 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
     } else if (result) {
       const wounds = harm.faces.map(luckyRoll(roll, activePowers, lucky, false));
       const record = damageRecord(weapon, harm, wounds, rolls, dice.faces);
-      if (persist) await persist(weapon, record, 0, secret);
+      if (persist) {
+        // O limite compartilhado de publicações exige 250 ms entre registros.
+        const remaining = 300 - (performance.now() - lastPublished.current);
+        if (!beta && remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+        await persist(weapon, record, 0, secret);
+      }
       setWounds(wounds);
       onRoll?.(record);
     } else if (reload && weapon.capacity) {
@@ -267,17 +276,25 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
         fear?.mode === "control" && "Controlando o Pavor", fear?.mode === "embrace" && "Abraçando o Pavor",
         hurt && flow?.name, lucky && "Afortunado"].filter((name): name is string => !!name);
       const record = attackRecord(dice, weapon, attack, +defense, powers);
-      if (persist) await persist(weapon, record, cost, secret);
+      if (persist) {
+        await persist(weapon, record, cost, secret);
+        lastPublished.current = performance.now();
+      }
       else {
         if (selected || pancada) effort?.spend?.((selected?.cost ?? 0) + Number(pancada));
         consumeCurse?.();
         if (rounds !== undefined) change?.(rounds - 1);
       }
-      setShot({ rolls: attack, dice, cost, skill, harm: damageFor(attack) });
+      const test = inspiration && !beta && !secret ? { ...record, inspirationPool: {
+        id:safeUuid(), expires:Date.now()+120_000, count:dice.faces.length, bonus:dice.bonus,
+        low:dice.low, extraD4:false, lucky:lucky && activePowers.some(power=>power.bonuses?.lucky && power.affinity), attack:true, ...("threat" in weapon && {threat:weapon.threat}),
+      }} : undefined;
+      const damageParts = test ? {normal:damageFor(attack,false),critical:damageFor(attack,true)} : {};
+      setShot({ rolls: attack, dice, cost, skill, harm: damageFor(attack), test, ...damageParts });
       onRoll?.(record);
     }
   }
-  const action = impact || (result && !result.success) ? "Novo ataque" :
+  const action = impact || (result && !result.success) ? (order ? "Concluir ataque" : "Novo ataque") :
     result ? (beta ? "Calcular dano" : "Rolar dano") : reload ? (beta ? "Confirmar recarga" : "Recarregar") : "Rolar ataque";
 
   const emblem = <WeaponMark recoil={!!result} key={impact ? "damage" : result ? "hit" : "ready"} weapon={weapon} edition={edition} />;
@@ -298,18 +315,26 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
   </Modal>;
 
   return <Modal open emblem={emblem} title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${skill}`}
-    frameClassName={target ? "ol-sheet or-modal oc-modal ot-modal" : "ol-sheet or-modal oc-modal"} maxWidthClass="max-w-md" onClose={() => { if (!busy) close(); }}
+    frameClassName={target ? "ol-sheet or-modal oc-modal ot-modal" : "ol-sheet or-modal oc-modal"} maxWidthClass="max-w-md" onClose={() => { if (!busy && !(shot?.test && inspirationPending)) close(); }}
     footer={<div className="ol-actions">
       {!target && !result && <button type="button" onClick={() => setDetails(true)}>Detalhes</button>}
       {target && impact && <button onClick={() => target.apply(total)}>Aplicar dano</button>}
-      <button type="button" className="ol-primary" disabled={busy || (!reload && (!valid || (!result && !!unavailable)))} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{busy ? "Salvando…" : action}</button>
+      <button type="button" className="ol-primary" disabled={busy || (!!shot?.test && inspirationPending) || (!reload && (!valid || (!result && !!unavailable)))} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{busy ? "Salvando…" : action}</button>
     </div>}>
     {error && <small role="alert">{error}</small>}
+    {!impact && shot?.test && inspiration?.(shot.test, rerolled => {
+      lastPublished.current = performance.now();
+      const nextDice = { ...shot.dice, faces:rerolled.diceSides ?? shot.dice.faces, formula:rerolled.formula };
+      const next = hit(nextDice,weapon,rerolled.dice,+defense);
+      onRoll?.(attackRecord(nextDice, weapon, rerolled.dice, +defense, ["Inspirar Confiança"]));
+      setShot({ ...shot, rolls:rerolled.dice, dice:nextDice, test:undefined,
+        harm:(next.critical ? shot.critical : shot.normal) ?? shot.harm });
+    })}
     {persist && <small className="oc-rule">{secret ? "Somente o mestre" : "Visível à mesa"}{effort && " · Saldo " + effort.balance + " " + effort.unit}
       {!reload && cost > 0 && effort && (" · " + (result ? "Gasto" : "Custo total") + " " + cost + " " + effort.unit)}</small>}
     <div className="or-options" inert={busy}>
-      <span>{target ? "Alvo · " + target.name : weapon.detail}</span>
-      <label>{beta ? "DT" : "Defesa"}{result ? <b>{defense}</b> :
+      <span>{order ? "Brecha na Guarda · " + order.target : target ? "Alvo · " + target.name : weapon.detail}</span>
+      <label>{beta ? "DT" : "Defesa"}{result || order ? <b>{defense}</b> :
         <input type="number" min="1" max="999" aria-invalid={!valid}
           value={defense} onChange={e => setDefense(e.target.value)} />}</label>
     </div>
